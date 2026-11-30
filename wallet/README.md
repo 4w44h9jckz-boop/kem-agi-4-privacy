@@ -5,7 +5,7 @@ A Rust crate that mirrors `spec/lean/PQSAP.lean`: a `Kem` trait, the stealth add
 `suite_id || kem_ciphertext || view_tag || sealed_note`. It also covers PLAN.md section 4's
 scenarios on a local chain with ERC-5564's announcer, ERC-6538's registry and EIP-8141 frame
 transactions. It is the reference implementation of `erc/erc-agile-kem-suites.md`, following the
-draft at `c43bf11` (see "Following the ERC draft" below).
+draft at `0bccfa2` (see "Following the ERC draft" below).
 
 ## How it mirrors the specification
 
@@ -42,9 +42,11 @@ so the SAP code is the same for both.
 
 The ERC's suites, since `c43bf11`, are `0x01` and `0x03`. Its section 2.2 admits a KEM only with
 published proofs of IND-CCA and ANO-CCA. The salted FrodoKEM has no anonymity proof, so the hybrid
-is a candidate, and `0x02` is reserved for it.
-- In a default build, the registry lists `0x01` and `0x03`, and a meta-address listing `0x02`
-  does not decode (`MetaError::Reserved`), as the ERC's sections 2 and 4 say.
+is a candidate, and `0x02` is held for it, not assigned.
+- In a default build, the registry lists `0x01` and `0x03`. The decoder skips an entry listing
+  `0x02` as an unknown suite, whatever its key's length, and the sender pays under the next
+  suite, as the ERC's sections 2 and 4 say at `0bccfa2`. From `ced7eea` to `8a02e89` it rejected
+  such a meta-address as reserved, following `c43bf11`.
 - The candidate's module is kept: `kemtool` and Railgun's experimental `0xf2` use its FrodoKEM.
   Built with `--features candidate`, the wallet adds it to the registry under `0x02`, for
   experiments on local chains only.
@@ -68,10 +70,12 @@ cannot keep to. Results from then are kept, labelled round-3.
 
 ## Following the ERC draft
 
-The crate follows `erc/erc-agile-kem-suites.md` as of `c43bf11`:
+The crate follows `erc/erc-agile-kem-suites.md` as of `0bccfa2`:
 
-- **Section 2, suites.** `0x01` X-Wing and `0x03` ML-KEM-1024, with `0x02` reserved for the
-  candidate (above). Until `ced7eea` the crate listed the candidate as suite `0x02`.
+- **Section 2, suites.** `0x01` X-Wing and `0x03` ML-KEM-1024, with `0x02` held for the
+  candidate and skipped as unknown (above); only `0x00` and `0xff` are reserved. Until `ced7eea`
+  the crate listed the candidate as suite `0x02`, and until `8a02e89` it rejected `0x02` as
+  reserved.
 - **Section 2.3, spending schemes.** `0x01` pays `address(stealth_pk)`, and `0x02` pays the frame
   account whose initial signer that address is: CREATE2 from the devnode's factory at
   `0x…8141f0` with the init code of `contracts/FrameAccountProxy.yul` (`spend::one_time_address`).
@@ -126,8 +130,8 @@ The crate follows `erc/erc-agile-kem-suites.md` as of `c43bf11`:
   - Draft-06 and draft-11 carry the same three test vectors, and the crate passes both
     (`tests/xwing_drafts.rs`, with the vectors extracted by `scripts/xwing_draft_vectors.py`).
 
-The conformance vectors are in `erc/assets/vectors/` (`cargo run --release --bin vectors`), and
-`tests/vectors.rs` recomputes them.
+The conformance vectors are in `erc/assets/vectors/` (`cargo run --release --bin vectors`, at
+`8a02e89`), and `tests/vectors.rs` recomputes them.
 
 **What still differs from the draft.** Only the X-Wing version, which waits for the owner to pin
 one. The crate's draft-06 implementation passes draft-11's vectors, which are the same.

@@ -76,7 +76,7 @@ No client accepts EIP-8141 frame transactions over RPC today, so `chain/devnode.
 
 ## The wallet
 
-`wallet/` is a Rust crate that mirrors `PQSAP.lean`: the SAP written once over a `Kem` trait, a suite registry and the post's envelope. On bytes, the KDF binding (`kem::Bound`) replaces the model's per-suite types, and is itself a `Kem`, correct whenever the inner one is. It is the reference implementation of the ERC draft at `c43bf11` ([`wallet/README.md`](wallet/README.md) goes section by section), and differs from that draft only in X-Wing's version, draft-06, whose test vectors equal draft-11's (the draft has moved since, see the end). From `2026-11-30-wallet-suites-6.json` (commit `ced7eea`, as for the next three records):
+`wallet/` is a Rust crate that mirrors `PQSAP.lean`: the SAP written once over a `Kem` trait, a suite registry and the post's envelope. On bytes, the KDF binding (`kem::Bound`) replaces the model's per-suite types, and is itself a `Kem`, correct whenever the inner one is. It is the reference implementation of the ERC draft at `0bccfa2` ([`wallet/README.md`](wallet/README.md) goes section by section), and differs from that draft only in X-Wing's version, draft-06, whose test vectors equal draft-11's. From `2026-11-30-wallet-suites-6.json` (commit `ced7eea`, as for the next three records):
 
 | Id | Suite | Implementation | Envelope, 52-byte note, bytes | Scan, not the receiver's / the receiver's, median $\mu$s |
 |---|---|---|---:|---:|
@@ -104,7 +104,7 @@ Scenario 8 tweaks a secp256k1 key, so it shows the construction, not a spending 
 
 The end-to-end run takes one receiver from prepare to retire, with Railgun's legs on the same chain, and `2026-11-30-e2e-4.json` records all 19 checks passing in 59 seconds. Registering both suites takes one frame transaction (10,178,630 gas), a claimed canary makes three wallets deny X-Wing with no transaction or admin key, the next payments use ML-KEM-1024 and, in Railgun, `0xf2`, and one frame transaction (935,143 gas) rotates the key and replaces the entry. The old X-Wing payment is still found, marked public.
 
-The conformance vectors in `erc/assets/vectors/` were written by the crate at `ced7eea`, from public labels. A rerun reproduces them byte for byte, and `wallet/tests/vectors.rs` recomputes them ([their README](erc/assets/vectors/README.md)). The ERC's candidate, ML-KEM-768 with the salted FrodoKEM-640-AES, is outside its suites, since the salted FrodoKEM has no anonymity proof. A default build rejects a meta-address listing it under `0x02`, as the draft at `c43bf11` reads, and only `--features candidate` adds it, for local experiments. Its last records are at `074fdbb`: a 10,910-byte envelope (`2026-11-30-wallet-suites-5.json`), and 41,929,926 gas to register its 12,061-byte entry and 731,912 to pay under it (`2026-11-30-wallet-scenarios-4.json`).
+The conformance vectors in `erc/assets/vectors/` were written by the crate at `8a02e89`, from public labels. A rerun reproduces them byte for byte, and `wallet/tests/vectors.rs` recomputes them ([their README](erc/assets/vectors/README.md)). The ERC's candidate, ML-KEM-768 with the salted FrodoKEM-640-AES, is outside its suites, since the salted FrodoKEM has no anonymity proof. `0x02` is held for it, not assigned, so a default build skips an entry listing `0x02` as an unknown suite and pays under the next one, and only `--features candidate` adds it, for local experiments. Its last records are at `074fdbb`: a 10,910-byte envelope (`2026-11-30-wallet-suites-5.json`), and 41,929,926 gas to register its 12,061-byte entry and 731,912 to pay under it (`2026-11-30-wallet-scenarios-4.json`).
 
 ```bash
 cd wallet && cargo test --release
@@ -159,6 +159,6 @@ python3 bench/analysis/kem_privacy_costs.py
 
 `notes/erc-and-post.md` keeps the points between this repository and the ERC draft. Still open:
 - the X-Wing version, pinned at filing
-- `0x02`: the crate and the vectors follow `c43bf11`, under which a meta-address listing the candidate does not decode, while the draft in `erc/` now has a decoder skip it as an unknown suite
-- the draft's Reference Implementation section still says the crate treats the candidate as `0x02`, no longer true since `ced7eea`, and that the model's suite type lacks IND-CCA and ANO-CCA, which `ERCSuite` now carries
+- "IND-CCA if either half is": for X-Wing's combiner, which leaves ML-KEM's ciphertext out, the X25519 side also needs ML-KEM-768's ciphertext second-preimage resistance, as the privacy layer above shows
+- the draft's Reference Implementation section still says the crate treats the candidate as `0x02`, so that its vectors include it, which has not been true since `ced7eea`, and that the model's suite type lacks IND-CCA and ANO-CCA, which `ERCSuite` now carries
 - which anonymity: the draft, like the post, defines ANO-CCA as "a ciphertext does not reveal which public key it was made for", while VCVio's game is key-revealing. The two differ for X-Wing's X25519 half, and the key-revealing one is what composes in a hybrid

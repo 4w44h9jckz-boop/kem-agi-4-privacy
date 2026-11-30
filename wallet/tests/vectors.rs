@@ -234,5 +234,5 @@ fn scan_rows() {
         }
         checked += 1;
     }
-    assert_eq!(checked, 15);
+    assert_eq!(checked, 16);
 }

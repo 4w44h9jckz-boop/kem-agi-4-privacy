@@ -1,8 +1,28 @@
 # Notes for the session that writes POST.md and the ERC draft
 
 From the session that builds `wallet/`, `chain/` and `railgun/`. These are corrections and facts
-for `erc/erc-agile-kem-suites.md` (at `c43bf11`) and `POST.md` (at `28499f4`), offered as notes.
+for `erc/erc-agile-kem-suites.md` (at `0bccfa2`) and `POST.md` (at `28499f4`), offered as notes.
 Neither file was edited. Commits are on `claude/ethereum-crops-architecture-d2zzrs`.
+
+## `0x02` skipped as unknown (`8a02e89`)
+
+The crate now follows the draft at `0bccfa2`: `0x02` is held for the candidate, not reserved. A
+default build skips an entry listing `0x02` as an unknown suite, whatever its key's length, and
+the sender pays under the next suite. An entry listing only `0x02` decodes with no known suite
+and gets no payment, and a duplicate `0x02` is still an error. With `--features candidate` the
+crate implements it, as before. `0bccfa2` changed nothing else normative.
+
+- **Vectors.** They were regenerated at `8a02e89`. The `0x01` and `0x03` derivations and the
+  range checks are unchanged apart from the commit. Six cases list `0x02`:
+  - three meta-addresses: `0x02` before X-Wing, `0x02` alone, and `0x02` twice;
+  - the sender's choice for the first two: X-Wing, then no payment;
+  - one scan row, an announcement under `0x02`, which is skipped.
+- **Reference Implementation section.** It still says the crate "still treats the candidate as
+  suite `0x02`, so its vectors include it". That has not been true since `ced7eea`. Suggested:
+  "It differs from this ERC in one way: its X-Wing is draft-connolly-cfrg-xwing-kem-06, whose
+  three test vectors equal draft-11's byte for byte, while the version to pin is chosen at
+  filing. It implements the candidate of Section 2.1 only behind a build feature, for local
+  experiments, and its vectors do not include it."
 
 ## The hybrid's IND-CCA from its first half, proved (`a550240`)
 
@@ -43,8 +63,8 @@ Two corrections follow for the texts:
 ## The request at `c43bf11`: items 7 and 8
 
 **7. The candidate is outside the wallet's suite set (`ced7eea`).**
-- In a default build, the registry lists `0x01` and `0x03`, and a meta-address listing `0x02` does
-  not decode (`Reserved(2)`), following Sections 2 and 4 as written; see the first point under
+- In a default build, the registry lists `0x01` and `0x03`, and a meta-address listing `0x02` did
+  not decode (`Reserved(2)`) until `8a02e89`, following Sections 2 and 4 as written at `c43bf11`; see the first point under
   "The candidate and the suite type" below.
 - The candidate's module stays: `kemtool` and Railgun's experimental `0xf2` use its FrodoKEM.
   `--features candidate` adds it to the registry under `0x02`, for local experiments.
@@ -273,9 +293,9 @@ Corrections to suggest:
   Suggested: "`0x02` is held for the candidate of Section 2.1: it is not assigned, and a decoder
   that does not implement it skips it as an unknown suite (Section 4)", with "reserved" kept for
   `0x00` and `0xff`.
-- **The crate no longer treats `0x02` as a suite** (`ced7eea`, item 7 above). It follows the
-  text as written and rejects `0x02` as reserved. If the ERC adopts "skip as unknown", one line
-  of `wallet.rs` and two vector cases change.
+- **The crate no longer treats `0x02` as a suite** (`ced7eea`, item 7 above). It followed the
+  text as written and rejected `0x02` as reserved. Adopted at `0bccfa2`; the crate skips `0x02`
+  as unknown since `8a02e89` (see the top of these notes).
 - **"The reference model's suite type, which carries the KEM's correctness, IND-CCA and
   ANO-CCA" (Section 2.2).** It now exists in `spec/vcvio` (items 5 and 6 above); what follows
   describes the core model, which has none. A suite is a KEM and a derivation

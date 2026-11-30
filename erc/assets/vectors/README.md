@@ -7,7 +7,7 @@ the `wallet/` crate of this repository.
 cd wallet && cargo run --release --bin vectors
 ```
 
-That command, at commit `ced7eea` with a clean worktree,
+That command, at commit `8a02e89` with a clean worktree,
 wrote the files below. Each file's `header` repeats the command and the commit. Running it again
 reproduces them byte for byte. `wallet/tests/vectors.rs` recomputes every value in them from
 its inputs.
@@ -19,8 +19,8 @@ Every key and every random value comes from a public label,
 |---|---|
 | `derivations.json` | Sections 2.3, 3 and 6. For one receiver and one payment per suite (`0x01`, `0x03`): the keys and their keygen inputs, the encapsulation randomness, `ct` and `ss_kem`, then `SHA3-256(view_pk)`, `ss`, `base`, `H(ss)`, `view_tag`, `note_key`, the stealth key pair and address, the note, `ad`, `sealed_note` and the four `announce` arguments. It also gives each payment's one-time address under spending schemes `0x01` and `0x02`, and the constants that `0x02`'s address uses. |
 | `range_check.json` | Section 3: `H(ss)` from `base` for `0`, `1`, `n - 1`, `n`, `n + 1` and `2^256 - 1`. The value is in range or a failure, never reduced. |
-| `meta_address.json` | Section 4: valid encodings in versions 1 and 2, including ones that skip an unknown suite or spending scheme, and every decoding error, with the error; an entry listing the candidate's reserved `0x02` is one. |
-| `sender_choice.json` | Section 5: the suite and the spending scheme a sender picks for a meta-address and its deny lists, including an ML-KEM key that fails FIPS 203's check and an entry that lists the reserved `0x02`. `null` means the sender must not pay under `SCHEME_ID`. |
+| `meta_address.json` | Section 4: valid encodings in versions 1 and 2, including ones that skip an unknown suite or spending scheme, and every decoding error, with the error. Entries listing the candidate's `0x02`, which is held and unknown here, are skipped; a duplicate `0x02` is an error. |
+| `sender_choice.json` | Section 5: the suite and the spending scheme a sender picks for a meta-address and its deny lists, including an ML-KEM key that fails FIPS 203's check and entries that list the held `0x02`, skipped first or alone. `null` means the sender must not pay under `SCHEME_ID`. |
 | `scan_rows.json` | Section 7.1: every row, as a receiver holding keys for `0x01` scans it. Receiver `A` lists spending schemes `0x01` and `0x02` with one key, `B` lists `0x01` only, and `C` gives `0x02` a key of its own. Each row gives `skip`, or `report` with the spending scheme, the note `opened`, `invalid` or `absent`, and the stealth key. |
 
 SHA3-256 of each file:
@@ -57,12 +57,17 @@ assigned at filing.
 
 ## Which draft
 
-These vectors follow the draft at `c43bf11`, whose suites are `0x01` X-Wing and `0x03`
-ML-KEM-1024, with `0x02` reserved for its candidate (ML-KEM-768 with the salted FrodoKEM-640).
-They include no derivation under the candidate. Two cases list `0x02`, and a decoder rejects them
-as reserved, as the draft's sections 2 and 4 say.
+These vectors follow the draft at `0bccfa2`, whose suites are `0x01` X-Wing and `0x03`
+ML-KEM-1024, with `0x02` held for its candidate (ML-KEM-768 with the salted FrodoKEM-640): not
+assigned, and skipped as an unknown suite by a decoder that does not implement it. They include no
+derivation under the candidate. Six cases list `0x02`: three meta-addresses, listing it before
+X-Wing, alone, and twice (an error, since suite ids must be distinct); the sender's choice for the
+first two; and a scan row for an announcement under it, which is skipped.
 
-Three earlier sets are superseded, but kept in git history:
+Four earlier sets are superseded, but kept in git history:
+- The set generated at `ced7eea` (commit `752ef99`) followed `c43bf11`, under which `0x02` was
+  reserved: its two cases listing `0x02` were a decoding error and an entry a sender cannot pay.
+  Its derivation and range-check values are the same as here.
 - The set generated at `074fdbb` (commit `3cdd342`) followed `5f0ca25`. It listed the candidate
   as suite `0x02`, with derivations under it, and used it as the second suite. Its `0x01` and
   `0x03` derivation values, and its range-check values, are the same as here.
