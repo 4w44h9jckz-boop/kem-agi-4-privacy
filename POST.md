@@ -7,12 +7,12 @@
 In this post we discuss KEM agility for privacy protocols, i.e. being able to swap the KEM that carries a secret from a sender to a receiver ASAP, without a new circuit or contract, and where KEM ciphertexts should be stored as a hedge for when a KEM is broken. It follows up on our earlier post, [PQ anonymity for Stealth Address Protocol](https://ethresear.ch/t/pq-anonymity-for-stealth-address-protocol/26094), and its [ERC-8441](https://ercs.ethereum.org/ERCS/erc-8441).
 
 We:
-- show that a one-pass private payment to a stranger depends on a KEM ciphertext, which stays exposed to any later attack on that KEM that recovers its secret or its receiver
+- show that a one-pass private payment to a stranger depends on a KEM ciphertext, which stays exposed to any later attack on that KEM that recovers its secret or identifies its receiver
 - abstract crypto agility as a process (prepare, detect, decide, switch, migrate, retire), and compare how agile each level can be, from wallets to L1
 - make it concrete for the KEM: an envelope, a list of suites per receiver and a hybrid default
 - list what a privacy protocol needs from a KEM (IND-CCA and ANO-CCA), and rank KEMs by the assumptions they rely on
 - walk through a KEM break, including day 0 and a world with no PKE left
-- benchmark candidate KEMs from liboqs natively, with the best and the worst case
+- benchmark candidate KEMs natively, with the best and the worst case
 - argue that, as a hedge for broken KEMs, ciphertexts should stay out of centralized and permanent storage. Mainnet already holds at most 316,091 Railgun note ciphertexts, 25,556 Umbra and 296 ERC-5564 announcements, all on elliptic curves except one announcement of unknown scheme
 
 ## Recalling KEM and private payments
@@ -175,7 +175,7 @@ By assumption alone (our judgment), FrodoKEM is the most conservative, ML-KEM an
 - ML-KEM-768 + FrodoKEM-640, at level 1, a confidentiality hedge against a break of structured lattices: the receiver stays hidden only while the ML-KEM half stays anonymous, and both halves are lattices. FrodoKEM's anonymity proof covers its unsalted round-3 version (10,808 bytes per hybrid ciphertext), which its authors now offer only as [eFrodoKEM](https://frodokem.org/), needing "a fresh key pair after a fairly small number (e.g., $2^8$) of protocol executions". A key that strangers reuse needs the salted version we measured (10,840 bytes), whose anonymity is not yet shown
 - a code-based suite, once one has a clean anonymity result, with HQC as the candidate (ML-KEM-768 + HQC-1 is 5,521 bytes)
 
-Thus the envelope has room for a backup outside lattices, but none is ready today.
+So the envelope has room for a backup outside lattices, but none is ready today.
 
 ## When a KEM is broken
 
@@ -304,7 +304,7 @@ This stock cannot be removed, anyone who copied it keeps it, and Railgun alone a
 
 Each option is only as good as its policy on who can read a ciphertext, how long it stays readable, and who sees which receiver fetches it, so an L2 that posts its data to blobs is as readable as blobs. None of these is good yet:
 - leaving permanent storage moves a duty to the receiver: today a wallet recovers from its seed by rescanning the chain, while with expiring or delivered ciphertexts it has to back up what it received, and a receiver offline longer than the window depends on an archiver
-- blobs remove the permanence: an X-Wing entry takes at least 76,864 gas as calldata under the EIP-7976 floor, or about 1,248 blob gas, i.e. 1/105 of a blob shared with other senders, two amounts priced in separate markets
+- blobs remove the permanence, at a price set in their own market: an X-Wing entry takes at least 76,864 gas as calldata under the EIP-7976 floor, or about 1,248 blob gas, 1/105 of a blob shared with other senders
 - a mailbox or indexer service, and to a lesser degree an L2 or a DA layer with few operators, trades permanent storage for centralized storage, where a few parties hold every ciphertext, can harvest them, can withhold them, and can see who fetches which one, which may reveal the receiver even if the KEM holds
 - out of band delivery hides ciphertexts from everyone but the transport, but a lost ciphertext is a lost payment, unless the protocol lets the sender reclaim an unclaimed note after a timeout, with a rule for a reclaim that races the receiver's spend
 
