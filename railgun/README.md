@@ -133,7 +133,7 @@ time is the same within noise. The receiver times include a round trip to `kemto
    emits the envelope verbatim. The receiver found and decrypted the note. The receiver's own
    keys, in a wallet that knows only today's scheme, skip it without error, and a
    post-quantum-aware bystander does not find it.
-3. **ECDH + FrodoKEM-640.** Everything from scenario 2 holds for the 9,721-byte envelope.
+3. **ECDH + FrodoKEM-640.** Everything from scenario 2 holds for the 9,753-byte envelope (9,721 bytes with the round-3 FrodoKEM).
 4. **A relayer altering the envelope.** Three changes were tried: flipping one byte of the KEM
    ciphertext, relabelling the suite id from `0xf1` to `0xf2`, and stripping the envelope. Each
    makes `validateTransaction` return `Invalid Snark Proof`. Sent anyway, each altered transaction
