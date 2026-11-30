@@ -52,6 +52,15 @@ assigned at filing.
 **The note** is ERC-5564's token metadata for ether (the `0xEe…Ee` address and 1 ether as a
 32-byte amount), here encrypted as ERC Section 6 allows.
 
+## Which draft
+
+The vectors follow the draft at `ade613c`. The draft at `233ad7f` changed suite `0x02` to the
+salted FrodoKEM-640-AES, with a 9,752-byte ciphertext, and its Reference Implementation section
+lists the crate's round-3 FrodoKEM as a difference. Until the crate moves to a liboqs with the
+salted variant, suite `0x02`'s vectors (its ciphertext, `ss_kem` and everything derived from
+them) follow `ade613c`'s table, not `233ad7f`'s. The vectors for `0x01` and `0x03`, and every
+derivation rule, are unaffected.
+
 ## What is not here
 
 - **The range-check row of Section 7.1:** an announcement whose `H(ss)` fails cannot be built

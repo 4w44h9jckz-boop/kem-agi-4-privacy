@@ -17,8 +17,13 @@ the checkout.
 `spec/lean/PQSAP.lean`'s pool shape) of two parts:
 - Railgun's key agreement as today: Ed25519 ECDH between the blinded viewing keys that every
   `CommitmentCiphertext` already carries.
-- A post-quantum KEM: `0x11` uses ML-KEM-768 and `0x12` uses FrodoKEM-640. Both come from the
+- A post-quantum KEM: `0xf1` uses ML-KEM-768 and `0xf2` uses FrodoKEM-640. Both come from the
   wallet crate (libcrux and liboqs), through `wallet/target/release/kemtool --serve`.
+
+**Suite ids.** They come from the experimental range (`0xf0` to `0xfe`) of
+`erc/erc-agile-kem-suites.md`. These suites use Railgun's own key agreement and a different
+combiner, so they are not the ERC's suites, and they never appear in an ERC-6538 meta-address.
+They were `0x11` and `0x12` until `6db4049`, ids a later ERC could assign.
 
 **Key.** The note's AES-256-GCM key is SHA3-256 over the suite id, both shared secrets and both
 ciphertexts.
@@ -79,23 +84,25 @@ generated in memory or derived from a seed in the environment, and are never pri
 
 ## Results
 
-From `bench/results/2026-11-30-railgun-scenarios-{devnode,hardhat}.json` (commit `ee60b0b`,
-clean worktree), `2026-11-30-railgun-baseline-{devnode,hardhat}.json` and
-`2026-11-30-railgun-differential-trace.json`. All 25 checks pass on both chains.
+From `bench/results/2026-11-30-railgun-scenarios-{devnode,hardhat}-2.json` (commit `82aee85`, the
+suite ids `0xf1` and `0xf2`, clean worktree), `2026-11-30-railgun-baseline-{devnode,hardhat}.json`
+and `2026-11-30-railgun-differential-trace.json`. All 25 checks pass on both chains. The earlier
+`railgun-scenarios-{devnode,hardhat}.json` (at `ee60b0b`, ids `0x11` and `0x12`) gave the same
+results.
 
 | Per transfer (1 input, 2 outputs, one output to the receiver) | Hardhat (Osaka) | devnode (bogota) |
 |---|---|---|
-| Today's transfer: gas | 1,069,445 | 1,368,409 |
+| Today's transfer: gas | 1,069,481 | 1,368,409 |
 | Today's transfer: calldata | 1,892 B | 1,892 B |
-| `0x11` (+ ML-KEM-768): added gas per output | +95,332 | +102,692 |
-| `0x11`: added calldata per output | +1,120 B | +1,120 B |
-| `0x12` (+ FrodoKEM-640): added gas per output | +264,489 | +264,381 |
-| `0x12`: added calldata per output | +9,728 B | +9,728 B |
-| Proving, without the envelope / with it (median of 3, ms) | 980 / 1,037 (`0x11`), 990 / 995 (`0x12`) | 999 / 1,013 (`0x11`), 1,013 / 944 (`0x12`) |
-| Receiver, own note, median: today | 0.60 ms | 0.55 ms |
-| Receiver, own note, median: `0x11` | 1.08 ms | 1.08 ms |
-| Receiver, own note, median: `0x12` | 2.00 ms | 2.00 ms |
-| KEM decapsulation alone: `0x11` / `0x12` | 0.033 / 0.41 ms | 0.039 / 0.42 ms |
+| `0xf1` (+ ML-KEM-768): added gas per output | +95,356 | +102,680 |
+| `0xf1`: added calldata per output | +1,120 B | +1,120 B |
+| `0xf2` (+ FrodoKEM-640): added gas per output | +264,525 | +264,453 |
+| `0xf2`: added calldata per output | +9,728 B | +9,728 B |
+| Proving, without the envelope / with it (median of 3, ms) | 1,075 / 1,080 (`0xf1`), 1,052 / 1,024 (`0xf2`) | 1,028 / 1,077 (`0xf1`), 1,063 / 1,024 (`0xf2`) |
+| Receiver, own note, median: today | 0.58 ms | 0.56 ms |
+| Receiver, own note, median: `0xf1` | 1.02 ms | 0.94 ms |
+| Receiver, own note, median: `0xf2` | 1.96 ms | 2.00 ms |
+| KEM decapsulation alone: `0xf1` / `0xf2` | 0.032 / 0.41 ms | 0.032 / 0.41 ms |
 
 The envelope does not enter the circuit; it changes only the bound-parameters hash, so proving
 time is the same within noise. The receiver times include a round trip to `kemtool` per note
@@ -112,7 +119,7 @@ time is the same within noise. The receiver times include a round trip to `kemto
    post-quantum-aware bystander does not find it.
 3. **ECDH + FrodoKEM-640.** Everything from scenario 2 holds for the 9,721-byte envelope.
 4. **A relayer altering the envelope.** Three changes were tried: flipping one byte of the KEM
-   ciphertext, relabelling the suite id from `0x11` to `0x12`, and stripping the envelope. Each
+   ciphertext, relabelling the suite id from `0xf1` to `0xf2`, and stripping the envelope. Each
    makes `validateTransaction` return `Invalid Snark Proof`. Sent anyway, each altered transaction
    reverted on the devnode, and Hardhat's node refused it at submission. The unaltered
    transaction was then accepted.

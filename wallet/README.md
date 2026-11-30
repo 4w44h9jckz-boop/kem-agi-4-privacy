@@ -4,7 +4,8 @@ A Rust crate that mirrors `spec/lean/PQSAP.lean`: a `Kem` trait, the stealth add
 (SAP) written once over it, a suite registry, and the envelope
 `suite_id || kem_ciphertext || view_tag || sealed_note`. It also covers PLAN.md section 4's
 scenarios on a local chain with ERC-5564's announcer, ERC-6538's registry and EIP-8141 frame
-transactions.
+transactions. It is the reference implementation of `erc/erc-agile-kem-suites.md`, following the
+draft at `ade613c` (see "Following the ERC draft" below).
 
 ## How it mirrors the specification
 
@@ -38,8 +39,62 @@ The SAP code is the same for both.
 | `0x03` | ML-KEM-1024 (added in scenario 3) | libcrux-ml-kem 0.0.12 | 1,638 |
 
 liboqs draws its own randomness. A `randombytes` callback feeds it SHAKE256 of explicit coins
-(`oqs.rs`), which makes FrodoKEM a function of its coins, as the specification's KEMs are. The
-repository's benchmarks used liboqs 0.16.0, while `oqs-sys` bundles 0.13.0.
+(`oqs.rs`), which makes FrodoKEM a function of its coins, as the specification's KEMs are.
+
+`oqs-sys` bundles liboqs 0.13.0, whose FrodoKEM-640-AES is the unsalted design of NIST's third
+round, with a 9,720-byte ciphertext. The repository's benchmarks used liboqs 0.16.0, whose
+FrodoKEM-640-AES is the salted standard variant, with a 9,752-byte ciphertext. The ERC draft
+specifies the salted variant from `233ad7f` on (see below).
+
+## Following the ERC draft
+
+The crate follows `erc/erc-agile-kem-suites.md` as of `ade613c`:
+
+- **Section 3, the tweak.** `H(ss)` is `u256be(SHA3-256("pqsap/tweak/v1" || ss))` if it is
+  strictly between 0 and `n`, and a failure otherwise; it is never reduced mod `n`
+  (`spend::tweak_from_base`). The spend scheme's tweak is an `Option`. A failed tweak gives a key
+  with no address, which matches no announcement, so the scanner skips it; the sender draws fresh
+  randomness. The generic SAP code is unchanged.
+- **Section 4, the meta-address.** `MetaAddress::decode` rejects:
+  - another version, an invalid or uncompressed spending key, and an entry count of 0;
+  - reserved (`0x00`, `0xff`) or duplicate suite ids;
+  - a known suite's `view_pk` of the wrong length, and trailing bytes.
+
+  It skips suite ids it does not know. The sender takes the first listed suite that it knows, has
+  not denied, and whose key passes the suite's check (FIPS 203's encapsulation key check for
+  ML-KEM).
+- **Section 5, after an ECDSA-break notice.** The sender keeps its cached entry and accepts only
+  entries that remove suites, reorder them or clear the entry, with the spending key and every
+  kept key unchanged (`Wallet::update_entry`). If no entry was cached before the notice, the
+  sender keeps nothing and does not pay.
+- **Section 7, scanning.** A matched address is reported whatever the note says. The note is
+  `Opened`, `Absent` or `Invalid` (`suite::Note`).
+- **Section 8, canaries.**
+  - A wallet trusts N posters per suite, and denies the suite only once every one of them has a
+    claimed canary. A claim changes nothing but the deny list (`Wallet::observe_canary_claim`).
+  - A canary posts `keccak256(ss_kem)` of the suite's own KEM. `demo::post_canary` zeroizes its
+    decapsulation key, encapsulation randomness and `ss_kem`.
+  - Scenario 5 and the end-to-end run trust one poster that keeps its key, as their stand-in for
+    a break.
+- **Section 9, a flagged implementation.** Announcements under the suite are kept without being
+  decapsulated, and scanned once a fixed implementation ships (`Wallet::flag_implementation`,
+  `scan_or_keep`, `implementation_fixed`).
+- **X-Wing.** It stays on draft-connolly-cfrg-xwing-kem-06.
+  - libcrux has no later draft: libcrux-kem 0.0.11, and libcrux's main branch at `2433086`.
+  - Draft-06 and draft-11 carry the same three test vectors, and the crate passes both
+    (`tests/xwing_drafts.rs`, with the vectors extracted by `scripts/xwing_draft_vectors.py`).
+
+The conformance vectors are in `erc/assets/vectors/` (`cargo run --release --bin vectors`), and
+`tests/vectors.rs` recomputes them.
+
+**What still differs from the draft at `233ad7f`.** The draft changed in two ways after `ade613c`:
+- **Suite `0x02`'s FrodoKEM.** The draft now specifies the salted FrodoKEM (9,752-byte
+  ciphertext). The crate uses liboqs 0.13.0's round-3 FrodoKEM (9,720 bytes), so suite `0x02`'s
+  vectors and sizes follow `ade613c`'s table. `oqs-sys` 0.11 links only liboqs 0.13.x, so closing
+  this means building liboqs 0.16.0 (the benchmarks' build) and linking it through a small FFI.
+- **Section 5 after an ECDSA-break notice.** The draft now has the sender pause payments to the
+  receiver on any change it cannot authenticate, removals and reorderings included. The crate
+  follows `ade613c`'s rule (removals accepted), as behaviour test A records.
 
 ## Run
 
@@ -64,6 +119,14 @@ cd wallet && cargo run --release --bin scenarios
 ```
 
 ```bash
+cd wallet && cargo run --release --bin erc_behaviours
+```
+
+```bash
+cd wallet && cargo run --release --bin vectors
+```
+
+```bash
 python3 wallet/scripts/differential.py /root/.elan/bin/lake
 ```
 
@@ -71,17 +134,24 @@ python3 wallet/scripts/differential.py /root/.elan/bin/lake
 only if the contracts change; `contracts/build/` is committed. `measure` writes
 `bench/results/<date>-wallet-suites.json`. `scenarios` writes
 `bench/results/<date>-wallet-scenarios.json`: it starts a fresh `chain/devnode.py` per scenario,
-and any scenario numbers given as arguments run alone. `differential.py` reruns Lean's trace
-and compares.
+and any scenario numbers given as arguments run alone. `erc_behaviours` runs the ERC's four
+remaining behaviour tests and writes `bench/results/<date>-erc-behaviour-tests.json`. `vectors`
+writes `erc/assets/vectors/`. `differential.py` reruns Lean's trace and compares.
 
 Keys come from `PQSAP_RUN_SEED` (64 hex digits) or are random. They are never printed or
 recorded.
 
 ## Results
 
-All numbers are from `bench/results/2026-11-30-wallet-suites-2.json`,
-`2026-11-30-wallet-scenarios.json` and `2026-11-30-differential-trace.json`, at commit `68a3059`
-with a clean worktree, on one shared 2.1 GHz Xeon.
+All numbers come from files in `bench/results/`, each recorded with a clean worktree on one
+shared 2.1 GHz Xeon:
+- `2026-11-30-wallet-scenarios-2.json` and `2026-11-30-erc-behaviour-tests.json`, at `6db4049`;
+- `2026-11-30-wallet-suites-3.json` and `2026-11-30-e2e-2.json`, at `82aee85` (the same code,
+  with the other session's text merged);
+- `2026-11-30-differential-trace.json`.
+
+The earlier records (`wallet-suites.json` and `-2`, `wallet-scenarios.json`, `e2e.json`) are for
+the code before the ERC alignment.
 
 **The specification's one hypothesis.** For each suite's KEM, decapsulating an honest
 encapsulation returned the encapsulated secret on all 10⁴ random cases: 0 failures for each of
@@ -98,8 +168,8 @@ on a match derive the stealth address and open the note):
 | Suite | Entry not the receiver's | Entry the receiver's |
 |---|---|---|
 | X-Wing | 98 µs | 204 µs |
-| ML-KEM-768 + FrodoKEM-640 | 479 µs | 587 µs |
-| ML-KEM-1024 | 39 µs | 144 µs |
+| ML-KEM-768 + FrodoKEM-640 | 480 µs | 584 µs |
+| ML-KEM-1024 | 37 µs | 140 µs |
 
 libcrux's X-Wing recomputes the X25519 public key on every decapsulation, so its time is
 dominated by two X25519 scalar multiplications.
@@ -107,8 +177,8 @@ dominated by two X25519 scalar multiplications.
 ### Scenarios (all checks pass)
 
 1. **A payment under X-Wing, scanned and spent.** Registering an entry that lists both suites
-   (12,061 bytes) cost 41,929,890 gas, almost all of it EIP-8037 state gas. Paying, which is a
-   transfer plus the announcement, cost 255,814 gas. The stealth key spent the payment.
+   (12,061 bytes) cost 41,929,926 gas, almost all of it EIP-8037 state gas. Paying, which is a
+   transfer plus the announcement, cost 255,838 gas. The stealth key spent the payment.
 2. **Deny X-Wing, fall back.** After the sender denied X-Wing, it paid under
    ML-KEM-768 + FrodoKEM-640 (729,864 gas, a 10,831-byte envelope). The receiver's nonce and
    registry entry were unchanged, it found the new payment and the earlier X-Wing one, and with
@@ -120,12 +190,14 @@ dominated by two X25519 scalar multiplications.
    unknown id is not found. On chain, a relabel between registered suites fails at parsing,
    because the ciphertext lengths differ. `tests/relabel.rs` isolates the KDF binding with two
    suites that share a key pair and a format (`0x01` and `0x7e`): the SAP's own check refuses
-   the relabel. A control without the binding passes the SAP check, and only the sealed note's
-   associated data refuses it.
+   the relabel. In a control without the binding, the relabelled envelope passes the SAP check
+   and is reported as a payment, with its note marked invalid. The binding is what prevents
+   that.
 5. **A canary.** A challenge ciphertext under X-Wing went on chain with the keccak256 of its
    secret. A wrong secret does not claim it. Revealing the right one put X-Wing on the deny list
    of every watching wallet, from the chain alone, and their next payment used the second suite.
-   A wallet trusts the canaries of posters it chooses.
+   Here each wallet trusts one poster (N = 1), which keeps its key as the test's stand-in for a
+   break. Behaviour tests B and C use N = 3.
 6. **A stealth frame account.** A sender paid a stealth address that is a not-yet-deployed
    EIP-8141 frame account. One frame transaction, paid by the account itself, then did four
    things: it deployed the account, verified the stealth key, rotated the signing key, and wrote
@@ -133,7 +205,7 @@ dominated by two X25519 scalar multiplications.
    reverted with `ERC6538Registry__InvalidSignature`: one signed by the rotated-out stealth key,
    one by an unrelated key. In both cases the account answered `0xffffffff` to EIP-1271, while a
    signature by the current key was accepted through the same path. The single transaction cost
-   37,901,441 gas, against 37,960,041 for the same steps as three frame transactions: 58,600
+   37,901,369 gas, against 37,959,981 for the same steps as three frame transactions: 58,612
    saved. Almost all of it is the state gas of the 10.8 KB entry. The transaction's validation
    prefix (deploy, then self-verify) meets the EIP's public-mempool structural rules: 92,800 of
    100,000 execution gas and 400,000 of 500,000 state gas.
@@ -152,12 +224,12 @@ dominated by two X25519 scalar multiplications.
 
 `cargo run --release --bin e2e` takes one receiver through prepare, pay, detect, decide, switch,
 migrate and retire on one chain and one wallet state, with the Railgun legs
-(`railgun/e2e-leg.mjs`) on the same chain. `bench/results/2026-11-30-e2e.json` (commit `260ea8e`,
+(`railgun/e2e-leg.mjs`) on the same chain. `bench/results/2026-11-30-e2e-2.json` (commit `82aee85`,
 clean worktree) records 19 checks and 18 transactions, all passing, in 51 seconds.
 
 1. **Prepare.** The receiver's frame account registered X-Wing then
    ML-KEM-768 + FrodoKEM-640 in one frame transaction, and Railgun was deployed with a receiver
-   holding `0x11` and `0x12`.
+   holding `0xf1` and `0xf2`.
 2. **Pay.** Payments under X-Wing in the SAP, and under Railgun ECDH + ML-KEM-768 in Railgun, were
    scanned and spent.
 3. **Detect.** The X-Wing canary was claimed, and all three watching wallets saw it from the chain
@@ -169,6 +241,27 @@ clean worktree) records 19 checks and 18 transactions, all passing, in 51 second
    entry, and a forged write signed by the old key was refused.
 7. **Retire.** The old X-Wing payment is still found, marked public, and nothing new arrives
    under X-Wing. No code was deployed after prepare.
+
+### The ERC's behaviour tests
+
+The ERC's Test Cases list seven behaviour tests. Scenarios 2, 3 and 4 above are the first three,
+and `erc_behaviours` runs the other four on a local chain. All 16 checks pass.
+
+- **A. An entry replaced after an ECDSA-break notice.**
+  - An entry forged with the receiver's broken key is refused, and the sender pays under its
+    cached entry: the receiver finds the payment and the forger does not.
+  - A removal is accepted and paid under, adding a suite back is refused, and clearing is
+    accepted and leaves the receiver unregistered.
+  - This is `ade613c`'s rule; `233ad7f` would pause instead (see above).
+- **B. One of three canaries claimed by its own poster.** No wallet denies the suite, and
+  senders still pay under it.
+- **C. All three claimed.** Every wallet denies the suite. Wallet state beyond the deny list, the
+  wallets' account nonces and the receiver's entry are unchanged.
+- **D. Crafted X-Wing ciphertexts under a flagged implementation.**
+  - None is decapsulated, as the decapsulation counter shows. All are kept, with a genuine
+    X-Wing payment, and the other suite is still scanned.
+  - Once a fixed implementation ships, the genuine payment is found and the crafted ones are
+    skipped.
 
 ### Against the plan's falsifiers
 
