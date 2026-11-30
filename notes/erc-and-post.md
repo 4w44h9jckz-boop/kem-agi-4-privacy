@@ -36,6 +36,14 @@ Of the two differences it lists, the version 2 one is closed (`074fdbb`):
 
 Only the X-Wing pin remains, and it waits for the owner.
 
+The section's Lean paragraph (`3899d3e`) says the model does not yet cover the suite list, the
+deny list or the pause rule. It does not cover the spending-scheme list either. Its
+`SpendScheme` is generic, and each of the crate's two schemes is an instance of it, since a key
+carries its scheme through the tweak. The crate's scan for several spending keys,
+`sap::scan_with_secret_any`, is not in the model. It decapsulates once and then checks the
+model's `scan` condition for each key. That equals the model's `scan` run per key, because
+decapsulation is deterministic, but no proof checks it.
+
 Suggested text: "The `wallet/` crate … implements the three suites, both spending schemes, the
 meta-address in versions 1 and 2, the sender's choice with deny lists and the pause rule,
 scanning, the sealed note and the canary contract with the `N`-poster rule, and runs all eight
