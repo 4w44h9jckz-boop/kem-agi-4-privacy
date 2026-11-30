@@ -22,17 +22,20 @@ def toyCited : String := "toy suite: insecure by design, no IND-CCA or ANO-CCA"
 /-- The toy suites. -/
 inductive ToySuite where
   | a | b
+  | c
   deriving DecidableEq, Repr
 
 /-- Each toy suite as an `ERCSuite`. -/
 noncomputable def toyERC : ToySuite → ERCSuite
   | .a => ERCSuite.ofCited (dhKEM (ZMod 5) (1 : ZMod 5)) (dhKEM_correct (ZMod 5) 1) toyCited toyCited
   | .b => ERCSuite.ofCited (dhKEM (ZMod 7) (1 : ZMod 7)) (dhKEM_correct (ZMod 7) 1) toyCited toyCited
+  | .c => ERCSuite.ofCited (dhKEM (ZMod 11) (1 : ZMod 11)) (dhKEM_correct (ZMod 11) 1) toyCited toyCited
 
 /-- The ERC's derivation for each toy suite's shared secret: tweak and view tag. -/
 def toyERCDerive : (s : ToySuite) → Derive (toyERC s).kem.SS toySpend.Tweak
   | .a => { tweak := fun (ss : ZMod 5) => ss.val, tag := fun (ss : ZMod 5) => ss.val.toUInt8 }
   | .b => { tweak := fun (ss : ZMod 7) => ss.val, tag := fun (ss : ZMod 7) => ss.val.toUInt8 }
+  | .c => { tweak := fun (ss : ZMod 11) => ss.val, tag := fun (ss : ZMod 11) => ss.val.toUInt8 }
 
 /-- The toy note key: the tweak plus one. -/
 def toyERCNoteKey (s : ToySuite) (ss : (toyERC s).kem.SS) : Nat := (toyERCDerive s).tweak ss + 1
