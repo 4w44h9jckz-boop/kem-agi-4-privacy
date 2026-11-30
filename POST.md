@@ -77,9 +77,9 @@ One may attempt to think of the receiver "magically" getting the sender's random
 There are three ways around the argument:
 - self-payment: if the payer is the payee, Alice already knows $\rho$, which is why Tornado Cash and Privacy Pools have no ciphertext, and no private transfers either
 - interaction: Alice first gives Bob fresh randomness in an invoice, which, unless handed over in person, is itself encrypted to Bob
-- state: later secrets come from a shared key and a counter, as the pairwise schemes in our earlier post do, but the shared key comes from a first-contact ciphertext, or from meeting in person
+- state: later secrets come from a shared key and a counter, as the pairwise schemes in our earlier post do, but the shared key comes from a first-contact ciphertext, from meeting in person, or from static NIKE keys that both published in advance (static-static Diffie-Hellman, say), which moves the key-establishment material from the payment to registration and gives Bob a long-term secret beyond $\rho$
 
-Hence a one-pass payment to a stranger that keeps $w$ secret, as an anonymous one has to, depends on a KEM ciphertext, and so do the ways around it that we know of, unless the two have met or share a trusted introducer. An archived payment then stays exposed to any later attack on that KEM that recovers its shared secret or identifies its receiver.
+Hence a one-pass payment to a stranger that keeps $w$ secret, as an anonymous one has to, depends on a KEM ciphertext, and so do the ways around it that we know of, unless the two have met, share a trusted introducer or have both published static NIKE keys. An archived payment then stays exposed to any later attack on that KEM (or NIKE) that recovers its shared secret or identifies its receiver.
 
 The elliptic curve KEMs used today fall to a cryptographically relevant quantum computer (CRQC), and a post-quantum (PQ) KEM can fall classically too: SIKE reached the fourth round of the NIST PQ process before "an efficient key recovery attack on SIDH" broke it. Since we cannot tell which KEM breaks next, or when, a privacy protocol should be able to swap its KEM quickly, i.e. be KEM-agile.
 
@@ -275,7 +275,7 @@ The last row prices keeping the public key in contract storage under EIP-8037, a
 - bandwidth matters much more than computation for ML-KEM: $10^6$ ML-KEM-768 entries a day take 12.6 core-seconds to scan, but about 1.1 GiB to download. In a hybrid the classical half costs the most, 38.6 $\mu$s of X-Wing's 54.9 $\mu$s for X25519, and 627 $\mu$s for secp256k1 ECDH through OpenSSL (likely slower than the libsecp256k1 that wallets usually use, which we did not measure)
 - the price of a more conservative assumption is size: FrodoKEM-640's ciphertext is 9,752 bytes, about 9 times ML-KEM-768's
 - FrodoKEM and HQC are the heavy end: FrodoKEM-1344 fits 5 entries in a blob, and HQC took milliseconds per decapsulation (liboqs only ships HQC's reference implementation, so an optimized one is likely faster)
-- a PQ non-interactive key exchange (NIKE) such as CSIDH, with 64-byte public keys, would make a PQ ephemeral key as small as today's, but it is not standardized, and we did not measure it
+- a PQ non-interactive key exchange (NIKE) such as CSIDH could make a PQ ephemeral key small, but two analyses find that its original 64-byte parameters (CSIDH-512) fall short of their claimed quantum security ([Bonnetain and Schrottenloher](https://eprint.iacr.org/2018/537), [Peikert](https://eprint.iacr.org/2019/725)), the parameters proposed since for NIST levels 1 to 3 are larger, and CSIDH is not standardized. We did not measure it
 
 ## Storage: a hedge for broken KEMs
 
@@ -295,7 +295,7 @@ This stock cannot be removed, anyone who copied it keeps it, and Railgun alone a
 
 | Where | Kept for | Who can harvest it | Who can withhold it | Cost |
 |---|---|---|---|---|
-| L1 calldata or logs | by full nodes until pruned, by archives forever | anyone, anytime | nobody | calldata at 64 gas per byte where the [EIP-7976](https://eips.ethereum.org/EIPS/eip-7976) floor applies (in Last Call) |
+| L1 calldata or logs | by full nodes until pruned, by archives forever | anyone, anytime | nobody while widely replicated, after pruning whoever still serves the history | calldata at 64 gas per byte where the [EIP-7976](https://eips.ethereum.org/EIPS/eip-7976) floor applies (in Last Call) |
 | blobs ([EIP-4844](https://eips.ethereum.org/EIPS/eip-4844)) | "around 18 days", by the network | anyone who archives it within the window | nobody within the window, the archiver after it | a share of 131,072 blob gas, in its own fee market (a lone sender pays for the whole blob) |
 | an L2 or a DA layer | the layer's policy | whoever reads the layer | the layer's operators | the layer's trust assumption |
 | a mailbox or indexer service | the operator's policy | the operator, and whoever it lets read | the operator | trust in one operator, who also sees who fetches what |
