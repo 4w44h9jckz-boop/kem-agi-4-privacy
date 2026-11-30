@@ -3,8 +3,8 @@
 Measurements, data, a formal specification and demonstrations for a post on KEM agility for
 privacy protocols: swapping the key encapsulation mechanism (KEM) that carries a secret from a
 sender to a receiver, quickly and without a new circuit or contract, and keeping its ciphertexts
-out of centralized and permanent storage as a hedge for when a KEM is broken. The post's link is
-added here when it is published.
+out of centralized and permanent storage as a hedge for when a KEM is broken. The post's draft is
+`POST.md`; its link is added here when it is published.
 
 The plan for this repository lives on the `PLAN` branch, which is never merged.
 
@@ -12,6 +12,7 @@ The plan for this repository lives on the `PLAN` branch, which is never merged.
 
 | Part | Where | Status |
 |---|---|---|
+| The post | `POST.md` | draft, not yet published |
 | KEM benchmarks (liboqs 0.16.0, X25519, secp256k1 ECDH) | `bench/data/bench_kems.py`, `bench/data/ecdh_speed.c` | measured 2026-11-26 |
 | Ciphertexts already on mainnet (ERC-5564, Umbra, Railgun) | `bench/data/fetch_erc5564_announcements.py`, `bench/data/fetch_privacy_ciphertext_census.py` | collected 2026-11-26 |
 | Per-KEM costs, best and worst | `bench/analysis/kem_privacy_costs.py`, `bench/analysis/kem_best_worst_excluding.py` | derived here |
