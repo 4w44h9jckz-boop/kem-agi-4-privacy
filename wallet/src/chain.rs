@@ -13,11 +13,15 @@ use std::cell::Cell;
 pub struct RpcError {
     pub code: i64,
     pub message: String,
+    pub data: Option<Value>,
 }
 
 impl std::fmt::Display for RpcError {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-        write!(f, "rpc error {}: {}", self.code, self.message)
+        match &self.data {
+            Some(Value::String(d)) => write!(f, "rpc error {}: {} (data {d})", self.code, self.message),
+            _ => write!(f, "rpc error {}: {}", self.code, self.message),
+        }
     }
 }
 
@@ -56,10 +60,10 @@ impl Rpc {
             .agent
             .post(&self.url)
             .send_json(&body)
-            .map_err(|e| RpcError { code: -1, message: format!("transport: {e}") })?;
-        let v: Value = resp.body_mut().read_json().map_err(|e| RpcError { code: -1, message: format!("decode: {e}") })?;
+            .map_err(|e| RpcError { code: -1, message: format!("transport: {e}"), data: None })?;
+        let v: Value = resp.body_mut().read_json().map_err(|e| RpcError { code: -1, message: format!("decode: {e}"), data: None })?;
         if let Some(e) = v.get("error") {
-            return Err(RpcError { code: e["code"].as_i64().unwrap_or(0), message: e["message"].as_str().unwrap_or("").to_string() });
+            return Err(RpcError { code: e["code"].as_i64().unwrap_or(0), message: e["message"].as_str().unwrap_or("").to_string(), data: e.get("data").cloned() });
         }
         Ok(v["result"].clone())
     }

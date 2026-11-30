@@ -9,7 +9,7 @@
 
 use crate::kem::{correctness_failures, Bound, KemBytes};
 use crate::sap::{self, Aead, Announcement, MetaAddress, SpendScheme};
-use crate::spend::{address_of, note_key, Address, EthPub, Kdf, NoteAead, Secp256k1};
+use crate::spend::{note_key, Address, EthPub, Kdf, NoteAead, Secp256k1};
 use k256::{ProjectivePoint, Scalar};
 
 /// A KEM's display name.
@@ -97,7 +97,8 @@ pub trait DynSuite: Sync {
     /// A viewing key pair from a seed: (public key bytes, secret key bytes).
     fn keygen(&self, seed: &[u8; 32]) -> (Vec<u8>, Vec<u8>);
     fn pk_valid(&self, pk: &[u8]) -> bool;
-    /// `sap::send` to (`view_pk`, `spend`), sealing `note`: the stealth address
+    /// `sap::send` to (`view_pk`, `spend`), sealing `note`: the stealth key's own
+    /// address (`spend::frame_account_address` of it is the frame-account form)
     /// and the envelope.
     fn send(&self, view_pk: &[u8], spend: &ProjectivePoint, note: &[u8], seed: &[u8; 32]) -> Option<(Address, Envelope)>;
     /// `sap::scan` of an envelope announced with `stealth`, then the note opened.
@@ -161,21 +162,26 @@ impl<B: SuiteDef + Sync> DynSuite for SuiteImpl<B> {
         let a: Announcement<B, Secp256k1> =
             Announcement { ct: B::ct_from_bytes(&env.ct)?, tag: env.tag, stealth: EthPub::from_address(*stealth) };
         let sk = B::sk_from_bytes(view_sk)?;
-        let ss = sap::scan_with_secret::<B, Secp256k1, Kdf>(&sk, &EthPub::from_point(*spend), &a)?;
-        let note = NoteAead::dec(&note_key(&ss), &env.ad(stealth), &env.sealed)?;
-        Some(Received { tweak: <Kdf as sap::Derive<_, _>>::tweak(&ss), note })
+        let spend = EthPub::point_only(*spend);
+        let ss = sap::scan_with_secret::<B, Secp256k1, Kdf>(&sk, &spend, &a)?;
+        let tweak = <Kdf as sap::Derive<_, _>>::tweak(&ss);
+        // The note is bound to the stealth key's own address, whichever of its
+        // addresses was announced.
+        let eoa = Secp256k1::tweak_pub(&spend, &tweak).address;
+        let note = NoteAead::dec(&note_key(&ss), &env.ad(&eoa), &env.sealed)?;
+        Some(Received { tweak, note })
     }
     fn scan_sap(&self, view_sk: &[u8], spend: &ProjectivePoint, stealth: &Address, env: &Envelope) -> bool {
         let (Some(ct), Some(sk)) = (B::ct_from_bytes(&env.ct), B::sk_from_bytes(view_sk)) else { return false };
         let a: Announcement<B, Secp256k1> = Announcement { ct, tag: env.tag, stealth: EthPub::from_address(*stealth) };
-        sap::scan::<B, Secp256k1, Kdf>(&sk, &EthPub::from_point(*spend), &a)
+        sap::scan::<B, Secp256k1, Kdf>(&sk, &EthPub::point_only(*spend), &a)
     }
     fn stealth_key(&self, view_sk: &[u8], spend_sk: &Scalar, stealth: &Address, env: &Envelope) -> Option<Scalar> {
         let a: Announcement<B, Secp256k1> =
             Announcement { ct: B::ct_from_bytes(&env.ct)?, tag: env.tag, stealth: EthPub::from_address(*stealth) };
         let k = sap::stealth_key::<B, Secp256k1, Kdf>(&B::sk_from_bytes(view_sk)?, spend_sk, &a);
-        // `spend_correct`: the key opens the stealth address.
-        (address_of(&(ProjectivePoint::GENERATOR * k)) == *stealth).then_some(k)
+        // `spend_correct`: the key opens the stealth address (either kind).
+        (EthPub::from_point(ProjectivePoint::GENERATOR * k) == EthPub::from_address(*stealth)).then_some(k)
     }
     fn correctness_failures(&self, n: usize) -> usize {
         B::kem_correctness_failures(n)

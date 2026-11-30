@@ -111,10 +111,20 @@ impl Receiver {
     }
 }
 
+/// Which account a stealth key receives at.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum StealthKind {
+    /// The address of the stealth key itself (ERC-5564 scheme 1).
+    Key,
+    /// The EIP-8141 frame account whose initial signer is the stealth key.
+    FrameAccount,
+}
+
 /// A payment the receiver found.
 #[derive(Clone, Debug)]
 pub struct Payment {
     pub suite: u8,
+    pub kind: StealthKind,
     pub stealth: Address,
     pub note: Vec<u8>,
     pub stealth_sk: Scalar,
@@ -150,8 +160,13 @@ impl Wallet {
     }
     /// Pays `meta`: the stealth address and the envelope to announce.
     pub fn pay(&self, meta: &MetaAddress, note: &[u8]) -> Result<(Address, Envelope), PayError> {
+        self.pay_to(meta, note, StealthKind::Key)
+    }
+    /// Pays `meta` at a stealth address of the given kind.
+    pub fn pay_to(&self, meta: &MetaAddress, note: &[u8], kind: StealthKind) -> Result<(Address, Envelope), PayError> {
         let (s, pk) = self.choose(meta).ok_or(PayError::NoAcceptableSuite)?;
-        s.send(pk, &meta.spend, note, &rand::random()).ok_or(PayError::BadKey(s.id()))
+        let (addr, env) = s.send(pk, &meta.spend, note, &rand::random()).ok_or(PayError::BadKey(s.id()))?;
+        Ok((if kind == StealthKind::FrameAccount { crate::spend::frame_account_address(&addr) } else { addr }, env))
     }
     /// Scans one announcement (`ephemeralPubKey`, `metadata`, stealth address).
     pub fn scan(&self, stealth: &Address, eph: &[u8], meta: &[u8]) -> Option<Payment> {
@@ -161,7 +176,9 @@ impl Wallet {
         let s = by_id(env.suite)?;
         let got = s.scan(&keys.sk, &r.spend_pub(), stealth, &env)?;
         let stealth_sk = s.stealth_key(&keys.sk, &r.spend_sk, stealth, &env)?;
-        Some(Payment { suite: env.suite, stealth: *stealth, note: got.note, stealth_sk, exposed: self.deny.contains(&env.suite) })
+        let own = crate::spend::address_of(&(k256::ProjectivePoint::GENERATOR * stealth_sk));
+        let kind = if own == *stealth { StealthKind::Key } else { StealthKind::FrameAccount };
+        Some(Payment { suite: env.suite, kind, stealth: *stealth, note: got.note, stealth_sk, exposed: self.deny.contains(&env.suite) })
     }
     /// A canary for `suite` was claimed: deny it.
     pub fn on_canary_claimed(&mut self, suite: u8) {

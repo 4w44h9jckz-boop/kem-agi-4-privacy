@@ -23,26 +23,66 @@ pub fn address_of(p: &ProjectivePoint) -> Address {
     h[12..].try_into().unwrap()
 }
 
-/// A spend public key: a point, or only its address (as an announcement carries
-/// it). Two keys are equal when their addresses are.
+/// The fixed address of the CREATE2 factory the devnode puts in genesis
+/// (wallet/contracts/Create2Factory.yul).
+pub const FRAME_FACTORY: Address = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x81, 0x41, 0xf0];
+
+/// The init code of an EIP-8141 frame account (wallet/contracts/FrameAccountProxy.yul,
+/// delegating to FrameAccount.yul) whose initial signer is `signer`.
+pub fn frame_account_initcode(signer: &Address) -> Vec<u8> {
+    static PREFIX: std::sync::OnceLock<Vec<u8>> = std::sync::OnceLock::new();
+    let prefix = PREFIX.get_or_init(|| {
+        let j: serde_json::Value = serde_json::from_str(include_str!("../contracts/build/FrameAccountProxy.json")).unwrap();
+        hex::decode(j["bytecode"].as_str().unwrap().trim_start_matches("0x")).unwrap()
+    });
+    let mut v = prefix.clone();
+    v.extend_from_slice(&[0u8; 12]);
+    v.extend_from_slice(signer);
+    v
+}
+
+/// The address of the frame account whose initial signer is `signer`:
+/// CREATE2 from `FRAME_FACTORY` with salt 0.
+pub fn frame_account_address(signer: &Address) -> Address {
+    let code_hash = Keccak256::digest(frame_account_initcode(signer));
+    let mut pre = vec![0xff];
+    pre.extend_from_slice(&FRAME_FACTORY);
+    pre.extend_from_slice(&[0u8; 32]);
+    pre.extend_from_slice(&code_hash);
+    Keccak256::digest(&pre)[12..].try_into().unwrap()
+}
+
+/// A spend public key: a point, or only an address (as an announcement carries
+/// it). A point has two account addresses: the ordinary one (the hash of the
+/// point) and that of the frame account whose initial signer it is. Two keys are
+/// equal when they share an address.
 #[derive(Clone, Debug)]
 pub struct EthPub {
     pub point: Option<ProjectivePoint>,
     pub address: Address,
+    pub frame_address: Option<Address>,
 }
 
 impl EthPub {
     pub fn from_point(p: ProjectivePoint) -> Self {
-        Self { address: address_of(&p), point: Some(p) }
+        let address = address_of(&p);
+        Self { frame_address: Some(frame_account_address(&address)), address, point: Some(p) }
+    }
+    /// A point whose addresses are not needed (a spending key the SAP only tweaks).
+    pub fn point_only(p: ProjectivePoint) -> Self {
+        Self { point: Some(p), address: [0; 20], frame_address: None }
     }
     pub fn from_address(a: Address) -> Self {
-        Self { point: None, address: a }
+        Self { point: None, address: a, frame_address: None }
+    }
+    fn addresses(&self) -> impl Iterator<Item = &Address> {
+        std::iter::once(&self.address).chain(self.frame_address.iter())
     }
 }
 
 impl PartialEq for EthPub {
     fn eq(&self, o: &Self) -> bool {
-        self.address == o.address
+        self.addresses().any(|a| o.addresses().any(|b| a == b))
     }
 }
 
