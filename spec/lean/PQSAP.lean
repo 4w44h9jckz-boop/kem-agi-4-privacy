@@ -2,9 +2,10 @@
 PQSAP.lean -- an abstract Stealth Address Protocol (SAP), parametric in its KEM,
 and a demonstration of swapping the KEM in.
 
-STATUS: DRAFT, NOT YET CHECKED BY LEAN. Written 2026-11-30 for Lean 4 v4.36.0
-(the toolchain VCVio pins), core Lean only, no Mathlib. Installing the toolchain
-in the drafting session was refused, so no line here has been elaborated.
+STATUS: CHECKED by Lean 4 v4.36.0 (the toolchain VCVio pins) on 2026-11-30:
+`lake build` succeeds, and `lake env lean Axioms.lean` shows every theorem rests
+only on Lean's standard axioms. `python3 spec/check_spec.py` reruns both and
+records the result in bench/results. Core Lean only, no Mathlib.
 ASCII-only Lean syntax (-> for arrows, forall, Prod).
 
 Scope: functional correctness only, for two protocol shapes: a SAP (ERC-5564)
@@ -198,7 +199,7 @@ theorem agile_scan_correct {Suite : Type} {S : SpendScheme} (A : Agile Suite S)
 
 theorem toyA_correct : toyA.Correct := by
   intro kc ec
-  exact Nat.add_sub_cancel
+  exact Nat.add_sub_cancel ec kc
 
 /-- Toy KEM B, over `Int`, with different types: the SAP does not care. -/
 @[reducible] def toyB : KEM where

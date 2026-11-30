@@ -15,7 +15,7 @@ The plan for this repository lives on the `PLAN` branch, which is never merged.
 | KEM benchmarks (liboqs 0.16.0, X25519, secp256k1 ECDH) | `bench/data/bench_kems.py`, `bench/data/ecdh_speed.c` | measured 2026-11-26 |
 | Ciphertexts already on mainnet (ERC-5564, Umbra, Railgun) | `bench/data/fetch_erc5564_announcements.py`, `bench/data/fetch_privacy_ciphertext_census.py` | collected 2026-11-26 |
 | Per-KEM costs, best and worst | `bench/analysis/kem_privacy_costs.py`, `bench/analysis/kem_best_worst_excluding.py` | derived here |
-| PQ-SAP specification, generic in the KEM | `spec/lean/` | draft, not yet checked by Lean |
+| PQ-SAP specification, generic in the KEM | `spec/lean/` | checked by Lean 4.36.0, standard axioms only |
 | Swaps in a wallet | `wallet/` | planned |
 | A KEM swap in Railgun | `railgun/` | planned |
 
@@ -33,7 +33,9 @@ inputs, and never overwrites an earlier one.
 - Costs: `python3 bench/analysis/kem_privacy_costs.py`, then, to leave a family out of best and
   worst, `python3 bench/analysis/kem_best_worst_excluding.py bench/results/<kem-privacy-costs>.json Classic-McEliece`.
   Both use the standard library only.
-- Specification: `cd spec/lean && lake build`, with Lean 4.36.0.
+- Specification: `cd spec/lean && lake build`, with Lean 4.36.0, then `lake env lean Axioms.lean`
+  for the axioms each theorem rests on. `python3 spec/check_spec.py [path-to-lake]` runs both,
+  checks the `#eval` output and the axioms, and records the result in `bench/results/`.
 
 ## Notes on the data
 
