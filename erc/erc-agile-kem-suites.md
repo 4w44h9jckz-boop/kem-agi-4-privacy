@@ -349,11 +349,12 @@ Behaviour tests, each with the outcome a conforming wallet MUST reach:
 ## Reference Implementation
 
 The `wallet/` crate of the [companion repository](https://github.com/4w44h9jckz-boop/kem-agi-4-privacy) implements the three suites, the meta-address, the sender's choice with a deny list, scanning, the sealed note and the canary contract, and runs the first three behaviour tests above on a local chain, with a one-poster canary in place of the fifth and sixth.
-It differs from this ERC in three ways, to be closed before its vectors count:
+It differs from this ERC in four ways, to be closed before its vectors count:
 
 - it reduces the tweak mod `n` instead of failing (Section 3);
 - its X-Wing is draft-connolly-cfrg-xwing-kem-06, while the version to pin is chosen at filing;
 - its canary rule denies a suite after one claim by a chosen poster, rather than after all `N`.
+- its scan reports nothing when the address matches but the sealed note fails to open, rather than the payment with the note marked invalid (Section 7).
 
 Its `SCHEME_ID` is `0x50514147`, experimental and unassigned.
 The repository's Railgun demonstration carries a similar envelope in Railgun's `memo` field with suite ids `0x11` and `0x12`, which this ERC does not assign.
