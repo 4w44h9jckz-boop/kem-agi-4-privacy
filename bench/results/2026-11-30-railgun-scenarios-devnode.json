@@ -1,0 +1,502 @@
+{
+  "retrieved": "2026-11-30T03:44:49.097Z",
+  "commit": "ee60b0b27509882f7fa6b7191353cc6698f9c0dd",
+  "worktree_dirty": false,
+  "command": "node railgun/scenarios.js --network devnode",
+  "inputs": {
+    "network": "devnode",
+    "railgun_contract_commit": "36bcf5ed7cf94bfafb6e1a303e1832c769c16780",
+    "circuit": "01x02",
+    "repeat": 50,
+    "suites": {
+      "17": {
+        "id": 17,
+        "name": "Railgun ECDH + ML-KEM-768",
+        "kem": "ML-KEM-768",
+        "ctBytes": 1088
+      },
+      "18": {
+        "id": 18,
+        "name": "Railgun ECDH + FrodoKEM-640",
+        "kem": "FrodoKEM-640",
+        "ctBytes": 9720
+      }
+    },
+    "transfer_value": "4e17"
+  },
+  "versions": {
+    "repoCommit": "ee60b0b27509882f7fa6b7191353cc6698f9c0dd",
+    "uncommittedChangesInRailgunOrChain": false,
+    "railgunContract": {
+      "url": "https://github.com/Railgun-Privacy/contract",
+      "commit": "36bcf5ed7cf94bfafb6e1a303e1832c769c16780",
+      "dir": "<railgun-contract-dir>"
+    },
+    "node": "v22.23.5",
+    "engine": "9.9.1",
+    "ethers": "6.14.3",
+    "snarkjs": "0.5.0",
+    "circuitArtifacts": "0.0.1",
+    "hardhat": "2.28.3",
+    "solc": "0.8.17 (optimizer 200 runs, from the checkout hardhat.config.ts)"
+  },
+  "network": {
+    "kind": "devnode",
+    "chainId": "31337",
+    "clientVersion": "devnode/0.1/eels-bogota-21f50fe/python3.12",
+    "hardfork": "bogota (EELS)"
+  },
+  "machine": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "nproc": 4
+  },
+  "all_pass": true,
+  "scenarios": [
+    {
+      "scenario": "1: a transfer as today, proved, mined, found by the receiver",
+      "pass": true,
+      "seconds": 9.9,
+      "checks": [
+        {
+          "check": "mined, and B found the note",
+          "pass": true,
+          "detail": {
+            "found": 1
+          }
+        }
+      ],
+      "transactions": [
+        {
+          "what": "transfer A -> B, today's note encryption",
+          "hash": "0xef945088842267fc7ccd2850f342d1cd6bbc6db9f225f93498d3a0563341feb1",
+          "block": 14,
+          "gas_used": 1368409,
+          "status": 1,
+          "calldata_bytes": 1892
+        }
+      ],
+      "measures": {
+        "gas": 1368409,
+        "calldata_bytes": 1892,
+        "memo_bytes": 0,
+        "full_prove_ms": 1219,
+        "scan_ms_per_note_hit": {
+          "n": 50,
+          "mean": 0.5557,
+          "median": 0.547
+        }
+      },
+      "notes": []
+    },
+    {
+      "scenario": "2: a hybrid transfer, Railgun ECDH + ML-KEM-768, the KEM ciphertext in memo, same circuit and contracts",
+      "pass": true,
+      "seconds": 16.4,
+      "checks": [
+        {
+          "check": "the contract hashes the bound parameters, envelope included, to the proof's public input",
+          "pass": true,
+          "detail": {}
+        },
+        {
+          "check": "proved with Railgun's circuit and mined by Railgun's contract, unchanged",
+          "pass": true,
+          "detail": {
+            "gas": 1471101
+          }
+        },
+        {
+          "check": "Transact emits the envelope verbatim",
+          "pass": true,
+          "detail": {
+            "memo_bytes": 1089
+          }
+        },
+        {
+          "check": "B, with the new address version, finds and decrypts it",
+          "pass": true,
+          "detail": {
+            "suite": 17
+          }
+        },
+        {
+          "check": "a wallet that knows only today's scheme skips it without error",
+          "pass": true,
+          "detail": {
+            "errors": 0,
+            "legacy_found_positions": [
+              5
+            ]
+          }
+        },
+        {
+          "check": "a post-quantum-aware bystander does not find it",
+          "pass": true,
+          "detail": {}
+        }
+      ],
+      "transactions": [
+        {
+          "what": "hybrid transfer A -> B (Railgun ECDH + ML-KEM-768)",
+          "hash": "0xc540dea47fa198768b867f23bacb1fbc8b90c68b3f8db88ea131621ee87d5635",
+          "block": 15,
+          "gas_used": 1471101,
+          "status": 1,
+          "calldata_bytes": 3012
+        }
+      ],
+      "measures": {
+        "gas": 1471101,
+        "calldata_bytes": 3012,
+        "added_gas_per_output": 102692,
+        "added_calldata_bytes_per_output": 1120,
+        "envelope_bytes": 1089,
+        "memo_bytes": 1089,
+        "full_prove_ms_without_envelope": {
+          "n": 3,
+          "mean": 993.7147,
+          "median": 999.2478
+        },
+        "full_prove_ms_with_envelope": {
+          "n": 3,
+          "mean": 1002.5444,
+          "median": 1013.179
+        },
+        "scan_ms_per_note_hit": {
+          "n": 50,
+          "mean": 1.1607,
+          "median": 1.0848
+        },
+        "scan_ms_per_note_miss_pq_aware": {
+          "n": 50,
+          "mean": 1.3322,
+          "median": 1.2708
+        },
+        "kem_decaps_ms": {
+          "n": 50,
+          "mean": 0.0409,
+          "median": 0.0385
+        }
+      },
+      "notes": []
+    },
+    {
+      "scenario": "3: a hybrid transfer, Railgun ECDH + FrodoKEM-640, the KEM ciphertext in memo, same circuit and contracts",
+      "pass": true,
+      "seconds": 16,
+      "checks": [
+        {
+          "check": "the contract hashes the bound parameters, envelope included, to the proof's public input",
+          "pass": true,
+          "detail": {}
+        },
+        {
+          "check": "proved with Railgun's circuit and mined by Railgun's contract, unchanged",
+          "pass": true,
+          "detail": {
+            "gas": 1632790
+          }
+        },
+        {
+          "check": "Transact emits the envelope verbatim",
+          "pass": true,
+          "detail": {
+            "memo_bytes": 9721
+          }
+        },
+        {
+          "check": "B, with the new address version, finds and decrypts it",
+          "pass": true,
+          "detail": {
+            "suite": 18
+          }
+        },
+        {
+          "check": "a wallet that knows only today's scheme skips it without error",
+          "pass": true,
+          "detail": {
+            "errors": 0,
+            "legacy_found_positions": [
+              5
+            ]
+          }
+        },
+        {
+          "check": "a post-quantum-aware bystander does not find it",
+          "pass": true,
+          "detail": {}
+        }
+      ],
+      "transactions": [
+        {
+          "what": "hybrid transfer A -> B (Railgun ECDH + FrodoKEM-640)",
+          "hash": "0x34fdc9eb9658f8e28eab0f0571d533c8dc3e8d0c3a41c764be408a4d06565d5d",
+          "block": 16,
+          "gas_used": 1632790,
+          "status": 1,
+          "calldata_bytes": 11620
+        }
+      ],
+      "measures": {
+        "gas": 1632790,
+        "calldata_bytes": 11620,
+        "added_gas_per_output": 264381,
+        "added_calldata_bytes_per_output": 9728,
+        "envelope_bytes": 9721,
+        "memo_bytes": 9721,
+        "full_prove_ms_without_envelope": {
+          "n": 3,
+          "mean": 1014.522,
+          "median": 1013.067
+        },
+        "full_prove_ms_with_envelope": {
+          "n": 3,
+          "mean": 955.0522,
+          "median": 943.8681
+        },
+        "scan_ms_per_note_hit": {
+          "n": 50,
+          "mean": 2.0181,
+          "median": 1.9978
+        },
+        "scan_ms_per_note_miss_pq_aware": {
+          "n": 50,
+          "mean": 3.0551,
+          "median": 2.9709
+        },
+        "kem_decaps_ms": {
+          "n": 50,
+          "mean": 0.4202,
+          "median": 0.4169
+        }
+      },
+      "notes": []
+    },
+    {
+      "scenario": "4: a relayer that alters the memo envelope makes the proof fail",
+      "pass": true,
+      "seconds": 19.6,
+      "checks": [
+        {
+          "check": "the transaction as proved validates",
+          "pass": true,
+          "detail": {
+            "result": [
+              true,
+              ""
+            ]
+          }
+        },
+        {
+          "check": "refused: one byte of the KEM ciphertext flipped",
+          "pass": true,
+          "detail": {
+            "validateTransaction": [
+              false,
+              "Invalid Snark Proof"
+            ],
+            "mined_status": 0,
+            "refused": true
+          }
+        },
+        {
+          "check": "refused: suite id relabelled 0x11 -> 0x12",
+          "pass": true,
+          "detail": {
+            "validateTransaction": [
+              false,
+              "Invalid Snark Proof"
+            ],
+            "mined_status": 0,
+            "refused": true
+          }
+        },
+        {
+          "check": "refused: envelope stripped (today's memo only)",
+          "pass": true,
+          "detail": {
+            "validateTransaction": [
+              false,
+              "Invalid Snark Proof"
+            ],
+            "mined_status": 0,
+            "refused": true
+          }
+        },
+        {
+          "check": "the unaltered transaction is still accepted",
+          "pass": true,
+          "detail": {}
+        }
+      ],
+      "transactions": [
+        {
+          "what": "altered by a relayer: one byte of the KEM ciphertext flipped",
+          "hash": "0x1b82fcb38058d9881f1c258d50581040ca4d6ba8f99115bfaed07b7e9d9578bf",
+          "block": 17,
+          "gas_used": 359632,
+          "status": 0,
+          "calldata_bytes": 3012
+        },
+        {
+          "what": "altered by a relayer: suite id relabelled 0x11 -> 0x12",
+          "hash": "0xe485242416cb60cc6f0db86a0727120ca237a028d7e509a383d1a8dc86ecf09c",
+          "block": 18,
+          "gas_used": 359632,
+          "status": 0,
+          "calldata_bytes": 3012
+        },
+        {
+          "what": "altered by a relayer: envelope stripped (today's memo only)",
+          "hash": "0x49cee641fb0bec51ac2b7fa711311f8f3ee5fbf8a6972ef182bc62f4b9aac270",
+          "block": 19,
+          "gas_used": 341408,
+          "status": 0,
+          "calldata_bytes": 1892
+        },
+        {
+          "what": "the unaltered transaction",
+          "hash": "0x92d917e56aef760675ee0242cf96c8216452feb0ee9a501c18abe9bd090b64d8",
+          "block": 20,
+          "gas_used": 1428429,
+          "status": 1,
+          "calldata_bytes": 3012
+        }
+      ],
+      "measures": {},
+      "notes": []
+    },
+    {
+      "scenario": "5: with a decrypted opening and without the spending key, no valid proof",
+      "pass": true,
+      "seconds": 9.8,
+      "checks": [
+        {
+          "check": "the attacker cannot produce a proof that the contract accepts",
+          "pass": true,
+          "detail": {
+            "proved": false,
+            "error": "SnarkJS failed to fullProveRailgun",
+            "causes": [
+              "SnarkJS failed to fullProveRailgun",
+              "Error: Assert Failed. "
+            ]
+          }
+        },
+        {
+          "check": "the note is still B's to spend",
+          "pass": true,
+          "detail": {}
+        }
+      ],
+      "transactions": [
+        {
+          "what": "B spends the same note with its spending key",
+          "hash": "0x20031311d5ced9af369b8e43197c386a98e19cb4380ebe30580892f3c08372c5",
+          "block": 21,
+          "gas_used": 1355946,
+          "status": 1,
+          "calldata_bytes": 1892
+        }
+      ],
+      "measures": {},
+      "notes": [
+        "opening known to the attacker: value 400000000000000000, random, token and note public key of commitment 7",
+        "The circuit needs the spending key's EdDSA signature over the public inputs and the nullifying key behind the note public key (railgun/NOTES.md); a decrypted opening has neither. A quantum attacker could also attack BN254 Groth16 and BabyJubJub directly, which no KEM swap addresses."
+      ]
+    },
+    {
+      "scenario": "6: a shield to another user has no room for a post-quantum ciphertext; a shield to oneself needs no KEM",
+      "pass": true,
+      "seconds": 10.6,
+      "checks": [
+        {
+          "check": "ShieldCiphertext is fixed-size: no variable-length field to carry a KEM ciphertext",
+          "pass": true,
+          "detail": {
+            "type": "(bytes32[3] encryptedBundle, bytes32 shieldKey) ciphertext"
+          }
+        },
+        {
+          "check": "trailing calldata is accepted but the Shield event does not carry it",
+          "pass": true,
+          "detail": {
+            "event_data_bytes_with_trailing": 576,
+            "event_data_bytes_plain": 576
+          }
+        },
+        {
+          "check": "A finds its own shield from its derived randomness, with no key agreement and no KEM",
+          "pass": true,
+          "detail": {}
+        }
+      ],
+      "transactions": [
+        {
+          "what": "shield to B as today (ECDH only)",
+          "hash": "0x1f7cf66ef48b895b927c2a29f79d36f757222d0432bfeb8c4efb3dfd149c65af",
+          "block": 22,
+          "gas_used": 972837,
+          "status": 1,
+          "calldata_bytes": 356
+        },
+        {
+          "what": "shield to B with 1 + 1088 bytes appended to the calldata",
+          "hash": "0x90d0660e588dad7c7a070c644c921f614150aa80d763a052730081b922a42ae3",
+          "block": 23,
+          "gas_used": 1027762,
+          "status": 1,
+          "calldata_bytes": 1445
+        },
+        {
+          "what": "shield to oneself",
+          "hash": "0xf4bcaedcd29d94c0b1cf9c429a1bd46ab38665533c88cc6da54962a2414b5652",
+          "block": 24,
+          "gas_used": 997727,
+          "status": 1,
+          "calldata_bytes": 356
+        }
+      ],
+      "measures": {
+        "shield_ciphertext_abi": "(bytes32[3] encryptedBundle, bytes32 shieldKey) ciphertext"
+      },
+      "notes": [
+        "So a post-quantum ciphertext for a shield to another user needs a contract change to travel in the Shield event (and be bound to the shield); trailing calldata would reach receivers only through transaction inputs, outside the ABI and the events wallets scan."
+      ]
+    },
+    {
+      "scenario": "7: the receiver's address: a new version carrying the post-quantum keys, or a hash of a suite list",
+      "pass": true,
+      "seconds": 0,
+      "checks": [
+        {
+          "check": "today's engine refuses the new versions instead of misreading them",
+          "pass": true,
+          "detail": {
+            "v2_error": "Failed to decode bech32 address: invalid string length: 178 (0zk1qgq7ckv8rev4q64qsdmg9d0qnad7u50pajc5va48vqj7hfmncrywuunpd9kxwag5dyz8ypsqhpzp0zkuswp63er5uecd2p4qmwlxq4c9tdcl6pf6ftfaqujhnnvyevxe7j5kpgvg956ekknmg686vpt330ajk5tjn59al2zgynmydt). Expected (8..127)",
+            "any_version_2_error": "Failed to decode bech32 address: Incorrect address version"
+          }
+        },
+        {
+          "check": "a sender accepts the suite list that matches the v2 hash and refuses a tampered one",
+          "pass": true,
+          "detail": {}
+        }
+      ],
+      "transactions": [],
+      "measures": {
+        "v1_chars": 127,
+        "v1_payload_bytes": 73,
+        "v2_hash_chars": 178,
+        "v2_hash_payload_bytes": 105,
+        "v3_keys_chars": 17418,
+        "v3_keys_payload_bytes": 10880,
+        "suite_list_bytes": 10807,
+        "engine_address_length_limit": 127
+      },
+      "notes": [
+        "Carrying the keys makes a 17418-character address, past the engine's 127-character limit and bech32's 90-character design length; a hash of the suite list keeps it at 178 characters, with the list fetched from anywhere and checked against the hash."
+      ]
+    }
+  ]
+}
