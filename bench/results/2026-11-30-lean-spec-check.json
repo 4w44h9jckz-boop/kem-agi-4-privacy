@@ -1,0 +1,78 @@
+{
+  "retrieved": "2026-11-30T02:27:48.321100+00:00",
+  "commit": "bfd58096a2d3ad4c1dc8a68d4c7d682eac9eeb90",
+  "command": "python3 spec/check_spec.py /root/.elan/bin/lake",
+  "inputs": [
+    "spec/lean/PQSAP.lean",
+    "spec/lean/Axioms.lean",
+    "spec/lean/lakefile.lean",
+    "spec/lean/lean-toolchain"
+  ],
+  "lean_version": "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+  "commands": [
+    "lake build",
+    "lake env lean Axioms.lean"
+  ],
+  "evals": [
+    "true",
+    "true",
+    "true",
+    "some 42",
+    "some 42"
+  ],
+  "expected_evals": [
+    "true",
+    "true",
+    "true",
+    "some 42",
+    "some 42"
+  ],
+  "axioms": {
+    "scan_correct": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "spend_correct": [
+      "propext"
+    ],
+    "hybrid_correct": [
+      "propext"
+    ],
+    "agile_scan_correct": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "pool_receive_correct": [
+      "propext"
+    ],
+    "toyA_correct": [
+      "propext"
+    ],
+    "toyB_correct": [
+      "propext"
+    ],
+    "toyAB_correct": [
+      "propext"
+    ],
+    "suites_correct": [
+      "propext"
+    ],
+    "toyAeadNat_correct": [
+      "propext"
+    ],
+    "toyAeadInt_correct": [
+      "propext"
+    ]
+  },
+  "errors": [],
+  "warnings": [],
+  "checks": {
+    "build_succeeds": true,
+    "no_warnings": true,
+    "evals_as_expected": true,
+    "required_theorems_printed": true,
+    "only_standard_axioms": true
+  }
+}
