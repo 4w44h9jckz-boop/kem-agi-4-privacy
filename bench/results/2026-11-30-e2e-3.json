@@ -1,0 +1,645 @@
+{
+  "all_pass": true,
+  "command": "./target/release/e2e",
+  "commit": "3e5a4da3a6f7d1cd8acdb88dfb7137042492276c",
+  "inputs": {
+    "chain": "chain/devnode.py (execution-specs devnets/frames/1, fork bogota), one chain for the whole run",
+    "keys": "from PQSAP_RUN_SEED or random; not recorded",
+    "suites": [
+      {
+        "id": 1,
+        "name": "X-Wing"
+      },
+      {
+        "id": 2,
+        "name": "ML-KEM-768 + FrodoKEM-640"
+      },
+      {
+        "id": 3,
+        "name": "ML-KEM-1024"
+      }
+    ]
+  },
+  "machine": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "nproc": 4,
+    "os": "Linux 6.18.44-fc-v880",
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)"
+  },
+  "retrieved": "2026-11-30T05:05:11Z",
+  "seconds": 52.0,
+  "steps": [
+    {
+      "checks": [
+        {
+          "check": "registry entry lists X-Wing then ML-KEM-768 + FrodoKEM-640",
+          "detail": {
+            "entry_bytes": 12061,
+            "frames": [
+              {
+                "gas_used_execution": "27248",
+                "gas_used_state": "142290",
+                "status": "SUCCESS"
+              },
+              {
+                "gas_used_execution": "5599",
+                "gas_used_state": "0",
+                "status": "SUCCESS"
+              },
+              {
+                "gas_used_execution": "4711222",
+                "gas_used_state": "37013760",
+                "status": "SUCCESS"
+              }
+            ]
+          },
+          "pass": true
+        },
+        {
+          "check": "both suites are already in the wallet",
+          "detail": {
+            "suites": [
+              1,
+              2,
+              3
+            ]
+          },
+          "pass": true
+        },
+        {
+          "check": "Railgun deployed on the same chain; the receiver's Railgun wallet lists the X-Wing-like hybrid and the second suite",
+          "detail": {
+            "checks": [
+              {
+                "check": "Railgun deployed from the checkout at 36bcf5e on the run's chain, three notes shielded to the sender",
+                "detail": {
+                  "deploy_gas": {
+                    "PausableUpgradableProxy": 2745246,
+                    "PoseidonT3": 15271746,
+                    "PoseidonT4": 19478004,
+                    "ProxyAdmin": 1978396,
+                    "ProxyAdmin.unpause": 29506,
+                    "ProxyAdmin.upgrade": 136188,
+                    "RailgunSmartWallet": 37288285,
+                    "TestERC20": 4095661,
+                    "TestERC20.approve": 128492,
+                    "TestERC20.mint": 238325,
+                    "initializeRailgunLogic": 5142230,
+                    "setVerificationKey(1,2)": 3027050
+                  },
+                  "proxy": "0xBaa7943EA45D1Aa8BbE96523ac836530E6A481A2"
+                },
+                "pass": true
+              },
+              {
+                "check": "the receiver lists 0xf1 (ECDH + ML-KEM-768) then 0xf2 (ECDH + FrodoKEM-640) behind a v2 address",
+                "detail": {
+                  "suites": [
+                    241,
+                    242
+                  ],
+                  "v2_address_chars": 178
+                },
+                "pass": true
+              }
+            ],
+            "pass": true,
+            "step": "prepare",
+            "transactions": [
+              {
+                "block": 20,
+                "gas_used": "1584183",
+                "hash": "0x5c146e660a42b0f9c5214c6408d71b621dca6ac70b4f51676fdc96129a30fa25",
+                "status": true,
+                "what": "Railgun: shield three notes to the sender"
+              }
+            ]
+          },
+          "pass": true
+        }
+      ],
+      "measures": {
+        "receiver_frame_account": "0x245daf77fa76bd77111f685a5cbb11848cb04c4a",
+        "wallet_state": [
+          {
+            "advertised": [
+              1,
+              2
+            ],
+            "deny": [],
+            "keys_held": [
+              1,
+              2
+            ],
+            "wallet": "receiver"
+          },
+          {
+            "advertised": null,
+            "deny": [],
+            "keys_held": null,
+            "wallet": "sender a"
+          },
+          {
+            "advertised": null,
+            "deny": [],
+            "keys_held": null,
+            "wallet": "sender b"
+          }
+        ]
+      },
+      "notes": [],
+      "pass": true,
+      "scenario": "prepare",
+      "seconds": 14.9,
+      "transactions": [
+        {
+          "block": 1,
+          "gas_used": "1124915",
+          "hash": "0xa93f46a8bd90d5521c1cabfaf52d489b69760e6db6c6dca95d582bcf1de3375c",
+          "status": true,
+          "what": "deploy ERC5564Announcer"
+        },
+        {
+          "block": 2,
+          "gas_used": "4296115",
+          "hash": "0xeadbf024bbe116f9cdf063f2ee697bc54b7bf1e6a0d5ba47235b7a1252b112f8",
+          "status": true,
+          "what": "deploy ERC6538Registry"
+        },
+        {
+          "block": 3,
+          "gas_used": "1278059",
+          "hash": "0xba53cc989625607d0d287d148d2a1c9d0dfaeb0c2acbd3949fb1dd54f35b31fa",
+          "status": true,
+          "what": "deploy StealthPay"
+        },
+        {
+          "block": 4,
+          "gas_used": "2309442",
+          "hash": "0x4aae510caa2bcce4206e99cd0707511bdf6963c0d35e33b127f00225ac13beb1",
+          "status": true,
+          "what": "deploy SuiteCanary"
+        },
+        {
+          "block": 5,
+          "gas_used": "409934",
+          "hash": "0x91184df4ddd8cd04179252840a158dffd9d7f101c917fc9b8d057fd5673b19fb",
+          "status": true,
+          "what": "post canary for suite 0x01"
+        },
+        {
+          "block": 6,
+          "gas_used": "204600",
+          "hash": "0x8d709706abf3b5cc6320c9ce799ead1e1e68f74bf8a4abe8f5e260b63a5577aa",
+          "status": true,
+          "what": "fund the receiver's frame account at its counterfactual address"
+        },
+        {
+          "block": 7,
+          "gas_used": "42111836",
+          "hash": "0x3513c6e77ffe2cc38cc010eb80167b9bf452a53146e882b547acabf4e34fe073",
+          "status": true,
+          "what": "receiver's frame account: deploy, verify, register X-Wing then ML-KEM-768 + FrodoKEM-640 (one frame transaction)"
+        },
+        {
+          "block": 20,
+          "gas_used": "1584183",
+          "hash": "0x5c146e660a42b0f9c5214c6408d71b621dca6ac70b4f51676fdc96129a30fa25",
+          "status": true,
+          "what": "Railgun: shield three notes to the sender"
+        }
+      ]
+    },
+    {
+      "checks": [
+        {
+          "check": "SAP: paid under X-Wing and found by scanning",
+          "detail": {
+            "entries": 1,
+            "scan_us_per_entry": 545.526
+          },
+          "pass": true
+        },
+        {
+          "check": "SAP: spend succeeds",
+          "detail": {},
+          "pass": true
+        },
+        {
+          "check": "Railgun: a transfer under the X-Wing-like hybrid, proved, mined, found and spent",
+          "detail": {
+            "checks": [
+              {
+                "check": "a hybrid transfer under 0xf1 is proved and mined by Railgun's unchanged contracts",
+                "detail": {
+                  "full_prove_ms": 1200,
+                  "gas": "1440916"
+                },
+                "pass": true
+              },
+              {
+                "check": "the receiver finds it",
+                "detail": {},
+                "pass": true
+              },
+              {
+                "check": "and spends it",
+                "detail": {},
+                "pass": true
+              }
+            ],
+            "pass": true,
+            "step": "pay",
+            "transactions": [
+              {
+                "block": 23,
+                "gas_used": "1440916",
+                "hash": "0x34c6e6c922bc788aefb87606032ac003b3e847a35ab8fd11d7b092ca07e81078",
+                "status": true,
+                "what": "Railgun: A pays B under 0xf1 (Railgun ECDH + ML-KEM-768)"
+              },
+              {
+                "block": 24,
+                "gas_used": "1368421",
+                "hash": "0x821da8d740eb0a894036fa8d7e36ee467c6a0caebc78939232bd5ff2de71c082",
+                "status": true,
+                "what": "Railgun: B spends the note it received"
+              }
+            ]
+          },
+          "pass": true
+        }
+      ],
+      "measures": {},
+      "notes": [],
+      "pass": true,
+      "scenario": "pay",
+      "seconds": 21.4,
+      "transactions": [
+        {
+          "block": 21,
+          "gas_used": "255934",
+          "hash": "0xba9698bed7c5cff8f126284713038855f8c5c8cf783a5e6bda80629be829556b",
+          "status": true,
+          "what": "sender a pays the receiver under X-Wing (SAP)"
+        },
+        {
+          "block": 22,
+          "gas_used": "21000",
+          "hash": "0x645edf621a170f29167d53464e521a70f4226729f2e4b8b015a2e7af85ae75cc",
+          "status": true,
+          "what": "receiver spends it"
+        },
+        {
+          "block": 23,
+          "gas_used": "1440916",
+          "hash": "0x34c6e6c922bc788aefb87606032ac003b3e847a35ab8fd11d7b092ca07e81078",
+          "status": true,
+          "what": "Railgun: A pays B under 0xf1 (Railgun ECDH + ML-KEM-768)"
+        },
+        {
+          "block": 24,
+          "gas_used": "1368421",
+          "hash": "0x821da8d740eb0a894036fa8d7e36ee467c6a0caebc78939232bd5ff2de71c082",
+          "status": true,
+          "what": "Railgun: B spends the note it received"
+        }
+      ]
+    },
+    {
+      "checks": [
+        {
+          "check": "every watching wallet sees the claim from the chain alone",
+          "detail": {
+            "denied_by_each_wallet": [
+              [
+                1
+              ],
+              [
+                1
+              ],
+              [
+                1
+              ]
+            ]
+          },
+          "pass": true
+        }
+      ],
+      "measures": {},
+      "notes": [],
+      "pass": true,
+      "scenario": "detect",
+      "seconds": 0.4,
+      "transactions": [
+        {
+          "block": 25,
+          "gas_used": "136557",
+          "hash": "0x3157b5c3dc5f099fcb33360a5c04cb5b6219177b6b23004e5a0764dfd4282028",
+          "status": true,
+          "what": "X-Wing's canary is claimed"
+        }
+      ]
+    },
+    {
+      "checks": [
+        {
+          "check": "each wallet has X-Wing on its own deny list",
+          "detail": [
+            {
+              "advertised": [
+                1,
+                2
+              ],
+              "deny": [
+                1
+              ],
+              "keys_held": [
+                1,
+                2
+              ],
+              "wallet": "receiver"
+            },
+            {
+              "advertised": null,
+              "deny": [
+                1
+              ],
+              "keys_held": null,
+              "wallet": "sender a"
+            },
+            {
+              "advertised": null,
+              "deny": [
+                1
+              ],
+              "keys_held": null,
+              "wallet": "sender b"
+            }
+          ],
+          "pass": true
+        },
+        {
+          "check": "no global switch and no admin key: deciding sent no transaction",
+          "detail": {
+            "contracts_have_no_owner": "ERC5564Announcer, ERC6538Registry, StealthPay and SuiteCanary have no owner or admin function"
+          },
+          "pass": true
+        }
+      ],
+      "measures": {},
+      "notes": [],
+      "pass": true,
+      "scenario": "decide",
+      "seconds": 0.1,
+      "transactions": []
+    },
+    {
+      "checks": [
+        {
+          "check": "new payments use the second suite and are found",
+          "detail": {
+            "suite": 2
+          },
+          "pass": true
+        },
+        {
+          "check": "no receiver transaction and no contract change",
+          "detail": {
+            "receiver_nonce": 2
+          },
+          "pass": true
+        },
+        {
+          "check": "Railgun: the post-quantum half switched to FrodoKEM-640, with no contract or circuit change",
+          "detail": {
+            "checks": [
+              {
+                "check": "no contract change since prepare",
+                "detail": {},
+                "pass": true
+              },
+              {
+                "check": "with 0xf1 denied, the sender uses 0xf2 (FrodoKEM-640 as the post-quantum half), same circuit",
+                "detail": {
+                  "gas": "1706525"
+                },
+                "pass": true
+              },
+              {
+                "check": "the receiver finds it, with no transaction of its own",
+                "detail": {},
+                "pass": true
+              }
+            ],
+            "pass": true,
+            "step": "switch",
+            "transactions": [
+              {
+                "block": 27,
+                "gas_used": "1706525",
+                "hash": "0xb6d5cbf706393548c33f6d668a8caf14cc3d445385da7fde32473e208bab5caa",
+                "status": true,
+                "what": "Railgun: A pays B under 0xf2 (Railgun ECDH + FrodoKEM-640)"
+              }
+            ]
+          },
+          "pass": true
+        }
+      ],
+      "measures": {},
+      "notes": [],
+      "pass": true,
+      "scenario": "switch",
+      "seconds": 12.1,
+      "transactions": [
+        {
+          "block": 26,
+          "gas_used": "733960",
+          "hash": "0xefd0b01e4982e0a470586a843b2e7cf576c672d9d7782a8a7aeb428b0995ff49",
+          "status": true,
+          "what": "sender b pays the receiver; X-Wing denied, the second suite is used"
+        },
+        {
+          "block": 27,
+          "gas_used": "1706525",
+          "hash": "0xb6d5cbf706393548c33f6d668a8caf14cc3d445385da7fde32473e208bab5caa",
+          "status": true,
+          "what": "Railgun: A pays B under 0xf2 (Railgun ECDH + FrodoKEM-640)"
+        }
+      ]
+    },
+    {
+      "checks": [
+        {
+          "check": "one transaction rotated the key and replaced the entry",
+          "detail": {
+            "frames": [
+              {
+                "gas_used_execution": "7599",
+                "gas_used_state": "0",
+                "status": "SUCCESS"
+              },
+              {
+                "gas_used_execution": "12119",
+                "gas_used_state": "0",
+                "status": "SUCCESS"
+              },
+              {
+                "gas_used_execution": "4689944",
+                "gas_used_state": "0",
+                "status": "SUCCESS"
+              }
+            ],
+            "gas_used": "4459867"
+          },
+          "pass": true
+        },
+        {
+          "check": "the forged registry write is refused",
+          "detail": {},
+          "pass": true
+        }
+      ],
+      "measures": {
+        "wallet_state": [
+          {
+            "advertised": [
+              2
+            ],
+            "deny": [
+              1
+            ],
+            "keys_held": [
+              2,
+              1,
+              2
+            ],
+            "wallet": "receiver"
+          }
+        ]
+      },
+      "notes": [],
+      "pass": true,
+      "scenario": "migrate",
+      "seconds": 0.8,
+      "transactions": [
+        {
+          "block": 28,
+          "gas_used": "4459867",
+          "hash": "0xacc4216b862bdabaeeafe739191ce252af000c931fee43ed177f542133827b7e",
+          "status": true,
+          "what": "ONE frame transaction: verify with K0, rotate to K1, replace the registry entry"
+        },
+        {
+          "block": 29,
+          "gas_used": "115608",
+          "hash": "0x70038c28618eb36bdb0ce800eb4fa0d98e671f142717acfd916fe6a5e3824227",
+          "status": false,
+          "what": "forged registerKeysOnBehalf signed by the rotated-out key K0"
+        }
+      ]
+    },
+    {
+      "checks": [
+        {
+          "check": "nothing new under X-Wing: even a wallet without the deny list uses the second suite",
+          "detail": {
+            "suite": 2
+          },
+          "pass": true
+        },
+        {
+          "check": "old X-Wing payments are still found, as public",
+          "detail": [
+            {
+              "block": 21,
+              "exposed": true,
+              "note": "pay: X-Wing",
+              "suite": 1
+            },
+            {
+              "block": 26,
+              "exposed": false,
+              "note": "switch: second suite",
+              "suite": 2
+            },
+            {
+              "block": 30,
+              "exposed": false,
+              "note": "after migration",
+              "suite": 2
+            }
+          ],
+          "pass": true
+        },
+        {
+          "check": "nothing lost: every payment to the receiver is found",
+          "detail": {
+            "entries": 3,
+            "found": 3
+          },
+          "pass": true
+        },
+        {
+          "check": "no X-Wing announcement after the canary",
+          "detail": {},
+          "pass": true
+        },
+        {
+          "check": "no code was added after prepare: no deployment, the same suites in the wallet",
+          "detail": {},
+          "pass": true
+        }
+      ],
+      "measures": {
+        "wallet_state": [
+          {
+            "advertised": [
+              2
+            ],
+            "deny": [
+              1
+            ],
+            "keys_held": [
+              2,
+              1,
+              2
+            ],
+            "wallet": "receiver"
+          },
+          {
+            "advertised": null,
+            "deny": [
+              1
+            ],
+            "keys_held": null,
+            "wallet": "sender a"
+          },
+          {
+            "advertised": null,
+            "deny": [
+              1
+            ],
+            "keys_held": null,
+            "wallet": "sender b"
+          }
+        ]
+      },
+      "notes": [],
+      "pass": true,
+      "scenario": "retire",
+      "seconds": 1.4,
+      "transactions": [
+        {
+          "block": 30,
+          "gas_used": "731912",
+          "hash": "0x019464e80de6119f10c9c79fe8d703dd5956d26b994378b9f5a20e76ceb828a6",
+          "status": true,
+          "what": "a wallet that never denied X-Wing pays after the migration"
+        }
+      ]
+    }
+  ],
+  "worktree_dirty": false
+}
