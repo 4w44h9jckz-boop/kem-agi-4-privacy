@@ -139,7 +139,7 @@ fn canary_rule_needs_every_trusted_poster() {
 }
 
 #[test]
-fn after_an_ecdsa_break_notice_only_removals_are_accepted() {
+fn after_an_ecdsa_break_notice_any_unauthenticated_change_pauses_payments() {
     let reg = [7u8; 20];
     let r = Receiver::from_seed(&random_seed(), &[XWING, MLKEM_FRODO]);
     let original = r.meta_address().to_bytes();
@@ -147,16 +147,21 @@ fn after_an_ecdsa_break_notice_only_removals_are_accepted() {
     assert_eq!(w.update_entry(&reg, &original), EntryUpdate::Accepted);
     w.ecdsa_broken = true;
     let forged = Receiver::from_seed(&random_seed(), &[XWING]).meta_address().to_bytes();
-    assert!(matches!(w.update_entry(&reg, &forged), EntryUpdate::KeptCached(_)));
-    assert_eq!(w.entry(&reg).unwrap().to_bytes(), original, "the cached entry stays");
+    assert!(matches!(w.update_entry(&reg, &forged), EntryUpdate::Paused(_)));
+    assert!(w.entry(&reg).is_none(), "payments paused");
+    assert_eq!(w.cached_entries[&reg], original, "the trusted entry is kept");
     let mut removal = r.meta_address();
     removal.suites.remove(0);
-    assert_eq!(w.update_entry(&reg, &removal.to_bytes()), EntryUpdate::Accepted);
-    let mut readd = r.meta_address();
-    readd.suites.reverse();
-    assert!(matches!(w.update_entry(&reg, &readd.to_bytes()), EntryUpdate::KeptCached(_)), "re-adding a removed suite is not a removal");
-    assert_eq!(w.update_entry(&reg, &[]), EntryUpdate::Accepted, "clearing is a removal");
-    assert!(matches!(w.update_entry(&[8u8; 20], &original), EntryUpdate::KeptCached(_)), "no entry cached before the notice");
+    assert!(matches!(w.update_entry(&reg, &removal.to_bytes()), EntryUpdate::Paused(_)), "a removal pauses too");
+    let mut reorder = r.meta_address();
+    reorder.suites.reverse();
+    assert!(matches!(w.update_entry(&reg, &reorder.to_bytes()), EntryUpdate::Paused(_)), "so does a reordering");
+    assert!(matches!(w.update_entry(&reg, &[]), EntryUpdate::Paused(_)), "and clearing");
+    assert_eq!(w.update_entry(&reg, &original), EntryUpdate::Unchanged, "the registry shows the trusted entry again");
+    assert_eq!(w.entry(&reg).unwrap().to_bytes(), original, "payments resume under it");
+    w.authorization_survives.insert(reg);
+    assert_eq!(w.update_entry(&reg, &removal.to_bytes()), EntryUpdate::Accepted, "an authenticated change is taken");
+    assert!(matches!(w.update_entry(&[8u8; 20], &original), EntryUpdate::Paused(_)), "no entry trusted before the notice");
 }
 
 #[test]

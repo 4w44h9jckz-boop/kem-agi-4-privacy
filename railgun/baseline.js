@@ -11,7 +11,8 @@
 // and decrypt the note by trial decryption of the Transact event. Writes one dated JSON file.
 // Probes (eth_call only, nothing mined): the proof's public inputs as the contract computes
 // them, a memo altered after proving, and the gas of the same transaction with a memo of
-// 1 + 1088 and 1 + 9720 bytes through the contract's gas-estimation bypass.
+// 1 + 1088, 1 + 9720 (round-3 FrodoKEM-640) and 1 + 9752 (salted FrodoKEM-640) bytes through the
+// contract's gas-estimation bypass.
 
 const fs = require('fs');
 const path = require('path');
@@ -176,7 +177,7 @@ async function main() {
         return s;
       };
       probe.bypassEstimateGas = {};
-      for (const [label, bytes] of [['memo 0 B (as today)', 0], ['memo 1+1088 B (suite id + ML-KEM-768 ct)', 1089], ['memo 1+9720 B (suite id + FrodoKEM-640 ct)', 9721]]) {
+      for (const [label, bytes] of [['memo 0 B (as today)', 0], ['memo 1+1088 B (suite id + ML-KEM-768 ct)', 1089], ['memo 1+9720 B (suite id + round-3 FrodoKEM-640 ct)', 9721], ['memo 1+9752 B (suite id + salted FrodoKEM-640 ct)', 9753]]) {
         const s = withMemo(bytes);
         const data = iface.encodeFunctionData('transact', [[s]]);
         const gas = await provider.estimateGas({ to: dep.addresses.railgunProxy, from: VERIFICATION_BYPASS, data });

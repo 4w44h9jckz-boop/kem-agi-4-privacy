@@ -1,6 +1,6 @@
 //! Suite 0x02: ML-KEM-768 (libcrux, formally verified) with FrodoKEM-640-AES
-//! (liboqs), combined over both secrets and both ciphertexts by the
-//! specification's `hybrid`.
+//! (liboqs 0.16.0, the salted standard variant), combined over both secrets and
+//! both ciphertexts by the specification's `hybrid`.
 
 use crate::kem::{sub_seed, Bound, Combiner, Hybrid, Kem, KemBytes};
 use crate::oqs;
@@ -84,8 +84,8 @@ impl Kem for Frodo640 {
 }
 
 impl KemBytes for Frodo640 {
-    const CT_LEN: usize = 9720;
-    const PK_LEN: usize = 9616;
+    const CT_LEN: usize = oqs::FRODO640_CT;
+    const PK_LEN: usize = oqs::FRODO640_PK;
     fn pk_to_bytes(pk: &Vec<u8>) -> Vec<u8> {
         pk.clone()
     }

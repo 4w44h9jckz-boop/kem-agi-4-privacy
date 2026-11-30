@@ -122,12 +122,6 @@ impl MetaAddress {
         Self::decode(b).ok().map(|d| d.meta)
     }
 
-    /// Whether `self` only removes, reorders or keeps the suites of `old`, with the
-    /// same spending key and the same viewing keys (ERC section 5, after a notice
-    /// that the entry's signature scheme is broken).
-    pub fn only_removes_from(&self, old: &MetaAddress) -> bool {
-        self.spend == old.spend && self.suites.iter().all(|e| old.suites.contains(e))
-    }
 }
 
 /// A viewing key pair for one suite.
@@ -215,10 +209,12 @@ pub enum PayError {
 #[derive(Debug, PartialEq)]
 pub enum EntryUpdate {
     Accepted,
+    /// The registry shows the entry the sender trusts.
     Unchanged,
-    /// Kept the cached entry: after an ECDSA-break notice the new entry adds or
-    /// changes a key, or there was no entry cached before the notice.
-    KeptCached(&'static str),
+    /// After a signature-break notice, the registry shows a change the sender cannot
+    /// authenticate (a removal, a reordering or a new key alike): the sender keeps the
+    /// entry it trusted and pauses payments to this receiver.
+    Paused(&'static str),
 }
 
 /// A wallet's state as sender, receiver and watcher.
@@ -236,8 +232,11 @@ pub struct Wallet {
     pub flagged: BTreeSet<u8>,
     /// Announcements under flagged suites, kept for a fixed implementation.
     pub deferred: Vec<(Address, Vec<u8>, Vec<u8>)>,
-    /// Registry entries as last accepted, by registrant (section 5).
+    /// Registry entries as last trusted, by registrant (section 5).
     pub cached_entries: BTreeMap<Address, Vec<u8>>,
+    /// Receivers whose payments are paused: the registry shows a change to their entry
+    /// that the sender cannot authenticate (section 5).
+    pub paused: BTreeSet<Address>,
     /// Set on a trusted notice that ECDSA, which authorizes ordinary entries, is broken.
     pub ecdsa_broken: bool,
     /// Registrants whose authorization the wallet knows survives that break.
@@ -271,27 +270,35 @@ impl Wallet {
     }
 
     /// Takes a registry entry read for `registrant`, under the rules of section 5,
-    /// and returns what the wallet did with it.
+    /// and returns what the wallet did with it. After a signature-break notice, any
+    /// change the wallet cannot authenticate pauses payments to the receiver,
+    /// removals included, since a forged removal can single one receiver out by the
+    /// suite it forces; the trusted entry is kept.
     pub fn update_entry(&mut self, registrant: &Address, fresh: &[u8]) -> EntryUpdate {
-        let cached = self.cached_entries.get(registrant);
-        if cached.map(|c| c.as_slice()) == Some(fresh) {
+        let trusted = self.cached_entries.get(registrant);
+        if trusted.map(|c| c.as_slice()) == Some(fresh) {
+            self.paused.remove(registrant);
             return EntryUpdate::Unchanged;
         }
         if self.ecdsa_broken && !self.authorization_survives.contains(registrant) {
-            let Some(old) = cached.and_then(|c| MetaAddress::from_bytes(c)) else {
-                return EntryUpdate::KeptCached("no entry was cached before the ECDSA-break notice");
-            };
-            let removal = fresh.is_empty() || MetaAddress::from_bytes(fresh).is_some_and(|m| m.only_removes_from(&old));
-            if !removal {
-                return EntryUpdate::KeptCached("after the ECDSA-break notice, the entry adds or changes a key");
-            }
+            self.paused.insert(*registrant);
+            return EntryUpdate::Paused(if trusted.is_none() {
+                "no entry was trusted before the signature-break notice"
+            } else {
+                "the registry shows a change that cannot be authenticated after the signature-break notice"
+            });
         }
+        self.paused.remove(registrant);
         self.cached_entries.insert(*registrant, fresh.to_vec());
         EntryUpdate::Accepted
     }
 
-    /// The entry the wallet pays `registrant` under: the cached one, if it decodes.
+    /// The entry the wallet pays `registrant` under: the trusted one, if it decodes
+    /// and payments to this receiver are not paused.
     pub fn entry(&self, registrant: &Address) -> Option<MetaAddress> {
+        if self.paused.contains(registrant) {
+            return None;
+        }
         self.cached_entries.get(registrant).and_then(|b| MetaAddress::from_bytes(b))
     }
 

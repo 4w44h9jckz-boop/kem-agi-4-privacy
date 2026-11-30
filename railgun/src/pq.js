@@ -31,7 +31,7 @@ const { getChainFullNetworkID } = engine('chain/chain');
 // and they never appear in an ERC-6538 meta-address.
 const SUITES = {
   0xf1: { id: 0xf1, name: 'Railgun ECDH + ML-KEM-768', kem: 'ML-KEM-768', ctBytes: 1088 },
-  0xf2: { id: 0xf2, name: 'Railgun ECDH + FrodoKEM-640', kem: 'FrodoKEM-640', ctBytes: 9720 },
+  0xf2: { id: 0xf2, name: 'Railgun ECDH + FrodoKEM-640', kem: 'FrodoKEM-640', ctBytes: 9752 }, // salted FrodoKEM-640-AES (liboqs 0.16.0)
 };
 const COMBINER_LABEL = Buffer.from('railgun-pq/v1');
 

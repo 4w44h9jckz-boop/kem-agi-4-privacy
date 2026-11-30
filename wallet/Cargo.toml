@@ -9,7 +9,6 @@ publish = false
 [dependencies]
 libcrux-ml-kem = { version = "0.0.12", default-features = false, features = ["mlkem768", "mlkem1024", "std"] }
 libcrux-kem = "0.0.11"
-oqs-sys = { version = "0.11.0", default-features = false, features = ["frodokem"] }
 libcrux-traits = "0.0.10"
 sha3 = "0.10"
 k256 = { version = "0.13", features = ["arithmetic", "ecdsa"] }
@@ -21,6 +20,9 @@ zeroize = "1"
 alloy-primitives = "1.7"
 alloy-sol-types = { version = "1.7", features = ["json"] }
 ureq = { version = "3.5", features = ["json"] }
+
+[build-dependencies]
+cmake = "0.1"
 
 [profile.test]
 opt-level = 3

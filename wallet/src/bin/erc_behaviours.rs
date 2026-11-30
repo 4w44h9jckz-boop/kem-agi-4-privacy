@@ -1,8 +1,8 @@
 //! The behaviour tests of erc/erc-agile-kem-suites.md (Test Cases) that the
 //! scenarios do not already run, on a local chain (chain/devnode.py):
 //!
-//! A. a receiver's entry is replaced after an ECDSA-break notice: the sender keeps
-//!    its cached entry and accepts only removals;
+//! A. a receiver's entry is changed after an ECDSA-break notice, by a new key or a
+//!    removal, without surviving authentication: the sender pauses payments to it;
 //! B. one of N canaries is claimed by its own poster: the suite is not denied;
 //! C. all N canaries are claimed: the suite is denied, and nothing else changes;
 //! D. crafted ciphertexts arrive under a suite whose implementation is flagged as
@@ -46,58 +46,49 @@ fn receiver(seed: &[u8; 32], label: &str, suites: &[u8]) -> Wallet {
     Wallet { receiver: Some(Receiver::from_seed(&sub_seed(seed, label.as_bytes()), suites)), ..Default::default() }
 }
 
-/// A. After an ECDSA-break notice, the sender keeps its cached entry and accepts only removals.
+/// A. After an ECDSA-break notice, any change the sender cannot authenticate pauses
+/// payments to that receiver, removals included (ERC section 5 at 233ad7f).
 fn ecdsa_break(seed: &[u8; 32]) -> Value {
-    let mut r = Run::new("A: a receiver's entry replaced after an ECDSA-break notice: the sender keeps its cached entry and accepts only removals");
+    let mut r = Run::new("A: an entry changed after an ECDSA-break notice, by a new key or a removal, without surviving authentication: the sender pauses payments to that receiver");
     let w = world(seed, &["deployer", "receiver", "sender"]);
     let recv = receiver(seed, "receiver keys", &[XWING, SECOND]);
     let registrant = account(seed, "receiver");
-    let m = register(&w.rpc, &w.c, &registrant, &recv.receiver.as_ref().unwrap().meta_address()).unwrap();
+    let trusted = recv.receiver.as_ref().unwrap().meta_address();
+    let m = register(&w.rpc, &w.c, &registrant, &trusted).unwrap();
     r.tx("the receiver registers X-Wing then ML-KEM-768 + FrodoKEM-640 (ordinary account, ECDSA)", &m);
     let mut sender = Wallet::default();
     let payer = account(seed, "sender");
     let read = |w: &World| lookup_bytes(&w.rpc, &w.c, &registrant.address);
     let first = sender.update_entry(&registrant.address, &read(&w));
-    r.check("before any notice the sender reads and caches the entry", first == EntryUpdate::Accepted, json!({ "update": format!("{first:?}") }));
+    r.check("before any notice the sender reads and trusts the entry", first == EntryUpdate::Accepted, json!({ "update": format!("{first:?}") }));
 
     sender.ecdsa_broken = true; // a trusted notice that ECDSA has fallen
-    // Whoever now holds the receiver's ECDSA key (the break) replaces its entry with keys of its own.
+    // Whoever now holds the receiver's ECDSA key (the break) changes its entry.
     let attacker = receiver(seed, "attacker keys", &[XWING]);
     let forged = attacker.receiver.as_ref().unwrap().meta_address();
     let fm = register(&w.rpc, &w.c, &registrant, &forged).unwrap();
-    r.tx("a forged entry, written with the broken ECDSA key: the attacker's own keys", &fm);
+    r.tx("a forged entry with a new key, written with the broken ECDSA key", &fm);
     let upd = sender.update_entry(&registrant.address, &read(&w));
-    r.check("the sender refuses the forged entry and keeps its cached one", matches!(upd, EntryUpdate::KeptCached(_)), json!({ "update": format!("{upd:?}") }));
-    let cached = sender.entry(&registrant.address).unwrap();
-    let p = pay_meta(&w.rpc, &w.c, &sender, &payer, &cached, ETHER, b"after the notice").unwrap();
-    r.tx("the sender pays under the cached entry", &p.mined);
+    let paid = sender.entry(&registrant.address).map(|m| pay_meta(&w.rpc, &w.c, &sender, &payer, &m, ETHER, b"x"));
+    r.check("a new key pauses payments: the sender pays no one", matches!(upd, EntryUpdate::Paused(_)) && paid.is_none(), json!({ "update": format!("{upd:?}") }));
+    let mut removal = trusted.clone();
+    removal.suites.retain(|(id, _)| *id != SECOND); // forcing X-Wing alone, which few receivers might use
+    let rm = register(&w.rpc, &w.c, &registrant, &removal).unwrap();
+    r.tx("a forged removal (only X-Wing left), written with the broken key", &rm);
+    let upd = sender.update_entry(&registrant.address, &read(&w));
+    let paid = sender.entry(&registrant.address).map(|m| pay_meta(&w.rpc, &w.c, &sender, &payer, &m, ETHER, b"x"));
+    r.check("a removal pauses payments too", matches!(upd, EntryUpdate::Paused(_)) && paid.is_none(), json!({ "update": format!("{upd:?}") }));
+    r.check("the sender still holds the entry it trusted", sender.cached_entries.get(&registrant.address) == Some(&trusted.to_bytes()), json!({}));
+    let back = register(&w.rpc, &w.c, &registrant, &trusted).unwrap();
+    r.tx("the registry shows the trusted entry again", &back);
+    let upd = sender.update_entry(&registrant.address, &read(&w));
+    let p = pay_meta(&w.rpc, &w.c, &sender, &payer, &sender.entry(&registrant.address).unwrap(), ETHER, b"resumed").unwrap();
+    r.tx("the sender pays under the trusted entry", &p.mined);
     let (got_r, _, _) = scan_chain(&w.rpc, &w.c, &recv, 0);
     let (got_a, _, _) = scan_chain(&w.rpc, &w.c, &attacker, 0);
-    r.check("the receiver gets the payment and the attacker does not", got_r.iter().any(|(a, _)| a.stealth == p.stealth) && got_a.is_empty(), json!({}));
-
-    // A removal (X-Wing dropped) is accepted; re-adding it afterwards is not.
-    let mut removal = recv.receiver.as_ref().unwrap().meta_address();
-    removal.suites.retain(|(id, _)| *id != XWING);
-    let rm = register(&w.rpc, &w.c, &registrant, &removal).unwrap();
-    r.tx("an entry that only removes X-Wing", &rm);
-    let upd = sender.update_entry(&registrant.address, &read(&w));
-    r.check("a removal is accepted", upd == EntryUpdate::Accepted, json!({ "update": format!("{upd:?}") }));
-    let p2 = pay_meta(&w.rpc, &w.c, &sender, &payer, &sender.entry(&registrant.address).unwrap(), ETHER, b"after the removal").unwrap();
-    r.tx("the sender pays under the reduced entry", &p2.mined);
-    r.check("and pays under the remaining suite", p2.suite == SECOND, json!({ "suite": p2.suite }));
-    let readd = recv.receiver.as_ref().unwrap().meta_address();
-    let ra = register(&w.rpc, &w.c, &registrant, &readd).unwrap();
-    r.tx("an entry that adds X-Wing back", &ra);
-    let upd = sender.update_entry(&registrant.address, &read(&w));
-    r.check("adding a suite back after the notice is refused", matches!(upd, EntryUpdate::KeptCached(_)), json!({ "update": format!("{upd:?}") }));
-    let clear = pqsap_wallet::chain::send(&w.rpc, &registrant, Some(&w.c.registry), 0,
-        &alloy_sol_types::SolCall::abi_encode(&registerKeysCall { schemeId: alloy_primitives::U256::from(pqsap_wallet::wallet::SCHEME_ID), stealthMetaAddress: Default::default() }), 0).unwrap();
-    r.tx("an empty entry (leaving the scheme)", &clear);
-    let upd = sender.update_entry(&registrant.address, &read(&w));
-    r.check("clearing is accepted, and the sender then treats the receiver as unregistered",
-            upd == EntryUpdate::Accepted && sender.entry(&registrant.address).is_none(),
-            json!({ "update": format!("{upd:?}"), "entry": sender.entry(&registrant.address).map(|m| m.suites.len()) }));
-    r.notes.push("A forged entry can then at worst stop a payment (ERC section 5): the receiver's own removals still take effect.".into());
+    r.check("payments resume under the trusted entry: the receiver gets the payment, the forger never got one",
+            upd == EntryUpdate::Unchanged && got_r.len() == 1 && got_a.is_empty(), json!({ "update": format!("{upd:?}"), "receiver_found": got_r.len(), "forger_found": got_a.len() }));
+    r.notes.push("A forged entry can at worst stop payments, as long as the trusted entry predates any forgery (ERC section 5). An entry whose registrant's authorization survives the break (a contract account, through EIP-1271) is taken; tests/wallet.rs covers that branch.".into());
     r.done()
 }
 

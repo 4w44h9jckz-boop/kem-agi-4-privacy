@@ -1,14 +1,35 @@
-//! liboqs KEMs as functions of explicit coins.
+//! FrodoKEM-640-AES from liboqs 0.16.0 (built by build.rs), as a function of
+//! explicit coins.
 //!
-//! liboqs draws randomness through `OQS_randombytes`. This module installs a
-//! callback that reads from a per-thread SHAKE256 stream when one is set (so
-//! keygen and encaps become functions of their coins, as in the specification)
-//! and from the operating system otherwise.
+//! This is the salted, standard FrodoKEM (ISO/IEC 18033-2 Amd 2), with a 9,752-byte
+//! ciphertext; the unsalted round-3 design is what liboqs now calls eFrodoKEM. The
+//! wallet used liboqs 0.13.0's round-3 FrodoKEM (9,720 bytes) through `oqs-sys`
+//! before; results from then are labelled as such.
+//!
+//! liboqs draws randomness through `OQS_randombytes`, and FrodoKEM has no
+//! deterministic entry points (its seed lengths are 0). This module installs a
+//! callback that reads from a per-thread SHAKE256 stream when one is set (so keygen
+//! and encaps become functions of their coins, as in the specification), from a fixed
+//! byte string when one is set (conformance vectors), and from the operating system
+//! otherwise.
 
-use oqs_sys::{common, kem, rand as orand};
 use sha3::digest::{ExtendableOutput, Update, XofReader};
 use std::cell::RefCell;
+use std::ffi::{c_char, c_int};
 use std::sync::{Once, OnceLock};
+
+include!(concat!(env!("OUT_DIR"), "/oqs_lengths.rs"));
+
+extern "C" {
+    fn OQS_init();
+    fn OQS_version() -> *const c_char;
+    fn OQS_randombytes_custom_algorithm(f: Option<unsafe extern "C" fn(*mut u8, usize)>);
+    fn OQS_KEM_frodokem_640_aes_keypair(pk: *mut u8, sk: *mut u8) -> c_int;
+    fn OQS_KEM_frodokem_640_aes_encaps(ct: *mut u8, ss: *mut u8, pk: *const u8) -> c_int;
+    fn OQS_KEM_frodokem_640_aes_decaps(ss: *mut u8, ct: *const u8, sk: *const u8) -> c_int;
+}
+
+const OQS_SUCCESS: c_int = 0;
 
 thread_local! {
     static COINS: RefCell<Option<sha3::Shake256Reader>> = const { RefCell::new(None) };
@@ -50,8 +71,8 @@ static INIT: Once = Once::new();
 
 fn init() {
     INIT.call_once(|| unsafe {
-        common::OQS_init();
-        orand::OQS_randombytes_custom_algorithm(Some(randombytes));
+        OQS_init();
+        OQS_randombytes_custom_algorithm(Some(randombytes));
     });
 }
 
@@ -67,69 +88,60 @@ pub fn with_coins<T>(seed: &[u8; 32], label: &[u8], f: impl FnOnce() -> T) -> T 
     out
 }
 
-/// One liboqs KEM algorithm.
-pub struct OqsKem {
-    ptr: usize, // *const OQS_KEM, read-only after creation
-}
+/// FrodoKEM-640-AES (salted) through liboqs.
+pub struct Frodo640Oqs;
 
-impl OqsKem {
-    fn new(name: &[u8]) -> Self {
-        init();
-        let ptr = unsafe { kem::OQS_KEM_new(name.as_ptr() as *const _) };
-        assert!(!ptr.is_null(), "liboqs algorithm not enabled: {}", String::from_utf8_lossy(name));
-        Self { ptr: ptr as usize }
-    }
-    fn k(&self) -> &kem::OQS_KEM {
-        unsafe { &*(self.ptr as *const kem::OQS_KEM) }
-    }
+impl Frodo640Oqs {
     pub fn name(&self) -> String {
-        unsafe { std::ffi::CStr::from_ptr(self.k().method_name) }.to_string_lossy().into_owned()
+        "FrodoKEM-640-AES".into()
     }
     pub fn pk_len(&self) -> usize {
-        self.k().length_public_key
+        FRODO640_PK
     }
     pub fn sk_len(&self) -> usize {
-        self.k().length_secret_key
+        FRODO640_SK
     }
     pub fn ct_len(&self) -> usize {
-        self.k().length_ciphertext
+        FRODO640_CT
     }
     pub fn ss_len(&self) -> usize {
-        self.k().length_shared_secret
+        FRODO640_SS
     }
     pub fn keypair(&self) -> (Vec<u8>, Vec<u8>) {
-        let mut pk = vec![0u8; self.pk_len()];
-        let mut sk = vec![0u8; self.sk_len()];
-        let r = unsafe { (self.k().keypair.unwrap())(pk.as_mut_ptr(), sk.as_mut_ptr()) };
-        assert!(r == common::OQS_STATUS::OQS_SUCCESS);
+        init();
+        let mut pk = vec![0u8; FRODO640_PK];
+        let mut sk = vec![0u8; FRODO640_SK];
+        let r = unsafe { OQS_KEM_frodokem_640_aes_keypair(pk.as_mut_ptr(), sk.as_mut_ptr()) };
+        assert_eq!(r, OQS_SUCCESS);
         (pk, sk)
     }
     pub fn encaps(&self, pk: &[u8]) -> (Vec<u8>, Vec<u8>) {
-        assert_eq!(pk.len(), self.pk_len());
-        let mut ct = vec![0u8; self.ct_len()];
-        let mut ss = vec![0u8; self.ss_len()];
-        let r = unsafe { (self.k().encaps.unwrap())(ct.as_mut_ptr(), ss.as_mut_ptr(), pk.as_ptr()) };
-        assert!(r == common::OQS_STATUS::OQS_SUCCESS);
+        init();
+        assert_eq!(pk.len(), FRODO640_PK);
+        let mut ct = vec![0u8; FRODO640_CT];
+        let mut ss = vec![0u8; FRODO640_SS];
+        let r = unsafe { OQS_KEM_frodokem_640_aes_encaps(ct.as_mut_ptr(), ss.as_mut_ptr(), pk.as_ptr()) };
+        assert_eq!(r, OQS_SUCCESS);
         (ss, ct)
     }
     pub fn decaps(&self, sk: &[u8], ct: &[u8]) -> Vec<u8> {
-        assert_eq!(sk.len(), self.sk_len());
-        assert_eq!(ct.len(), self.ct_len());
-        let mut ss = vec![0u8; self.ss_len()];
-        let r = unsafe { (self.k().decaps.unwrap())(ss.as_mut_ptr(), ct.as_ptr(), sk.as_ptr()) };
-        assert!(r == common::OQS_STATUS::OQS_SUCCESS);
+        init();
+        assert_eq!(sk.len(), FRODO640_SK);
+        assert_eq!(ct.len(), FRODO640_CT);
+        let mut ss = vec![0u8; FRODO640_SS];
+        let r = unsafe { OQS_KEM_frodokem_640_aes_decaps(ss.as_mut_ptr(), ct.as_ptr(), sk.as_ptr()) };
+        assert_eq!(r, OQS_SUCCESS);
         ss
     }
 }
 
-/// FrodoKEM-640-AES, the variant the repository's benchmarks measured.
-pub fn frodo640() -> &'static OqsKem {
-    static K: OnceLock<OqsKem> = OnceLock::new();
-    K.get_or_init(|| OqsKem::new(kem::OQS_KEM_alg_frodokem_640_aes))
+pub fn frodo640() -> &'static Frodo640Oqs {
+    static K: OnceLock<Frodo640Oqs> = OnceLock::new();
+    K.get_or_init(|| Frodo640Oqs)
 }
 
 /// liboqs's version string.
 pub fn version() -> String {
     init();
-    unsafe { std::ffi::CStr::from_ptr(common::OQS_version()) }.to_string_lossy().into_owned()
+    unsafe { std::ffi::CStr::from_ptr(OQS_version()) }.to_string_lossy().into_owned()
 }
