@@ -1,0 +1,206 @@
+{
+  "retrieved": "2026-11-30T06:54:26.817731+00:00",
+  "commit": "54fda81b3822bc67b2526d9458a51c4aedfe2923",
+  "command": "python3 spec/check_spec.py /root/.elan/bin/lake --swap 75ec0de",
+  "inputs": [
+    "spec/lean/PQSAP.lean",
+    "spec/lean/Lists.lean",
+    "spec/lean/Axioms.lean",
+    "spec/lean/lakefile.lean",
+    "spec/lean/lean-toolchain",
+    "spec/lean/Swap.lean"
+  ],
+  "lean_version": "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+  "commands": [
+    "lake build",
+    "lake env lean Axioms.lean",
+    "git diff --numstat 75ec0de^ 75ec0de",
+    "lake env lean Swap.lean"
+  ],
+  "evals": [
+    "true",
+    "true",
+    "true",
+    "some 42",
+    "some 42",
+    "some (PQSAP.Suite.ab)",
+    "some (PQSAP.Suite.a)",
+    "none",
+    "some (PQSAP.SpendId.account)",
+    "some (PQSAP.SpendId.eoa)",
+    "some (PQSAP.SpendId.account, 27, some 42)",
+    "none",
+    "none",
+    "some 0",
+    "some 1"
+  ],
+  "expected_evals": [
+    "true",
+    "true",
+    "true",
+    "some 42",
+    "some 42",
+    "some (PQSAP.Suite.ab)",
+    "some (PQSAP.Suite.a)",
+    "none",
+    "some (PQSAP.SpendId.account)",
+    "some (PQSAP.SpendId.eoa)",
+    "some (PQSAP.SpendId.account, 27, some 42)",
+    "none",
+    "none",
+    "some 0",
+    "some 1"
+  ],
+  "axioms": {
+    "scan_correct": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "spend_correct": [
+      "propext"
+    ],
+    "hybrid_correct": [
+      "propext"
+    ],
+    "agile_scan_correct": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "pool_receive_correct": [
+      "propext"
+    ],
+    "toyA_correct": [
+      "propext"
+    ],
+    "toyB_correct": [
+      "propext"
+    ],
+    "toyAB_correct": [
+      "propext"
+    ],
+    "toyC_correct": [
+      "propext"
+    ],
+    "suites_correct": [
+      "propext"
+    ],
+    "toyAeadNat_correct": [
+      "propext"
+    ],
+    "toyAeadInt_correct": [
+      "propext"
+    ],
+    "chooseSuite_accepts": [
+      "propext"
+    ],
+    "chooseSpend_accepts": [
+      "propext"
+    ],
+    "pay_eq": [
+      "propext"
+    ],
+    "pay_not_denied": [
+      "propext"
+    ],
+    "no_payment_if_all_denied": [
+      "propext",
+      "Quot.sound"
+    ],
+    "no_payment_if_all_spends_denied": [
+      "propext",
+      "Quot.sound"
+    ],
+    "findSome_spec": [
+      "propext",
+      "Quot.sound"
+    ],
+    "findSome_head": [
+      "propext"
+    ],
+    "pay_found": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "pay_found_under_chosen": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "pay_noninterference": [
+      "propext",
+      "Quot.sound"
+    ],
+    "scan_noninterference": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "scan_other_keys": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "pause": [
+      "propext"
+    ],
+    "pause_resumes": [
+      "propext"
+    ],
+    "toySpending_separated": [
+      "propext",
+      "Quot.sound"
+    ],
+    "toy_pay_found": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "toy_pay_found_under_chosen": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "ercSpending_separated": []
+  },
+  "errors": [],
+  "warnings": [],
+  "swap": {
+    "commit": "75ec0dea56eef1f9e8e41130e8d2aef8b690e421",
+    "subject": "Lean: swap in a fourth toy suite (toyC)",
+    "diff_command": "git diff --numstat 75ec0de^ 75ec0de",
+    "files": [
+      {
+        "file": "spec/lean/PQSAP.lean",
+        "added": 19,
+        "deleted": 0
+      }
+    ],
+    "lines_added": 19,
+    "lines_deleted": 0,
+    "swap_lean_evals": [
+      "some (PQSAP.Suite.c)",
+      "some (PQSAP.Suite.a)",
+      "some (PQSAP.SpendId.eoa, 17, some 42)"
+    ],
+    "expected_swap_lean_evals": [
+      "some (PQSAP.Suite.c)",
+      "some (PQSAP.Suite.a)",
+      "some (PQSAP.SpendId.eoa, 17, some 42)"
+    ],
+    "swap_lean_errors": []
+  },
+  "checks": {
+    "build_succeeds": true,
+    "no_warnings": true,
+    "evals_as_expected": true,
+    "required_theorems_printed": true,
+    "only_standard_axioms": true,
+    "swap_changes_only_PQSAP_lean": true,
+    "swap_deletes_no_line": true,
+    "swap_theorems_printed": true,
+    "swap_lean_evals_as_expected": true
+  }
+}

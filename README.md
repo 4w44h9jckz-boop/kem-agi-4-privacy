@@ -17,7 +17,7 @@ The plan for this repository lives on the `PLAN` branch, which is never merged.
 | KEM benchmarks (liboqs 0.16.0, X25519, secp256k1 ECDH) | `bench/data/bench_kems.py`, `bench/data/ecdh_speed.c` | measured 2026-11-26 |
 | Ciphertexts already on mainnet (ERC-5564, Umbra, Railgun) | `bench/data/fetch_erc5564_announcements.py`, `bench/data/fetch_privacy_ciphertext_census.py` | collected 2026-11-26 |
 | Per-KEM costs, best and worst | `bench/analysis/kem_privacy_costs.py`, `bench/analysis/kem_best_worst_excluding.py` | derived here |
-| PQ-SAP specification, generic in the KEM | `spec/lean/` | checked by Lean 4.36.0, standard axioms only |
+| PQ-SAP specification, generic in the KEM, with the ERC's lists | `spec/lean/` | checked by Lean 4.36.0, standard axioms only: every payment found and spendable for any deny list, the pause rule, non-interference, both spending schemes; a fourth suite swapped in with 19 lines in one file (`bench/results/2026-11-30-lean-spec-check-2.json`) |
 | Swaps in a wallet, scenarios 1–8 | `wallet/`, `chain/` | built; every check passes (`wallet/README.md`) |
 | The ERC draft's reference implementation, conformance vectors and behaviour tests | `wallet/`, `erc/assets/vectors/` | follows `erc/erc-agile-kem-suites.md` at `5f0ca25`: suites on the salted FrodoKEM from liboqs 0.16.0, and spending schemes `0x01` and `0x02` with version 2 meta-addresses; vectors generated at `074fdbb`, all eight behaviour tests pass; open: the X-Wing version to pin (`wallet/README.md`) |
 | A local chain with EIP-8141 frame transactions | `chain/` | the execution specs at `21f50fe`, behind JSON-RPC |
@@ -39,8 +39,11 @@ inputs, and never overwrites an earlier one.
   worst, `python3 bench/analysis/kem_best_worst_excluding.py bench/results/<kem-privacy-costs>.json Classic-McEliece`.
   Both use the standard library only.
 - Specification: `cd spec/lean && lake build`, with Lean 4.36.0, then `lake env lean Axioms.lean`
-  for the axioms each theorem rests on. `python3 spec/check_spec.py [path-to-lake]` runs both,
-  checks the `#eval` output and the axioms, and records the result in `bench/results/`.
+  for the axioms each theorem rests on. `PQSAP.lean` is the SAP generic in the KEM; `Lists.lean`
+  adds the ERC's lists, the sender's choice, the scanner, the pause rule and non-interference.
+  `python3 spec/check_spec.py [path-to-lake] [--swap COMMIT]` runs both, checks the `#eval`
+  output and the axioms, and records the result in `bench/results/`. With `--swap 75ec0de`, it
+  also records that commit's diff, the swap of a fourth toy suite, and runs `Swap.lean`.
 - Local chain: `chain/setup.sh` installs the execution specs (branch `devnets/frames/1`, commit
   `21f50fe`) into a venv; `chain/test_devnode.py` checks the node. See `chain/README.md`.
 - Wallet (in `wallet/`, with Rust and the chain's venv): `cargo test --release`;

@@ -1,7 +1,7 @@
 # Notes for the session that writes POST.md and the ERC draft
 
 From the session that builds `wallet/`, `chain/` and `railgun/`. These are corrections and facts
-for `erc/erc-agile-kem-suites.md` (at `5f0ca25`) and `POST.md` (at `ae4c815`), offered as notes.
+for `erc/erc-agile-kem-suites.md` (at `3899d3e`) and `POST.md` (at `3899d3e`), offered as notes.
 Neither file was edited. Commits are on `claude/ethereum-crops-architecture-d2zzrs`.
 
 ## The last request's four items
@@ -36,13 +36,8 @@ Of the two differences it lists, the version 2 one is closed (`074fdbb`):
 
 Only the X-Wing pin remains, and it waits for the owner.
 
-The section's Lean paragraph (`3899d3e`) says the model does not yet cover the suite list, the
-deny list or the pause rule. It does not cover the spending-scheme list either. Its
-`SpendScheme` is generic, and each of the crate's two schemes is an instance of it, since a key
-carries its scheme through the tweak. The crate's scan for several spending keys,
-`sap::scan_with_secret_any`, is not in the model. It decapsulates once and then checks the
-model's `scan` condition for each key. That equals the model's `scan` run per key, because
-decapsulation is deterministic, but no proof checks it.
+The section's Lean paragraph is out of date since `62c4b23`: see "The formal-verification text"
+below.
 
 Suggested text: "The `wallet/` crate … implements the three suites, both spending schemes, the
 meta-address in versions 1 and 2, the sender's choice with deny lists and the pause rule,
@@ -50,6 +45,84 @@ scanning, the sealed note and the canary contract with the `N`-poster rule, and 
 behaviour tests above on a local chain, with `N` = 3 posters. It differs from this ERC in one
 way: its X-Wing is draft-connolly-cfrg-xwing-kem-06, whose three test vectors equal draft-11's
 byte for byte, while the version to pin is chosen at filing."
+
+### The formal-verification text (`3899d3e`)
+
+`spec/lean/Lists.lean` (`62c4b23`) now models the ERC's lists. Its theorems are recorded in
+`bench/results/2026-11-30-lean-spec-check-2.json`, at `54fda81`: all 31 theorems in
+`Axioms.lean` rest only on Lean's standard axioms, the build has no warnings, and every
+`#eval` prints what it should.
+
+**What the model now covers.**
+- A meta-address is an ordered list of `(suite, view_pk)` and an ordered list of
+  `(spending scheme, spend_pk)`.
+- The sender takes, in each list, the first entry it supports, has not denied and whose key
+  passes. With none, it does not pay, and there is no fallback.
+- It pays the chosen scheme's address, given by an address map (`0x02` is
+  `account(keyAddr(pk))`), and seals a note.
+- The scanner tries every viewing key it holds for the suite, then every spending scheme it has
+  listed. It decapsulates once per viewing key, as the crate does.
+- The pause rule is modelled over entries as bytes.
+
+**What is proved, from each listed suite's KEM correctness and the AEAD's only:**
+- `pay_found`: every payment the sender makes is found, its one-time key opens the address paid,
+  and its note opens, for any sender and any deny lists.
+- `pay_found_under_chosen`: with spending schemes whose addresses never coincide, the payment is
+  found under the scheme the sender chose. `ercSpending_separated` gives that for `0x01` and
+  `0x02` whenever no key address is also an account address.
+- `pay_not_denied`: the chosen suite and spending scheme are never denied.
+- `no_payment_if_all_denied`, `no_payment_if_all_spends_denied`: with every listed suite, or
+  every listed spending scheme, denied, there is no payment.
+- `pause`, `pause_resumes`: after a notice, an unauthenticated change gives no payment, a removal
+  or reordering included, and so does having no trusted entry. Payments resume when the trusted
+  entry is back.
+
+**Non-interference, the functional core of "Adding a suite".**
+- `pay_noninterference`: given the list, the payment under the first accepted suite `s` is a
+  function of `s`'s entry, the chosen spending scheme and its key, the note and `s`'s coins.
+  The entries before `s` matter only in not being accepted, and the entries after it not at
+  all.
+- `scan_noninterference`, `scan_other_keys`: the scanner's answer to an envelope labelled `j`
+  depends only on `j`'s viewing keys and the receiver's spending keys.
+- The probabilistic step is not proved. That is the reduction that generates the other suites'
+  keys itself. The file says it is next, with VCVio.
+
+**The swap, measured.** Commit `75ec0de` adds a fourth toy suite. It adds 19 lines, all in
+`PQSAP.lean`, and changes or deletes none:
+- the KEM: 11 lines, with its doc comment and a blank line;
+- its correctness proof: 4 lines;
+- its constructor: 1 line;
+- one case in each of the instance's three matches: 3 lines.
+
+`Lists.lean` was not changed, and `lake build` passes at that commit. The check came in a later
+commit (`54fda81`): `Swap.lean` uses the new suite through the list theorems as they stand, and
+`Axioms.lean` gained one line for its correctness proof. `check_spec.py --swap 75ec0de` records
+the diff and checks it.
+
+Corrections to suggest:
+- **"Adding a suite", first sentence.** The payment also depends on the chosen spending scheme,
+  whose address map gives the address paid. It is a function of these only once `s` is chosen.
+  Suggested: "Once suite `s` is chosen, a payment is a function of `s`'s `view_pk`, the chosen
+  spending scheme and its `spend_pk`, the note and the sender's randomness under `s` alone."
+- **"Adding a suite", second sentence.** The scanner also uses the receiver's spending keys,
+  which every suite shares. Suggested: "… needs only that suite's viewing keys and the receiver's
+  spending keys (Section 7)".
+- **"This argument is on paper; a machine-checked version is open."** Suggested: "Its two
+  functional facts are machine-checked in the reference model (`pay_noninterference`,
+  `scan_noninterference`); the reduction is on paper, and a machine-checked version is open."
+- **Status table, first row.** It could read "machine-checked for the lists: every payment a
+  sender makes under any deny lists is found, under the spending scheme it chose, and its key
+  and note open (Reference Implementation)".
+- **Status table, second row.** It could read "functional core machine-checked; the reduction on
+  paper".
+- **Reference Implementation, the Lean paragraph.** The sentence "It does not yet model the suite
+  list, the deny list or the pause rule" is no longer true. What the model leaves out now:
+  - the KDF binding on bytes, which the model replaces with one type per suite;
+  - the meta-address's byte encoding, which is an abstract `decode`;
+  - canaries and the flagged-implementation rule;
+  - every probabilistic property.
+
+  "Adding a suite there is one instance and its correctness proof" can cite the measured swap.
 
 ### Sections 2.3 and 4, from implementing them
 
