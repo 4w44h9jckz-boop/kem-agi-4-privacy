@@ -299,6 +299,7 @@ This stock cannot be removed, anyone who copied it keeps it, and Railgun alone a
 | blobs ([EIP-4844](https://eips.ethereum.org/EIPS/eip-4844)) | "around 18 days", by the network | anyone who archives it within the window | nobody within the window, the archiver after it | a share of 131,072 blob gas, in its own fee market (a lone sender pays for the whole blob) |
 | an L2 or a DA layer | the layer's policy | whoever reads the layer | the layer's operators | the layer's trust assumption |
 | a mailbox or indexer service | the operator's policy | the operator, and whoever it lets read | the operator | trust in one operator, who also sees who fetches what |
+| a mailbox or scanner in a trusted execution environment (TEE) | the enclave's policy, sealed under a symmetric key | whoever breaks the enclave, or records what is sent to it | the operator | trust in the hardware vendor, whose attestation is classical today (Intel's SGX attestation uses ECDSA) |
 | out of band (an invoice, pairwise tags) | until delivered, unless the transport keeps copies | the transport | the transport | delivery can fail |
 
 Each option is only as good as its policy on who can read a ciphertext, how long it stays readable, and who sees which receiver fetches it, so an L2 that posts its data to blobs is as readable as blobs. None of these is good yet:
@@ -328,4 +329,5 @@ Thus, for now the hedge is mostly agility itself, i.e. switching to a hybrid PQ 
 - the anonymity of a hybrid of two PQ KEMs under the generic combiner of NIST SP 800-227, or under one that also hides the ciphertexts
 - an authenticated, current list of a receiver's suites that survives the break it is meant for
 - a way for each protocol to re-deliver a pending payment's opening under a new suite, so that a swap needs no refund
+- whether a mailbox or scanner in a TEE, once its attestation is post-quantum, does better than the other storage options, given that its hardware vendor becomes a point of capture
 
