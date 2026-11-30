@@ -174,6 +174,7 @@ After the sender learns that the signature scheme authorizing a receiver's entry
 - MUST keep using the entry it trusted before forgery became possible, and
 - MUST pause payments to that receiver under `SCHEME_ID` when the registry shows a change it cannot authenticate, removals and reorderings included, rather than choose again from the changed entry.
 
+A sender that held no trusted entry for a receiver before forgery became possible MUST NOT pay that receiver under `SCHEME_ID` until it can authenticate one.
 A forged removal is not harmless: it can move one receiver onto a suite others do not use and single them out, or remove a preferred suite before senders deny the remaining one.
 With the pause, a forged entry can at worst stop payments, under the assumption that the trusted entry predates any forgery, which a forgery made before a public notice would break.
 
@@ -189,11 +190,12 @@ Announcements use ERC-5564's `announce(schemeId, stealthAddress, ephemeralPubKey
 | `metadata` | `view_tag`, optionally followed by `sealed_note` | 1 B, or at least 17 B |
 
 ```
-ad          = suite_id || ct || view_tag || stealthAddress
+ad          = suite_id || ct || view_tag || address(stealth_pk)
 sealed_note = ChaCha20-Poly1305(key = note_key, nonce = 12 zero bytes, aad = ad, plaintext = note)
 ```
 
 - The note is opaque to this ERC. A sender MAY put ERC-5564's token metadata (token address and amount) in it, which then travels encrypted.
+- `address(stealth_pk)` equals `stealthAddress` for the stealth addresses this ERC specifies. A scheme that announces another address of the same key, such as a counterfactual smart account, still binds the key's own address, so one sealed note serves both.
 - The nonce is fixed because `note_key` is used once.
 - `sealed_note` is `len(note) + 16` bytes. The view tag MUST be the first byte of `metadata`, as ERC-5564 requires.
 
@@ -226,6 +228,7 @@ As in ERC-8441, a one-time key and its `ss` together give the spending key, so a
 | `H(ss)` fails its range check | skip |
 | derived address differs from `stealthAddress` | skip |
 | address matches, `sealed_note` fails to open | report the payment, mark the note invalid |
+| address matches, no `sealed_note` | report the payment, with no note |
 | `meta` version unknown, trailing bytes, invalid `spending_pk`, duplicate or reserved `suite_id`, or a known suite's `view_pk` of the wrong length | error, at decoding |
 | ML-KEM encapsulation key fails FIPS 203's check | entry not used by the sender |
 
@@ -334,7 +337,8 @@ Tools that assume `schemeId` 1 lengths have to branch on `schemeId` first.
 
 ## Test Cases
 
-Conformance vectors are to be generated from the reference implementation once it follows Section 3's range check, and will pin the derivations, the meta-address encoding, the wire mapping and each row of Section 7.1.
+Conformance vectors are in the companion repository's `erc/assets/vectors/`: the derivations, the range check, the meta-address encoding, the sender's choice and each row of Section 7.1, with the command, the commit and each file's SHA3-256 in its README. The reference implementation recomputes them in its tests.
+The range check's failure cannot be reached from an announcement without a SHA3-256 preimage, so its vectors test the function directly.
 
 Behaviour tests, each with the outcome a conforming wallet MUST reach:
 
@@ -350,17 +354,11 @@ Behaviour tests, each with the outcome a conforming wallet MUST reach:
 
 ## Reference Implementation
 
-The `wallet/` crate of the [companion repository](https://github.com/4w44h9jckz-boop/kem-agi-4-privacy) implements the three suites, the meta-address, the sender's choice with a deny list, scanning, the sealed note and the canary contract, and runs the first three behaviour tests above on a local chain, with a one-poster canary in place of the fifth and sixth.
-It differs from this ERC in five ways, to be closed before its vectors count:
-
-- it reduces the tweak mod `n` instead of failing (Section 3);
-- its X-Wing is draft-connolly-cfrg-xwing-kem-06, while the version to pin is chosen at filing;
-- its canary rule denies a suite after one claim by a chosen poster, rather than after all `N`.
-- its scan reports nothing when the address matches but the sealed note fails to open, rather than the payment with the note marked invalid (Section 7);
-- its suite `0x02` uses the unsalted round-3 FrodoKEM from liboqs 0.13.0, rather than the salted variant (Section 2.1).
+The `wallet/` crate of the [companion repository](https://github.com/4w44h9jckz-boop/kem-agi-4-privacy) implements the three suites, the meta-address, the sender's choice with a deny list and the pause rule, scanning, the sealed note and the canary contract with the `N`-poster rule, and runs all seven behaviour tests above on a local chain, with `N` = 3 posters.
+It differs from this ERC in one way: its X-Wing is draft-connolly-cfrg-xwing-kem-06, whose three test vectors equal draft-11's byte for byte, while the version to pin is chosen at filing.
 
 Its `SCHEME_ID` is `0x50514147`, experimental and unassigned.
-The repository's Railgun demonstration carries a similar envelope in Railgun's `memo` field with suite ids `0x11` and `0x12`, which this ERC does not assign.
+The repository's Railgun demonstration carries a similar envelope in Railgun's `memo` field with suite ids `0xf1` and `0xf2`, from the experimental range.
 
 ## Security Considerations
 
