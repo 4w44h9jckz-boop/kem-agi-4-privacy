@@ -1,0 +1,931 @@
+{
+  "all_pass": true,
+  "command": "./target/release/scenarios",
+  "commit": "3dd2072e559b6578f039c426e65eea16ec66952e",
+  "inputs": {
+    "chain": "chain/devnode.py (execution-specs devnets/frames/1, fork bogota)",
+    "keys": "from PQSAP_RUN_SEED or random; not recorded",
+    "scenarios": "all",
+    "suites": [
+      {
+        "id": 1,
+        "name": "X-Wing"
+      },
+      {
+        "id": 2,
+        "name": "ML-KEM-768 + FrodoKEM-640"
+      },
+      {
+        "id": 3,
+        "name": "ML-KEM-1024"
+      }
+    ]
+  },
+  "machine": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "nproc": 4,
+    "os": "Linux 6.18.44-fc-v880",
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)"
+  },
+  "retrieved": "2026-11-30T05:03:21Z",
+  "scenarios": [
+    {
+      "checks": [
+        {
+          "check": "registry entry written",
+          "detail": {
+            "entry_bytes": 12061
+          },
+          "pass": true
+        },
+        {
+          "check": "sender chose X-Wing, the receiver's first suite",
+          "detail": {
+            "suite": 1
+          },
+          "pass": true
+        },
+        {
+          "check": "receiver found the payment by scanning announcements",
+          "detail": {
+            "entries": 1,
+            "scan_us_per_entry": 487.27
+          },
+          "pass": true
+        },
+        {
+          "check": "sealed note opened",
+          "detail": {
+            "note": "1 ether"
+          },
+          "pass": true
+        },
+        {
+          "check": "stealth key spends the payment",
+          "detail": {
+            "received_wei": "999802288972800000"
+          },
+          "pass": true
+        }
+      ],
+      "measures": {
+        "envelope_bytes_xwing": 1145,
+        "pay_gas_xwing": "255862",
+        "register_gas": "41929878",
+        "registry_entry_bytes": 12061
+      },
+      "notes": [],
+      "pass": true,
+      "scenario": "1: a payment under X-Wing, scanned and spent",
+      "seconds": 3.0,
+      "transactions": [
+        {
+          "block": 1,
+          "gas_used": "1124915",
+          "hash": "0xdde4f3e4c2a7e73edc2341a0da3bf4a8e1aa229fcf920cdd687503b2a5b27fa9",
+          "status": true,
+          "what": "deploy ERC5564Announcer"
+        },
+        {
+          "block": 2,
+          "gas_used": "4296115",
+          "hash": "0x7d6c22f4d71f7b3b7871cb9e45435c0ea9bee5ee9dfd34439abb1fb785da666d",
+          "status": true,
+          "what": "deploy ERC6538Registry"
+        },
+        {
+          "block": 3,
+          "gas_used": "1278059",
+          "hash": "0x2021e71654f08d68f34a09f09ac0b14874369637e9c90d41390d32c14607a676",
+          "status": true,
+          "what": "deploy StealthPay"
+        },
+        {
+          "block": 4,
+          "gas_used": "2309442",
+          "hash": "0x7e0a9da0f895a1918f84c0193e4a1067cc1d72dcd3aaff9ddda70c1eafc79ca2",
+          "status": true,
+          "what": "deploy SuiteCanary"
+        },
+        {
+          "block": 5,
+          "gas_used": "41929878",
+          "hash": "0x501f5012de49244ec03a099731486309b421184c38b10ddfe3aada3dfad58eb4",
+          "status": true,
+          "what": "register X-Wing and ML-KEM-768+FrodoKEM-640 (ERC-6538 registerKeys)"
+        },
+        {
+          "block": 6,
+          "gas_used": "255862",
+          "hash": "0x3c4138598c22fc57f8e77e0b464b5b8b8069453079c2605cd50f569c8eef3971",
+          "status": true,
+          "what": "pay 1 ether under X-Wing (StealthPay: transfer + ERC-5564 announce)"
+        },
+        {
+          "block": 7,
+          "gas_used": "21000",
+          "hash": "0xa5e34844a4ba5b8ce69555117944ece7b01732d96f82d338bf11a798e67b3990",
+          "status": true,
+          "what": "spend from the stealth address with the derived key"
+        }
+      ]
+    },
+    {
+      "checks": [
+        {
+          "check": "sender fell back to ML-KEM-768+FrodoKEM-640",
+          "detail": {
+            "suite": 2
+          },
+          "pass": true
+        },
+        {
+          "check": "no receiver transaction and no new registry entry",
+          "detail": {
+            "entry_unchanged": true,
+            "receiver_nonce_after": 1,
+            "receiver_nonce_before": 1
+          },
+          "pass": true
+        },
+        {
+          "check": "receiver finds the fallback payment",
+          "detail": {
+            "entries": 2,
+            "found": [
+              [
+                1,
+                "before"
+              ],
+              [
+                2,
+                "after"
+              ]
+            ]
+          },
+          "pass": true
+        },
+        {
+          "check": "earlier X-Wing payment still found",
+          "detail": {},
+          "pass": true
+        },
+        {
+          "check": "with both suites denied the sender refuses to pay",
+          "detail": {
+            "error": "NoAcceptableSuite"
+          },
+          "pass": true
+        }
+      ],
+      "measures": {
+        "envelope_bytes_mlkem768_frodo640": 10863,
+        "pay_gas_mlkem768_frodo640": "731912"
+      },
+      "notes": [],
+      "pass": true,
+      "scenario": "2: deny X-Wing, fall back with no receiver transaction",
+      "seconds": 3.4,
+      "transactions": [
+        {
+          "block": 5,
+          "gas_used": "41929830",
+          "hash": "0x9b174270a86526fcbc7ea639a067bb84a17f74f20ad8fd07a8e69dfcd0f30eb6",
+          "status": true,
+          "what": "register (once)"
+        },
+        {
+          "block": 6,
+          "gas_used": "255850",
+          "hash": "0x9644ccca4333cd2bad023f46e40f1dd1c9d3aa0468f9fc5bb1d951e7fd8b88ad",
+          "status": true,
+          "what": "pay under X-Wing"
+        },
+        {
+          "block": 7,
+          "gas_used": "731912",
+          "hash": "0x525a576781d9860105c12c60b067f7b170d828b2a61b3534b691ba2790e7330d",
+          "status": true,
+          "what": "pay after denying X-Wing"
+        }
+      ]
+    },
+    {
+      "checks": [
+        {
+          "check": "the commit adding the suite changes only the new suite's file and one line of the suite list",
+          "detail": [
+            {
+              "added": 74,
+              "deleted": 0,
+              "file": "wallet/src/suites/mlkem1024.rs"
+            },
+            {
+              "added": 1,
+              "deleted": 0,
+              "file": "wallet/src/suites/mod.rs"
+            }
+          ],
+          "pass": true
+        },
+        {
+          "check": "ML-KEM-1024: decapsulation returns the encapsulated secret on 10^4 random cases",
+          "detail": {
+            "failures": 0
+          },
+          "pass": true
+        },
+        {
+          "check": "sender used ML-KEM-1024",
+          "detail": {
+            "suite": 3
+          },
+          "pass": true
+        },
+        {
+          "check": "receiver found and can spend the ML-KEM-1024 payment",
+          "detail": {},
+          "pass": true
+        },
+        {
+          "check": "spent",
+          "detail": {},
+          "pass": true
+        }
+      ],
+      "measures": {
+        "envelope_bytes_suite_0x03": 1595,
+        "files_changed": [
+          {
+            "added": 74,
+            "deleted": 0,
+            "file": "wallet/src/suites/mlkem1024.rs"
+          },
+          {
+            "added": 1,
+            "deleted": 0,
+            "file": "wallet/src/suites/mod.rs"
+          }
+        ],
+        "pay_gas_suite_0x03": "266891",
+        "suite_list_commit": "ce9b5f12b415e2d97de9b4b1788725248541b061"
+      },
+      "notes": [],
+      "pass": true,
+      "scenario": "3: a new suite swapped in",
+      "seconds": 3.8,
+      "transactions": [
+        {
+          "block": 5,
+          "gas_used": "9996720",
+          "hash": "0xadb8160bbc37cc0a0e8362c701833dfd062640bea88ee86306e580bdc386c624",
+          "status": true,
+          "what": "register ML-KEM-1024 first, X-Wing second"
+        },
+        {
+          "block": 6,
+          "gas_used": "266891",
+          "hash": "0x70146f1d4d67fbed6af8c1876ab764b93ee3fba0cc2171d10f9627ec65369a2f",
+          "status": true,
+          "what": "pay under ML-KEM-1024"
+        },
+        {
+          "block": 7,
+          "gas_used": "21000",
+          "hash": "0xda87a60002a4028ee897348dfb795dd083878745f55ded9fa573921a2ba0c423",
+          "status": true,
+          "what": "spend"
+        }
+      ]
+    },
+    {
+      "checks": [
+        {
+          "check": "both relabelled envelopes refused",
+          "detail": [
+            {
+              "found": false,
+              "parsed": false,
+              "relabel_to": 2
+            },
+            {
+              "found": false,
+              "parsed": false,
+              "relabel_to": 126
+            }
+          ],
+          "pass": true
+        },
+        {
+          "check": "the original is found exactly once",
+          "detail": {
+            "entries": 3,
+            "found": 1
+          },
+          "pass": true
+        }
+      ],
+      "measures": {},
+      "notes": [
+        "Relabels between registered suites fail at parsing (the ciphertext length is the named suite's); tests/relabel.rs isolates the KDF binding with two suites sharing a key and a format."
+      ],
+      "pass": true,
+      "scenario": "4: an envelope relabelled with another suite's id is refused",
+      "seconds": 3.3,
+      "transactions": [
+        {
+          "block": 6,
+          "gas_used": "255814",
+          "hash": "0x8efe51ade7813f8df77c8a5a8b4280fa4d12b0cf0ee661a96523da18e56b92b6",
+          "status": true,
+          "what": "pay under X-Wing"
+        },
+        {
+          "block": 7,
+          "gas_used": "103320",
+          "hash": "0xef6596076d56cbdea4bcf018800481e6c15e55dda6d7a378fe779049cc869057",
+          "status": true,
+          "what": "attacker re-announces the envelope relabelled 0x01 -> 0x02"
+        },
+        {
+          "block": 8,
+          "gas_used": "103320",
+          "hash": "0xa14b32884b8d79503696b91c8ed39d4922800f53b675ee1a34930022dc1497be",
+          "status": true,
+          "what": "attacker re-announces the envelope relabelled 0x01 -> 0x7e"
+        }
+      ]
+    },
+    {
+      "checks": [
+        {
+          "check": "before the claim no wallet denies anything",
+          "detail": [
+            0,
+            0,
+            0
+          ],
+          "pass": true
+        },
+        {
+          "check": "a wrong secret does not claim the canary",
+          "detail": {
+            "result": {
+              "Ok": false
+            }
+          },
+          "pass": true
+        },
+        {
+          "check": "claim mined",
+          "detail": {},
+          "pass": true
+        },
+        {
+          "check": "every watching wallet put X-Wing on its deny list, from the chain alone",
+          "detail": [
+            [
+              1
+            ],
+            [
+              1
+            ],
+            [
+              1
+            ]
+          ],
+          "pass": true
+        },
+        {
+          "check": "a watching sender now pays under the second suite",
+          "detail": {
+            "suite": 2
+          },
+          "pass": true
+        }
+      ],
+      "measures": {},
+      "notes": [
+        "A wallet trusts the canaries of posters it chooses; anyone can post one, so an untrusted poster could only deny a suite in wallets that follow it."
+      ],
+      "pass": true,
+      "scenario": "5: a claimed canary denies the suite in every watching wallet",
+      "seconds": 3.7,
+      "transactions": [
+        {
+          "block": 5,
+          "gas_used": "410018",
+          "hash": "0x744fc52d6499223f56280e020f9c8a55ed95d0396de195f6da6beb619736bcdc",
+          "status": true,
+          "what": "post canary for suite 0x01"
+        },
+        {
+          "block": 7,
+          "gas_used": "136557",
+          "hash": "0x088779cbbb1c2e7dc3401616ea8be3e530562af45c9a82f97808619d958d3432",
+          "status": true,
+          "what": "reveal the canary's secret (in the test, by the poster's key holder)"
+        }
+      ]
+    },
+    {
+      "checks": [
+        {
+          "check": "the receiver found a payment at a frame-account stealth address",
+          "detail": {
+            "has_code_before": false,
+            "stealth": "0xb9b5f3144ca6bdb6f5693fb3d49f1843c9796a33"
+          },
+          "pass": true
+        },
+        {
+          "check": "EELS decodes the Rust-encoded frame transaction and computes the same signature hash",
+          "detail": {
+            "sig_hash": "0x4f726f9afa9cdb023715cbfadb077634a05ea9dece2976e300699d7e447af949"
+          },
+          "pass": true
+        },
+        {
+          "check": "mined, every frame succeeded",
+          "detail": {
+            "frames": [
+              {
+                "gas_used_execution": "27248",
+                "gas_used_state": "142290",
+                "status": "SUCCESS"
+              },
+              {
+                "gas_used_execution": "5599",
+                "gas_used_state": "0",
+                "status": "SUCCESS"
+              },
+              {
+                "gas_used_execution": "2119",
+                "gas_used_state": "0",
+                "status": "SUCCESS"
+              },
+              {
+                "gas_used_execution": "4238181",
+                "gas_used_state": "33292800",
+                "status": "SUCCESS"
+              }
+            ],
+            "payer": "0xb9b5f3144ca6bdb6f5693fb3d49f1843c9796a33"
+          },
+          "pass": true
+        },
+        {
+          "check": "the account's signing key is the new key",
+          "detail": {},
+          "pass": true
+        },
+        {
+          "check": "the registry holds the new entry for the stealth frame account",
+          "detail": {
+            "entry_bytes": 10842
+          },
+          "pass": true
+        },
+        {
+          "check": "gas was paid by the account itself (no outside funder)",
+          "detail": {},
+          "pass": true
+        },
+        {
+          "check": "a registry write on its behalf signed with the rotated-out stealth key is refused through EIP-1271",
+          "detail": {
+            "account_isValidSignature": "0xffffffff",
+            "mined_status": false,
+            "revert": "rpc error 3: execution reverted (data 0xc5c2e661)",
+            "why_eip1271": "the registrant is a contract with no key, so ecrecover cannot equal it and the registry asks the account"
+          },
+          "pass": true
+        },
+        {
+          "check": "a registry write on its behalf signed with an unrelated key is refused",
+          "detail": {
+            "account_isValidSignature": "0xffffffff",
+            "mined_status": false,
+            "revert": "rpc error 3: execution reverted (data 0xc5c2e661)"
+          },
+          "pass": true
+        },
+        {
+          "check": "the entry is unchanged",
+          "detail": {},
+          "pass": true
+        },
+        {
+          "check": "control: the same path accepts a signature by the current key",
+          "detail": {},
+          "pass": true
+        },
+        {
+          "check": "the same steps sent as three frame transactions also succeed",
+          "detail": {},
+          "pass": true
+        }
+      ],
+      "measures": {
+        "frame_tx_mempool_static_check": {
+          "max_verify_gas": 100000,
+          "max_verify_state_gas": 500000,
+          "no_verify_after_prefix": true,
+          "prefix_execution_gas_with_signatures": 92800,
+          "prefix_state_gas": 400000,
+          "recognized_prefix": true,
+          "static_rules_pass": true,
+          "trace_rules": "the validation prefix (deploy via the CREATE2 factory, then the account's VERIFY) reads only the account's own storage (slot 0) and the factory's and implementation's code; the account uses no banned opcode in VERIFY (GAS appears only before DELEGATECALL)",
+          "validation_prefix": [
+            "deploy",
+            "self_verify"
+          ],
+          "within_max_verify_gas": true,
+          "within_max_verify_state_gas": true
+        },
+        "gas_saved_by_one_transaction": "58468",
+        "gas_single_frame_transaction": "37901465",
+        "gas_three_separate_frame_transactions": "37959933",
+        "registry_entry_bytes": 10842,
+        "single_frame_tx_frames": [
+          {
+            "gas_used_execution": "27248",
+            "gas_used_state": "142290",
+            "status": "SUCCESS"
+          },
+          {
+            "gas_used_execution": "5599",
+            "gas_used_state": "0",
+            "status": "SUCCESS"
+          },
+          {
+            "gas_used_execution": "2119",
+            "gas_used_state": "0",
+            "status": "SUCCESS"
+          },
+          {
+            "gas_used_execution": "4238181",
+            "gas_used_state": "33292800",
+            "status": "SUCCESS"
+          }
+        ]
+      },
+      "notes": [
+        "The registry entries here are 10,804-byte ML-KEM-768 + FrodoKEM-640 viewing keys plus the spend key; their storage dominates the gas of both variants."
+      ],
+      "pass": true,
+      "scenario": "6: a stealth frame account rotates its key and writes its registry entry in one frame transaction",
+      "seconds": 6.6,
+      "transactions": [
+        {
+          "block": 1,
+          "gas_used": "1124915",
+          "hash": "0xf73ac444989a02c7c4b5839f8be69401198c4c39afbe03e316baa29ac6ecae13",
+          "status": true,
+          "what": "deploy ERC5564Announcer"
+        },
+        {
+          "block": 2,
+          "gas_used": "4296115",
+          "hash": "0xd39a0fb378f6c2897076213164d31d803b742af405c1c41955337a6237086b9a",
+          "status": true,
+          "what": "deploy ERC6538Registry"
+        },
+        {
+          "block": 3,
+          "gas_used": "1278059",
+          "hash": "0x9c0b622cc1f34610b78e8f9f569ca916b52e51053e04c99a6b5b50788f9cc54a",
+          "status": true,
+          "what": "deploy StealthPay"
+        },
+        {
+          "block": 4,
+          "gas_used": "2309442",
+          "hash": "0x2c508a133ba13d668844ef5613916d17e887aa271581fe3c330c47934c811f1e",
+          "status": true,
+          "what": "deploy SuiteCanary"
+        },
+        {
+          "block": 5,
+          "gas_used": "41929782",
+          "hash": "0x93edb404b83d392cf515a1e62c1a32d9296adabaf5a102e37f7e2db6cbe9fb47",
+          "status": true,
+          "what": "receiver's first registry entry (from an ordinary account)"
+        },
+        {
+          "block": 6,
+          "gas_used": "256408",
+          "hash": "0x4cf6613a353d961376bccc576437b2e1f2831abbbf1d13f7e66bc00d47e40878",
+          "status": true,
+          "what": "pay 1 ether under X-Wing to a stealth address that is a (not yet deployed) frame account"
+        },
+        {
+          "block": 7,
+          "gas_used": "37901465",
+          "hash": "0xe1ab07979c1e7f32b76db2d677d18994077b0a50bfd63f81106de9090cba9d38",
+          "status": true,
+          "what": "ONE frame transaction: deploy the account, verify the stealth key, rotate the signing key, write the new registry entry"
+        },
+        {
+          "block": 8,
+          "gas_used": "115608",
+          "hash": "0x3f5c274e9660beae1bec4bf3cd9d92c9a5de364a2ec0cad87065425b6a154110",
+          "status": false,
+          "what": "forged registerKeysOnBehalf signed by the rotated-out stealth key"
+        },
+        {
+          "block": 9,
+          "gas_used": "115608",
+          "hash": "0xcbed48a5cbfe37cec119e482da905a2fb23dabc12df8dc30135738e11a41c133",
+          "status": false,
+          "what": "forged registerKeysOnBehalf signed by an unrelated key"
+        },
+        {
+          "block": 10,
+          "gas_used": "4545901",
+          "hash": "0x7c5274b859bf3ee7589947c328ac6c3ee37290c7d6bda50e85fa1b2a5f4b3174",
+          "status": true,
+          "what": "control: registerKeysOnBehalf signed by the current key (EIP-1271)"
+        },
+        {
+          "block": 11,
+          "gas_used": "256396",
+          "hash": "0xd68bc57885bddcc101385acc046df1b65a270045e8a02393c7d43a32633772b8",
+          "status": true,
+          "what": "pay 1 ether under X-Wing to a stealth address that is a (not yet deployed) frame account"
+        },
+        {
+          "block": 12,
+          "gas_used": "193483",
+          "hash": "0xc7f885e59cd12a6085b011603d594c95a2005a2995dd3f451868bcd037cee5a2",
+          "status": true,
+          "what": "separately: deploy the account"
+        },
+        {
+          "block": 13,
+          "gas_used": "37284",
+          "hash": "0x235cb74b4d6dd670edd2bf247383d178b262620cc7bf18a830b619714fddadf2",
+          "status": true,
+          "what": "separately: rotate the signing key"
+        },
+        {
+          "block": 14,
+          "gas_used": "37729166",
+          "hash": "0x6542d702ea422d2a22b92794215be0fe87a2ebc51f9ac6ba4229583884912eed",
+          "status": true,
+          "what": "separately: write the registry entry"
+        }
+      ]
+    },
+    {
+      "checks": [
+        {
+          "check": "account deployed and configured",
+          "detail": {
+            "frames": [
+              {
+                "gas_used_execution": "27248",
+                "gas_used_state": "142290",
+                "status": "SUCCESS"
+              },
+              {
+                "gas_used_execution": "5599",
+                "gas_used_state": "0",
+                "status": "SUCCESS"
+              },
+              {
+                "gas_used_execution": "12624",
+                "gas_used_state": "97920",
+                "status": "SUCCESS"
+              }
+            ]
+          },
+          "pass": true
+        },
+        {
+          "check": "before the claim the account's frame transactions are valid",
+          "detail": {
+            "result": {
+              "Ok": "0x2de802a8c252c2565dd370c1da70ca6b49710b5f9f043028fc95fa53e98e18de"
+            }
+          },
+          "pass": true
+        },
+        {
+          "check": "after the claim the account's own validation refuses the ECDSA-signed transaction (invalid, not mined)",
+          "detail": {
+            "refusal": "rpc error -32000: FrameTransactionExecutionError: VERIFY frame failed (last frame run: index 0 mode VERIFY status FAILURE)"
+          },
+          "pass": true
+        }
+      ],
+      "measures": {
+        "mempool_static_check_with_canary_read": {
+          "max_verify_gas": 100000,
+          "max_verify_state_gas": 500000,
+          "no_verify_after_prefix": true,
+          "prefix_execution_gas_with_signatures": 32800,
+          "prefix_state_gas": 0,
+          "recognized_prefix": true,
+          "static_rules_pass": true,
+          "trace_rules": "VERIFY reads the canary contract's storage through STATICCALL: 'execution reads storage outside tx.sender' is a validation trace rule violation, so the public mempool must reject it (EIP-8141, Mempool, Validation Trace Rules); a local or private mempool may still accept it",
+          "validation_prefix": [
+            "self_verify"
+          ],
+          "within_max_verify_gas": true,
+          "within_max_verify_state_gas": true
+        }
+      },
+      "notes": [
+        "Block-level result from the devnode. EELS implements no mempool. By the EIP's mempool rules, reading the canary's storage in VERIFY makes the transaction ineligible for the public mempool (the read is outside tx.sender), so this check can live only in a local or private mempool, or the canary's state must be copied into the account's own storage by a transaction of its own."
+      ],
+      "pass": true,
+      "scenario": "7 (optional): the account's validation refuses a scheme whose canary was claimed",
+      "seconds": 3.3,
+      "transactions": [
+        {
+          "block": 1,
+          "gas_used": "1124915",
+          "hash": "0xc736c5706c6bf52b9d60259fe0bea738918dbaa02697f2c010b346ce2e3f4c1a",
+          "status": true,
+          "what": "deploy ERC5564Announcer"
+        },
+        {
+          "block": 2,
+          "gas_used": "4296115",
+          "hash": "0xd405c349301d6459883ed5690ae52ffb310bde26a40bbdd9e3ad44fbb82f1662",
+          "status": true,
+          "what": "deploy ERC6538Registry"
+        },
+        {
+          "block": 3,
+          "gas_used": "1278059",
+          "hash": "0x6a99c1f1547452be6541ea958607d73fbd713e4ff2493e87cc93094b6b5c8012",
+          "status": true,
+          "what": "deploy StealthPay"
+        },
+        {
+          "block": 4,
+          "gas_used": "2309442",
+          "hash": "0x58bc17d8cababb81b0cedf827598065bd0e89b5e92963f349cb8ea2a9f597b3f",
+          "status": true,
+          "what": "deploy SuiteCanary"
+        },
+        {
+          "block": 5,
+          "gas_used": "204600",
+          "hash": "0xe09c0d5ccc5df0492027fcacaa0575fa81457d5f19ec0dacc6107bc05ca910a0",
+          "status": true,
+          "what": "fund the frame account's address"
+        },
+        {
+          "block": 6,
+          "gas_used": "354144",
+          "hash": "0x7399f35f26b6866123d12b50c79c5ce47174b89b3673edd1af1a81c8e92d051e",
+          "status": true,
+          "what": "post a canary for secp256k1 ECDSA"
+        },
+        {
+          "block": 7,
+          "gas_used": "305050",
+          "hash": "0xc7626622e6f5d1c62650ef87b4fa0d13d85f230a3425202ba274c954fafd76eb",
+          "status": true,
+          "what": "deploy the account and point its validation at the canary"
+        },
+        {
+          "block": 9,
+          "gas_used": "136557",
+          "hash": "0x4b7d96e73fc03a73ec39188927ee335b32ffd519a5a62871f6476a694503b6c6",
+          "status": true,
+          "what": "claim the ECDSA canary"
+        }
+      ]
+    },
+    {
+      "checks": [
+        {
+          "check": "payment 1 found within the gap limit and swept",
+          "detail": {
+            "found_index": 0,
+            "gap_limit": 20,
+            "paid_index": 0,
+            "payment_gas": "204600",
+            "scan_ms": 45.456561,
+            "swept": true
+          },
+          "pass": true
+        },
+        {
+          "check": "payment 2 found within the gap limit and swept",
+          "detail": {
+            "found_index": 7,
+            "gap_limit": 20,
+            "paid_index": 7,
+            "payment_gas": "204600",
+            "scan_ms": 351.879182,
+            "swept": true
+          },
+          "pass": true
+        },
+        {
+          "check": "payment 3 found within the gap limit and swept",
+          "detail": {
+            "found_index": 19,
+            "gap_limit": 20,
+            "paid_index": 19,
+            "payment_gas": "204600",
+            "scan_ms": 879.901567,
+            "swept": true
+          },
+          "pass": true
+        },
+        {
+          "check": "after each payment both sides ratcheted to the same seed",
+          "detail": {},
+          "pass": true
+        }
+      ],
+      "measures": {
+        "bytes_on_chain_beyond_the_transfer": 0,
+        "payments": [
+          {
+            "found_index": 0,
+            "gap_limit": 20,
+            "paid_index": 0,
+            "payment_gas": "204600",
+            "scan_ms": 45.456561,
+            "swept": true
+          },
+          {
+            "found_index": 7,
+            "gap_limit": 20,
+            "paid_index": 7,
+            "payment_gas": "204600",
+            "scan_ms": 351.879182,
+            "swept": true
+          },
+          {
+            "found_index": 19,
+            "gap_limit": 20,
+            "paid_index": 19,
+            "payment_gas": "204600",
+            "scan_ms": 879.901567,
+            "swept": true
+          }
+        ]
+      },
+      "notes": [
+        "Nothing is announced and no ciphertext is published; the cost is a channel to share the seed once and a scan of the gap window per payment."
+      ],
+      "pass": true,
+      "scenario": "8: no public-key encryption: shared seed, PRF addresses, gap-limit scan, ratchet",
+      "seconds": 4.8,
+      "transactions": [
+        {
+          "block": 5,
+          "gas_used": "204600",
+          "hash": "0x34f48a06fb0b7ebdae72e16eb29dae848c0f03286ede87654ef93f81c4b17f51",
+          "status": true,
+          "what": "payment 1 to the PRF address at index 0"
+        },
+        {
+          "block": 6,
+          "gas_used": "21000",
+          "hash": "0x9a3dc4475e806924d113e424ad64029f4367fbcdd244bd7a439856079ca7b782",
+          "status": true,
+          "what": "receiver sweeps it with the PRF-derived key"
+        },
+        {
+          "block": 7,
+          "gas_used": "204600",
+          "hash": "0x3ebac8ca1a8fc59026544e42c0bfeb7a291205e7e99aa88be196d76daedab1f3",
+          "status": true,
+          "what": "payment 2 to the PRF address at index 7"
+        },
+        {
+          "block": 8,
+          "gas_used": "21000",
+          "hash": "0xa112735986cc82469a2b7f2cd53ad7f9b8ac36b1feb8041cd20b76dbd1a59567",
+          "status": true,
+          "what": "receiver sweeps it with the PRF-derived key"
+        },
+        {
+          "block": 9,
+          "gas_used": "204600",
+          "hash": "0x12c6cfae093e82730deec281b307a6ba112c897b2df4b0562bb2b8e8c5fe6fd0",
+          "status": true,
+          "what": "payment 3 to the PRF address at index 19"
+        },
+        {
+          "block": 10,
+          "gas_used": "21000",
+          "hash": "0x1b884f3565f99f5d04ff0d6333fe5ede216e69cf74794331d5acbaf01ba71a7b",
+          "status": true,
+          "what": "receiver sweeps it with the PRF-derived key"
+        }
+      ]
+    }
+  ],
+  "seconds": 32.0,
+  "worktree_dirty": false
+}
