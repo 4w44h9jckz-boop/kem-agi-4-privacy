@@ -17,7 +17,8 @@ The plan for this repository lives on the `PLAN` branch, which is never merged.
 | Ciphertexts already on mainnet (ERC-5564, Umbra, Railgun) | `bench/data/fetch_erc5564_announcements.py`, `bench/data/fetch_privacy_ciphertext_census.py` | collected 2026-11-26 |
 | Per-KEM costs, best and worst | `bench/analysis/kem_privacy_costs.py`, `bench/analysis/kem_best_worst_excluding.py` | derived here |
 | PQ-SAP specification, generic in the KEM | `spec/lean/` | checked by Lean 4.36.0, standard axioms only |
-| Swaps in a wallet | `wallet/` | planned |
+| Swaps in a wallet, scenarios 1–8 | `wallet/`, `chain/` | built; every check passes (`wallet/README.md`) |
+| A local chain with EIP-8141 frame transactions | `chain/` | the execution specs at `21f50fe`, behind JSON-RPC |
 | A KEM swap in Railgun | `railgun/` | planned |
 
 ## Reproduce
