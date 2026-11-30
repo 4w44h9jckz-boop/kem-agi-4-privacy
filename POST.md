@@ -108,7 +108,7 @@ How agile we can be depends on the level where the primitive is fixed: fast at t
 Account abstraction moves the signature from the core (L1) to the edge (the user). An EOA's signature is fixed by L1 (ECDSA), and an EIP-7702 delegation does not revoke its ECDSA key, while a smart account, or an account validated by its own code in a frame transaction ([EIP-8141](https://eips.ethereum.org/EIPS/eip-8141)), chooses its signature scheme and can rotate it in one transaction. For agility, this means:
 - a stealth address that is a smart account can swap its spending key, which a KEM break should never reach but a CRQC does
 - registry entries follow the account's own scheme, since ERC-6538 accepts "a valid EIP-712 or EIP-1271 signature". A forged ECDSA signature then cannot replace them, provided the account's validator, and whatever can recover or upgrade it, already uses a scheme that survives the break. An account whose EIP-1271 check is itself ECDSA is as forgeable as an EOA
-- under the same proviso, a key rotation, the new registry entries and moving funds can go in one frame transaction, and an account's validation could even refuse a scheme whose canary was claimed, if the mempool lets a VERIFY frame read the canary
+- under the same proviso, a key rotation, the new registry entries and moving funds can go in one frame transaction, and an account's validation could even refuse a scheme whose canary was claimed, though EIP-8141's public mempool rejects a validation that reads another contract's storage, so the canary's state would first have to be copied into the account, or the transaction sent privately
 
 The rest of this post makes the process concrete for the KEM.
 
