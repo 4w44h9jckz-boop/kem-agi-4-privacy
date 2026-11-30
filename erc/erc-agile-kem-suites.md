@@ -159,6 +159,7 @@ With the suites of this ERC, that is X-Wing against a break of ML-KEM alone (its
 No suite in this ERC hedges a break of every lattice assumption.
 
 A receiver whose entry has to stay authentic after a break of ECDSA SHOULD register from a contract account whose own validation survives that break, through `registerKeys` or through ERC-6538's EIP-1271 path.
+The account's recovery and upgrade authorities have to survive it too, and an account whose EIP-1271 check is itself ECDSA is as forgeable as an externally owned account.
 
 ### 5. Sender
 
@@ -266,8 +267,8 @@ A claim SHOULD trigger only steps that can be undone, such as denying the suite,
 | an implementation, through chosen ciphertexts, timing or malformed input | deny the suite; stop decapsulating it with that implementation, keep the announcements, and scan them once a fixed implementation ships |
 | unknown | as for an implementation, until the cause is known |
 
-A receiver whose entry lists no surviving suite registers a new `meta`, on every chain it receives on.
-A receiver with a surviving suite listed needs no transaction.
+A receiver whose entry lists no surviving suite registers a new `meta`, on every chain it receives on, with an authorization that survives the break, since senders following Section 5 refuse any other change.
+A receiver with a surviving suite listed needs no transaction, provided the sender implements that suite and trusts the entry.
 
 ## Rationale
 
@@ -411,7 +412,7 @@ Section 9 therefore stops decapsulation, not only encapsulation, when an impleme
 
 On the ERC-5564 announcer the envelope is public, so delivery is the chain's.
 A protocol that carries the envelope elsewhere and commits only to its hash knows the bytes are intact, not that they decrypt to a usable note.
-Such a protocol needs the encryption proved where a malicious payer must be held to a payment.
+Such a protocol needs the encryption proved where a malicious payer must be held to a payment: with a fixed circuit that means a circuit per suite, while a proof that an approved encryption program ran keeps one verifier at a higher proving cost.
 Deleting the only copy of a pending envelope loses the payment.
 Sending again under another suite creates a new payment to a new address, unless the new envelope carries the original payment's opening (its note secrets or tweak), which the receiver checks against the existing commitment or address.
 
