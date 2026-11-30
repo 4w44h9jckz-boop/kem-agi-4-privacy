@@ -12,14 +12,38 @@ use std::sync::{Once, OnceLock};
 
 thread_local! {
     static COINS: RefCell<Option<sha3::Shake256Reader>> = const { RefCell::new(None) };
+    /// A fixed byte string to serve instead (conformance vectors), and how much was read.
+    static FIXED: RefCell<Option<(Vec<u8>, usize)>> = const { RefCell::new(None) };
 }
 
 unsafe extern "C" fn randombytes(buf: *mut u8, n: usize) {
     let out = std::slice::from_raw_parts_mut(buf, n);
+    let served = FIXED.with(|f| {
+        let mut f = f.borrow_mut();
+        let Some((bytes, at)) = f.as_mut() else { return false };
+        let end = (*at + n).min(bytes.len());
+        let got = end - *at;
+        out[..got].copy_from_slice(&bytes[*at..end]);
+        out[got..].fill(0);
+        *at += n;
+        true
+    });
+    if served {
+        return;
+    }
     COINS.with(|c| match c.borrow_mut().as_mut() {
         Some(r) => r.read(out),
         None => rand::RngCore::fill_bytes(&mut rand::rngs::OsRng, out),
     });
+}
+
+/// Runs `f` with liboqs randomness served from `bytes`, in order; returns how
+/// many bytes liboqs asked for (so a caller can check it asked for exactly them).
+pub fn with_fixed_bytes<T>(bytes: &[u8], f: impl FnOnce() -> T) -> (T, usize) {
+    FIXED.with(|x| *x.borrow_mut() = Some((bytes.to_vec(), 0)));
+    let out = f();
+    let used = FIXED.with(|x| x.borrow_mut().take().map(|(_, at)| at).unwrap_or(0));
+    (out, used)
 }
 
 static INIT: Once = Once::new();
