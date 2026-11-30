@@ -1,7 +1,8 @@
 //! The conformance vectors in erc/assets/vectors, recomputed from their inputs:
 //! keys from the keygen inputs, ciphertexts from the encapsulation randomness, every
-//! derivation of section 3, the wire mapping, the range check, meta-address decoding,
-//! the sender's choice and every row of section 7.1.
+//! derivation of section 3, each spending scheme's one-time address (section 2.3),
+//! the wire mapping, the range check, meta-address decoding (versions 1 and 2), the
+//! sender's choice of suite and spending scheme, and every row of section 7.1.
 
 use chacha20poly1305::aead::{Aead as _, KeyInit, Payload};
 use chacha20poly1305::ChaCha20Poly1305;
@@ -12,12 +13,13 @@ use libcrux_ml_kem::{mlkem1024, mlkem768};
 use libcrux_traits::kem::arrayref::Kem as _;
 use pqsap_wallet::kem::{bind, digest, Combiner};
 use pqsap_wallet::sap::Derive;
-use pqsap_wallet::spend::{address_of, note_key, tweak_base, tweak_from_base, Kdf};
+use pqsap_wallet::spend::{address_of, frame_account_initcode, note_key, tweak_base, tweak_from_base, Kdf, FRAME_FACTORY};
 use pqsap_wallet::suite::Note;
 use pqsap_wallet::suites::mlkem768_frodo640::Comb;
 use pqsap_wallet::wallet::{MetaAddress, Receiver, SuiteKeys, Wallet};
 use pqsap_wallet::oqs;
 use serde_json::Value;
+use sha3::{Digest, Keccak256};
 
 fn load(name: &str) -> Value {
     let p = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../erc/assets/vectors").join(name);
@@ -96,7 +98,31 @@ fn re_encaps(id: u8, view_pk: &[u8], e: &Value) -> (Vec<u8>, Vec<u8>) {
 }
 
 fn id_of(v: &Value) -> u8 {
-    u8::from_str_radix(v["suite_id"].as_str().unwrap().trim_start_matches("0x"), 16).unwrap()
+    byte(&v["suite_id"])
+}
+
+fn byte(v: &Value) -> u8 {
+    u8::from_str_radix(v.as_str().unwrap().trim_start_matches("0x"), 16).unwrap()
+}
+
+fn bytes_list(v: &Value) -> Vec<u8> {
+    v.as_array().unwrap().iter().map(byte).collect()
+}
+
+/// Spending scheme 0x02's address, from the vector's constants by the ERC's formula
+/// (section 2.3), independently of the crate's `frame_account_address`.
+fn account_address(c: &Value, signer: &[u8]) -> Vec<u8> {
+    let initcode = [h(&c["ACCOUNT_INITCODE_PREFIX"]), vec![0u8; 12], signer.to_vec()].concat();
+    let pre = [vec![0xff], h(&c["ACCOUNT_FACTORY"]), vec![0u8; 32], Keccak256::digest(&initcode).to_vec()].concat();
+    Keccak256::digest(&pre)[12..].to_vec()
+}
+
+#[test]
+fn spending_scheme_constants() {
+    let c = &load("derivations.json")["spending_scheme_0x02"];
+    assert_eq!(h(&c["ACCOUNT_FACTORY"]), FRAME_FACTORY.to_vec());
+    let initcode = frame_account_initcode(&[0u8; 20]);
+    assert_eq!(h(&c["ACCOUNT_INITCODE_PREFIX"]), initcode[..initcode.len() - 32].to_vec());
 }
 
 #[test]
@@ -137,6 +163,9 @@ fn derivations_and_wire() {
         assert_eq!([vec![id], ct].concat(), h(&w["ephemeralPubKey"]));
         assert_eq!([vec![tag], sealed].concat(), h(&w["metadata"]));
         assert_eq!(stealth.to_vec(), h(&w["stealthAddress"]));
+        let by = &v["stealthAddress_by_spending_scheme"];
+        assert_eq!(stealth.to_vec(), h(&by["0x01"]));
+        assert_eq!(account_address(&load("derivations.json")["spending_scheme_0x02"], &stealth), h(&by["0x02"]));
     }
 }
 
@@ -156,6 +185,10 @@ fn meta_address_decoding() {
         match d {
             Ok(d) => {
                 assert!(want["ok"].as_bool().unwrap(), "{}", c["case"]);
+                let spends: Vec<Value> = d.meta.spends.iter().map(|(id, k)| serde_json::json!({ "spend_id": format!("0x{id:02x}"), "spend_pk": hex::encode(compressed(k)) })).collect();
+                assert_eq!(serde_json::json!(spends), want["spending_schemes"], "{}", c["case"]);
+                let skipped: Vec<String> = d.skipped_spends.iter().map(|id| format!("0x{id:02x}")).collect();
+                assert_eq!(serde_json::json!(skipped), want["skipped_unknown_spending_schemes"]);
                 let suites: Vec<String> = d.meta.suites.iter().map(|(id, _)| format!("0x{id:02x}")).collect();
                 assert_eq!(serde_json::json!(suites), want["suites"]);
                 let skipped: Vec<String> = d.skipped.iter().map(|id| format!("0x{id:02x}")).collect();
@@ -172,10 +205,13 @@ fn meta_address_decoding() {
 #[test]
 fn sender_choice() {
     for c in load("sender_choice.json")["cases"].as_array().unwrap() {
-        let deny = c["deny"].as_array().unwrap().iter().map(|d| u8::from_str_radix(d.as_str().unwrap().trim_start_matches("0x"), 16).unwrap()).collect();
-        let w = Wallet { deny, ..Default::default() };
-        let chosen = MetaAddress::from_bytes(&h(&c["meta"])).and_then(|m| w.choose(&m).map(|(s, _)| format!("0x{:02x}", s.id())));
-        assert_eq!(chosen.map(serde_json::Value::from).unwrap_or(serde_json::Value::Null), c["chosen"], "{}", c["case"]);
+        let w = Wallet { deny: bytes_list(&c["deny"]).into_iter().collect(), deny_spend: bytes_list(&c["deny_spending_schemes"]).into_iter().collect(), ..Default::default() };
+        let chosen = MetaAddress::from_bytes(&h(&c["meta"])).and_then(|m| {
+            let (s, _) = w.choose(&m)?;
+            let (sp, _) = w.choose_spend(&m)?;
+            Some(serde_json::json!({ "suite": format!("0x{:02x}", s.id()), "spending_scheme": format!("0x{sp:02x}") }))
+        });
+        assert_eq!(chosen.unwrap_or(Value::Null), c["chosen"], "{}", c["case"]);
     }
 }
 
@@ -183,7 +219,6 @@ fn sender_choice() {
 fn scan_rows() {
     let ders = load("derivations.json");
     let rows = load("scan_rows.json");
-    let spend_sk = scalar(&h(&rows["receiver"]["spending_sk"]));
     let keys: Vec<SuiteKeys> = ders["vectors"]
         .as_array()
         .unwrap()
@@ -191,10 +226,17 @@ fn scan_rows() {
         .filter(|v| ["0x01", "0x02"].contains(&v["suite_id"].as_str().unwrap()))
         .map(|v| SuiteKeys { id: id_of(v), pk: h(&v["receiver"]["view_pk"]), sk: rebuild_keys(id_of(v), &v["receiver"]) })
         .collect();
-    let w = Wallet { receiver: Some(Receiver { spend_sk, advertised: keys.iter().map(|k| k.id).collect(), keys }), ..Default::default() };
+    let wallet_of = |name: &str| {
+        let rc = &rows["receivers"][name];
+        assert_eq!(bytes_list(&rc["suites"]), keys.iter().map(|k| k.id).collect::<Vec<_>>());
+        let spends: Vec<(u8, Scalar)> = rc["spending_schemes"].as_array().unwrap().iter().map(|x| (byte(&x["spend_id"]), scalar(&h(&x["spending_sk"])))).collect();
+        let receiver = Receiver { spend_advertised: spends.iter().map(|x| x.0).collect(), spends, advertised: keys.iter().map(|k| k.id).collect(), keys: keys.clone() };
+        Wallet { receiver: Some(receiver), ..Default::default() }
+    };
     let mut checked = 0;
     for r in rows["rows"].as_array().unwrap() {
         let Some(a) = r.get("announcement") else { continue };
+        let w = wallet_of(r["receiver"].as_str().unwrap());
         let stealth: [u8; 20] = h(&a["stealthAddress"]).try_into().unwrap();
         let got = w.scan(&stealth, &h(&a["ephemeralPubKey"]), &h(&a["metadata"]));
         let want = &r["expected"];
@@ -204,10 +246,11 @@ fn scan_rows() {
                 assert_eq!(want["result"], "report", "{}", r["row"]);
                 let note = match p.note { Note::Opened(_) => "opened", Note::Invalid => "invalid", Note::Absent => "absent" };
                 assert_eq!(want["note"], note, "{}", r["row"]);
+                assert_eq!(want["spending_scheme"], format!("0x{:02x}", p.spend), "{}", r["row"]);
                 assert_eq!(hex::encode(p.stealth_sk.to_bytes()), want["stealth_sk"].as_str().unwrap());
             }
         }
         checked += 1;
     }
-    assert_eq!(checked, 10);
+    assert_eq!(checked, 15);
 }

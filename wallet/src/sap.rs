@@ -93,6 +93,25 @@ pub fn scan_with_secret<K: Kem, S: SpendScheme, D: Derive<K::Ss, S::Tweak>>(
     Some(ss)
 }
 
+/// `scan_with_secret` for a receiver with several spending keys sharing one viewing
+/// key (one per spending scheme it lists, ERC section 7): one decapsulation and one
+/// view-tag check, then the stealth address of each key in order. The result, the
+/// first key that matches and the secret, is what `scan_with_secret` gives for that
+/// key, since decapsulation is deterministic.
+pub fn scan_with_secret_any<K: Kem, S: SpendScheme, D: Derive<K::Ss, S::Tweak>>(
+    vsk: &K::Sk,
+    spend_pubs: &[S::Pub],
+    a: &Announcement<K, S>,
+) -> Option<(usize, K::Ss)> {
+    let ss = K::decaps(vsk, &a.ct);
+    if D::tag(&ss) != a.tag {
+        return None;
+    }
+    let t = D::tweak(&ss);
+    let i = spend_pubs.iter().position(|p| S::tweak_pub(p, &t) == a.stealth)?;
+    Some((i, ss))
+}
+
 /// Receiver: the one-time spending key for an announcement (`stealthKey`).
 pub fn stealth_key<K: Kem, S: SpendScheme, D: Derive<K::Ss, S::Tweak>>(
     vsk: &K::Sk,

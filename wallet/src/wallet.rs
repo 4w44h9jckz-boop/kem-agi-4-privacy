@@ -1,10 +1,10 @@
 //! Wallet state over the suite registry, following erc/erc-agile-kem-suites.md: a
-//! receiver's keys and its registry entry (a meta address listing suites in
-//! preference order, section 4), the sender's choice and its cached entries
-//! (section 5), scanning (section 7), and deny lists, canaries and flagged
-//! implementations (sections 8 and 9). Nothing here names a suite.
+//! receiver's keys and its registry entry (a meta address listing spending schemes
+//! and suites, each in preference order, section 4), the sender's choice and its
+//! cached entries (section 5), scanning (section 7), and deny lists, canaries and
+//! flagged implementations (sections 8 and 9). Nothing here names a suite.
 
-use crate::spend::{address_of, scalar_from_seed, Address, EthPub};
+use crate::spend::{one_time_address, scalar_from_seed, Address, RESERVED_SPEND, SPEND_EOA, SPEND_PK_LEN, SPEND_SCHEMES};
 use crate::suite::{spend_pub, DynSuite, Envelope, Note};
 use crate::suites::{by_id, SUITES};
 use k256::elliptic_curve::sec1::{FromEncodedPoint, ToEncodedPoint};
@@ -15,16 +15,20 @@ use std::collections::{BTreeMap, BTreeSet};
 /// envelopes. Experimental and unassigned.
 pub const SCHEME_ID: u64 = 0x5051_4147; // "PQAG"
 
-/// The registry entry's format version.
-pub const META_VERSION: u8 = 0x01;
+/// The registry entry's format versions (ERC section 4): version 1 lists one
+/// spending key, for spending scheme `0x01`; version 2 lists spending schemes.
+pub const META_V1: u8 = 0x01;
+pub const META_V2: u8 = 0x02;
 
 /// Suite ids no meta-address may list (ERC section 2).
 pub const RESERVED_SUITES: [u8; 2] = [0x00, 0xff];
 
-/// A registry entry: the spend key and the viewing keys, in preference order.
+/// A registry entry: the spending schemes with their keys, and the viewing keys,
+/// each list in preference order.
 #[derive(Clone, Debug, PartialEq)]
 pub struct MetaAddress {
-    pub spend: ProjectivePoint,
+    /// `(spend_id, spend_pk)`. A version 1 entry is `[(0x01, spending_pk)]`.
+    pub spends: Vec<(u8, ProjectivePoint)>,
     pub suites: Vec<(u8, Vec<u8>)>,
 }
 
@@ -35,7 +39,14 @@ pub enum MetaError {
     Empty,
     Version(u8),
     Truncated,
+    /// A spending key that is not a valid compressed point.
     SpendKey,
+    /// Version 2 with `spend_count` 0.
+    NoSpendEntries,
+    ReservedSpend(u8),
+    DuplicateSpend(u8),
+    /// A spending scheme this decoder knows, with a `spend_pk` of another length.
+    SpendKeyLength { spend: u8, got: usize, want: usize },
     NoEntries,
     Reserved(u8),
     Duplicate(u8),
@@ -44,19 +55,66 @@ pub enum MetaError {
     Trailing(usize),
 }
 
-/// A decoded meta-address and the suite ids it skipped because this decoder does
-/// not know them.
+/// A decoded meta-address, and the suite ids and spending scheme ids it skipped
+/// because this decoder does not know them.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Decoded {
     pub meta: MetaAddress,
     pub skipped: Vec<u8>,
+    pub skipped_spends: Vec<u8>,
+}
+
+fn compressed(p: &ProjectivePoint) -> Vec<u8> {
+    p.to_affine().to_encoded_point(true).as_bytes().to_vec()
+}
+
+/// A compressed secp256k1 point, or `MetaError::SpendKey`.
+fn spend_point(b: &[u8]) -> Result<ProjectivePoint, MetaError> {
+    if b.len() != SPEND_PK_LEN || (b[0] != 0x02 && b[0] != 0x03) {
+        return Err(MetaError::SpendKey);
+    }
+    let ep = EncodedPoint::from_bytes(b).map_err(|_| MetaError::SpendKey)?;
+    Option::<AffinePoint>::from(AffinePoint::from_encoded_point(&ep)).map(Into::into).ok_or(MetaError::SpendKey)
+}
+
+/// `id (1) || u16be(len) || bytes`, or `Truncated`.
+fn take_entry<'a>(rest: &mut &'a [u8]) -> Result<(u8, &'a [u8]), MetaError> {
+    if rest.len() < 3 {
+        return Err(MetaError::Truncated);
+    }
+    let id = rest[0];
+    let len = u16::from_be_bytes([rest[1], rest[2]]) as usize;
+    if rest.len() < 3 + len {
+        return Err(MetaError::Truncated);
+    }
+    let body = &rest[3..3 + len];
+    *rest = &rest[3 + len..];
+    Ok((id, body))
 }
 
 impl MetaAddress {
-    /// `0x01 || spend (33, compressed) || n (1) || n x (id (1) || len (2) || pk)`.
+    /// A version 1 entry: one spending key, for spending scheme `0x01`.
+    pub fn v1(spend: ProjectivePoint, suites: Vec<(u8, Vec<u8>)>) -> Self {
+        Self { spends: vec![(SPEND_EOA, spend)], suites }
+    }
+
+    /// Version 1 when the entry lists spending scheme `0x01` alone, which is what
+    /// version 1 means, and version 2 otherwise:
+    /// `0x01 || spending_pk (33) || n (1) || n x (id (1) || len (2) || view_pk)` or
+    /// `0x02 || m (1) || m x (spend_id (1) || len (2) || spend_pk) || n (1) || ...`.
     pub fn to_bytes(&self) -> Vec<u8> {
-        let mut v = vec![META_VERSION];
-        v.extend_from_slice(self.spend.to_affine().to_encoded_point(true).as_bytes());
+        let mut v = match self.spends.as_slice() {
+            [(SPEND_EOA, k)] => [vec![META_V1], compressed(k)].concat(),
+            spends => {
+                let mut v = vec![META_V2, spends.len() as u8];
+                for (id, k) in spends {
+                    v.push(*id);
+                    v.extend_from_slice(&(SPEND_PK_LEN as u16).to_be_bytes());
+                    v.extend_from_slice(&compressed(k));
+                }
+                v
+            }
+        };
         v.push(self.suites.len() as u8);
         for (id, pk) in &self.suites {
             v.push(*id);
@@ -66,39 +124,59 @@ impl MetaAddress {
         v
     }
 
-    /// Decodes as ERC section 4 requires: the version, a valid compressed spending
-    /// key, at least one entry, distinct and unreserved suite ids, the table's
-    /// `view_pk` length for every known suite, no trailing bytes. An entry whose
-    /// suite this decoder does not know is skipped, not an error.
+    /// Decodes as ERC section 4 requires: the version; for version 1 a valid
+    /// compressed spending key; for version 2 at least one spending entry, distinct
+    /// and unreserved `spend_id`s, and for every known scheme a `spend_pk` of the
+    /// table's length that is a valid point; then at least one KEM entry, distinct and
+    /// unreserved suite ids, the table's `view_pk` length for every known suite, and
+    /// no trailing bytes. An entry whose suite or spending scheme this decoder does
+    /// not know is skipped, not an error.
     pub fn decode(b: &[u8]) -> Result<Decoded, MetaError> {
-        let (&version, _) = b.split_first().ok_or(MetaError::Empty)?;
-        if version != META_VERSION {
-            return Err(MetaError::Version(version));
+        let (&version, mut rest) = b.split_first().ok_or(MetaError::Empty)?;
+        let (mut spends, mut skipped_spends) = (Vec::new(), Vec::new());
+        match version {
+            META_V1 => {
+                if rest.len() < SPEND_PK_LEN + 1 {
+                    return Err(MetaError::Truncated);
+                }
+                spends.push((SPEND_EOA, spend_point(&rest[..SPEND_PK_LEN])?));
+                rest = &rest[SPEND_PK_LEN..];
+            }
+            META_V2 => {
+                let (&m, r) = rest.split_first().ok_or(MetaError::Truncated)?;
+                rest = r;
+                if m == 0 {
+                    return Err(MetaError::NoSpendEntries);
+                }
+                let mut seen = BTreeSet::new();
+                for _ in 0..m {
+                    let (id, pk) = take_entry(&mut rest)?;
+                    if RESERVED_SPEND.contains(&id) {
+                        return Err(MetaError::ReservedSpend(id));
+                    }
+                    if !seen.insert(id) {
+                        return Err(MetaError::DuplicateSpend(id));
+                    }
+                    if SPEND_SCHEMES.contains(&id) {
+                        if pk.len() != SPEND_PK_LEN {
+                            return Err(MetaError::SpendKeyLength { spend: id, got: pk.len(), want: SPEND_PK_LEN });
+                        }
+                        spends.push((id, spend_point(pk)?));
+                    } else {
+                        skipped_spends.push(id);
+                    }
+                }
+            }
+            v => return Err(MetaError::Version(v)),
         }
-        if b.len() < 35 {
-            return Err(MetaError::Truncated);
-        }
-        if b[1] != 0x02 && b[1] != 0x03 {
-            return Err(MetaError::SpendKey);
-        }
-        let ep = EncodedPoint::from_bytes(&b[1..34]).map_err(|_| MetaError::SpendKey)?;
-        let spend: ProjectivePoint = Option::<AffinePoint>::from(AffinePoint::from_encoded_point(&ep)).ok_or(MetaError::SpendKey)?.into();
-        let count = b[34] as usize;
+        let (&count, r) = rest.split_first().ok_or(MetaError::Truncated)?;
+        rest = r;
         if count == 0 {
             return Err(MetaError::NoEntries);
         }
-        let mut rest = &b[35..];
         let (mut suites, mut skipped, mut seen) = (Vec::new(), Vec::new(), BTreeSet::new());
         for _ in 0..count {
-            if rest.len() < 3 {
-                return Err(MetaError::Truncated);
-            }
-            let id = rest[0];
-            let len = u16::from_be_bytes([rest[1], rest[2]]) as usize;
-            rest = &rest[3..];
-            if rest.len() < len {
-                return Err(MetaError::Truncated);
-            }
+            let (id, pk) = take_entry(&mut rest)?;
             if RESERVED_SUITES.contains(&id) {
                 return Err(MetaError::Reserved(id));
             }
@@ -106,22 +184,20 @@ impl MetaAddress {
                 return Err(MetaError::Duplicate(id));
             }
             match by_id(id) {
-                Some(s) if len != s.pk_len() => return Err(MetaError::KeyLength { suite: id, got: len, want: s.pk_len() }),
-                Some(_) => suites.push((id, rest[..len].to_vec())),
+                Some(s) if pk.len() != s.pk_len() => return Err(MetaError::KeyLength { suite: id, got: pk.len(), want: s.pk_len() }),
+                Some(_) => suites.push((id, pk.to_vec())),
                 None => skipped.push(id),
             }
-            rest = &rest[len..];
         }
         if !rest.is_empty() {
             return Err(MetaError::Trailing(rest.len()));
         }
-        Ok(Decoded { meta: MetaAddress { spend, suites }, skipped })
+        Ok(Decoded { meta: MetaAddress { spends, suites }, skipped, skipped_spends })
     }
 
     pub fn from_bytes(b: &[u8]) -> Option<Self> {
         Self::decode(b).ok().map(|d| d.meta)
     }
-
 }
 
 /// A viewing key pair for one suite.
@@ -132,19 +208,23 @@ pub struct SuiteKeys {
     pub sk: Vec<u8>,
 }
 
-/// A receiver: the spending key, every viewing key it has held (kept for
-/// scanning old payments; for a suite with several, the first is the newest and
-/// the one advertised), and the suites it advertises, in order.
+/// A receiver: every spending key and viewing key it has listed (kept for scanning
+/// old payments; for a suite with several viewing keys, the first is the newest and
+/// the one advertised), and the spending schemes and suites it lists now, in order.
 #[derive(Clone)]
 pub struct Receiver {
-    pub spend_sk: Scalar,
+    /// `(spend_id, spending_sk)` for every spending scheme it has listed (section 7).
+    pub spends: Vec<(u8, Scalar)>,
+    /// The spending schemes it lists, in order.
+    pub spend_advertised: Vec<u8>,
     pub keys: Vec<SuiteKeys>,
     pub advertised: Vec<u8>,
 }
 
 impl Receiver {
     /// Keys from a seed, one viewing key pair per listed suite, each from its own
-    /// pseudorandom output, independent of the spending key (ERC section 4).
+    /// pseudorandom output, independent of the spending key (ERC section 4). It lists
+    /// spending scheme `0x01` alone, so its entry is a version 1 meta-address.
     pub fn from_seed(seed: &[u8; 32], suite_ids: &[u8]) -> Self {
         let spend_sk = scalar_from_seed(&crate::kem::sub_seed(seed, b"wallet/spend"));
         let keys = suite_ids
@@ -155,18 +235,40 @@ impl Receiver {
                 SuiteKeys { id, pk, sk }
             })
             .collect();
-        Self { spend_sk, keys, advertised: suite_ids.to_vec() }
+        Self { spends: vec![(SPEND_EOA, spend_sk)], spend_advertised: vec![SPEND_EOA], keys, advertised: suite_ids.to_vec() }
+    }
+    /// The same receiver listing the spending schemes `ids`, in order. A scheme it has
+    /// not listed before carries the same spending key as its first one, which the
+    /// ERC allows for `0x01` and `0x02`.
+    pub fn listing_spends(mut self, ids: &[u8]) -> Self {
+        for id in ids {
+            if !self.spends.iter().any(|(x, _)| x == id) {
+                let k = self.spends[0].1;
+                self.spends.push((*id, k));
+            }
+        }
+        self.spend_advertised = ids.to_vec();
+        self
+    }
+    /// The spending key of its first spending scheme.
+    pub fn spend_sk(&self) -> Scalar {
+        self.spends[0].1
     }
     pub fn spend_pub(&self) -> ProjectivePoint {
-        spend_pub(&self.spend_sk)
+        spend_pub(&self.spend_sk())
     }
     pub fn meta_address(&self) -> MetaAddress {
+        let spends = self
+            .spend_advertised
+            .iter()
+            .map(|id| (*id, spend_pub(&self.spends.iter().find(|(x, _)| x == id).unwrap().1)))
+            .collect();
         let suites = self
             .advertised
             .iter()
             .map(|id| (*id, self.keys.iter().find(|k| k.id == *id).unwrap().pk.clone()))
             .collect();
-        MetaAddress { spend: self.spend_pub(), suites }
+        MetaAddress { spends, suites }
     }
     /// Stops advertising a suite. Its secret key is kept, so old payments are
     /// still found.
@@ -175,20 +277,12 @@ impl Receiver {
     }
 }
 
-/// Which account a stealth key receives at.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum StealthKind {
-    /// The address of the stealth key itself (ERC-5564 scheme 1).
-    Key,
-    /// The EIP-8141 frame account whose initial signer is the stealth key.
-    FrameAccount,
-}
-
 /// A payment the receiver found.
 #[derive(Clone, Debug)]
 pub struct Payment {
     pub suite: u8,
-    pub kind: StealthKind,
+    /// The spending scheme whose one-time address was paid (ERC section 2.3).
+    pub spend: u8,
     pub stealth: Address,
     /// The sealed note: opened, absent, or invalid (the payment is reported anyway).
     pub note: Note,
@@ -202,6 +296,8 @@ pub enum PayError {
     /// No suite in the receiver's list is known to this wallet, allowed, and has a
     /// key that passes its checks.
     NoAcceptableSuite,
+    /// No spending scheme in the receiver's list is implemented here and not denied.
+    NoAcceptableSpendingScheme,
     BadKey(u8),
 }
 
@@ -222,6 +318,8 @@ pub enum EntryUpdate {
 pub struct Wallet {
     /// Suites this wallet will not encapsulate to (section 8).
     pub deny: BTreeSet<u8>,
+    /// Spending schemes this wallet will not pay under (section 8).
+    pub deny_spend: BTreeSet<u8>,
     pub receiver: Option<Receiver>,
     /// Per suite, the canary posters this wallet trusts not to have all kept their
     /// secrets; the suite is denied once every one of them has a claimed canary.
@@ -257,16 +355,18 @@ impl Wallet {
             .find_map(|(id, pk)| by_id(*id).filter(|s| s.pk_valid(pk)).map(|s| (s, pk.as_slice())))
     }
 
-    /// Pays `meta`: the stealth address and the envelope to announce.
-    pub fn pay(&self, meta: &MetaAddress, note: &[u8]) -> Result<(Address, Envelope), PayError> {
-        self.pay_to(meta, note, StealthKind::Key)
+    /// The spending scheme a sender pays `meta` under: the first in the receiver's
+    /// order that this wallet implements and has not denied (section 5), with its key.
+    pub fn choose_spend(&self, meta: &MetaAddress) -> Option<(u8, ProjectivePoint)> {
+        meta.spends.iter().copied().find(|(id, _)| SPEND_SCHEMES.contains(id) && !self.deny_spend.contains(id))
     }
 
-    /// Pays `meta` at a stealth address of the given kind.
-    pub fn pay_to(&self, meta: &MetaAddress, note: &[u8], kind: StealthKind) -> Result<(Address, Envelope), PayError> {
+    /// Pays `meta`: the chosen spending scheme's one-time address and the envelope
+    /// to announce. With no acceptable suite or spending scheme, it does not pay.
+    pub fn pay(&self, meta: &MetaAddress, note: &[u8]) -> Result<(Address, Envelope), PayError> {
         let (s, pk) = self.choose(meta).ok_or(PayError::NoAcceptableSuite)?;
-        let (addr, env) = s.send(pk, &meta.spend, note, &rand::random()).ok_or(PayError::BadKey(s.id()))?;
-        Ok((if kind == StealthKind::FrameAccount { crate::spend::frame_account_address(&addr) } else { addr }, env))
+        let (spend_id, spend) = self.choose_spend(meta).ok_or(PayError::NoAcceptableSpendingScheme)?;
+        s.send_under(pk, spend_id, &spend, note, &rand::random()).ok_or(PayError::BadKey(s.id()))
     }
 
     /// Takes a registry entry read for `registrant`, under the rules of section 5,
@@ -311,15 +411,18 @@ impl Wallet {
             return None;
         }
         let s = by_id(env.suite)?;
-        // Every key the receiver holds for this suite (newest first).
-        let got = r.keys.iter().filter(|k| k.id == env.suite).find_map(|k| s.scan(&k.sk, &r.spend_pub(), stealth, &env))?;
-        // The recipient's key, checked against the matched address (section 7).
-        let stealth_sk = r.spend_sk + got.tweak;
-        if EthPub::from_point(ProjectivePoint::GENERATOR * stealth_sk) != EthPub::from_address(*stealth) {
+        // One address per spending scheme the receiver has listed, each with its key.
+        let spends: Vec<(u8, ProjectivePoint)> = r.spends.iter().map(|(id, sk)| (*id, spend_pub(sk))).collect();
+        // Every viewing key the receiver holds for this suite (newest first).
+        let (i, got) = r.keys.iter().filter(|k| k.id == env.suite).find_map(|k| s.scan_under(&k.sk, &spends, stealth, &env))?;
+        // The recipient's key, checked against the matched address under the matched
+        // spending scheme (section 7).
+        let (spend, spend_sk) = r.spends[i];
+        let stealth_sk = spend_sk + got.tweak;
+        if one_time_address(spend, &(ProjectivePoint::GENERATOR * stealth_sk)) != Some(*stealth) {
             return None;
         }
-        let kind = if address_of(&(ProjectivePoint::GENERATOR * stealth_sk)) == *stealth { StealthKind::Key } else { StealthKind::FrameAccount };
-        Some(Payment { suite: env.suite, kind, stealth: *stealth, note: got.note, stealth_sk, exposed: self.deny.contains(&env.suite) })
+        Some(Payment { suite: env.suite, spend, stealth: *stealth, note: got.note, stealth_sk, exposed: self.deny.contains(&env.suite) })
     }
 
     /// `scan`, keeping announcements under flagged suites for later instead of

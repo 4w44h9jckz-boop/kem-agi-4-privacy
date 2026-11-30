@@ -1,5 +1,5 @@
 //! Suite 0x02: ML-KEM-768 (libcrux, formally verified) with FrodoKEM-640-AES
-//! (liboqs 0.16.0, the salted standard variant), combined over both secrets and
+//! (liboqs 0.16.0, the salted variant of draft-longa-cfrg-frodokem), combined over both secrets and
 //! both ciphertexts by the specification's `hybrid`.
 
 use crate::kem::{sub_seed, Bound, Combiner, Hybrid, Kem, KemBytes};

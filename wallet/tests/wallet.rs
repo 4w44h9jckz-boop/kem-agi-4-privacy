@@ -4,7 +4,14 @@
 use pqsap_wallet::kem::Kem;
 use pqsap_wallet::suite::random_seed;
 use pqsap_wallet::suites::mlkem768_frodo640::Frodo640;
+use pqsap_wallet::spend::{address_of, frame_account_address, scalar_from_seed, SPEND_ACCOUNT, SPEND_EOA};
 use pqsap_wallet::wallet::{MetaAddress, PayError, Receiver, Wallet};
+use k256::elliptic_curve::sec1::ToEncodedPoint;
+use k256::ProjectivePoint;
+
+fn compressed(p: &ProjectivePoint) -> Vec<u8> {
+    p.to_affine().to_encoded_point(true).as_bytes().to_vec()
+}
 
 const XWING: u8 = 0x01;
 const MLKEM_FRODO: u8 = 0x02;
@@ -93,8 +100,8 @@ fn meta_address_decoding_follows_section_4() {
     let d = MetaAddress::decode(&meta_bytes(spend, &[unknown.clone(), entry(XWING, xw)])).unwrap();
     assert_eq!((d.skipped, d.meta.suites.len()), (vec![0x7e], 1), "an unknown suite is skipped, not an error");
     let mut bad_version = good.clone();
-    bad_version[0] = 0x02;
-    assert_eq!(MetaAddress::decode(&bad_version).unwrap_err(), MetaError::Version(0x02));
+    bad_version[0] = 0x03;
+    assert_eq!(MetaAddress::decode(&bad_version).unwrap_err(), MetaError::Version(0x03));
     assert_eq!(MetaAddress::decode(&[good.clone(), vec![0]].concat()).unwrap_err(), MetaError::Trailing(1));
     let mut bad_spend = good.clone();
     bad_spend[1] = 0x04;
@@ -181,4 +188,75 @@ fn a_flagged_implementation_is_not_decapsulated_until_fixed() {
     assert_eq!(found.len(), 1);
     assert_eq!(found[0].note.bytes(), b"real");
     assert!(recv.deferred.is_empty());
+}
+
+fn meta_v2(spends: &[Vec<u8>], entries: &[Vec<u8>]) -> Vec<u8> {
+    [vec![0x02, spends.len() as u8], spends.concat(), vec![entries.len() as u8], entries.concat()].concat()
+}
+
+#[test]
+fn version_2_meta_address_follows_section_4() {
+    let r = Receiver::from_seed(&random_seed(), &[XWING]).listing_spends(&[SPEND_ACCOUNT, SPEND_EOA]);
+    let good = r.meta_address().to_bytes();
+    assert_eq!(good[0], 0x02, "listing 0x02 makes a version 2 entry");
+    let d = MetaAddress::decode(&good).unwrap();
+    assert_eq!(d.meta, r.meta_address());
+    assert_eq!(d.meta.spends.iter().map(|x| x.0).collect::<Vec<_>>(), vec![SPEND_ACCOUNT, SPEND_EOA]);
+    // 0x01 alone is encoded as version 1, which means the same.
+    let v1 = Receiver::from_seed(&random_seed(), &[XWING]);
+    assert_eq!(v1.meta_address().to_bytes()[0], 0x01);
+    let spend = compressed(&r.spend_pub());
+    let xw = entry(XWING, &r.keys[0].pk);
+    let unknown = entry(0x7e, b"a spending scheme this wallet does not know");
+    let d = MetaAddress::decode(&meta_v2(&[unknown.clone(), entry(SPEND_ACCOUNT, &spend)], &[xw.clone()])).unwrap();
+    assert_eq!((d.skipped_spends, d.meta.spends.len()), (vec![0x7e], 1), "an unknown spending scheme is skipped");
+    let d = MetaAddress::decode(&meta_v2(&[unknown.clone()], &[xw.clone()])).unwrap();
+    assert!(d.meta.spends.is_empty());
+    assert_eq!(Wallet::default().pay(&d.meta, b"x").unwrap_err(), PayError::NoAcceptableSpendingScheme, "no known spending scheme: no payment");
+    let err = |spends: &[Vec<u8>]| MetaAddress::decode(&meta_v2(spends, &[xw.clone()])).unwrap_err();
+    assert_eq!(err(&[]), MetaError::NoSpendEntries);
+    assert_eq!(err(&[entry(SPEND_EOA, &spend), entry(SPEND_EOA, &spend)]), MetaError::DuplicateSpend(SPEND_EOA));
+    assert_eq!(err(&[entry(0x00, &spend)]), MetaError::ReservedSpend(0x00));
+    assert_eq!(err(&[entry(0xff, &spend)]), MetaError::ReservedSpend(0xff));
+    assert_eq!(err(&[entry(SPEND_ACCOUNT, &spend[..32])]), MetaError::SpendKeyLength { spend: SPEND_ACCOUNT, got: 32, want: 33 });
+    let mut off = spend.clone();
+    off[1..].copy_from_slice(&[0xff; 32]);
+    assert_eq!(err(&[entry(SPEND_ACCOUNT, &off)]), MetaError::SpendKey);
+    assert_eq!(MetaAddress::decode(&[good.clone(), vec![0]].concat()).unwrap_err(), MetaError::Trailing(1));
+    assert_eq!(MetaAddress::decode(&good[..30]).unwrap_err(), MetaError::Truncated);
+}
+
+#[test]
+fn sender_and_scanner_follow_the_spending_schemes() {
+    let r = Receiver::from_seed(&random_seed(), &[XWING]).listing_spends(&[SPEND_ACCOUNT, SPEND_EOA]);
+    let meta = r.meta_address();
+    let recv = Wallet { receiver: Some(r.clone()), ..Default::default() };
+    // The sender pays the first listed scheme: the account address.
+    let (st, e) = Wallet::default().pay(&meta, b"to the account").unwrap();
+    let p = recv.scan(&st, &e.ephemeral_pub_key(), &e.metadata()).unwrap();
+    assert_eq!((p.spend, p.note.bytes()), (SPEND_ACCOUNT, b"to the account".as_slice()));
+    assert_eq!(frame_account_address(&address_of(&(ProjectivePoint::GENERATOR * p.stealth_sk))), st);
+    // A receiver listing 0x01 only does not report the account address.
+    let only_eoa = Wallet { receiver: Some(Receiver { spends: vec![r.spends[0]], spend_advertised: vec![SPEND_EOA], ..r.clone() }), ..Default::default() };
+    assert!(only_eoa.scan(&st, &e.ephemeral_pub_key(), &e.metadata()).is_none());
+    // A sender that denies 0x02 pays the next listed scheme.
+    let deny = Wallet { deny_spend: [SPEND_ACCOUNT].into_iter().collect(), ..Default::default() };
+    let (st2, e2) = deny.pay(&meta, b"to the key").unwrap();
+    let p2 = recv.scan(&st2, &e2.ephemeral_pub_key(), &e2.metadata()).unwrap();
+    assert_eq!((p2.spend, address_of(&(ProjectivePoint::GENERATOR * p2.stealth_sk))), (SPEND_EOA, st2));
+    // A sender that denies both does not pay.
+    let both = Wallet { deny_spend: [SPEND_ACCOUNT, SPEND_EOA].into_iter().collect(), ..Default::default() };
+    assert_eq!(both.pay(&meta, b"x").unwrap_err(), PayError::NoAcceptableSpendingScheme);
+    // A key of its own for 0x02: the payment is found under that key only.
+    let mut r3 = r.clone();
+    let i = r3.spends.iter().position(|x| x.0 == SPEND_ACCOUNT).unwrap();
+    r3.spends[i].1 = scalar_from_seed(&random_seed());
+    let recv3 = Wallet { receiver: Some(r3.clone()), ..Default::default() };
+    let m3 = MetaAddress::decode(&r3.meta_address().to_bytes()).unwrap().meta;
+    assert_ne!(m3.spends[0].1, m3.spends[1].1);
+    let (st3, e3) = Wallet::default().pay(&m3, b"own key").unwrap();
+    let p3 = recv3.scan(&st3, &e3.ephemeral_pub_key(), &e3.metadata()).unwrap();
+    assert_eq!((p3.spend, p3.note.bytes()), (SPEND_ACCOUNT, b"own key".as_slice()));
+    assert_eq!(frame_account_address(&address_of(&(ProjectivePoint::GENERATOR * p3.stealth_sk))), st3);
+    assert!(recv.scan(&st3, &e3.ephemeral_pub_key(), &e3.metadata()).is_none(), "the other 0x02 key does not match");
 }

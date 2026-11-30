@@ -2,7 +2,10 @@
 //!
 //! * `Secp256k1`: ERC-5564 scheme 1's spending keys, `P_stealth = P_spend + t*G`,
 //!   `p_stealth = p_spend + t`. ERC-5564 announces the stealth *address*, not the
-//!   point, so a public key here is compared by its Ethereum address.
+//!   point, so a public key here is compared by its address under its spending
+//!   scheme (ERC section 2.3): `0x01` pays the key's own address, `0x02` the
+//!   counterfactual frame account whose initial signer that address is. Both share
+//!   the tweak, so a key carries its scheme through it.
 //! * `Kdf`: the tweak, the view tag and the note key, each derived apart from the
 //!   bound shared secret, so the view tag says nothing about the tweak.
 
@@ -52,43 +55,74 @@ pub fn frame_account_address(signer: &Address) -> Address {
     Keccak256::digest(&pre)[12..].try_into().unwrap()
 }
 
-/// A spend public key: a point, or only an address (as an announcement carries
-/// it). A point has two account addresses: the ordinary one (the hash of the
-/// point) and that of the frame account whose initial signer it is. Two keys are
-/// equal when they share an address.
+/// Spending scheme `0x01` (ERC section 2.3): the one-time key's own address, an
+/// externally owned account, as in ERC-5564 `schemeId` 1.
+pub const SPEND_EOA: u8 = 0x01;
+/// Spending scheme `0x02`: the counterfactual frame account whose initial signer is
+/// the one-time key's address (`frame_account_address`).
+pub const SPEND_ACCOUNT: u8 = 0x02;
+/// The spending schemes this crate implements.
+pub const SPEND_SCHEMES: [u8; 2] = [SPEND_EOA, SPEND_ACCOUNT];
+/// Spending scheme ids no meta-address may list (ERC section 2.3).
+pub const RESERVED_SPEND: [u8; 2] = [0x00, 0xff];
+/// The length of `spend_pk` for both schemes: a compressed secp256k1 point.
+pub const SPEND_PK_LEN: usize = 33;
+
+/// The one-time address a sender pays under spending scheme `id` for the stealth
+/// key `p`, or `None` for a scheme this crate does not implement.
+pub fn one_time_address(id: u8, p: &ProjectivePoint) -> Option<Address> {
+    match id {
+        SPEND_EOA => Some(address_of(p)),
+        SPEND_ACCOUNT => Some(frame_account_address(&address_of(p))),
+        _ => None,
+    }
+}
+
+/// A spend public key under a spending scheme: a point, or only an address (as an
+/// announcement carries it). Two keys are equal when their addresses are, so a
+/// stealth key matches an announcement only at its own scheme's address.
 #[derive(Clone, Debug)]
 pub struct EthPub {
     pub point: Option<ProjectivePoint>,
+    /// The spending scheme, which tweaking keeps.
+    pub scheme: u8,
     pub address: Address,
-    pub frame_address: Option<Address>,
-    /// False for the result of a failed tweak: a key with no address, equal to nothing.
+    /// False for the result of a failed tweak, or a scheme with no address: equal to nothing.
     pub valid: bool,
 }
 
 impl EthPub {
+    /// A key under spending scheme `0x01`.
     pub fn from_point(p: ProjectivePoint) -> Self {
-        let address = address_of(&p);
-        Self { frame_address: Some(frame_account_address(&address)), address, point: Some(p), valid: true }
+        Self::under(SPEND_EOA, p)
     }
-    /// A point whose addresses are not needed (a spending key the SAP only tweaks).
+    /// A key under spending scheme `scheme`, with that scheme's address.
+    pub fn under(scheme: u8, p: ProjectivePoint) -> Self {
+        match one_time_address(scheme, &p) {
+            Some(address) => Self { point: Some(p), scheme, address, valid: true },
+            None => Self { point: Some(p), scheme, address: [0; 20], valid: false },
+        }
+    }
+    /// A spending key the SAP only tweaks, whose own address is not needed.
+    pub fn spending(scheme: u8, p: ProjectivePoint) -> Self {
+        Self { point: Some(p), scheme, address: [0; 20], valid: true }
+    }
+    /// `spending` under scheme `0x01`.
     pub fn point_only(p: ProjectivePoint) -> Self {
-        Self { point: Some(p), address: [0; 20], frame_address: None, valid: true }
+        Self::spending(SPEND_EOA, p)
     }
     pub fn from_address(a: Address) -> Self {
-        Self { point: None, address: a, frame_address: None, valid: true }
+        Self { point: None, scheme: 0, address: a, valid: true }
     }
     /// What tweaking by a failed `H(ss)` gives: no key, so no announced address matches.
     pub fn none() -> Self {
-        Self { point: None, address: [0; 20], frame_address: None, valid: false }
-    }
-    fn addresses(&self) -> impl Iterator<Item = &Address> {
-        std::iter::once(&self.address).chain(self.frame_address.iter()).filter(move |_| self.valid)
+        Self { point: None, scheme: 0, address: [0; 20], valid: false }
     }
 }
 
 impl PartialEq for EthPub {
     fn eq(&self, o: &Self) -> bool {
-        self.addresses().any(|a| o.addresses().any(|b| a == b))
+        self.valid && o.valid && self.address == o.address
     }
 }
 
@@ -105,7 +139,7 @@ impl SpendScheme for Secp256k1 {
     fn tweak_pub(p: &EthPub, t: &Option<Scalar>) -> EthPub {
         let point = p.point.expect("a spending key is a point; only stealth keys arrive as addresses");
         match t {
-            Some(t) => EthPub::from_point(point + ProjectivePoint::GENERATOR * t),
+            Some(t) => EthPub::under(p.scheme, point + ProjectivePoint::GENERATOR * t),
             None => EthPub::none(),
         }
     }

@@ -183,7 +183,7 @@ fn main() {
     let r = e.step("migrate");
     // A fresh viewing key for the second suite; the spend key stays the receiver's.
     let fresh = Receiver::from_seed(&sub_seed(&seed, b"receiver view keys after migration"), &[SECOND]);
-    let entry1 = pqsap_wallet::wallet::MetaAddress { spend: receiver.receiver.as_ref().unwrap().spend_pub(), suites: vec![(SECOND, fresh.keys[0].pk.clone())] }.to_bytes();
+    let entry1 = pqsap_wallet::wallet::MetaAddress::v1(receiver.receiver.as_ref().unwrap().spend_pub(), vec![(SECOND, fresh.keys[0].pk.clone())]).to_bytes();
     let mut tx = new_tx(&rpc, &receiver_account, vec![self_verify_frame(), rotate_frame(&receiver_account, &k1.address), register_frame(&c, &entry1)]);
     tx.sign(&k0);
     let m = send_frame(&rpc, &tx).unwrap();

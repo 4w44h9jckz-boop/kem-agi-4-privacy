@@ -1,8 +1,10 @@
 //! FrodoKEM-640-AES from liboqs 0.16.0 (built by build.rs), as a function of
 //! explicit coins.
 //!
-//! This is the salted, standard FrodoKEM (ISO/IEC 18033-2 Amd 2), with a 9,752-byte
-//! ciphertext; the unsalted round-3 design is what liboqs now calls eFrodoKEM. The
+//! This is the salted FrodoKEM of draft-longa-cfrg-frodokem, with a 9,752-byte
+//! ciphertext. ISO/IEC 18033-2 Amd 2:2026 standardizes FrodoKEM but not its 640
+//! parameter set, which the Internet-Draft otherwise matches. The unsalted round-3
+//! design is what liboqs now calls eFrodoKEM. The
 //! wallet used liboqs 0.13.0's round-3 FrodoKEM (9,720 bytes) through `oqs-sys`
 //! before; results from then are labelled as such.
 //!

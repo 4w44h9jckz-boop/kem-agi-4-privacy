@@ -13,8 +13,8 @@
 use crate::chain::{self, hex0x, keccak, qty, rlp_uint, unhex, Account, Mined, Rlp, Rpc, RpcError};
 use crate::demo::*;
 use crate::kem::sub_seed;
-use crate::spend::{frame_account_address, frame_account_initcode, Address, FRAME_FACTORY};
-use crate::wallet::{Receiver, StealthKind, Wallet, SCHEME_ID};
+use crate::spend::{frame_account_address, frame_account_initcode, Address, FRAME_FACTORY, SPEND_ACCOUNT, SPEND_EOA};
+use crate::wallet::{Receiver, Wallet, SCHEME_ID};
 use alloy_primitives::{Bytes, U256};
 use alloy_sol_types::{sol, SolCall};
 use serde_json::{json, Value};
@@ -216,14 +216,18 @@ pub fn current_signer(rpc: &Rpc, account: &Address) -> Option<Address> {
     (out.len() == 32).then(|| out[12..].try_into().unwrap())
 }
 
-fn frames_ok(m: &Mined) -> bool {
+pub fn frames_ok(m: &Mined) -> bool {
     m.receipt["frameReceipts"].as_array().map(|v| v.iter().all(|f| qty(&f["status"]) == 1)).unwrap_or(false)
 }
 
-/// A receiver whose stealth payment arrived at a frame account: pays, scans, returns the payment.
-fn stealth_frame_payment(w: &Contracts, rpc: &Rpc, seed: &[u8; 32], recv: &Wallet, registrant: &Account, r: &mut Run) -> crate::wallet::Payment {
+/// A payment to a receiver whose entry lists spending scheme `0x02` first: the
+/// sender reads the entry, pays the account address it chooses, and the receiver
+/// scans and returns the payment.
+pub fn stealth_frame_payment(w: &Contracts, rpc: &Rpc, seed: &[u8; 32], recv: &Wallet, registrant: &Account, r: &mut Run) -> crate::wallet::Payment {
     let meta = lookup(rpc, w, &registrant.address).unwrap();
-    let (stealth, env) = Wallet::default().pay_to(&meta, b"to a frame account", StealthKind::FrameAccount).unwrap();
+    let sender = Wallet::default();
+    assert_eq!(sender.choose_spend(&meta).map(|x| x.0), Some(SPEND_ACCOUNT), "the entry lists spending scheme 0x02 first");
+    let (stealth, env) = sender.pay(&meta, b"to a frame account").unwrap();
     let data = payCall { announcer: a(&w.announcer), schemeId: U256::from(SCHEME_ID), stealthAddress: a(&stealth),
                          ephemeralPubKey: Bytes::from(env.ephemeral_pub_key()), metadata: Bytes::from(env.metadata()) }.abi_encode();
     let m = chain::send(rpc, &account(seed, "sender"), Some(&w.pay), ETHER, &data, 0).unwrap();
@@ -242,13 +246,16 @@ pub fn scenario6(seed: &[u8; 32]) -> Value {
     let node = Devnode::start(&funded, &genesis_alloc());
     let rpc = Rpc::new(&node.url);
     let c = deploy_all(&rpc, &account(seed, "deployer"), &mut r.txs);
-    let recv = Wallet { receiver: Some(Receiver::from_seed(&sub_seed(seed, b"receiver keys"), &[0x01, 0x02])), ..Default::default() };
+    // The receiver lists spending scheme 0x02 (the frame account) before 0x01, with
+    // one spending key: a version 2 meta-address (ERC section 4).
+    let receiver = Receiver::from_seed(&sub_seed(seed, b"receiver keys"), &[0x01, 0x02]).listing_spends(&[SPEND_ACCOUNT, SPEND_EOA]);
+    let recv = Wallet { receiver: Some(receiver), ..Default::default() };
     let registrant = account(seed, "receiver");
     let m = register(&rpc, &c, &registrant, &recv.receiver.as_ref().unwrap().meta_address()).unwrap();
-    r.tx("receiver's first registry entry (from an ordinary account)", &m);
+    r.tx("receiver's first registry entry, listing spending schemes 0x02 then 0x01 (from an ordinary account)", &m);
 
     let p = stealth_frame_payment(&c, &rpc, seed, &recv, &registrant, &mut r);
-    r.check("the receiver found a payment at a frame-account stealth address", p.kind == StealthKind::FrameAccount,
+    r.check("the receiver found a payment at a frame-account stealth address, under spending scheme 0x02", p.spend == SPEND_ACCOUNT,
             json!({ "stealth": hex0x(&p.stealth), "has_code_before": !rpc.code(&p.stealth).is_empty() }));
     let stealth_key = Account::new(p.stealth_sk);
     assert_eq!(frame_account_address(&stealth_key.address), p.stealth);

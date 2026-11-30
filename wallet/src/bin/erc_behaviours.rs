@@ -7,7 +7,10 @@
 //! C. all N canaries are claimed: the suite is denied, and nothing else changes;
 //! D. crafted ciphertexts arrive under a suite whose implementation is flagged as
 //!    leaking: the scanner does not decapsulate them, keeps them, and scans them once
-//!    a fixed implementation ships.
+//!    a fixed implementation ships;
+//! E. a receiver lists spending scheme 0x02: the sender pays the account address,
+//!    and the receiver finds it, deploys the account and rotates its validator in one
+//!    transaction (an EIP-8141 frame transaction).
 //!
 //! (The other three, fallback, a new suite and a relabelled envelope, are scenarios
 //! 2, 3 and 4 of `scenarios`.) Writes bench/results/<date>-erc-behaviour-tests.json.
@@ -15,8 +18,10 @@
 //!
 //! Usage: cargo run --release --bin erc_behaviours
 
-use pqsap_wallet::chain::{self, Rpc};
+use pqsap_wallet::chain::{self, hex0x, Account, Rpc};
 use pqsap_wallet::demo::*;
+use pqsap_wallet::frame;
+use pqsap_wallet::spend::{address_of, frame_account_address, SPEND_ACCOUNT, SPEND_EOA};
 use pqsap_wallet::kem::sub_seed;
 use pqsap_wallet::record;
 use pqsap_wallet::suite::decapsulations;
@@ -35,8 +40,13 @@ struct World {
 }
 
 fn world(seed: &[u8; 32], labels: &[&str]) -> World {
+    world_with(seed, labels, &[])
+}
+
+/// A world whose genesis also holds `alloc` (the frame account's factory and code).
+fn world_with(seed: &[u8; 32], labels: &[&str], alloc: &[([u8; 20], Vec<u8>)]) -> World {
     let funded: Vec<_> = labels.iter().map(|l| (account(seed, l).address, 1_000 * ETHER)).collect();
-    let node = Devnode::start(&funded, &[]);
+    let node = Devnode::start(&funded, alloc);
     let rpc = Rpc::new(&node.url);
     let c = deploy_all(&rpc, &account(seed, "deployer"), &mut vec![]);
     World { _node: node, rpc, c }
@@ -190,6 +200,78 @@ fn leaking_implementation(seed: &[u8; 32]) -> Value {
     r.done()
 }
 
+/// E. A receiver lists spending scheme 0x02 (ERC section 2.3 at 5f0ca25): the sender
+/// pays the account address, and the receiver finds it, deploys the account and
+/// rotates its validator in one transaction.
+fn account_spending_scheme(seed: &[u8; 32]) -> Value {
+    let mut r = Run::new("E: a receiver listing spending scheme 0x02 is paid at the account address, finds it, and deploys the account and rotates its validator in one transaction");
+    let w = world_with(seed, &["deployer", "receiver", "sender", "next"], &frame::genesis_alloc());
+    let recv = Wallet { receiver: Some(Receiver::from_seed(&sub_seed(seed, b"receiver keys"), &[XWING, SECOND]).listing_spends(&[SPEND_ACCOUNT, SPEND_EOA])), ..Default::default() };
+    let registrant = account(seed, "receiver");
+    let meta = recv.receiver.as_ref().unwrap().meta_address();
+    let m = register(&w.rpc, &w.c, &registrant, &meta).unwrap();
+    r.tx("the receiver registers a version 2 entry: spending schemes 0x02 then 0x01, suites X-Wing then ML-KEM-768 + FrodoKEM-640", &m);
+    let read = lookup_bytes(&w.rpc, &w.c, &registrant.address);
+    r.check("the registry holds a version 2 meta-address listing 0x02 first", read.first() == Some(&0x02) && lookup(&w.rpc, &w.c, &registrant.address).map(|m| m.spends.iter().map(|x| x.0).collect::<Vec<_>>()) == Some(vec![SPEND_ACCOUNT, SPEND_EOA]),
+            json!({ "entry_bytes": read.len(), "version": read.first() }));
+
+    let sender = Wallet::default();
+    let sent = pay_registrant(&w.rpc, &w.c, &sender, &account(seed, "sender"), &registrant.address, ETHER, b"to the account").unwrap();
+    r.tx("the sender reads the entry and pays 1 ether under X-Wing and spending scheme 0x02", &sent.mined);
+    let (found, n, _) = scan_chain(&w.rpc, &w.c, &recv, 0);
+    let p = found.into_iter().map(|x| x.1).find(|p| p.stealth == sent.stealth);
+    let Some(p) = p else {
+        r.check("the receiver finds the payment", false, json!({ "announcements": n }));
+        return r.done();
+    };
+    let key = Account::new(p.stealth_sk);
+    let account_ok = frame_account_address(&key.address) == sent.stealth && address_of(&(k256::ProjectivePoint::GENERATOR * p.stealth_sk)) != sent.stealth;
+    r.check("the sender paid the account address, not the key's own address", account_ok && w.rpc.code(&sent.stealth).is_empty(),
+            json!({ "stealth": hex0x(&sent.stealth), "has_code": !w.rpc.code(&sent.stealth).is_empty(), "balance_wei": w.rpc.balance(&sent.stealth).to_string() }));
+    r.check("the receiver finds it under spending scheme 0x02 and opens the note", p.spend == SPEND_ACCOUNT && p.note.bytes() == b"to the account",
+            json!({ "spending_scheme": format!("0x{:02x}", p.spend), "suite": format!("0x{:02x}", p.suite) }));
+
+    // One frame transaction: deploy through the factory, verify the stealth key's
+    // signature, and rotate to the next validator key. The account pays its own gas.
+    let next = account(seed, "next");
+    let mut tx = frame::new_tx(&w.rpc, &p.stealth, vec![frame::deploy_frame(&key.address), frame::self_verify_frame(), frame::rotate_frame(&p.stealth, &next.address)]);
+    tx.sign(&key);
+    let one = match frame::send_frame(&w.rpc, &tx) {
+        Ok(m) => m,
+        Err(e) => {
+            r.check("the first transaction is mined", false, json!({ "error": e.to_string() }));
+            return r.done();
+        }
+    };
+    r.tx("ONE frame transaction: deploy the account, verify the stealth key, rotate the validator", &one);
+    let frames = frame::frame_receipts(&one);
+    let all_ok = frame::frames_ok(&one);
+    r.check("mined, every frame succeeded, paid by the account itself",
+            one.status && all_ok && one.receipt["payer"].as_str().map(|s| chain::unhex(s) == p.stealth.to_vec()).unwrap_or(false),
+            json!({ "frames": frames, "payer": one.receipt["payer"], "gas_used": one.gas_used.to_string() }));
+    r.check("the account is deployed and its validator is the next key", !w.rpc.code(&p.stealth).is_empty() && frame::current_signer(&w.rpc, &p.stealth) == Some(next.address), json!({}));
+    // The stealth key signed once; after the rotation it no longer authorizes the account.
+    let to = account(seed, "sender").address;
+    let transfer = |signer: &Account| {
+        let mut t = frame::new_tx(&w.rpc, &p.stealth, vec![frame::self_verify_frame(),
+            frame::Frame { mode: frame::SENDER, flags: 0, target: Some(to), execution_gas: 30_000, state_gas: 0, value: 1, data: vec![], label: "transfer".into() }]);
+        t.sign(signer);
+        frame::send_frame(&w.rpc, &t)
+    };
+    let old = transfer(&key);
+    r.check("the rotated-out stealth key is refused", old.is_err(), json!({ "refusal": old.as_ref().err().map(|e| e.to_string()) }));
+    let new = transfer(&next);
+    let new_ok = new.as_ref().map(|m| m.status).unwrap_or(false);
+    if let Ok(m) = &new {
+        r.tx("control: a transfer authorized by the new validator key", m);
+    }
+    r.check("control: the new validator key authorizes a transfer", new_ok, json!({}));
+    r.measure("first_transaction_gas", json!(one.gas_used.to_string()));
+    r.measure("registry_entry_bytes", json!(read.len()));
+    r.notes.push("The account's validator here is a secp256k1 signer that can be replaced (wallet/contracts/FrameAccount.yul), so the rotation is to another secp256k1 key; a post-quantum validator would take the same frame, which this repository does not implement.".into());
+    r.done()
+}
+
 fn main() {
     let seed = run_seed();
     let t0 = Instant::now();
@@ -198,6 +280,7 @@ fn main() {
     out.push(b);
     out.push(c);
     out.push(leaking_implementation(&sub_seed(&seed, b"D")));
+    out.push(account_spending_scheme(&sub_seed(&seed, b"E")));
     let pass = out.iter().all(|s| s["pass"] == true);
     let path = record::write("erc-behaviour-tests", json!({
         "inputs": { "erc": "erc/erc-agile-kem-suites.md, Test Cases", "suites": SUITES.iter().map(|s| json!({"id": s.id(), "name": s.name()})).collect::<Vec<_>>(),

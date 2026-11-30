@@ -1,7 +1,9 @@
 //! Conformance vectors for erc/erc-agile-kem-suites.md, from this crate (its
-//! reference implementation): the derivations of section 3 for every suite, the
-//! range check, the meta-address encoding of section 4, the sender's choice of
-//! section 5, the wire mapping of section 6, and every row of section 7.1.
+//! reference implementation): the derivations of section 3 for every suite, with the
+//! one-time address of each spending scheme of section 2.3, the range check, the
+//! meta-address encoding of section 4 (versions 1 and 2), the sender's choice of
+//! suite and spending scheme of section 5, the wire mapping of section 6, and every
+//! row of section 7.1.
 //! Writes erc/assets/vectors/*.json.
 //!
 //! Usage (from wallet/): cargo run --release --bin vectors
@@ -21,7 +23,7 @@ use libcrux_ml_kem::{mlkem1024, mlkem768};
 use libcrux_traits::kem::arrayref::Kem as _;
 use pqsap_wallet::kem::{bind, digest, Combiner};
 use pqsap_wallet::sap::Derive;
-use pqsap_wallet::spend::{address_of, note_key, tweak_base, tweak_from_base, Kdf};
+use pqsap_wallet::spend::{address_of, frame_account_address, frame_account_initcode, note_key, tweak_base, tweak_from_base, Kdf, FRAME_FACTORY, SPEND_ACCOUNT, SPEND_EOA};
 use pqsap_wallet::suite::Note;
 use pqsap_wallet::suites::{by_id, mlkem768_frodo640::Comb};
 use pqsap_wallet::wallet::{MetaAddress, Receiver, SuiteKeys, Wallet, SCHEME_ID};
@@ -212,21 +214,36 @@ fn derivation(k: &Keys, spend_sk: &Scalar, label: &str) -> (Value, Announcement,
             "ad": hx(&ad),
             "sealed_note": hx(&sealed),
         },
+        "stealthAddress_by_spending_scheme": {
+            "0x01": hx(&stealth),
+            "0x02": hx(&frame_account_address(&stealth)),
+            "about": "Under 0x02 only stealthAddress changes: ad still binds address(stealth_pk), so ephemeralPubKey, metadata and sealed_note are as in wire.",
+        },
     });
     (v, Announcement { stealth, eph, meta }, stealth_sk)
 }
 
-fn receiver(spend_sk: Scalar, ks: &[&Keys]) -> Wallet {
+/// A receiver holding viewing keys `ks` and listing the spending schemes `spends`,
+/// each with its key.
+fn receiver(spends: &[(u8, Scalar)], ks: &[&Keys]) -> Wallet {
     let keys = ks.iter().map(|k| SuiteKeys { id: k.id, pk: k.view_pk.clone(), sk: k.crate_sk.clone() }).collect();
-    Wallet { receiver: Some(Receiver { spend_sk, keys, advertised: ks.iter().map(|k| k.id).collect() }), ..Default::default() }
+    Wallet {
+        receiver: Some(Receiver { spends: spends.to_vec(), spend_advertised: spends.iter().map(|x| x.0).collect(), keys, advertised: ks.iter().map(|k| k.id).collect() }),
+        ..Default::default()
+    }
 }
 
 fn outcome(w: &Wallet, a: &Announcement) -> Value {
     match w.scan(&a.stealth, &a.eph, &a.meta) {
         None => json!({ "result": "skip" }),
-        Some(p) => json!({ "result": "report", "note": match p.note { Note::Opened(_) => "opened", Note::Invalid => "invalid", Note::Absent => "absent" },
+        Some(p) => json!({ "result": "report", "spending_scheme": format!("0x{:02x}", p.spend),
+                           "note": match p.note { Note::Opened(_) => "opened", Note::Invalid => "invalid", Note::Absent => "absent" },
                            "stealth_sk": hx(&p.stealth_sk.to_bytes()) }),
     }
+}
+
+fn ids(v: &[u8]) -> Vec<String> {
+    v.iter().map(|id| format!("0x{id:02x}")).collect()
 }
 
 fn ann_json(a: &Announcement) -> Value {
@@ -254,14 +271,26 @@ fn main() {
     let mut anns = vec![];
     for k in [&k1, &k2, &k3] {
         let (v, a, ssk) = derivation(k, &spend_sk, &format!("payment/{:02x}", k.id));
-        // The crate, scanning the announcement, finds it, opens the note and derives the key.
-        let w = receiver(spend_sk, &[k]);
-        let p = w.scan(&a.stealth, &a.eph, &a.meta).expect("the crate finds its own vector");
-        assert_eq!((p.stealth_sk, p.note.bytes().to_vec()), (ssk, note()));
+        // The crate, scanning the announcement, finds it, opens the note and derives the
+        // key, at the address of either spending scheme.
+        let w = receiver(&[(SPEND_EOA, spend_sk), (SPEND_ACCOUNT, spend_sk)], &[k]);
+        for (scheme, stealth) in [(SPEND_EOA, a.stealth), (SPEND_ACCOUNT, frame_account_address(&a.stealth))] {
+            let p = w.scan(&stealth, &a.eph, &a.meta).expect("the crate finds its own vector");
+            assert_eq!((p.spend, p.stealth_sk, p.note.bytes().to_vec()), (scheme, ssk, note()));
+        }
         rows.push(v);
         anns.push(a);
     }
-    write("derivations.json", json!({ "header": header("Section 3 derivations and section 6 wire mapping, one receiver, one payment per suite"), "vectors": rows }));
+    let initcode = frame_account_initcode(&[0u8; 20]);
+    let prefix = &initcode[..initcode.len() - 32];
+    write("derivations.json", json!({
+        "header": header("Section 3 derivations and section 6 wire mapping, one receiver, one payment per suite, with the one-time address of each spending scheme of section 2.3"),
+        "spending_scheme_0x02": {
+            "ACCOUNT_FACTORY": hx(&FRAME_FACTORY),
+            "ACCOUNT_INITCODE_PREFIX": hx(prefix),
+            "about": "The repository devnode's values (wallet/contracts/Create2Factory.yul in genesis, and the init code of wallet/contracts/FrameAccountProxy.yul): the ERC fixes them per chain at filing. account = keccak256(0xff || ACCOUNT_FACTORY || 32 zero bytes || keccak256(ACCOUNT_INITCODE_PREFIX || 12 zero bytes || address(stealth_pk)))[12..32].",
+        },
+        "vectors": rows }));
 
     // ---- Section 3: the range check.
     let n = hex::decode("fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141").unwrap();
@@ -284,9 +313,16 @@ fn main() {
     let spend_pk = compressed(&(ProjectivePoint::GENERATOR * spend_sk));
     let entry = |id: u8, pk: &[u8]| [vec![id], (pk.len() as u16).to_be_bytes().to_vec(), pk.to_vec()].concat();
     let meta = |spend: &[u8], es: &[Vec<u8>]| [vec![0x01], spend.to_vec(), vec![es.len() as u8], es.concat()].concat();
+    // Version 2: spending entries `spend_id || u16be(len) || spend_pk`, then the KEM entries.
+    let meta2 = |spends: &[Vec<u8>], es: &[Vec<u8>]| [vec![0x02, spends.len() as u8], spends.concat(), vec![es.len() as u8], es.concat()].concat();
+    let spend_sk2 = scalar("receiver/spending_sk/0x02");
+    let spend_pk2 = compressed(&(ProjectivePoint::GENERATOR * spend_sk2));
     let decode_json = |b: &[u8]| match MetaAddress::decode(b) {
-        Ok(d) => json!({ "ok": true, "suites": d.meta.suites.iter().map(|(id, _)| format!("0x{id:02x}")).collect::<Vec<_>>(),
-                          "skipped_unknown": d.skipped.iter().map(|id| format!("0x{id:02x}")).collect::<Vec<_>>() }),
+        Ok(d) => json!({ "ok": true,
+                          "spending_schemes": d.meta.spends.iter().map(|(id, k)| json!({ "spend_id": format!("0x{id:02x}"), "spend_pk": hx(&compressed(k)) })).collect::<Vec<_>>(),
+                          "skipped_unknown_spending_schemes": ids(&d.skipped_spends),
+                          "suites": d.meta.suites.iter().map(|(id, _)| format!("0x{id:02x}")).collect::<Vec<_>>(),
+                          "skipped_unknown": ids(&d.skipped) }),
         Err(e) => json!({ "ok": false, "error": format!("{e:?}") }),
     };
     let unknown = entry(0x7e, b"a suite this decoder does not know");
@@ -295,11 +331,31 @@ fn main() {
     let mut off_curve = spend_pk.clone();
     off_curve[1..].copy_from_slice(&[0xff; 32]);
     let valid12 = meta(&spend_pk, &[entry(0x01, &k1.view_pk), entry(0x02, &k2.view_pk)]);
+    let x_then_f = [entry(0x01, &k1.view_pk), entry(0x02, &k2.view_pk)];
+    let v2_21 = meta2(&[entry(0x02, &spend_pk), entry(0x01, &spend_pk)], &x_then_f);
+    let unknown_spend = entry(0x7e, b"a spending scheme this decoder does not know");
     let mcases: Vec<(&str, Vec<u8>)> = vec![
         ("X-Wing then ML-KEM-768 + FrodoKEM-640", valid12.clone()),
         ("ML-KEM-1024 then X-Wing", meta(&spend_pk, &[entry(0x03, &k3.view_pk), entry(0x01, &k1.view_pk)])),
         ("an unknown suite, skipped, then X-Wing", meta(&spend_pk, &[unknown.clone(), entry(0x01, &k1.view_pk)])),
-        ("version 0x02", [vec![0x02], valid12[1..].to_vec()].concat()),
+        ("version 2: spending schemes 0x02 then 0x01, one key; X-Wing then ML-KEM-768 + FrodoKEM-640", v2_21.clone()),
+        ("version 2: 0x01 and 0x02 with different keys; X-Wing", meta2(&[entry(0x01, &spend_pk), entry(0x02, &spend_pk2)], &[entry(0x01, &k1.view_pk)])),
+        ("version 2: 0x01 alone (the same as version 1)", meta2(&[entry(0x01, &spend_pk)], &x_then_f)),
+        ("version 2: an unknown spending scheme, skipped, then 0x02", meta2(&[unknown_spend.clone(), entry(0x02, &spend_pk)], &[entry(0x01, &k1.view_pk)])),
+        ("version 2: only an unknown spending scheme (decodes; a sender must not pay)", meta2(&[unknown_spend.clone()], &[entry(0x01, &k1.view_pk)])),
+        ("version 0x03", [vec![0x03], valid12[1..].to_vec()].concat()),
+        ("version 0x00", [vec![0x00], valid12[1..].to_vec()].concat()),
+        ("version 2: spend_count 0", meta2(&[], &x_then_f)),
+        ("version 2: duplicate spend_id 0x02", meta2(&[entry(0x02, &spend_pk), entry(0x02, &spend_pk)], &x_then_f)),
+        ("version 2: reserved spend_id 0x00", meta2(&[entry(0x00, &spend_pk)], &x_then_f)),
+        ("version 2: reserved spend_id 0xff", meta2(&[entry(0xff, &spend_pk)], &x_then_f)),
+        ("version 2: 0x02's spend_pk one byte short", meta2(&[entry(0x02, &spend_pk[..32])], &x_then_f)),
+        ("version 2: 0x01's spend_pk uncompressed (65 bytes)", meta2(&[entry(0x01, (ProjectivePoint::GENERATOR * spend_sk).to_affine().to_encoded_point(false).as_bytes())], &x_then_f)),
+        ("version 2: 0x02's spend_pk with tag 0x04", meta2(&[entry(0x02, &bad_spend)], &x_then_f)),
+        ("version 2: 0x02's spend_pk not on the curve", meta2(&[entry(0x02, &off_curve)], &x_then_f)),
+        ("version 2: truncated spending entry", v2_21[..20].to_vec()),
+        ("version 2: a trailing byte", [v2_21.clone(), vec![0x00]].concat()),
+        ("version 2: reserved suite 0x00", meta2(&[entry(0x01, &spend_pk)], &[entry(0x00, b"k")])),
         ("a trailing byte", [valid12.clone(), vec![0x00]].concat()),
         ("spending key with tag 0x04", meta(&bad_spend, &[entry(0x01, &k1.view_pk)])),
         ("spending key not on the curve", meta(&off_curve, &[entry(0x01, &k1.view_pk)])),
@@ -318,26 +374,44 @@ fn main() {
     let mut bad_ek = k3.view_pk.clone();
     bad_ek[0] = 0xff;
     bad_ek[1] |= 0x0f; // a coefficient >= q: fails FIPS 203's encapsulation key check
-    let choice_cases: Vec<(&str, Vec<u8>, Vec<u8>)> = vec![
-        ("nothing denied", valid12.clone(), vec![]),
-        ("0x01 denied", valid12.clone(), vec![0x01]),
-        ("both denied", valid12.clone(), vec![0x01, 0x02]),
-        ("ML-KEM-1024 key fails FIPS 203's check", meta(&spend_pk, &[entry(0x03, &bad_ek), entry(0x01, &k1.view_pk)]), vec![]),
-        ("an unknown suite first", meta(&spend_pk, &[unknown.clone(), entry(0x02, &k2.view_pk)]), vec![]),
+    let v2_only_unknown = meta2(&[unknown_spend.clone()], &[entry(0x01, &k1.view_pk)]);
+    let v2_unknown_then_1 = meta2(&[unknown_spend.clone(), entry(0x01, &spend_pk)], &x_then_f);
+    let choice_cases: Vec<(&str, Vec<u8>, Vec<u8>, Vec<u8>)> = vec![
+        ("nothing denied", valid12.clone(), vec![], vec![]),
+        ("0x01 denied", valid12.clone(), vec![0x01], vec![]),
+        ("both denied", valid12.clone(), vec![0x01, 0x02], vec![]),
+        ("ML-KEM-1024 key fails FIPS 203's check", meta(&spend_pk, &[entry(0x03, &bad_ek), entry(0x01, &k1.view_pk)]), vec![], vec![]),
+        ("an unknown suite first", meta(&spend_pk, &[unknown.clone(), entry(0x02, &k2.view_pk)]), vec![], vec![]),
+        ("version 1, spending scheme 0x01 denied", valid12.clone(), vec![], vec![0x01]),
+        ("version 2, 0x02 then 0x01, nothing denied", v2_21.clone(), vec![], vec![]),
+        ("version 2, 0x02 then 0x01, spending scheme 0x02 denied", v2_21.clone(), vec![], vec![0x02]),
+        ("version 2, 0x02 then 0x01, both spending schemes denied", v2_21.clone(), vec![], vec![0x01, 0x02]),
+        ("version 2, 0x02 then 0x01, suite 0x01 denied", v2_21.clone(), vec![0x01], vec![]),
+        ("version 2, an unknown spending scheme first", v2_unknown_then_1, vec![], vec![]),
+        ("version 2, only an unknown spending scheme", v2_only_unknown, vec![], vec![]),
     ];
     let crows: Vec<Value> = choice_cases
         .iter()
-        .map(|(name, b, deny)| {
-            let w = Wallet { deny: deny.iter().copied().collect(), ..Default::default() };
-            let chosen = MetaAddress::from_bytes(b).and_then(|m| w.choose(&m).map(|(s, _)| format!("0x{:02x}", s.id())));
-            json!({ "case": name, "meta": hx(b), "deny": deny.iter().map(|d| format!("0x{d:02x}")).collect::<Vec<_>>(),
-                    "chosen": chosen.map(Value::from).unwrap_or(Value::Null) })
+        .map(|(name, b, deny, deny_spend)| {
+            let w = Wallet { deny: deny.iter().copied().collect(), deny_spend: deny_spend.iter().copied().collect(), ..Default::default() };
+            let chosen = MetaAddress::from_bytes(b).and_then(|m| {
+                let (s, _) = w.choose(&m)?;
+                let (sp, _) = w.choose_spend(&m)?;
+                Some(json!({ "suite": format!("0x{:02x}", s.id()), "spending_scheme": format!("0x{sp:02x}") }))
+            });
+            json!({ "case": name, "meta": hx(b), "deny": ids(deny), "deny_spending_schemes": ids(deny_spend), "chosen": chosen.unwrap_or(Value::Null) })
         })
         .collect();
-    write("sender_choice.json", json!({ "header": header("Section 5: the suite a sender picks (null: it must not pay under SCHEME_ID)"), "cases": crows }));
+    write("sender_choice.json", json!({ "header": header("Section 5: the suite and the spending scheme a sender picks (null: it must not pay under SCHEME_ID)"), "cases": crows }));
 
-    // ---- Section 7.1: every row, for a receiver holding keys for 0x01 and 0x02 only.
-    let w = receiver(spend_sk, &[&k1, &k2]);
+    // ---- Section 7.1: every row, for a receiver holding viewing keys for 0x01 and 0x02
+    // only, and listing spending schemes as each row says.
+    let receivers: Vec<(&str, Vec<(u8, Scalar)>)> = vec![
+        ("A", vec![(SPEND_EOA, spend_sk), (SPEND_ACCOUNT, spend_sk)]),
+        ("B", vec![(SPEND_EOA, spend_sk)]),
+        ("C", vec![(SPEND_EOA, spend_sk), (SPEND_ACCOUNT, spend_sk2)]),
+    ];
+    let wallet_of = |name: &str| receiver(&receivers.iter().find(|r| r.0 == name).unwrap().1, &[&k1, &k2]);
     let a = &anns[0]; // the 0x01 payment
     let mk = |stealth: [u8; 20], eph: Vec<u8>, meta: Vec<u8>| Announcement { stealth, eph, meta };
     let mut ct_short = a.eph.clone();
@@ -349,30 +423,45 @@ fn main() {
     let mut bad_note = a.meta.clone();
     *bad_note.last_mut().unwrap() ^= 1;
     let unknown_eph = [vec![0x7e], a.eph[1..].to_vec()].concat();
-    let srows: Vec<(&str, Option<Announcement>, &str)> = vec![
-        ("ephemeralPubKey empty", Some(mk(a.stealth, vec![], a.meta.clone())), ""),
-        ("metadata empty", Some(mk(a.stealth, a.eph.clone(), vec![])), ""),
-        ("suite_id unknown", Some(mk(a.stealth, unknown_eph, a.meta.clone())), ""),
-        ("no key held for the suite (0x03)", Some(mk(anns[2].stealth, anns[2].eph.clone(), anns[2].meta.clone())), ""),
-        ("len(ct) not the suite's length", Some(mk(a.stealth, ct_short, a.meta.clone())), ""),
-        ("view tag mismatch", Some(mk(a.stealth, a.eph.clone(), tag_flip)), ""),
-        ("H(ss) fails its range check", None, "not reachable from an announcement without a SHA3-256 preimage; see range_check.json"),
-        ("derived address differs from stealthAddress", Some(mk(other_addr, a.eph.clone(), a.meta.clone())), ""),
-        ("address matches, sealed_note fails to open", Some(mk(a.stealth, a.eph.clone(), bad_note)), ""),
-        ("address matches, sealed_note opens (control)", Some(mk(a.stealth, a.eph.clone(), a.meta.clone())), ""),
-        ("address matches, no sealed_note", Some(mk(a.stealth, a.eph.clone(), a.meta[..1].to_vec())), ""),
-        ("meta version unknown, trailing bytes, invalid spending_pk, duplicate or reserved suite_id, wrong view_pk length", None, "decoding errors: see meta_address.json"),
-        ("ML-KEM encapsulation key fails FIPS 203's check", None, "the sender does not use the entry: see sender_choice.json"),
+    let account = frame_account_address(&a.stealth);
+    // A payment under 0x02 to receiver C's own 0x02 key: same encapsulation as the
+    // 0x01 payment, so the same H(ss), but another stealth key, and a note bound to it.
+    let (_, a_c, _) = derivation(&k1, &spend_sk2, "payment/01");
+    let account_c = frame_account_address(&a_c.stealth);
+    let srows: Vec<(&str, &str, Option<Announcement>, &str)> = vec![
+        ("ephemeralPubKey empty", "A", Some(mk(a.stealth, vec![], a.meta.clone())), ""),
+        ("metadata empty", "A", Some(mk(a.stealth, a.eph.clone(), vec![])), ""),
+        ("suite_id unknown", "A", Some(mk(a.stealth, unknown_eph, a.meta.clone())), ""),
+        ("no key held for the suite (0x03)", "A", Some(mk(anns[2].stealth, anns[2].eph.clone(), anns[2].meta.clone())), ""),
+        ("len(ct) not the suite's length", "A", Some(mk(a.stealth, ct_short, a.meta.clone())), ""),
+        ("view tag mismatch", "A", Some(mk(a.stealth, a.eph.clone(), tag_flip)), ""),
+        ("H(ss) fails its range check", "A", None, "not reachable from an announcement without a SHA3-256 preimage; see range_check.json"),
+        ("derived address differs from stealthAddress", "A", Some(mk(other_addr, a.eph.clone(), a.meta.clone())), ""),
+        ("address matches, sealed_note fails to open", "A", Some(mk(a.stealth, a.eph.clone(), bad_note)), ""),
+        ("address matches, sealed_note opens (control)", "A", Some(mk(a.stealth, a.eph.clone(), a.meta.clone())), ""),
+        ("address matches, no sealed_note", "A", Some(mk(a.stealth, a.eph.clone(), a.meta[..1].to_vec())), ""),
+        ("spending scheme 0x02: the account address matches", "A", Some(mk(account, a.eph.clone(), a.meta.clone())), ""),
+        ("spending scheme 0x02's address, to a receiver listing 0x01 only", "B", Some(mk(account, a.eph.clone(), a.meta.clone())), ""),
+        ("spending scheme 0x01's address, to a receiver listing 0x01 only (control)", "B", Some(mk(a.stealth, a.eph.clone(), a.meta.clone())), ""),
+        ("spending scheme 0x02 with its own spending key", "C", Some(mk(account_c, a_c.eph.clone(), a_c.meta.clone())), ""),
+        ("spending scheme 0x02's address from 0x01's key, to a receiver whose 0x02 key differs", "C", Some(mk(account, a.eph.clone(), a.meta.clone())), ""),
+        ("meta version unknown, trailing bytes, invalid spending_pk, duplicate or reserved suite_id or spend_id, wrong key length", "A", None, "decoding errors: see meta_address.json"),
+        ("ML-KEM encapsulation key fails FIPS 203's check", "A", None, "the sender does not use the entry: see sender_choice.json"),
     ];
     let srows: Vec<Value> = srows
         .iter()
-        .map(|(row, ann, see)| match ann {
-            Some(an) => json!({ "row": row, "announcement": ann_json(an), "expected": outcome(&w, an) }),
+        .map(|(row, who, ann, see)| match ann {
+            Some(an) => json!({ "row": row, "receiver": who, "announcement": ann_json(an), "expected": outcome(&wallet_of(who), an) }),
             None => json!({ "row": row, "see": see }),
         })
         .collect();
-    write("scan_rows.json", json!({ "header": header("Section 7.1: every row, scanned by a receiver holding keys for 0x01 and 0x02 (its keys are in derivations.json)"),
-        "receiver": { "spending_sk": hx(&spend_sk.to_bytes()), "suites": ["0x01", "0x02"] }, "rows": srows }));
+    let receivers_json: serde_json::Map<String, Value> = receivers
+        .iter()
+        .map(|(name, sp)| (name.to_string(), json!({ "suites": ["0x01", "0x02"],
+            "spending_schemes": sp.iter().map(|(id, k)| json!({ "spend_id": format!("0x{id:02x}"), "spending_sk": hx(&k.to_bytes()) })).collect::<Vec<_>>() })))
+        .collect();
+    write("scan_rows.json", json!({ "header": header("Section 7.1: every row, scanned by a receiver holding viewing keys for 0x01 and 0x02 (in derivations.json) and listing the spending schemes given for it"),
+        "receivers": receivers_json, "rows": srows }));
 
     // A digest of every file, for the README.
     let mut sums = vec![];

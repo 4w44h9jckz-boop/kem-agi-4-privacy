@@ -10,7 +10,9 @@ use pqsap_wallet::demo::{self, *};
 use pqsap_wallet::frame;
 use pqsap_wallet::kem::sub_seed;
 use pqsap_wallet::record;
-use pqsap_wallet::spend::{scalar_from_seed, Address};
+use pqsap_wallet::spend::{address_of, scalar_from_seed, tweak_from_base, Address, NoteAead};
+use pqsap_wallet::sap::Aead;
+use k256::{ProjectivePoint, Scalar};
 use pqsap_wallet::suite::Envelope;
 use pqsap_wallet::suites::SUITES;
 use pqsap_wallet::wallet::{Receiver, Wallet};
@@ -228,44 +230,140 @@ fn scenario5(seed: &[u8; 32]) -> Value {
     r.done()
 }
 
-/// 8. No public-key encryption: a seed shared once, PRF addresses, a gap-limit
-/// scan, the seed ratcheted after each payment.
+/// `PRF(k, label, i) = SHAKE256(k || u8(len(label)) || label || u64be(i))`, 32 bytes:
+/// a keyed sponge with the key first.
+fn prf(k: &[u8; 32], label: &[u8], i: u64) -> [u8; 32] {
+    use sha3::digest::{ExtendableOutput, Update, XofReader};
+    let mut x = sha3::Shake256::default();
+    x.update(k);
+    x.update(&[label.len() as u8]);
+    x.update(label);
+    x.update(&i.to_be_bytes());
+    let mut out = [0u8; 32];
+    x.finalize_xof().read(&mut out);
+    out
+}
+
+/// The ratchet `k <- H(k)`, with `H = SHA3-256("pqsap/no-pke/ratchet" || k)`.
+fn ratchet(k: &[u8; 32]) -> [u8; 32] {
+    use sha3::Digest;
+    sha3::Sha3_256::new().chain_update(b"pqsap/no-pke/ratchet").chain_update(k).finalize().into()
+}
+
+/// The tweak of payment `i` under seed `k`: `PRF(k, "tweak", i)` as a scalar, range
+/// checked as `H(ss)` is (in range or no address at `i`, never reduced).
+fn tweak_at(k: &[u8; 32], i: u64) -> Option<Scalar> {
+    tweak_from_base(&prf(k, b"tweak", i))
+}
+
+/// The transaction that paid `to` in blocks `from..=latest`: its calldata.
+fn calldata_to(rpc: &Rpc, to: &Address, from: u64) -> Option<Vec<u8>> {
+    (from..=rpc.block_number()).find_map(|n| {
+        let b = rpc.call("eth_getBlockByNumber", json!([format!("0x{n:x}"), true])).ok()?;
+        b["transactions"].as_array()?.iter().find(|t| t["to"].as_str().map(|a| chain::unhex(a) == to.to_vec()).unwrap_or(false))
+            .map(|t| chain::unhex(t["input"].as_str().unwrap_or("0x")))
+    })
+}
+
+/// 8. No public-key encryption (POST.md, "When no PKE is left"): Alice and Bob share
+/// a seed once; payment `i` goes to Alice's spending key tweaked by
+/// `PRF(k_AB, "tweak", i)`, which only Alice can spend; a memo, if any, is sealed under
+/// `PRF(k_AB, "memo", i)`; Alice scans a gap window; the seed ratchets at points both
+/// sides agreed on, and Alice erases an old seed once its payments are swept.
 fn scenario8(seed: &[u8; 32]) -> Value {
-    let mut r = Run::new("8: no public-key encryption: shared seed, PRF addresses, gap-limit scan, ratchet");
+    let mut r = Run::new("8: no public-key encryption: shared seed, spending key tweaked by a PRF, gap-limit scan, ratchet at agreed points");
     let w = world(seed, &[]);
     const GAP: u64 = 20;
+    // Agreed when the seed was exchanged: both sides ratchet after every two payments.
+    const PER_SEED: usize = 2;
+    let g = ProjectivePoint::GENERATOR;
+    // Alice's spending key. Bob holds only its public key, from her, and the seed.
+    let alice_sk = scalar_from_seed(&sub_seed(&w.seed, b"alice spending key"));
+    let alice_pk = g * alice_sk;
     let shared = sub_seed(&w.seed, b"seed shared once");
-    let addr_at = |s: &[u8; 32], i: u64| chain::Account::new(scalar_from_seed(&sub_seed(s, &[b"prf/address/".as_slice(), &i.to_be_bytes()].concat())));
-    let ratchet = |s: &[u8; 32]| sub_seed(s, b"prf/ratchet");
-    let (mut sender_seed, mut receiver_seed) = (shared, shared);
+    let (mut bob_seed, mut alice_seed) = (shared, shared);
+    // The seeds Alice holds, and the payments she has found under her current one:
+    // the index and whether she has swept it.
+    let mut alice_holds: Vec<[u8; 32]> = vec![alice_seed];
+    let mut found_now: Vec<(u64, bool)> = vec![];
+    let mut erased_addresses: Vec<Address> = vec![];
     let payer = account(&w.seed, "sender");
+    let plan: [(u64, Option<&[u8]>); 4] = [(0, Some(b"invoice 17".as_slice())), (7, None), (0, None), (19, Some(b"rent, March".as_slice()))];
     let mut log = vec![];
-    for (k, index) in [0u64, 7, 19].into_iter().enumerate() {
-        let to = addr_at(&sender_seed, index).address;
-        let m = chain::send(&w.rpc, &payer, Some(&to), ETHER, &[], 0).unwrap();
-        r.tx(&format!("payment {} to the PRF address at index {index}", k + 1), &m);
-        sender_seed = ratchet(&sender_seed);
+    for (k, (index, memo)) in plan.into_iter().enumerate() {
+        // Bob: the address and the memo, from the seed and Alice's public key.
+        let t_bob = tweak_at(&bob_seed, index).expect("in range");
+        let to = address_of(&(alice_pk + g * t_bob));
+        let memo_ct = memo.map(|m| NoteAead::enc(&prf(&bob_seed, b"memo", index), &to, &m.to_vec())).unwrap_or_default();
+        let from_block = w.rpc.block_number() + 1;
+        let m = chain::send(&w.rpc, &payer, Some(&to), ETHER, &memo_ct, 0).unwrap();
+        r.tx(&format!("payment {} to Alice's tweaked key at index {index}{}", k + 1, if memo.is_some() { ", with a sealed memo in its calldata" } else { "" }), &m);
+        // Every key Bob holds or can derive: the tweak, the memo key, the seed as a
+        // scalar, and the key of this scenario's previous construction, which derived
+        // the address's key from the seed alone.
+        let bob_keys = [t_bob, scalar_from_seed(&prf(&bob_seed, b"memo", index)), scalar_from_seed(&bob_seed),
+                        scalar_from_seed(&sub_seed(&bob_seed, &[b"prf/address/".as_slice(), &index.to_be_bytes()].concat()))];
+        let bob_opens = bob_keys.iter().any(|x| chain::Account::new(*x).address == to);
+
+        // Alice: the gap window under her current seed, skipping indices already found.
         let t = Instant::now();
-        let hit = (0..GAP).find(|&i| w.rpc.balance(&addr_at(&receiver_seed, i).address) > 0);
-        let scan_ms = t.elapsed().as_secs_f64() * 1e3;
-        let spent = hit.map(|i| {
-            let acct = addr_at(&receiver_seed, i);
-            let bal = w.rpc.balance(&acct.address);
-            let max_fee = w.rpc.base_fee() * 2 + 1_000_000_000;
-            chain::send(&w.rpc, &acct, Some(&account(&w.seed, "receiver").address), bal - 100_000 * max_fee, &[], 100_000).unwrap()
+        let hit = (0..GAP).filter(|i| !found_now.iter().any(|f| f.0 == *i)).find_map(|i| {
+            let ti = tweak_at(&alice_seed, i)?;
+            let a = address_of(&(alice_pk + g * ti));
+            (w.rpc.balance(&a) > 0).then_some((i, ti, a))
         });
-        if let Some(s) = &spent {
-            r.tx("receiver sweeps it with the PRF-derived key", s);
+        let scan_ms = t.elapsed().as_secs_f64() * 1e3;
+        let Some((i, ti, addr)) = hit else {
+            r.check(&format!("payment {} found within the gap limit", k + 1), false, json!({ "paid_index": index }));
+            return r.done();
+        };
+        let memo_read = memo.map(|_| calldata_to(&w.rpc, &addr, from_block).and_then(|c| NoteAead::dec(&prf(&alice_seed, b"memo", i), &addr, &c)));
+        // The key that opens the address: Alice's spending key plus the tweak.
+        let acct = chain::Account::new(alice_sk + ti);
+        let bal = w.rpc.balance(&acct.address);
+        let max_fee = w.rpc.base_fee() * 2 + 1_000_000_000;
+        let swept = chain::send(&w.rpc, &acct, Some(&account(&w.seed, "receiver").address), bal - 100_000 * max_fee, &[], 100_000).unwrap();
+        r.tx(&format!("Alice sweeps payment {} with her spending key plus the tweak", k + 1), &swept);
+        found_now.push((i, swept.status));
+        let row = json!({ "paid_index": index, "found_index": i, "gap_limit": GAP, "scan_ms": scan_ms, "payment_gas": m.gas_used.to_string(),
+                          "memo_bytes_on_chain": memo_ct.len(), "memo_opened": memo_read.as_ref().map(|x| x.is_some()), "swept": swept.status });
+        r.check(&format!("payment {} found at its index within the gap limit, and swept with Alice's spending key plus the tweak", k + 1),
+                i == index && acct.address == to && swept.status, row.clone());
+        if let (Some(m), Some(read)) = (memo, &memo_read) {
+            r.check(&format!("payment {}'s memo opens under PRF(k_AB, memo, {index})", k + 1), read.as_deref() == Some(m), json!({ "memo_bytes_on_chain": memo_ct.len() }));
         }
-        receiver_seed = ratchet(&receiver_seed);
-        log.push(json!({ "paid_index": index, "found_index": hit, "gap_limit": GAP, "scan_ms": scan_ms, "payment_gas": m.gas_used.to_string(),
-                         "swept": spent.map(|s| s.status) }));
-        r.check(&format!("payment {} found within the gap limit and swept", k + 1), hit == Some(index), json!(log.last()));
+        r.check(&format!("payment {}: the sender cannot produce the payment's private key", k + 1), !bob_opens,
+                json!({ "keys_tried": ["the tweak PRF(k_AB, tweak, i)", "the memo key PRF(k_AB, memo, i)", "the seed as a scalar", "the previous construction's key, scalar_from_seed(sub_seed(seed, prf/address/i))"],
+                        "why": "the address is address(spend_pk + t_i*G), whose key spend_sk + t_i needs Alice's spending key, which the sender never holds" }));
+        log.push(row);
+
+        // The agreed ratchet points.
+        if (k + 1) % PER_SEED == 0 {
+            bob_seed = ratchet(&bob_seed);
+            let mut old = alice_seed;
+            alice_seed = ratchet(&alice_seed);
+            alice_holds.push(alice_seed);
+            // Once every payment found under the old seed is swept, Alice no longer needs it.
+            let pending: Vec<u64> = found_now.iter().filter(|f| !f.1).map(|f| f.0).collect();
+            if pending.is_empty() {
+                erased_addresses.extend(found_now.iter().filter_map(|f| tweak_at(&old, f.0)).map(|ti| address_of(&(alice_pk + g * ti))));
+                alice_holds.retain(|x| x != &old);
+                zeroize::Zeroize::zeroize(&mut old);
+            }
+            found_now.clear();
+            r.check(&format!("after payment {} both sides ratchet to the same seed, and Alice erases the old one, its payments swept", k + 1),
+                    bob_seed == alice_seed && alice_holds == vec![alice_seed] && pending.is_empty(), json!({ "seeds_alice_holds": alice_holds.len(), "pending_under_old_seed": pending.len() }));
+        }
     }
-    r.check("after each payment both sides ratcheted to the same seed", sender_seed == receiver_seed, json!({}));
+    // A stolen phone now holds only the current seed: the gap window it gives does not
+    // contain the addresses of erased seeds.
+    let window: Vec<Address> = (0..GAP).filter_map(|i| tweak_at(&alice_seed, i)).map(|ti| address_of(&(alice_pk + g * ti))).collect();
+    r.check("the current seed's addresses do not include those of erased seeds", !erased_addresses.is_empty() && erased_addresses.iter().all(|a| !window.contains(a)),
+            json!({ "erased_payment_addresses": erased_addresses.len(), "window": GAP }));
     r.measure("payments", json!(log));
-    r.measure("bytes_on_chain_beyond_the_transfer", json!(0));
-    r.notes.push("Nothing is announced and no ciphertext is published; the cost is a channel to share the seed once and a scan of the gap window per payment.".into());
+    r.measure("bytes_on_chain_beyond_the_transfer", json!(plan.iter().map(|(_, m)| m.map(|m| m.len() + 16).unwrap_or(0)).collect::<Vec<_>>()));
+    r.notes.push("Nothing is announced and no public-key ciphertext is published. A memo, if any, travels as the payment's calldata, sealed with ChaCha20-Poly1305 under PRF(k_AB, memo, i) with the address as associated data; the cost is a channel to share the seed once and a scan of the gap window per payment.".into());
+    r.notes.push("Until this record, scenario 8 derived each payment's key from the shared seed alone, so the sender held it. Each payment now goes to Alice's spending key tweaked by PRF(k_AB, tweak, i), as POST.md specifies.".into());
     r.done()
 }
 

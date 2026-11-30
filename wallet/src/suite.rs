@@ -9,7 +9,7 @@
 
 use crate::kem::{correctness_failures, Bound, KemBytes};
 use crate::sap::{self, Aead, Announcement, MetaAddress, SpendScheme};
-use crate::spend::{note_key, Address, EthPub, Kdf, NoteAead, Secp256k1};
+use crate::spend::{address_of, note_key, one_time_address, Address, EthPub, Kdf, NoteAead, Secp256k1, SPEND_EOA, SPEND_SCHEMES};
 use k256::{ProjectivePoint, Scalar};
 
 /// A KEM's display name.
@@ -142,16 +142,29 @@ pub trait DynSuite: Sync {
     /// A viewing key pair from a seed: (public key bytes, secret key bytes).
     fn keygen(&self, seed: &[u8; 32]) -> (Vec<u8>, Vec<u8>);
     fn pk_valid(&self, pk: &[u8]) -> bool;
-    /// `sap::send` to (`view_pk`, `spend`), sealing `note`: the stealth key's own
-    /// address (`spend::frame_account_address` of it is the frame-account form)
-    /// and the envelope.
-    fn send(&self, view_pk: &[u8], spend: &ProjectivePoint, note: &[u8], seed: &[u8; 32]) -> Option<(Address, Envelope)>;
-    /// `sap::scan` of an envelope announced with `stealth`, then the note opened.
-    /// A matched address is reported even if the note does not open (ERC section 7).
-    fn scan(&self, view_sk: &[u8], spend: &ProjectivePoint, stealth: &Address, env: &Envelope) -> Option<Received>;
+    /// `sap::send` to (`view_pk`, `spend`) under spending scheme `0x01`, sealing
+    /// `note`: the stealth key's own address and the envelope.
+    fn send(&self, view_pk: &[u8], spend: &ProjectivePoint, note: &[u8], seed: &[u8; 32]) -> Option<(Address, Envelope)> {
+        self.send_under(view_pk, SPEND_EOA, spend, note, seed)
+    }
+    /// `sap::send` under spending scheme `scheme` (ERC section 2.3): that scheme's
+    /// one-time address, and the envelope. The note is bound to the stealth key's
+    /// own address whatever the scheme (ERC section 6).
+    fn send_under(&self, view_pk: &[u8], scheme: u8, spend: &ProjectivePoint, note: &[u8], seed: &[u8; 32]) -> Option<(Address, Envelope)>;
+    /// `sap::scan` of an envelope announced with `stealth`, under spending scheme
+    /// `0x01`, then the note opened. A matched address is reported even if the note
+    /// does not open (ERC section 7).
+    fn scan(&self, view_sk: &[u8], spend: &ProjectivePoint, stealth: &Address, env: &Envelope) -> Option<Received> {
+        self.scan_under(view_sk, &[(SPEND_EOA, *spend)], stealth, env).map(|(_, r)| r)
+    }
+    /// The scan of ERC section 7 for a receiver listing several spending schemes,
+    /// each with its key: one decapsulation, then each scheme's one-time address
+    /// compared with `stealth`. Returns the index of the first that matches.
+    fn scan_under(&self, view_sk: &[u8], spends: &[(u8, ProjectivePoint)], stealth: &Address, env: &Envelope) -> Option<(usize, Received)>;
     /// `sap::scan` alone (view tag and stealth address), without opening the note.
     fn scan_sap(&self, view_sk: &[u8], spend: &ProjectivePoint, stealth: &Address, env: &Envelope) -> bool;
-    /// `sap::stealth_key`.
+    /// `sap::stealth_key`, checked to open `stealth` under a spending scheme this
+    /// crate implements.
     fn stealth_key(&self, view_sk: &[u8], spend_sk: &Scalar, stealth: &Address, env: &Envelope) -> Option<Scalar>;
     /// The specification's one hypothesis, on the suite's KEM and `n` random
     /// cases: the number of cases where decapsulation did not return the
@@ -199,8 +212,11 @@ impl<B: SuiteDef + Sync> DynSuite for SuiteImpl<B> {
     fn pk_valid(&self, pk: &[u8]) -> bool {
         B::pk_from_bytes(pk).is_some()
     }
-    fn send(&self, view_pk: &[u8], spend: &ProjectivePoint, note: &[u8], seed: &[u8; 32]) -> Option<(Address, Envelope)> {
-        let m: MetaAddress<B, Secp256k1> = MetaAddress { spend: EthPub::from_point(*spend), view: B::pk_from_bytes(view_pk)? };
+    fn send_under(&self, view_pk: &[u8], scheme: u8, spend: &ProjectivePoint, note: &[u8], seed: &[u8; 32]) -> Option<(Address, Envelope)> {
+        if !SPEND_SCHEMES.contains(&scheme) {
+            return None;
+        }
+        let m: MetaAddress<B, Secp256k1> = MetaAddress { spend: EthPub::spending(scheme, *spend), view: B::pk_from_bytes(view_pk)? };
         // If H(ss) fails its range check, draw fresh randomness (ERC section 3); the
         // chance is about 2^-128 per draw, so the bound is never reached in practice.
         let mut seed = *seed;
@@ -211,28 +227,30 @@ impl<B: SuiteDef + Sync> DynSuite for SuiteImpl<B> {
                 continue;
             }
             let stealth = a.stealth.address;
+            let own = address_of(&a.stealth.point?);
             let mut env = Envelope { suite: B::ID, ct: B::ct_to_bytes(&a.ct), tag: a.tag, sealed: vec![] };
-            env.sealed = NoteAead::enc(&note_key(&ss), &env.ad(&stealth), &note.to_vec());
+            env.sealed = NoteAead::enc(&note_key(&ss), &env.ad(&own), &note.to_vec());
             return Some((stealth, env));
         }
         None
     }
-    fn scan(&self, view_sk: &[u8], spend: &ProjectivePoint, stealth: &Address, env: &Envelope) -> Option<Received> {
+    fn scan_under(&self, view_sk: &[u8], spends: &[(u8, ProjectivePoint)], stealth: &Address, env: &Envelope) -> Option<(usize, Received)> {
         if env.suite != B::ID {
             return None;
         }
         let a: Announcement<B, Secp256k1> =
             Announcement { ct: B::ct_from_bytes(&env.ct)?, tag: env.tag, stealth: EthPub::from_address(*stealth) };
         let sk = B::sk_from_bytes(view_sk)?;
-        let spend = EthPub::point_only(*spend);
+        let keys: Vec<EthPub> = spends.iter().map(|(id, p)| EthPub::spending(*id, *p)).collect();
         count_decaps();
-        // A failed H(ss) gives a key with no address, so the SAP's address check skips it.
-        let ss = sap::scan_with_secret::<B, Secp256k1, Kdf>(&sk, &spend, &a)?;
+        // A failed H(ss), or a scheme with no address, gives a key with no address, so
+        // the SAP's address check skips it.
+        let (i, ss) = sap::scan_with_secret_any::<B, Secp256k1, Kdf>(&sk, &keys, &a)?;
         let tweak = <Kdf as sap::Derive<_, _>>::tweak(&ss)?;
         // The address matched: the payment is the receiver's whatever the note says.
-        // The note is bound to the stealth key's own address, whichever of its
-        // addresses was announced.
-        let eoa = Secp256k1::tweak_pub(&spend, &Some(tweak)).address;
+        // The note is bound to the stealth key's own address, whichever spending
+        // scheme's address was announced.
+        let eoa = address_of(&(spends[i].1 + ProjectivePoint::GENERATOR * tweak));
         let note = if env.sealed.is_empty() {
             Note::Absent
         } else {
@@ -241,7 +259,7 @@ impl<B: SuiteDef + Sync> DynSuite for SuiteImpl<B> {
                 None => Note::Invalid,
             }
         };
-        Some(Received { tweak, note })
+        Some((i, Received { tweak, note }))
     }
     fn scan_sap(&self, view_sk: &[u8], spend: &ProjectivePoint, stealth: &Address, env: &Envelope) -> bool {
         let (Some(ct), Some(sk)) = (B::ct_from_bytes(&env.ct), B::sk_from_bytes(view_sk)) else { return false };
@@ -254,8 +272,9 @@ impl<B: SuiteDef + Sync> DynSuite for SuiteImpl<B> {
             Announcement { ct: B::ct_from_bytes(&env.ct)?, tag: env.tag, stealth: EthPub::from_address(*stealth) };
         count_decaps();
         let k = sap::stealth_key::<B, Secp256k1, Kdf>(&B::sk_from_bytes(view_sk)?, spend_sk, &a);
-        // `spend_correct`: the key opens the stealth address (either kind).
-        (k != Scalar::ZERO && EthPub::from_point(ProjectivePoint::GENERATOR * k) == EthPub::from_address(*stealth)).then_some(k)
+        // `spend_correct`: the key opens the stealth address under one of the schemes.
+        let p = ProjectivePoint::GENERATOR * k;
+        (k != Scalar::ZERO && SPEND_SCHEMES.iter().any(|id| one_time_address(*id, &p) == Some(*stealth))).then_some(k)
     }
     fn correctness_failures(&self, n: usize) -> usize {
         B::kem_correctness_failures(n)
