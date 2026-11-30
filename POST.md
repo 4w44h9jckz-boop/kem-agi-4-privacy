@@ -304,7 +304,7 @@ This stock cannot be removed, anyone who copied it keeps it, and Railgun alone a
 
 Each option is only as good as its policy on who can read a ciphertext, how long it stays readable, and who sees which receiver fetches it, so an L2 that posts its data to blobs is as readable as blobs. None of these is good yet:
 - leaving permanent storage moves a duty to the receiver: today a wallet recovers from its seed by rescanning the chain, while with expiring or delivered ciphertexts it has to back up what it received, and a receiver offline longer than the window depends on an archiver
-- blobs remove the permanence: in our earlier experiment on the Hegota testnet ([experiment 17](https://github.com/4w44h9jckz-boop/exp-e2e-frames/tree/main/experiments/17-x12-ciphertexts-in-blobs)) a hybrid announcement took 103,320 gas as a log, or 1,225 blob gas in a shared blob behind one pointer announcement through the ERC-5564 announcer, two amounts priced in separate markets
+- blobs remove the permanence: an X-Wing entry takes at least 76,864 gas as calldata under the EIP-7976 floor, or about 1,248 blob gas, i.e. 1/105 of a blob shared with other senders, two amounts priced in separate markets
 - a mailbox or indexer service, and to a lesser degree an L2 or a DA layer with few operators, trades permanent storage for centralized storage, where a few parties hold every ciphertext, can harvest them, can withhold them, and can see who fetches which one, which may reveal the receiver even if the KEM holds
 - out of band delivery hides ciphertexts from everyone but the transport, but a lost ciphertext is a lost payment, unless the protocol lets the sender reclaim an unclaimed note after a timeout, with a rule for a reclaim that races the receiver's spend
 
