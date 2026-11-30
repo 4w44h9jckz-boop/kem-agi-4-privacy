@@ -5,7 +5,7 @@ A Rust crate that mirrors `spec/lean/PQSAP.lean`: a `Kem` trait, the stealth add
 `suite_id || kem_ciphertext || view_tag || sealed_note`. It also covers PLAN.md section 4's
 scenarios on a local chain with ERC-5564's announcer, ERC-6538's registry and EIP-8141 frame
 transactions. It is the reference implementation of `erc/erc-agile-kem-suites.md`, following the
-draft at `233ad7f` (see "Following the ERC draft" below).
+draft at `5f0ca25` (see "Following the ERC draft" below).
 
 ## How it mirrors the specification
 
@@ -14,7 +14,7 @@ draft at `233ad7f` (see "Following the ERC draft" below).
 | `KEM`, `KEM.Correct` | `kem::Kem`, `kem::correct_at` |
 | `hybrid`, `hybrid_correct` | `kem::Hybrid<K1, K2, C>` |
 | `SpendScheme`, `Derive` | `sap::SpendScheme`, `sap::Derive` |
-| `MetaAddress`, `Announcement`, `send`, `scan`, `stealthKey`, `metaOf` | the same names in `sap.rs`, generic in `K`, `S`, `D` |
+| `MetaAddress`, `Announcement`, `send`, `scan`, `stealthKey`, `metaOf` | the same names in `sap.rs`, generic in `K`, `S`, `D`; `scan_with_secret_any` is `scan` for several spending keys that share a viewing key |
 | `AEAD`, `NoteCiphertext`, `poolSend`, `poolReceive` | `sap::Aead`, `sap::NoteCiphertext`, `sap::pool_send`, `sap::pool_receive` |
 | `Agile`, `Envelope`, `agileSend` | `suite::DynSuite` (implemented once for every suite), `suite::Envelope`, `suites::SUITES` |
 | the toy suites and `#eval` lines | `toy.rs`, compared with `spec/lean/Trace.lean` |
@@ -26,9 +26,11 @@ itself a `Kem`, correct whenever `K` is, so the SAP and its checked proof apply 
 The tweak, the view tag and the note key are three separate hashes of that bound secret
 (`spend::Kdf`), so the view tag reveals nothing about the tweak.
 
-The spend scheme is ERC-5564 scheme 1 over secp256k1. A stealth key receives at its own
-address, or at the EIP-8141 frame account whose initial signer it is (`spend::frame_account_address`).
-The SAP code is the same for both.
+The spend scheme is ERC-5564 scheme 1 over secp256k1, under one of the ERC's two spending
+schemes (Section 2.3). Under `0x01` a stealth key receives at its own address. Under `0x02` it
+receives at the EIP-8141 frame account whose initial signer it is
+(`spend::frame_account_address`). A key carries its scheme through the tweak (`spend::EthPub`),
+so the SAP code is the same for both.
 
 ## Suites
 
@@ -38,9 +40,9 @@ The SAP code is the same for both.
 | `0x02` | ML-KEM-768 + FrodoKEM-640-AES (salted), combined by the specification's `hybrid` | libcrux-ml-kem 0.0.12; FrodoKEM from liboqs 0.16.0 at `5a1a854` | 10,910 |
 | `0x03` | ML-KEM-1024 (added in scenario 3) | libcrux-ml-kem 0.0.12 | 1,638 |
 
-FrodoKEM-640-AES is the salted, standard variant (ISO/IEC 18033-2 Amd 2), with a 9,752-byte
-ciphertext. It comes from liboqs 0.16.0 at `5a1a854`, the build the repository's benchmarks
-used:
+FrodoKEM-640-AES is the salted FrodoKEM of draft-longa-cfrg-frodokem, with a 9,752-byte
+ciphertext. ISO/IEC 18033-2 Amd 2:2026 standardizes FrodoKEM but not its 640 parameter set. It
+comes from liboqs 0.16.0 at `5a1a854`, the build the repository's benchmarks used:
 - `scripts/fetch-liboqs.sh` fetches it by commit, outside the repository;
 - `build.rs` builds FrodoKEM-640-AES alone with CMake and links it statically, taking the lengths
   from liboqs's own header;
@@ -57,24 +59,34 @@ cannot keep to. Results from then are kept, labelled round-3.
 
 ## Following the ERC draft
 
-The crate follows `erc/erc-agile-kem-suites.md` as of `233ad7f`:
+The crate follows `erc/erc-agile-kem-suites.md` as of `5f0ca25`:
 
 - **Section 2, suite `0x02`.** It uses the salted FrodoKEM, with a 10,840-byte hybrid ciphertext
   (above).
+- **Section 2.3, spending schemes.** `0x01` pays `address(stealth_pk)`, and `0x02` pays the frame
+  account whose initial signer that address is: CREATE2 from the devnode's factory at
+  `0x…8141f0` with the init code of `contracts/FrameAccountProxy.yul` (`spend::one_time_address`).
+  Both use the same tweak. The sealed note binds `address(stealth_pk)` under both.
 
 - **Section 3, the tweak.** `H(ss)` is `u256be(SHA3-256("pqsap/tweak/v1" || ss))` if it is
   strictly between 0 and `n`, and a failure otherwise; it is never reduced mod `n`
   (`spend::tweak_from_base`). The spend scheme's tweak is an `Option`. A failed tweak gives a key
   with no address, which matches no announcement, so the scanner skips it; the sender draws fresh
   randomness. The generic SAP code is unchanged.
-- **Section 4, the meta-address.** `MetaAddress::decode` rejects:
-  - another version, an invalid or uncompressed spending key, and an entry count of 0;
-  - reserved (`0x00`, `0xff`) or duplicate suite ids;
-  - a known suite's `view_pk` of the wrong length, and trailing bytes.
+- **Section 4, the meta-address.** Version 1 lists one spending key, for `0x01`. Version 2 lists
+  spending schemes, each with its key, then the suites. A receiver listing `0x01` alone is
+  written as version 1, which means the same. `MetaAddress::decode` rejects:
+  - a version other than 1 or 2, and an invalid or uncompressed spending key;
+  - in version 2, a `spend_count` of 0, reserved (`0x00`, `0xff`) or duplicate spending scheme
+    ids, and a known scheme's `spend_pk` of the wrong length or not on the curve;
+  - an entry count of 0, reserved or duplicate suite ids, a known suite's `view_pk` of the wrong
+    length, and trailing bytes.
 
-  It skips suite ids it does not know. The sender takes the first listed suite that it knows, has
+  It skips suite ids and spending scheme ids it does not know.
+- **Section 5, the sender's choice.** The sender takes the first listed suite that it knows, has
   not denied, and whose key passes the suite's check (FIPS 203's encapsulation key check for
-  ML-KEM).
+  ML-KEM). It takes the first listed spending scheme that it implements and has not denied
+  (`Wallet::choose_spend`, `deny_spend`). With neither, it does not pay.
 - **Section 5, after a signature-break notice.** The sender keeps the receiver's last trusted
   entry.
   - Any change to the entry it cannot authenticate, removals and reorderings included, pauses
@@ -84,8 +96,12 @@ The crate follows `erc/erc-agile-kem-suites.md` as of `233ad7f`:
     registrant's authorization survives the break is taken.
   - With no entry trusted before the notice, the sender does not pay.
   - The crate followed `ade613c`'s earlier rule, which accepted removals, until `4807c8e`.
-- **Section 7, scanning.** A matched address is reported whatever the note says. The note is
-  `Opened`, `Absent` or `Invalid` (`suite::Note`).
+- **Section 7, scanning.** After the view tag, the scanner compares one address per spending
+  scheme the receiver has ever listed, each with that scheme's key, from one decapsulation
+  (`DynSuite::scan_under`). A matched address is reported whatever the note says. The note is
+  `Opened`, `Absent` or `Invalid` (`suite::Note`), and `Payment::spend` says which scheme was
+  paid.
+- **Section 8, deny lists.** A wallet keeps one deny list of suites and one of spending schemes.
 - **Section 8, canaries.**
   - A wallet trusts N posters per suite, and denies the suite only once every one of them has a
     claimed canary. A claim changes nothing but the deny list (`Wallet::observe_canary_claim`).
@@ -145,7 +161,7 @@ python3 wallet/scripts/differential.py /root/.elan/bin/lake
 only if the contracts change; `contracts/build/` is committed. `measure` writes
 `bench/results/<date>-wallet-suites.json`. `scenarios` writes
 `bench/results/<date>-wallet-scenarios.json`: it starts a fresh `chain/devnode.py` per scenario,
-and any scenario numbers given as arguments run alone. `erc_behaviours` runs the ERC's four
+and any scenario numbers given as arguments run alone. `erc_behaviours` runs the ERC's five
 remaining behaviour tests and writes `bench/results/<date>-erc-behaviour-tests.json`. `vectors`
 writes `erc/assets/vectors/`. `differential.py` reruns Lean's trace and compares.
 
@@ -156,12 +172,16 @@ recorded.
 
 All numbers come from files in `bench/results/`, each recorded with a clean worktree on one
 shared 2.1 GHz Xeon:
-- `2026-11-30-wallet-scenarios-3.json` and `2026-11-30-erc-behaviour-tests-2.json`, at `3dd2072`;
-- `2026-11-30-wallet-suites-4.json` at `02e43b0`, and `2026-11-30-e2e-3.json` at `3e5a4da` (both
-  `3dd2072`'s code, results only committed in between);
+- `2026-11-30-wallet-scenarios-4.json`, `2026-11-30-erc-behaviour-tests-3.json` and
+  `2026-11-30-wallet-suites-5.json`, at `074fdbb`;
+- `2026-11-30-e2e-3.json` at `3e5a4da` (`3dd2072`'s code). The end-to-end run uses spending
+  scheme `0x01` and version 1 entries, so `074fdbb` changes nothing it does;
 - `2026-11-30-differential-trace.json`.
 
 Earlier records are kept, each for its own commit:
+- `wallet-scenarios-3.json`, `erc-behaviour-tests-2.json` (at `3dd2072`) and `wallet-suites-4.json`
+  (at `02e43b0`) are for `233ad7f`'s draft, before spending schemes and with scenario 8's
+  previous construction;
 - `wallet-scenarios-2.json`, `wallet-suites-3.json`, `e2e-2.json` and `erc-behaviour-tests.json`
   (at `6db4049` and `82aee85`) are for `ade613c`'s draft, with the round-3 FrodoKEM and the
   removals rule;
@@ -182,10 +202,10 @@ on a match derive the stealth address and open the note):
 
 | Suite | Entry not the receiver's | Entry the receiver's |
 |---|---|---|
-| X-Wing | 98 µs | 204 µs |
-| ML-KEM-768 + FrodoKEM-640 (salted) | 467 µs | 576 µs |
+| X-Wing | 98 µs | 202 µs |
+| ML-KEM-768 + FrodoKEM-640 (salted) | 453 µs | 561 µs |
 | ML-KEM-768 + FrodoKEM-640 (round-3, `wallet-suites-3.json`) | 480 µs | 584 µs |
-| ML-KEM-1024 | 39 µs | 140 µs |
+| ML-KEM-1024 | 40 µs | 138 µs |
 
 libcrux's X-Wing recomputes the X25519 public key on every decapsulation, so its time is
 dominated by two X25519 scalar multiplications.
@@ -194,7 +214,8 @@ dominated by two X25519 scalar multiplications.
 
 1. **A payment under X-Wing, scanned and spent.** Registering an entry that lists both suites
    (12,061 bytes) cost 41,929,926 gas, almost all of it EIP-8037 state gas. Paying, which is a
-   transfer plus the announcement, cost 255,838 gas. The stealth key spent the payment.
+   transfer plus the announcement, cost 255,862 gas. The stealth key spent the payment. Gas
+   varies by a few dozen between runs, with the zero bytes of random keys and ciphertexts.
 2. **Deny X-Wing, fall back.** After the sender denied X-Wing, it paid under
    ML-KEM-768 + FrodoKEM-640: 731,912 gas and a 10,863-byte envelope with the salted FrodoKEM
    (729,864 gas and 10,831 bytes with the round-3 one, in `wallet-scenarios-2.json`). The receiver's nonce and
@@ -215,14 +236,15 @@ dominated by two X25519 scalar multiplications.
    of every watching wallet, from the chain alone, and their next payment used the second suite.
    Here each wallet trusts one poster (N = 1), which keeps its key as the test's stand-in for a
    break. Behaviour tests B and C use N = 3.
-6. **A stealth frame account.** A sender paid a stealth address that is a not-yet-deployed
-   EIP-8141 frame account. One frame transaction, paid by the account itself, then did four
-   things: it deployed the account, verified the stealth key, rotated the signing key, and wrote
-   the account's new ERC-6538 entry. Two forged `registerKeysOnBehalf` calls were mined and
+6. **A stealth frame account.** The receiver's entry lists spending scheme `0x02` before
+   `0x01`, so the sender paid the not-yet-deployed EIP-8141 frame account, and the receiver
+   found the payment under `0x02`. One frame transaction, paid by the account itself, then did
+   four things: it deployed the account, verified the stealth key, rotated the signing key, and
+   wrote the account's new ERC-6538 entry. Two forged `registerKeysOnBehalf` calls were mined and
    reverted with `ERC6538Registry__InvalidSignature`: one signed by the rotated-out stealth key,
    one by an unrelated key. In both cases the account answered `0xffffffff` to EIP-1271, while a
    signature by the current key was accepted through the same path. The single transaction cost
-   37,901,369 gas, against 37,959,981 for the same steps as three frame transactions: 58,612
+   37,901,501 gas, against 37,960,125 for the same steps as three frame transactions: 58,624
    saved. Almost all of it is the state gas of the 10.8 KB entry. The transaction's validation
    prefix (deploy, then self-verify) meets the EIP's public-mempool structural rules: 92,800 of
    100,000 execution gas and 400,000 of 500,000 state gas.
@@ -232,10 +254,21 @@ dominated by two X25519 scalar multiplications.
    that canary read is storage outside `tx.sender`, so the public mempool must reject such a
    transaction: the check can live only in a private mempool, or in the account's own storage.
    EELS implements no mempool, so this second part comes from the EIP's text, not from a run.
-8. **No public-key encryption.** Two wallets shared a seed once. Payments went to PRF-derived
-   addresses at indices 0, 7 and 19, and each was found by a 20-address gap-limit scan
-   (44 ms, 354 ms and 900 ms of balance reads), swept, and followed by a seed ratchet on both
-   sides. Each payment cost 204,600 gas, nothing was announced, and no ciphertext was published.
+8. **No public-key encryption** (POST.md, "When no PKE is left"). Alice and Bob shared a seed
+   once. Payment `i` went to Alice's spending key tweaked by `PRF(k_AB, "tweak", i)`, so only
+   she can spend it. Four payments went to indices 0 and 7 under the first seed, then 0 and 19
+   under the next one. Each was found by a 20-address gap-limit scan (44 ms, 312 ms, 44 ms and
+   836 ms of balance reads), and swept with Alice's spending key plus the tweak.
+   - Two payments carried a memo in their calldata, sealed under `PRF(k_AB, "memo", i)`: 26 and
+     27 bytes, which Alice opened. A payment cost 204,600 gas, or about 205,000 with a memo.
+     Nothing was announced, and no public-key ciphertext was published.
+   - Both sides ratcheted the seed after every two payments, as agreed when they shared it. Alice
+     then erased the old seed, whose payments she had swept. The current seed's addresses do not
+     include the erased seeds' ones.
+   - For every payment, none of the keys the sender holds or can derive opens the address: the
+     tweak, the memo key, the seed, and the key of this scenario's previous construction.
+   - Until `074fdbb`, each payment's key was derived from the shared seed alone, so the sender
+     held it too (`wallet-scenarios-3.json` and earlier).
 
 ### The end-to-end run (PLAN.md section 5)
 
@@ -261,9 +294,9 @@ clean worktree) records 19 checks and 18 transactions, all passing, in 52 second
 
 ### The ERC's behaviour tests
 
-The ERC's Test Cases list seven behaviour tests. Scenarios 2, 3 and 4 above are the first three,
-and `erc_behaviours` runs the other four on a local chain. All 14 checks pass
-(`erc-behaviour-tests-2.json`).
+The ERC's Test Cases list eight behaviour tests. Scenarios 2, 3 and 4 above are the first three,
+and `erc_behaviours` runs the other five on a local chain. All 21 checks pass
+(`erc-behaviour-tests-3.json`).
 
 - **A. An entry changed after an ECDSA-break notice, without surviving authentication.**
   - Each forged change pauses payments, so the sender pays no one: first a new key written with
@@ -281,6 +314,16 @@ and `erc_behaviours` runs the other four on a local chain. All 14 checks pass
     X-Wing payment, and the other suite is still scanned.
   - Once a fixed implementation ships, the genuine payment is found and the crafted ones are
     skipped.
+- **E. A receiver listing spending scheme `0x02`.**
+  - The receiver registered a version 2 entry listing `0x02` then `0x01` (12,101 bytes,
+    42,151,387 gas). The sender read it, paid under X-Wing at the account address, which had no
+    code yet, and the receiver found the payment under `0x02` and opened its note.
+  - One frame transaction (196,497 gas), paid by the account itself, deployed the account,
+    verified the stealth key and rotated the validator. After that the stealth key was refused,
+    and the new key authorized a transfer.
+  - The account's validator is a replaceable secp256k1 signer (`contracts/FrameAccount.yul`), so
+    the rotation is to another secp256k1 key. A post-quantum validator would take the same frame;
+    this repository does not implement one.
 
 ### Against the plan's falsifiers
 

@@ -19,7 +19,7 @@ The plan for this repository lives on the `PLAN` branch, which is never merged.
 | Per-KEM costs, best and worst | `bench/analysis/kem_privacy_costs.py`, `bench/analysis/kem_best_worst_excluding.py` | derived here |
 | PQ-SAP specification, generic in the KEM | `spec/lean/` | checked by Lean 4.36.0, standard axioms only |
 | Swaps in a wallet, scenarios 1–8 | `wallet/`, `chain/` | built; every check passes (`wallet/README.md`) |
-| The ERC draft's reference implementation, conformance vectors and behaviour tests | `wallet/`, `erc/assets/vectors/` | follows `erc/erc-agile-kem-suites.md` at `233ad7f` (suite `0x02` on the salted FrodoKEM from liboqs 0.16.0); vectors generated, all seven behaviour tests pass; open: the X-Wing version to pin (`wallet/README.md`) |
+| The ERC draft's reference implementation, conformance vectors and behaviour tests | `wallet/`, `erc/assets/vectors/` | follows `erc/erc-agile-kem-suites.md` at `5f0ca25`: suites on the salted FrodoKEM from liboqs 0.16.0, and spending schemes `0x01` and `0x02` with version 2 meta-addresses; vectors generated at `074fdbb`, all eight behaviour tests pass; open: the X-Wing version to pin (`wallet/README.md`) |
 | A local chain with EIP-8141 frame transactions | `chain/` | the execution specs at `21f50fe`, behind JSON-RPC |
 | A KEM swap in Railgun, scenarios 1–7 | `railgun/` | built on Railgun's contracts at `36bcf5e`, fetched, never copied (`railgun/README.md`) |
 | The end-to-end run | `wallet/src/bin/e2e.rs`, `railgun/e2e-leg.mjs` | one chain, prepare to retire, SAP and Railgun |

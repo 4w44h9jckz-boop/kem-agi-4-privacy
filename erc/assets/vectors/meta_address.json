@@ -343,12 +343,12 @@
     }
   ],
   "header": {
-    "commit": "ae4c815c6507ca04a791989e15edfe06ac25e958",
+    "commit": "074fdbb7b963e064d010edbf06f30d4a690ee77f",
     "erc": "erc/erc-agile-kem-suites.md",
     "generated_by": "cd wallet && cargo run --release --bin vectors",
     "label_prefix": "erc-agile-kem-suites/vectors/v1/",
     "note": "Every key and every random value is derived from a public label: test values only.",
     "what": "Section 4: meta-address encoding and decoding",
-    "worktree_dirty": true
+    "worktree_dirty": false
   }
 }
