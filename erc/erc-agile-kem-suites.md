@@ -31,7 +31,7 @@ The ERC also specifies a canary that lets wallets learn of a break from the chai
 |---|---|
 | payment secret | the chosen suite's KEM shared secret, bound to the suite id, the receiver's key and the ciphertext |
 | announcement | `suite_id \|\| kem_ciphertext` as `ephemeralPubKey`, and `view_tag \|\| sealed_note` as `metadata` |
-| meta-address | spending keys per spending scheme and viewing keys per suite, each list in preference order, in one ERC-6538 entry |
+| meta-address | spending keys per spending scheme and viewing keys per suite, each list in preference order, in one ERC-6538 entry, or a 31-byte commitment to it with the keys delivered off chain |
 | suites in this ERC | `0x01` X-Wing, `0x03` ML-KEM-1024; `0x02` held for a candidate (Section 2.1) |
 | spending schemes in this ERC | `0x01` the secp256k1 one-time key as an externally owned account, as in ERC-5564 `schemeId` 1; `0x02` the same key as the initial signer of a counterfactual smart account that can rotate its validator |
 
@@ -194,9 +194,12 @@ meta        = 0x01 || spending_pk(33) || count(1) || entry_1 || ... || entry_cou
 meta        = 0x02 || spend_count(1) || spend_entry_1 || ... || count(1) || entry_1 || ... || entry_count   version 2
 spend_entry = spend_id(1) || u16be(len(spend_pk)) || spend_pk
 entry       = suite_id(1) || u16be(len(view_pk)) || view_pk
+
+commitment  = 0x03 || SHA3-256("pqsap/meta/v1" || meta)[0..30]                                          version 3, 31 bytes
 ```
 
-- The first byte is the format version, `0x01` or `0x02`. A decoder MUST reject any other version.
+- The first byte is the format version, `0x01`, `0x02` or `0x03`. A decoder MUST reject any other version.
+- Version 3 is a commitment, not a meta-address: its 30 bytes are the first 30 bytes of the hash of a version 1 or 2 `meta`, which the receiver delivers off chain (Section 4.1). A decoder MUST reject a version 3 value of any other length, and a `meta` that is itself version 3.
 - Version 1 lists one spending scheme, `0x01`, with `spending_pk`.
 - In version 2, `spend_count` MUST be at least 1, the `spend_id`s MUST be distinct and not reserved, and the spending entries are in the receiver's order of preference. `0x01` and `0x02` MAY carry the same key. An entry whose `spend_id` the decoder does not know is skipped; a known scheme's `spend_pk` of the wrong length or not a valid point makes the decoder reject the meta-address. An entry whose spending entries are all unknown decodes with no spending scheme, and a sender does not pay under it (Section 5). A receiver that lists `0x01` alone MAY use either version.
 - `count` MUST be at least 1, and the `suite_id`s MUST be distinct and not reserved.
@@ -208,6 +211,7 @@ entry       = suite_id(1) || u16be(len(view_pk)) || view_pk
 A receiver MUST register `meta` with ERC-6538 `registerKeys(SCHEME_ID, meta)`, or `registerKeysOnBehalf`.
 To change its suites, its spending schemes or their order, the receiver registers a new `meta`.
 To leave the scheme, it registers an empty value, and a sender MUST treat an empty entry as unregistered.
+Instead of `meta`, a receiver MAY register its version 3 commitment and deliver `meta` off chain (Section 4.1).
 
 The spending key and every viewing key MUST be generated independently, from a cryptographically secure random number generator or from a master secret by a pseudorandom function with independent outputs.
 A wallet MUST NOT use the spending key as a viewing key.
@@ -219,10 +223,18 @@ Both suites rest on module LWE, so no suite in this ERC hedges a break of it by 
 A receiver whose entry has to stay authentic after a break of ECDSA SHOULD register from a contract account whose own validation survives that break, through `registerKeys` or through ERC-6538's EIP-1271 path.
 The account's recovery and upgrade authorities have to survive it too, and an account whose EIP-1271 check is itself ECDSA is as forgeable as an externally owned account.
 
+#### 4.1 Keys off chain
+
+A receiver that registers a commitment delivers `meta` to its senders by a channel of its choice, as bytes or in the text form of ERC-5564's stealth meta-address, `st:<shortName>:0x` followed by `meta` in hex.
+A sender MUST compute the commitment of the `meta` it received and MUST NOT use that `meta` unless the result equals the registered value.
+When the registered commitment changes, a sender MUST NOT pay from a `meta` that matches the old one; it obtains the new `meta`, or does not pay.
+To change its suites, its spending schemes or their order, the receiver registers a new commitment and delivers the new `meta`.
+The keys stay out of public storage only if the channel keeps them private: a receiver SHOULD NOT publish `meta` where anyone can read it, such as a public website or content-addressed storage.
+
 ### 5. Sender
 
 1. The sender reads the receiver's entry under `SCHEME_ID` at the latest block it can verify, directly or through a node it trusts. It MUST NOT use a copy older than its last read of that entry.
-2. It decodes `meta` (Section 4) and walks the entries in order. It picks the first KEM entry whose suite it implements, which is not on its deny list (Section 8), and whose `view_pk` passes the suite's key checks, and the first spending entry whose scheme it implements and does not deny.
+2. It decodes `meta` (Section 4), after checking it against the commitment if the entry is version 3 (Section 4.1), and walks the entries in order. It picks the first KEM entry whose suite it implements, which is not on its deny list (Section 8), and whose `view_pk` passes the suite's key checks, and the first spending entry whose scheme it implements and does not deny.
 3. If no KEM entry or no spending entry qualifies, the sender MUST NOT pay under `SCHEME_ID`. Whether to pay under another `schemeId` the receiver registered is the sender's policy, subject to its deny list.
 4. It draws fresh randomness from a cryptographically secure random number generator for every announcement, encapsulates to the chosen `view_pk`, and derives `ss`, `H(ss)`, `view_tag` and `note_key` (Section 3).
 5. It seals the note (Section 6), announces (Section 6) and pays the chosen spending scheme's one-time address (Section 2.3).
@@ -289,6 +301,7 @@ As in ERC-8441, a one-time key and its `ss` together give the spending key, so a
 | address matches, `sealed_note` fails to open | report the payment, mark the note invalid |
 | address matches, no `sealed_note` | report the payment, with no note |
 | `meta` version unknown, trailing bytes, invalid `spending_pk`, duplicate or reserved `suite_id` or `spend_id`, or a known suite's or spending scheme's key of the wrong length | error, at decoding |
+| version 3 entry, and no `meta` that matches it | entry not used by the sender |
 | ML-KEM encapsulation key fails FIPS 203's check | entry not used by the sender |
 
 ### 8. Deny lists and canaries
@@ -367,6 +380,13 @@ SHA3-256 matches the hashing inside ML-KEM and X-Wing, and SP 800-227's `KeyComb
 ChaCha20-Poly1305 is constant-time in software without hardware support, which matters on phones.
 Every derivation runs off-chain, so neither needs a precompile.
 
+### Why a 31-byte commitment
+
+ERC-6538 stores an entry as `bytes`, and Solidity stores a byte array of at most 31 bytes in the same storage slot as its length, so the version byte and 30 bytes of hash take one slot, as a 20-byte hash would.
+Twenty bytes would resist a forged `meta` (a second preimage, about 2^160 work, or 2^80 with Grover's algorithm), but give only about 2^80 collision resistance, which a receiver could use to give each sender a different `meta` under one commitment and so tag its senders.
+Thirty bytes give about 2^120.
+The commitment covers the whole `meta`, spending keys included, so the spending keys stay off chain too.
+
 ### Why a sealed note
 
 The note gives a payment a private field, for token details or a protocol's note data, under the same KEM.
@@ -397,7 +417,7 @@ State gas for the registry entry dominates, in the fourth row too.
 A version 2 entry listing spending schemes `0x02` then `0x01` and the same suites is 2,865 bytes and costs 10,107,659 gas. With the candidate of Section 2.1, a 12,061-byte entry costs 41,929,926 gas to register and a payment 731,912.
 Figures vary by a few dozen gas between runs, with the zero bytes of random keys and ciphertexts.
 These figures are not mainnet prices and will move with any repricing.
-An entry holding only a hash of the suite list, with the keys delivered elsewhere, would avoid most of the state cost, and is left open.
+A version 3 commitment replaces such an entry with 31 bytes (Section 4.1); its cost is not yet measured.
 
 ## Backwards Compatibility
 
@@ -434,7 +454,7 @@ Behaviour tests, each with the outcome a conforming wallet MUST reach:
 
 The `wallet/` crate of the [companion repository](https://github.com/4w44h9jckz-boop/kem-agi-4-privacy) implements both suites, the candidate of Section 2.1, both spending schemes, the meta-address in versions 1 and 2, the sender's choice with deny lists and the pause rule, scanning, the sealed note and the canary contract with the `N`-poster rule, and runs all eight behaviour tests above on a local chain, with `N` = 3 posters.
 It also derives `0x02` account addresses and runs the account's first transaction (deploy, verify, rotate, re-register) on a local chain with EIP-8141 frame transactions, with its devnode's factory at `0x00000000000000000000000000000000008141f0`.
-It differs from this ERC in one way: its X-Wing is draft-connolly-cfrg-xwing-kem-06, whose three test vectors equal draft-11's byte for byte, while the version to pin is chosen at filing.
+It differs from this ERC in two ways: its X-Wing is draft-connolly-cfrg-xwing-kem-06, whose three test vectors equal draft-11's byte for byte, while the version to pin is chosen at filing; and it does not yet implement the version 3 commitment of Section 4.1.
 It implements the candidate of Section 2.1 only behind a build feature, for local experiments; a default build skips `0x02` as an unknown suite, and the conformance vectors do not include the candidate.
 
 A Lean 4 model in `spec/lean/`, generic in the KEM and the spending scheme, models the ordered suite and spending-scheme lists, the sender's choice with deny lists, the scanner and the pause rule. From each listed suite's KEM correctness alone it proves that every payment a sender makes under any deny lists is found, under the spending scheme it chose, and that its one-time key and note open; that a denied suite or scheme is never chosen; and the two non-interference facts of Security Considerations, Adding a suite. Every theorem rests only on Lean's standard axioms. Adding a fourth toy suite took 19 added lines in one file and no other change (companion repository `75ec0de`). The model replaces the KDF binding with one type per suite and the meta-address encoding with an abstract decoder, and leaves out canaries, the flagged-implementation rule and every probabilistic property. `wallet/scripts/differential.py` compares the crate's generic code with the model's trace, on 364 inputs with toy suites.
@@ -521,6 +541,15 @@ The reference implementation's status:
 | the wallet code around the KEM matches the model | written once over a KEM interface | the suite's encoding | differential test only |
 
 Formal verification proves reductions, not hardness: a broken assumption stays broken, so a receiver still lists suites whose assumptions differ.
+
+### Keys off chain
+
+A version 3 commitment keeps the entry authentic and the same for every sender, so whoever delivers `meta` cannot give senders different keys without breaking the commitment.
+Whoever never obtains `meta` cannot recover a decapsulation key from a public key, cannot test announcements against a public list of keys, and, for X25519, holds only `r*G` from each announcement.
+It does not protect against anyone who holds `meta`: every sender who has paid the receiver, and whoever serves it.
+One leak exposes every past announcement to that receiver again, and the commitment lets anyone confirm that a leaked `meta` is genuine.
+It suits a receiver paid by a few senders; a receiver whose `meta` is effectively public gains authenticity and a smaller entry, not secrecy.
+A server that delivers `meta` learns who intends to pay the receiver, and a channel without surviving authentication is no better than the registry after a break of ECDSA: the commitment's own authorization has to survive the break, as Section 4 requires of an entry.
 
 ### Delivery
 
