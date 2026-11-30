@@ -1,0 +1,426 @@
+---
+eip: TBD
+title: Agile KEM suites for stealth addresses
+description: One ERC-5564 schemeId whose meta-address lists KEM suites in preference order, so a broken KEM can be swapped without a new contract
+author: TBD
+discussions-to: TBD
+status: Draft
+type: Standards Track
+category: ERC
+created: 2026-11-30
+requires: 5564, 6538
+---
+
+<!-- Draft, not filed. The number, authors, discussion link and copyright waiver are set at filing. -->
+
+## Abstract
+
+[ERC-5564](./eip-5564.md) names stealth address schemes by `schemeId`, and each scheme fixes its key encapsulation mechanism (KEM).
+If that KEM breaks, every announcement made under it shows who was paid.
+Moving receivers to another scheme then needs another ERC, new wallet code, and a new [ERC-6538](./eip-6538.md) entry from every receiver.
+
+This ERC specifies one `schemeId` whose KEM is agile.
+A receiver's single ERC-6538 entry lists several KEM suites in preference order.
+Each announcement names the suite it uses, and the payment secret is bound to that suite, the receiver's key and the ciphertext.
+A sender picks the first listed suite that it supports and has not denied.
+Adding a suite changes this ERC's suite table and wallet code, while the announcer, the registry and every receiver's entry stay as they are.
+The ERC also specifies a canary that lets wallets learn of a break from the chain, and what wallets do when a suite breaks.
+
+| | this scheme |
+|---|---|
+| payment secret | the chosen suite's KEM shared secret, bound to the suite id, the receiver's key and the ciphertext |
+| announcement | `suite_id \|\| kem_ciphertext` as `ephemeralPubKey`, and `view_tag \|\| sealed_note` as `metadata` |
+| meta-address | a spending key and one viewing key per suite, in preference order, in one ERC-6538 entry |
+| suites in this ERC | `0x01` X-Wing, `0x02` ML-KEM-768 with FrodoKEM-640-AES, `0x03` ML-KEM-1024 |
+| spending | secp256k1, as in ERC-5564 `schemeId` 1 |
+
+## Motivation
+
+ERC-5564 announcements are public and permanent.
+Whoever can break the KEM of a scheme can test every announcement made under it against every registered viewing key, and learn which receiver each payment went to.
+The loss is retroactive: a swap protects only payments made after it.
+So the KEM has to be swappable quickly, ideally before a break is public.
+
+KEMs do break.
+SIKE reached the fourth round of NIST's post-quantum process before a classical key recovery attack broke it.
+ML-KEM is standardized but young, and its implementations are younger.
+A post-quantum scheme such as [ERC-8441](./eip-8441.md) protects against a quantum adversary, but fixes one KEM.
+
+The `schemeId` namespace already allows several schemes, but switching between them is slow.
+Each scheme needs its own ERC and wallet release.
+ERC-6538 keeps one entry per `schemeId` and no order across them, so a receiver cannot say which scheme it prefers.
+ERC-8441 fixes the preference instead: a sender MUST use `schemeId` 3 if the receiver registered it.
+
+This ERC keeps the KEM out of contracts and puts the choice where it can change fastest, in wallets and in the receiver's entry.
+A receiver who lists suites on different hardness assumptions ahead of time needs no transaction when one of them breaks: senders skip the broken suite.
+
+## Specification
+
+The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT",
+"RECOMMENDED", "NOT RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as
+described in RFC 2119 and RFC 8174.
+
+### 1. Definitions
+
+- `a || b` is byte concatenation, and `x[i..j]` is bytes `i` (inclusive) to `j` (exclusive) of `x`.
+- `u16be(x)` and `u32be(x)` are 2- and 4-byte big-endian encodings, and `u256be(b)` reads 32 bytes as an unsigned integer, most significant byte first.
+- `SHA3-256` is as specified in FIPS 202, and `keccak256` is Ethereum's Keccak-256.
+- `n` is the order of the secp256k1 group and `G` its generator. A valid scalar is an integer `k` with `0 < k < n`, encoded as 32 big-endian bytes.
+- Points use the 33-byte compressed SEC1 encoding with tag `0x02` or `0x03`, and `uncompressed(P)` is `0x04 || x || y`.
+- Domain separators are ASCII strings used as written, with no length prefix and no terminator.
+- `SCHEME_ID` is the ERC-5564 `schemeId` of this scheme, assigned at filing.
+- A suite is a KEM with fixed-length public keys and ciphertexts, identified by a one-byte `suite_id` from the table in Section 2. `ss_kem` is its shared secret.
+
+### 2. Suites
+
+| `suite_id` | KEM | `view_pk` bytes | `ct` bytes | `ss_kem` bytes | specification |
+|---|---|---|---|---|---|
+| `0x01` | X-Wing | 1216 | 1120 | 32 | draft-connolly-cfrg-xwing-kem, at the version pinned at filing |
+| `0x02` | ML-KEM-768 with FrodoKEM-640-AES, Section 2.1 | 10804 | 10808 | 32 | FIPS 203 and FrodoKEM (NIST round 3) |
+| `0x03` | ML-KEM-1024 | 1568 | 1568 | 32 | FIPS 203 |
+
+`0x00` and `0xff` are reserved.
+`0xf0` to `0xfe` are for experiments and MUST NOT appear in a meta-address on a public network.
+
+Every ML-KEM encapsulation key MUST pass FIPS 203's encapsulation key check (Section 7.2) before its first use.
+Decapsulation of every suite rejects implicitly: a well-formed ciphertext not made for the key gives a pseudorandom value, not an error.
+
+#### 2.1 Suite `0x02`
+
+```
+view_pk = u32be(1184) || ek_mlkem(1184) || pk_frodo(9616)                    10804 B
+ct      = ct_mlkem(1088) || ct_frodo(9720)                                     10808 B
+ss_kem  = SHA3-256("pqsap/mlkem768+frodo640/v1" || ss_mlkem(32) || ss_frodo(16)
+                   || ct_mlkem || ct_frodo)                                       32 B
+```
+
+FrodoKEM-640-AES is the version of NIST's third round, with a 9720-byte ciphertext and a 16-byte shared secret.
+The later ISO proposal changes the ciphertext length, and would be a separate suite.
+The combiner has the shape of `KeyCombineCCA_H` in NIST SP 800-227 Section 4.6.3 without the encapsulation keys, which that section notes are not needed to preserve IND-CCA security.
+The suite binding of Section 3 adds the receiver's key.
+
+#### 2.2 Adding a suite
+
+A later ERC MAY add rows to the table.
+It MUST give the suite's identifier, its public key and ciphertext lengths, its shared secret length, and the exact specification and version of its KEM.
+It MUST state the model and the reference for each of these claims: that the KEM is IND-CCA, and that it is anonymous under chosen-ciphertext attack (ANO-CCA), i.e. that a ciphertext does not reveal which public key it was made for.
+A hybrid that sends its ciphertexts side by side is anonymous only if each half is, so the claim covers each half.
+
+### 3. Derivations
+
+From a suite's `ss_kem`, the receiver's `view_pk` for that suite as registered, and the ciphertext `ct` as announced:
+
+```
+ss       = SHA3-256("pqsap/kdf/v1" || suite_id || SHA3-256(view_pk) || u32be(len(ct)) || ct || ss_kem)
+
+base     = SHA3-256("pqsap/tweak/v1" || ss)
+if 0 < u256be(base) < n:  H(ss) = u256be(base)
+else:                     fail
+
+view_tag = SHA3-256("pqsap/tag/v1" || ss)[0..1]                                   1 B
+note_key = SHA3-256("pqsap/note/v1" || ss)                                       32 B
+```
+
+As in ERC-8441, an implementation MUST NOT reduce `base` mod `n` or derive another candidate.
+On failure the sender draws fresh randomness, and a scanner skips the announcement.
+
+The stealth key pair and its address keep ERC-5564's structure:
+
+```
+stealth_pk          = spending_pk + H(ss)*G
+stealth_sk          = (spending_sk + H(ss)) mod n
+address(stealth_pk) = keccak256(uncompressed(stealth_pk)[1..65])[12..32]
+```
+
+### 4. Meta-address and registration
+
+```
+meta  = 0x01 || spending_pk(33) || count(1) || entry_1 || ... || entry_count
+entry = suite_id(1) || u16be(len(view_pk)) || view_pk
+```
+
+- The first byte is the format version. A decoder MUST reject any other version.
+- `count` MUST be at least 1, and the `suite_id`s MUST be distinct and not reserved.
+- The entries are in the receiver's order of preference, first preferred.
+- For a `suite_id` the decoder knows, `len(view_pk)` MUST equal the table's length, and the decoder MUST reject the meta-address otherwise.
+- An entry whose `suite_id` the decoder does not know is skipped, not an error, so that a receiver can list a suite before every sender supports it.
+- A decoder MUST reject trailing bytes and an invalid `spending_pk`.
+
+A receiver MUST register `meta` with ERC-6538 `registerKeys(SCHEME_ID, meta)`, or `registerKeysOnBehalf`.
+To change its suites or their order, the receiver registers a new `meta`.
+To leave the scheme, it registers an empty value, and a sender MUST treat an empty entry as unregistered.
+
+The spending key and every viewing key MUST be generated independently, from a cryptographically secure random number generator or from a master secret by a pseudorandom function with independent outputs.
+A wallet MUST NOT use the spending key as a viewing key.
+
+A receiver SHOULD list suites whose security rests on different hard problems, so that a break of one family leaves a listed suite standing.
+With the suites of this ERC, that is X-Wing against a break of ML-KEM alone (its X25519 half then still holds against classical adversaries), and suite `0x02` against a break of module lattices that spares plain LWE.
+No suite in this ERC hedges a break of every lattice assumption.
+
+A receiver whose entry has to stay authentic after a break of ECDSA SHOULD register from a contract account whose own validation survives that break, through `registerKeys` or through ERC-6538's EIP-1271 path.
+
+### 5. Sender
+
+1. The sender reads the receiver's entry under `SCHEME_ID` at the latest block it can verify, directly or through a node it trusts. It MUST NOT use a copy older than its last read of that entry.
+2. It decodes `meta` (Section 4) and walks the entries in order. It picks the first entry whose suite it implements, which is not on its deny list (Section 8), and whose `view_pk` passes the suite's key checks.
+3. If no entry qualifies, the sender MUST NOT pay under `SCHEME_ID`. Whether to pay under another `schemeId` the receiver registered is the sender's policy, subject to its deny list.
+4. It draws fresh randomness from a cryptographically secure random number generator for every announcement, encapsulates to the chosen `view_pk`, and derives `ss`, `H(ss)`, `view_tag` and `note_key` (Section 3).
+5. It seals the note (Section 6), announces (Section 6) and pays `address(stealth_pk)`.
+
+After the sender learns that the signature scheme authorizing a receiver's entry is broken (for example, a notice that ECDSA has fallen to a quantum computer), a new entry for that receiver may be forged. For such a receiver the sender:
+
+- MUST keep using the entry it cached before the notice,
+- MUST accept from the registry only entries that remove suites, reorder them, or clear the entry, unless it knows the registrant's authorization survives the break, and
+- MUST NOT fall back to a suite on its deny list.
+
+A forged entry can then at worst stop a payment.
+
+### 6. Wire format
+
+Announcements use ERC-5564's `announce(schemeId, stealthAddress, ephemeralPubKey, metadata)` unchanged:
+
+| argument | value | length |
+|---|---|---|
+| `schemeId` | `SCHEME_ID` | |
+| `stealthAddress` | `address(stealth_pk)` | 20 B |
+| `ephemeralPubKey` | `suite_id \|\| ct` | 1 B plus the suite's `ct` length |
+| `metadata` | `view_tag`, optionally followed by `sealed_note` | 1 B, or at least 17 B |
+
+```
+ad          = suite_id || ct || view_tag || stealthAddress
+sealed_note = ChaCha20-Poly1305(key = note_key, nonce = 12 zero bytes, aad = ad, plaintext = note)
+```
+
+- The note is opaque to this ERC. A sender MAY put ERC-5564's token metadata (token address and amount) in it, which then travels encrypted.
+- The nonce is fixed because `note_key` is used once.
+- `sealed_note` is `len(note) + 16` bytes. The view tag MUST be the first byte of `metadata`, as ERC-5564 requires.
+
+### 7. Scanner and recipient
+
+Given an announcement under `SCHEME_ID`, a scanner:
+
+1. reads `suite_id = ephemeralPubKey[0]` and `ct = ephemeralPubKey[1..]`, and skips the announcement if it holds no key for that suite or if `len(ct)` differs from the suite's length;
+2. for each viewing key it holds for that suite, newest first, computes `ss_kem = Decaps(view_sk, ct)`, then `ss`, and compares `view_tag(ss)` with `metadata[0]`;
+3. on a tag match, computes `H(ss)` and `address(spending_pk + H(ss)*G)`, and compares it with `stealthAddress`;
+4. on an address match, records the payment, and opens `sealed_note` if present.
+
+The address comparison decides the match.
+A decapsulation never fails, so a scanner MUST NOT treat a successful decapsulation as a match.
+If the address matches but `sealed_note` fails to open, the scanner MUST still report the payment, since the funds are at the address, and mark the note invalid.
+A scanner SHOULD deduplicate matches by stealth address, since `announce` is permissionless and announcements can be replayed.
+A receiver MUST keep scanning with the keys of every suite it has ever listed, since payments made before a change still arrive under them.
+
+The recipient computes `stealth_sk = (spending_sk + H(ss)) mod n` and SHOULD check that `address(stealth_sk*G)` is the matched address.
+As in ERC-8441, a one-time key and its `ss` together give the spending key, so an implementation MUST NOT disclose both for the same payment.
+
+#### 7.1 Errors and skips
+
+| condition | behaviour |
+|---|---|
+| `ephemeralPubKey` empty, or `metadata` empty | skip |
+| `suite_id` unknown, or no key held for it | skip |
+| `len(ct)` not the suite's length | skip |
+| view tag mismatch | skip |
+| `H(ss)` fails its range check | skip |
+| derived address differs from `stealthAddress` | skip |
+| address matches, `sealed_note` fails to open | report the payment, mark the note invalid |
+| `meta` version unknown, trailing bytes, invalid `spending_pk`, duplicate or reserved `suite_id`, or a known suite's `view_pk` of the wrong length | error, at decoding |
+| ML-KEM encapsulation key fails FIPS 203's check | entry not used by the sender |
+
+### 8. Deny lists and canaries
+
+A wallet keeps a local deny list of `suite_id`s.
+It MUST let its user add a suite to it.
+A sender MUST NOT encapsulate to a denied suite, whatever the receiver lists.
+A wallet SHOULD add a suite when it receives a notice it trusts (for example, one signed by a hash-based key committed in advance), or when the canary rule below fires.
+
+A canary is posted to a contract with this interface:
+
+```solidity
+interface ISuiteCanary {
+  event CanaryPosted(uint256 indexed id, uint8 indexed suite, address indexed poster,
+                     bytes32 secretHash, bytes publicKey, bytes ciphertext);
+  event CanaryClaimed(uint256 indexed id, uint8 indexed suite, address indexed poster,
+                      address claimant, bytes secret);
+  function post(uint8 suite, bytes calldata publicKey, bytes calldata ciphertext, bytes32 secretHash)
+    external returns (uint256 id);
+  function claim(uint256 id, bytes calldata secret) external;   // reverts unless keccak256(secret) == secretHash
+}
+```
+
+To post a canary, a poster generates a key pair for the suite, encapsulates to it, and posts the public key, the ciphertext and `keccak256(ss_kem)`.
+The poster MUST then erase the decapsulation key, the encapsulation randomness and `ss_kem`.
+The encapsulator knows `ss_kem`, so erasing the decapsulation key alone is not enough.
+
+A wallet configures, per suite, a set of `N` posters it trusts not to have all kept their secrets.
+It SHOULD add the suite to its deny list once the canaries of all `N` posters for that suite have been claimed.
+All `N` claims show that the suite is broken, or that every poster kept its secret or used a broken random number generator.
+A claim SHOULD trigger only steps that can be undone, such as denying the suite, and nothing that moves funds or changes accounts.
+
+### 9. When a suite breaks
+
+| what broke | wallets |
+|---|---|
+| the KEM's mathematics, implementations still sound | deny the suite; keep scanning it, and treat payments under it as public |
+| an implementation, through chosen ciphertexts, timing or malformed input | deny the suite; stop decapsulating it with that implementation, keep the announcements, and scan them once a fixed implementation ships |
+| unknown | as for an implementation, until the cause is known |
+
+A receiver whose entry lists no surviving suite registers a new `meta`, on every chain it receives on.
+A receiver with a surviving suite listed needs no transaction.
+
+## Rationale
+
+### Why one `schemeId` with a suite byte
+
+One `schemeId` per suite would need one ERC-6538 entry per suite and gives no order across them.
+With one `schemeId`, the order lives in one entry, a sender needs one lookup, and a broken suite is skipped without the receiver doing anything.
+A byte suffices for the suites a wallet can carry, and the reserved range leaves room for experiments.
+
+### Why the suite id is bound into `ss`
+
+`suite_id` is public and unauthenticated.
+Without the binding, a ciphertext relabelled with another suite's id could be decapsulated under that suite's key when two suites share a key format.
+Hashing `suite_id`, the receiver's key and the ciphertext into `ss` makes a relabelled envelope decapsulate to an unrelated secret.
+
+### Why the view tag and the tweak come from `ss`
+
+As in ERC-8441, a tag computed before the post-quantum half would let a quantum adversary rule out most candidate receivers.
+The tag and the tweak come from separate digests, so the tag says nothing about the tweak.
+
+### Why SHA3-256 and ChaCha20-Poly1305
+
+SHA3-256 matches the hashing inside ML-KEM and X-Wing, and SP 800-227's `KeyCombineCCA_H` takes a SHA-3 hash.
+ChaCha20-Poly1305 is constant-time in software without hardware support, which matters on phones.
+Every derivation runs off-chain, so neither needs a precompile.
+
+### Why a sealed note
+
+The note gives a payment a private field, for token details or a protocol's note data, under the same KEM.
+It also moves ERC-5564's token metadata, which is public under `schemeId` 1, inside the encryption.
+
+### Why these three suites
+
+X-Wing is the hybrid default during the transition, with an anonymity analysis (Bao and Pan, ePrint 2026/396).
+Suite `0x02` rests on plain LWE as well as module LWE, and FrodoKEM's round-3 version has an anonymity proof (Grubbs, Maram and Paterson, ePrint 2021/708).
+Suite `0x03` is the larger ML-KEM parameter set, for receivers who want more margin than ML-KEM-768.
+A code-based suite, with HQC as the candidate, would hedge every lattice assumption once it has a clean anonymity result.
+
+### Cost
+
+On a local chain running the execution specifications at the bogota fork (EIP-8037 state gas included), with ERC-5564 announcer and ERC-6538 registry contracts deployed there:
+
+| step | gas |
+|---|---|
+| registering an entry listing `0x01` and `0x02` (12,061 bytes) | 41,929,890 |
+| paying under `0x01`: transfer to a fresh stealth address and announcement | 255,814 |
+| paying under `0x02` | 729,864 |
+
+State gas for the registry entry dominates.
+These figures are not mainnet prices and will move with any repricing.
+An entry holding only a hash of the suite list, with the keys delivered elsewhere, would avoid most of the state cost, and is left open.
+
+## Backwards Compatibility
+
+This ERC needs no consensus change, no new opcode and no new contract for payments.
+It calls ERC-5564's `announce` and ERC-6538's `registerKeys` as deployed.
+The canary contract of Section 8 is new, and optional.
+
+It departs from two ERC-5564 conventions.
+The meta-address is not of length `n` or `2n`, since it carries several keys.
+`metadata` after the view tag carries `sealed_note` rather than ERC-5564's plaintext token metadata, so a tool that reads `metadata[1..57]` as token data gets ciphertext.
+Tools that assume `schemeId` 1 lengths have to branch on `schemeId` first.
+
+## Test Cases
+
+Conformance vectors are to be generated from the reference implementation once it follows Section 3's range check, and will pin the derivations, the meta-address encoding, the wire mapping and each row of Section 7.1.
+
+Behaviour tests, each with the outcome a conforming wallet MUST reach:
+
+| test | outcome |
+|---|---|
+| a sender denies the first listed suite | it pays under the next one, and the receiver finds both payments with no transaction |
+| a new suite is added | only the suite's implementation and the suite table change |
+| an envelope is relabelled with another suite's id | not found |
+| a receiver's entry is replaced after an ECDSA-break notice | the sender keeps its cached entry and accepts only removals |
+| one of `N` canaries is claimed by its poster | the suite is not denied |
+| all `N` canaries are claimed | the suite is denied, and nothing else changes |
+| crafted ciphertexts arrive under a suite with a leaking implementation | the scanner does not decapsulate them until a fixed implementation ships |
+
+## Reference Implementation
+
+The `wallet/` crate of the [companion repository](https://github.com/4w44h9jckz-boop/kem-agi-4-privacy) implements the three suites, the meta-address, the sender's choice with a deny list, scanning, the sealed note and the canary contract, and runs the first three behaviour tests above on a local chain, with a one-poster canary in place of the fifth and sixth.
+It differs from this ERC in three ways, to be closed before its vectors count:
+
+- it reduces the tweak mod `n` instead of failing (Section 3);
+- its X-Wing is draft-connolly-cfrg-xwing-kem-06, while the version to pin is chosen at filing;
+- its canary rule denies a suite after one claim by a chosen poster, rather than after all `N`.
+
+Its `SCHEME_ID` is `0x50514147`, experimental and unassigned.
+The repository's Railgun demonstration carries a similar envelope in Railgun's `memo` field with suite ids `0x11` and `0x12`, which this ERC does not assign.
+
+## Security Considerations
+
+### What this scheme protects, and what it does not
+
+It protects the announcement layer: who was paid, and the sealed note.
+Spending stays secp256k1, as in ERC-5564 `schemeId` 1 and ERC-8441, so a quantum adversary can spend from a stealth address it can link.
+A stealth address MAY be a counterfactual smart account whose validation can be rotated, which this ERC does not specify.
+Agility protects payments made after a swap.
+Announcements under a broken suite stay readable by anyone who stored them, and the announcement log is permanent.
+
+### Anonymity of each suite
+
+Each suite's privacy rests on its KEM being IND-CCA and anonymous.
+X-Wing is weakly anonymous if both halves are, in the random oracle model, and X25519 is without a hardness assumption (Bao and Pan); with IND-CCA, weak anonymity gives full anonymity.
+Round-3 Kyber is anonymous (Maram and Xagawa, ePrint 2022/1696), and FIPS 203 under a condition stated in ERC-8441.
+Round-3 FrodoKEM is anonymous (Grubbs, Maram and Paterson).
+A side-by-side hybrid such as suite `0x02` is anonymous only if both halves are, and its content stays secret if either is.
+
+### The suite id is visible
+
+`suite_id` narrows the receivers a payment could be for to those who list its suite, and payments under a rare suite stand out.
+The ciphertext length shows the suite as well.
+Hiding the suite would need trial decapsulation under every suite and padding to the largest, which this ERC does not specify.
+A rushed move to a new suite briefly leaves few receivers in it.
+
+### Downgrade and freshness
+
+A sender may pick any listed suite that it does not deny, so a receiver removes a suite as soon as it stops trusting it.
+Removal takes effect for senders that read the entry at the chain head, and not for those that use stale copies (Section 5).
+After a break of the signature scheme that authorizes entries, forged entries are possible, which the cached-entry rule bounds to stopping payments.
+SP 800-227 warns that composite schemes add choices that can lead to downgrade attacks. The deny list is the sender-side control.
+
+### Canaries
+
+A canary claim shows that a canary's secret leaked, not by itself that the KEM fell.
+The `N`-poster rule makes a false alarm require every poster to have kept its secret.
+A common flaw, such as one broken random number generator used by every poster, would also fire it.
+An attacker who can break a suite may stay quiet rather than claim.
+`claim` reveals the secret in a public transaction, so a bounty attached to it needs a commit-reveal step against front-running, which this interface does not include.
+
+### Implementations
+
+IND-CCA and anonymity are properties of the KEM, not of an implementation.
+A scanner decapsulates attacker-chosen ciphertexts by design, so a timing or decryption-failure leak in an implementation can expose the viewing key through scanning.
+Section 9 therefore stops decapsulation, not only encapsulation, when an implementation is in doubt.
+
+### Delivery
+
+On the ERC-5564 announcer the envelope is public, so delivery is the chain's.
+A protocol that carries the envelope elsewhere and commits only to its hash knows the bytes are intact, not that they decrypt to a usable note.
+Such a protocol needs the encryption proved where a malicious payer must be held to a payment.
+Deleting the only copy of a pending envelope loses the payment.
+
+### Scanner cost and denial of service
+
+Each announcement costs one decapsulation per key the receiver holds for the announced suite, before the view tag can be checked.
+Suite `0x02` costs several times more than the others to download and decapsulate.
+`announce` is permissionless, so anyone can add announcements for scanners to process, as under every ERC-5564 scheme.
+
+### Sender randomness, one-time keys and `ss`
+
+As in ERC-8441: reused randomness links announcements, and a one-time key together with its `ss` gives the spending key.
+
+## Copyright
+
+To be waived via CC0 by the authors at filing, as EIP-1 requires.

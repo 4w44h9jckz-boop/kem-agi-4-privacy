@@ -13,6 +13,7 @@ The plan for this repository lives on the `PLAN` branch, which is never merged.
 | Part | Where | Status |
 |---|---|---|
 | The post | `POST.md` | draft, not yet published |
+| An ERC for agile KEM suites in stealth addresses | `erc/erc-agile-kem-suites.md` | draft, not filed |
 | KEM benchmarks (liboqs 0.16.0, X25519, secp256k1 ECDH) | `bench/data/bench_kems.py`, `bench/data/ecdh_speed.c` | measured 2026-11-26 |
 | Ciphertexts already on mainnet (ERC-5564, Umbra, Railgun) | `bench/data/fetch_erc5564_announcements.py`, `bench/data/fetch_privacy_ciphertext_census.py` | collected 2026-11-26 |
 | Per-KEM costs, best and worst | `bench/analysis/kem_privacy_costs.py`, `bench/analysis/kem_best_worst_excluding.py` | derived here |
