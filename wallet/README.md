@@ -5,7 +5,7 @@ A Rust crate that mirrors `spec/lean/PQSAP.lean`: a `Kem` trait, the stealth add
 `suite_id || kem_ciphertext || view_tag || sealed_note`. It also covers PLAN.md section 4's
 scenarios on a local chain with ERC-5564's announcer, ERC-6538's registry and EIP-8141 frame
 transactions. It is the reference implementation of `erc/erc-agile-kem-suites.md`, following the
-draft at `ade613c` (see "Following the ERC draft" below).
+draft at `233ad7f` (see "Following the ERC draft" below).
 
 ## How it mirrors the specification
 
@@ -35,20 +35,32 @@ The SAP code is the same for both.
 | Id | Suite | Implementation | Envelope bytes, 52-byte note |
 |---|---|---|---|
 | `0x01` | X-Wing (X25519 + ML-KEM-768, draft-06) | libcrux-kem 0.0.11 over libcrux-ml-kem 0.0.12 (formally verified ML-KEM) | 1,190 |
-| `0x02` | ML-KEM-768 + FrodoKEM-640-AES, combined by the specification's `hybrid` | libcrux-ml-kem 0.0.12; FrodoKEM from liboqs 0.13.0 (`oqs-sys` 0.11.0) | 10,878 |
+| `0x02` | ML-KEM-768 + FrodoKEM-640-AES (salted), combined by the specification's `hybrid` | libcrux-ml-kem 0.0.12; FrodoKEM from liboqs 0.16.0 at `5a1a854` | 10,910 |
 | `0x03` | ML-KEM-1024 (added in scenario 3) | libcrux-ml-kem 0.0.12 | 1,638 |
 
-liboqs draws its own randomness. A `randombytes` callback feeds it SHAKE256 of explicit coins
-(`oqs.rs`), which makes FrodoKEM a function of its coins, as the specification's KEMs are.
+FrodoKEM-640-AES is the salted, standard variant (ISO/IEC 18033-2 Amd 2), with a 9,752-byte
+ciphertext. It comes from liboqs 0.16.0 at `5a1a854`, the build the repository's benchmarks
+used:
+- `scripts/fetch-liboqs.sh` fetches it by commit, outside the repository;
+- `build.rs` builds FrodoKEM-640-AES alone with CMake and links it statically, taking the lengths
+  from liboqs's own header;
+- `oqs.rs` is a minimal FFI.
 
-`oqs-sys` bundles liboqs 0.13.0, whose FrodoKEM-640-AES is the unsalted design of NIST's third
-round, with a 9,720-byte ciphertext. The repository's benchmarks used liboqs 0.16.0, whose
-FrodoKEM-640-AES is the salted standard variant, with a 9,752-byte ciphertext. The ERC draft
-specifies the salted variant from `233ad7f` on (see below).
+liboqs draws its own randomness. A `randombytes` callback feeds it SHAKE256 of explicit coins,
+which makes FrodoKEM a function of its coins, as the specification's KEMs are; FrodoKEM has no
+deterministic entry points.
+
+Until `4807c8e` the crate used liboqs 0.13.0 through `oqs-sys`. That FrodoKEM was the unsalted
+round-3 design, with a 9,720-byte ciphertext, which liboqs now offers only as eFrodoKEM: it needs
+a fresh key pair after a small number of executions, which a registered key paid by strangers
+cannot keep to. Results from then are kept, labelled round-3.
 
 ## Following the ERC draft
 
-The crate follows `erc/erc-agile-kem-suites.md` as of `ade613c`:
+The crate follows `erc/erc-agile-kem-suites.md` as of `233ad7f`:
+
+- **Section 2, suite `0x02`.** It uses the salted FrodoKEM, with a 10,840-byte hybrid ciphertext
+  (above).
 
 - **Section 3, the tweak.** `H(ss)` is `u256be(SHA3-256("pqsap/tweak/v1" || ss))` if it is
   strictly between 0 and `n`, and a failure otherwise; it is never reduced mod `n`
@@ -63,10 +75,15 @@ The crate follows `erc/erc-agile-kem-suites.md` as of `ade613c`:
   It skips suite ids it does not know. The sender takes the first listed suite that it knows, has
   not denied, and whose key passes the suite's check (FIPS 203's encapsulation key check for
   ML-KEM).
-- **Section 5, after an ECDSA-break notice.** The sender keeps its cached entry and accepts only
-  entries that remove suites, reorder them or clear the entry, with the spending key and every
-  kept key unchanged (`Wallet::update_entry`). If no entry was cached before the notice, the
-  sender keeps nothing and does not pay.
+- **Section 5, after a signature-break notice.** The sender keeps the receiver's last trusted
+  entry.
+  - Any change to the entry it cannot authenticate, removals and reorderings included, pauses
+    payments to that receiver (`Wallet::update_entry`, `EntryUpdate::Paused`). A forged removal
+    could otherwise single the receiver out by the suite it forces.
+  - Payments resume when the registry shows the trusted entry again, and a change whose
+    registrant's authorization survives the break is taken.
+  - With no entry trusted before the notice, the sender does not pay.
+  - The crate followed `ade613c`'s earlier rule, which accepted removals, until `4807c8e`.
 - **Section 7, scanning.** A matched address is reported whatever the note says. The note is
   `Opened`, `Absent` or `Invalid` (`suite::Note`).
 - **Section 8, canaries.**
@@ -87,14 +104,8 @@ The crate follows `erc/erc-agile-kem-suites.md` as of `ade613c`:
 The conformance vectors are in `erc/assets/vectors/` (`cargo run --release --bin vectors`), and
 `tests/vectors.rs` recomputes them.
 
-**What still differs from the draft at `233ad7f`.** The draft changed in two ways after `ade613c`:
-- **Suite `0x02`'s FrodoKEM.** The draft now specifies the salted FrodoKEM (9,752-byte
-  ciphertext). The crate uses liboqs 0.13.0's round-3 FrodoKEM (9,720 bytes), so suite `0x02`'s
-  vectors and sizes follow `ade613c`'s table. `oqs-sys` 0.11 links only liboqs 0.13.x, so closing
-  this means building liboqs 0.16.0 (the benchmarks' build) and linking it through a small FFI.
-- **Section 5 after an ECDSA-break notice.** The draft now has the sender pause payments to the
-  receiver on any change it cannot authenticate, removals and reorderings included. The crate
-  follows `ade613c`'s rule (removals accepted), as behaviour test A records.
+**What still differs from the draft.** Only the X-Wing version, which waits for the owner to pin
+one. The crate's draft-06 implementation passes draft-11's vectors, which are the same.
 
 ## Run
 
@@ -145,13 +156,17 @@ recorded.
 
 All numbers come from files in `bench/results/`, each recorded with a clean worktree on one
 shared 2.1 GHz Xeon:
-- `2026-11-30-wallet-scenarios-2.json` and `2026-11-30-erc-behaviour-tests.json`, at `6db4049`;
-- `2026-11-30-wallet-suites-3.json` and `2026-11-30-e2e-2.json`, at `82aee85` (the same code,
-  with the other session's text merged);
+- `2026-11-30-wallet-scenarios-3.json` and `2026-11-30-erc-behaviour-tests-2.json`, at `3dd2072`;
+- `2026-11-30-wallet-suites-4.json` at `02e43b0`, and `2026-11-30-e2e-3.json` at `3e5a4da` (both
+  `3dd2072`'s code, results only committed in between);
 - `2026-11-30-differential-trace.json`.
 
-The earlier records (`wallet-suites.json` and `-2`, `wallet-scenarios.json`, `e2e.json`) are for
-the code before the ERC alignment.
+Earlier records are kept, each for its own commit:
+- `wallet-scenarios-2.json`, `wallet-suites-3.json`, `e2e-2.json` and `erc-behaviour-tests.json`
+  (at `6db4049` and `82aee85`) are for `ade613c`'s draft, with the round-3 FrodoKEM and the
+  removals rule;
+- `wallet-suites.json` and `-2`, `wallet-scenarios.json` and `e2e.json` are for the code before
+  the ERC alignment, also round-3.
 
 **The specification's one hypothesis.** For each suite's KEM, decapsulating an honest
 encapsulation returned the encapsulated secret on all 10⁴ random cases: 0 failures for each of
@@ -168,8 +183,9 @@ on a match derive the stealth address and open the note):
 | Suite | Entry not the receiver's | Entry the receiver's |
 |---|---|---|
 | X-Wing | 98 µs | 204 µs |
-| ML-KEM-768 + FrodoKEM-640 | 480 µs | 584 µs |
-| ML-KEM-1024 | 37 µs | 140 µs |
+| ML-KEM-768 + FrodoKEM-640 (salted) | 467 µs | 576 µs |
+| ML-KEM-768 + FrodoKEM-640 (round-3, `wallet-suites-3.json`) | 480 µs | 584 µs |
+| ML-KEM-1024 | 39 µs | 140 µs |
 
 libcrux's X-Wing recomputes the X25519 public key on every decapsulation, so its time is
 dominated by two X25519 scalar multiplications.
@@ -180,7 +196,8 @@ dominated by two X25519 scalar multiplications.
    (12,061 bytes) cost 41,929,926 gas, almost all of it EIP-8037 state gas. Paying, which is a
    transfer plus the announcement, cost 255,838 gas. The stealth key spent the payment.
 2. **Deny X-Wing, fall back.** After the sender denied X-Wing, it paid under
-   ML-KEM-768 + FrodoKEM-640 (729,864 gas, a 10,831-byte envelope). The receiver's nonce and
+   ML-KEM-768 + FrodoKEM-640: 731,912 gas and a 10,863-byte envelope with the salted FrodoKEM
+   (729,864 gas and 10,831 bytes with the round-3 one, in `wallet-scenarios-2.json`). The receiver's nonce and
    registry entry were unchanged, it found the new payment and the earlier X-Wing one, and with
    both suites denied the sender refused to pay.
 3. **A new suite swapped in.** Commit `ce9b5f1` adds ML-KEM-1024. It changes two files: the new
@@ -224,8 +241,8 @@ dominated by two X25519 scalar multiplications.
 
 `cargo run --release --bin e2e` takes one receiver through prepare, pay, detect, decide, switch,
 migrate and retire on one chain and one wallet state, with the Railgun legs
-(`railgun/e2e-leg.mjs`) on the same chain. `bench/results/2026-11-30-e2e-2.json` (commit `82aee85`,
-clean worktree) records 19 checks and 18 transactions, all passing, in 51 seconds.
+(`railgun/e2e-leg.mjs`) on the same chain. `bench/results/2026-11-30-e2e-3.json` (commit `3e5a4da`,
+clean worktree) records 19 checks and 18 transactions, all passing, in 52 seconds.
 
 1. **Prepare.** The receiver's frame account registered X-Wing then
    ML-KEM-768 + FrodoKEM-640 in one frame transaction, and Railgun was deployed with a receiver
@@ -245,14 +262,16 @@ clean worktree) records 19 checks and 18 transactions, all passing, in 51 second
 ### The ERC's behaviour tests
 
 The ERC's Test Cases list seven behaviour tests. Scenarios 2, 3 and 4 above are the first three,
-and `erc_behaviours` runs the other four on a local chain. All 16 checks pass.
+and `erc_behaviours` runs the other four on a local chain. All 14 checks pass
+(`erc-behaviour-tests-2.json`).
 
-- **A. An entry replaced after an ECDSA-break notice.**
-  - An entry forged with the receiver's broken key is refused, and the sender pays under its
-    cached entry: the receiver finds the payment and the forger does not.
-  - A removal is accepted and paid under, adding a suite back is refused, and clearing is
-    accepted and leaves the receiver unregistered.
-  - This is `ade613c`'s rule; `233ad7f` would pause instead (see above).
+- **A. An entry changed after an ECDSA-break notice, without surviving authentication.**
+  - Each forged change pauses payments, so the sender pays no one: first a new key written with
+    the receiver's broken key, then a removal that leaves only X-Wing.
+  - The sender keeps the entry it trusted. When the registry shows that entry again, payments
+    resume: the receiver gets the payment, and the forger never got one.
+  - The earlier record, `erc-behaviour-tests.json`, ran `ade613c`'s rule, under which removals
+    were accepted.
 - **B. One of three canaries claimed by its own poster.** No wallet denies the suite, and
   senders still pay under it.
 - **C. All three claimed.** Every wallet denies the suite. Wallet state beyond the deny list, the
