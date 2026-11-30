@@ -222,10 +222,26 @@ theorem toyB_correct : toyB.Correct := by
 theorem toyAB_correct : toyAB.Correct :=
   hybrid_correct toyA toyB Nat _ toyA_correct toyB_correct
 
+/-- Toy KEM C, over `Nat`, by multiplication (insecure: pk = sk). -/
+@[reducible] def toyC : KEM where
+  PK := Nat
+  SK := Nat
+  CT := Nat
+  SS := Nat
+  Coins := Nat
+  keygen c := (c, c)
+  encaps pk e := (e, e * (pk + 1))
+  decaps sk ct := ct / (sk + 1)
+
+theorem toyC_correct : toyC.Correct := by
+  intro kc ec
+  exact Nat.mul_div_cancel ec (Nat.succ_pos kc)
+
 /-- Suites a receiver can list. Adding a suite is a new constructor, a new KEM
 and its own correctness proof; `agile_scan_correct` is not touched. -/
 inductive Suite where
   | a | b | ab
+  | c
   deriving DecidableEq, Repr
 
 @[reducible] def suites : Agile Suite toySpend where
@@ -233,15 +249,18 @@ inductive Suite where
     | .a => toyA
     | .b => toyB
     | .ab => toyAB
+    | .c => toyC
   derive
     | .a => { tweak := fun (ss : Nat) => ss, tag := fun (ss : Nat) => ss.toUInt8 }
     | .b => { tweak := fun (ss : Int) => ss.natAbs, tag := fun (ss : Int) => ss.natAbs.toUInt8 }
     | .ab => { tweak := fun (ss : Nat) => ss, tag := fun (ss : Nat) => ss.toUInt8 }
+    | .c => { tweak := fun (ss : Nat) => ss, tag := fun (ss : Nat) => ss.toUInt8 }
 
 theorem suites_correct : forall s : Suite, (suites.kem s).Correct
   | .a => toyA_correct
   | .b => toyB_correct
   | .ab => toyAB_correct
+  | .c => toyC_correct
 
 /-- Swap in: the same SAP theorem, for each suite, with no per-suite SAP proof. -/
 example (s : Suite) (kc ec : (suites.kem s).Coins) (ssk : Nat) :=
