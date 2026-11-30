@@ -17,7 +17,8 @@ the checkout.
 `spec/lean/PQSAP.lean`'s pool shape) of two parts:
 - Railgun's key agreement as today: Ed25519 ECDH between the blinded viewing keys that every
   `CommitmentCiphertext` already carries.
-- A post-quantum KEM: `0xf1` uses ML-KEM-768 and `0xf2` uses FrodoKEM-640. Both come from the
+- A post-quantum KEM: `0xf1` uses ML-KEM-768 and `0xf2` uses FrodoKEM-640-AES, the salted
+  standard variant from liboqs 0.16.0 (9,752-byte ciphertext). Both come from the
   wallet crate (libcrux and liboqs), through `wallet/target/release/kemtool --serve`.
 
 **Suite ids.** They come from the experimental range (`0xf0` to `0xfe`) of
@@ -84,25 +85,40 @@ generated in memory or derived from a seed in the environment, and are never pri
 
 ## Results
 
-From `bench/results/2026-11-30-railgun-scenarios-{devnode,hardhat}-2.json` (commit `82aee85`, the
-suite ids `0xf1` and `0xf2`, clean worktree), `2026-11-30-railgun-baseline-{devnode,hardhat}.json`
-and `2026-11-30-railgun-differential-trace.json`. All 25 checks pass on both chains. The earlier
-`railgun-scenarios-{devnode,hardhat}.json` (at `ee60b0b`, ids `0x11` and `0x12`) gave the same
-results.
+From these files in `bench/results/`, each recorded with a clean worktree:
+- `2026-11-30-railgun-scenarios-devnode-3.json` (commit `3e5a4da`) and `-hardhat-3.json`
+  (`62e4c54`): the same code, `3dd2072`, with the salted FrodoKEM;
+- `2026-11-30-railgun-baseline-{devnode,hardhat}-2.json`;
+- `2026-11-30-railgun-differential-trace.json`.
+
+All 25 checks pass on both chains. The earlier scenario records are kept: `-2.json` and the
+undated-suffix ones, with the round-3 FrodoKEM (9,720-byte ciphertext). They passed the same
+checks, and their `0xf2` figures are given beside the salted ones.
 
 | Per transfer (1 input, 2 outputs, one output to the receiver) | Hardhat (Osaka) | devnode (bogota) |
 |---|---|---|
-| Today's transfer: gas | 1,069,481 | 1,368,409 |
+| Today's transfer: gas | 1,069,469 | 1,368,409 |
 | Today's transfer: calldata | 1,892 B | 1,892 B |
-| `0xf1` (+ ML-KEM-768): added gas per output | +95,356 | +102,680 |
+| `0xf1` (+ ML-KEM-768): added gas per output | +95,320 | +102,668 |
 | `0xf1`: added calldata per output | +1,120 B | +1,120 B |
-| `0xf2` (+ FrodoKEM-640): added gas per output | +264,525 | +264,453 |
-| `0xf2`: added calldata per output | +9,728 B | +9,728 B |
-| Proving, without the envelope / with it (median of 3, ms) | 1,075 / 1,080 (`0xf1`), 1,052 / 1,024 (`0xf2`) | 1,028 / 1,077 (`0xf1`), 1,063 / 1,024 (`0xf2`) |
-| Receiver, own note, median: today | 0.58 ms | 0.56 ms |
-| Receiver, own note, median: `0xf1` | 1.02 ms | 0.94 ms |
-| Receiver, own note, median: `0xf2` | 1.96 ms | 2.00 ms |
-| KEM decapsulation alone: `0xf1` / `0xf2` | 0.032 / 0.41 ms | 0.032 / 0.41 ms |
+| `0xf2` (+ salted FrodoKEM-640): added gas per output | +265,391 | +265,415 |
+| `0xf2`: added calldata per output | +9,760 B | +9,760 B |
+| `0xf2` with the round-3 FrodoKEM (`-2.json`): added gas / calldata | +264,525 / +9,728 B | +264,453 / +9,728 B |
+| Proving, without the envelope / with it (median of 3, ms) | 1,006 / 1,013 (`0xf1`), 1,013 / 988 (`0xf2`) | 1,085 / 1,066 (`0xf1`), 979 / 993 (`0xf2`) |
+| Receiver, own note, median: today | 0.56 ms | 0.53 ms |
+| Receiver, own note, median: `0xf1` | 1.10 ms | 1.04 ms |
+| Receiver, own note, median: `0xf2` | 1.94 ms | 1.96 ms |
+| KEM decapsulation alone: `0xf1` / `0xf2` | 0.034 / 0.37 ms | 0.034 / 0.39 ms |
+
+`baseline.js` also estimates, through the contract's own gas-estimation path, today's transfer
+with a memo of each envelope size. These are estimates, not mined gas:
+
+| memo | Hardhat | devnode |
+|---|---|---|
+| none | 1,091,625 | 1,405,101 |
+| 1 + 1,088 B | 1,121,950 | 1,435,446 |
+| 1 + 9,720 B (round-3) | 1,360,320 | 1,673,837 |
+| 1 + 9,752 B (salted) | 1,361,126 | 1,674,656 |
 
 The envelope does not enter the circuit; it changes only the bound-parameters hash, so proving
 time is the same within noise. The receiver times include a round trip to `kemtool` per note
@@ -140,6 +156,14 @@ time is the same within noise. The receiver times include a round trip to `kemto
    checked against the hash; a tampered list is refused. Today's engine refuses both rather than
    misreading them. A new version therefore needs an engine update in any case, and the hash
    form is the practical one.
+
+### Re-sent payments
+
+Nothing in `railgun/` re-sends a payment under another suite. The end-to-end run's switch step,
+and scenarios 2 and 3, each make a new payment with a new note. A wallet that re-sent a pending
+payment under another suite would have to carry the original note's opening (its secrets) in the
+new envelope, for the receiver to check against the existing commitment, rather than make a new
+note.
 
 ### Against the plan's falsifiers
 
