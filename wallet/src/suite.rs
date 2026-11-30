@@ -102,6 +102,8 @@ pub trait DynSuite: Sync {
     fn send(&self, view_pk: &[u8], spend: &ProjectivePoint, note: &[u8], seed: &[u8; 32]) -> Option<(Address, Envelope)>;
     /// `sap::scan` of an envelope announced with `stealth`, then the note opened.
     fn scan(&self, view_sk: &[u8], spend: &ProjectivePoint, stealth: &Address, env: &Envelope) -> Option<Received>;
+    /// `sap::scan` alone (view tag and stealth address), without opening the note.
+    fn scan_sap(&self, view_sk: &[u8], spend: &ProjectivePoint, stealth: &Address, env: &Envelope) -> bool;
     /// `sap::stealth_key`.
     fn stealth_key(&self, view_sk: &[u8], spend_sk: &Scalar, stealth: &Address, env: &Envelope) -> Option<Scalar>;
     /// The specification's one hypothesis, on the suite's KEM and `n` random
@@ -162,6 +164,11 @@ impl<B: SuiteDef + Sync> DynSuite for SuiteImpl<B> {
         let ss = sap::scan_with_secret::<B, Secp256k1, Kdf>(&sk, &EthPub::from_point(*spend), &a)?;
         let note = NoteAead::dec(&note_key(&ss), &env.ad(stealth), &env.sealed)?;
         Some(Received { tweak: <Kdf as sap::Derive<_, _>>::tweak(&ss), note })
+    }
+    fn scan_sap(&self, view_sk: &[u8], spend: &ProjectivePoint, stealth: &Address, env: &Envelope) -> bool {
+        let (Some(ct), Some(sk)) = (B::ct_from_bytes(&env.ct), B::sk_from_bytes(view_sk)) else { return false };
+        let a: Announcement<B, Secp256k1> = Announcement { ct, tag: env.tag, stealth: EthPub::from_address(*stealth) };
+        sap::scan::<B, Secp256k1, Kdf>(&sk, &EthPub::from_point(*spend), &a)
     }
     fn stealth_key(&self, view_sk: &[u8], spend_sk: &Scalar, stealth: &Address, env: &Envelope) -> Option<Scalar> {
         let a: Announcement<B, Secp256k1> =
