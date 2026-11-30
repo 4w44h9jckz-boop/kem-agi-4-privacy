@@ -17,7 +17,8 @@ The plan for this repository lives on the `PLAN` branch, which is never merged.
 | KEM benchmarks (liboqs 0.16.0, X25519, secp256k1 ECDH) | `bench/data/bench_kems.py`, `bench/data/ecdh_speed.c` | measured 2026-11-26 |
 | Ciphertexts already on mainnet (ERC-5564, Umbra, Railgun) | `bench/data/fetch_erc5564_announcements.py`, `bench/data/fetch_privacy_ciphertext_census.py` | collected 2026-11-26 |
 | Per-KEM costs, best and worst | `bench/analysis/kem_privacy_costs.py`, `bench/analysis/kem_best_worst_excluding.py` | derived here |
-| PQ-SAP specification, generic in the KEM, with the ERC's lists | `spec/lean/` | checked by Lean 4.36.0, standard axioms only: every payment found and spendable for any deny list, the pause rule, non-interference, both spending schemes; a fourth suite swapped in with 19 lines in one file (`bench/results/2026-11-30-lean-spec-check-2.json`) |
+| PQ-SAP specification, generic in the KEM, with the ERC's lists | `spec/lean/` | checked by Lean 4.36.0, standard axioms only: every payment found and spendable for any deny list, the pause rule, non-interference, both spending schemes; a fourth suite swapped in with 19 lines in one file |
+| The ERC's suite type and privacy terms, in VCVio | `spec/vcvio/` | on VCVio `0ac1b41`: `ERCSuite` with IND-CCA and ANO-CCA as reductions to stated assumptions; the lists on it; X25519's ciphertext proved independent of the receiver's key; ML-KEM's and X-Wing's terms cited; the hybrid theorems and SAP unlinkability stated, not proved (`spec/vcvio/README.md`, `bench/results/2026-11-30-lean-spec-check-3.json`) |
 | Swaps in a wallet, scenarios 1–8 | `wallet/`, `chain/` | built; every check passes (`wallet/README.md`) |
 | The ERC draft's reference implementation, conformance vectors and behaviour tests | `wallet/`, `erc/assets/vectors/` | follows `erc/erc-agile-kem-suites.md` at `c43bf11`: suites `0x01` X-Wing and `0x03` ML-KEM-1024, the candidate `0x02` only behind the `candidate` feature, spending schemes `0x01` and `0x02` with version 2 meta-addresses; vectors generated at `ced7eea` without the candidate, all eight behaviour tests pass; open: the X-Wing version to pin (`wallet/README.md`) |
 | A local chain with EIP-8141 frame transactions | `chain/` | the execution specs at `21f50fe`, behind JSON-RPC |
@@ -43,7 +44,10 @@ inputs, and never overwrites an earlier one.
   adds the ERC's lists, the sender's choice, the scanner, the pause rule and non-interference.
   `python3 spec/check_spec.py [path-to-lake] [--swap COMMIT]` runs both, checks the `#eval`
   output and the axioms, and records the result in `bench/results/`. With `--swap 75ec0de`, it
-  also records that commit's diff, the swap of a fourth toy suite, and runs `Swap.lean`.
+  also records that commit's diff, the swap of a fourth toy suite, and runs `Swap.lean`. With
+  `--privacy` (and `--erc-swap 346722b`), it also builds the privacy layer in `spec/vcvio/`
+  (VCVio and Mathlib, see `spec/vcvio/README.md`), checks its axioms and records which terms are
+  proved, assumed or open.
 - Local chain: `chain/setup.sh` installs the execution specs (branch `devnets/frames/1`, commit
   `21f50fe`) into a venv; `chain/test_devnode.py` checks the node. See `chain/README.md`.
 - Wallet (in `wallet/`, with Rust and the chain's venv): `cargo test --release`;
@@ -74,6 +78,8 @@ inputs, and never overwrites an earlier one.
   implementations, with only their pragma widened.
 - Railgun's contracts carry `UNLICENSED` and are not included. Demonstrations fetch them at commit
   `36bcf5e` for a local deployment. Railgun's engine is MIT.
+- VCVio and Mathlib (Apache-2.0) are not included. `spec/vcvio/lake-manifest.json` pins them by
+  commit (VCVio `0ac1b41`), and `lake update` fetches them into the ignored `.lake/`.
 
 ## License
 

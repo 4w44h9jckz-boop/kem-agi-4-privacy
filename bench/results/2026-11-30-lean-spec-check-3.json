@@ -1,0 +1,438 @@
+{
+  "retrieved": "2026-11-30T07:19:09.159934+00:00",
+  "commit": "16b83f0aa8db69588e766600491661b4616fd566",
+  "command": "python3 spec/check_spec.py /root/.elan/bin/lake --swap 75ec0de --privacy --erc-swap 346722b",
+  "inputs": [
+    "spec/lean/PQSAP.lean",
+    "spec/lean/Lists.lean",
+    "spec/lean/Axioms.lean",
+    "spec/lean/lakefile.lean",
+    "spec/lean/lean-toolchain",
+    "spec/lean/Swap.lean",
+    "spec/vcvio/lakefile.lean",
+    "spec/vcvio/lake-manifest.json",
+    "spec/vcvio/Privacy.lean",
+    "spec/vcvio/Privacy/*.lean",
+    "spec/vcvio/Axioms.lean"
+  ],
+  "lean_version": "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+  "commands": [
+    "lake build",
+    "lake env lean Axioms.lean",
+    "git diff --numstat 75ec0de^ 75ec0de",
+    "lake env lean Swap.lean",
+    "git diff --numstat 346722b^ 346722b",
+    "lake env lean SwapERC.lean (in spec/vcvio)"
+  ],
+  "evals": [
+    "true",
+    "true",
+    "true",
+    "some 42",
+    "some 42",
+    "some (PQSAP.Suite.ab)",
+    "some (PQSAP.Suite.a)",
+    "none",
+    "some (PQSAP.SpendId.account)",
+    "some (PQSAP.SpendId.eoa)",
+    "some (PQSAP.SpendId.account, 27, some 42)",
+    "none",
+    "none",
+    "some 0",
+    "some 1"
+  ],
+  "expected_evals": [
+    "true",
+    "true",
+    "true",
+    "some 42",
+    "some 42",
+    "some (PQSAP.Suite.ab)",
+    "some (PQSAP.Suite.a)",
+    "none",
+    "some (PQSAP.SpendId.account)",
+    "some (PQSAP.SpendId.eoa)",
+    "some (PQSAP.SpendId.account, 27, some 42)",
+    "none",
+    "none",
+    "some 0",
+    "some 1"
+  ],
+  "axioms": {
+    "scan_correct": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "spend_correct": [
+      "propext"
+    ],
+    "hybrid_correct": [
+      "propext"
+    ],
+    "agile_scan_correct": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "pool_receive_correct": [
+      "propext"
+    ],
+    "toyA_correct": [
+      "propext"
+    ],
+    "toyB_correct": [
+      "propext"
+    ],
+    "toyAB_correct": [
+      "propext"
+    ],
+    "toyC_correct": [
+      "propext"
+    ],
+    "suites_correct": [
+      "propext"
+    ],
+    "toyAeadNat_correct": [
+      "propext"
+    ],
+    "toyAeadInt_correct": [
+      "propext"
+    ],
+    "chooseSuite_accepts": [
+      "propext"
+    ],
+    "chooseSpend_accepts": [
+      "propext"
+    ],
+    "pay_eq": [
+      "propext"
+    ],
+    "pay_not_denied": [
+      "propext"
+    ],
+    "no_payment_if_all_denied": [
+      "propext",
+      "Quot.sound"
+    ],
+    "no_payment_if_all_spends_denied": [
+      "propext",
+      "Quot.sound"
+    ],
+    "findSome_spec": [
+      "propext",
+      "Quot.sound"
+    ],
+    "findSome_head": [
+      "propext"
+    ],
+    "pay_found": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "pay_found_under_chosen": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "pay_noninterference": [
+      "propext",
+      "Quot.sound"
+    ],
+    "scan_noninterference": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "scan_other_keys": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "pause": [
+      "propext"
+    ],
+    "pause_resumes": [
+      "propext"
+    ],
+    "toySpending_separated": [
+      "propext",
+      "Quot.sound"
+    ],
+    "toy_pay_found": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "toy_pay_found_under_chosen": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "ercSpending_separated": []
+  },
+  "errors": [],
+  "warnings": [],
+  "swap": {
+    "commit": "75ec0dea56eef1f9e8e41130e8d2aef8b690e421",
+    "subject": "Lean: swap in a fourth toy suite (toyC)",
+    "diff_command": "git diff --numstat 75ec0de^ 75ec0de",
+    "files": [
+      {
+        "file": "spec/lean/PQSAP.lean",
+        "added": 19,
+        "deleted": 0
+      }
+    ],
+    "lines_added": 19,
+    "lines_deleted": 0,
+    "swap_lean_evals": [
+      "some (PQSAP.Suite.c)",
+      "some (PQSAP.Suite.a)",
+      "some (PQSAP.SpendId.eoa, 17, some 42)"
+    ],
+    "expected_swap_lean_evals": [
+      "some (PQSAP.Suite.c)",
+      "some (PQSAP.Suite.a)",
+      "some (PQSAP.SpendId.eoa, 17, some 42)"
+    ],
+    "swap_lean_errors": []
+  },
+  "privacy": {
+    "package": "spec/vcvio",
+    "pins": {
+      "VCVio": "0ac1b41eba007fea9536ebe4818fab228f9b0869",
+      "mathlib": "fc4f59e577feb1a4956671bc04ac18aaaf8cd842",
+      "QuantumFoundations": "5ecbeec205ce3e9e4a5b7cb900c181884856ba19",
+      "PolyFun": "7f64d8b21a0e52d5f84b1a9477e9e65e44edf429",
+      "plausible": "054b228ce0ac61d767c6e71ba73a24728f191b72",
+      "LeanSearchClient": "4fb58e749ef3fc0395fe274f6cab70c2ea85f1c9",
+      "importGraph": "8370c640afcd1cc3fb1cb9bf1560cc66eafee5e0",
+      "proofwidgets": "2f0f3520daeac2d9310ff25b7a877a0e5cdaa203",
+      "aesop": "66ff77cf0c4c898799e4b94d14db55f7a02d0c5a",
+      "Qq": "ff055a2fcc835935e0ae607339b455a5f5896b4b",
+      "batteries": "b4b25a3886a16daacaf6615c2eea7170a6e8f458",
+      "cslib": "22b39634cb3dc80d829683ad1f65c5680b722309",
+      "Cli": "50810f72af7618bee62fe9800dc26e806c188703"
+    },
+    "terms": [
+      {
+        "term": "a suite's functional correctness gives VCVio's perfect correctness of its KEM",
+        "status": "proved",
+        "lean": [
+          "KEM.toScheme_correctnessExperiment",
+          "KEM.toScheme_perfectlyCorrect",
+          "ERCSuite.perfectlyCorrect"
+        ]
+      },
+      {
+        "term": "on lists of ERCSuite: every payment under any deny lists is found, under the spending scheme chosen, and its key and note open",
+        "status": "proved",
+        "lean": [
+          "erc_pay_found",
+          "erc_pay_found_under_chosen",
+          "toy_erc_pay_found",
+          "toy_erc_pay_found_under_chosen",
+          "toy_erc_pay_noninterference"
+        ]
+      },
+      {
+        "term": "X25519, as a Diffie-Hellman KEM, is correct",
+        "status": "proved",
+        "lean": [
+          "dhKEM_correct"
+        ]
+      },
+      {
+        "term": "X25519's ciphertext does not depend on the receiver's key; the ciphertext-only ANO-CPA experiment is the same computation for both keys (weak anonymity, no hardness assumption)",
+        "status": "proved",
+        "lean": [
+          "dhKEM_ciphertext_eq",
+          "dhKEM_ciphertext_indep",
+          "dhKEM_ano_experiment_ciphertextOnly"
+        ]
+      },
+      {
+        "term": "X-Wing is correct if ML-KEM-768 is (hybrid_correct with dhKEM_correct)",
+        "status": "proved",
+        "lean": [
+          "xwingSuite"
+        ]
+      },
+      {
+        "term": "ML-KEM-768 and ML-KEM-1024 are correct",
+        "status": "assumed: hypothesis hM of xwingSuite and mlkem1024Suite"
+      },
+      {
+        "term": "ML-KEM-1024's IND-CCA and ANO-CCA",
+        "status": "assumed, cited: mlkem1024Suite through ERCSuite.ofCited (FIPS 203 and HHK17; Maram and Xagawa, ePrint 2022/1696, and the FIPS 203 conditions of CRYPTREC-EX-3502-2025)",
+        "lean": [
+          "mlkem1024Suite",
+          "ERCSuite.ofCited"
+        ]
+      },
+      {
+        "term": "ML-KEM-768's IND-CCA and ANO-CCA",
+        "status": "assumed, cited: the same sources; they enter X-Wing's terms only through the open hybrid theorems"
+      },
+      {
+        "term": "X-Wing's IND-CCA",
+        "status": "assumed, cited: xwingSuite through ERCSuite.ofCited (ePrint 2024/039); its derivation from either half is stated and open"
+      },
+      {
+        "term": "X-Wing's ANO-CCA",
+        "status": "assumed, cited: xwingSuite through ERCSuite.ofCited (Bao and Pan, ePrint 2026/396); its derivation from both halves is stated and open"
+      },
+      {
+        "term": "a hybrid is IND-CCA if either half is, with the combiner a random oracle",
+        "status": "stated, not proved (Privacy/XWing.lean); the hybrid is defined",
+        "lean_defined": [
+          "hybridRO"
+        ]
+      },
+      {
+        "term": "a hybrid is ANO-CCA if both halves are (Bao and Pan's structure)",
+        "status": "stated, not proved (Privacy/XWing.lean)"
+      },
+      {
+        "term": "SAP receiver unlinkability from the chosen suite's IND-CCA and ANO-CCA terms, the derivations a random oracle",
+        "status": "stated, not proved: the game and the bound are defined (Privacy/Unlinkability.lean); the reductions and the game hops remain",
+        "lean_defined": [
+          "unlinkGame",
+          "UnlinkabilityBound"
+        ]
+      }
+    ],
+    "axioms": {
+      "KEM.toScheme_correctnessExperiment": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "KEM.toScheme_perfectlyCorrect": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "ERCSuite.perfectlyCorrect": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "ERCSuite.ofCited": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "erc_pay_found": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "erc_pay_found_under_chosen": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "dhKEM_ciphertext_eq": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "dhKEM_ciphertext_indep": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "dhKEM_ano_experiment_ciphertextOnly": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "hybridRO": [
+        "propext"
+      ],
+      "mlkem1024Suite": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "xwingSuite": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "unlinkGame": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkabilityBound": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "toyERC": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "toy_erc_pay_found": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "toy_erc_pay_found_under_chosen": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "toy_erc_pay_noninterference": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "dhKEM_correct": []
+    },
+    "errors": [],
+    "warnings": [],
+    "commands": [
+      "lake build (in spec/vcvio)",
+      "lake env lean Axioms.lean (in spec/vcvio)"
+    ]
+  },
+  "erc_swap": {
+    "commit": "346722b5c66be86bbdde44f1dcd3b61ecf89551f",
+    "subject": "Lean in VCVio: swap a third toy suite into the ERCSuite family",
+    "diff_command": "git diff --numstat 346722b^ 346722b",
+    "files": [
+      {
+        "file": "spec/vcvio/Privacy/Toy.lean",
+        "added": 3,
+        "deleted": 0
+      }
+    ],
+    "lines_added": 3,
+    "lines_deleted": 0,
+    "swap_erc_messages": []
+  },
+  "checks": {
+    "build_succeeds": true,
+    "no_warnings": true,
+    "evals_as_expected": true,
+    "required_theorems_printed": true,
+    "only_standard_axioms": true,
+    "swap_changes_only_PQSAP_lean": true,
+    "swap_deletes_no_line": true,
+    "swap_theorems_printed": true,
+    "swap_lean_evals_as_expected": true,
+    "privacy_build_succeeds": true,
+    "privacy_no_warnings": true,
+    "privacy_named_terms_printed": true,
+    "privacy_only_standard_axioms": true,
+    "erc_swap_changes_only_toy_family": true,
+    "erc_swap_deletes_no_line": true,
+    "erc_swap_check_runs": true
+  }
+}

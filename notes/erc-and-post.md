@@ -37,7 +37,75 @@ bytes and costs 10,107,659 gas. The rows measured with the candidate can stay, m
 41,929,926 to register its 12,061-byte entry and 731,912 to pay under it with the salted
 FrodoKEM (`wallet-scenarios-4.json`).
 
-Items 5 and 6 (the suite type and X-Wing in VCVio) are reported below once recorded.
+## The request at `c43bf11`: items 5 and 6
+
+`spec/vcvio/` is a Lake package on VCVio `0ac1b41` (Lean 4.36.0, Mathlib through VCVio's pin). It
+imports the core model by path. The record is `bench/results/2026-11-30-lean-spec-check-3.json`
+(`python3 spec/check_spec.py <lake> --swap 75ec0de --privacy --erc-swap 346722b`, at `16b83f0`).
+All 16 checks pass, and every theorem and suite value in both packages rests only on Lean's
+standard axioms. `spec/vcvio/README.md` has the table of terms.
+
+**5. The suite type.** `ERCSuite` bundles a KEM, its correctness, and its IND-CCA and ANO-CCA. The
+games are VCVio's `KEMScheme.IND_CCA_Game` and its key-revealing `ANO_CCA_Game`. Each property is
+given by:
+- an assumption's adversaries and advantage;
+- a named reduction from the suite's game;
+- a slack term;
+- the proved bound.
+
+A suite without them cannot be constructed.
+- **Cited properties.** A cited property is stated as its own assumption, through the identity
+  reduction (`ERCSuite.ofCited`). The type cannot check a citation, so that is as far as
+  "a suite without them cannot be constructed" goes for a cited proof: the property must be named,
+  and it then appears as a term in every bound. VCVio's guide warns against the weaker form,
+  "every adversary's advantage is at most ε" as a hypothesis: without resource bounds it holds
+  only for trivial ε.
+- **Proved.** A suite's functional correctness gives VCVio's perfect correctness of its KEM.
+- **Rebuilt on it.** The list-level model of item 1 runs on families of `ERCSuite`s, and its
+  theorems follow from the correctness fields (`erc_pay_found`, `erc_pay_found_under_chosen`).
+  Non-interference applies unchanged.
+- **The swap, measured again.** `346722b` adds a third suite to a toy family of `ERCSuite`s in 3
+  lines of one file, and the theorems cover it as they stand.
+- **The generic privacy theorem: stated, not proved.** `Privacy/Unlinkability.lean` defines:
+  - receiver unlinkability for one payment, with the derivations as a random oracle;
+  - its advantage under VCVio's random-oracle runtime;
+  - the bound: twice the chosen suite's IND-CCA term plus `q/|SS|`, plus its ANO-CCA term.
+
+  The file gives the four game hops. What remains: the two reductions as VCVio programs, the hops,
+  and a hypothesis that the tweak acts transitively on the spending key.
+
+**6. X-Wing.**
+- **Proved.** X25519, modelled as a Diffie–Hellman KEM over a module, is correct. Its ciphertext
+  is `r * g` whatever the receiver's key. So for a ciphertext-only adversary, VCVio's ANO-CPA
+  experiment is the same computation for both keys: weak anonymity, with no hardness assumption.
+  X-Wing is correct if ML-KEM-768 is.
+- **Defined.** The hybrid whose key is a random oracle on X-Wing's combiner input (`hybridRO`).
+- **Stated, not proved.** IND-CCA if either half is, with the combiner as a random oracle; and
+  ANO-CCA if both halves are, after Bao and Pan. What remains is written in the file:
+  - the reductions as programs;
+  - the decapsulation oracle on queries that reuse one half of the challenge;
+  - the bad event of the random oracle.
+- **Assumed, cited.** ML-KEM's correctness, as a hypothesis. ML-KEM-768's and ML-KEM-1024's
+  IND-CCA and anonymity: Maram and Xagawa, and the FIPS 203 conditions the ERC states. X-Wing's
+  own IND-CCA and ANO-CCA, until the hybrid theorems derive them from the halves.
+
+**For the ERC's text:**
+- **Which anonymity.** Section 2.2 defines ANO-CCA as "a ciphertext does not reveal which public
+  key it was made for". VCVio's game, and Grubbs, Maram and Paterson's, is key-revealing: the
+  adversary also gets the encapsulated key. The two differ for X-Wing's X25519 half. Ciphertext-only
+  anonymity holds with no assumption (proved above). Key-revealing anonymity needs decisional
+  Diffie–Hellman, since `r * pk_b` can be tested against both keys. The ERC could say which notion
+  it requires. The key-revealing one is what composes in a hybrid.
+- **Section 2.2's suite type** now exists (`ERCSuite`). The SHOULD could read: "supply the suite as
+  an `ERCSuite` of the reference model: its correctness machine-checked, and its IND-CCA and
+  ANO-CCA as named reductions to stated assumptions, proved or, for a cited proof, stated as the
+  assumption itself".
+- **Status table.** The unlinkability row can read "game and bound defined in VCVio; proof open",
+  and the X-Wing row "X25519's ciphertext proved independent of the key; the hybrid theorems
+  stated, open".
+- **Reference Implementation's Lean paragraph.** It can add the VCVio layer: the suite type, the
+  lists on it, X-Wing's proved terms, and the open theorems.
+
 
 ## The last request's four items
 
@@ -173,7 +241,8 @@ Corrections to suggest:
   text as written and rejects `0x02` as reserved. If the ERC adopts "skip as unknown", one line
   of `wallet.rs` and two vector cases change.
 - **"The reference model's suite type, which carries the KEM's correctness, IND-CCA and
-  ANO-CCA" (Section 2.2).** The model has no such type yet. A suite is a KEM and a derivation
+  ANO-CCA" (Section 2.2).** It now exists in `spec/vcvio` (items 5 and 6 above); what follows
+  describes the core model, which has none. A suite is a KEM and a derivation
   (`Agile`), and its correctness is a separate theorem: one case of `suites_correct`, as the
   measured swap shows. IND-CCA and ANO-CCA are not defined: they are games, planned with VCVio.
   Until then, either Section 2.2 asks for "an instance of the reference model's KEM interface with
