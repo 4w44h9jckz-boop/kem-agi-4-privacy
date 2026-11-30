@@ -1,0 +1,218 @@
+{
+  "retrieved": "2026-11-30T03:47:44.608Z",
+  "commit": "260ea8e4266910c1efec8d3f1f368d9ed8983926",
+  "command": "node railgun/baseline.js --network hardhat --out-dir bench/results",
+  "scenario": "PLAN.md section 6, scenario 1: a transfer as today, proved, mined and found by the receiver",
+  "versions": {
+    "repoCommit": "260ea8e4266910c1efec8d3f1f368d9ed8983926",
+    "uncommittedChangesInRailgunOrChain": false,
+    "railgunContract": {
+      "url": "https://github.com/Railgun-Privacy/contract",
+      "commit": "36bcf5ed7cf94bfafb6e1a303e1832c769c16780",
+      "dir": "<railgun-contract-dir>"
+    },
+    "node": "v22.23.5",
+    "engine": "9.9.1",
+    "ethers": "6.14.3",
+    "snarkjs": "0.5.0",
+    "circuitArtifacts": "0.0.1",
+    "hardhat": "2.28.3",
+    "solc": "0.8.17 (optimizer 200 runs, from the checkout hardhat.config.ts)"
+  },
+  "machine": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "nproc": 4
+  },
+  "inputs": {
+    "network": "hardhat",
+    "railgunContractCommit": "36bcf5ed7cf94bfafb6e1a303e1832c769c16780",
+    "shieldValue": "1e18",
+    "transferValue": "4e17",
+    "shieldFeeBP": 25,
+    "circuit": "01x02",
+    "repeat": 200,
+    "proveRepeat": 5
+  },
+  "network": {
+    "kind": "hardhat",
+    "chainId": "31337",
+    "clientVersion": "HardhatNetwork/2.28.3/@nomicfoundation/edr/0.3.8",
+    "hardfork": "osaka (Hardhat 2.28 default)"
+  },
+  "deploy": {
+    "gas": {
+      "PoseidonT3": 2157126,
+      "PoseidonT4": 2745274,
+      "RailgunSmartWallet": 5234443,
+      "ProxyAdmin": 316462,
+      "PausableUpgradableProxy": 428634,
+      "ProxyAdmin.upgrade": 53668,
+      "ProxyAdmin.unpause": 30382,
+      "initializeRailgunLogic": 1453990,
+      "setVerificationKey(1,2)": 658610,
+      "TestERC20": 616467,
+      "TestERC20.mint": 68285,
+      "TestERC20.approve": 46572
+    },
+    "runtimeCodeBytes": {
+      "RailgunSmartWallet": 23981
+    },
+    "wallMs": 1306
+  },
+  "shield": {
+    "txHash": "0x6a865ffd4fe17689477053bf69c5303ccd13cec74dfad78f622184531925db60",
+    "gasUsed": 850721,
+    "calldata": {
+      "bytes": 356,
+      "zeroBytes": 164,
+      "nonzeroBytes": 192,
+      "tokens": 932
+    },
+    "wallMs": 553,
+    "ciphertextWords": {
+      "encryptedBundle": 3,
+      "shieldKey": 1,
+      "bytes": 128
+    },
+    "foundByA": {
+      "value": "997500000000000000",
+      "position": 0,
+      "decryptMs": 1.969263
+    }
+  },
+  "proof": {
+    "circuit": "1x2",
+    "fullProveMs": 1251,
+    "verifyMs": 129,
+    "proveRailgunMs": 1380,
+    "note": "fullProve = witness generation + Groth16 prove (snarkjs, WASM witness); verify = snarkjs local verify inside the engine Prover",
+    "fullProveRepeat": {
+      "n": 5,
+      "meanMs": 1011.9593,
+      "medianMs": 1013.3487,
+      "minMs": 964.9499,
+      "maxMs": 1048.368
+    }
+  },
+  "publicInputs": {
+    "count": 5,
+    "boundParamsHashContractEqualsEngine": true,
+    "boundParamsHashLessThanField": true,
+    "perOutputCiphertext": [
+      {
+        "ciphertextWords": 4,
+        "annotationDataBytes": 62,
+        "memoBytes": 0,
+        "abiEncodedBytes": 384
+      },
+      {
+        "ciphertextWords": 4,
+        "annotationDataBytes": 62,
+        "memoBytes": 0,
+        "abiEncodedBytes": 384
+      }
+    ]
+  },
+  "probes": {
+    "validateTransactionAsProved": [
+      true,
+      ""
+    ],
+    "validateTransactionMemoAlteredAfterProving": [
+      false,
+      "Invalid Snark Proof"
+    ],
+    "boundParamsHashChangesWithMemo": true,
+    "bypassEstimateGas": {
+      "memo 0 B (as today)": {
+        "memoBytes": 0,
+        "gas": 1091576,
+        "calldata": {
+          "bytes": 1892,
+          "zeroBytes": 977,
+          "nonzeroBytes": 915,
+          "tokens": 4637
+        },
+        "hashBoundParamsOk": true
+      },
+      "memo 1+1088 B (suite id + ML-KEM-768 ct)": {
+        "memoBytes": 1089,
+        "gas": 1121877,
+        "calldata": {
+          "bytes": 3012,
+          "zeroBytes": 1012,
+          "nonzeroBytes": 2000,
+          "tokens": 9012
+        },
+        "hashBoundParamsOk": true
+      },
+      "memo 1+9720 B (suite id + FrodoKEM-640 ct)": {
+        "memoBytes": 9721,
+        "gas": 1359978,
+        "calldata": {
+          "bytes": 11620,
+          "zeroBytes": 1033,
+          "nonzeroBytes": 10587,
+          "tokens": 43381
+        },
+        "hashBoundParamsOk": true
+      }
+    }
+  },
+  "transfer": {
+    "txHash": "0x439f4f2f54a929947dc1c587b27b8419ca944c0964dd17e07c78c464ebb6de73",
+    "status": 1,
+    "gasUsed": 1074784,
+    "calldata": {
+      "bytes": 1892,
+      "zeroBytes": 977,
+      "nonzeroBytes": 915,
+      "tokens": 4637
+    },
+    "wallMs": 442,
+    "nullifierSpentOnChain": true
+  },
+  "receiver": {
+    "found": true,
+    "value": "400000000000000000",
+    "tokenMatches": true,
+    "position": 1,
+    "scanAllCommitmentsMs": 3.328,
+    "trials": [
+      {
+        "type": "ShieldCommitment",
+        "position": 0,
+        "found": false,
+        "ms": 1.527
+      },
+      {
+        "type": "TransactCommitmentV2",
+        "position": 1,
+        "found": true,
+        "ms": 1.122
+      },
+      {
+        "type": "TransactCommitmentV2",
+        "position": 2,
+        "found": false,
+        "ms": 0.537
+      }
+    ],
+    "senderChangeFoundByA": true,
+    "decryptOwnNote": {
+      "n": 200,
+      "meanMs": 0.566,
+      "medianMs": 0.5336,
+      "minMs": 0.5016,
+      "maxMs": 1.6148
+    },
+    "trialDecryptOtherNote": {
+      "n": 200,
+      "meanMs": 0.3132,
+      "medianMs": 0.3039,
+      "minMs": 0.2765,
+      "maxMs": 0.4635
+    }
+  },
+  "wallMs": 12537
+}

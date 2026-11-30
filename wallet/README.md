@@ -148,6 +148,28 @@ dominated by two X25519 scalar multiplications.
    (44 ms, 354 ms and 900 ms of balance reads), swept, and followed by a seed ratchet on both
    sides. Each payment cost 204,600 gas, nothing was announced, and no ciphertext was published.
 
+### The end-to-end run (PLAN.md section 5)
+
+`cargo run --release --bin e2e` takes one receiver through prepare, pay, detect, decide, switch,
+migrate and retire on one chain and one wallet state, with the Railgun legs
+(`railgun/e2e-leg.mjs`) on the same chain. `bench/results/2026-11-30-e2e.json` (commit `260ea8e`,
+clean worktree) records 19 checks and 18 transactions, all passing, in 51 seconds.
+
+1. **Prepare.** The receiver's frame account registered X-Wing then
+   ML-KEM-768 + FrodoKEM-640 in one frame transaction, and Railgun was deployed with a receiver
+   holding `0x11` and `0x12`.
+2. **Pay.** Payments under X-Wing in the SAP, and under Railgun ECDH + ML-KEM-768 in Railgun, were
+   scanned and spent.
+3. **Detect.** The X-Wing canary was claimed, and all three watching wallets saw it from the chain
+   alone.
+4. **Decide.** Each wallet denied X-Wing; no transaction was sent and no admin key exists.
+5. **Switch.** The next payments used ML-KEM-768 + FrodoKEM-640 in the SAP and FrodoKEM-640 in
+   Railgun, with no receiver transaction and no contract change.
+6. **Migrate.** One frame transaction (4,459,759 gas) rotated the account's key and replaced its
+   entry, and a forged write signed by the old key was refused.
+7. **Retire.** The old X-Wing payment is still found, marked public, and nothing new arrives
+   under X-Wing. No code was deployed after prepare.
+
 ### Against the plan's falsifiers
 
 - **A differential trace differs:** no.

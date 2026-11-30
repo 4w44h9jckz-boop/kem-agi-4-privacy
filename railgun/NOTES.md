@@ -294,7 +294,10 @@ byte: 16 for non-zero calldata, 8 for the event's log data, the rest for copying
 estimator figures, not gas used, and the plan's measurement of scenarios 2 and 3 replaces them with
 mined, proved transactions.
 
-## 4. Feasibility of scenarios 2–5 (not built)
+## 4. Feasibility of scenarios 2–5 (assessed before they were built)
+
+These were the findings before building. The scenarios have since been built and run, in
+`railgun/scenarios.js`; `railgun/README.md` has the results.
 
 **Scenario 2: an ML-KEM-768 ciphertext (1 088 B) and a suite id in `memo`.** Feasible with no
 contract and no circuit change.
