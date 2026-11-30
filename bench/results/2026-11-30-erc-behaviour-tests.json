@@ -1,0 +1,404 @@
+{
+  "all_pass": true,
+  "command": "./target/release/erc_behaviours",
+  "commit": "6db404921a9472df44fa9c230771c4f537079245",
+  "inputs": {
+    "chain": "chain/devnode.py (execution-specs devnets/frames/1, fork bogota)",
+    "erc": "erc/erc-agile-kem-suites.md, Test Cases",
+    "keys": "from PQSAP_RUN_SEED or random; not recorded",
+    "suites": [
+      {
+        "id": 1,
+        "name": "X-Wing"
+      },
+      {
+        "id": 2,
+        "name": "ML-KEM-768 + FrodoKEM-640"
+      },
+      {
+        "id": 3,
+        "name": "ML-KEM-1024"
+      }
+    ]
+  },
+  "machine": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "nproc": 4,
+    "os": "Linux 6.18.44-fc-v880",
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)"
+  },
+  "retrieved": "2026-11-30T04:52:39Z",
+  "seconds": 15.0,
+  "tests": [
+    {
+      "checks": [
+        {
+          "check": "before any notice the sender reads and caches the entry",
+          "detail": {
+            "update": "Accepted"
+          },
+          "pass": true
+        },
+        {
+          "check": "the sender refuses the forged entry and keeps its cached one",
+          "detail": {
+            "update": "KeptCached(\"after the ECDSA-break notice, the entry adds or changes a key\")"
+          },
+          "pass": true
+        },
+        {
+          "check": "the receiver gets the payment and the attacker does not",
+          "detail": {},
+          "pass": true
+        },
+        {
+          "check": "a removal is accepted",
+          "detail": {
+            "update": "Accepted"
+          },
+          "pass": true
+        },
+        {
+          "check": "and pays under the remaining suite",
+          "detail": {
+            "suite": 2
+          },
+          "pass": true
+        },
+        {
+          "check": "adding a suite back after the notice is refused",
+          "detail": {
+            "update": "KeptCached(\"after the ECDSA-break notice, the entry adds or changes a key\")"
+          },
+          "pass": true
+        },
+        {
+          "check": "clearing is accepted, and the sender then treats the receiver as unregistered",
+          "detail": {
+            "entry": null,
+            "update": "Accepted"
+          },
+          "pass": true
+        }
+      ],
+      "measures": {},
+      "notes": [
+        "A forged entry can then at worst stop a payment (ERC section 5): the receiver's own removals still take effect."
+      ],
+      "pass": true,
+      "scenario": "A: a receiver's entry replaced after an ECDSA-break notice: the sender keeps its cached entry and accepts only removals",
+      "seconds": 5.2,
+      "transactions": [
+        {
+          "block": 5,
+          "gas_used": "41929974",
+          "hash": "0x0b90bcf02576588a61da414418a3cc140892aa0184a35f00fe89cc214995b419",
+          "status": true,
+          "what": "the receiver registers X-Wing then ML-KEM-768 + FrodoKEM-640 (ordinary account, ECDSA)"
+        },
+        {
+          "block": 6,
+          "gas_used": "3714364",
+          "hash": "0x89c3b191697568787018c944e4e0d2da8c1e9d22aaba99f4180900c3c2288a83",
+          "status": true,
+          "what": "a forged entry, written with the broken ECDSA key: the attacker's own keys"
+        },
+        {
+          "block": 7,
+          "gas_used": "256396",
+          "hash": "0x8299e85f8999d2b8e1930cd453fc6302d35f12c77e6c3a0ba8649ce19801e268",
+          "status": true,
+          "what": "the sender pays under the cached entry"
+        },
+        {
+          "block": 8,
+          "gas_used": "33701948",
+          "hash": "0xbfc56fdb2279a2a9c61314e13901fa1fe1e56e33fa36273c9b51762e96a96319",
+          "status": true,
+          "what": "an entry that only removes X-Wing"
+        },
+        {
+          "block": 9,
+          "gas_used": "731912",
+          "hash": "0x4c211deee1bb231e0a3350eec81badc5f7619ce6f464a12803dbbdf69f392b4b",
+          "status": true,
+          "what": "the sender pays under the reduced entry"
+        },
+        {
+          "block": 10,
+          "gas_used": "8627313",
+          "hash": "0x1851432a9178e29f9758908dbf5063c71d8b7143770d23611922a18c10099768",
+          "status": true,
+          "what": "an entry that adds X-Wing back"
+        },
+        {
+          "block": 11,
+          "gas_used": "3688670",
+          "hash": "0x6b6dd712634cf6cfc2a8b3ce42987f5bb6cc0ebf04088e81e8e97a1d9869a235",
+          "status": true,
+          "what": "an empty entry (leaving the scheme)"
+        }
+      ]
+    },
+    {
+      "checks": [
+        {
+          "check": "no watching wallet denies X-Wing",
+          "detail": {
+            "denied": [
+              [],
+              [],
+              []
+            ]
+          },
+          "pass": true
+        },
+        {
+          "check": "senders still pay under X-Wing",
+          "detail": {
+            "suite": 1
+          },
+          "pass": true
+        }
+      ],
+      "measures": {},
+      "notes": [],
+      "pass": true,
+      "scenario": "B: one of N = 3 canaries claimed by its own poster: the suite is not denied",
+      "seconds": 4.1,
+      "transactions": [
+        {
+          "block": 5,
+          "gas_used": "409970",
+          "hash": "0xa658433e33da7864706660574beeabe80c45b3de324278f314f910955bd54c81",
+          "status": true,
+          "what": "post canary for suite 0x01"
+        },
+        {
+          "block": 6,
+          "gas_used": "311990",
+          "hash": "0x89756e19291792125e132e22d2cdddbef8901675643ec2a776189d39708290b5",
+          "status": true,
+          "what": "post canary for suite 0x01"
+        },
+        {
+          "block": 7,
+          "gas_used": "312026",
+          "hash": "0x01670b2a5cc291201c1441470ae01247888a9ecdc770307e974c176dfd6b3eab",
+          "status": true,
+          "what": "post canary for suite 0x01"
+        },
+        {
+          "block": 9,
+          "gas_used": "136557",
+          "hash": "0xd3288598b59de3251da07fe100ee0d67bcb1c5718437cb4dec4992f2928868ca",
+          "status": true,
+          "what": "poster 1 claims its own canary"
+        }
+      ]
+    },
+    {
+      "checks": [
+        {
+          "check": "every watching wallet denies X-Wing",
+          "detail": {
+            "denied": [
+              [
+                1
+              ],
+              [
+                1
+              ],
+              [
+                1
+              ]
+            ]
+          },
+          "pass": true
+        },
+        {
+          "check": "nothing else changed: wallet state beyond the deny list, the wallets' accounts, the receiver's entry",
+          "detail": {
+            "wallet_state_without_deny_list": [
+              {
+                "advertised": [
+                  1,
+                  2
+                ],
+                "cached_entries": 0,
+                "deferred": 0,
+                "ecdsa_broken": false,
+                "flagged": [],
+                "posters": [
+                  [
+                    "1",
+                    3
+                  ]
+                ],
+                "receiver_keys": [
+                  [
+                    1,
+                    42
+                  ],
+                  [
+                    2,
+                    3
+                  ]
+                ]
+              },
+              {
+                "advertised": null,
+                "cached_entries": 0,
+                "deferred": 0,
+                "ecdsa_broken": false,
+                "flagged": [],
+                "posters": [
+                  [
+                    "1",
+                    3
+                  ]
+                ],
+                "receiver_keys": null
+              },
+              {
+                "advertised": null,
+                "cached_entries": 0,
+                "deferred": 0,
+                "ecdsa_broken": false,
+                "flagged": [],
+                "posters": [
+                  [
+                    "1",
+                    3
+                  ]
+                ],
+                "receiver_keys": null
+              }
+            ]
+          },
+          "pass": true
+        },
+        {
+          "check": "a watching sender now pays under the second suite",
+          "detail": {
+            "suite": 2
+          },
+          "pass": true
+        }
+      ],
+      "measures": {},
+      "notes": [],
+      "pass": true,
+      "scenario": "C: all N = 3 canaries claimed: the suite is denied, and nothing else changes",
+      "seconds": 1.5,
+      "transactions": [
+        {
+          "block": 11,
+          "gas_used": "136569",
+          "hash": "0x9502be560b58f942c3c1e5e0b3fb533ebfddf2f73eb66ae18e2441dd8297d25f",
+          "status": true,
+          "what": "a claimant reveals another poster's canary secret"
+        },
+        {
+          "block": 12,
+          "gas_used": "136569",
+          "hash": "0xa82ff6477fbddd56a86640ede6cef5eac17e7f77cc5fd2db9cf5384115dd4ff8",
+          "status": true,
+          "what": "a claimant reveals another poster's canary secret"
+        }
+      ]
+    },
+    {
+      "checks": [
+        {
+          "check": "no X-Wing announcement is decapsulated while the implementation is flagged",
+          "detail": {
+            "decapsulations_during_scan": 1,
+            "kept": 6,
+            "xwing_announcements": 6
+          },
+          "pass": true
+        },
+        {
+          "check": "the other suite is still scanned",
+          "detail": {
+            "found": [
+              2
+            ]
+          },
+          "pass": true
+        },
+        {
+          "check": "X-Wing is on the deny list",
+          "detail": {},
+          "pass": true
+        },
+        {
+          "check": "once a fixed implementation ships, the kept announcements are scanned: the genuine payment is found, the crafted ones are skipped",
+          "detail": {
+            "decapsulations_after_fix": 6,
+            "found_after_fix": 1
+          },
+          "pass": true
+        }
+      ],
+      "measures": {},
+      "notes": [],
+      "pass": true,
+      "scenario": "D: crafted ciphertexts under a suite whose implementation is flagged as leaking: not decapsulated until a fixed implementation ships",
+      "seconds": 4.6,
+      "transactions": [
+        {
+          "block": 6,
+          "gas_used": "255910",
+          "hash": "0x1398dc8f8b85b3568c724cf192451cb6261db895abe37f01657d6b6569b32374",
+          "status": true,
+          "what": "a genuine payment under X-Wing"
+        },
+        {
+          "block": 7,
+          "gas_used": "729864",
+          "hash": "0x33aaa39456b308b81270487d4888fb476068d8b28dfc889570a574504ab1514b",
+          "status": true,
+          "what": "a genuine payment under the second suite"
+        },
+        {
+          "block": 8,
+          "gas_used": "103320",
+          "hash": "0x3b6728bb94dc1555016b3bb35cf5fd3bd9b709db541d443a3a4926013b1689d0",
+          "status": true,
+          "what": "crafted X-Wing ciphertext 1"
+        },
+        {
+          "block": 9,
+          "gas_used": "103320",
+          "hash": "0x21ea947813945caf24d1f1f19f7445ceb1f4894625686c988eabc2029c048404",
+          "status": true,
+          "what": "crafted X-Wing ciphertext 2"
+        },
+        {
+          "block": 10,
+          "gas_used": "103320",
+          "hash": "0xfe76465076534c2c8e2d7ac3950f7f6c883fbc8cbb91babe261033f985e3578f",
+          "status": true,
+          "what": "crafted X-Wing ciphertext 3"
+        },
+        {
+          "block": 11,
+          "gas_used": "103320",
+          "hash": "0x339ab9a08ea278671ee124bc81e70602039595b031752e7d765830e0b3e7f952",
+          "status": true,
+          "what": "crafted X-Wing ciphertext 4"
+        },
+        {
+          "block": 12,
+          "gas_used": "103320",
+          "hash": "0x0904881fb3686e24639f7bcb5e5016a462fd83447d3106af8391658ce0e61559",
+          "status": true,
+          "what": "crafted X-Wing ciphertext 5"
+        }
+      ]
+    }
+  ],
+  "worktree_dirty": false
+}
