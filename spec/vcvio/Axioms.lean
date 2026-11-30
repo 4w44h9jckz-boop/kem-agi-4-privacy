@@ -33,6 +33,29 @@ import Privacy
 #print axioms PQSAP.hop_prf_rand
 #print axioms PQSAP.hop_rand
 #print axioms PQSAP.hybrid_indcca_of_first
+-- The hybrid's IND-CCA from its second half and the first half's C2PRI
+-- (Privacy/HybridINDCCASecond.lean).
+#print axioms PQSAP.run'_simulateQ_of_fst
+#print axioms PQSAP.reorder_keys
+#print axioms PQSAP.redPreSecond_compose
+#print axioms PQSAP.redPostSecond_compose
+#print axioms PQSAP.hybPostSecond_eq
+#print axioms PQSAP.postBad_real
+#print axioms PQSAP.prfPostSecond_compose
+#print axioms PQSAP.flagImpl_fst
+#print axioms PQSAP.flagImpl_agree
+#print axioms PQSAP.flagImpl_mono
+#print axioms PQSAP.flagImpl_inv
+#print axioms PQSAP.hopSecond_real
+#print axioms PQSAP.hopSecond_prf_real
+#print axioms PQSAP.hopSecond_rand
+#print axioms PQSAP.prfExp_false_eq_flagGame
+#print axioms PQSAP.indccaExp_false_eq_flagGame
+#print axioms PQSAP.flagGame_agree
+#print axioms PQSAP.flagGame_bad_eq
+#print axioms PQSAP.flagGame_bad_le
+#print axioms PQSAP.prf_false_boolDist_le
+#print axioms PQSAP.hybrid_indcca_of_second
 -- The unlinkability game (Privacy/Unlinkability.lean).
 #print axioms PQSAP.unlinkGame
 #print axioms PQSAP.UnlinkabilityBound

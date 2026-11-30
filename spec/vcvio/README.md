@@ -22,6 +22,7 @@ the table of terms below in `bench/results/`.
 | `Privacy/Suite.lean` | a core KEM as a VCVio `KEMScheme`; `ERCSuite`; the list-level model on `ERCSuite`s |
 | `Privacy/XWing.lean` | X25519 as a Diffie-Hellman KEM, the random-oracle hybrid, X-Wing and ML-KEM-1024 as `ERCSuite`s |
 | `Privacy/HybridINDCCA.lean` | the hybrid in X-Wing's shape, and its IND-CCA from the first half's, proved |
+| `Privacy/HybridINDCCASecond.lean` | its IND-CCA from the second half's and the first half's C2PRI, proved |
 | `Privacy/Unlinkability.lean` | the receiver-unlinkability game and the bound it should meet |
 | `Privacy/Toy.lean` | a toy family of `ERCSuite`s, and a measured swap into it (`SwapERC.lean`) |
 
@@ -53,7 +54,8 @@ assumption is an `axiom` or a `sorry`.
 | ML-KEM-768's and ML-KEM-1024's IND-CCA and ANO-CCA | assumed, cited: FIPS 203 and HHK17; Maram and Xagawa (ePrint 2022/1696) and the FIPS 203 conditions of CRYPTREC-EX-3502-2025 |
 | X-Wing's IND-CCA and ANO-CCA | assumed, cited (ePrint 2024/039; Bao and Pan, ePrint 2026/396); the suite is built on the core model's `hybrid`, which the theorem below does not cover yet |
 | a hybrid in X-Wing's shape is IND-CCA if its first half is correct and IND-CCA and the combiner is a one-point PRF keyed by the first half's secret, standard model | proved (`hybrid_indcca_of_first`), with three named reductions |
-| the same hybrid is IND-CCA if its second half is, given the first half's ciphertext second-preimage resistance (C2PRI), the combiner a random oracle | stated, not proved; false without C2PRI; the hybrid is defined (`hybridRO`) |
+| the same hybrid is IND-CCA if its second half is correct and IND-CCA, its first half is correct and ciphertext second-preimage resistant (C2PRI), and the combiner keyed by the second half's secret is a one-point PRF, standard model | proved (`hybrid_indcca_of_second`), with four named reductions; false without C2PRI |
+| X-Wing's X25519 side: IND-CCA from X25519's strong Diffie-Hellman and ML-KEM-768's C2PRI, the combiner a random oracle | stated, not proved; raw X25519 is not IND-CCA, so the row above does not cover it; the hybrid is defined (`hybridRO`) |
 | a hybrid is ANO-CCA if both halves are | stated, not proved |
 | SAP receiver unlinkability from the chosen suite's IND-CCA and ANO-CCA, the derivations a random oracle | stated, not proved; the game and the bound are defined |
 
@@ -76,10 +78,39 @@ nothing about the second half.
 Three limits:
 - ML-KEM is not perfectly correct. Its decryption failure would add a term.
 - The other direction does not hold for this shape without more. The combiner does not read
-  the first half's ciphertext, so security from X25519 alone also needs ML-KEM-768's
-  ciphertext second-preimage resistance and a random oracle.
+  the first half's ciphertext, so security from the second half also needs the first half's
+  ciphertext second-preimage resistance. The next section proves that direction.
 - `xwingSuite` is built on the core model's `hybrid`, whose combiner reads both ciphertexts and
   not the public key. Its IND-CCA term stays cited until the suite is built on `hybridKEM`.
+
+## The hybrid's IND-CCA from its second half
+
+`Privacy/HybridINDCCASecond.lean` proves, for the same hybrid and every IND-CCA adversary `A`
+(`hybrid_indcca_of_second`):
+
+```
+Adv(A) ≤ Adv₂(redSecond true A) + prfAdvantage (combSecond F) (redPRFSecond A)
+         + c2priAdvantage K₁ (redC2PRI A) + Adv₂(redSecond false A)
+```
+
+`Adv₂` is the second half's IND-CCA advantage. `combSecond F` is the combiner keyed by the second
+half's shared secret, and its one-point PRF assumption stands in for X-Wing's random oracle.
+`c2priAdvantage` is the first half's ciphertext second-preimage resistance. Given both keys and an
+honest ciphertext `c₁*`, the adversary must find `c₁' ≠ c₁*` with the same shared secret. The
+first half's IND-CCA is not assumed. Both halves' correctness is.
+
+The proof has three equalities of output distributions and one identical-until-bad step. The
+step compares two experiments that differ only on a bad query `(c₁', c₂*)` whose first ciphertext
+is such a second preimage. A recording oracle (`flagImpl`) carries the bad query in its state.
+VCVio's `prEvent_simulateQ_run_and_not_bad_eq` and `measureETVDist_map_le_prEvent_of_agree`
+then bound the distance by the probability of a recorded query. The C2PRI reduction knows
+`sk₁`, runs the same game and outputs the recorded ciphertext.
+
+One limit matters for X-Wing. Its X25519 half is a raw Diffie-Hellman KEM, which is not IND-CCA:
+decapsulating `2 • c*` returns `2 • ss*`. So this theorem does not reach X-Wing's X25519. That
+side of X-Wing's proof uses the random oracle and the strong Diffie-Hellman assumption, and is
+stated in `XWing.lean`, not proved. The theorem does cover a second half that is IND-CCA on its
+own, such as a hashed Diffie-Hellman KEM.
 
 ## What remains
 
@@ -89,4 +120,6 @@ What remains for the open theorems is written at the top of `XWing.lean` and
 - the decapsulation-oracle simulation on queries that reuse half of the challenge;
 - the game hops, with the random oracle's bad event.
 
-`HybridINDCCA.lean` shows how the first two items are written for the standard-model case.
+`HybridINDCCA.lean` and `HybridINDCCASecond.lean` show the first two items, and an
+identical-until-bad step, for the standard-model case. What the random-oracle versions add is
+the random oracle's own bad event: a query at the challenge's point.

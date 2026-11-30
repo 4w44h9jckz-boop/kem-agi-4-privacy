@@ -43,8 +43,10 @@ NOT PROVED HERE:
 * The other direction, IND-CCA from the second half, does not hold for this shape without a
   condition on the first half. Since `c₁` is not an input of `F`, a first half in which two
   ciphertexts decapsulate to the same secret lets an adversary query `(c₁', c₂*)` and receive
-  the challenge key. X-Wing's proof from X25519 needs ML-KEM-768's ciphertext second-preimage
-  resistance (C2PRI) and the random oracle. That theorem is stated, not proved.
+  the challenge key. With the first half's ciphertext second-preimage resistance (C2PRI) it is
+  proved in `HybridINDCCASecond.lean`, for a second half that is IND-CCA. X-Wing's X25519 is not
+  IND-CCA on its own, and its side of X-Wing's proof, in the random oracle model, is stated in
+  `XWing.lean`, not proved.
 * ML-KEM is not perfectly correct: its decryption failure, about 2^-164 per encapsulation for
   ML-KEM-768, would add a term. `K₁.Correct` is the same hypothesis the rest of the package
   makes.

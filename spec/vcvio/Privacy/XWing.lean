@@ -19,14 +19,20 @@ ciphertext and the X25519 public key (draft-connolly-cfrg-xwing-kem). Here:
   first half is perfectly correct and IND-CCA and `F` is a one-point PRF:
   `Adv(A) ≤ Adv₁(redFirst true A) + prfAdvantage F (redPRF A) + Adv₁(redFirst false A)`
   (`hybrid_indcca_of_first`).
+* PROVED, in `Privacy/HybridINDCCASecond.lean`, in the standard model: the same hybrid is
+  IND-CCA if its second half is IND-CCA, its first half is C2PRI, both are correct, and `F`
+  keyed by the second half's secret is a one-point PRF (`hybrid_indcca_of_second`). This does
+  not cover X-Wing's X25519, which as a raw Diffie-Hellman KEM (`dhKEM`) is not IND-CCA:
+  decapsulating `2 • c*` returns `2 • ss*`.
 * STATED, NOT PROVED (the reductions are described, not yet written as programs):
-  - IND-CCA from the second half (`hybridRO`, combiner a random oracle): for an IND-CCA
-    adversary `A` against the hybrid making `q` combiner queries, a reduction `B₂` against the
-    second half satisfies `Adv(A) ≤ Adv₂(B₂) + Adv_c2pri,1(C) + q / |K₂|`, where `C` attacks the
-    first half's ciphertext second-preimage resistance. Without that term the statement is
-    false: the combiner does not read the first half's ciphertext, so a second ciphertext
-    `c₁'` that decapsulates to the same secret turns the query `(c₁', c₂*)` into the challenge
-    key. X-Wing's proof from X25519 makes the same assumption of ML-KEM-768.
+  - X-Wing's X25519 side (`hybridRO`, combiner a random oracle): for an IND-CCA adversary `A`
+    against the hybrid making `q` combiner queries, a reduction `B₂` against X25519's strong
+    Diffie-Hellman and a reduction `C` against the first half's ciphertext second-preimage
+    resistance (C2PRI) satisfy `Adv(A) ≤ Adv_sdh(B₂) + Adv_c2pri,1(C) + q / |K₂|`. Without the
+    C2PRI term the statement is false: the combiner does not read the first half's ciphertext,
+    so a second ciphertext `c₁'` that decapsulates to the same secret turns the query
+    `(c₁', c₂*)` into the challenge key. X-Wing's proof from X25519 makes the same assumption of
+    ML-KEM-768.
   - ANO-CCA from both halves (Bao and Pan's structure, ePrint 2026/396): with key-revealing
     ANO-CCA for both halves, `Adv_ano(A) ≤ Adv_ano,1(C₁) + Adv_ano,2(C₂)` plus the combiner's
     query term, by the hybrid hop that switches the first half's key, then the second's.
