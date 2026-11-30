@@ -61,22 +61,28 @@ pub struct EthPub {
     pub point: Option<ProjectivePoint>,
     pub address: Address,
     pub frame_address: Option<Address>,
+    /// False for the result of a failed tweak: a key with no address, equal to nothing.
+    pub valid: bool,
 }
 
 impl EthPub {
     pub fn from_point(p: ProjectivePoint) -> Self {
         let address = address_of(&p);
-        Self { frame_address: Some(frame_account_address(&address)), address, point: Some(p) }
+        Self { frame_address: Some(frame_account_address(&address)), address, point: Some(p), valid: true }
     }
     /// A point whose addresses are not needed (a spending key the SAP only tweaks).
     pub fn point_only(p: ProjectivePoint) -> Self {
-        Self { point: Some(p), address: [0; 20], frame_address: None }
+        Self { point: Some(p), address: [0; 20], frame_address: None, valid: true }
     }
     pub fn from_address(a: Address) -> Self {
-        Self { point: None, address: a, frame_address: None }
+        Self { point: None, address: a, frame_address: None, valid: true }
+    }
+    /// What tweaking by a failed `H(ss)` gives: no key, so no announced address matches.
+    pub fn none() -> Self {
+        Self { point: None, address: [0; 20], frame_address: None, valid: false }
     }
     fn addresses(&self) -> impl Iterator<Item = &Address> {
-        std::iter::once(&self.address).chain(self.frame_address.iter())
+        std::iter::once(&self.address).chain(self.frame_address.iter()).filter(move |_| self.valid)
     }
 }
 
@@ -88,19 +94,28 @@ impl PartialEq for EthPub {
 
 pub struct Secp256k1;
 
+/// The tweak is `H(ss)`, which can fail (ERC section 3): `None` is a failed tweak.
 impl SpendScheme for Secp256k1 {
     type Pub = EthPub;
     type Priv = Scalar;
-    type Tweak = Scalar;
+    type Tweak = Option<Scalar>;
     fn public(k: &Scalar) -> EthPub {
         EthPub::from_point(ProjectivePoint::GENERATOR * k)
     }
-    fn tweak_pub(p: &EthPub, t: &Scalar) -> EthPub {
+    fn tweak_pub(p: &EthPub, t: &Option<Scalar>) -> EthPub {
         let point = p.point.expect("a spending key is a point; only stealth keys arrive as addresses");
-        EthPub::from_point(point + ProjectivePoint::GENERATOR * t)
+        match t {
+            Some(t) => EthPub::from_point(point + ProjectivePoint::GENERATOR * t),
+            None => EthPub::none(),
+        }
     }
-    fn tweak_priv(k: &Scalar, t: &Scalar) -> Scalar {
-        k + t
+    /// With a failed tweak there is no stealth key: zero, which is not a valid key and
+    /// opens no address. It is never reached, since a failed tweak matches no announcement.
+    fn tweak_priv(k: &Scalar, t: &Option<Scalar>) -> Scalar {
+        match t {
+            Some(t) => k + t,
+            None => Scalar::ZERO,
+        }
     }
 }
 
@@ -115,12 +130,26 @@ fn h(label: &[u8], ss: &[u8; 32]) -> [u8; 32] {
     d.finalize().into()
 }
 
+/// `base = SHA3-256("pqsap/tweak/v1" || ss)`.
+pub fn tweak_base(ss: &[u8; 32]) -> [u8; 32] {
+    h(TWEAK_LABEL, ss)
+}
+
+/// `H(ss)` from its base: the integer `u256be(base)` if `0 < u256be(base) < n`, and a
+/// failure otherwise. As ERC section 3 (and ERC-8441) require, it is never reduced
+/// mod `n` and no other candidate is derived.
+pub fn tweak_from_base(base: &[u8; 32]) -> Option<Scalar> {
+    use k256::elliptic_curve::PrimeField;
+    let s: Option<Scalar> = Scalar::from_repr(k256::FieldBytes::from(*base)).into();
+    s.filter(|s| *s != Scalar::ZERO)
+}
+
 /// The derivation from a bound shared secret.
 pub struct Kdf;
 
-impl Derive<[u8; 32], Scalar> for Kdf {
-    fn tweak(ss: &[u8; 32]) -> Scalar {
-        <Scalar as Reduce<U256>>::reduce_bytes(&h(TWEAK_LABEL, ss).into())
+impl Derive<[u8; 32], Option<Scalar>> for Kdf {
+    fn tweak(ss: &[u8; 32]) -> Option<Scalar> {
+        tweak_from_base(&tweak_base(ss))
     }
     fn tag(ss: &[u8; 32]) -> u8 {
         h(TAG_LABEL, ss)[0]

@@ -10,6 +10,7 @@ use crate::suites::by_id;
 use crate::wallet::{MetaAddress, Payment, Wallet, SCHEME_ID};
 use alloy_primitives::{Address as A, Bytes, FixedBytes, U256};
 use alloy_sol_types::{sol, SolCall, SolEvent};
+use zeroize::Zeroize;
 use serde_json::{json, Value};
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
@@ -236,20 +237,46 @@ pub struct CanaryHeld {
     pub secret: Vec<u8>,
 }
 
-pub fn post_canary(rpc: &Rpc, c: &Contracts, poster: &Account, suite: u8, log: &mut Vec<Value>) -> CanaryHeld {
+/// Makes a canary for `suite` (ERC section 8): a key pair for the suite, an
+/// encapsulation to it, and the shared secret `ss_kem` whose keccak256 goes on chain.
+fn make_canary(suite: u8) -> (Vec<u8>, Vec<u8>, Vec<u8>, Vec<u8>) {
     let s = by_id(suite).unwrap();
     let (pk, sk) = s.keygen(&rand::random());
-    // An encapsulation to the canary key: send to a throwaway spend key, keep the
-    // KEM ciphertext; the secret is what decapsulation yields.
-    let spend = crate::suite::spend_pub(&scalar_from_seed(&rand::random()));
-    let (_, env) = s.send(&pk, &spend, b"", &rand::random()).unwrap();
-    let secret = s.decaps_only(&sk, &env.ct).unwrap().to_vec();
-    let id_before = canary_count(rpc, c);
-    let data = postCall { suite, publicKey: Bytes::from(pk), ciphertext: Bytes::from(env.ct.clone()), secretHash: FixedBytes::from(chain::keccak(&secret)) }.abi_encode();
+    let mut coins: [u8; 32] = rand::random();
+    let (ss_kem, ct) = s.kem_encaps(&pk, &coins).unwrap();
+    coins.zeroize();
+    (pk, sk, ct, ss_kem)
+}
+
+fn post(rpc: &Rpc, c: &Contracts, poster: &Account, suite: u8, pk: Vec<u8>, ct: Vec<u8>, ss_kem: &[u8], log: &mut Vec<Value>) -> u64 {
+    let id = canary_count(rpc, c);
+    let data = postCall { suite, publicKey: Bytes::from(pk), ciphertext: Bytes::from(ct), secretHash: FixedBytes::from(chain::keccak(ss_kem)) }.abi_encode();
     let m = chain::send(rpc, poster, Some(&c.canary), 0, &data, 0).unwrap();
     assert!(m.status);
     log.push(tx_json(&format!("post canary for suite 0x{suite:02x}"), &m));
-    CanaryHeld { id: id_before, suite, secret }
+    id
+}
+
+/// Posts a canary as ERC section 8 requires: afterwards the poster erases the
+/// decapsulation key, the encapsulation randomness and `ss_kem` (here, its own
+/// copies, zeroized). Returns the canary's id.
+pub fn post_canary(rpc: &Rpc, c: &Contracts, poster: &Account, suite: u8, log: &mut Vec<Value>) -> u64 {
+    let (pk, mut sk, ct, mut ss_kem) = make_canary(suite);
+    let id = post(rpc, c, poster, suite, pk, ct, &ss_kem, log);
+    sk.zeroize();
+    ss_kem.zeroize();
+    id
+}
+
+/// A canary whose poster keeps its decapsulation key, as a party that breaks the
+/// suite (or a poster that broke the rule) would: the test's stand-in for a break.
+pub fn post_canary_keeping_secret(rpc: &Rpc, c: &Contracts, poster: &Account, suite: u8, log: &mut Vec<Value>) -> CanaryHeld {
+    let (pk, sk, ct, ss_kem) = make_canary(suite);
+    let id = post(rpc, c, poster, suite, pk, ct.clone(), &ss_kem, log);
+    // The secret is recovered by decapsulating, which only the key holder can do.
+    let secret = by_id(suite).unwrap().kem_decaps(&sk, &ct).unwrap();
+    assert_eq!(secret, ss_kem);
+    CanaryHeld { id, suite, secret }
 }
 
 fn canary_count(rpc: &Rpc, c: &Contracts) -> u64 {
@@ -263,20 +290,25 @@ pub fn claim_canary(rpc: &Rpc, c: &Contracts, claimant: &Account, h: &CanaryHeld
     chain::send(rpc, claimant, Some(&c.canary), 0, &data, 0).unwrap()
 }
 
-/// What a watching wallet does on its own: reads claimed canaries from trusted
-/// posters and denies their suites. Returns the suites it denied.
-pub fn watch_canaries(rpc: &Rpc, c: &Contracts, wallet: &mut Wallet, trusted: &[Address], from_block: u64) -> Vec<u8> {
+/// What a watching wallet does on its own: reads every claimed canary and lets the
+/// wallet's N-poster rule decide (ERC section 8). Returns the suites it denied.
+pub fn watch_canaries(rpc: &Rpc, c: &Contracts, wallet: &mut Wallet, from_block: u64) -> Vec<u8> {
     let topic0 = chain::hex0x(CanaryClaimed::SIGNATURE_HASH.as_slice());
     let mut denied = vec![];
     for l in rpc.logs(json!({"address": chain::hex0x(&c.canary), "fromBlock": format!("0x{from_block:x}"), "toBlock": "latest", "topics": [topic0]})) {
         let suite = unhex(l["topics"][2].as_str().unwrap())[31];
         let poster = topic_addr(&l["topics"][3]);
-        if trusted.contains(&poster) && !wallet.deny.contains(&suite) {
-            wallet.on_canary_claimed(suite);
+        if wallet.observe_canary_claim(suite, &poster) {
             denied.push(suite);
         }
     }
     denied
+}
+
+/// A wallet that trusts `posters` for `suite`'s canaries.
+pub fn trusting(mut w: Wallet, suite: u8, posters: &[Address]) -> Wallet {
+    w.canary_posters.insert(suite, posters.iter().copied().collect());
+    w
 }
 
 /// The EIP-712 digest `registerKeysOnBehalf` checks.

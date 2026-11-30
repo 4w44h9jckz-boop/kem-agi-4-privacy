@@ -24,6 +24,9 @@ pub trait SuiteDef: KemBytes<Ss = [u8; 32]> {
     /// The specification's hypothesis on the suite's own KEM (before the KDF
     /// binding), on `n` random cases: the number of failures.
     fn kem_correctness_failures(n: usize) -> usize;
+    /// The suite's own KEM, before the binding: (`ss_kem`, ct) and `ss_kem`.
+    fn raw_encaps(pk: &[u8], seed: &[u8; 32]) -> Option<(Vec<u8>, Vec<u8>)>;
+    fn raw_decaps(sk: &[u8], ct: &[u8]) -> Option<Vec<u8>>;
 }
 
 impl<K: KemBytes + Named, const ID: u8> SuiteDef for Bound<K, ID> {
@@ -32,6 +35,26 @@ impl<K: KemBytes + Named, const ID: u8> SuiteDef for Bound<K, ID> {
     fn kem_correctness_failures(n: usize) -> usize {
         random_failures::<K>(n)
     }
+    fn raw_encaps(pk: &[u8], seed: &[u8; 32]) -> Option<(Vec<u8>, Vec<u8>)> {
+        let (ss, ct) = K::encaps(&K::pk_from_bytes(pk)?, &K::coins_from_seed(seed));
+        Some((K::ss_to_bytes(&ss), K::ct_to_bytes(&ct)))
+    }
+    fn raw_decaps(sk: &[u8], ct: &[u8]) -> Option<Vec<u8>> {
+        let sk = <Self as KemBytes>::sk_from_bytes(sk)?;
+        Some(K::ss_to_bytes(&K::decaps(&sk.inner, &K::ct_from_bytes(ct)?)))
+    }
+}
+
+/// Every decapsulation a suite performs, counted (to check that a scanner stops
+/// decapsulating a suite whose implementation is flagged, ERC section 9).
+pub static DECAPSULATIONS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+fn count_decaps() {
+    DECAPSULATIONS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+}
+
+pub fn decapsulations() -> u64 {
+    DECAPSULATIONS.load(std::sync::atomic::Ordering::Relaxed)
 }
 
 /// An envelope as it travels: in an ERC-5564 announcement, `suite || ct` is the
@@ -82,11 +105,31 @@ impl Envelope {
     }
 }
 
+/// The sealed note of a matched payment (ERC section 7).
+#[derive(Clone, Debug, PartialEq)]
+pub enum Note {
+    /// `metadata` held only the view tag.
+    Absent,
+    Opened(Vec<u8>),
+    /// The address matched, so the payment is reported, but the note did not open.
+    Invalid,
+}
+
+impl Note {
+    /// The opened note's bytes, or nothing.
+    pub fn bytes(&self) -> &[u8] {
+        match self {
+            Note::Opened(b) => b,
+            _ => &[],
+        }
+    }
+}
+
 /// What a receiver learns from an envelope that is theirs.
 #[derive(Clone, Debug)]
 pub struct Received {
     pub tweak: Scalar,
-    pub note: Vec<u8>,
+    pub note: Note,
 }
 
 /// A suite as the wallet sees it: bytes in, bytes out.
@@ -94,6 +137,8 @@ pub trait DynSuite: Sync {
     fn id(&self) -> u8;
     fn name(&self) -> &'static str;
     fn ct_len(&self) -> usize;
+    /// The length of the suite's `view_pk`, as in the ERC's suite table.
+    fn pk_len(&self) -> usize;
     /// A viewing key pair from a seed: (public key bytes, secret key bytes).
     fn keygen(&self, seed: &[u8; 32]) -> (Vec<u8>, Vec<u8>);
     fn pk_valid(&self, pk: &[u8]) -> bool;
@@ -102,6 +147,7 @@ pub trait DynSuite: Sync {
     /// and the envelope.
     fn send(&self, view_pk: &[u8], spend: &ProjectivePoint, note: &[u8], seed: &[u8; 32]) -> Option<(Address, Envelope)>;
     /// `sap::scan` of an envelope announced with `stealth`, then the note opened.
+    /// A matched address is reported even if the note does not open (ERC section 7).
     fn scan(&self, view_sk: &[u8], spend: &ProjectivePoint, stealth: &Address, env: &Envelope) -> Option<Received>;
     /// `sap::scan` alone (view tag and stealth address), without opening the note.
     fn scan_sap(&self, view_sk: &[u8], spend: &ProjectivePoint, stealth: &Address, env: &Envelope) -> bool;
@@ -113,6 +159,9 @@ pub trait DynSuite: Sync {
     fn correctness_failures(&self, n: usize) -> usize;
     /// Decapsulation alone, on bytes (for timing).
     fn decaps_only(&self, view_sk: &[u8], ct: &[u8]) -> Option<[u8; 32]>;
+    /// The suite's KEM before the binding (canaries post `keccak256(ss_kem)`).
+    fn kem_encaps(&self, view_pk: &[u8], seed: &[u8; 32]) -> Option<(Vec<u8>, Vec<u8>)>;
+    fn kem_decaps(&self, view_sk: &[u8], ct: &[u8]) -> Option<Vec<u8>>;
 }
 
 pub struct SuiteImpl<B>(core::marker::PhantomData<B>);
@@ -140,6 +189,9 @@ impl<B: SuiteDef + Sync> DynSuite for SuiteImpl<B> {
     fn ct_len(&self) -> usize {
         B::CT_LEN
     }
+    fn pk_len(&self) -> usize {
+        B::PK_LEN
+    }
     fn keygen(&self, seed: &[u8; 32]) -> (Vec<u8>, Vec<u8>) {
         let (pk, sk) = B::keygen(&B::coins_from_seed(seed));
         (B::pk_to_bytes(&pk), B::sk_to_bytes(&sk))
@@ -149,11 +201,21 @@ impl<B: SuiteDef + Sync> DynSuite for SuiteImpl<B> {
     }
     fn send(&self, view_pk: &[u8], spend: &ProjectivePoint, note: &[u8], seed: &[u8; 32]) -> Option<(Address, Envelope)> {
         let m: MetaAddress<B, Secp256k1> = MetaAddress { spend: EthPub::from_point(*spend), view: B::pk_from_bytes(view_pk)? };
-        let (a, ss) = sap::send_with_secret::<B, Secp256k1, Kdf>(&m, &B::coins_from_seed(seed));
-        let stealth = a.stealth.address;
-        let mut env = Envelope { suite: B::ID, ct: B::ct_to_bytes(&a.ct), tag: a.tag, sealed: vec![] };
-        env.sealed = NoteAead::enc(&note_key(&ss), &env.ad(&stealth), &note.to_vec());
-        Some((stealth, env))
+        // If H(ss) fails its range check, draw fresh randomness (ERC section 3); the
+        // chance is about 2^-128 per draw, so the bound is never reached in practice.
+        let mut seed = *seed;
+        for _ in 0..8 {
+            let (a, ss) = sap::send_with_secret::<B, Secp256k1, Kdf>(&m, &B::coins_from_seed(&seed));
+            if <Kdf as sap::Derive<_, _>>::tweak(&ss).is_none() {
+                seed = crate::kem::sub_seed(&seed, b"redraw");
+                continue;
+            }
+            let stealth = a.stealth.address;
+            let mut env = Envelope { suite: B::ID, ct: B::ct_to_bytes(&a.ct), tag: a.tag, sealed: vec![] };
+            env.sealed = NoteAead::enc(&note_key(&ss), &env.ad(&stealth), &note.to_vec());
+            return Some((stealth, env));
+        }
+        None
     }
     fn scan(&self, view_sk: &[u8], spend: &ProjectivePoint, stealth: &Address, env: &Envelope) -> Option<Received> {
         if env.suite != B::ID {
@@ -163,31 +225,51 @@ impl<B: SuiteDef + Sync> DynSuite for SuiteImpl<B> {
             Announcement { ct: B::ct_from_bytes(&env.ct)?, tag: env.tag, stealth: EthPub::from_address(*stealth) };
         let sk = B::sk_from_bytes(view_sk)?;
         let spend = EthPub::point_only(*spend);
+        count_decaps();
+        // A failed H(ss) gives a key with no address, so the SAP's address check skips it.
         let ss = sap::scan_with_secret::<B, Secp256k1, Kdf>(&sk, &spend, &a)?;
-        let tweak = <Kdf as sap::Derive<_, _>>::tweak(&ss);
+        let tweak = <Kdf as sap::Derive<_, _>>::tweak(&ss)?;
+        // The address matched: the payment is the receiver's whatever the note says.
         // The note is bound to the stealth key's own address, whichever of its
         // addresses was announced.
-        let eoa = Secp256k1::tweak_pub(&spend, &tweak).address;
-        let note = NoteAead::dec(&note_key(&ss), &env.ad(&eoa), &env.sealed)?;
+        let eoa = Secp256k1::tweak_pub(&spend, &Some(tweak)).address;
+        let note = if env.sealed.is_empty() {
+            Note::Absent
+        } else {
+            match NoteAead::dec(&note_key(&ss), &env.ad(&eoa), &env.sealed) {
+                Some(n) => Note::Opened(n),
+                None => Note::Invalid,
+            }
+        };
         Some(Received { tweak, note })
     }
     fn scan_sap(&self, view_sk: &[u8], spend: &ProjectivePoint, stealth: &Address, env: &Envelope) -> bool {
         let (Some(ct), Some(sk)) = (B::ct_from_bytes(&env.ct), B::sk_from_bytes(view_sk)) else { return false };
         let a: Announcement<B, Secp256k1> = Announcement { ct, tag: env.tag, stealth: EthPub::from_address(*stealth) };
+        count_decaps();
         sap::scan::<B, Secp256k1, Kdf>(&sk, &EthPub::point_only(*spend), &a)
     }
     fn stealth_key(&self, view_sk: &[u8], spend_sk: &Scalar, stealth: &Address, env: &Envelope) -> Option<Scalar> {
         let a: Announcement<B, Secp256k1> =
             Announcement { ct: B::ct_from_bytes(&env.ct)?, tag: env.tag, stealth: EthPub::from_address(*stealth) };
+        count_decaps();
         let k = sap::stealth_key::<B, Secp256k1, Kdf>(&B::sk_from_bytes(view_sk)?, spend_sk, &a);
         // `spend_correct`: the key opens the stealth address (either kind).
-        (EthPub::from_point(ProjectivePoint::GENERATOR * k) == EthPub::from_address(*stealth)).then_some(k)
+        (k != Scalar::ZERO && EthPub::from_point(ProjectivePoint::GENERATOR * k) == EthPub::from_address(*stealth)).then_some(k)
     }
     fn correctness_failures(&self, n: usize) -> usize {
         B::kem_correctness_failures(n)
     }
     fn decaps_only(&self, view_sk: &[u8], ct: &[u8]) -> Option<[u8; 32]> {
+        count_decaps();
         Some(B::decaps(&B::sk_from_bytes(view_sk)?, &B::ct_from_bytes(ct)?))
+    }
+    fn kem_encaps(&self, view_pk: &[u8], seed: &[u8; 32]) -> Option<(Vec<u8>, Vec<u8>)> {
+        B::raw_encaps(view_pk, seed)
+    }
+    fn kem_decaps(&self, view_sk: &[u8], ct: &[u8]) -> Option<Vec<u8>> {
+        count_decaps();
+        B::raw_decaps(view_sk, ct)
     }
 }
 

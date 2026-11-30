@@ -12,7 +12,47 @@ fn spend_scheme_is_homomorphic() {
     for _ in 0..1000 {
         let k = scalar_from_seed(&random_seed());
         let t = scalar_from_seed(&random_seed());
+        let t = Some(t);
         assert!(Secp256k1::public(&Secp256k1::tweak_priv(&k, &t)) == Secp256k1::tweak_pub(&Secp256k1::public(&k), &t));
+    }
+    // A failed tweak gives a key with no address: it equals nothing, not even itself.
+    let p = Secp256k1::public(&scalar_from_seed(&random_seed()));
+    assert!(Secp256k1::tweak_pub(&p, &None) != Secp256k1::tweak_pub(&p, &None));
+}
+
+#[test]
+fn tweak_range_check_fails_instead_of_reducing() {
+    use pqsap_wallet::spend::tweak_from_base;
+    let n = hex::decode("fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141").unwrap();
+    let be = |v: &[u8]| -> [u8; 32] { v.try_into().unwrap() };
+    let mut n_minus_1 = be(&n);
+    n_minus_1[31] -= 1;
+    let mut n_plus_1 = be(&n);
+    n_plus_1[31] += 1;
+    let mut one = [0u8; 32];
+    one[31] = 1;
+    assert!(tweak_from_base(&[0u8; 32]).is_none());
+    assert!(tweak_from_base(&one).is_some());
+    assert!(tweak_from_base(&n_minus_1).is_some());
+    assert!(tweak_from_base(&be(&n)).is_none());
+    assert!(tweak_from_base(&n_plus_1).is_none());
+    assert!(tweak_from_base(&[0xff; 32]).is_none());
+}
+
+#[test]
+fn a_matched_payment_is_reported_even_if_its_note_does_not_open() {
+    use pqsap_wallet::suite::Note;
+    for s in SUITES {
+        let (pk, sk) = s.keygen(&random_seed());
+        let ssk = scalar_from_seed(&random_seed());
+        let spend = spend_pub(&ssk);
+        let (stealth, env) = s.send(&pk, &spend, b"note", &random_seed()).unwrap();
+        let mut bad = env.clone();
+        *bad.sealed.last_mut().unwrap() ^= 1;
+        assert_eq!(s.scan(&sk, &spend, &stealth, &bad).unwrap().note, Note::Invalid);
+        let absent = Envelope { sealed: vec![], ..env.clone() };
+        assert_eq!(s.scan(&sk, &spend, &stealth, &absent).unwrap().note, Note::Absent);
+        assert_eq!(s.scan(&sk, &spend, &stealth, &env).unwrap().note, Note::Opened(b"note".to_vec()));
     }
 }
 
@@ -31,7 +71,7 @@ fn every_suite_round_trips_and_spends() {
             let back = Envelope::from_announcement(SUITES, &env.ephemeral_pub_key(), &env.metadata()).unwrap();
             assert_eq!(back, env);
             let got = s.scan(&sk, &spend, &stealth, &back).expect("scan finds its own payment");
-            assert_eq!(got.note, note);
+            assert_eq!(got.note, pqsap_wallet::suite::Note::Opened(note.clone()));
             let k = s.stealth_key(&sk, &ssk, &stealth, &back).expect("stealth key opens the address");
             assert_eq!(k, ssk + got.tweak);
             // Another receiver does not find it.

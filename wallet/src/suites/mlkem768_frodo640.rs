@@ -36,6 +36,7 @@ impl Kem for MlKem768 {
 
 impl KemBytes for MlKem768 {
     const CT_LEN: usize = 1088;
+    const PK_LEN: usize = 1184;
     fn pk_to_bytes(pk: &Vec<u8>) -> Vec<u8> {
         pk.clone()
     }
@@ -84,6 +85,7 @@ impl Kem for Frodo640 {
 
 impl KemBytes for Frodo640 {
     const CT_LEN: usize = 9720;
+    const PK_LEN: usize = 9616;
     fn pk_to_bytes(pk: &Vec<u8>) -> Vec<u8> {
         pk.clone()
     }

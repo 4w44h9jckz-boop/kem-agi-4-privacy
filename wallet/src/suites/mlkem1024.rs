@@ -32,6 +32,7 @@ impl Kem for MlKem1024 {
 
 impl KemBytes for MlKem1024 {
     const CT_LEN: usize = 1568;
+    const PK_LEN: usize = 1568;
     fn pk_to_bytes(pk: &Vec<u8>) -> Vec<u8> {
         pk.clone()
     }

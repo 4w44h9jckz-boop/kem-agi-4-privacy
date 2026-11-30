@@ -39,6 +39,7 @@ impl Kem for XWingKem {
 
 impl KemBytes for XWingKem {
     const CT_LEN: usize = CT;
+    const PK_LEN: usize = PK;
     fn pk_to_bytes(pk: &Vec<u8>) -> Vec<u8> {
         pk.clone()
     }

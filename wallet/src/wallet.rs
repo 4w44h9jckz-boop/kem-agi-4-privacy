@@ -1,13 +1,15 @@
-//! Wallet state over the suite registry: a receiver's keys and its registry
-//! entry (a meta address listing suites in preference order), a deny list, the
-//! sender's fallback, and scanning. Nothing here names a suite.
+//! Wallet state over the suite registry, following erc/erc-agile-kem-suites.md: a
+//! receiver's keys and its registry entry (a meta address listing suites in
+//! preference order, section 4), the sender's choice and its cached entries
+//! (section 5), scanning (section 7), and deny lists, canaries and flagged
+//! implementations (sections 8 and 9). Nothing here names a suite.
 
-use crate::spend::{scalar_from_seed, Address};
-use crate::suite::{spend_pub, DynSuite, Envelope};
+use crate::spend::{address_of, scalar_from_seed, Address, EthPub};
+use crate::suite::{spend_pub, DynSuite, Envelope, Note};
 use crate::suites::{by_id, SUITES};
 use k256::elliptic_curve::sec1::{FromEncodedPoint, ToEncodedPoint};
 use k256::{AffinePoint, EncodedPoint, ProjectivePoint, Scalar};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// The ERC-5564 / ERC-6538 scheme id this demonstration uses for agile
 /// envelopes. Experimental and unassigned.
@@ -16,11 +18,38 @@ pub const SCHEME_ID: u64 = 0x5051_4147; // "PQAG"
 /// The registry entry's format version.
 pub const META_VERSION: u8 = 0x01;
 
+/// Suite ids no meta-address may list (ERC section 2).
+pub const RESERVED_SUITES: [u8; 2] = [0x00, 0xff];
+
 /// A registry entry: the spend key and the viewing keys, in preference order.
 #[derive(Clone, Debug, PartialEq)]
 pub struct MetaAddress {
     pub spend: ProjectivePoint,
     pub suites: Vec<(u8, Vec<u8>)>,
+}
+
+/// Why a meta-address does not decode (ERC section 4, and the errors of section 7.1).
+#[derive(Clone, Debug, PartialEq)]
+pub enum MetaError {
+    /// An empty entry: the receiver is not registered (or left the scheme).
+    Empty,
+    Version(u8),
+    Truncated,
+    SpendKey,
+    NoEntries,
+    Reserved(u8),
+    Duplicate(u8),
+    /// A suite this decoder knows, with a `view_pk` of another length.
+    KeyLength { suite: u8, got: usize, want: usize },
+    Trailing(usize),
+}
+
+/// A decoded meta-address and the suite ids it skipped because this decoder does
+/// not know them.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Decoded {
+    pub meta: MetaAddress,
+    pub skipped: Vec<u8>,
 }
 
 impl MetaAddress {
@@ -36,29 +65,68 @@ impl MetaAddress {
         }
         v
     }
-    pub fn from_bytes(b: &[u8]) -> Option<Self> {
-        if b.len() < 35 || b[0] != META_VERSION {
-            return None;
+
+    /// Decodes as ERC section 4 requires: the version, a valid compressed spending
+    /// key, at least one entry, distinct and unreserved suite ids, the table's
+    /// `view_pk` length for every known suite, no trailing bytes. An entry whose
+    /// suite this decoder does not know is skipped, not an error.
+    pub fn decode(b: &[u8]) -> Result<Decoded, MetaError> {
+        let (&version, _) = b.split_first().ok_or(MetaError::Empty)?;
+        if version != META_VERSION {
+            return Err(MetaError::Version(version));
         }
-        let ep = EncodedPoint::from_bytes(&b[1..34]).ok()?;
-        let spend: ProjectivePoint = Option::<AffinePoint>::from(AffinePoint::from_encoded_point(&ep))?.into();
-        let n = b[34] as usize;
+        if b.len() < 35 {
+            return Err(MetaError::Truncated);
+        }
+        if b[1] != 0x02 && b[1] != 0x03 {
+            return Err(MetaError::SpendKey);
+        }
+        let ep = EncodedPoint::from_bytes(&b[1..34]).map_err(|_| MetaError::SpendKey)?;
+        let spend: ProjectivePoint = Option::<AffinePoint>::from(AffinePoint::from_encoded_point(&ep)).ok_or(MetaError::SpendKey)?.into();
+        let count = b[34] as usize;
+        if count == 0 {
+            return Err(MetaError::NoEntries);
+        }
         let mut rest = &b[35..];
-        let mut suites = Vec::with_capacity(n);
-        for _ in 0..n {
+        let (mut suites, mut skipped, mut seen) = (Vec::new(), Vec::new(), BTreeSet::new());
+        for _ in 0..count {
             if rest.len() < 3 {
-                return None;
+                return Err(MetaError::Truncated);
             }
             let id = rest[0];
             let len = u16::from_be_bytes([rest[1], rest[2]]) as usize;
             rest = &rest[3..];
             if rest.len() < len {
-                return None;
+                return Err(MetaError::Truncated);
             }
-            suites.push((id, rest[..len].to_vec()));
+            if RESERVED_SUITES.contains(&id) {
+                return Err(MetaError::Reserved(id));
+            }
+            if !seen.insert(id) {
+                return Err(MetaError::Duplicate(id));
+            }
+            match by_id(id) {
+                Some(s) if len != s.pk_len() => return Err(MetaError::KeyLength { suite: id, got: len, want: s.pk_len() }),
+                Some(_) => suites.push((id, rest[..len].to_vec())),
+                None => skipped.push(id),
+            }
             rest = &rest[len..];
         }
-        rest.is_empty().then_some(Self { spend, suites })
+        if !rest.is_empty() {
+            return Err(MetaError::Trailing(rest.len()));
+        }
+        Ok(Decoded { meta: MetaAddress { spend, suites }, skipped })
+    }
+
+    pub fn from_bytes(b: &[u8]) -> Option<Self> {
+        Self::decode(b).ok().map(|d| d.meta)
+    }
+
+    /// Whether `self` only removes, reorders or keeps the suites of `old`, with the
+    /// same spending key and the same viewing keys (ERC section 5, after a notice
+    /// that the entry's signature scheme is broken).
+    pub fn only_removes_from(&self, old: &MetaAddress) -> bool {
+        self.spend == old.spend && self.suites.iter().all(|e| old.suites.contains(e))
     }
 }
 
@@ -81,7 +149,8 @@ pub struct Receiver {
 }
 
 impl Receiver {
-    /// Keys from a seed, one viewing key pair per listed suite.
+    /// Keys from a seed, one viewing key pair per listed suite, each from its own
+    /// pseudorandom output, independent of the spending key (ERC section 4).
     pub fn from_seed(seed: &[u8; 32], suite_ids: &[u8]) -> Self {
         let spend_sk = scalar_from_seed(&crate::kem::sub_seed(seed, b"wallet/spend"));
         let keys = suite_ids
@@ -127,7 +196,8 @@ pub struct Payment {
     pub suite: u8,
     pub kind: StealthKind,
     pub stealth: Address,
-    pub note: Vec<u8>,
+    /// The sealed note: opened, absent, or invalid (the payment is reported anyway).
+    pub note: Note,
     pub stealth_sk: Scalar,
     /// Found under a suite on the deny list: its privacy is gone, treat it as public.
     pub exposed: bool,
@@ -135,54 +205,148 @@ pub struct Payment {
 
 #[derive(Debug, PartialEq)]
 pub enum PayError {
-    /// No suite in the receiver's list is both known to this wallet and allowed.
+    /// No suite in the receiver's list is known to this wallet, allowed, and has a
+    /// key that passes its checks.
     NoAcceptableSuite,
     BadKey(u8),
 }
 
-/// A wallet: a deny list, and optionally a receiver's keys.
+/// What a sender did with a registry entry it read (ERC section 5).
+#[derive(Debug, PartialEq)]
+pub enum EntryUpdate {
+    Accepted,
+    Unchanged,
+    /// Kept the cached entry: after an ECDSA-break notice the new entry adds or
+    /// changes a key, or there was no entry cached before the notice.
+    KeptCached(&'static str),
+}
+
+/// A wallet's state as sender, receiver and watcher.
 #[derive(Clone, Default)]
 pub struct Wallet {
+    /// Suites this wallet will not encapsulate to (section 8).
     pub deny: BTreeSet<u8>,
     pub receiver: Option<Receiver>,
+    /// Per suite, the canary posters this wallet trusts not to have all kept their
+    /// secrets; the suite is denied once every one of them has a claimed canary.
+    pub canary_posters: BTreeMap<u8, BTreeSet<Address>>,
+    /// Claimed canaries seen, by suite and poster.
+    pub canary_claims: BTreeMap<u8, BTreeSet<Address>>,
+    /// Suites whose implementation is in doubt (section 9): not decapsulated.
+    pub flagged: BTreeSet<u8>,
+    /// Announcements under flagged suites, kept for a fixed implementation.
+    pub deferred: Vec<(Address, Vec<u8>, Vec<u8>)>,
+    /// Registry entries as last accepted, by registrant (section 5).
+    pub cached_entries: BTreeMap<Address, Vec<u8>>,
+    /// Set on a trusted notice that ECDSA, which authorizes ordinary entries, is broken.
+    pub ecdsa_broken: bool,
+    /// Registrants whose authorization the wallet knows survives that break.
+    pub authorization_survives: BTreeSet<Address>,
 }
 
 impl Wallet {
     pub fn suites(&self) -> &'static [&'static dyn DynSuite] {
         SUITES
     }
+
     /// The suite a sender uses for `meta`: the first in the receiver's order that
-    /// this wallet knows and has not denied.
+    /// this wallet knows, has not denied, and whose key passes the suite's checks.
     pub fn choose<'m>(&self, meta: &'m MetaAddress) -> Option<(&'static dyn DynSuite, &'m [u8])> {
         meta.suites
             .iter()
             .filter(|(id, _)| !self.deny.contains(id))
-            .find_map(|(id, pk)| by_id(*id).map(|s| (s, pk.as_slice())))
+            .find_map(|(id, pk)| by_id(*id).filter(|s| s.pk_valid(pk)).map(|s| (s, pk.as_slice())))
     }
+
     /// Pays `meta`: the stealth address and the envelope to announce.
     pub fn pay(&self, meta: &MetaAddress, note: &[u8]) -> Result<(Address, Envelope), PayError> {
         self.pay_to(meta, note, StealthKind::Key)
     }
+
     /// Pays `meta` at a stealth address of the given kind.
     pub fn pay_to(&self, meta: &MetaAddress, note: &[u8], kind: StealthKind) -> Result<(Address, Envelope), PayError> {
         let (s, pk) = self.choose(meta).ok_or(PayError::NoAcceptableSuite)?;
         let (addr, env) = s.send(pk, &meta.spend, note, &rand::random()).ok_or(PayError::BadKey(s.id()))?;
         Ok((if kind == StealthKind::FrameAccount { crate::spend::frame_account_address(&addr) } else { addr }, env))
     }
-    /// Scans one announcement (`ephemeralPubKey`, `metadata`, stealth address).
+
+    /// Takes a registry entry read for `registrant`, under the rules of section 5,
+    /// and returns what the wallet did with it.
+    pub fn update_entry(&mut self, registrant: &Address, fresh: &[u8]) -> EntryUpdate {
+        let cached = self.cached_entries.get(registrant);
+        if cached.map(|c| c.as_slice()) == Some(fresh) {
+            return EntryUpdate::Unchanged;
+        }
+        if self.ecdsa_broken && !self.authorization_survives.contains(registrant) {
+            let Some(old) = cached.and_then(|c| MetaAddress::from_bytes(c)) else {
+                return EntryUpdate::KeptCached("no entry was cached before the ECDSA-break notice");
+            };
+            let removal = fresh.is_empty() || MetaAddress::from_bytes(fresh).is_some_and(|m| m.only_removes_from(&old));
+            if !removal {
+                return EntryUpdate::KeptCached("after the ECDSA-break notice, the entry adds or changes a key");
+            }
+        }
+        self.cached_entries.insert(*registrant, fresh.to_vec());
+        EntryUpdate::Accepted
+    }
+
+    /// The entry the wallet pays `registrant` under: the cached one, if it decodes.
+    pub fn entry(&self, registrant: &Address) -> Option<MetaAddress> {
+        self.cached_entries.get(registrant).and_then(|b| MetaAddress::from_bytes(b))
+    }
+
+    /// Scans one announcement (`ephemeralPubKey`, `metadata`, stealth address). A
+    /// suite whose implementation is flagged is not decapsulated.
     pub fn scan(&self, stealth: &Address, eph: &[u8], meta: &[u8]) -> Option<Payment> {
         let r = self.receiver.as_ref()?;
         let env = Envelope::from_announcement(SUITES, eph, meta)?;
+        if self.flagged.contains(&env.suite) {
+            return None;
+        }
         let s = by_id(env.suite)?;
         // Every key the receiver holds for this suite (newest first).
-        let (keys, got) = r.keys.iter().filter(|k| k.id == env.suite).find_map(|k| s.scan(&k.sk, &r.spend_pub(), stealth, &env).map(|g| (k, g)))?;
-        let stealth_sk = s.stealth_key(&keys.sk, &r.spend_sk, stealth, &env)?;
-        let own = crate::spend::address_of(&(k256::ProjectivePoint::GENERATOR * stealth_sk));
-        let kind = if own == *stealth { StealthKind::Key } else { StealthKind::FrameAccount };
+        let got = r.keys.iter().filter(|k| k.id == env.suite).find_map(|k| s.scan(&k.sk, &r.spend_pub(), stealth, &env))?;
+        // The recipient's key, checked against the matched address (section 7).
+        let stealth_sk = r.spend_sk + got.tweak;
+        if EthPub::from_point(ProjectivePoint::GENERATOR * stealth_sk) != EthPub::from_address(*stealth) {
+            return None;
+        }
+        let kind = if address_of(&(ProjectivePoint::GENERATOR * stealth_sk)) == *stealth { StealthKind::Key } else { StealthKind::FrameAccount };
         Some(Payment { suite: env.suite, kind, stealth: *stealth, note: got.note, stealth_sk, exposed: self.deny.contains(&env.suite) })
     }
-    /// A canary for `suite` was claimed: deny it.
-    pub fn on_canary_claimed(&mut self, suite: u8) {
+
+    /// `scan`, keeping announcements under flagged suites for later instead of
+    /// decapsulating them (section 9).
+    pub fn scan_or_keep(&mut self, stealth: &Address, eph: &[u8], meta: &[u8]) -> Option<Payment> {
+        if eph.first().is_some_and(|id| self.flagged.contains(id)) {
+            self.deferred.push((*stealth, eph.to_vec(), meta.to_vec()));
+            return None;
+        }
+        self.scan(stealth, eph, meta)
+    }
+
+    /// An implementation of `suite` is in doubt: deny the suite and stop
+    /// decapsulating it (section 9).
+    pub fn flag_implementation(&mut self, suite: u8) {
+        self.flagged.insert(suite);
         self.deny.insert(suite);
+    }
+
+    /// A fixed implementation of `suite` ships: scan what was kept for it.
+    pub fn implementation_fixed(&mut self, suite: u8) -> Vec<Payment> {
+        self.flagged.remove(&suite);
+        let (now, keep): (Vec<_>, Vec<_>) = std::mem::take(&mut self.deferred).into_iter().partition(|(_, eph, _)| eph.first() == Some(&suite));
+        self.deferred = keep;
+        now.iter().filter_map(|(st, eph, meta)| self.scan(st, eph, meta)).collect()
+    }
+
+    /// Records a claimed canary of `poster` for `suite`. The suite is denied once
+    /// every poster the wallet trusts for it has a claimed canary (section 8). A
+    /// claim changes nothing but the deny list. Returns whether this claim denied it.
+    pub fn observe_canary_claim(&mut self, suite: u8, poster: &Address) -> bool {
+        self.canary_claims.entry(suite).or_default().insert(*poster);
+        let Some(trusted) = self.canary_posters.get(&suite).filter(|t| !t.is_empty()) else { return false };
+        let all = trusted.is_subset(&self.canary_claims[&suite]);
+        all && self.deny.insert(suite)
     }
 }

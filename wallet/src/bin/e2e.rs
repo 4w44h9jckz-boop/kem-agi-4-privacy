@@ -108,11 +108,15 @@ fn main() {
     let r = e.step("prepare");
     let c = deploy_all(&rpc, &account(&seed, "deployer"), &mut r.txs);
     let suites_at_prepare: Vec<u8> = SUITES.iter().map(|s| s.id()).collect();
-    let mut receiver = Wallet { deny: Default::default(), receiver: Some(Receiver::from_seed(&sub_seed(&seed, b"receiver view keys"), &[XWING, SECOND])) };
+    let mut receiver = Wallet { receiver: Some(Receiver::from_seed(&sub_seed(&seed, b"receiver view keys"), &[XWING, SECOND])), ..Default::default() };
     let mut sender_a = Wallet::default();
     let mut sender_b = Wallet::default();
     let poster = account(&seed, "poster");
-    let canary = post_canary(&rpc, &c, &poster, XWING, &mut r.txs);
+    // Every watching wallet trusts this one poster for X-Wing (N = 1).
+    receiver = trusting(receiver, XWING, &[poster.address]);
+    sender_a = trusting(sender_a, XWING, &[poster.address]);
+    sender_b = trusting(sender_b, XWING, &[poster.address]);
+    let canary = post_canary_keeping_secret(&rpc, &c, &poster, XWING, &mut r.txs);
     let fund = chain::send(&rpc, &account(&seed, "faucet"), Some(&receiver_account), 10 * ETHER, &[], 0).unwrap();
     r.tx("fund the receiver's frame account at its counterfactual address", &fund);
     let entry0 = receiver.receiver.as_ref().unwrap().meta_address().to_bytes();
@@ -149,7 +153,7 @@ fn main() {
     r.tx("X-Wing's canary is claimed", &cm);
     let watchers: Vec<Vec<u8>> = [&mut receiver, &mut sender_a, &mut sender_b]
         .into_iter()
-        .map(|w| watch_canaries(&rpc, &c, w, &[poster.address], 0))
+        .map(|w| watch_canaries(&rpc, &c, w, 0))
         .collect();
     r.check("every watching wallet sees the claim from the chain alone", watchers.iter().all(|d| d == &vec![XWING]), json!({ "denied_by_each_wallet": watchers }));
 
@@ -213,7 +217,7 @@ fn main() {
     r.tx("a wallet that never denied X-Wing pays after the migration", &pay3.mined);
     r.check("nothing new under X-Wing: even a wallet without the deny list uses the second suite", pay3.suite == SECOND, json!({ "suite": pay3.suite }));
     let (found, n, _) = scan_chain(&rpc, &c, &receiver, 0);
-    let summary: Vec<Value> = found.iter().map(|(a, p)| json!({ "block": a.block, "suite": p.suite, "exposed": p.exposed, "note": String::from_utf8_lossy(&p.note) })).collect();
+    let summary: Vec<Value> = found.iter().map(|(a, p)| json!({ "block": a.block, "suite": p.suite, "exposed": p.exposed, "note": String::from_utf8_lossy(p.note.bytes()) })).collect();
     let xwing_found = found.iter().filter(|(_, p)| p.suite == XWING).count();
     r.check("old X-Wing payments are still found, as public", xwing_found == 1 && found.iter().filter(|(_, p)| p.suite == XWING).all(|(_, p)| p.exposed), json!(summary));
     r.check("nothing lost: every payment to the receiver is found", found.len() == 3, json!({ "entries": n, "found": found.len() }));

@@ -42,7 +42,7 @@ fn world(seed: &[u8; 32], extra_fund: &[Address]) -> World {
 }
 
 fn receiver_wallet(seed: &[u8; 32], suites: &[u8]) -> Wallet {
-    Wallet { deny: Default::default(), receiver: Some(Receiver::from_seed(&sub_seed(seed, b"receiver keys"), suites)) }
+    Wallet { receiver: Some(Receiver::from_seed(&sub_seed(seed, b"receiver keys"), suites)), ..Default::default() }
 }
 
 /// 1. A payment under X-Wing, scanned and spent.
@@ -70,7 +70,7 @@ fn scenario1(seed: &[u8; 32]) -> Value {
     let p = found.iter().find(|(a, _)| a.stealth == sent.stealth).map(|x| x.1.clone());
     r.check("receiver found the payment by scanning announcements", p.is_some(), json!({ "entries": n, "scan_us_per_entry": us }));
     let p = p.unwrap();
-    r.check("sealed note opened", p.note == b"1 ether", json!({ "note": String::from_utf8_lossy(&p.note) }));
+    r.check("sealed note opened", p.note.bytes() == b"1 ether", json!({ "note": String::from_utf8_lossy(p.note.bytes()) }));
     let before = w.rpc.balance(&registrant.address);
     let s = spend(&w.rpc, &p, &registrant.address).unwrap();
     r.tx("spend from the stealth address with the derived key", &s);
@@ -107,7 +107,7 @@ fn scenario2(seed: &[u8; 32]) -> Value {
         entry_before == entry_after && nonce_before == nonce_after,
         json!({ "receiver_nonce_before": nonce_before, "receiver_nonce_after": nonce_after, "entry_unchanged": entry_before == entry_after }));
     let (found, n, _) = scan_chain(&w.rpc, &w.c, &recv, 0);
-    let got: Vec<_> = found.iter().map(|(_, p)| (p.suite, String::from_utf8_lossy(&p.note).to_string())).collect();
+    let got: Vec<_> = found.iter().map(|(_, p)| (p.suite, String::from_utf8_lossy(p.note.bytes()).to_string())).collect();
     r.check("receiver finds the fallback payment", found.iter().any(|(a, _)| a.stealth == p2.stealth), json!({ "found": got, "entries": n }));
     r.check("earlier X-Wing payment still found", found.iter().any(|(a, _)| a.stealth == p1.stealth), json!({}));
     sender.deny.insert(MLKEM_FRODO);
@@ -206,9 +206,10 @@ fn scenario5(seed: &[u8; 32]) -> Value {
     let mut r = Run::new("5: a claimed canary denies the suite in every watching wallet");
     let w = world(seed, &[]);
     let poster = account(&w.seed, "poster");
-    let held = post_canary(&w.rpc, &w.c, &poster, XWING, &mut r.txs);
-    let mut wallets: Vec<Wallet> = (0..3).map(|_| Wallet::default()).collect();
-    let before: Vec<usize> = wallets.iter_mut().map(|x| watch_canaries(&w.rpc, &w.c, x, &[poster.address], 0).len()).collect();
+    let held = post_canary_keeping_secret(&w.rpc, &w.c, &poster, XWING, &mut r.txs);
+    // Each wallet trusts this one poster for X-Wing (N = 1).
+    let mut wallets: Vec<Wallet> = (0..3).map(|_| trusting(Wallet::default(), XWING, &[poster.address])).collect();
+    let before: Vec<usize> = wallets.iter_mut().map(|x| watch_canaries(&w.rpc, &w.c, x, 0).len()).collect();
     r.check("before the claim no wallet denies anything", before.iter().all(|&n| n == 0), json!(before));
     let bad = chain::send(&w.rpc, &account(&w.seed, "attacker"), Some(&w.c.canary), 0,
         &alloy_sol_types::SolCall::abi_encode(&demo::claimCall { id: alloy_primitives::U256::from(held.id), secret: vec![0u8; 32].into() }), 1_000_000);
@@ -216,7 +217,7 @@ fn scenario5(seed: &[u8; 32]) -> Value {
     let m = claim_canary(&w.rpc, &w.c, &account(&w.seed, "attacker"), &held);
     r.tx("reveal the canary's secret (in the test, by the poster's key holder)", &m);
     r.check("claim mined", m.status, json!({}));
-    let denied: Vec<Vec<u8>> = wallets.iter_mut().map(|x| watch_canaries(&w.rpc, &w.c, x, &[poster.address], 0)).collect();
+    let denied: Vec<Vec<u8>> = wallets.iter_mut().map(|x| watch_canaries(&w.rpc, &w.c, x, 0)).collect();
     r.check("every watching wallet put X-Wing on its deny list, from the chain alone", denied.iter().all(|d| d == &vec![XWING]), json!(denied));
     let recv = receiver_wallet(&w.seed, &[XWING, MLKEM_FRODO]);
     let registrant = account(&w.seed, "receiver");

@@ -242,7 +242,7 @@ pub fn scenario6(seed: &[u8; 32]) -> Value {
     let node = Devnode::start(&funded, &genesis_alloc());
     let rpc = Rpc::new(&node.url);
     let c = deploy_all(&rpc, &account(seed, "deployer"), &mut r.txs);
-    let recv = Wallet { deny: Default::default(), receiver: Some(Receiver::from_seed(&sub_seed(seed, b"receiver keys"), &[0x01, 0x02])) };
+    let recv = Wallet { receiver: Some(Receiver::from_seed(&sub_seed(seed, b"receiver keys"), &[0x01, 0x02])), ..Default::default() };
     let registrant = account(seed, "receiver");
     let m = register(&rpc, &c, &registrant, &recv.receiver.as_ref().unwrap().meta_address()).unwrap();
     r.tx("receiver's first registry entry (from an ordinary account)", &m);

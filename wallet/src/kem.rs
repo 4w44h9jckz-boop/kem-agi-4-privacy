@@ -67,6 +67,8 @@ impl<K1: Kem, K2: Kem, C: Combiner<K1, K2>> Kem for Hybrid<K1, K2, C> {
 pub trait KemBytes: Kem {
     /// Every ciphertext of this KEM has this many bytes.
     const CT_LEN: usize;
+    /// Every public key of this KEM, as bytes, has this many bytes.
+    const PK_LEN: usize;
     fn pk_to_bytes(pk: &Self::Pk) -> Vec<u8>;
     fn pk_from_bytes(b: &[u8]) -> Option<Self::Pk>;
     fn sk_to_bytes(sk: &Self::Sk) -> Vec<u8>;
@@ -83,6 +85,7 @@ where
     C::Out: AsRef<[u8]>,
 {
     const CT_LEN: usize = K1::CT_LEN + K2::CT_LEN;
+    const PK_LEN: usize = 4 + K1::PK_LEN + K2::PK_LEN; // u32be(len(pk1)) || pk1 || pk2
     fn pk_to_bytes(pk: &Self::Pk) -> Vec<u8> {
         cat(&K1::pk_to_bytes(&pk.0), &K2::pk_to_bytes(&pk.1))
     }
@@ -174,6 +177,7 @@ impl<K: KemBytes, const ID: u8> Kem for Bound<K, ID> {
 
 impl<K: KemBytes, const ID: u8> KemBytes for Bound<K, ID> {
     const CT_LEN: usize = K::CT_LEN;
+    const PK_LEN: usize = K::PK_LEN;
     fn pk_to_bytes(pk: &Self::Pk) -> Vec<u8> {
         K::pk_to_bytes(pk)
     }

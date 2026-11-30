@@ -2,8 +2,8 @@
 //! another suite's id. Two suites with the same ciphertext format and the *same*
 //! key pair (X-Wing under ids 0x01 and 0x7e) isolate the KDF binding: decapsulation
 //! succeeds under either id, so only the suite id in the KDF can refuse the
-//! relabel. A control suite that labels itself 0x7e but binds 0x01 accepts it,
-//! which shows the test can fail.
+//! relabel. A control suite that labels itself 0x7e but binds 0x01 reports it as a
+//! payment, which shows the test can fail.
 
 use pqsap_wallet::kem::{Bound, Kem, KemBytes};
 use pqsap_wallet::spend::scalar_from_seed;
@@ -33,6 +33,7 @@ impl Kem for Unbound {
 }
 impl KemBytes for Unbound {
     const CT_LEN: usize = XWing::CT_LEN;
+    const PK_LEN: usize = XWing::PK_LEN;
     fn pk_to_bytes(pk: &Self::Pk) -> Vec<u8> { XWing::pk_to_bytes(pk) }
     fn pk_from_bytes(b: &[u8]) -> Option<Self::Pk> { XWing::pk_from_bytes(b) }
     fn sk_to_bytes(sk: &Self::Sk) -> Vec<u8> { XWing::sk_to_bytes(sk) }
@@ -46,14 +47,16 @@ impl SuiteDef for Unbound {
     const ID: u8 = 0x7e;
     const NAME: &'static str = "X-Wing labelled 0x7e, bound to 0x01";
     fn kem_correctness_failures(n: usize) -> usize { XWing::kem_correctness_failures(n) }
+    fn raw_encaps(pk: &[u8], seed: &[u8; 32]) -> Option<(Vec<u8>, Vec<u8>)> { XWing::raw_encaps(pk, seed) }
+    fn raw_decaps(sk: &[u8], ct: &[u8]) -> Option<Vec<u8>> { XWing::raw_decaps(sk, ct) }
 }
 
 /// Relabels `n` X-Wing envelopes to `to` and scans them with `receiver` holding
 /// the same key pair: (accepted by the SAP's view tag and stealth address check,
-/// accepted with the note opened).
-fn relabelled(to: u8, n: usize, receiver: &dyn DynSuite) -> (usize, usize) {
+/// reported as a payment, reported with its note opened).
+fn relabelled(to: u8, n: usize, receiver: &dyn DynSuite) -> (usize, usize, usize) {
     let original: &dyn DynSuite = &SuiteImpl::<XWing>::NEW;
-    let (mut sap_accepted, mut accepted) = (0, 0);
+    let (mut sap_accepted, mut reported, mut opened) = (0, 0, 0);
     for _ in 0..n {
         let key_seed = random_seed(); // the same viewing key pair under both ids
         let (pk, _) = original.keygen(&key_seed);
@@ -62,23 +65,27 @@ fn relabelled(to: u8, n: usize, receiver: &dyn DynSuite) -> (usize, usize) {
         let (stealth, env) = original.send(&pk, &spend_pub(&ssk), b"note", &random_seed()).unwrap();
         let forged = Envelope { suite: to, ..env };
         sap_accepted += receiver.scan_sap(&sk, &spend_pub(&ssk), &stealth, &forged) as usize;
-        accepted += receiver.scan(&sk, &spend_pub(&ssk), &stealth, &forged).is_some() as usize;
+        if let Some(got) = receiver.scan(&sk, &spend_pub(&ssk), &stealth, &forged) {
+            reported += 1;
+            opened += matches!(got.note, pqsap_wallet::suite::Note::Opened(_)) as usize;
+        }
     }
-    (sap_accepted, accepted)
+    (sap_accepted, reported, opened)
 }
 
 #[test]
 fn relabel_to_a_suite_with_the_same_key_and_format_is_refused_by_the_kdf() {
-    // The KDF binding alone refuses it: the SAP's own check fails.
-    assert_eq!(relabelled(0x7e, 1000, &SuiteImpl::<XWing7e>::NEW), (0, 0));
+    // The KDF binding alone refuses it: the SAP's own check fails, nothing is reported.
+    assert_eq!(relabelled(0x7e, 1000, &SuiteImpl::<XWing7e>::NEW), (0, 0, 0));
 }
 
 #[test]
-fn control_without_the_kdf_binding_passes_the_sap_check_and_only_the_note_refuses_it() {
-    // Without the binding the SAP accepts the relabelled envelope (the receiver
-    // would take the stealth address as paid under 0x7e); the sealed note's
-    // associated data, which covers the suite id, is then the only refusal.
-    assert_eq!(relabelled(0x7e, 100, &SuiteImpl::<Unbound>::NEW), (100, 0));
+fn control_without_the_kdf_binding_reports_the_relabelled_envelope_as_a_payment() {
+    // Without the binding the SAP accepts the relabelled envelope, and since a
+    // matched address is a payment whatever the note says (ERC section 7), the
+    // receiver reports it as paid under 0x7e, with its note marked invalid (the
+    // note's associated data covers the suite id). The binding is what prevents it.
+    assert_eq!(relabelled(0x7e, 100, &SuiteImpl::<Unbound>::NEW), (100, 100, 0));
 }
 
 #[test]

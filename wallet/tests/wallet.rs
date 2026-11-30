@@ -10,7 +10,7 @@ const XWING: u8 = 0x01;
 const MLKEM_FRODO: u8 = 0x02;
 
 fn receiver() -> Wallet {
-    Wallet { deny: Default::default(), receiver: Some(Receiver::from_seed(&random_seed(), &[XWING, MLKEM_FRODO])) }
+    Wallet { receiver: Some(Receiver::from_seed(&random_seed(), &[XWING, MLKEM_FRODO])), ..Default::default() }
 }
 
 #[test]
@@ -41,7 +41,7 @@ fn deny_falls_back_with_the_same_registry_entry() {
 
     let (st1, e1) = sender.pay(&meta, b"before").unwrap();
     assert_eq!(e1.suite, XWING);
-    sender.on_canary_claimed(XWING);
+    sender.deny.insert(XWING);
     let (st2, e2) = sender.pay(&meta, b"after").unwrap();
     assert_eq!(e2.suite, MLKEM_FRODO);
 
@@ -49,9 +49,9 @@ fn deny_falls_back_with_the_same_registry_entry() {
     assert_eq!(recv.receiver.as_ref().unwrap().meta_address().to_bytes(), entry);
     let p1 = recv.scan(&st1, &e1.ephemeral_pub_key(), &e1.metadata()).unwrap();
     let p2 = recv.scan(&st2, &e2.ephemeral_pub_key(), &e2.metadata()).unwrap();
-    assert_eq!((p1.note.as_slice(), p2.note.as_slice()), (b"before".as_slice(), b"after".as_slice()));
+    assert_eq!((p1.note.bytes(), p2.note.bytes()), (b"before".as_slice(), b"after".as_slice()));
 
-    sender.on_canary_claimed(MLKEM_FRODO);
+    sender.deny.insert(MLKEM_FRODO);
     assert_eq!(sender.pay(&meta, b"x").unwrap_err(), PayError::NoAcceptableSuite);
 }
 
@@ -61,11 +61,119 @@ fn retired_suite_payments_are_still_found_as_public() {
     let meta = recv.receiver.as_ref().unwrap().meta_address();
     let (st, e) = Wallet::default().pay(&meta, b"old").unwrap();
     assert_eq!(e.suite, XWING);
-    recv.on_canary_claimed(XWING);
+    recv.deny.insert(XWING);
     recv.receiver.as_mut().unwrap().retire(XWING);
     let after = recv.receiver.as_ref().unwrap().meta_address();
     assert_eq!(after.suites.iter().map(|s| s.0).collect::<Vec<_>>(), vec![MLKEM_FRODO]);
     let p = recv.scan(&st, &e.ephemeral_pub_key(), &e.metadata()).unwrap();
     assert!(p.exposed);
-    assert_eq!(p.note, b"old");
+    assert_eq!(p.note.bytes(), b"old");
+}
+
+// ---- ERC sections 4, 5, 8 and 9, off chain.
+
+use pqsap_wallet::suites::by_id;
+use pqsap_wallet::wallet::{EntryUpdate, MetaError};
+
+fn entry(id: u8, pk: &[u8]) -> Vec<u8> {
+    [vec![id], (pk.len() as u16).to_be_bytes().to_vec(), pk.to_vec()].concat()
+}
+
+fn meta_bytes(spend: &[u8], entries: &[Vec<u8>]) -> Vec<u8> {
+    [vec![0x01], spend.to_vec(), vec![entries.len() as u8], entries.concat()].concat()
+}
+
+#[test]
+fn meta_address_decoding_follows_section_4() {
+    let r = Receiver::from_seed(&random_seed(), &[XWING]);
+    let good = r.meta_address().to_bytes();
+    let spend = &good[1..34];
+    let xw = &r.keys[0].pk;
+    let unknown = entry(0x7e, b"a key this wallet does not know");
+    let d = MetaAddress::decode(&meta_bytes(spend, &[unknown.clone(), entry(XWING, xw)])).unwrap();
+    assert_eq!((d.skipped, d.meta.suites.len()), (vec![0x7e], 1), "an unknown suite is skipped, not an error");
+    let mut bad_version = good.clone();
+    bad_version[0] = 0x02;
+    assert_eq!(MetaAddress::decode(&bad_version).unwrap_err(), MetaError::Version(0x02));
+    assert_eq!(MetaAddress::decode(&[good.clone(), vec![0]].concat()).unwrap_err(), MetaError::Trailing(1));
+    let mut bad_spend = good.clone();
+    bad_spend[1] = 0x04;
+    assert_eq!(MetaAddress::decode(&bad_spend).unwrap_err(), MetaError::SpendKey);
+    let mut off_curve = good.clone();
+    off_curve[2..34].copy_from_slice(&[0xff; 32]);
+    assert_eq!(MetaAddress::decode(&off_curve).unwrap_err(), MetaError::SpendKey);
+    assert_eq!(MetaAddress::decode(&meta_bytes(spend, &[])).unwrap_err(), MetaError::NoEntries);
+    assert_eq!(MetaAddress::decode(&meta_bytes(spend, &[entry(XWING, xw), entry(XWING, xw)])).unwrap_err(), MetaError::Duplicate(XWING));
+    assert_eq!(MetaAddress::decode(&meta_bytes(spend, &[entry(0x00, b"k")])).unwrap_err(), MetaError::Reserved(0x00));
+    assert_eq!(MetaAddress::decode(&meta_bytes(spend, &[entry(0xff, b"k")])).unwrap_err(), MetaError::Reserved(0xff));
+    assert_eq!(MetaAddress::decode(&meta_bytes(spend, &[entry(XWING, &xw[..1215])])).unwrap_err(), MetaError::KeyLength { suite: XWING, got: 1215, want: 1216 });
+    assert_eq!(MetaAddress::decode(&good[..40]).unwrap_err(), MetaError::Truncated);
+    assert_eq!(MetaAddress::decode(&[]).unwrap_err(), MetaError::Empty);
+}
+
+#[test]
+fn sender_skips_a_listed_key_that_fails_its_check() {
+    let r = Receiver::from_seed(&random_seed(), &[XWING, MLKEM_FRODO]);
+    let mut m = r.meta_address();
+    // An ML-KEM encapsulation key with a coefficient >= q fails FIPS 203's check.
+    m.suites[0].1[0] = 0xff;
+    m.suites[0].1[1] |= 0x0f;
+    assert!(!by_id(XWING).unwrap().pk_valid(&m.suites[0].1));
+    let (_, env) = Wallet::default().pay(&m, b"x").unwrap();
+    assert_eq!(env.suite, MLKEM_FRODO);
+}
+
+#[test]
+fn canary_rule_needs_every_trusted_poster() {
+    let posters: Vec<[u8; 20]> = (1..=3u8).map(|i| [i; 20]).collect();
+    let mut w = Wallet::default();
+    w.canary_posters.insert(XWING, posters.iter().copied().collect());
+    let before = (w.flagged.clone(), w.cached_entries.clone(), w.receiver.is_some());
+    assert!(!w.observe_canary_claim(XWING, &posters[0]), "one of three is not enough");
+    assert!(!w.observe_canary_claim(XWING, &[9u8; 20]), "an untrusted poster counts for nothing");
+    assert!(!w.observe_canary_claim(XWING, &posters[1]));
+    assert!(w.deny.is_empty());
+    assert!(w.observe_canary_claim(XWING, &posters[2]), "all three claimed");
+    assert_eq!(w.deny, [XWING].into_iter().collect());
+    assert_eq!(before, (w.flagged.clone(), w.cached_entries.clone(), w.receiver.is_some()), "only the deny list changed");
+}
+
+#[test]
+fn after_an_ecdsa_break_notice_only_removals_are_accepted() {
+    let reg = [7u8; 20];
+    let r = Receiver::from_seed(&random_seed(), &[XWING, MLKEM_FRODO]);
+    let original = r.meta_address().to_bytes();
+    let mut w = Wallet::default();
+    assert_eq!(w.update_entry(&reg, &original), EntryUpdate::Accepted);
+    w.ecdsa_broken = true;
+    let forged = Receiver::from_seed(&random_seed(), &[XWING]).meta_address().to_bytes();
+    assert!(matches!(w.update_entry(&reg, &forged), EntryUpdate::KeptCached(_)));
+    assert_eq!(w.entry(&reg).unwrap().to_bytes(), original, "the cached entry stays");
+    let mut removal = r.meta_address();
+    removal.suites.remove(0);
+    assert_eq!(w.update_entry(&reg, &removal.to_bytes()), EntryUpdate::Accepted);
+    let mut readd = r.meta_address();
+    readd.suites.reverse();
+    assert!(matches!(w.update_entry(&reg, &readd.to_bytes()), EntryUpdate::KeptCached(_)), "re-adding a removed suite is not a removal");
+    assert_eq!(w.update_entry(&reg, &[]), EntryUpdate::Accepted, "clearing is a removal");
+    assert!(matches!(w.update_entry(&[8u8; 20], &original), EntryUpdate::KeptCached(_)), "no entry cached before the notice");
+}
+
+#[test]
+fn a_flagged_implementation_is_not_decapsulated_until_fixed() {
+    let mut recv = receiver();
+    let meta = recv.receiver.as_ref().unwrap().meta_address();
+    let (st, env) = Wallet::default().pay(&meta, b"real").unwrap();
+    assert_eq!(env.suite, XWING);
+    recv.flag_implementation(XWING);
+    let crafted: Vec<u8> = [vec![XWING], vec![0x5a; by_id(XWING).unwrap().ct_len()]].concat();
+    let before = pqsap_wallet::suite::decapsulations();
+    assert!(recv.scan_or_keep(&[3; 20], &crafted, &[0]).is_none());
+    assert!(recv.scan_or_keep(&st, &env.ephemeral_pub_key(), &env.metadata()).is_none());
+    assert_eq!(pqsap_wallet::suite::decapsulations(), before, "nothing decapsulated");
+    assert_eq!(recv.deferred.len(), 2, "both kept");
+    let found = recv.implementation_fixed(XWING);
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].note.bytes(), b"real");
+    assert!(recv.deferred.is_empty());
 }
