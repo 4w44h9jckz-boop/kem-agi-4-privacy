@@ -5,7 +5,7 @@ A Rust crate that mirrors `spec/lean/PQSAP.lean`: a `Kem` trait, the stealth add
 `suite_id || kem_ciphertext || view_tag || sealed_note`. It also covers PLAN.md section 4's
 scenarios on a local chain with ERC-5564's announcer, ERC-6538's registry and EIP-8141 frame
 transactions. It is the reference implementation of `erc/erc-agile-kem-suites.md`, following the
-draft at `0bccfa2` (see "Following the ERC draft" below).
+draft at `1fd883a` (see "Following the ERC draft" below).
 
 ## How it mirrors the specification
 
@@ -70,7 +70,7 @@ cannot keep to. Results from then are kept, labelled round-3.
 
 ## Following the ERC draft
 
-The crate follows `erc/erc-agile-kem-suites.md` as of `0bccfa2`:
+The crate follows `erc/erc-agile-kem-suites.md` as of `1fd883a`:
 
 - **Section 2, suites.** `0x01` X-Wing and `0x03` ML-KEM-1024, with `0x02` held for the
   candidate and skipped as unknown (above); only `0x00` and `0xff` are reserved. Until `ced7eea`
@@ -96,6 +96,17 @@ The crate follows `erc/erc-agile-kem-suites.md` as of `0bccfa2`:
     length, and trailing bytes.
 
   It skips suite ids and spending scheme ids it does not know.
+
+  Version 3 is a 31-byte commitment, `0x03 || SHA3-256("pqsap/meta/v1" || meta)[0..30]`
+  (`wallet::commitment`, `Receiver::commitment`). `Entry::decode` reads a registry entry as a
+  meta-address or a commitment. It rejects a version 3 value of any other length
+  (`CommitmentLength`), and `MetaAddress::decode` rejects a meta that is itself version 3
+  (`IsCommitment`).
+- **Section 4.1, keys off chain.** `Wallet::deliver` takes a meta delivered off chain, as bytes or
+  as `st:<shortName>:0x<hex>` (`parse_st`, `to_st`), and keeps it only if its commitment equals the
+  trusted entry. `Wallet::entry` pays from it only while it still matches, so once the registered
+  commitment changes, a meta that matches the old one is not used. The pause rule of section 5
+  runs on the entry's bytes, so it applies to a commitment unchanged.
 - **Section 5, the sender's choice.** The sender takes the first listed suite that it knows, has
   not denied, and whose key passes the suite's check (FIPS 203's encapsulation key check for
   ML-KEM). It takes the first listed spending scheme that it implements and has not denied
@@ -131,7 +142,7 @@ The crate follows `erc/erc-agile-kem-suites.md` as of `0bccfa2`:
     (`tests/xwing_drafts.rs`, with the vectors extracted by `scripts/xwing_draft_vectors.py`).
 
 The conformance vectors are in `erc/assets/vectors/` (`cargo run --release --bin vectors`, at
-`8a02e89`), and `tests/vectors.rs` recomputes them.
+`1f12ffc`), and `tests/vectors.rs` recomputes them.
 
 **What still differs from the draft.** Only the X-Wing version, which waits for the owner to pin
 one. The crate's draft-06 implementation passes draft-11's vectors, which are the same.
@@ -175,7 +186,7 @@ only if the contracts change; `contracts/build/` is committed. `measure` writes
 `bench/results/<date>-wallet-suites.json`. `scenarios` writes
 `bench/results/<date>-wallet-scenarios.json`: it starts a fresh `chain/devnode.py` per scenario,
 and any scenario numbers given as arguments run alone. `erc_behaviours` runs the ERC's five
-remaining behaviour tests and writes `bench/results/<date>-erc-behaviour-tests.json`. `vectors`
+remaining behaviour tests, and a sixth for keys off chain, and writes `bench/results/<date>-erc-behaviour-tests.json`. `vectors`
 writes `erc/assets/vectors/`. `differential.py` reruns Lean's trace and compares. Every command
 builds the default registry; `--features candidate` adds the candidate, for local experiments,
 and its records are not the ERC's.
@@ -190,6 +201,7 @@ shared 2.1 GHz Xeon:
 - `2026-11-30-wallet-scenarios-5.json`, `2026-11-30-erc-behaviour-tests-4.json`,
   `2026-11-30-wallet-suites-6.json` and `2026-11-30-e2e-4.json`, at `ced7eea`, with the ERC's
   suites `0x01` and `0x03`;
+- `2026-11-30-erc-behaviour-tests-5.json`, at `1f12ffc`, with test F for keys off chain;
 - `2026-11-30-differential-trace.json`.
 
 Earlier records are kept, each for its own commit:
@@ -319,7 +331,8 @@ clean worktree) records every check passing, in 59 seconds.
 
 The ERC's Test Cases list eight behaviour tests. Scenarios 2, 3 and 4 above are the first three,
 and `erc_behaviours` runs the other five on a local chain, with X-Wing and ML-KEM-1024 as the
-receivers' suites. All 21 checks pass (`erc-behaviour-tests-4.json`).
+receivers' suites, and a sixth, F, for the version 3 commitment of Section 4.1. All 27 checks
+pass (`erc-behaviour-tests-5.json`, at `1f12ffc`).
 
 - **A. An entry changed after an ECDSA-break notice, without surviving authentication.**
   - Each forged change pauses payments, so the sender pays no one: first a new key written with
@@ -348,6 +361,18 @@ receivers' suites. All 21 checks pass (`erc-behaviour-tests-4.json`).
   - The account's validator is a replaceable secp256k1 signer (`contracts/FrameAccount.yul`), so
     the rotation is to another secp256k1 key. A post-quantum validator would take the same frame;
     this repository does not implement one.
+- **F. Keys off chain.**
+  - The receiver registered the 31-byte commitment to X-Wing then ML-KEM-1024 for 129,605 gas.
+    On the same chain, another receiver's full 2,825-byte entry cost 9,996,732 gas (9,996,696 in
+    scenario 1). The registry returns the 31 bytes. They sit in one storage slot with their
+    length (low byte 62), and the data slot `keccak256(slot)` is empty.
+  - The sender read the commitment. With no meta that matched, it did not use the entry. It
+    refused another receiver's meta, then took the receiver's own meta, delivered as
+    `st:eth:0x...`, and paid under X-Wing. The receiver found the payment and opened its note.
+  - The receiver registered a new commitment, to ML-KEM-1024 then X-Wing, for 31,685 gas. The
+    sender refused the old meta, which it still held, then paid from the new one under
+    ML-KEM-1024, and the receiver found it.
+  - Gas includes the devnode's EIP-8037 state gas, so it is not mainnet's.
 
 ### Against the plan's falsifiers
 

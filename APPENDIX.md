@@ -8,7 +8,7 @@ In this appendix we walk through the companion repository, so that a reader can 
 |---|---|
 | adding a suite needs only that KEM's correctness proof | `spec/lean/` |
 | a suite type that carries correctness, IND-CCA and ANO-CCA | `spec/vcvio/` |
-| the envelope, deny lists, canaries, the pause rule, day 0, smart-account stealth addresses, no PKE left | `wallet/` on `chain/` |
+| the envelope, deny lists, canaries, the pause rule, keys off chain behind a commitment, day 0, smart-account stealth addresses, no PKE left | `wallet/` on `chain/` |
 | a KEM ciphertext in Railgun's `memo` | `railgun/` |
 | the benchmark tables and the stock on mainnet | `bench/` |
 
@@ -18,7 +18,7 @@ The wallet implements an ERC draft for agile KEM suites in stealth addresses, `e
 
 `spec/lean/` models the SAP in core Lean 4, for correctness only:
 - `PQSAP.lean`: a KEM with explicit coins, a spend scheme of ERC-5564 scheme 1's shape, and the SAP defined once over both. From the KEM's correctness alone, scanning finds and the one-time key spends every honest payment (`scan_correct`, `spend_correct`). A hybrid is correct when both halves are (`hybrid_correct`), and Railgun's pool shape delivers its notes given the AEAD's correctness too (`pool_receive_correct`). Its toy KEMs are insecure by design
-- `Lists.lean`: the ERC's ordered lists of suites and spending schemes, the sender's choice under deny lists, the scanner and the pause rule. Every payment under any deny lists is found, and its key and note open (`pay_found`), under the spending scheme chosen when the schemes' addresses never coincide (`pay_found_under_chosen`). A denied suite is never chosen (`pay_not_denied`), and an unauthenticated change after a notice pauses payments until the trusted entry is back (`pause`, `pause_resumes`). Non-interference (`pay_noninterference`, `scan_noninterference`) is the functional core of "adding a suite cannot weaken the others"
+- `Lists.lean`: the ERC's ordered lists of suites and spending schemes, the sender's choice under deny lists, the scanner and the pause rule. Every payment under any deny lists is found, and its key and note open (`pay_found`), under the spending scheme chosen when the schemes' addresses never coincide (`pay_found_under_chosen`). A denied suite is never chosen (`pay_not_denied`), and an unauthenticated change after a notice pauses payments until the trusted entry is back (`pause`, `pause_resumes`). Under a commitment the sender pays only from a delivered meta-address that matches it, `pay_found` holds as before, and the pause rule applies unchanged (`payCommitted_matches`, `pay_found_committed`, `pause_committed`). Non-interference (`pay_noninterference`, `scan_noninterference`) is the functional core of "adding a suite cannot weaken the others"
 - `Swap.lean`: commit `75ec0de` adds a fourth toy suite, with 19 lines added and none deleted, all in `PQSAP.lean`, and the list theorems cover it as they stand
 - `Trace.lean` prints the toy suites' outputs for the differential traces below, and `Axioms.lean` the axioms each theorem rests on
 
@@ -31,7 +31,7 @@ cd spec/lean && lake build && lake env lean Axioms.lean
 python3 spec/check_spec.py <path-to-lake> --swap 75ec0de --privacy --erc-swap 346722b
 ```
 
-In `2026-11-30-lean-spec-check-6.json` (commit `b4c673d`) all 16 checks pass: Lean 4.36.0 builds both Lean packages with no warnings, the 15 `#eval` lines print what they should, and the 31 names of `spec/lean/Axioms.lean` and the 52 of `spec/vcvio/Axioms.lean` rest only on Lean's standard axioms.
+In `2026-11-30-lean-spec-check-7.json` (commit `1f12ffc`) all 16 checks pass: Lean 4.36.0 builds both Lean packages with no warnings, the 15 `#eval` lines print what they should, and the 35 names of `spec/lean/Axioms.lean` and the 52 of `spec/vcvio/Axioms.lean` rest only on Lean's standard axioms.
 
 ## The privacy layer in VCVio
 
@@ -81,7 +81,7 @@ No client accepts EIP-8141 frame transactions over RPC today, so `chain/devnode.
 
 ## The wallet
 
-`wallet/` is a Rust crate that mirrors `PQSAP.lean`: the SAP written once over a `Kem` trait, a suite registry and the post's envelope. On bytes, the KDF binding (`kem::Bound`) replaces the model's per-suite types, and is itself a `Kem`, correct whenever the inner one is. It is the reference implementation of the ERC draft at `0bccfa2` ([`wallet/README.md`](wallet/README.md) goes section by section), and differs from that draft only in X-Wing's version, draft-06, whose test vectors equal draft-11's. From `2026-11-30-wallet-suites-6.json` (commit `ced7eea`, as for the next three records):
+`wallet/` is a Rust crate that mirrors `PQSAP.lean`: the SAP written once over a `Kem` trait, a suite registry and the post's envelope. On bytes, the KDF binding (`kem::Bound`) replaces the model's per-suite types, and is itself a `Kem`, correct whenever the inner one is. It is the reference implementation of the ERC draft at `1fd883a` ([`wallet/README.md`](wallet/README.md) goes section by section), and differs from that draft only in X-Wing's version, draft-06, whose test vectors equal draft-11's. From `2026-11-30-wallet-suites-6.json` (commit `ced7eea`, as for the next three records):
 
 | Id | Suite | Implementation | Envelope, 52-byte note, bytes | Scan, not the receiver's / the receiver's, median $\mu$s |
 |---|---|---|---:|---:|
@@ -101,15 +101,16 @@ Each KEM returned the encapsulated secret on all 10,000 random cases, which is e
 | 7. a canary in validation | the chain rejects the account's ECDSA-signed transaction, and by the EIP's text the public mempool must too |
 | 8. no PKE | a seed shared once, the spending key tweaked by $\mathrm{PRF}(k_{AB}, \mathtt{tweak}, i)$: 204,600 gas a payment, 205,016 and 205,032 with memos of 26 and 27 bytes, nothing announced |
 
-Scenario 8 tweaks a secp256k1 key, so it shows the construction, not a spending scheme that survives a CRQC. Scenarios 2, 3 and 4 are the first of the ERC's behaviour tests, and `erc_behaviours` runs the other five, with all 21 checks passing in `2026-11-30-erc-behaviour-tests-4.json`:
+Scenario 8 tweaks a secp256k1 key, so it shows the construction, not a spending scheme that survives a CRQC. Scenarios 2, 3 and 4 are the first of the ERC's behaviour tests, and `erc_behaviours` runs the other five and a sixth for keys off chain, with all 27 checks passing in `2026-11-30-erc-behaviour-tests-5.json` (commit `1f12ffc`):
 - A: after an ECDSA-break notice, a forged new key or removal pauses payments until the registry shows the trusted entry again
 - B and C: one of $N$ = 3 canaries claimed by its poster denies nothing, all three deny the suite and change nothing else
 - D: crafted ciphertexts under a flagged implementation are kept, not decapsulated, until a fixed one ships
 - E: a 2,865-byte entry listing `0x02` (10,107,659 gas) is paid at the account address, and one frame transaction of 196,509 gas deploys the account and rotates its validator
+- F: a receiver registers the 31-byte commitment to its meta-address for 129,605 gas, against 9,996,732 for the same entry in full on the same chain, and it takes one storage slot. The sender refuses a meta-address that does not match, pays from the one delivered as `st:eth:0x...`, and the receiver finds it. After a new commitment (31,685 gas) the old meta-address is refused and the new one pays
 
 The end-to-end run takes one receiver from prepare to retire, with Railgun's legs on the same chain, and `2026-11-30-e2e-4.json` records all 19 checks passing in 59 seconds. Registering both suites takes one frame transaction (10,178,630 gas), a claimed canary makes three wallets deny X-Wing with no transaction or admin key, the next payments use ML-KEM-1024 and, in Railgun, `0xf2`, and one frame transaction (935,143 gas) rotates the key and replaces the entry. The old X-Wing payment is still found, marked public.
 
-The conformance vectors in `erc/assets/vectors/` were written by the crate at `8a02e89`, from public labels. A rerun reproduces them byte for byte, and `wallet/tests/vectors.rs` recomputes them ([their README](erc/assets/vectors/README.md)). The ERC's candidate, ML-KEM-768 with the salted FrodoKEM-640-AES, is outside its suites, since the salted FrodoKEM has no anonymity proof. `0x02` is held for it, not assigned, so a default build skips an entry listing `0x02` as an unknown suite and pays under the next one, and only `--features candidate` adds it, for local experiments. Its last records are at `074fdbb`: a 10,910-byte envelope (`2026-11-30-wallet-suites-5.json`), and 41,929,926 gas to register its 12,061-byte entry and 731,912 to pay under it (`2026-11-30-wallet-scenarios-4.json`).
+The conformance vectors in `erc/assets/vectors/` were written by the crate at `1f12ffc`, from public labels, version 3 commitments included. A rerun reproduces them byte for byte, and `wallet/tests/vectors.rs` recomputes them ([their README](erc/assets/vectors/README.md)). The ERC's candidate, ML-KEM-768 with the salted FrodoKEM-640-AES, is outside its suites, since the salted FrodoKEM has no anonymity proof. `0x02` is held for it, not assigned, so a default build skips an entry listing `0x02` as an unknown suite and pays under the next one, and only `--features candidate` adds it, for local experiments. Its last records are at `074fdbb`: a 10,910-byte envelope (`2026-11-30-wallet-suites-5.json`), and 41,929,926 gas to register its 12,061-byte entry and 731,912 to pay under it (`2026-11-30-wallet-scenarios-4.json`).
 
 ```bash
 cd wallet && cargo test --release
@@ -165,5 +166,5 @@ python3 bench/analysis/kem_privacy_costs.py
 `notes/erc-and-post.md` keeps the points between this repository and the ERC draft. Still open:
 - the X-Wing version, pinned at filing
 - "IND-CCA if either half is": for X-Wing's combiner, which leaves ML-KEM's ciphertext out, the X25519 side also needs ML-KEM-768's ciphertext second-preimage resistance, and X25519 alone is not IND-CCA, as the privacy layer above shows
-- the draft's Reference Implementation section still says the crate treats the candidate as `0x02`, so that its vectors include it, which has not been true since `ced7eea`, and that the model's suite type lacks IND-CCA and ANO-CCA, which `ERCSuite` now carries
+- the draft's Reference Implementation section lists the version 3 commitment as not yet implemented, which the crate does since `1f12ffc`, and its VCVio paragraph lists the hybrid's second-half direction as stated, which is proved since `2b02403` for a second half that is IND-CCA on its own
 - which anonymity: the draft, like the post, defines ANO-CCA as "a ciphertext does not reveal which public key it was made for", while VCVio's game is key-revealing. The two differ for X-Wing's X25519 half, and the key-revealing one is what composes in a hybrid

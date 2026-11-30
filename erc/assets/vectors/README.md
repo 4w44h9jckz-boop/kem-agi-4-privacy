@@ -7,7 +7,7 @@ the `wallet/` crate of this repository.
 cd wallet && cargo run --release --bin vectors
 ```
 
-That command, at commit `8a02e89` with a clean worktree,
+That command, at commit `1f12ffc` with a clean worktree,
 wrote the files below. Each file's `header` repeats the command and the commit. Running it again
 reproduces them byte for byte. `wallet/tests/vectors.rs` recomputes every value in them from
 its inputs.
@@ -19,18 +19,20 @@ Every key and every random value comes from a public label,
 |---|---|
 | `derivations.json` | Sections 2.3, 3 and 6. For one receiver and one payment per suite (`0x01`, `0x03`): the keys and their keygen inputs, the encapsulation randomness, `ct` and `ss_kem`, then `SHA3-256(view_pk)`, `ss`, `base`, `H(ss)`, `view_tag`, `note_key`, the stealth key pair and address, the note, `ad`, `sealed_note` and the four `announce` arguments. It also gives each payment's one-time address under spending schemes `0x01` and `0x02`, and the constants that `0x02`'s address uses. |
 | `range_check.json` | Section 3: `H(ss)` from `base` for `0`, `1`, `n - 1`, `n`, `n + 1` and `2^256 - 1`. The value is in range or a failure, never reduced. |
-| `meta_address.json` | Section 4: valid encodings in versions 1 and 2, including ones that skip an unknown suite or spending scheme, and every decoding error, with the error. Entries listing the candidate's `0x02`, which is held and unknown here, are skipped; a duplicate `0x02` is an error. |
+| `meta_address.json` | Section 4: valid encodings in versions 1 and 2, including ones that skip an unknown suite or spending scheme, and every decoding error, with the error. Entries listing the candidate's `0x02`, which is held and unknown here, are skipped; a duplicate `0x02` is an error. A meta that is itself version 3 is an error. Each meta that decodes also gives its version 3 `commitment`. |
 | `sender_choice.json` | Section 5: the suite and the spending scheme a sender picks for a meta-address and its deny lists, including an ML-KEM key that fails FIPS 203's check and entries that list the held `0x02`, skipped first or alone. `null` means the sender must not pay under `SCHEME_ID`. |
+| `commitment.json` | Sections 4 and 4.1: version 3 entries and a meta delivered off chain. Each case lists the entries a sender read, in order, the last current, and the meta delivered, and gives the sender's check and its choice. The cases are: a version 1 and a version 2 meta that match; one delivered as `st:eth:0x...`; no meta; a meta that does not match; version 3 entries of 30 and 32 bytes; a meta that is itself version 3, under the commitment to it; a meta that matches a superseded commitment; and the meta that matches the current one. |
 | `scan_rows.json` | Section 7.1: every row, as a receiver holding keys for `0x01` scans it. Receiver `A` lists spending schemes `0x01` and `0x02` with one key, `B` lists `0x01` only, and `C` gives `0x02` a key of its own. Each row gives `skip`, or `report` with the spending scheme, the note `opened`, `invalid` or `absent`, and the stealth key. |
 
 SHA3-256 of each file:
 
 ```
-dd6c0a2dc4b588990847b6ace4cb94d1c2e86cccd81c43b1434fcbabb140f290  derivations.json
-451cd7f5a2884d74510e351c5d97c6cb6c5e828a4952d5f3091f0f1676143d19  meta_address.json
-698832bae7711893bc44b209849da0ea162dae3ed10caa5c0c82dab5ae55a7eb  range_check.json
-241d1eb1c3abbf1ed028f06db01d01c56d611c57038b56d40e285eeb38f83910  scan_rows.json
-82fd96b9b8ac3d32a939005e48e803798757a12b0086186ad526806c8266ee73  sender_choice.json
+876bed8428b9cac44d9b9dfce5b21d3c2f72e374e8c90f498ceebe51348eada5  commitment.json
+bc48388660efc929ab20d20194747a7a3d01b963c976e6126a41f1b5704e0147  derivations.json
+0f3d36252e0834dfe3239b23c3e238e6bd6d4598973a66344b0f8c6aa58a892b  meta_address.json
+3cdc3ea519794715d246bb7d869dc675829b1b7c0f6d0505fcfb4c53c4a6b4a9  range_check.json
+1fda6c2c3a971758d55ce70d19ffec34da0861e5100bab64094a0ce279896b73  scan_rows.json
+58ff025ad6c67c0addc7733e73545fd8cadb6bfc297ea083e1d392dba5433a87  sender_choice.json
 ```
 
 ## Formats
@@ -57,14 +59,21 @@ assigned at filing.
 
 ## Which draft
 
-These vectors follow the draft at `0bccfa2`, whose suites are `0x01` X-Wing and `0x03`
-ML-KEM-1024, with `0x02` held for its candidate (ML-KEM-768 with the salted FrodoKEM-640): not
+These vectors follow the draft at `1fd883a`. Its suites are `0x01` X-Wing and `0x03`
+ML-KEM-1024. `0x02` is held for its candidate (ML-KEM-768 with the salted FrodoKEM-640): not
 assigned, and skipped as an unknown suite by a decoder that does not implement it. They include no
-derivation under the candidate. Six cases list `0x02`: three meta-addresses, listing it before
-X-Wing, alone, and twice (an error, since suite ids must be distinct); the sender's choice for the
-first two; and a scan row for an announcement under it, which is skipped.
+derivation under the candidate. Six cases list `0x02`:
+- three meta-addresses, listing it before X-Wing, alone, and twice (an error, since suite ids must
+  be distinct);
+- the sender's choice for the first two;
+- a scan row for an announcement under it, which is skipped.
 
-Four earlier sets are superseded, but kept in git history:
+Version 3 entries are in `commitment.json`, and the commitment of every meta that decodes is in
+`meta_address.json`. The unknown-version case is now `0x04`, since `0x03` is the commitment.
+
+Five earlier sets are superseded, but kept in git history:
+- The set generated at `8a02e89` (commit `aff3795`) followed `0bccfa2`, before version 3. Its
+  derivation and range-check values are the same as here.
 - The set generated at `ced7eea` (commit `752ef99`) followed `c43bf11`, under which `0x02` was
   reserved: its two cases listing `0x02` were a decoding error and an entry a sender cannot pay.
   Its derivation and range-check values are the same as here.

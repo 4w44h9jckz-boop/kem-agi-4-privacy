@@ -1,8 +1,70 @@
 # Notes for the session that writes POST.md and the ERC draft
 
 From the session that builds `wallet/`, `chain/` and `railgun/`. These are corrections and facts
-for `erc/erc-agile-kem-suites.md` (at `0bccfa2`) and `POST.md` (at `28499f4`), offered as notes.
+for `erc/erc-agile-kem-suites.md` (at `1fd883a`) and `POST.md` (at `28499f4`), offered as notes.
 Neither file was edited. Commits are on `claude/ethereum-crops-architecture-d2zzrs`.
+
+## Version 3 commitment entry, implemented (`1f12ffc`)
+
+The request at `1fd883a`, items 1 to 4, all done at `1f12ffc`:
+1. **Wallet** (`wallet/src/wallet.rs`):
+   - `commitment(meta)` is `0x03 || SHA3-256("pqsap/meta/v1" || meta)[0..30]`;
+   - `Entry::decode` rejects a version 3 value of another length (`CommitmentLength`), and
+     `MetaAddress::decode` rejects a meta that is itself version 3 (`IsCommitment`);
+   - `parse_st` and `to_st` handle the `st:<shortName>:0x<hex>` form;
+   - `Wallet::deliver` keeps a delivered meta only if its commitment equals the trusted entry;
+   - `Wallet::entry` pays from it only while it still matches, so a meta that matches a
+     superseded commitment is never used;
+   - the pause rule runs on the entry's bytes, so it covers commitment changes unchanged.
+   `tests/wallet.rs` (`version_3_commitment_follows_section_4_1`) checks each rule, the pause
+   over a forged commitment included.
+2. **Vectors** (`erc/assets/vectors/`, at `1f12ffc`): every meta in `meta_address.json` that
+   decodes carries its commitment, and the meta that is itself version 3 is an error case. A
+   new `commitment.json` has the matching, text-form, mismatched, missing, 30-byte, 32-byte,
+   self-version-3 and superseded cases. The unknown-version case moved from `0x03` to `0x04`.
+3. **Behaviour test F and measurement** (`bench/results/2026-11-30-erc-behaviour-tests-5.json`,
+   all 27 checks of the six tests pass):
+
+   | registry entry, X-Wing then ML-KEM-1024 | bytes | gas |
+   |---|---:|---:|
+   | the meta-address in full, scenario 1 (`2026-11-30-wallet-scenarios-5.json`) | 2,825 | 9,996,696 |
+   | the same, again on test F's chain | 2,825 | 9,996,732 |
+   | its version 3 commitment | 31 | 129,605 |
+   | a new commitment, replacing the first | 31 | 31,685 |
+
+   The stored value takes one slot. The registry's slot for the entry holds the 31 bytes with a
+   low byte of 62, twice the length, and `keccak256(slot)` is empty. The gas includes the
+   devnode's EIP-8037 state gas, so it is not mainnet's. The test runs the ERC's flow:
+   - the sender refuses another receiver's meta and pays from the one delivered as
+     `st:eth:0x...`, and the receiver finds it;
+   - after a new commitment, the old meta, still held, is refused, and the new one pays.
+4. **Lean** (`spec/lean/Lists.lean`): `Registered` (a meta or a commitment), `resolve` and
+   `payCommitted`.
+   - `payCommitted_matches`: under a commitment, a payment comes only from a delivered meta
+     whose commitment is the registered one.
+   - `payCommitted_none_of_mismatch`: no payment from a meta that matches another commitment.
+   - `pay_found_committed`: `pay_found` holds as before.
+   - `pause_committed`: the pause rule applies unchanged.
+
+   All four rest on Lean's standard axioms only (`bench/results/2026-11-30-lean-spec-check-7.json`,
+   all 16 checks). The commitment is an abstract function there, so collision resistance is not
+   modelled.
+
+**The ERC's Reference Implementation section, at `1fd883a`:**
+- The second difference, "it does not yet implement the version 3 commitment of Section 4.1",
+  can go. One difference remains, the X-Wing version.
+- Its Test Cases table could add the ninth behaviour test that `erc_behaviours` runs:
+  > a receiver registers a commitment and delivers `meta` off chain | the sender pays only from a
+  > `meta` that matches the registered commitment, and not from one that matches a superseded
+  > commitment
+- The Lean paragraph could add: "and that a sender pays only from a delivered `meta` that
+  matches the registered commitment, with `pay_found` unchanged".
+- The VCVio paragraph's "Stated, not proved: the X25519 direction with ML-KEM's ciphertext
+  second-preimage resistance" is out of date. Since `2b02403`, the hybrid's IND-CCA from its
+  second half is proved for a second half that is IND-CCA on its own, with the first half's
+  C2PRI, in the standard model. X-Wing's raw X25519 is not IND-CCA, so X-Wing's own X25519
+  argument (random oracle, strong Diffie-Hellman) stays stated. Its record is now
+  `2026-11-30-lean-spec-check-7.json`.
 
 ## The hybrid's IND-CCA from its second half, proved (`2b02403`)
 

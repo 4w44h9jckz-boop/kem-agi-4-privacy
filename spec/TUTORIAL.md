@@ -786,8 +786,26 @@ theorem pause (w : Sender A P) (trusted : Option E) (fresh : E)
 ```
 
 After a notice (`true`) with no authenticated change (`false`), any entry other than the trusted one,
-removals and reorderings included, gives no payment. The file ends with `#eval` checks of the
-sender's choice, the scanner and the pause rule on toy data.
+removals and reorderings included, gives no payment.
+
+The registry may also hold a commitment to the meta-address, which the receiver delivers off chain
+(ERC Section 4.1). `Registered E C` is either kind of entry, and `resolve` is the sender's check:
+
+```lean
+def resolve : Registered E C -> Option E -> Option E
+  | .plain e, _ => some e
+  | .commitment c, some d => if commit d = c then some d else none
+  | .commitment _, none => none
+```
+
+Each line of the `match` is one case: a plain entry is used as it is; a commitment uses the
+delivered meta-address only if its commitment is the registered one; and with nothing delivered
+there is nothing to use. `payCommitted_matches` shows that a payment under a commitment comes
+from such a meta-address. `pay_found_committed` shows that `pay_found` still holds for it, and
+`pause_committed` that the pause rule applies unchanged. The commitment is an abstract function
+`commit`, so the model does not say how hard it is to find two meta-addresses with one
+commitment. The file ends with `#eval` checks of the sender's choice, the scanner and the pause
+rule on toy data.
 
 ## 4. The measured swap (`Swap.lean`, commit `75ec0de`)
 

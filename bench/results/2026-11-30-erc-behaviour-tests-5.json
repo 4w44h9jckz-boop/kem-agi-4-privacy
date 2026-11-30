@@ -1,0 +1,587 @@
+{
+  "all_pass": true,
+  "command": "target/release/erc_behaviours",
+  "commit": "1f12ffc2dcc0733a49347e0afd84bbe73f6b5f09",
+  "inputs": {
+    "chain": "chain/devnode.py (execution-specs devnets/frames/1, fork bogota)",
+    "erc": "erc/erc-agile-kem-suites.md, Test Cases",
+    "keys": "from PQSAP_RUN_SEED or random; not recorded",
+    "suites": [
+      {
+        "id": 1,
+        "name": "X-Wing"
+      },
+      {
+        "id": 3,
+        "name": "ML-KEM-1024"
+      }
+    ]
+  },
+  "machine": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "nproc": 4,
+    "os": "Linux 6.18.44-fc-v880",
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)"
+  },
+  "retrieved": "2026-11-30T11:08:42Z",
+  "seconds": 20.0,
+  "tests": [
+    {
+      "checks": [
+        {
+          "check": "before any notice the sender reads and trusts the entry",
+          "detail": {
+            "update": "Accepted"
+          },
+          "pass": true
+        },
+        {
+          "check": "a new key pauses payments: the sender pays no one",
+          "detail": {
+            "update": "Paused(\"the registry shows a change that cannot be authenticated after the signature-break notice\")"
+          },
+          "pass": true
+        },
+        {
+          "check": "a removal pauses payments too",
+          "detail": {
+            "update": "Paused(\"the registry shows a change that cannot be authenticated after the signature-break notice\")"
+          },
+          "pass": true
+        },
+        {
+          "check": "the sender still holds the entry it trusted",
+          "detail": {},
+          "pass": true
+        },
+        {
+          "check": "payments resume under the trusted entry: the receiver gets the payment, the forger never got one",
+          "detail": {
+            "forger_found": 0,
+            "receiver_found": 1,
+            "update": "Unchanged"
+          },
+          "pass": true
+        }
+      ],
+      "measures": {},
+      "notes": [
+        "A forged entry can at worst stop payments, as long as the trusted entry predates any forgery (ERC section 5). An entry whose registrant's authorization survives the break (a contract account, through EIP-1271) is taken; tests/wallet.rs covers that branch."
+      ],
+      "pass": true,
+      "scenario": "A: an entry changed after an ECDSA-break notice, by a new key or a removal, without surviving authentication: the sender pauses payments to that receiver",
+      "seconds": 3.6,
+      "transactions": [
+        {
+          "block": 5,
+          "gas_used": "9996660",
+          "hash": "0xb3325259361025b71d580a5da449f300d29200112de161c173753cabd00e673d",
+          "status": true,
+          "what": "the receiver registers X-Wing then ML-KEM-1024 (ordinary account, ECDSA)"
+        },
+        {
+          "block": 6,
+          "gas_used": "915484",
+          "hash": "0x1b0c99cfff9182e13a267ef5f63f7c93de9937682477935bd45a31156d1ab400",
+          "status": true,
+          "what": "a forged entry with a new key, written with the broken ECDSA key"
+        },
+        {
+          "block": 7,
+          "gas_used": "539030",
+          "hash": "0x2ee57d28432a1e1de67621d75a724fa812fc3cc27e3e5db6bc047da0a43f40bd",
+          "status": true,
+          "what": "a forged removal (only X-Wing left), written with the broken key"
+        },
+        {
+          "block": 8,
+          "gas_used": "5602079",
+          "hash": "0xc7a8d63b639b3a952f7a69f16ad925a39e7dd2faaec07c06577a5913b48f5a6e",
+          "status": true,
+          "what": "the registry shows the trusted entry again"
+        },
+        {
+          "block": 9,
+          "gas_used": "255826",
+          "hash": "0x949dd9279c670df4ab84b50b7bba5a440f6174bc19d17ea8b1ac1f9d8d8185fb",
+          "status": true,
+          "what": "the sender pays under the trusted entry"
+        }
+      ]
+    },
+    {
+      "checks": [
+        {
+          "check": "no watching wallet denies X-Wing",
+          "detail": {
+            "denied": [
+              [],
+              [],
+              []
+            ]
+          },
+          "pass": true
+        },
+        {
+          "check": "senders still pay under X-Wing",
+          "detail": {
+            "suite": 1
+          },
+          "pass": true
+        }
+      ],
+      "measures": {},
+      "notes": [],
+      "pass": true,
+      "scenario": "B: one of N = 3 canaries claimed by its own poster: the suite is not denied",
+      "seconds": 4.0,
+      "transactions": [
+        {
+          "block": 5,
+          "gas_used": "409958",
+          "hash": "0xc31dfacf9738297ae636f85020d7771ff76713fba5a66767f6c7761ff3bfce78",
+          "status": true,
+          "what": "post canary for suite 0x01"
+        },
+        {
+          "block": 6,
+          "gas_used": "311990",
+          "hash": "0xb6c07ca35bc0dd0246828ec443683b542a2549fb55ea50a0b749c1f4ec023e41",
+          "status": true,
+          "what": "post canary for suite 0x01"
+        },
+        {
+          "block": 7,
+          "gas_used": "312002",
+          "hash": "0xa8a5920949efeaacafad232642589a4088aa26dab421b299162bc768cd490a21",
+          "status": true,
+          "what": "post canary for suite 0x01"
+        },
+        {
+          "block": 9,
+          "gas_used": "136557",
+          "hash": "0xb6f3be25fb1e742992b3e0398ddbc503a6d13fb9439442c35f63c3b4b7985b69",
+          "status": true,
+          "what": "poster 1 claims its own canary"
+        }
+      ]
+    },
+    {
+      "checks": [
+        {
+          "check": "every watching wallet denies X-Wing",
+          "detail": {
+            "denied": [
+              [
+                1
+              ],
+              [
+                1
+              ],
+              [
+                1
+              ]
+            ]
+          },
+          "pass": true
+        },
+        {
+          "check": "nothing else changed: wallet state beyond the deny list, the wallets' accounts, the receiver's entry",
+          "detail": {
+            "wallet_state_without_deny_list": [
+              {
+                "advertised": [
+                  1,
+                  3
+                ],
+                "cached_entries": 0,
+                "deferred": 0,
+                "ecdsa_broken": false,
+                "flagged": [],
+                "posters": [
+                  [
+                    "1",
+                    3
+                  ]
+                ],
+                "receiver_keys": [
+                  [
+                    1,
+                    251
+                  ],
+                  [
+                    3,
+                    23
+                  ]
+                ]
+              },
+              {
+                "advertised": null,
+                "cached_entries": 0,
+                "deferred": 0,
+                "ecdsa_broken": false,
+                "flagged": [],
+                "posters": [
+                  [
+                    "1",
+                    3
+                  ]
+                ],
+                "receiver_keys": null
+              },
+              {
+                "advertised": null,
+                "cached_entries": 0,
+                "deferred": 0,
+                "ecdsa_broken": false,
+                "flagged": [],
+                "posters": [
+                  [
+                    "1",
+                    3
+                  ]
+                ],
+                "receiver_keys": null
+              }
+            ]
+          },
+          "pass": true
+        },
+        {
+          "check": "a watching sender now pays under the second suite",
+          "detail": {
+            "suite": 3
+          },
+          "pass": true
+        }
+      ],
+      "measures": {},
+      "notes": [],
+      "pass": true,
+      "scenario": "C: all N = 3 canaries claimed: the suite is denied, and nothing else changes",
+      "seconds": 1.4,
+      "transactions": [
+        {
+          "block": 11,
+          "gas_used": "136569",
+          "hash": "0x2df40b6b4d3b68aa9db245e2eba220fd246512485dacf57d2efe91c03bf72ade",
+          "status": true,
+          "what": "a claimant reveals another poster's canary secret"
+        },
+        {
+          "block": 12,
+          "gas_used": "136569",
+          "hash": "0x099b971e27e06524f5da4b2640bd399d1b5c1844c3750b3c6f6fc388daf0be35",
+          "status": true,
+          "what": "a claimant reveals another poster's canary secret"
+        }
+      ]
+    },
+    {
+      "checks": [
+        {
+          "check": "no X-Wing announcement is decapsulated while the implementation is flagged",
+          "detail": {
+            "decapsulations_during_scan": 1,
+            "kept": 6,
+            "xwing_announcements": 6
+          },
+          "pass": true
+        },
+        {
+          "check": "the other suite is still scanned",
+          "detail": {
+            "found": [
+              3
+            ]
+          },
+          "pass": true
+        },
+        {
+          "check": "X-Wing is on the deny list",
+          "detail": {},
+          "pass": true
+        },
+        {
+          "check": "once a fixed implementation ships, the kept announcements are scanned: the genuine payment is found, the crafted ones are skipped",
+          "detail": {
+            "decapsulations_after_fix": 6,
+            "found_after_fix": 1
+          },
+          "pass": true
+        }
+      ],
+      "measures": {},
+      "notes": [],
+      "pass": true,
+      "scenario": "D: crafted ciphertexts under a suite whose implementation is flagged as leaking: not decapsulated until a fixed implementation ships",
+      "seconds": 4.3,
+      "transactions": [
+        {
+          "block": 6,
+          "gas_used": "255910",
+          "hash": "0x19daf669c56dfa7283dd2f50a204dd8d6c70b142fdb3c7e5f48be9b91cacdb06",
+          "status": true,
+          "what": "a genuine payment under X-Wing"
+        },
+        {
+          "block": 7,
+          "gas_used": "266846",
+          "hash": "0x7076c9067e9fdb9c403e20034fe4a461c257ac08ba3cd0a4352f448a3a48e6ae",
+          "status": true,
+          "what": "a genuine payment under the second suite"
+        },
+        {
+          "block": 8,
+          "gas_used": "103320",
+          "hash": "0x9e8ef1d3caed663eae723a5bbc8d732e2261563733cf01e9e4a1fed44281aa86",
+          "status": true,
+          "what": "crafted X-Wing ciphertext 1"
+        },
+        {
+          "block": 9,
+          "gas_used": "103320",
+          "hash": "0x6eda607d39021cb247ac9db0624036e88b5e70955c43e2f4d1da4b1172f11ac0",
+          "status": true,
+          "what": "crafted X-Wing ciphertext 2"
+        },
+        {
+          "block": 10,
+          "gas_used": "103320",
+          "hash": "0x7a915441b27bf7c6f20951e41bdf10f05882b098f66f68a1036e9d59778961e1",
+          "status": true,
+          "what": "crafted X-Wing ciphertext 3"
+        },
+        {
+          "block": 11,
+          "gas_used": "103320",
+          "hash": "0xa5dfb5cdb51fcae3354a57308daeb4c2915e1f9970c38e2b82b92d78b43abcbf",
+          "status": true,
+          "what": "crafted X-Wing ciphertext 4"
+        },
+        {
+          "block": 12,
+          "gas_used": "103320",
+          "hash": "0xcfc7bffa779a0e918236807707f71e306661bc984381aed61f80da7d6ededdeb",
+          "status": true,
+          "what": "crafted X-Wing ciphertext 5"
+        }
+      ]
+    },
+    {
+      "checks": [
+        {
+          "check": "the registry holds a version 2 meta-address listing 0x02 first",
+          "detail": {
+            "entry_bytes": 2865,
+            "version": 2
+          },
+          "pass": true
+        },
+        {
+          "check": "the sender paid the account address, not the key's own address",
+          "detail": {
+            "balance_wei": "1000000000000000000",
+            "has_code": false,
+            "stealth": "0xc612feca0f434d3aab7c5e9dd1f577b652b541d0"
+          },
+          "pass": true
+        },
+        {
+          "check": "the receiver finds it under spending scheme 0x02 and opens the note",
+          "detail": {
+            "spending_scheme": "0x02",
+            "suite": "0x01"
+          },
+          "pass": true
+        },
+        {
+          "check": "mined, every frame succeeded, paid by the account itself",
+          "detail": {
+            "frames": [
+              {
+                "gas_used_execution": "27248",
+                "gas_used_state": "142290",
+                "status": "SUCCESS"
+              },
+              {
+                "gas_used_execution": "5599",
+                "gas_used_state": "0",
+                "status": "SUCCESS"
+              },
+              {
+                "gas_used_execution": "2119",
+                "gas_used_state": "0",
+                "status": "SUCCESS"
+              }
+            ],
+            "gas_used": "196509",
+            "payer": "0xc612feca0f434d3aab7c5e9dd1f577b652b541d0"
+          },
+          "pass": true
+        },
+        {
+          "check": "the account is deployed and its validator is the next key",
+          "detail": {},
+          "pass": true
+        },
+        {
+          "check": "the rotated-out stealth key is refused",
+          "detail": {
+            "refusal": "rpc error -32000: FrameTransactionExecutionError: VERIFY frame failed (last frame run: index 0 mode VERIFY status FAILURE)"
+          },
+          "pass": true
+        },
+        {
+          "check": "control: the new validator key authorizes a transfer",
+          "detail": {},
+          "pass": true
+        }
+      ],
+      "measures": {
+        "first_transaction_gas": "196509",
+        "registry_entry_bytes": 2865
+      },
+      "notes": [
+        "The account's validator here is a secp256k1 signer that can be replaced (wallet/contracts/FrameAccount.yul), so the rotation is to another secp256k1 key; a post-quantum validator would take the same frame, which this repository does not implement."
+      ],
+      "pass": true,
+      "scenario": "E: a receiver listing spending scheme 0x02 is paid at the account address, finds it, and deploys the account and rotates its validator in one transaction",
+      "seconds": 3.5,
+      "transactions": [
+        {
+          "block": 5,
+          "gas_used": "10107695",
+          "hash": "0x6279f70e7aeabc09153451dffa1d6de7ab7d7513097d2ec5ad50a0acc4bff5cb",
+          "status": true,
+          "what": "the receiver registers a version 2 entry: spending schemes 0x02 then 0x01, suites X-Wing then ML-KEM-1024"
+        },
+        {
+          "block": 6,
+          "gas_used": "255997",
+          "hash": "0x2d2517edf2ec8572c26f06b1a1b73a05eb12d8a42ec40055dbfcaecfa937a66e",
+          "status": true,
+          "what": "the sender reads the entry and pays 1 ether under X-Wing and spending scheme 0x02"
+        },
+        {
+          "block": 7,
+          "gas_used": "196509",
+          "hash": "0x385165670d19353b71560117741f98c039f72ca7f76cd12a9c34abfb0a9c98df",
+          "status": true,
+          "what": "ONE frame transaction: deploy the account, verify the stealth key, rotate the validator"
+        },
+        {
+          "block": 8,
+          "gas_used": "33757",
+          "hash": "0x5e8ccda7b82c7476bc469fe86789c3cd3612692c872a0cccd24012968aee298f",
+          "status": true,
+          "what": "control: a transfer authorized by the new validator key"
+        }
+      ]
+    },
+    {
+      "checks": [
+        {
+          "check": "the registry returns the 31-byte commitment, stored in one slot with its length (low byte 2 * 31 = 62) and nothing in a data slot",
+          "detail": {
+            "data_slot_word": "0x0000000000000000000000000000000000000000000000000000000000000000",
+            "entry_bytes": 31,
+            "slot": "0xe3d8f3f81f54d6dec77edbf053c6476c8047a95de6361194c0a651c618d62630",
+            "slot_word": "0x039e56e7a55bf52949ffd02fd9def24d2513eacb447141cd7d4cf0880ebf8f3e"
+          },
+          "pass": true
+        },
+        {
+          "check": "the sender reads and trusts the commitment; with no meta-address that matches it, the entry is not used",
+          "detail": {
+            "update": "Accepted"
+          },
+          "pass": true
+        },
+        {
+          "check": "a meta-address that does not match the commitment (another receiver's) is refused, and nothing is paid",
+          "detail": {
+            "delivery": "Err(Mismatch)"
+          },
+          "pass": true
+        },
+        {
+          "check": "the receiver finds the payment under X-Wing and opens its note",
+          "detail": {
+            "delivery": "Ok(())",
+            "found": 1,
+            "suite": 1
+          },
+          "pass": true
+        },
+        {
+          "check": "after the new commitment, the old meta-address is refused, though the sender still holds it, and nothing is paid from it",
+          "detail": {
+            "redelivery_of_old": "Err(Mismatch)",
+            "update": "Accepted"
+          },
+          "pass": true
+        },
+        {
+          "check": "the receiver finds it under ML-KEM-1024, now listed first",
+          "detail": {
+            "found": 2,
+            "suite": 3
+          },
+          "pass": true
+        }
+      ],
+      "measures": {
+        "commitment_entry_bytes": 31,
+        "commitment_register_gas": "129605",
+        "full_entry_bytes": 2825,
+        "full_entry_register_gas": "9996732"
+      },
+      "notes": [
+        "The meta-address is handed to the sender in process here, in ERC-5564's text form; the channel is the receiver's choice (ERC section 4.1). The pause rule over a forged commitment after an ECDSA-break notice is checked off chain in tests/wallet.rs (version_3_commitment_follows_section_4_1), as test A checks it for a full entry.",
+        "Scenario 1 registered the same two-suite entry in full (2,825 bytes) for 9,996,696 gas (2026-11-30-wallet-scenarios-5.json); the control here measures it again on this run's chain."
+      ],
+      "pass": true,
+      "scenario": "F: a receiver registers a 31-byte commitment and delivers its meta-address off chain: the sender checks it and pays, refuses a meta-address that does not match, and refuses the old one after a new commitment",
+      "seconds": 3.5,
+      "transactions": [
+        {
+          "block": 5,
+          "gas_used": "129605",
+          "hash": "0x45af303b60ccc592ae9bf1cf1517cd35d78b89678bb6039c3630fdced6e4c500",
+          "status": true,
+          "what": "the receiver registers its 31-byte commitment to X-Wing then ML-KEM-1024"
+        },
+        {
+          "block": 6,
+          "gas_used": "9996732",
+          "hash": "0xca6b4823a846e4945fa51d8e9d67b2ab414c66b04aec6660e026af0084cb14ee",
+          "status": true,
+          "what": "control: another receiver registers its full meta-address, X-Wing then ML-KEM-1024"
+        },
+        {
+          "block": 7,
+          "gas_used": "255985",
+          "hash": "0x67b0793e3a9680d8d555ca23e90c50adc1ebbaed0453439f8e32f462c505edac",
+          "status": true,
+          "what": "the sender checks the meta-address delivered as st:eth:0x... against the commitment and pays"
+        },
+        {
+          "block": 8,
+          "gas_used": "31685",
+          "hash": "0x7461e5a5533c3350a950cbb1e210aec06ae3cfc1fc8150965141b5b97b8318a9",
+          "status": true,
+          "what": "the receiver registers a new commitment, to ML-KEM-1024 then X-Wing"
+        },
+        {
+          "block": 9,
+          "gas_used": "266891",
+          "hash": "0xa46a36e06cddcd74064323249b63df41702741c39e1b0e4d611419c086d9d7c8",
+          "status": true,
+          "what": "the sender pays from the new meta-address"
+        }
+      ]
+    }
+  ],
+  "worktree_dirty": true
+}

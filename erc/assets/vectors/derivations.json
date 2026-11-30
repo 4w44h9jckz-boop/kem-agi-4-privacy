@@ -1,6 +1,6 @@
 {
   "header": {
-    "commit": "8a02e89765b6230badbae6d5c91ccf8b96e47122",
+    "commit": "1f12ffc2dcc0733a49347e0afd84bbe73f6b5f09",
     "erc": "erc/erc-agile-kem-suites.md",
     "generated_by": "cd wallet && cargo run --release --bin vectors",
     "label_prefix": "erc-agile-kem-suites/vectors/v1/",
