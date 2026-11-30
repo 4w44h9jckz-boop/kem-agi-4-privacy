@@ -76,7 +76,7 @@ described in RFC 2119 and RFC 8174.
 | `suite_id` | KEM | `view_pk` bytes | `ct` bytes | `ss_kem` bytes | specification |
 |---|---|---|---|---|---|
 | `0x01` | X-Wing | 1216 | 1120 | 32 | draft-connolly-cfrg-xwing-kem, at the version pinned at filing |
-| `0x02` | ML-KEM-768 with FrodoKEM-640-AES, Section 2.1 | 10804 | 10808 | 32 | FIPS 203 and FrodoKEM (NIST round 3) |
+| `0x02` | ML-KEM-768 with FrodoKEM-640-AES, Section 2.1 | 10804 | 10840 | 32 | FIPS 203 and FrodoKEM (ISO/IEC 18033-2 Amd 2:2026, salted) |
 | `0x03` | ML-KEM-1024 | 1568 | 1568 | 32 | FIPS 203 |
 
 `0x00` and `0xff` are reserved.
@@ -89,13 +89,14 @@ Decapsulation of every suite rejects implicitly: a well-formed ciphertext not ma
 
 ```
 view_pk = u32be(1184) || ek_mlkem(1184) || pk_frodo(9616)                    10804 B
-ct      = ct_mlkem(1088) || ct_frodo(9720)                                     10808 B
+ct      = ct_mlkem(1088) || ct_frodo(9752)                                     10840 B
 ss_kem  = SHA3-256("pqsap/mlkem768+frodo640/v1" || ss_mlkem(32) || ss_frodo(16)
                    || ct_mlkem || ct_frodo)                                       32 B
 ```
 
-FrodoKEM-640-AES is the version of NIST's third round, with a 9720-byte ciphertext and a 16-byte shared secret.
-The later ISO proposal changes the ciphertext length, and would be a separate suite.
+FrodoKEM-640-AES is the standard, salted variant, which places no restriction on reusing a key pair, with a 9752-byte ciphertext and a 16-byte shared secret.
+The unsalted design of NIST's third round is now the ephemeral variant eFrodoKEM, which requires a fresh key pair after a fairly small number of executions (e.g. 2^8), a bound that a registered key paid by strangers cannot enforce.
+The anonymity proof of Grubbs, Maram and Paterson covers the round-3 version. For the salted variant, anonymity is not yet shown, and this suite is listed with that gap.
 The combiner has the shape of `KeyCombineCCA_H` in NIST SP 800-227 Section 4.6.3 without the encapsulation keys, which that section notes are not needed to preserve IND-CCA security.
 The suite binding of Section 3 adds the receiver's key.
 
@@ -103,7 +104,7 @@ The suite binding of Section 3 adds the receiver's key.
 
 A later ERC MAY add rows to the table.
 It MUST give the suite's identifier, its public key and ciphertext lengths, its shared secret length, and the exact specification and version of its KEM.
-It MUST state the model and the reference for each of these claims: that the KEM is IND-CCA, and that it is anonymous under chosen-ciphertext attack (ANO-CCA), i.e. that a ciphertext does not reveal which public key it was made for.
+It MUST state the model and the reference for each of these claims, or state that a claim is open, as suite `0x02` does for anonymity: that the KEM is IND-CCA, and that it is anonymous under chosen-ciphertext attack (ANO-CCA), i.e. that a ciphertext does not reveal which public key it was made for.
 A hybrid that sends its ciphertexts side by side is anonymous only if each half is, so the claim covers each half.
 
 ### 3. Derivations
@@ -169,11 +170,11 @@ A receiver whose entry has to stay authentic after a break of ECDSA SHOULD regis
 
 After the sender learns that the signature scheme authorizing a receiver's entry is broken (for example, a notice that ECDSA has fallen to a quantum computer), a new entry for that receiver may be forged. For such a receiver the sender:
 
-- MUST keep using the entry it cached before the notice,
-- MUST accept from the registry only entries that remove suites, reorder them, or clear the entry, unless it knows the registrant's authorization survives the break, and
-- MUST NOT fall back to a suite on its deny list.
+- MUST keep using the entry it trusted before forgery became possible, and
+- MUST pause payments to that receiver under `SCHEME_ID` when the registry shows a change it cannot authenticate, removals and reorderings included, rather than choose again from the changed entry.
 
-A forged entry can then at worst stop a payment.
+A forged removal is not harmless: it can move one receiver onto a suite others do not use and single them out, or remove a preferred suite before senders deny the remaining one.
+With the pause, a forged entry can at worst stop payments, under the assumption that the trusted entry predates any forgery, which a forgery made before a public notice would break.
 
 ### 6. Wire format
 
@@ -301,7 +302,7 @@ It also moves ERC-5564's token metadata, which is public under `schemeId` 1, ins
 ### Why these three suites
 
 X-Wing is the hybrid default during the transition, with an anonymity analysis (Bao and Pan, ePrint 2026/396).
-Suite `0x02` rests on plain LWE as well as module LWE, and FrodoKEM's round-3 version has an anonymity proof (Grubbs, Maram and Paterson, ePrint 2021/708).
+Suite `0x02` rests on plain LWE as well as module LWE. It uses the salted FrodoKEM, since a registered key is reused by strangers, although only the unsalted round-3 version has an anonymity proof (Grubbs, Maram and Paterson, ePrint 2021/708).
 Suite `0x03` is the larger ML-KEM parameter set, for receivers who want more margin than ML-KEM-768.
 A code-based suite, with HQC as the candidate, would hedge every lattice assumption once it has a clean anonymity result.
 
@@ -313,7 +314,7 @@ On a local chain running the execution specifications at the bogota fork (EIP-80
 |---|---|
 | registering an entry listing `0x01` and `0x02` (12,061 bytes) | 41,929,890 |
 | paying under `0x01`: transfer to a fresh stealth address and announcement | 255,814 |
-| paying under `0x02` | 729,864 |
+| paying under `0x02`, with the round-3 FrodoKEM's 32-byte shorter ciphertext | 729,864 |
 
 State gas for the registry entry dominates.
 These figures are not mainnet prices and will move with any repricing.
@@ -341,7 +342,7 @@ Behaviour tests, each with the outcome a conforming wallet MUST reach:
 | a sender denies the first listed suite | it pays under the next one, and the receiver finds both payments with no transaction |
 | a new suite is added | only the suite's implementation and the suite table change |
 | an envelope is relabelled with another suite's id | not found |
-| a receiver's entry is replaced after an ECDSA-break notice | the sender keeps its cached entry and accepts only removals |
+| a receiver's entry is changed after an ECDSA-break notice, by a removal or a new key, without surviving authentication | the sender pauses payments to that receiver |
 | one of `N` canaries is claimed by its poster | the suite is not denied |
 | all `N` canaries are claimed | the suite is denied, and nothing else changes |
 | crafted ciphertexts arrive under a suite with a leaking implementation | the scanner does not decapsulate them until a fixed implementation ships |
@@ -349,12 +350,13 @@ Behaviour tests, each with the outcome a conforming wallet MUST reach:
 ## Reference Implementation
 
 The `wallet/` crate of the [companion repository](https://github.com/4w44h9jckz-boop/kem-agi-4-privacy) implements the three suites, the meta-address, the sender's choice with a deny list, scanning, the sealed note and the canary contract, and runs the first three behaviour tests above on a local chain, with a one-poster canary in place of the fifth and sixth.
-It differs from this ERC in four ways, to be closed before its vectors count:
+It differs from this ERC in five ways, to be closed before its vectors count:
 
 - it reduces the tweak mod `n` instead of failing (Section 3);
 - its X-Wing is draft-connolly-cfrg-xwing-kem-06, while the version to pin is chosen at filing;
 - its canary rule denies a suite after one claim by a chosen poster, rather than after all `N`.
-- its scan reports nothing when the address matches but the sealed note fails to open, rather than the payment with the note marked invalid (Section 7).
+- its scan reports nothing when the address matches but the sealed note fails to open, rather than the payment with the note marked invalid (Section 7);
+- its suite `0x02` uses the unsalted round-3 FrodoKEM from liboqs 0.13.0, rather than the salted variant (Section 2.1).
 
 Its `SCHEME_ID` is `0x50514147`, experimental and unassigned.
 The repository's Railgun demonstration carries a similar envelope in Railgun's `memo` field with suite ids `0x11` and `0x12`, which this ERC does not assign.
@@ -374,7 +376,7 @@ Announcements under a broken suite stay readable by anyone who stored them, and 
 Each suite's privacy rests on its KEM being IND-CCA and anonymous.
 X-Wing is weakly anonymous if both halves are, in the random oracle model, and X25519 is without a hardness assumption (Bao and Pan); with IND-CCA, weak anonymity gives full anonymity.
 Round-3 Kyber is anonymous (Maram and Xagawa, ePrint 2022/1696), and FIPS 203 under a condition stated in ERC-8441.
-Round-3 FrodoKEM is anonymous (Grubbs, Maram and Paterson).
+Round-3 FrodoKEM is anonymous (Grubbs, Maram and Paterson), and the salted variant that suite `0x02` uses is not yet shown to be.
 A side-by-side hybrid such as suite `0x02` is anonymous only if both halves are, and its content stays secret if either is.
 
 ### The suite id is visible
@@ -388,7 +390,7 @@ A rushed move to a new suite briefly leaves few receivers in it.
 
 A sender may pick any listed suite that it does not deny, so a receiver removes a suite as soon as it stops trusting it.
 Removal takes effect for senders that read the entry at the chain head, and not for those that use stale copies (Section 5).
-After a break of the signature scheme that authorizes entries, forged entries are possible, which the cached-entry rule bounds to stopping payments.
+After a break of the signature scheme that authorizes entries, forged entries are possible, including removals that single out one receiver; the pause rule of Section 5 bounds them to stopping payments, as long as the trusted entry predates any forgery.
 SP 800-227 warns that composite schemes add choices that can lead to downgrade attacks. The deny list is the sender-side control.
 
 ### Canaries
@@ -411,6 +413,7 @@ On the ERC-5564 announcer the envelope is public, so delivery is the chain's.
 A protocol that carries the envelope elsewhere and commits only to its hash knows the bytes are intact, not that they decrypt to a usable note.
 Such a protocol needs the encryption proved where a malicious payer must be held to a payment.
 Deleting the only copy of a pending envelope loses the payment.
+Sending again under another suite creates a new payment to a new address, unless the new envelope carries the original payment's opening (its note secrets or tweak), which the receiver checks against the existing commitment or address.
 
 ### Scanner cost and denial of service
 
