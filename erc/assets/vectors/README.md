@@ -7,7 +7,7 @@ the `wallet/` crate of this repository.
 cd wallet && cargo run --release --bin vectors
 ```
 
-That command, at commit `0841979958e52784b611f315523ce6b8de3e9504` with a clean worktree,
+That command, at commit `4807c8e` with a clean worktree,
 wrote the files below. Each file's `header` repeats the command and the commit. Running it again
 reproduces them byte for byte. `wallet/tests/vectors.rs` recomputes every value in them from
 its inputs.
@@ -26,11 +26,11 @@ Every key and every random value comes from a public label,
 SHA3-256 of each file:
 
 ```
-b5ac1b54e9c2eb07b7608f52c1a1aae1ef0da213748e7c011a860a1b069ae90f  derivations.json
-aa5e54be02a02ab02cbd0f62f1d28887b719846e08aa1aacc46950bcb81606fa  meta_address.json
-33962b1bfd436912b0aebb51d1c4cbb5521aa39783049aaf9f6e14fdd88f13b4  range_check.json
-a7505c43ef83b8b138ea21630db9ce6175add32ff3954cf61cdd9625d34a6432  scan_rows.json
-25b9459b4d86cfdd8cae5b99b9fd30cdf3d5cb1ebe2430936932678b8e5807a1  sender_choice.json
+e25bba14a5b55959c9eca0c1f6d58cca1404dc7d85dbc8fac402610cf73960c2  derivations.json
+37c6e25b1eb03c2e8e588568256f92c954a248d26c271e804ae75a101c1f6c2f  meta_address.json
+c94183b594b2c7bde8f0efc22b782337401e0098c8ee254fddd2e9b8c88ded6e  range_check.json
+e0394327de19f5c2a476169c95da638f32650b2e9c4e10e244a264faa623ee64  scan_rows.json
+f58937a34a06eab2f8bcfce0f235f4f39d7e3d8c8c0bebafdcf0ac23d64f7c81  sender_choice.json
 ```
 
 ## Formats
@@ -42,7 +42,10 @@ a7505c43ef83b8b138ea21630db9ce6175add32ff3954cf61cdd9625d34a6432  scan_rows.json
   - Draft-11's test vectors are identical (`wallet/tests/xwing_drafts.rs`).
 - `0x02`, ML-KEM-768 and FrodoKEM-640-AES:
   - The ML-KEM half is given as FIPS 203's `d || z` and `m`, with its decapsulation key.
-  - FrodoKEM's randomness is given as `frodo640_randombytes`: the bytes FrodoKEM-640-AES (NIST round 3, through liboqs 0.13.0) draws, in the order it draws them. That is 48 bytes for key generation and 16 for encapsulation, with `sk` in the specification's format.
+  - FrodoKEM is the salted, standard variant (ISO/IEC 18033-2 Amd 2), with a 9,752-byte
+    ciphertext, from liboqs 0.16.0 at `5a1a854`. Its randomness is given as
+    `frodo640_randombytes`: the bytes it draws, in the order it draws them. That is 64 bytes for
+    key generation and 48 for encapsulation, with `sk` in the specification's format.
   - `ss_mlkem768` and `ss_frodo640` give the two halves before the combiner of ERC Section 2.1.
 - `0x03`, ML-KEM-1024: FIPS 203's `d || z`, `m` and decapsulation key.
 
@@ -54,12 +57,13 @@ assigned at filing.
 
 ## Which draft
 
-The vectors follow the draft at `ade613c`. The draft at `233ad7f` changed suite `0x02` to the
-salted FrodoKEM-640-AES, with a 9,752-byte ciphertext, and its Reference Implementation section
-lists the crate's round-3 FrodoKEM as a difference. Until the crate moves to a liboqs with the
-salted variant, suite `0x02`'s vectors (its ciphertext, `ss_kem` and everything derived from
-them) follow `ade613c`'s table, not `233ad7f`'s. The vectors for `0x01` and `0x03`, and every
-derivation rule, are unaffected.
+These vectors follow the draft at `233ad7f`, whose suite `0x02` uses the salted FrodoKEM, so the
+hybrid's ciphertext is 10,840 bytes.
+
+The previous set, generated at `0841979` (commit `70f4aae`), followed `ade613c`. Its suite `0x02`
+used liboqs 0.13.0's unsalted round-3 FrodoKEM, with a 10,808-byte hybrid ciphertext. It is
+superseded, but kept in git history. The vectors for `0x01` and `0x03`, and every derivation
+rule, are the same in both sets.
 
 ## What is not here
 
