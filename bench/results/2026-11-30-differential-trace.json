@@ -1,0 +1,27 @@
+{
+  "retrieved": "2026-11-30T02:46:39.592398+00:00",
+  "commit": "ddee102124a08f479ee36f96e7db193e3e06a9e1",
+  "command": "python3 wallet/scripts/differential.py /root/.elan/bin/lake",
+  "inputs": [
+    "spec/lean/PQSAP.lean",
+    "spec/lean/Trace.lean",
+    "wallet/src/toy.rs",
+    "wallet/src/sap.rs",
+    "wallet/src/kem.rs"
+  ],
+  "lean_lines": 364,
+  "rust_lines": 364,
+  "differing_lines": [],
+  "lean_sha256": "604cd03a46064d96861ff52fda68b9e610f6df84e01014e2f0c0638343c6b735",
+  "rust_sha256": "604cd03a46064d96861ff52fda68b9e610f6df84e01014e2f0c0638343c6b735",
+  "fixture_matches_lean": true,
+  "kinds": {
+    "sap a ": 84,
+    "sap b ": 75,
+    "sap ab ": 81,
+    "pool a ": 56,
+    "pool b ": 50,
+    "pool ab ": 18
+  },
+  "equal": true
+}

@@ -1,0 +1,117 @@
+{
+  "command": "target/release/measure",
+  "commit": "ddee102124a08f479ee36f96e7db193e3e06a9e1",
+  "inputs": {
+    "cases": 10000,
+    "note_bytes": 52,
+    "seconds_per_timing": 3,
+    "suites": [
+      "X-Wing",
+      "ML-KEM-768 + FrodoKEM-640"
+    ]
+  },
+  "libraries": {
+    "libcrux-kem": "0.0.11 (X-Wing, draft-connolly-cfrg-xwing-kem-06)",
+    "libcrux-ml-kem": "0.0.12",
+    "liboqs": "0.13.0",
+    "liboqs_frodo": "FrodoKEM-640-AES"
+  },
+  "machine": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "nproc": 4,
+    "os": "Linux 6.18.44-fc-v880",
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)"
+  },
+  "registry_entry_bytes_all_suites": 12061,
+  "retrieved": "2026-11-30T02:46:33Z",
+  "rows": [
+    {
+      "bytes": {
+        "envelope": 1190,
+        "ephemeral_pub_key_field": 1121,
+        "kem_ct": 1120,
+        "metadata_field": 69,
+        "note": 52,
+        "sealed_note": 68,
+        "view_pk": 1216,
+        "view_sk": 2464
+      },
+      "correctness": {
+        "cases": 10000,
+        "failures": 0,
+        "seconds": 2.69,
+        "statement": "decaps(keygen(kc).sk, encaps(keygen(kc).pk, ec).ct) == encaps(keygen(kc).pk, ec).ss, on random coins, the suite's KEM before the KDF binding"
+      },
+      "decaps_only": {
+        "mean_us": 101.596,
+        "median_us": 97.154,
+        "n": 29498,
+        "p10_us": 96.424,
+        "p90_us": 110.982
+      },
+      "scan_entry_mine": {
+        "mean_us": 166.994,
+        "median_us": 159.44,
+        "n": 17952,
+        "p10_us": 155.983,
+        "p90_us": 178.457
+      },
+      "scan_entry_mine_found_all": true,
+      "scan_entry_not_mine": {
+        "mean_us": 115.289,
+        "median_us": 105.195,
+        "n": 25977,
+        "p10_us": 104.176,
+        "p90_us": 121.289
+      },
+      "scan_entry_not_mine_found": 0,
+      "suite": "X-Wing",
+      "suite_id": 1
+    },
+    {
+      "bytes": {
+        "envelope": 10878,
+        "ephemeral_pub_key_field": 10809,
+        "kem_ct": 10808,
+        "metadata_field": 69,
+        "note": 52,
+        "sealed_note": 68,
+        "view_pk": 10804,
+        "view_sk": 22324
+      },
+      "correctness": {
+        "cases": 10000,
+        "failures": 0,
+        "seconds": 13.6,
+        "statement": "decaps(keygen(kc).sk, encaps(keygen(kc).pk, ec).ct) == encaps(keygen(kc).pk, ec).ss, on random coins, the suite's KEM before the KDF binding"
+      },
+      "decaps_only": {
+        "mean_us": 521.319,
+        "median_us": 491.075,
+        "n": 5754,
+        "p10_us": 461.018,
+        "p90_us": 532.695
+      },
+      "scan_entry_mine": {
+        "mean_us": 603.854,
+        "median_us": 557.574,
+        "n": 4969,
+        "p10_us": 532.631,
+        "p90_us": 596.473
+      },
+      "scan_entry_mine_found_all": true,
+      "scan_entry_not_mine": {
+        "mean_us": 496.289,
+        "median_us": 492.7,
+        "n": 6044,
+        "p10_us": 468.429,
+        "p90_us": 516.324
+      },
+      "scan_entry_not_mine_found": 0,
+      "suite": "ML-KEM-768 + FrodoKEM-640",
+      "suite_id": 2
+    }
+  ],
+  "scan_entry_definition": "one ERC-5564 announcement entry: parse the envelope, decapsulate, KDF-bind, derive the view tag and, if it matches, the stealth address and open the sealed note",
+  "worktree_dirty": false
+}
