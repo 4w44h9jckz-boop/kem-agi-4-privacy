@@ -8,7 +8,7 @@ In this post we discuss KEM agility for privacy protocols, i.e. being able to sw
 
 We:
 - show that a one-pass private payment to a stranger depends on a KEM ciphertext, which stays exposed to any later attack on that KEM that recovers its secret or identifies its receiver
-- abstract crypto agility as a process (prepare, detect, decide, switch, migrate, retire), and compare how agile each level can be, from wallets to L1
+- abstract crypto agility as a process (prepare, detect, decide, switch, migrate, retire), argue that formal verification can make a swap both fast and safe, and compare how agile each level can be, from wallets to L1
 - make it concrete for the KEM: an envelope, a list of suites per receiver and a hybrid default
 - list what a privacy protocol needs from a KEM (IND-CCA and ANO-CCA), and rank KEMs by the assumptions they rely on
 - walk through a KEM break, including day 0 and a world with no PKE left
@@ -92,7 +92,7 @@ Before being concrete about the KEM, let us abstract the swap. Any primitive a p
    before         day 0         day 0         day 0         weeks          months
 ```
 
-- prepare: refer to the primitive by an identifier wherever it is used, keep it out of what is hard to change (circuits, contracts, permanent storage), give every user options from at least two hardness families, and ship their implementations in advance, switched off and formally verified where possible, since code written on day 0 cannot be audited on day 0. Formal verification lets such a swap be both fast and safe: if the protocol's proofs are generic in the primitive and the code around it is verified once, a swap adds only the new primitive's own obligations, its assumptions (for a KEM, IND-CCA and ANO-CCA) and a verified implementation, and these can be met before day 0. For correctness, a Lean specification of the protocol in the companion repository works this way: adding a suite needs only that KEM's own correctness proof
+- prepare: refer to the primitive by an identifier wherever it is used, keep it out of what is hard to change (circuits, contracts, permanent storage), give every user options from at least two hardness families, and ship their implementations in advance, switched off, since code written on day 0 cannot be audited on day 0. Formal verification makes such a swap both fast and safe: with the protocol's proofs generic in the primitive and the code around it verified once, a swap adds only the new primitive's own obligations, its assumptions (for a KEM, IND-CCA and ANO-CCA) and a verified implementation, all of which can be met before day 0. A Lean specification of the protocol in the companion repository does this for correctness: adding a suite needs only that KEM's correctness proof
 - detect: learn of the break from a source the attacker cannot fake, such as a notice signed with an emergency key on another assumption (e.g. a hash-based [SLH-DSA](https://csrc.nist.gov/pubs/fips/205/final) key, FIPS 205, committed in advance and held by several parties), or a canary. For a KEM, $N$ parties each encapsulate to a fresh key pair, publish the public key, the ciphertext and the hash of the shared secret, and erase everything else, including the encapsulation randomness, since the encapsulator knows the shared secret. Claiming the bounty for all $N$ secrets then shows, with $N$ hash checks, that the KEM broke or that every party's setup failed (e.g. one bad random number generator), as long as the hash holds. It only fires if the attacker prefers the bounty to exploiting the break quietly
 - decide: a vendor release is fast but makes the vendor a gatekeeper, an onchain registry needs an admin key, and each user deciding alone is slow. IMHO the decision can stay local: wallets ship deny lists, each user orders their own options, and a canary gives a publicly verifiable trigger, with no global switch for anyone to capture. A claimed canary should only trigger steps that can be undone, such as no longer sending under a suite
 - switch: stop producing anything under the broken primitive, treat what exists as public, fall back to the next option, and stop feeding attacker input to an implementation whose flaw leaks keys. Freeze ONLY the broken path, which includes any exit whose authorization or proof rests on the failed property, and keep the other exits open, since a CRQC break is the worst moment to stop people from moving funds safely. An admin-controlled pause also needs a key whose signature survives the break
@@ -117,7 +117,7 @@ The rest of this post makes the process concrete for the KEM.
 Today the KEM is a constant. ERC-5564 has a schemeId, but the only scheme it specifies is secp256k1 (our [ERC-8441](https://ercs.ethereum.org/ERCS/erc-8441), a Draft, adds a hybrid PQ one), and Railgun fixes the layout of its note ciphertexts in its structs and binds their hash into its proofs, so replacing the KEM in those fields means a contract upgrade and new wallets. For the prepare step, we propose:
 1. one envelope, `suite_id || kem_ciphertext || view_tag || sealed_note`, where `suite_id` names the KEM, the key derivation function (KDF) and the authenticated encryption (AEAD) together
 2. a note or an announcement commits only to the hash of the envelope, so the KEM stays outside the circuit and the contract. A new KEM then needs no new circuit, trusted setup or contract upgrade, as long as the payer wants the receiver paid
-3. a receiver lists the suites it accepts, with one key each and in its preferred order, in a single ERC-6538 entry under one schemeId, and the sender picks the first suite it supports and has not denied. A sender can still pick any listed suite, so a receiver drops a suite as soon as it stops trusting it, and a sender reads the entry at the chain head rather than from a stale copy
+3. a receiver lists the suites it accepts, with one key each and in its preferred order, in a single ERC-6538 entry under one schemeId, and the sender picks the first suite it supports and has not denied. A sender can still pick any listed suite, so a receiver drops a suite as soon as it stops trusting it, and a sender reads the entry at the chain head rather than from a stale copy, until registry signatures can be forged (see day 0 below)
 4. the KDF hashes the shared secret with `suite_id`, the receiver's public key and the ciphertext, so that a ciphertext cannot be replayed under another suite, and the view tag is derived separately from the stealth address tweak, as in our earlier post, so that a CRQC that recovers the tweak cannot test the tag
 5. a hybrid is the default during the transition: [X-Wing](https://datatracker.ietf.org/doc/draft-connolly-cfrg-xwing-kem/) (an IETF draft) combines X25519 and ML-KEM-768 in a 1,120-byte ciphertext, and "is secure if SHA3 is secure, and either X25519 is secure, or ML-KEM-768 is secure"
 
@@ -202,7 +202,7 @@ IMPORTANT: breaking the KEM should only let the attacker find and read payments,
 
 For a KEM, the prepare step means, beyond the envelope:
 - a registered backup: every receiver lists a second suite ahead of time, so that a break of one needs no registration on day 0, provided the backup meets its open condition
-- implementations already shipped, with test vectors, e.g. for ML-KEM the verified libcrux-ml-kem ("formally verified using hax and F*") and mlkem-native (C code "proved memory-safe ... and type-safe" with CBMC, assembly proved correct and constant-time "using HOL-Light")
+- verified implementations already shipped, with test vectors, e.g. for ML-KEM libcrux-ml-kem ("formally verified using hax and F*") and mlkem-native (C code "proved memory-safe ... and type-safe" with CBMC, assembly proved correct and constant-time "using HOL-Light")
 - pairwise pre-shared keys mixed into the KDF where two parties already have contact, as in [Pair-wise-SAP](https://ethresear.ch/t/pq-anonymity-for-stealth-address-protocol/26094#p-62656-pair-wise-kem-sap-schemeid-45-12) or as [WireGuard](https://www.wireguard.com/protocol/) does with its optional pre-shared key "for, say, post-quantum resistance", so that their payments' content stays secret even if every listed KEM breaks, as long as the PSK, the KDF and the AEAD hold. The receiver stays hidden only while the KEM stays anonymous, so a pair that wants that too drops the KEM ciphertext and uses the pairwise mode below
 - entries cached by senders: a CRQC also forges the ECDSA signatures that ERC-6538's `registerKeysOnBehalf` accepts (EIP-712), so after such a break any change to an entry may be the attacker's. Even a forged removal does harm, since it can push one receiver onto a suite that others do not use and single them out. A sender keeps the entry it trusted before forgery became possible (assuming no forgery came before the public notice), and when the registry shows a change it cannot authenticate, it pauses payments to that receiver through the registry rather than choose again
 
@@ -323,12 +323,12 @@ Thus, for now the hedge is mostly agility itself, i.e. switching to a hybrid PQ 
 ## Open questions
 
 - where to keep ciphertexts so that they are neither permanent nor centralized, and who keeps them after the blob window for a late receiver
-- a code-based KEM with a clean anonymity result, for a cross-family hybrid, and anonymity results for the versions actually standardized (FIPS 203, the salted FrodoKEM, the 2025 HQC)
-- how to hide the suite without multiplying the scanning cost
-- forward secrecy against a compromised decapsulation key, which none of the schemes here has
-- the anonymity of a hybrid of two PQ KEMs under the generic combiner of NIST SP 800-227, or under one that also hides the ciphertexts
-- an authenticated, current list of a receiver's suites that survives the break it is meant for
-- a privacy proof generic in the KEM, and a proof that adding a suite cannot weaken payments under the others, so that a swap's only new obligations are the new suite's
-- a way for each protocol to re-deliver a pending payment's opening under a new suite, so that a swap needs no refund
 - whether a mailbox or scanner in a TEE, once its attestation is PQ, does better than the other storage options, given that its hardware vendor becomes a point of capture
+- a code-based KEM with a clean anonymity result, for a cross-family hybrid, and anonymity results for the versions actually standardized (FIPS 203, the salted FrodoKEM, the 2025 HQC)
+- the anonymity of a hybrid of two PQ KEMs under the generic combiner of NIST SP 800-227, or under one that also hides the ciphertexts
+- a machine-checked privacy proof generic in the KEM, including that adding a suite cannot weaken payments under the others
+- how to hide the suite without multiplying the scanning cost
+- an authenticated, current list of a receiver's suites that survives the break it is meant for
+- a way for each protocol to re-deliver a pending payment's opening under a new suite, so that a swap needs no refund
+- forward secrecy against a compromised decapsulation key, which none of the schemes here has
 
