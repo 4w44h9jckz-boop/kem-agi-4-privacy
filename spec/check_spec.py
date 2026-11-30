@@ -1,6 +1,6 @@
 """Check the Lean specification against PLAN.md section 3 and record the result.
 
-Usage: python3 spec/check_spec.py [path-to-lake] [--swap COMMIT]
+Usage: python3 spec/check_spec.py [path-to-lake] [--swap COMMIT] [--privacy] [--erc-swap COMMIT]
 
 Runs `lake build` in spec/lean (PQSAP.lean and Lists.lean), then
 `lake env lean Axioms.lean`, and checks that the build succeeds with no warnings, that
@@ -12,21 +12,69 @@ into the specification (files and lines, from `git diff --numstat`), checks that
 changed only spec/lean/PQSAP.lean, and runs `lake env lean Swap.lean`, whose #eval lines
 use the new suite through the list-level definitions of Lists.lean.
 
+With `--privacy`, it also builds the privacy layer in spec/vcvio (VCVio and Mathlib at the
+commits its lake-manifest.json pins), runs its `Axioms.lean`, and records which terms are
+proved, which are assumed (cited), and which are stated and open (`TERMS`). With
+`--erc-swap COMMIT`, it records that commit's diff, the swap of a toy suite into the family of
+`ERCSuite`s, checks that it changed only spec/vcvio/Privacy/Toy.lean, and runs
+`SwapERC.lean`.
+
 Writes bench/results/<date>-lean-spec-check.json. Exits non-zero on any failure.
 """
-import os, re, subprocess, sys
+import json, os, re, subprocess, sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "bench", "data"))
 from _snapshot import write_snapshot  # noqa: E402
 
 ARGS = sys.argv[1:]
-SWAP = None
-if "--swap" in ARGS:
-    i = ARGS.index("--swap")
-    SWAP = ARGS[i + 1]
-    del ARGS[i:i + 2]
+
+
+def take(flag, with_value):
+    if flag not in ARGS:
+        return None
+    i = ARGS.index(flag)
+    value = ARGS[i + 1] if with_value else True
+    del ARGS[i:i + (2 if with_value else 1)]
+    return value
+
+
+SWAP = take("--swap", True)
+ERC_SWAP = take("--erc-swap", True)
+PRIVACY = take("--privacy", False)
 LAKE = ARGS[0] if ARGS else os.environ.get("LAKE", "lake")
 SPEC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "lean")
+VCVIO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "vcvio")
+
+# The privacy layer's terms (spec/vcvio): proved, assumed (cited, as a hypothesis or through
+# the identity reduction of `ERCSuite.ofCited`), or stated and open. Every name under
+# "proved" or "defined" must appear in spec/vcvio/Axioms.lean with standard axioms only.
+TERMS = [
+    {"term": "a suite's functional correctness gives VCVio's perfect correctness of its KEM",
+     "status": "proved", "lean": ["KEM.toScheme_correctnessExperiment", "KEM.toScheme_perfectlyCorrect",
+                                  "ERCSuite.perfectlyCorrect"]},
+    {"term": "on lists of ERCSuite: every payment under any deny lists is found, under the spending scheme chosen, and its key and note open",
+     "status": "proved", "lean": ["erc_pay_found", "erc_pay_found_under_chosen", "toy_erc_pay_found",
+                                  "toy_erc_pay_found_under_chosen", "toy_erc_pay_noninterference"]},
+    {"term": "X25519, as a Diffie-Hellman KEM, is correct", "status": "proved", "lean": ["dhKEM_correct"]},
+    {"term": "X25519's ciphertext does not depend on the receiver's key; the ciphertext-only ANO-CPA experiment is the same computation for both keys (weak anonymity, no hardness assumption)",
+     "status": "proved", "lean": ["dhKEM_ciphertext_eq", "dhKEM_ciphertext_indep", "dhKEM_ano_experiment_ciphertextOnly"]},
+    {"term": "X-Wing is correct if ML-KEM-768 is (hybrid_correct with dhKEM_correct)", "status": "proved",
+     "lean": ["xwingSuite"]},
+    {"term": "ML-KEM-768 and ML-KEM-1024 are correct", "status": "assumed: hypothesis hM of xwingSuite and mlkem1024Suite"},
+    {"term": "ML-KEM-1024's IND-CCA and ANO-CCA", "status": "assumed, cited: mlkem1024Suite through ERCSuite.ofCited (FIPS 203 and HHK17; Maram and Xagawa, ePrint 2022/1696, and the FIPS 203 conditions of CRYPTREC-EX-3502-2025)",
+     "lean": ["mlkem1024Suite", "ERCSuite.ofCited"]},
+    {"term": "ML-KEM-768's IND-CCA and ANO-CCA", "status": "assumed, cited: the same sources; they enter X-Wing's terms only through the open hybrid theorems"},
+    {"term": "X-Wing's IND-CCA", "status": "assumed, cited: xwingSuite through ERCSuite.ofCited (ePrint 2024/039); its derivation from either half is stated and open"},
+    {"term": "X-Wing's ANO-CCA", "status": "assumed, cited: xwingSuite through ERCSuite.ofCited (Bao and Pan, ePrint 2026/396); its derivation from both halves is stated and open"},
+    {"term": "a hybrid is IND-CCA if either half is, with the combiner a random oracle",
+     "status": "stated, not proved (Privacy/XWing.lean); the hybrid is defined", "lean_defined": ["hybridRO"]},
+    {"term": "a hybrid is ANO-CCA if both halves are (Bao and Pan's structure)",
+     "status": "stated, not proved (Privacy/XWing.lean)"},
+    {"term": "SAP receiver unlinkability from the chosen suite's IND-CCA and ANO-CCA terms, the derivations a random oracle",
+     "status": "stated, not proved: the game and the bound are defined (Privacy/Unlinkability.lean); the reductions and the game hops remain",
+     "lean_defined": ["unlinkGame", "UnlinkabilityBound"]},
+]
+EXPECTED_ERC_SWAP_FILE = "spec/vcvio/Privacy/Toy.lean"
 STANDARD = {"propext", "Classical.choice", "Quot.sound"}
 EXPECTED_EVALS = [
     # PQSAP.lean
@@ -50,9 +98,28 @@ EXPECTED_SWAP_EVALS = ["some (PQSAP.Suite.c)", "some (PQSAP.Suite.a)",
 REQUIRED_SWAP = ["toyC_correct"]
 
 
-def run(args):
-    p = subprocess.run(args, cwd=SPEC, capture_output=True, text=True)
+def run(args, cwd=SPEC):
+    p = subprocess.run(args, cwd=cwd, capture_output=True, text=True)
     return p.returncode, p.stdout + p.stderr
+
+
+def parse_axioms(out, prefix="PQSAP"):
+    axioms = {}
+    for m in re.finditer(r"'" + prefix + r"\.([\w.]+)' depends on axioms: \[([^\]]*)\]", out):
+        axioms[m.group(1)] = [a.strip() for a in m.group(2).split(",") if a.strip()]
+    for m in re.finditer(r"'" + prefix + r"\.([\w.]+)' does not depend on any axioms", out):
+        axioms[m.group(1)] = []
+    return axioms
+
+
+def numstat(commit):
+    git = lambda *a: subprocess.run(["git", *a], capture_output=True, text=True).stdout.strip()
+    full = git("rev-parse", commit)
+    files = []
+    for line in git("diff", "--numstat", f"{full}^", full).splitlines():
+        added, deleted, name = line.split("\t")
+        files.append({"file": name, "added": int(added), "deleted": int(deleted)})
+    return full, git("log", "-1", "--format=%s", full), files
 
 
 def main():
@@ -111,6 +178,37 @@ def main():
         checks["swap_lean_evals_as_expected"] = sw_rc == 0 and not sw_errors and sw_evals == EXPECTED_SWAP_EVALS
         inputs.append("spec/lean/Swap.lean")
         commands += [swap["diff_command"], "lake env lean Swap.lean"]
+    privacy = None
+    if PRIVACY:
+        pb_rc, pb_out = run([LAKE, "build"], cwd=VCVIO)
+        p_errors = [l for l in pb_out.splitlines() if l.startswith("error")]
+        p_warnings = [l for l in pb_out.splitlines() if l.startswith("warning")]
+        pa_rc, pa_out = run([LAKE, "env", "lean", "Axioms.lean"], cwd=VCVIO)
+        p_axioms = parse_axioms(pa_out)
+        manifest = json.load(open(os.path.join(VCVIO, "lake-manifest.json")))
+        pins = {p["name"]: p.get("rev") for p in manifest["packages"] if p.get("rev")}
+        named = [n for t in TERMS for n in t.get("lean", []) + t.get("lean_defined", [])]
+        privacy = {"package": "spec/vcvio", "pins": pins, "terms": TERMS, "axioms": p_axioms,
+                   "errors": p_errors, "warnings": p_warnings,
+                   "commands": ["lake build (in spec/vcvio)", "lake env lean Axioms.lean (in spec/vcvio)"]}
+        checks["privacy_build_succeeds"] = pb_rc == 0 and not p_errors
+        checks["privacy_no_warnings"] = not p_warnings
+        checks["privacy_named_terms_printed"] = all(n in p_axioms for n in named)
+        checks["privacy_only_standard_axioms"] = pa_rc == 0 and all(set(a) <= STANDARD for a in p_axioms.values())
+        inputs += ["spec/vcvio/lakefile.lean", "spec/vcvio/lake-manifest.json", "spec/vcvio/Privacy.lean",
+                   "spec/vcvio/Privacy/*.lean", "spec/vcvio/Axioms.lean"]
+    erc_swap = None
+    if ERC_SWAP:
+        full, subject, files = numstat(ERC_SWAP)
+        es_rc, es_out = run([LAKE, "env", "lean", "SwapERC.lean"], cwd=VCVIO)
+        es_messages = [l for l in es_out.splitlines() if re.match(r"SwapERC\.lean:\d+:\d+:", l)]
+        erc_swap = {"commit": full, "subject": subject, "diff_command": f"git diff --numstat {full[:7]}^ {full[:7]}",
+                    "files": files, "lines_added": sum(f["added"] for f in files),
+                    "lines_deleted": sum(f["deleted"] for f in files), "swap_erc_messages": es_messages}
+        checks["erc_swap_changes_only_toy_family"] = [f["file"] for f in files] == [EXPECTED_ERC_SWAP_FILE]
+        checks["erc_swap_deletes_no_line"] = erc_swap["lines_deleted"] == 0
+        checks["erc_swap_check_runs"] = es_rc == 0 and not es_messages
+        commands += [erc_swap["diff_command"], "lake env lean SwapERC.lean (in spec/vcvio)"]
     path = write_snapshot("lean-spec-check", {
         "inputs": inputs,
         "lean_version": version.strip(),
@@ -121,6 +219,8 @@ def main():
         "errors": errors,
         "warnings": warnings,
         "swap": swap,
+        "privacy": privacy,
+        "erc_swap": erc_swap,
         "checks": checks,
     })
     print(path)
