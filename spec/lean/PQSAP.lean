@@ -226,6 +226,7 @@ theorem toyAB_correct : toyAB.Correct :=
 and its own correctness proof; `agile_scan_correct` is not touched. -/
 inductive Suite where
   | a | b | ab
+  deriving DecidableEq, Repr
 
 @[reducible] def suites : Agile Suite toySpend where
   kem
