@@ -1,0 +1,10 @@
+{
+  "name": "kem-agi-railgun-baseline",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "Railgun baseline transfer on a local chain; Railgun's contracts are fetched by commit (fetch.sh), never copied here",
+  "dependencies": {
+    "@railgun-community/engine": "9.9.1",
+    "ethers": "6.14.3"
+  }
+}
