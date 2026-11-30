@@ -298,6 +298,8 @@ Each option is only as good as its policy on who can read a ciphertext, how long
 - a mailbox or indexer service, and to a lesser degree an L2 or a DA layer with few operators, trades permanent storage for centralized storage, where a few parties hold every ciphertext, can harvest them, can withhold them, and can see who fetches which one, which may reveal the receiver even if the KEM holds
 - out of band delivery hides ciphertexts from everyone but the transport, but a lost ciphertext is a lost payment, unless the protocol lets the sender reclaim an unclaimed note after a timeout, with a rule for a reclaim that races the receiver's spend
 
+The receiver's keys can leave permanent storage too: a registry entry can hold only a hash of the meta-address, with the keys delivered to senders privately. The hash keeps the entry authentic and the same for every sender, at a fraction of a full entry's cost, and whoever never sees the keys can neither recover a decapsulation key from them nor test archived ciphertexts against a public list. Every sender who paid still holds them, so this helps a receiver paid by a few, and a single leak exposes the past again.
+
 Thus, for now the hedge is mostly agility itself, i.e. switching to a hybrid PQ suite early, so that what is harvested stays unreadable. Keeping new ciphertexts out of permanent storage, where a protocol can, helps only against late collectors.
 
 ## What each protocol would need
@@ -313,6 +315,7 @@ Thus, for now the hedge is mostly agility itself, i.e. switching to a hybrid PQ 
 ## Open questions
 
 - where to keep ciphertexts so that they are neither permanent nor centralized, and who keeps them after the blob window for a late receiver
+- how a receiver delivers its keys privately to senders, and updates them, without a server that learns who intends to pay whom
 - whether a mailbox or scanner in a TEE, once its attestation is PQ, does better than the other storage options, given that its hardware vendor becomes a point of capture
 - a code-based KEM with a clean anonymity result, for a cross-family hybrid, and anonymity results for the versions actually standardized (FIPS 203, the salted FrodoKEM, the 2025 HQC)
 - the anonymity of a hybrid of two PQ KEMs under the generic combiner of NIST SP 800-227, or under one that also hides the ciphertexts
