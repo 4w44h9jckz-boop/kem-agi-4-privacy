@@ -13,8 +13,9 @@
 //! each KEM's own format (the X-Wing draft's 32-byte seed and 64-byte eseed, FIPS 203's
 //! d || z and m), so other implementations can check them.
 //!
-//! The suites are the ERC's (at `c43bf11`): `0x01` X-Wing and `0x03` ML-KEM-1024. The
-//! candidate's id `0x02` appears only as a reserved id that a decoder rejects.
+//! The suites are the ERC's (at `0bccfa2`): `0x01` X-Wing and `0x03` ML-KEM-1024. The
+//! candidate's id `0x02` is held, not assigned: it appears only as an unknown suite that
+//! a decoder skips, and an announcement under it is skipped.
 
 use chacha20poly1305::aead::{Aead as _, KeyInit, Payload};
 use chacha20poly1305::ChaCha20Poly1305;
@@ -289,8 +290,8 @@ fn main() {
     off_curve[1..].copy_from_slice(&[0xff; 32]);
     let valid12 = meta(&spend_pk, &[entry(0x01, &k1.view_pk), entry(0x03, &k3.view_pk)]);
     let x_then_f = [entry(0x01, &k1.view_pk), entry(0x03, &k3.view_pk)];
-    // An entry listing the ERC's candidate under its reserved id, with a key of the
-    // candidate's length, then X-Wing.
+    // An entry listing the ERC's candidate under the id held for it, with a key of the
+    // candidate's length, then X-Wing: a decoder without the candidate skips it.
     let candidate = entry(0x02, &vec![0u8; 10_804]);
     let v2_21 = meta2(&[entry(0x02, &spend_pk), entry(0x01, &spend_pk)], &x_then_f);
     let unknown_spend = entry(0x7e, b"a spending scheme this decoder does not know");
@@ -298,6 +299,8 @@ fn main() {
         ("X-Wing then ML-KEM-1024", valid12.clone()),
         ("ML-KEM-1024 then X-Wing", meta(&spend_pk, &[entry(0x03, &k3.view_pk), entry(0x01, &k1.view_pk)])),
         ("an unknown suite, skipped, then X-Wing", meta(&spend_pk, &[unknown.clone(), entry(0x01, &k1.view_pk)])),
+        ("the candidate's held suite 0x02, unknown, skipped, then X-Wing", meta(&spend_pk, &[candidate.clone(), entry(0x01, &k1.view_pk)])),
+        ("the candidate's held suite 0x02 alone (decodes with no known suite; a sender must not pay)", meta(&spend_pk, &[candidate.clone()])),
         ("version 2: spending schemes 0x02 then 0x01, one key; X-Wing then ML-KEM-1024", v2_21.clone()),
         ("version 2: 0x01 and 0x02 with different keys; X-Wing", meta2(&[entry(0x01, &spend_pk), entry(0x02, &spend_pk2)], &[entry(0x01, &k1.view_pk)])),
         ("version 2: 0x01 alone (the same as version 1)", meta2(&[entry(0x01, &spend_pk)], &x_then_f)),
@@ -322,7 +325,7 @@ fn main() {
         ("count 0", meta(&spend_pk, &[])),
         ("duplicate suite 0x01", meta(&spend_pk, &[entry(0x01, &k1.view_pk), entry(0x01, &k1.view_pk)])),
         ("reserved suite 0x00", meta(&spend_pk, &[entry(0x00, b"k")])),
-        ("the candidate's reserved suite 0x02, then X-Wing", meta(&spend_pk, &[candidate.clone(), entry(0x01, &k1.view_pk)])),
+        ("duplicate suite 0x02, unknown here", meta(&spend_pk, &[candidate.clone(), candidate.clone(), entry(0x01, &k1.view_pk)])),
         ("reserved suite 0xff", meta(&spend_pk, &[entry(0xff, b"k")])),
         ("X-Wing key one byte short", meta(&spend_pk, &[entry(0x01, &k1.view_pk[..1215])])),
         ("truncated entry", valid12[..100].to_vec()),
@@ -343,7 +346,8 @@ fn main() {
         ("both denied", valid12.clone(), vec![0x01, 0x03], vec![]),
         ("ML-KEM-1024 key fails FIPS 203's check", meta(&spend_pk, &[entry(0x03, &bad_ek), entry(0x01, &k1.view_pk)]), vec![], vec![]),
         ("an unknown suite first", meta(&spend_pk, &[unknown.clone(), entry(0x03, &k3.view_pk)]), vec![], vec![]),
-        ("the candidate's reserved id first (the entry does not decode)", meta(&spend_pk, &[candidate.clone(), entry(0x01, &k1.view_pk)]), vec![], vec![]),
+        ("the candidate's held id 0x02 first (unknown, skipped)", meta(&spend_pk, &[candidate.clone(), entry(0x01, &k1.view_pk)]), vec![], vec![]),
+        ("only the candidate's held id 0x02", meta(&spend_pk, &[candidate.clone()]), vec![], vec![]),
         ("version 1, spending scheme 0x01 denied", valid12.clone(), vec![], vec![0x01]),
         ("version 2, 0x02 then 0x01, nothing denied", v2_21.clone(), vec![], vec![]),
         ("version 2, 0x02 then 0x01, spending scheme 0x02 denied", v2_21.clone(), vec![], vec![0x02]),
@@ -385,6 +389,7 @@ fn main() {
     let mut bad_note = a.meta.clone();
     *bad_note.last_mut().unwrap() ^= 1;
     let unknown_eph = [vec![0x7e], a.eph[1..].to_vec()].concat();
+    let candidate_eph = [vec![0x02], a.eph[1..].to_vec()].concat();
     let account = frame_account_address(&a.stealth);
     // A payment under 0x02 to receiver C's own 0x02 key: same encapsulation as the
     // 0x01 payment, so the same H(ss), but another stealth key, and a note bound to it.
@@ -394,6 +399,7 @@ fn main() {
         ("ephemeralPubKey empty", "A", Some(mk(a.stealth, vec![], a.meta.clone())), ""),
         ("metadata empty", "A", Some(mk(a.stealth, a.eph.clone(), vec![])), ""),
         ("suite_id unknown", "A", Some(mk(a.stealth, unknown_eph, a.meta.clone())), ""),
+        ("suite_id 0x02, held for the candidate and unknown here", "A", Some(mk(a.stealth, candidate_eph, a.meta.clone())), ""),
         ("no key held for the suite (0x03)", "A", Some(mk(anns[1].stealth, anns[1].eph.clone(), anns[1].meta.clone())), ""),
         ("len(ct) not the suite's length", "A", Some(mk(a.stealth, ct_short, a.meta.clone())), ""),
         ("view tag mismatch", "A", Some(mk(a.stealth, a.eph.clone(), tag_flip)), ""),

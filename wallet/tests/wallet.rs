@@ -262,16 +262,30 @@ fn sender_and_scanner_follow_the_spending_schemes() {
     assert!(recv.scan(&st3, &e3.ephemeral_pub_key(), &e3.metadata()).is_none(), "the other 0x02 key does not match");
 }
 
-/// The candidate's id is reserved (ERC section 2 at `c43bf11`): without the `candidate`
-/// feature, an entry listing it does not decode, and the registry holds no candidate.
+/// The candidate's id is held, not assigned (ERC section 2 at `0bccfa2`): without the
+/// `candidate` feature, the registry holds no candidate and the decoder skips an entry
+/// listing `0x02` as an unknown suite, whatever its key's length. The sender then pays
+/// under the next suite. The id must still be distinct, like every suite id.
 #[cfg(not(feature = "candidate"))]
 #[test]
-fn the_candidate_id_is_reserved() {
-    use pqsap_wallet::wallet::CANDIDATE_SUITE;
+fn the_candidate_id_is_skipped_as_unknown() {
+    use pqsap_wallet::wallet::{reserved_suite, CANDIDATE_SUITE};
     assert!(by_id(CANDIDATE_SUITE).is_none());
+    assert!(!reserved_suite(CANDIDATE_SUITE));
     let r = Receiver::from_seed(&random_seed(), &[XWING]);
     let spend = &r.meta_address().to_bytes()[1..34];
-    let candidate_pk = vec![0u8; 10_804];
-    let listing = meta_bytes(spend, &[entry(CANDIDATE_SUITE, &candidate_pk), entry(XWING, &r.keys[0].pk)]);
-    assert_eq!(MetaAddress::decode(&listing).unwrap_err(), MetaError::Reserved(CANDIDATE_SUITE));
+    for candidate_pk in [vec![0u8; 10_804], b"any length".to_vec()] {
+        let listing = meta_bytes(spend, &[entry(CANDIDATE_SUITE, &candidate_pk), entry(XWING, &r.keys[0].pk)]);
+        let d = MetaAddress::decode(&listing).unwrap();
+        assert_eq!(d.skipped, vec![CANDIDATE_SUITE]);
+        assert_eq!(d.meta.suites.iter().map(|s| s.0).collect::<Vec<_>>(), vec![XWING]);
+        let (s, _) = Wallet::default().choose(&d.meta).expect("the sender pays under the next suite");
+        assert_eq!(s.id(), XWING);
+    }
+    let twice = meta_bytes(spend, &[entry(CANDIDATE_SUITE, b"k"), entry(CANDIDATE_SUITE, b"k"), entry(XWING, &r.keys[0].pk)]);
+    assert_eq!(MetaAddress::decode(&twice).unwrap_err(), MetaError::Duplicate(CANDIDATE_SUITE));
+    let only = meta_bytes(spend, &[entry(CANDIDATE_SUITE, b"k")]);
+    let d = MetaAddress::decode(&only).unwrap();
+    assert!(d.meta.suites.is_empty());
+    assert!(Wallet::default().choose(&d.meta).is_none(), "an entry listing only 0x02 gets no payment");
 }

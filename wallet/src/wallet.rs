@@ -23,14 +23,15 @@ pub const META_V2: u8 = 0x02;
 /// Suite ids no meta-address may list (ERC section 2).
 pub const RESERVED_SUITES: [u8; 2] = [0x00, 0xff];
 
-/// The id the ERC reserves for its candidate suite (section 2.1, at `c43bf11`). A
-/// decoder rejects it as reserved, unless this wallet is built with the `candidate`
-/// feature for experiments on local chains.
+/// The id the ERC holds for its candidate suite (section 2.1, at `0bccfa2`). It is not
+/// assigned, so a decoder that does not implement the candidate skips it as an unknown
+/// suite. This wallet implements it only with the `candidate` feature, for experiments
+/// on local chains; a default build skips it.
 pub const CANDIDATE_SUITE: u8 = 0x02;
 
-/// Whether a meta-address may not list `id`.
+/// Whether a meta-address may not list `id`: only `0x00` and `0xff` (section 2).
 pub fn reserved_suite(id: u8) -> bool {
-    RESERVED_SUITES.contains(&id) || (id == CANDIDATE_SUITE && !cfg!(feature = "candidate"))
+    RESERVED_SUITES.contains(&id)
 }
 
 /// A registry entry: the spending schemes with their keys, and the viewing keys,
