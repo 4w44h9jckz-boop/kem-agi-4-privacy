@@ -1,0 +1,231 @@
+{
+  "retrieved": "2026-11-30T05:07:18.650Z",
+  "commit": "72e2aec43d0ac0fd0fa0b933838bba48ab48464b",
+  "command": "node railgun/baseline.js --network devnode --out-dir bench/results",
+  "scenario": "PLAN.md section 6, scenario 1: a transfer as today, proved, mined and found by the receiver",
+  "versions": {
+    "repoCommit": "72e2aec43d0ac0fd0fa0b933838bba48ab48464b",
+    "uncommittedChangesInRailgunOrChain": false,
+    "railgunContract": {
+      "url": "https://github.com/Railgun-Privacy/contract",
+      "commit": "36bcf5ed7cf94bfafb6e1a303e1832c769c16780",
+      "dir": "<railgun-contract-dir>"
+    },
+    "node": "v22.23.5",
+    "engine": "9.9.1",
+    "ethers": "6.14.3",
+    "snarkjs": "0.5.0",
+    "circuitArtifacts": "0.0.1",
+    "hardhat": "2.28.3",
+    "solc": "0.8.17 (optimizer 200 runs, from the checkout hardhat.config.ts)"
+  },
+  "machine": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "nproc": 4
+  },
+  "inputs": {
+    "network": "devnode",
+    "railgunContractCommit": "36bcf5ed7cf94bfafb6e1a303e1832c769c16780",
+    "shieldValue": "1e18",
+    "transferValue": "4e17",
+    "shieldFeeBP": 25,
+    "circuit": "01x02",
+    "repeat": 200,
+    "proveRepeat": 5
+  },
+  "network": {
+    "kind": "devnode",
+    "chainId": "31337",
+    "clientVersion": "devnode/0.1/eels-bogota-21f50fe/python3.12",
+    "hardfork": "bogota (EELS)"
+  },
+  "deploy": {
+    "gas": {
+      "PoseidonT3": 15271746,
+      "PoseidonT4": 19478004,
+      "RailgunSmartWallet": 37288285,
+      "ProxyAdmin": 1978396,
+      "PausableUpgradableProxy": 2745246,
+      "ProxyAdmin.upgrade": 136188,
+      "ProxyAdmin.unpause": 29506,
+      "initializeRailgunLogic": 5142230,
+      "setVerificationKey(1,2)": 3027050,
+      "TestERC20": 4095661,
+      "TestERC20.mint": 238325,
+      "TestERC20.approve": 128492
+    },
+    "runtimeCodeBytes": {
+      "RailgunSmartWallet": 23981
+    },
+    "wallMs": 6774
+  },
+  "shield": {
+    "txHash": "0xedc09ccdef0e8ad583349f8fca48cf8afd334f2b07b4b334d32960aa6f5d7444",
+    "gasUsed": 1414321,
+    "calldata": {
+      "bytes": 356,
+      "zeroBytes": 164,
+      "nonzeroBytes": 192,
+      "tokens": 932
+    },
+    "wallMs": 3587,
+    "ciphertextWords": {
+      "encryptedBundle": 3,
+      "shieldKey": 1,
+      "bytes": 128
+    },
+    "foundByA": {
+      "value": "997500000000000000",
+      "position": 0,
+      "decryptMs": 1.934659
+    },
+    "devnodeLog": "block 13 tx 0xedc09ccdef0e8ad583349f8fca48cf8afd334f2b07b4b334d32960aa6f5d7444 type 2 gas 1414321 status 1 (block exec 924721 state 489600) 0.87s"
+  },
+  "proof": {
+    "circuit": "1x2",
+    "fullProveMs": 1217,
+    "verifyMs": 145,
+    "proveRailgunMs": 1363,
+    "note": "fullProve = witness generation + Groth16 prove (snarkjs, WASM witness); verify = snarkjs local verify inside the engine Prover",
+    "fullProveRepeat": {
+      "n": 5,
+      "meanMs": 1021.6041,
+      "medianMs": 1027.6808,
+      "minMs": 961.8476,
+      "maxMs": 1068.4121
+    }
+  },
+  "publicInputs": {
+    "count": 5,
+    "boundParamsHashContractEqualsEngine": true,
+    "boundParamsHashLessThanField": true,
+    "perOutputCiphertext": [
+      {
+        "ciphertextWords": 4,
+        "annotationDataBytes": 62,
+        "memoBytes": 0,
+        "abiEncodedBytes": 384
+      },
+      {
+        "ciphertextWords": 4,
+        "annotationDataBytes": 62,
+        "memoBytes": 0,
+        "abiEncodedBytes": 384
+      }
+    ]
+  },
+  "probes": {
+    "validateTransactionAsProved": [
+      true,
+      ""
+    ],
+    "validateTransactionMemoAlteredAfterProving": [
+      false,
+      "Invalid Snark Proof"
+    ],
+    "boundParamsHashChangesWithMemo": true,
+    "bypassEstimateGas": {
+      "memo 0 B (as today)": {
+        "memoBytes": 0,
+        "gas": 1405101,
+        "calldata": {
+          "bytes": 1892,
+          "zeroBytes": 975,
+          "nonzeroBytes": 917,
+          "tokens": 4643
+        },
+        "hashBoundParamsOk": true
+      },
+      "memo 1+1088 B (suite id + ML-KEM-768 ct)": {
+        "memoBytes": 1089,
+        "gas": 1435446,
+        "calldata": {
+          "bytes": 3012,
+          "zeroBytes": 1007,
+          "nonzeroBytes": 2005,
+          "tokens": 9027
+        },
+        "hashBoundParamsOk": true
+      },
+      "memo 1+9720 B (suite id + round-3 FrodoKEM-640 ct)": {
+        "memoBytes": 9721,
+        "gas": 1673837,
+        "calldata": {
+          "bytes": 11620,
+          "zeroBytes": 1009,
+          "nonzeroBytes": 10611,
+          "tokens": 43453
+        },
+        "hashBoundParamsOk": true
+      },
+      "memo 1+9752 B (suite id + salted FrodoKEM-640 ct)": {
+        "memoBytes": 9753,
+        "gas": 1674656,
+        "calldata": {
+          "bytes": 11652,
+          "zeroBytes": 1015,
+          "nonzeroBytes": 10637,
+          "tokens": 43563
+        },
+        "hashBoundParamsOk": true
+      }
+    }
+  },
+  "transfer": {
+    "txHash": "0x3504a8803ae3bd8a2eeb0e5d47b63e9e566cf29804b649968d6ea4cb65c0b45e",
+    "status": 1,
+    "gasUsed": 1380848,
+    "calldata": {
+      "bytes": 1892,
+      "zeroBytes": 975,
+      "nonzeroBytes": 917,
+      "tokens": 4643
+    },
+    "wallMs": 7736,
+    "nullifierSpentOnChain": true,
+    "devnodeLog": "block 14 tx 0x3504a8803ae3bd8a2eeb0e5d47b63e9e566cf29804b649968d6ea4cb65c0b45e type 2 gas 1380848 status 1 (block exec 1185008 state 195840) 1.86s"
+  },
+  "receiver": {
+    "found": true,
+    "value": "400000000000000000",
+    "tokenMatches": true,
+    "position": 1,
+    "scanAllCommitmentsMs": 3.147,
+    "trials": [
+      {
+        "type": "ShieldCommitment",
+        "position": 0,
+        "found": false,
+        "ms": 1.411
+      },
+      {
+        "type": "TransactCommitmentV2",
+        "position": 1,
+        "found": true,
+        "ms": 1.089
+      },
+      {
+        "type": "TransactCommitmentV2",
+        "position": 2,
+        "found": false,
+        "ms": 0.535
+      }
+    ],
+    "senderChangeFoundByA": true,
+    "decryptOwnNote": {
+      "n": 200,
+      "meanMs": 0.6055,
+      "medianMs": 0.5467,
+      "minMs": 0.5054,
+      "maxMs": 4.3763
+    },
+    "trialDecryptOtherNote": {
+      "n": 200,
+      "meanMs": 0.3489,
+      "medianMs": 0.3107,
+      "minMs": 0.2784,
+      "maxMs": 3.09
+    }
+  },
+  "wallMs": 53578
+}
