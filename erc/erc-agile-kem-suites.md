@@ -32,7 +32,7 @@ The ERC also specifies a canary that lets wallets learn of a break from the chai
 | payment secret | the chosen suite's KEM shared secret, bound to the suite id, the receiver's key and the ciphertext |
 | announcement | `suite_id \|\| kem_ciphertext` as `ephemeralPubKey`, and `view_tag \|\| sealed_note` as `metadata` |
 | meta-address | spending keys per spending scheme and viewing keys per suite, each list in preference order, in one ERC-6538 entry |
-| suites in this ERC | `0x01` X-Wing, `0x02` ML-KEM-768 with FrodoKEM-640-AES, `0x03` ML-KEM-1024 |
+| suites in this ERC | `0x01` X-Wing, `0x03` ML-KEM-1024; `0x02` reserved for a candidate (Section 2.1) |
 | spending schemes in this ERC | `0x01` the secp256k1 one-time key as an externally owned account, as in ERC-5564 `schemeId` 1; `0x02` the same key as the initial signer of a counterfactual smart account that can rotate its validator |
 
 ## Motivation
@@ -82,16 +82,18 @@ described in RFC 2119 and RFC 8174.
 | `suite_id` | KEM | `view_pk` bytes | `ct` bytes | `ss_kem` bytes | specification |
 |---|---|---|---|---|---|
 | `0x01` | X-Wing | 1216 | 1120 | 32 | draft-connolly-cfrg-xwing-kem, at the version pinned at filing |
-| `0x02` | ML-KEM-768 with FrodoKEM-640-AES, Section 2.1 | 10804 | 10840 | 32 | FIPS 203 and salted FrodoKEM (draft-longa-cfrg-frodokem; FrodoKEM-640 is not in ISO/IEC 18033-2 Amd 2:2026) |
 | `0x03` | ML-KEM-1024 | 1568 | 1568 | 32 | FIPS 203 |
 
-`0x00` and `0xff` are reserved.
+`0x00` and `0xff` are reserved, and `0x02` is reserved for the candidate of Section 2.1.
 `0xf0` to `0xfe` are for experiments and MUST NOT appear in a meta-address on a public network.
 
 Every ML-KEM encapsulation key MUST pass FIPS 203's encapsulation key check (Section 7.2) before its first use.
 Decapsulation of every suite rejects implicitly: a well-formed ciphertext not made for the key gives a pseudorandom value, not an error.
 
-#### 2.1 Suite `0x02`
+#### 2.1 A candidate: ML-KEM-768 with salted FrodoKEM-640
+
+This hybrid is not a suite of this ERC: Section 2.2 requires an anonymity proof, and the salted FrodoKEM has none yet.
+`0x02` is reserved for it, so that a later ERC can add it with this encoding once that proof exists.
 
 ```
 view_pk = u32be(1184) || ek_mlkem(1184) || pk_frodo(9616)                    10804 B
@@ -101,9 +103,9 @@ ss_kem  = SHA3-256("pqsap/mlkem768+frodo640/v1" || ss_mlkem(32) || ss_frodo(16)
 ```
 
 FrodoKEM-640-AES is the standard, salted variant, which places no restriction on reusing a key pair, with a 9752-byte ciphertext and a 16-byte shared secret.
-ISO/IEC 18033-2 Amd 2:2026 standardizes FrodoKEM but not its 640 parameter set, so this suite follows the FrodoKEM Internet-Draft, which otherwise matches the ISO text.
+ISO/IEC 18033-2 Amd 2:2026 standardizes FrodoKEM but not its 640 parameter set, so the candidate follows the FrodoKEM Internet-Draft, which otherwise matches the ISO text.
 The unsalted design of NIST's third round is now the ephemeral variant eFrodoKEM, which requires a fresh key pair after a fairly small number of executions (e.g. 2^8), a bound that a registered key paid by strangers cannot enforce.
-The anonymity proof of Grubbs, Maram and Paterson covers the round-3 version. For the salted variant, anonymity is not yet shown, and this suite is listed with that gap.
+The anonymity proof of Grubbs, Maram and Paterson covers the round-3 version; for the salted variant, anonymity is not yet shown.
 The combiner has the shape of `KeyCombineCCA_H` in NIST SP 800-227 Section 4.6.3 without the encapsulation keys, which that section notes are not needed to preserve IND-CCA security.
 The suite binding of Section 3 adds the receiver's key.
 
@@ -111,9 +113,11 @@ The suite binding of Section 3 adds the receiver's key.
 
 A later ERC MAY add rows to the table.
 It MUST give the suite's identifier, its public key and ciphertext lengths, its shared secret length, and the exact specification and version of its KEM.
-It MUST state the model and the reference for each of these claims, or state that a claim is open, as suite `0x02` does for anonymity: that the KEM is IND-CCA, and that it is anonymous under chosen-ciphertext attack (ANO-CCA), i.e. that a ciphertext does not reveal which public key it was made for.
-A hybrid that sends its ciphertexts side by side is anonymous only if each half is, so the claim covers each half.
-It SHOULD also give test vectors, name an implementation verified for functional correctness, memory safety and constant time or state that none exists, and supply an instance of the reference model's KEM interface (Reference Implementation) with a machine-checked proof of the KEM's correctness.
+The KEM MUST be IND-CCA and anonymous under chosen-ciphertext attack (ANO-CCA), i.e. a ciphertext does not reveal which public key it was made for.
+For each property, the ERC MUST cite a published proof for the version it specifies, with the proof's model (standard, random oracle or quantum random oracle) and its assumptions.
+A proof with conditions counts only if the ERC states them. A property without a proof keeps the KEM out, as it keeps out the candidate of Section 2.1.
+For a hybrid, IND-CCA needs a proof that the combiner preserves it from either half, and ANO-CCA a proof for the hybrid, since a hybrid that sends its ciphertexts side by side is anonymous only if each half is.
+It SHOULD also give test vectors, name an implementation verified for functional correctness, memory safety and constant time or state that none exists, and supply the suite as an instance of the reference model's suite type, which carries the KEM's correctness, IND-CCA and ANO-CCA (Reference Implementation): machine-checked where possible, and otherwise as hypotheses that cite the proofs.
 These are the suite's own obligations; nothing else has to be proved again (Security Considerations, Adding a suite), so they can be met before the suite is needed.
 
 #### 2.3 Spending schemes
@@ -207,8 +211,8 @@ The spending key and every viewing key MUST be generated independently, from a c
 A wallet MUST NOT use the spending key as a viewing key.
 
 A receiver SHOULD list suites whose security rests on different hard problems, so that a break of one family leaves a listed suite standing.
-With the suites of this ERC, that is X-Wing against a break of ML-KEM alone (its X25519 half then still holds against classical adversaries), and suite `0x02` against a break of module lattices that spares plain LWE.
-No suite in this ERC hedges a break of every lattice assumption.
+With the suites of this ERC, that is X-Wing against a break of ML-KEM alone, since its X25519 half then still holds against classical adversaries.
+Both suites rest on module LWE, so no suite in this ERC hedges a break of it by a quantum adversary.
 
 A receiver whose entry has to stay authentic after a break of ECDSA SHOULD register from a contract account whose own validation survives that break, through `registerKeys` or through ERC-6538's EIP-1271 path.
 The account's recovery and upgrade authorities have to survive it too, and an account whose EIP-1271 check is itself ECDSA is as forgeable as an externally owned account.
@@ -366,11 +370,13 @@ Every derivation runs off-chain, so neither needs a precompile.
 The note gives a payment a private field, for token details or a protocol's note data, under the same KEM.
 It also moves ERC-5564's token metadata, which is public under `schemeId` 1, inside the encryption.
 
-### Why these three suites
+### Why these two suites, and why the anonymity requirement
 
 X-Wing is the hybrid default during the transition, with an anonymity analysis (Bao and Pan, ePrint 2026/396).
-Suite `0x02` rests on plain LWE as well as module LWE. It uses the salted FrodoKEM, since a registered key is reused by strangers, although only the unsalted round-3 version has an anonymity proof (Grubbs, Maram and Paterson, ePrint 2021/708).
 Suite `0x03` is the larger ML-KEM parameter set, for receivers who want more margin than ML-KEM-768.
+Both meet Section 2.2 under the conditions on ML-KEM's anonymity given in Security Considerations.
+A receiver's privacy is its anonymity, so a suite that only keeps the content secret would let a fallback reveal who was paid; Section 2.2 therefore admits no KEM whose anonymity is open.
+ML-KEM-768 with salted FrodoKEM-640 would hedge confidentiality against a break of module lattices that spares plain LWE, but only the unsalted round-3 FrodoKEM has an anonymity proof (Grubbs, Maram and Paterson, ePrint 2021/708), and its key pairs cannot be reused by strangers, so the hybrid stays a candidate (Section 2.1).
 A code-based suite, with HQC as the candidate, would hedge every lattice assumption once it has a clean anonymity result.
 
 ### Cost
@@ -379,10 +385,10 @@ On a local chain running the execution specifications at the bogota fork (EIP-80
 
 | step | gas |
 |---|---|
-| registering an entry listing `0x01` and `0x02` (12,061 bytes) | 41,929,890 |
+| registering an entry listing `0x01` and the candidate `0x02` (12,061 bytes) | 41,929,890 |
 | paying under `0x01`: transfer to a fresh stealth address and announcement | 255,814 |
-| paying under `0x02`, with the round-3 FrodoKEM's 32-byte shorter ciphertext | 729,864 |
-| a `0x02` account's first transaction: deploy, verify the signer, rotate the validator and write a 10.8 KB registry entry | 37,901,441 |
+| paying under the candidate `0x02`, with the round-3 FrodoKEM's 32-byte shorter ciphertext | 729,864 |
+| a `0x02` account's first transaction: deploy, verify the signer, rotate the validator and write a 10.8 KB registry entry listing the candidate | 37,901,441 |
 
 State gas for the registry entry dominates, in the last row too.
 These figures are not mainnet prices and will move with any repricing.
@@ -421,11 +427,11 @@ Behaviour tests, each with the outcome a conforming wallet MUST reach:
 
 ## Reference Implementation
 
-The `wallet/` crate of the [companion repository](https://github.com/4w44h9jckz-boop/kem-agi-4-privacy) implements the three suites, the meta-address, the sender's choice with a deny list and the pause rule, scanning, the sealed note and the canary contract with the `N`-poster rule, and runs all seven behaviour tests above on a local chain, with `N` = 3 posters.
+The `wallet/` crate of the [companion repository](https://github.com/4w44h9jckz-boop/kem-agi-4-privacy) implements both suites, the candidate of Section 2.1, the meta-address, the sender's choice with a deny list and the pause rule, scanning, the sealed note and the canary contract with the `N`-poster rule, and runs all seven behaviour tests above on a local chain, with `N` = 3 posters.
 It also derives `0x02` account addresses and runs the account's first transaction (deploy, verify, rotate, re-register) on a local chain with EIP-8141 frame transactions, with its devnode's factory at `0x00000000000000000000000000000000008141f0`.
-It differs from this ERC in two ways: its X-Wing is draft-connolly-cfrg-xwing-kem-06, whose three test vectors equal draft-11's byte for byte, while the version to pin is chosen at filing; and it encodes the version 1 meta-address only, choosing the spending scheme per payment rather than from a version 2 list, so the conformance vectors do not yet cover version 2 or `0x02` addresses.
+It differs from this ERC in three ways: its X-Wing is draft-connolly-cfrg-xwing-kem-06, whose three test vectors equal draft-11's byte for byte, while the version to pin is chosen at filing; it encodes the version 1 meta-address only, choosing the spending scheme per payment rather than from a version 2 list, so the conformance vectors do not yet cover version 2 or `0x02` addresses; and it still lists the candidate as suite `0x02`, so its vectors include it.
 
-A Lean 4 model in `spec/lean/` defines one payment generically in the KEM and the spending scheme, and proves that scanning finds, and the one-time key spends, every honest payment under any suite whose KEM is correct, with only Lean's standard axioms; adding a suite there is one instance and its correctness proof. It does not yet model the suite list, the deny list or the pause rule. `wallet/scripts/differential.py` compares the crate's generic code with the model's trace, on 364 inputs with toy suites.
+A Lean 4 model in `spec/lean/` defines one payment generically in the KEM and the spending scheme, and proves that scanning finds, and the one-time key spends, every honest payment under any suite whose KEM is correct, with only Lean's standard axioms; adding a suite there is one instance and its correctness proof. It does not yet model the suite list, the deny list or the pause rule, or carry IND-CCA and ANO-CCA in its suite type. `wallet/scripts/differential.py` compares the crate's generic code with the model's trace, on 364 inputs with toy suites.
 
 Its `SCHEME_ID` is `0x50514147`, experimental and unassigned.
 The repository's Railgun demonstration carries a similar envelope in Railgun's `memo` field with suite ids `0xf1` and `0xf2`, from the experimental range.
@@ -450,11 +456,12 @@ EIP-8141 frame transactions are a draft.
 
 ### Anonymity of each suite
 
-Each suite's privacy rests on its KEM being IND-CCA and anonymous.
+Each suite's privacy rests on its KEM being IND-CCA and anonymous, as Section 2.2 requires.
 X-Wing is weakly anonymous if both halves are, in the random oracle model, and X25519 is without a hardness assumption (Bao and Pan); with IND-CCA, weak anonymity gives full anonymity.
-Round-3 Kyber is anonymous (Maram and Xagawa, ePrint 2022/1696), and FIPS 203 under a condition stated in ERC-8441.
-Round-3 FrodoKEM is anonymous (Grubbs, Maram and Paterson), and the salted variant that suite `0x02` uses is not yet shown to be.
-A side-by-side hybrid such as suite `0x02` is anonymous only if both halves are, and its content stays secret if either is.
+Round-3 Kyber is anonymous (Maram and Xagawa, ePrint 2022/1696).
+FIPS 203 does not claim anonymity; as ERC-8441 reports, CRYPTREC's evaluation (CRYPTREC-EX-3502-2025, Section 4) concludes that ML-KEM yields anonymity in the quantum random oracle model when used with a symmetric scheme, provided ML-KEM is strongly collision-free under chosen-ciphertext attack and its K-PKE is strongly disjoint-simulatable and correct.
+These are the conditions under which suites `0x01` and `0x03` meet Section 2.2.
+Round-3 FrodoKEM is anonymous (Grubbs, Maram and Paterson), and the salted variant is not yet shown to be, which keeps the candidate of Section 2.1 out.
 
 ### The suite id is visible
 
@@ -500,8 +507,8 @@ The reference implementation's status:
 |---|---|---|---|
 | scanning finds, and the one-time key spends, every honest payment | from the KEM's correctness | the KEM's correctness | machine-checked for one payment (Reference Implementation); each suite's correctness tested on 10,000 random cases |
 | payments under one suite are unaffected by the others | the argument above | nothing | on paper |
-| unlinkability and confidentiality of the note | reduced to IND-CCA, ANO-CCA and the derivations as pseudorandom functions | the KEM's IND-CCA and ANO-CCA | open |
-| the implementation matches its KEM, is memory safe and constant time | nothing | the implementation | ML-KEM from libcrux-ml-kem, verified by its authors; FrodoKEM from liboqs, not verified |
+| unlinkability and confidentiality of the note | reduced to IND-CCA, ANO-CCA and the derivations as pseudorandom functions | the KEM's IND-CCA and ANO-CCA | open; planned as games in VCVio, with X-Wing first |
+| the implementation matches its KEM, is memory safe and constant time | nothing | the implementation | ML-KEM from libcrux-ml-kem, verified by its authors; X-Wing's X25519, from libcrux-kem, not recorded here |
 | the wallet code around the KEM matches the model | written once over a KEM interface | the suite's encoding | differential test only |
 
 Formal verification proves reductions, not hardness: a broken assumption stays broken, so a receiver still lists suites whose assumptions differ.
@@ -517,7 +524,6 @@ Sending again under another suite creates a new payment to a new address, unless
 ### Scanner cost and denial of service
 
 Each announcement costs one decapsulation per key the receiver holds for the announced suite, before the view tag can be checked.
-Suite `0x02` costs several times more than the others to download and decapsulate.
 `announce` is permissionless, so anyone can add announcements for scanners to process, as under every ERC-5564 scheme.
 
 ### Sender randomness, one-time keys and `ss`
