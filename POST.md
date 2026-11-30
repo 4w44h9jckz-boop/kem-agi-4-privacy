@@ -7,7 +7,7 @@
 In this post we discuss KEM agility for privacy protocols, i.e. being able to swap the KEM that carries a secret from a sender to a receiver ASAP, without a new circuit or contract, and where KEM ciphertexts should be stored as a hedge for when a KEM is broken. It follows up on our earlier post, [PQ anonymity for Stealth Address Protocol](https://ethresear.ch/t/pq-anonymity-for-stealth-address-protocol/26094), and its [ERC-8441](https://ercs.ethereum.org/ERCS/erc-8441).
 
 We:
-- show that every private payment to someone else depends on a KEM ciphertext, so its privacy lasts at most as long as the KEM
+- show that a one-pass private payment to a stranger depends on a KEM ciphertext, so its privacy lasts at most as long as the KEM
 - abstract crypto agility as a process (prepare, detect, decide, switch, migrate, retire), and compare how agile each level can be, from wallets to L1
 - make it concrete for the KEM: an envelope, a list of suites per receiver and a hybrid default
 - list what a privacy protocol needs from a KEM (IND-CCA and ANO-CCA), and rank KEMs by the assumptions they rely on
@@ -62,15 +62,15 @@ Protocols of this form include:
 
 One may attempt to think of the receiver "magically" getting the sender's randomness without any ciphertext (by "magic" we mean some cryptographic black box, as in a common ELI5). Unfortunately that is impossible, and we can show it by contradiction.
 
-> Alice publishes some public meta information $\mathit{pk}$ and keeps its associated meta secret $\mathit{sk}$. Bob, who has never talked to Alice, picks fresh secret randomness $\rho$, his advantage over a public observer, and pays her. Let $D$ be the data the payment puts where Alice can read it, and $P$ all other public data (the chain, the registry, Alice's public keys). Alice finds and spends the payment with a value $w$ (the view tag and the spending secret) computed from $(\mathit{sk}, P, D)$, and Bob knows $w$, since he builds the payment from it.
+> Alice publishes some public meta information $\mathit{pk}$ and keeps its associated meta secret $\mathit{sk}$. Bob, who has never talked to Alice, picks fresh secret randomness $\rho$, his advantage over a public observer, and pays her in one pass. Let $P$ be the public data fixed before Bob picks $\rho$ (the chain so far, the registry, Alice's public keys), and $D$ everything the payment publishes. Alice finds the payment with a value $w$ computed from $(\mathit{sk}, P, D)$, e.g. the view tag and the stealth address tweak, or a note's secrets, and Bob knows $w$, since he builds the payment from it. Alice's own spending key is not part of $w$.
 
-> Privacy means that an observer with $(\mathit{pk}, P, D)$ cannot compute $w$.
+> Privacy means that an observer with $(\mathit{pk}, P, D)$ computes $w$ with probability at most $2^{-\lambda}$.
 
 > Suppose Alice could compute $w = F(\mathit{sk}, P)$ without $D$. Bob computes $w = G(\mathit{pk}, \rho, P)$ for every $\rho$ he may pick, and $w$ does not depend on $\rho$, so $w = G(\mathit{pk}, \rho_0, P)$ for a fixed public $\rho_0$, i.e. anyone can compute $w$, which contradicts privacy.
 
-> Thus the payment has to carry something derived from $\rho$ that only $\mathit{sk}$ can use, i.e. a ciphertext under $\mathit{pk}$. It also has at least $\lambda$ bits: privacy needs $A(w \mid \mathit{pk}, P) \ge \lambda$ (we write $A$ for Shannon entropy, since $H$ is a hash below), $\rho$ is independent of $\mathit{sk}$ so $A(w \mid \mathit{sk}, P) = A(w \mid \mathit{pk}, P)$, and Alice recovers $w$ so $A(w \mid \mathit{sk}, P, D) = 0$, hence
+> Thus the payment has to carry something derived from $\rho$ that only $\mathit{sk}$ can use, i.e. a ciphertext under $\mathit{pk}$, in a field of its own or folded into other payment data. It also has at least $\lambda$ bits. Anyone can run Bob's algorithm on a fresh $\rho'$, and its $w'$ equals $w$ with probability $2^{-A_2(w \mid \mathit{pk}, P)}$, so privacy needs the collision entropy $A_2(w \mid \mathit{pk}, P) \ge \lambda$, and hence the Shannon entropy $A(w \mid \mathit{pk}, P) \ge \lambda$ (we write $A$, since $H$ is a hash below). Given $\mathit{pk}$, $w$ depends only on $\rho$, which is independent of $\mathit{sk}$, so $A(w \mid \mathit{sk}, P) = A(w \mid \mathit{pk}, P)$, and Alice recovers $w$, so $A(w \mid \mathit{sk}, P, D) = 0$. With $|D|$ in bits,
 
-> $$I(w; D \mid \mathit{sk}, P) = A(w \mid \mathit{sk}, P) - A(w \mid \mathit{sk}, P, D) \ge \lambda$$
+> $$|D| \ge I(w; D \mid \mathit{sk}, P) = A(w \mid \mathit{sk}, P) - A(w \mid \mathit{sk}, P, D) \ge \lambda$$
 
 > For $\lambda = 128$ that is 16 bytes, while X25519 sends 32 bytes and ML-KEM-768 1,088.
 
@@ -79,7 +79,7 @@ There are three ways around the argument:
 - interaction: Alice first gives Bob fresh randomness in an invoice, which, unless handed over in person, is itself encrypted to Bob
 - state: later secrets come from a shared key and a counter, as the pairwise schemes in our earlier post do, but the shared key comes from a first-contact ciphertext, or from meeting in person
 
-Hence every private payment to someone else, unless the two have met, depends on a KEM ciphertext, and its privacy lasts at most as long as that KEM. With no KEM at all, only interaction in person and state are left, i.e. strangers cannot pay each other privately.
+Hence a one-pass private payment to a stranger depends on a KEM ciphertext, and so do the ways around it that we know of, unless the two have met. Its privacy lasts at most as long as that KEM. With no KEM at all, only interaction in person and state are left, i.e. strangers cannot pay each other privately.
 
 The elliptic curve KEMs used today fall to a cryptographically relevant quantum computer (CRQC), and a post-quantum (PQ) KEM can fall classically too: SIKE reached the fourth round of the NIST PQ process before "an efficient key recovery attack on SIDH" broke it. Since we cannot tell which KEM breaks next, or when, a privacy protocol should be able to swap its KEM quickly, i.e. be KEM-agile.
 
@@ -93,11 +93,11 @@ Before being concrete about the KEM, let us abstract the swap. Any primitive a p
 ```
 
 - prepare: refer to the primitive by an identifier wherever it is used, keep it out of what is hard to change (circuits, contracts, permanent storage), give every user options from at least two hardness families, and ship their implementations in advance, switched off and formally verified where possible, since code written on day 0 cannot be audited on day 0. The protocol's privacy proof should also be generic in the primitive, so that a swap only needs the new primitive's assumptions (for a KEM, IND-CCA and ANO-CCA) and the rest of the proof stays
-- detect: learn of the break from a source the attacker cannot fake, such as a notice signed with an emergency key on another assumption (e.g. a hash-based [SLH-DSA](https://csrc.nist.gov/pubs/fips/205/final) key, FIPS 205, committed in advance and held by several parties), or a canary. For a KEM, a canary is a challenge ciphertext under a key whose secret was destroyed in a 1-of-N ceremony, with its plaintext hash onchain and a bounty for revealing it, so that a claim proves the break with one hash check. It only fires if the attacker prefers the bounty to exploiting the break quietly
-- decide: a vendor release is fast but makes the vendor a gatekeeper, an onchain registry needs an admin key, and each user deciding alone is slow. IMHO the decision can stay local: wallets ship deny lists, each user orders their own options, and a canary gives a trigger that nobody controls, with no global switch for anyone to capture
-- switch: stop producing anything under the broken primitive, treat what exists as public, and fall back to the next option. Freeze ONLY the broken path, NOT the exits, since a global pause needs an admin key whose signature must survive the break, and a CRQC break is the worst moment to stop people from moving funds
+- detect: learn of the break from a source the attacker cannot fake, such as a notice signed with an emergency key on another assumption (e.g. a hash-based [SLH-DSA](https://csrc.nist.gov/pubs/fips/205/final) key, FIPS 205, committed in advance and held by several parties), or a canary. For a KEM, each of $N$ parties generates a key pair, encapsulates to it, publishes the public key, the ciphertext and the hash of the shared secret, and erases everything else, including the encapsulation randomness, since the encapsulator also knows the shared secret. A bounty pays for all $N$ shared secrets, so a claim shows with $N$ hash checks that the KEM failed, or every party's setup did (e.g. through one bad random number generator). It only fires if the attacker prefers the bounty to exploiting the break quietly
+- decide: a vendor release is fast but makes the vendor a gatekeeper, an onchain registry needs an admin key, and each user deciding alone is slow. IMHO the decision can stay local: wallets ship deny lists, each user orders their own options, and a canary gives a trigger that nobody controls, with no global switch for anyone to capture. A claimed canary should only trigger steps that can be undone, such as no longer sending under a suite
+- switch: stop producing anything under the broken primitive, treat what exists as public, fall back to the next option, and stop feeding attacker input to an implementation whose flaw leaks keys. Freeze ONLY the broken path, NOT the exits, since a global pause needs an admin key whose signature must survive the break, and a CRQC break is the worst moment to stop people from moving funds
 - migrate: re-key under a surviving option and upgrade whatever hard-codes the primitive, through an upgrade and deploy path that is agile TOO: every signature on it (releases, admin keys, registry updates, notices) needs a hash-based companion, or it fails with the break
-- retire: delete whatever can be deleted, e.g. undelivered data
+- retire: delete what is no longer needed, e.g. a pending ciphertext once its payment is delivered, re-sent under a surviving option or refunded, since deleting the only copy of a pending payment loses it
 
 What a swap can save depends on the primitive:
 - a signature break exposes spending and upgrade authority from the moment of the break, and a hard fork can still save most users' funds, by reverting the blocks after large-scale theft starts, disabling EOA transactions and letting users prove knowledge of their seed with a STARK ([Vitalik's proposal](https://ethresear.ch/t/how-to-hard-fork-to-save-most-users-funds-in-a-quantum-emergency/18901))
@@ -116,8 +116,8 @@ The rest of this post makes the process concrete for the KEM.
 
 Today the KEM is a constant. ERC-5564 has a schemeId, but the only scheme it specifies is secp256k1 (our [ERC-8441](https://ercs.ethereum.org/ERCS/erc-8441), a Draft, adds a hybrid PQ one), and Railgun fixes the layout of its note ciphertexts in its structs and binds their hash into its proofs, so replacing the KEM in those fields means a contract upgrade and new wallets. For the prepare step, we propose:
 1. one envelope, `suite_id || kem_ciphertext || view_tag || sealed_note`, where `suite_id` names the KEM, the key derivation function (KDF) and the authenticated encryption (AEAD) together
-2. a note or an announcement commits only to the hash of the envelope, so the KEM stays outside the circuit and the contract, and a new KEM needs no new circuit, trusted setup or contract upgrade
-3. receivers list the suites they accept, one ERC-6538 entry per suite (the registry already keys entries by schemeId), plus an entry for their preferred order, which ERC-6538 does not keep, and the sender picks the first suite it supports. A sender can still pick any listed suite, so a receiver drops a suite as soon as it stops trusting it
+2. a note or an announcement commits only to the hash of the envelope, so the KEM stays outside the circuit and the contract, and a new KEM needs no new circuit, trusted setup or contract upgrade, for payments where the payer wants the receiver paid
+3. receivers list the suites they accept, one ERC-6538 entry per suite (the registry already keys entries by schemeId), plus an entry for their preferred order, which ERC-6538 does not keep, and the sender picks the first suite it supports. A sender can still pick any listed suite, so a receiver drops a suite as soon as it stops trusting it, and a sender reads the entries at the chain head rather than from a stale copy
 4. the KDF hashes the shared secret with `suite_id`, the receiver's public key and the ciphertext, so that a ciphertext cannot be replayed under another suite, and the view tag is derived separately from the stealth address tweak, as in our earlier post, so that a CRQC that recovers the tweak cannot test the tag
 5. a hybrid is the default during the transition: [X-Wing](https://datatracker.ietf.org/doc/draft-connolly-cfrg-xwing-kem/) (an IETF draft) combines X25519 and ML-KEM-768 in a 1,120-byte ciphertext, and "is secure if SHA3 is secure, and either X25519 is secure, or ML-KEM-768 is secure"
 
@@ -137,8 +137,8 @@ Today the KEM is a constant. ERC-5564 has a schemeId, but the only scheme it spe
 ```
 
 The costs of agility:
-- a visible `suite_id` splits the anonymity set by suite (on mainnet, the one ERC-5564 announcement under an unregistered schemeId is alone in its set), and hiding it needs trial decapsulation under every accepted suite plus padding to the largest one, since the ciphertext length also shows the suite
-- a proof that commits only to the envelope's hash no longer guarantees that the envelope decrypts, so a protocol that needs this guarantee (as Aztec's constrained delivery does) still needs one circuit per suite
+- a visible `suite_id` narrows the receivers a payment could be for to those who accept its suite, and makes a rare suite stand out (on mainnet, one ERC-5564 announcement uses an unregistered schemeId). Hiding it needs trial decapsulation under every accepted suite plus padding to the largest one, since the ciphertext length also shows the suite
+- a proof that commits only to the envelope's hash binds the bytes, but does not guarantee that they decrypt to the note. A contract that must hold a malicious payer to a payment, such as an escrow, still needs the encryption proved, i.e. one circuit per suite, as Aztec's constrained delivery does
 - every suite is one more constant-time decapsulation for a wallet to get right
 
 ## What a privacy protocol needs from a KEM
@@ -147,7 +147,7 @@ Agility only helps if the suites a receiver falls back to are sound. A privacy p
 - IND-CCA: the KEM stays secure even when the attacker can have chosen ciphertexts decapsulated. A scanner decapsulates every announced ciphertext, including the attacker's, and the attacker can watch how the wallet reacts, which is the access that key-recovery attacks on IND-CPA KEMs use
 - ANO-CCA: a ciphertext does not reveal which public key it was made for. Without it, an observer who reads every candidate key from ERC-6538 can link each announcement to its receiver, which is the linkage a SAP exists to prevent
 
-For a hybrid, IND-CCA holds if either half holds (with a suitable combiner such as X-Wing's), while anonymity needs both halves, since a pair of ciphertexts reveals the receiver if either half does. X-Wing's X25519 half is the sender's ephemeral key, which does not depend on the receiver, so X-Wing is as anonymous as ML-KEM (our argument, since the X-Wing paper proves IND-CCA only).
+For a hybrid that sends both ciphertexts side by side, IND-CCA holds if either half holds, with a suitable combiner such as X-Wing's or the generic one of [NIST SP 800-227](https://doi.org/10.6028/NIST.SP.800-227), which hashes both secrets, both ciphertexts and both public keys. Anonymity needs both halves, since the pair reveals the receiver if either ciphertext does. [Bao and Pan](https://eprint.iacr.org/2026/396) prove, in the random oracle model, that X-Wing is anonymous if both halves are weakly anonymous, and that X25519 is so without any hardness assumption, so X-Wing is as anonymous as ML-KEM-768. A combiner that also hides the ciphertexts, as [Guenther, Rosenberg, Stebila and Veitch](https://eprint.iacr.org/2025/408) build for obfuscated KEMs, could keep a hybrid anonymous with one half broken.
 
 The table below ranks the KEMs by the assumptions they rely on, keeping the criteria separate. All target NIST level 1, 3 or 5 (roughly AES-128, AES-192 and AES-256), so they differ in how much we trust the hard problem: LWE (learning with errors) asks to recover a secret from noisy linear equations, its ring and module variants add structure for smaller keys, and code-based schemes rely on decoding a random-looking linear code.
 
@@ -175,6 +175,8 @@ By assumption alone (our judgment), FrodoKEM is the most conservative, ML-KEM an
 - ML-KEM-768 + FrodoKEM-640, both with anonymity results resting on LWE, at 10,840 bytes per ciphertext and level 1 (set by FrodoKEM-640). Both are lattices, so this only hedges a break of structured lattices
 - a code-based suite, once one has a clean anonymity result, with HQC as the candidate (ML-KEM-768 + HQC-1 is 5,521 bytes)
 
+Thus the envelope has room for a backup outside lattices, but none is ready today.
+
 ## When a KEM is broken
 
 Let us now walk through the kinds of break and what each gives the attacker:
@@ -201,27 +203,27 @@ IMPORTANT: breaking the KEM should only let the attacker find and read payments,
 For a KEM, the prepare step means, beyond the envelope:
 - a registered backup: every receiver registers suites from at least two families ahead of time, so that a break of one needs no registration on day 0
 - implementations already shipped, with test vectors, e.g. for ML-KEM the verified libcrux-ml-kem ("formally verified using hax and F*") and mlkem-native (C code "proved memory-safe ... and type-safe" with CBMC, assembly proved correct and constant-time "using HOL-Light")
-- pairwise pre-shared keys mixed into the KDF where two parties already have contact, as in [Pair-wise-SAP](https://ethresear.ch/t/pq-anonymity-for-stealth-address-protocol/26094#p-62656-pair-wise-kem-sap-schemeid-45-12) or as [WireGuard](https://www.wireguard.com/protocol/) does with its optional pre-shared key "for, say, post-quantum resistance", so that their payments stay private even if every listed suite breaks
-- keys cached by senders: a CRQC also forges the ECDSA signatures that ERC-6538's `registerKeysOnBehalf` accepts (EIP-712), so after such a break a new registry entry may be the attacker's key, and a sender should use the one it cached before
+- pairwise pre-shared keys mixed into the KDF where two parties already have contact, as in [Pair-wise-SAP](https://ethresear.ch/t/pq-anonymity-for-stealth-address-protocol/26094#p-62656-pair-wise-kem-sap-schemeid-45-12) or as [WireGuard](https://www.wireguard.com/protocol/) does with its optional pre-shared key "for, say, post-quantum resistance", so that their payments' content stays secret even if every listed suite breaks. The receiver stays hidden only while the KEM stays anonymous, so a pair that wants that too drops the KEM ciphertext and uses the pairwise mode below
+- keys cached by senders: a CRQC also forges the ECDSA signatures that ERC-6538's `registerKeysOnBehalf` accepts (EIP-712), so after such a break a new registry entry may be the attacker's key. A sender keeps the keys it cached before, takes from the registry only removals and keys signed under a scheme that survives the break, and never falls back to a suite it denies, so that a forged entry can at worst stop a payment
 
 On day 0 itself, wallets switch locally, receivers with no surviving suite are paid as in the next subsection, and nothing has to happen onchain. The swap then goes in this order (times are approximate, and fragile in the PQ and AI era):
 
 | When | Who | What | Chain change |
 |---|---|---|---|
-| hour 0 | wallets | stop encapsulating to the broken suite, keep decapsulating it but treat whatever arrives under it as public | no |
+| hour 0 | wallets | stop encapsulating to the broken suite. If the math broke, keep decapsulating it, but treat whatever arrives as public. If the implementation leaks, or the cause is unknown, stop decapsulating it and keep what arrives unopened until a fixed implementation ships | no |
 | hours | receivers without a registered backup | register keys under a surviving suite, on every chain they receive on | one transaction per chain |
-| hours to days | senders | refresh cached stealth meta addresses, and refuse the suite | no |
-| days | mailboxes and archives | delete undelivered ciphertexts (blobs expire by themselves) | no |
+| hours to days | senders | re-read receivers' entries under the cached-key rule above, and refuse the suite | no |
+| days | senders, then mailboxes | senders re-send pending payments under a surviving suite, then mailboxes delete the old copies (blobs expire by themselves) | no |
 | weeks to months | protocols that fix the KEM layout in a contract, or prove the encryption inside a circuit | upgrade the contract, or build a new circuit and its setup | yes |
 
-IMPORTANT: DO NOT PANIC UPGRADE! A rushed swap moves everyone into a new and small anonymity set at once, and those left on the broken suite are exposed and easy to spot. This is why we suggest a hybrid from the start: when one half breaks, the other still keeps every ciphertext's content secret (though not its receiver, since anonymity needs both halves), and the migration can be planned.
+IMPORTANT: DO NOT PANIC UPGRADE! A rushed swap moves everyone at once to a suite that few receivers have registered yet, and those left on the broken suite are exposed and easy to spot. This is why we suggest a hybrid from the start: when one half breaks, the other still keeps every ciphertext's content secret, and the receiver stays hidden as long as the broken half's ciphertext does not point to it, which an X25519 ephemeral key never does. The migration can then be planned.
 
 ### When no PKE is left
 
 In the worst case every PQ KEM we trust is broken, or no public-key encryption (PKE) is left at all. Signatures MIGHT STILL survive, since hash-based ones such as SLH-DSA need only a hash function, so funds and upgrades can still be authorized. Private payments between strangers do not, by the argument above, and what is left is direct p2p contact and symmetric keys:
 - Alice and Bob exchange a 32-byte seed $k_{AB}$ once in person (e.g. a QR code), or over a channel already protected by a symmetric key
 - payment $i$ uses the address and note secrets $\mathrm{PRF}(k_{AB}, i)$, for a pseudorandom function (PRF), as the pairwise schemes in our earlier post do, so nothing extra goes onchain, and Alice watches the next few addresses, like the gap limit of an HD wallet. A memo, if any, is encrypted under a symmetric key derived the same way, which a quantum computer does not break retrospectively
-- the seed ratchets, $k_{AB} \leftarrow H(k_{AB})$ after each use with the old value deleted, so that a stolen phone does not link past payments
+- the seed ratchets, $k_{AB} \leftarrow H(k_{AB})$ after each use with the old value deleted, so that a stolen phone's current seed does not give past addresses (its stored history still may), although it gives future ones until the pair exchanges a new seed
 - a stranger pays through an introducer who shares a symmetric key with both and hands them a fresh seed, as in Kerberos. With $n$ introducers the seed can be the XOR of their shares, secret unless all $n$ collude, although each still learns who is in contact with whom
 
 ```text
@@ -238,7 +240,7 @@ Note that TLS, Tor and libp2p also start from a public-key exchange, so the p2p 
 
 ## KEM benchmarks: the best and the worst case
 
-Below, we list the KEMs that can be used today and their costs for privacy protocols, with the best and the worst case. We ran liboqs 0.16.0's own `speed_kem` on the KEM families it ships, X25519 with `openssl speed` and secp256k1 ECDH through OpenSSL's EVP interface, all on one core of a 2.10 GHz Xeon (x86-64, a shared cloud machine). An entry is what a scanner downloads per payment: the KEM ciphertext, a 1-byte view tag and an 80-byte sealed note. Scanning costs one decapsulation per entry (both halves plus the combiner for a hybrid, whose rows are sums of measured parts at the lower level of the two), and at $10^6$ entries a day the scan time in $\mu$s per entry equals the receiver's core-seconds per day.
+Below, we list the KEMs that can be used today and their costs for privacy protocols, with the best and the worst measured case. Scripts, raw results and block numbers are in the companion repository, [kem-agi-4-privacy](https://github.com/4w44h9jckz-boop/kem-agi-4-privacy). We ran liboqs 0.16.0's own `speed_kem` on the KEM families it ships, X25519 with `openssl speed` and secp256k1 ECDH through OpenSSL's EVP interface, all on one core of a 2.10 GHz Xeon (x86-64, a shared cloud machine). An entry is what a scanner downloads per payment: the KEM ciphertext, a 1-byte view tag and an 80-byte sealed note. Scanning costs one decapsulation per entry and key held (both halves plus the combiner for a hybrid, whose rows are sums of measured parts at the lower level of their PQ halves, except X-Wing, whose draft targets level 1 and uses ML-KEM-768 for margin), and at $10^6$ entries a day the scan time in $\mu$s per entry equals the receiver's core-seconds per day.
 
 | KEM | Level | Public key, bytes | Ciphertext, bytes | Scan, $\mu$s per entry | Entries per blob | Download of $10^6$ a day, MiB |
 |---|---|---:|---:|---:|---:|---:|
@@ -247,7 +249,7 @@ Below, we list the KEMs that can be used today and their costs for privacy proto
 | ML-KEM-512 | 1 | 800 | 768 | 8.1 | 149 | 810 |
 | ML-KEM-768 | 3 | 1,184 | 1,088 | 12.6 | 108 | 1,115 |
 | ML-KEM-1024 | 5 | 1,568 | 1,568 | 17.6 | 76 | 1,573 |
-| X-Wing, derived | 3 | 1,216 | 1,120 | 54.9 | 105 | 1,145 |
+| X-Wing, derived | 1, PQ half 3 | 1,216 | 1,120 | 54.9 | 105 | 1,145 |
 | ML-KEM-768 + HQC-1, derived | 1 | 3,425 | 5,521 | 4,843.6 | 22 | 5,342 |
 | ML-KEM-768 + FrodoKEM-640-AES, derived | 1 | 10,800 | 10,840 | 439.3 | 11 | 10,415 |
 | NTRU-HPS-2048-677 | 3 | 930 | 930 | 15.6 | 125 | 964 |
@@ -258,7 +260,7 @@ Below, we list the KEMs that can be used today and their costs for privacy proto
 | FrodoKEM-640-AES | 1 | 9,616 | 9,752 | 423.0 | 12 | 9,377 |
 | FrodoKEM-1344-AES | 5 | 21,520 | 21,696 | 1,429.0 | 5 | 20,768 |
 
-Best and worst among the PQ KEMs:
+Best and worst measured among the PQ KEMs, for these implementations on this machine:
 
 | Metric | Best | Worst |
 |---|---|---|
@@ -269,15 +271,15 @@ Best and worst among the PQ KEMs:
 | Calldata floor per entry, gas | ML-KEM-512, 54,336 | FrodoKEM-1344-AES, 1,393,728 |
 | Registry state gas for the key, EIP-8037 | ML-KEM-512, 2,448,000 | FrodoKEM-1344-AES, 65,900,160 |
 
-The last row prices keeping the public key in contract storage under EIP-8037, a draft repricing that charges for state growth per byte. Some observations:
-- bandwidth matters much more than computation for ML-KEM: $10^6$ ML-KEM-768 entries a day take 12.6 core-seconds to scan, but about 1.1 GiB to download. In a hybrid the classical half costs the most, 38.6 $\mu$s of X-Wing's 54.9 $\mu$s for X25519, and 627 $\mu$s for secp256k1 ECDH through OpenSSL (an upper bound, since wallets usually use libsecp256k1, which we did not measure)
+The last row prices keeping the public key in contract storage under EIP-8037, a proposed repricing (in Last Call when we read it) that charges for state growth per byte. Some observations:
+- bandwidth matters much more than computation for ML-KEM: $10^6$ ML-KEM-768 entries a day take 12.6 core-seconds to scan, but about 1.1 GiB to download. In a hybrid the classical half costs the most, 38.6 $\mu$s of X-Wing's 54.9 $\mu$s for X25519, and 627 $\mu$s for secp256k1 ECDH through OpenSSL (likely slower than the libsecp256k1 that wallets usually use, which we did not measure)
 - the price of a more conservative assumption is size: FrodoKEM-640's ciphertext is 9,752 bytes, about 9 times ML-KEM-768's, while ML-KEM-512 is the best on every metric
-- FrodoKEM and HQC are the heavy end: FrodoKEM-1344 fits 5 entries in a blob, and HQC took milliseconds per decapsulation (an upper bound, since liboqs only ships HQC's reference implementation)
+- FrodoKEM and HQC are the heavy end: FrodoKEM-1344 fits 5 entries in a blob, and HQC took milliseconds per decapsulation (liboqs only ships HQC's reference implementation, so an optimized one is likely faster)
 - a PQ non-interactive key exchange (NIKE) such as CSIDH, with 64-byte public keys, would make a PQ ephemeral key as small as today's, but it is not standardized, and we did not measure it
 
 ## Storage: a hedge for broken KEMs
 
-We do not have a good answer for storage yet. A swap only protects the payments made after it, so the hedge for the past is to keep ciphertexts out of centralized and permanent storage, leaving little to harvest when a KEM breaks.
+We do not have a good answer for storage yet. A swap only protects the payments made after it, so the hedge for the past is to keep ciphertexts out of centralized and permanent storage, leaving less to harvest for whoever starts collecting after the fact. No storage choice helps against a collector who copies every ciphertext as it appears: at $10^6$ X-Wing entries a day that is about 0.4 TiB a year, and 7.2 TiB for FrodoKEM-1344.
 
 Unlike commitments, nullifiers and proofs, which move the state forward, a ciphertext is there for data availability (DA), and only its receiver needs it. A proof rarely takes it as part of its statement, and a protocol that binds it binds a hash (Railgun hashes its note ciphertexts into the parameters its proof commits to, so that a relayer cannot swap them). In the deployed schemes it is a field of its own, apart from the address and the commitment, and on L1 it sits in event logs, which full nodes keep until they prune history ([EIP-4444](https://eips.ethereum.org/EIPS/eip-4444), a draft) and archives keep forever. On mainnet, counted on 2026-11-26:
 
@@ -293,10 +295,10 @@ This stock cannot be removed, anyone who copied it keeps it, and Railgun alone a
 
 | Where | Kept for | Who can harvest it | Who can withhold it | Cost |
 |---|---|---|---|---|
-| L1 calldata or logs | by full nodes until pruned, by archives forever | anyone, anytime | nobody | at least 64 gas per byte ([EIP-7976](https://eips.ethereum.org/EIPS/eip-7976) floor) |
-| blobs ([EIP-4844](https://eips.ethereum.org/EIPS/eip-4844)) | "around 18 days", by the network | anyone who archives it within the window | nobody within the window, the archiver after it | a share of 131,072 blob gas |
+| L1 calldata or logs | by full nodes until pruned, by archives forever | anyone, anytime | nobody | calldata at 64 gas per byte where the [EIP-7976](https://eips.ethereum.org/EIPS/eip-7976) floor applies (in Last Call) |
+| blobs ([EIP-4844](https://eips.ethereum.org/EIPS/eip-4844)) | "around 18 days", by the network | anyone who archives it within the window | nobody within the window, the archiver after it | a share of 131,072 blob gas, in its own fee market (a lone sender pays for the whole blob) |
 | an L2 or a DA layer | the layer's policy | whoever reads the layer | the layer's operators | the layer's trust assumption |
-| a mailbox or indexer service | the operator's policy | the operator | the operator | trust in one operator |
+| a mailbox or indexer service | the operator's policy | the operator | the operator | trust in one operator, who also sees who fetches what |
 | out of band (an invoice, pairwise tags) | until delivered | the transport only | the transport | delivery can fail |
 
 ```text
@@ -309,11 +311,11 @@ This stock cannot be removed, anyone who copied it keeps it, and Railgun alone a
 
 None of these is good yet:
 - leaving permanent storage moves a duty to the receiver: today a wallet recovers from its seed by rescanning the chain, while with expiring or delivered ciphertexts it has to back up what it received, and a receiver offline longer than the window depends on an archiver
-- blobs remove the permanence at a lower cost: in our earlier experiment on the Hegota testnet ([experiment 17](https://github.com/4w44h9jckz-boop/exp-e2e-frames/tree/main/experiments/17-x12-ciphertexts-in-blobs)) a hybrid announcement cost 103,320 gas as a log and 1,225 blob gas in a blob, behind one pointer announcement through the ERC-5564 announcer. However, anyone can still archive a blob while it is public
-- a mailbox or indexer service, and to a lesser degree an L2 or a DA layer with few operators, trades permanent storage for centralized storage, where a few parties hold every ciphertext, can harvest them, and can withhold them
-- out of band delivery hides ciphertexts from everyone but the transport, but a lost ciphertext is a lost payment, unless the note commits to the ciphertext's hash and the sender can reclaim the note after a timeout
+- blobs remove the permanence: in our earlier experiment on the Hegota testnet ([experiment 17](https://github.com/4w44h9jckz-boop/exp-e2e-frames/tree/main/experiments/17-x12-ciphertexts-in-blobs)) a hybrid announcement took 103,320 gas as a log, or 1,225 blob gas in a shared blob behind one pointer announcement through the ERC-5564 announcer, two amounts priced in separate markets. However, anyone can still archive a blob while it is public
+- a mailbox or indexer service, and to a lesser degree an L2 or a DA layer with few operators, trades permanent storage for centralized storage, where a few parties hold every ciphertext, can harvest them, can withhold them, and can see who fetches which one, which may reveal the receiver even if the KEM holds
+- out of band delivery hides ciphertexts from everyone but the transport, but a lost ciphertext is a lost payment, unless the protocol lets the sender reclaim an unclaimed note after a timeout, with a rule for a reclaim that races the receiver's spend
 
-Thus, for now the hedge is mostly agility itself, i.e. switching to a hybrid PQ suite early, so that what is harvested stays unreadable, plus keeping new ciphertexts out of permanent storage where a protocol can.
+Thus, for now the hedge is mostly agility itself, i.e. switching to a hybrid PQ suite early, so that what is harvested stays unreadable, plus keeping new ciphertexts out of permanent storage where a protocol can, which helps against late collectors only.
 
 ## What each protocol would need
 
@@ -321,7 +323,7 @@ Thus, for now the hedge is mostly agility itself, i.e. switching to a hybrid PQ 
 |---|---|---|
 | ERC-5564 and ERC-6538 | nowhere, schemeId already exists | register hybrid schemes (e.g. ERC-8441), bind the schemeId into the KDF, let receivers order their suites, and optionally put envelopes in blobs behind the announcer |
 | Umbra | the `bytes32 pkx` and `bytes32 ciphertext` fields of its event | a new version of the event |
-| Railgun | its ciphertext structs: four fixed words and two fixed blinded keys per transfer output, and fixed fields only per shield | a KEM ciphertext in the transfer's variable `memo`, which the proof binds through the hash of its bound parameters and the `Transact` event emits, so no circuit change and possibly no contract change, while shields to another user need a contract change |
+| Railgun | its ciphertext structs: four fixed words and two fixed blinded keys per transfer output, and fixed fields only per shield | a KEM ciphertext in the transfer's variable `memo`, which the proof binds through the hash of its bound parameters and the `Transact` event emits, so possibly no circuit or contract change, which we have not yet tested, while shields to another user need a contract change |
 | Aztec | constrained delivery proves the encryption inside the circuit | offchain and unconstrained delivery can switch suites freely, while constrained delivery needs a new circuit per suite |
 | Privacy Pools, Tornado Cash | no ciphertext | nothing, but if private transfers are added, the note should get an owner key instead of encrypting its bearer secrets to the recipient |
 
@@ -331,5 +333,6 @@ Thus, for now the hedge is mostly agility itself, i.e. switching to a hybrid PQ 
 - a code-based KEM with a clean anonymity result, for a cross-family hybrid, and anonymity results for the versions actually standardized (FIPS 203, the 2023 FrodoKEM, the 2025 HQC)
 - how to hide the suite without multiplying the scanning cost
 - forward secrecy against a compromised decapsulation key, which none of the schemes here has
-- a combiner for two PQ KEMs, since X-Wing's combiner is specific to X25519 and ML-KEM-768
+- the anonymity of a hybrid of two PQ KEMs under the generic combiner of NIST SP 800-227, or under one that also hides the ciphertexts
+- an authenticated, current list of a receiver's suites that survives the break it is meant for
 
