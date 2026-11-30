@@ -16,10 +16,10 @@ and a pool that seals note openings (Railgun).
   * Swapping the KEM is then a new instance plus that KEM's own correctness
     proof: the SAP's proof is reused unchanged. Shown with two toy KEMs, their
     hybrid, and an agile envelope indexed by suite.
-  * Out of scope here, next with VCVio's OracleComp: IND-CCA and ANO-CCA as
-    games, SAP unlinkability reduced to ANO-CCA plus a PRF assumption on the
-    derivation, and the hybrid lemmas "IND-CCA if either half" and
-    "ANO-CCA only if both halves".
+  * Out of scope here, in spec/vcvio on VCVio: IND-CCA and ANO-CCA as games
+    (`ERCSuite`), SAP unlinkability (stated), and the hybrid lemmas: IND-CCA
+    from the first half (proved, `Privacy/HybridINDCCA.lean`), from the second
+    given the first's C2PRI, and ANO-CCA from both halves (stated).
   * Perfect correctness is a simplification: ML-KEM has a small decryption
     failure probability, which a probabilistic model would carry as a bound.
   * The toy KEMs are insecure by design (public key = secret key); they exist

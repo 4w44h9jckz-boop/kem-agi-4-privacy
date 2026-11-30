@@ -41,11 +41,11 @@ Non-interference, the functional core of the ERC's "Adding a suite" argument:
     and the spending keys, so changing any other suite's keys does not change it
     (`scan_noninterference`, `scan_other_keys`).
 
-Next, with VCVio's OracleComp: the probabilistic step of the composition argument. A
+Next, in spec/vcvio on VCVio: the probabilistic step of the composition argument. A
 reduction against suite `s` generates every other suite's key pair itself (they are
 independent of `s`'s, Section 4), answers the scanner's queries for them with (b), and
 builds the sender's payments with (a), so an adversary against a list containing `s` gives
-one against `s` alone. That needs IND-CCA and ANO-CCA as games and is not stated here.
+one against `s` alone. spec/vcvio has the games (`ERCSuite`); this step is not stated yet.
 -/
 import PQSAP
 

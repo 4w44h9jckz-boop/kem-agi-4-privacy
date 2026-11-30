@@ -232,7 +232,7 @@ dominated by two X25519 scalar multiplications.
    255,862 gas. The stealth key spent the payment. Gas
    varies by a few dozen between runs, with the zero bytes of random keys and ciphertexts.
 2. **Deny X-Wing, fall back.** After the sender denied X-Wing, it paid under ML-KEM-1024:
-   266,855 gas and a 1,591-byte envelope (with a 7-byte note). The receiver's nonce and registry
+   266,855 gas and a 1,591-byte envelope (with a 5-byte note). The receiver's nonce and registry
    entry were unchanged, it found the new payment and the earlier X-Wing one, and with both
    suites denied the sender refused to pay. Under the candidate, the same step cost 731,912 gas
    and a 10,863-byte envelope with the salted FrodoKEM (`wallet-scenarios-4.json`), and 729,864

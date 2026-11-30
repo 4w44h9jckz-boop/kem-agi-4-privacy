@@ -35,9 +35,10 @@ property is given by:
 - a slack term;
 - the proved bound.
 
-A suite without them cannot be constructed. A property that is cited rather than proved here is
-its own assumption, through the identity reduction (`ERCSuite.ofCited`), so its advantage
-appears by name in every bound built on the suite. No assumption is an `axiom` or a `sorry`.
+A suite cannot be built without naming them, though nothing checks that they hold. A property
+that is cited rather than proved here is its own assumption, through the identity reduction
+(`ERCSuite.ofCited`), so its advantage appears by name in every bound built on the suite. No
+assumption is an `axiom` or a `sorry`.
 
 ## Proved, assumed and open
 

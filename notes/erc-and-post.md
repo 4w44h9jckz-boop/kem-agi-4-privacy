@@ -4,6 +4,42 @@ From the session that builds `wallet/`, `chain/` and `railgun/`. These are corre
 for `erc/erc-agile-kem-suites.md` (at `c43bf11`) and `POST.md` (at `28499f4`), offered as notes.
 Neither file was edited. Commits are on `claude/ethereum-crops-architecture-d2zzrs`.
 
+## The hybrid's IND-CCA from its first half, proved (`a550240`)
+
+`spec/vcvio/Privacy/HybridINDCCA.lean` proves, in the standard model, that a hybrid in X-Wing's
+shape is IND-CCA if its first half is. The hybrid's key is `F ss₁ (ss₂, c₂, pk₂)`, where `F` is
+keyed by the first half's shared secret and the first half's ciphertext is not an input. The
+first half must also be perfectly correct and IND-CCA, and `F` a one-point PRF. For an adversary
+`A`:
+
+```
+Adv(A) ≤ Adv₁(redFirst true A) + prfAdvantage F (redPRF A) + Adv₁(redFirst false A)
+```
+
+The three reductions are VCVio programs in the file, and the proof is four exact game hops.
+Every theorem rests on Lean's standard axioms only. The record is
+`bench/results/2026-11-30-lean-spec-check-4.json`, at `a550240`, with all 16 checks passing.
+`spec/TUTORIAL.md`, section 10, walks through the proof.
+
+Two corrections follow for the texts:
+- **"IND-CCA if either half is" needs a condition for X-Wing's combiner.** X-Wing's combiner does
+  not hash ML-KEM's ciphertext. Its IND-CCA from X25519 therefore also needs ML-KEM-768's
+  ciphertext second-preimage resistance (C2PRI), which X-Wing's paper proves, and a random oracle.
+  For an arbitrary first half the statement is false. If two first-half ciphertexts decapsulate to
+  the same secret, the query `(c₁', c₂*)` is answered with the challenge key.
+  - `POST.md` line 152, "IND-CCA holds if either half holds, with a suitable combiner such as
+    X-Wing's", is true for X-Wing as built, because ML-KEM-768 is C2PRI. It is not true for X-Wing's
+    combiner with another first half.
+  - `erc/` line 120, "a proof that the combiner preserves it from either half", could add: a
+    combiner that omits a half's ciphertext, as X-Wing omits ML-KEM's, also needs that half to be
+    C2PRI. A suite that keeps X-Wing's combiner and swaps ML-KEM for another KEM needs it too.
+- **What is machine-checked.** The checked direction is the ML-KEM one: X-Wing is IND-CCA if
+  ML-KEM-768 is and SHA3-256 is a PRF keyed by ML-KEM's secret, with perfect correctness standing in
+  for ML-KEM's decryption-failure bound. `xwingSuite` is built on the core model's `hybrid`, whose
+  combiner reads both ciphertexts and not the public key. Its IND-CCA term therefore stays cited
+  until the suite is built on `hybridKEM`. The X25519 direction (with C2PRI) and the hybrid's
+  ANO-CCA are stated, not proved.
+
 ## The request at `c43bf11`: items 7 and 8
 
 **7. The candidate is outside the wallet's suite set (`ced7eea`).**
@@ -28,7 +64,7 @@ and `-erc-behaviour-tests-4.json`, both at `ced7eea`:
 |---|---|
 | registering an entry listing `0x01` and `0x03` (2,825 bytes) | 9,996,696 |
 | paying under `0x01`: transfer to a fresh stealth address and announcement | 255,862 |
-| paying under `0x03`, with a 1,591-byte envelope (7-byte note) | 266,855 |
+| paying under `0x03`, with a 1,591-byte envelope (5-byte note) | 266,855 |
 | a `0x02`-spending-scheme account's first transaction: deploy, verify the signer, rotate the validator and write that entry | 10,181,656 |
 | the same first transaction without the registry write | 196,509 |
 

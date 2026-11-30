@@ -1,6 +1,6 @@
 //! The differential trace: the specification's toy suites, run through this
 //! crate's generic SAP and pool code, print exactly what spec/lean/Trace.lean
-//! prints. The fixture is Lean's output; `scripts/differential.sh` regenerates it
+//! prints. The fixture is Lean's output; `scripts/differential.py` regenerates it
 //! from Lean and compares live.
 
 #[test]
