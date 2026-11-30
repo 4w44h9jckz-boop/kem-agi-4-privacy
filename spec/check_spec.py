@@ -112,7 +112,7 @@ def parse_axioms(out, prefix="PQSAP"):
     return axioms
 
 
-def numstat(commit):
+def diff_numstat(commit):
     git = lambda *a: subprocess.run(["git", *a], capture_output=True, text=True).stdout.strip()
     full = git("rev-parse", commit)
     files = []
@@ -199,7 +199,7 @@ def main():
                    "spec/vcvio/Privacy/*.lean", "spec/vcvio/Axioms.lean"]
     erc_swap = None
     if ERC_SWAP:
-        full, subject, files = numstat(ERC_SWAP)
+        full, subject, files = diff_numstat(ERC_SWAP)
         es_rc, es_out = run([LAKE, "env", "lean", "SwapERC.lean"], cwd=VCVIO)
         es_messages = [l for l in es_out.splitlines() if re.match(r"SwapERC\.lean:\d+:\d+:", l)]
         erc_swap = {"commit": full, "subject": subject, "diff_command": f"git diff --numstat {full[:7]}^ {full[:7]}",
