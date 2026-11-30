@@ -1,0 +1,18 @@
+{
+  "retrieved": "2026-11-30T03:48:06.211180+00:00",
+  "commit": "260ea8e4266910c1efec8d3f1f368d9ed8983926",
+  "command": "python3 railgun/spec/differential.py /root/.elan/bin/lake",
+  "inputs": [
+    "spec/lean/PQSAP.lean",
+    "spec/lean/Trace.lean",
+    "railgun/spec/pool.mjs",
+    "railgun/spec/trace.mjs"
+  ],
+  "node": "v22.23.5",
+  "lean_pool_lines": 124,
+  "js_pool_lines": 124,
+  "differing_lines": [],
+  "lean_sha256": "7adf5a782757921f5aa50c1804b8c55c5a4eb0ff5a5a663167e7853a826e78a6",
+  "js_sha256": "7adf5a782757921f5aa50c1804b8c55c5a4eb0ff5a5a663167e7853a826e78a6",
+  "equal": true
+}

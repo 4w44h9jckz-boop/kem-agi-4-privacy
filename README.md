@@ -19,7 +19,8 @@ The plan for this repository lives on the `PLAN` branch, which is never merged.
 | PQ-SAP specification, generic in the KEM | `spec/lean/` | checked by Lean 4.36.0, standard axioms only |
 | Swaps in a wallet, scenarios 1–8 | `wallet/`, `chain/` | built; every check passes (`wallet/README.md`) |
 | A local chain with EIP-8141 frame transactions | `chain/` | the execution specs at `21f50fe`, behind JSON-RPC |
-| A KEM swap in Railgun | `railgun/` | planned |
+| A KEM swap in Railgun, scenarios 1–7 | `railgun/` | built on Railgun's contracts at `36bcf5e`, fetched, never copied (`railgun/README.md`) |
+| The end-to-end run | `wallet/src/bin/e2e.rs`, `railgun/e2e-leg.mjs` | one chain, prepare to retire, SAP and Railgun |
 
 ## Reproduce
 

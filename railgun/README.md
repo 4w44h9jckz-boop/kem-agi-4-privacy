@@ -1,0 +1,148 @@
+# railgun: swapping Railgun's note KEM
+
+This directory covers PLAN.md section 6. It swaps Railgun's note encryption to a hybrid
+post-quantum suite, then swaps the post-quantum half again, on Railgun's own contracts and
+circuits with neither changed.
+
+Railgun's contracts carry `UNLICENSED`. `fetch.sh` clones them at commit `36bcf5e` outside the
+repository (into `/root/deps/railgun-contract`) and builds them there. Nothing of theirs is
+copied here. The scripts load the checkout's compiled contracts, snarkjs and circuit test
+artifacts at runtime. Railgun's MIT engine (`@railgun-community/engine` 9.9.1) is an npm
+dependency. `NOTES.md` has the findings about the contracts, with `file:line` references into
+the checkout.
+
+## How the swap works
+
+**Suites.** A suite is the specification's `hybrid` (`spec/pool.mjs`, the JavaScript port of
+`spec/lean/PQSAP.lean`'s pool shape) of two parts:
+- Railgun's key agreement as today: Ed25519 ECDH between the blinded viewing keys that every
+  `CommitmentCiphertext` already carries.
+- A post-quantum KEM: `0x11` uses ML-KEM-768 and `0x12` uses FrodoKEM-640. Both come from the
+  wallet crate (libcrux and liboqs), through `wallet/target/release/kemtool --serve`.
+
+**Key.** The note's AES-256-GCM key is SHA3-256 over the suite id, both shared secrets and both
+ciphertexts.
+
+**Envelope.** The KEM ciphertext travels in `memo` as
+`suite_id || kem_ciphertext || the engine's memo bytes`. `memo` is inside the bound parameters,
+whose hash is a public input of the proof, and the `Transact` event emits it verbatim. No contract
+checks its length.
+
+**Sender.** The engine builds the unsigned transaction. `src/pq.js` then replaces the receiver's
+output ciphertext, through a hook in `buildTransfer`, and recomputes the bound parameters' hash
+before the request is signed and proved. The note commitment does not depend on the ciphertext,
+so the proof's other public inputs are unchanged.
+
+**Receiver.** It runs `poolReceive` of that hybrid with Railgun's note AEAD (`src/pq.js`,
+`tryDecryptPq`). A note without an envelope it knows goes through today's decryption.
+
+**Differential trace.** `spec/differential.py` checks that `spec/pool.mjs`, run on the
+specification's toy suites, prints Lean's 124 pool lines. It does.
+
+## Run
+
+```bash
+railgun/fetch.sh
+```
+
+```bash
+npm ci --prefix railgun
+```
+
+```bash
+(cd wallet && cargo build --release)
+```
+
+```bash
+node railgun/scenarios.js --network devnode
+```
+
+```bash
+node railgun/scenarios.js --network hardhat
+```
+
+```bash
+node railgun/baseline.js --network devnode --out-dir bench/results
+```
+
+```bash
+python3 railgun/spec/differential.py /root/.elan/bin/lake
+```
+
+`fetch.sh` clones and builds the contracts at `36bcf5e`. The `cargo build` produces `kemtool`.
+`--network devnode` runs on `chain/devnode.py` (the execution specs, fork bogota), and
+`--network hardhat` on the checkout's Hardhat node (Osaka, today's mainnet rules). The baseline
+transfer also runs alone, with its probes, through `baseline.js`.
+
+`e2e-leg.mjs` is the Railgun part of the end-to-end run (`wallet/src/bin/e2e.rs`). Keys are
+generated in memory or derived from a seed in the environment, and are never printed.
+
+## Results
+
+From `bench/results/2026-11-30-railgun-scenarios-{devnode,hardhat}.json` (commit `ee60b0b`,
+clean worktree), `2026-11-30-railgun-baseline-{devnode,hardhat}.json` and
+`2026-11-30-railgun-differential-trace.json`. All 25 checks pass on both chains.
+
+| Per transfer (1 input, 2 outputs, one output to the receiver) | Hardhat (Osaka) | devnode (bogota) |
+|---|---|---|
+| Today's transfer: gas | 1,069,445 | 1,368,409 |
+| Today's transfer: calldata | 1,892 B | 1,892 B |
+| `0x11` (+ ML-KEM-768): added gas per output | +95,332 | +102,692 |
+| `0x11`: added calldata per output | +1,120 B | +1,120 B |
+| `0x12` (+ FrodoKEM-640): added gas per output | +264,489 | +264,381 |
+| `0x12`: added calldata per output | +9,728 B | +9,728 B |
+| Proving, without the envelope / with it (median of 3, ms) | 980 / 1,037 (`0x11`), 990 / 995 (`0x12`) | 999 / 1,013 (`0x11`), 1,013 / 944 (`0x12`) |
+| Receiver, own note, median: today | 0.60 ms | 0.55 ms |
+| Receiver, own note, median: `0x11` | 1.08 ms | 1.08 ms |
+| Receiver, own note, median: `0x12` | 2.00 ms | 2.00 ms |
+| KEM decapsulation alone: `0x11` / `0x12` | 0.033 / 0.41 ms | 0.039 / 0.42 ms |
+
+The envelope does not enter the circuit; it changes only the bound-parameters hash, so proving
+time is the same within noise. The receiver times include a round trip to `kemtool` per note
+(about 0.5 ms), beyond the KEM's own decapsulation shown in the last row.
+
+### Scenarios
+
+1. **A transfer as today.** It was proved with a real Groth16 proof (Railgun's 1x2 circuit
+   artifacts), mined, and found by the receiver.
+2. **ECDH + ML-KEM-768.** The contract's hash of the bound parameters, envelope included, equals
+   the proof's public input, and the transfer was mined by the unchanged contracts. `Transact`
+   emits the envelope verbatim. The receiver found and decrypted the note. The receiver's own
+   keys, in a wallet that knows only today's scheme, skip it without error, and a
+   post-quantum-aware bystander does not find it.
+3. **ECDH + FrodoKEM-640.** Everything from scenario 2 holds for the 9,721-byte envelope.
+4. **A relayer altering the envelope.** Three changes were tried: flipping one byte of the KEM
+   ciphertext, relabelling the suite id from `0x11` to `0x12`, and stripping the envelope. Each
+   makes `validateTransaction` return `Invalid Snark Proof`. Sent anyway, each altered transaction
+   reverted on the devnode, and Hardhat's node refused it at submission. The unaltered
+   transaction was then accepted.
+5. **A decrypted opening without the spending key.** An attacker holding the receiver's
+   decrypted note (value, random, token, note public key) and its own keys cannot make a proof:
+   witness generation fails (`Assert Failed`). The receiver then spent the same note, so a KEM
+   break costs privacy only. A quantum attacker could also attack Groth16 on BN254 and
+   BabyJubJub directly, which no KEM swap addresses.
+6. **Shields.** `ShieldCiphertext` is `(bytes32[3] encryptedBundle, bytes32 shieldKey)`, which
+   leaves no room for a KEM ciphertext. A shield to another user therefore needs a contract
+   change for a post-quantum ciphertext to travel in the `Shield` event, bound to the shield.
+   Appending one to the calldata is accepted but does not reach the event (576 bytes of event
+   data either way). A shield to oneself needs no KEM: the shielder derives the note's
+   randomness from its own viewing key and finds the note by its public key.
+7. **The receiver's address.** Today's address is 127 characters, which is the engine's limit.
+   Carrying the suite list with its post-quantum keys makes it 17,418 characters. A SHA3-256
+   commitment to the list makes it 178 characters, with the list fetched from anywhere and
+   checked against the hash; a tampered list is refused. Today's engine refuses both rather than
+   misreading them. A new version therefore needs an engine update in any case, and the hash
+   form is the practical one.
+
+### Against the plan's falsifiers
+
+- **Scenario 2 or 3 needs a contract or circuit change:** no. There is no length limit on
+  `memo`, no other check in the wallet contract, and `Transact` emits it verbatim.
+- **Scenario 4's altered envelope verifies:** no.
+- **Scenario 5 yields a valid proof:** no.
+- **The fallback was needed:** no. Every transfer was proved with the real circuit artifacts and
+  mined.
+
+The claim holds as stated. Railgun can swap its note KEM to a hybrid post-quantum suite, and
+swap the post-quantum half again, with no circuit and no contract change; only shields to
+another user need a contract change.
