@@ -118,9 +118,9 @@ def run(args, cwd=SPEC):
 
 def parse_axioms(out, prefix="PQSAP"):
     axioms = {}
-    for m in re.finditer(r"'" + prefix + r"\.([\w.]+)' depends on axioms: \[([^\]]*)\]", out):
+    for m in re.finditer(r"'" + prefix + r"\.([\w.']+)' depends on axioms: \[([^\]]*)\]", out):
         axioms[m.group(1)] = [a.strip() for a in m.group(2).split(",") if a.strip()]
-    for m in re.finditer(r"'" + prefix + r"\.([\w.]+)' does not depend on any axioms", out):
+    for m in re.finditer(r"'" + prefix + r"\.([\w.']+)' does not depend on any axioms", out):
         axioms[m.group(1)] = []
     return axioms
 
