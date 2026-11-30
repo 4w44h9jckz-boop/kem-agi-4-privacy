@@ -158,7 +158,12 @@ pub struct Sent {
 /// `wallet` pays `amount` wei to the receiver registered as `registrant`, from `payer`.
 pub fn pay_registrant(rpc: &Rpc, c: &Contracts, wallet: &Wallet, payer: &Account, registrant: &Address, amount: u128, note: &[u8]) -> Result<Sent, String> {
     let meta = lookup(rpc, c, registrant).ok_or("no registry entry")?;
-    let (stealth, env) = wallet.pay(&meta, note).map_err(|e| format!("{e:?}"))?;
+    pay_meta(rpc, c, wallet, payer, &meta, amount, note)
+}
+
+/// `wallet` pays `amount` wei to the receiver of `meta`, from `payer`.
+pub fn pay_meta(rpc: &Rpc, c: &Contracts, wallet: &Wallet, payer: &Account, meta: &MetaAddress, amount: u128, note: &[u8]) -> Result<Sent, String> {
+    let (stealth, env) = wallet.pay(meta, note).map_err(|e| format!("{e:?}"))?;
     let data = payCall {
         announcer: a(&c.announcer),
         schemeId: U256::from(SCHEME_ID),
