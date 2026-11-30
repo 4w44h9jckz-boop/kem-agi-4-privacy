@@ -1,7 +1,7 @@
 ---
 eip: TBD
 title: Agile KEM suites for stealth addresses
-description: One ERC-5564 schemeId whose meta-address lists KEM suites in preference order, so a broken KEM can be swapped without a new contract
+description: One ERC-5564 schemeId whose meta-address lists KEM suites and spending schemes in order, so either can be swapped without a new contract
 author: TBD
 discussions-to: TBD
 status: Draft
@@ -24,15 +24,16 @@ A receiver's single ERC-6538 entry lists several KEM suites in preference order.
 Each announcement names the suite it uses, and the payment secret is bound to that suite, the receiver's key and the ciphertext.
 A sender picks the first listed suite that it supports and has not denied.
 Adding a suite changes this ERC's suite table and wallet code, while the announcer, the registry and every receiver's entry stay as they are.
-The ERC also specifies a canary that lets wallets learn of a break from the chain, and what wallets do when a suite breaks.
+The same entry lists spending schemes in order: `0x01` is ERC-5564's secp256k1 one-time key, paid as an externally owned account, and `0x02` makes the stealth address a counterfactual smart account whose first transaction can rotate its validator, so spending can move to another scheme before a quantum computer arrives.
+The ERC also specifies a canary that lets wallets learn of a break from the chain, and what wallets do when a suite or a spending scheme breaks.
 
 | | this scheme |
 |---|---|
 | payment secret | the chosen suite's KEM shared secret, bound to the suite id, the receiver's key and the ciphertext |
 | announcement | `suite_id \|\| kem_ciphertext` as `ephemeralPubKey`, and `view_tag \|\| sealed_note` as `metadata` |
-| meta-address | a spending key and one viewing key per suite, in preference order, in one ERC-6538 entry |
+| meta-address | spending keys per spending scheme and viewing keys per suite, each list in preference order, in one ERC-6538 entry |
 | suites in this ERC | `0x01` X-Wing, `0x02` ML-KEM-768 with FrodoKEM-640-AES, `0x03` ML-KEM-1024 |
-| spending | secp256k1, as in ERC-5564 `schemeId` 1 |
+| spending schemes in this ERC | `0x01` the secp256k1 one-time key as an externally owned account, as in ERC-5564 `schemeId` 1; `0x02` the same key as the initial signer of a counterfactual smart account that can rotate its validator |
 
 ## Motivation
 
@@ -54,6 +55,10 @@ ERC-8441 fixes the preference instead: a sender MUST use `schemeId` 3 if the rec
 This ERC keeps the KEM out of contracts and puts the choice where it can change fastest, in wallets and in the receiver's entry.
 A receiver who lists suites on different hardness assumptions ahead of time needs no transaction when one of them breaks: senders skip the broken suite.
 
+Spending has the same problem on a later clock.
+An ERC-5564 stealth address is an externally owned account whose key is fixed by L1.
+A smart account can rotate its validator, but only if the sender pays that account's address, which the scheme has to define.
+
 ## Specification
 
 The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT",
@@ -70,6 +75,7 @@ described in RFC 2119 and RFC 8174.
 - Domain separators are ASCII strings used as written, with no length prefix and no terminator.
 - `SCHEME_ID` is the ERC-5564 `schemeId` of this scheme, assigned at filing.
 - A suite is a KEM with fixed-length public keys and ciphertexts, identified by a one-byte `suite_id` from the table in Section 2. `ss_kem` is its shared secret.
+- A spending scheme says which one-time address a sender pays and how the receiver spends from it, identified by a one-byte `spend_id` from the table in Section 2.3.
 
 ### 2. Suites
 
@@ -108,6 +114,43 @@ It MUST give the suite's identifier, its public key and ciphertext lengths, its 
 It MUST state the model and the reference for each of these claims, or state that a claim is open, as suite `0x02` does for anonymity: that the KEM is IND-CCA, and that it is anonymous under chosen-ciphertext attack (ANO-CCA), i.e. that a ciphertext does not reveal which public key it was made for.
 A hybrid that sends its ciphertexts side by side is anonymous only if each half is, so the claim covers each half.
 
+#### 2.3 Spending schemes
+
+| `spend_id` | one-time address the sender pays | key that spends | `spend_pk` |
+|---|---|---|---|
+| `0x01` | `address(stealth_pk)`, an externally owned account | `stealth_sk` | 33-byte compressed secp256k1 point |
+| `0x02` | `account(address(stealth_pk))`, a counterfactual smart account | `stealth_sk` until the account rotates its validator, then that validator's key | 33-byte compressed secp256k1 point |
+
+Both schemes use `stealth_pk = spending_pk + H(ss)*G` (Section 3), with the scheme's `spend_pk` as `spending_pk`, and differ only in the address the sender pays.
+`0x00` and `0xff` are reserved, and `0xf0` to `0xfe` are for experiments, as for suites.
+
+For `0x02`:
+
+```
+signer   = address(stealth_pk)
+initcode = ACCOUNT_INITCODE_PREFIX || 12 zero bytes || signer
+account  = keccak256(0xff || ACCOUNT_FACTORY || 32 zero bytes || keccak256(initcode))[12..32]
+```
+
+`ACCOUNT_FACTORY`, the address of a factory that deploys its calldata with CREATE2 and a zero salt, and `ACCOUNT_INITCODE_PREFIX` are fixed at filing, per chain.
+The account that `initcode` deploys MUST:
+
+- accept a transaction authorized by its current validator, initially a secp256k1 ECDSA signature by `signer`;
+- let its current validator replace itself with another, in the same transaction that deploys the account;
+- answer EIP-1271 under its current validator.
+
+The account is deployed by its first transaction, for example an EIP-8141 frame transaction that deploys it, verifies the signer and rotates the validator, paid from the account's own balance.
+
+#### 2.4 Adding a spending scheme
+
+A later ERC MAY add rows to the table.
+It MUST give the one-time address as a function of public data and `ss`, domain-separated by its `spend_id` where its key structure differs from `0x01`'s, and the length and encoding of `spend_pk`.
+It MUST state the model and the reference for each of these claims, or state that a claim is open:
+
+1. its signatures are existentially unforgeable under chosen-message attack;
+2. its one-time addresses do not link to each other or to `spend_pk`;
+3. a break of any KEM suite reveals at most which payments are the receiver's, never a key that spends them.
+
 ### 3. Derivations
 
 From a suite's `ss_kem`, the receiver's `view_pk` for that suite as registered, and the ciphertext `ct` as announced:
@@ -134,22 +177,28 @@ stealth_sk          = (spending_sk + H(ss)) mod n
 address(stealth_pk) = keccak256(uncompressed(stealth_pk)[1..65])[12..32]
 ```
 
+The address a sender pays depends on the spending scheme (Section 2.3).
+
 ### 4. Meta-address and registration
 
 ```
-meta  = 0x01 || spending_pk(33) || count(1) || entry_1 || ... || entry_count
-entry = suite_id(1) || u16be(len(view_pk)) || view_pk
+meta        = 0x01 || spending_pk(33) || count(1) || entry_1 || ... || entry_count                     version 1
+meta        = 0x02 || spend_count(1) || spend_entry_1 || ... || count(1) || entry_1 || ... || entry_count   version 2
+spend_entry = spend_id(1) || u16be(len(spend_pk)) || spend_pk
+entry       = suite_id(1) || u16be(len(view_pk)) || view_pk
 ```
 
-- The first byte is the format version. A decoder MUST reject any other version.
+- The first byte is the format version, `0x01` or `0x02`. A decoder MUST reject any other version.
+- Version 1 lists one spending scheme, `0x01`, with `spending_pk`.
+- In version 2, `spend_count` MUST be at least 1, the `spend_id`s MUST be distinct and not reserved, and the spending entries are in the receiver's order of preference. `0x01` and `0x02` MAY carry the same key. An entry whose `spend_id` the decoder does not know is skipped; a known scheme's `spend_pk` of the wrong length or not a valid point makes the decoder reject the meta-address.
 - `count` MUST be at least 1, and the `suite_id`s MUST be distinct and not reserved.
-- The entries are in the receiver's order of preference, first preferred.
+- The KEM entries are in the receiver's order of preference, first preferred.
 - For a `suite_id` the decoder knows, `len(view_pk)` MUST equal the table's length, and the decoder MUST reject the meta-address otherwise.
 - An entry whose `suite_id` the decoder does not know is skipped, not an error, so that a receiver can list a suite before every sender supports it.
 - A decoder MUST reject trailing bytes and an invalid `spending_pk`.
 
 A receiver MUST register `meta` with ERC-6538 `registerKeys(SCHEME_ID, meta)`, or `registerKeysOnBehalf`.
-To change its suites or their order, the receiver registers a new `meta`.
+To change its suites, its spending schemes or their order, the receiver registers a new `meta`.
 To leave the scheme, it registers an empty value, and a sender MUST treat an empty entry as unregistered.
 
 The spending key and every viewing key MUST be generated independently, from a cryptographically secure random number generator or from a master secret by a pseudorandom function with independent outputs.
@@ -165,10 +214,10 @@ The account's recovery and upgrade authorities have to survive it too, and an ac
 ### 5. Sender
 
 1. The sender reads the receiver's entry under `SCHEME_ID` at the latest block it can verify, directly or through a node it trusts. It MUST NOT use a copy older than its last read of that entry.
-2. It decodes `meta` (Section 4) and walks the entries in order. It picks the first entry whose suite it implements, which is not on its deny list (Section 8), and whose `view_pk` passes the suite's key checks.
-3. If no entry qualifies, the sender MUST NOT pay under `SCHEME_ID`. Whether to pay under another `schemeId` the receiver registered is the sender's policy, subject to its deny list.
+2. It decodes `meta` (Section 4) and walks the entries in order. It picks the first KEM entry whose suite it implements, which is not on its deny list (Section 8), and whose `view_pk` passes the suite's key checks, and the first spending entry whose scheme it implements and does not deny.
+3. If no KEM entry or no spending entry qualifies, the sender MUST NOT pay under `SCHEME_ID`. Whether to pay under another `schemeId` the receiver registered is the sender's policy, subject to its deny list.
 4. It draws fresh randomness from a cryptographically secure random number generator for every announcement, encapsulates to the chosen `view_pk`, and derives `ss`, `H(ss)`, `view_tag` and `note_key` (Section 3).
-5. It seals the note (Section 6), announces (Section 6) and pays `address(stealth_pk)`.
+5. It seals the note (Section 6), announces (Section 6) and pays the chosen spending scheme's one-time address (Section 2.3).
 
 After the sender learns that the signature scheme authorizing a receiver's entry is broken (for example, a notice that ECDSA has fallen to a quantum computer), a new entry for that receiver may be forged. For such a receiver the sender:
 
@@ -186,7 +235,7 @@ Announcements use ERC-5564's `announce(schemeId, stealthAddress, ephemeralPubKey
 | argument | value | length |
 |---|---|---|
 | `schemeId` | `SCHEME_ID` | |
-| `stealthAddress` | `address(stealth_pk)` | 20 B |
+| `stealthAddress` | the chosen spending scheme's one-time address | 20 B |
 | `ephemeralPubKey` | `suite_id \|\| ct` | 1 B plus the suite's `ct` length |
 | `metadata` | `view_tag`, optionally followed by `sealed_note` | 1 B, or at least 17 B |
 
@@ -196,7 +245,7 @@ sealed_note = ChaCha20-Poly1305(key = note_key, nonce = 12 zero bytes, aad = ad,
 ```
 
 - The note is opaque to this ERC. A sender MAY put ERC-5564's token metadata (token address and amount) in it, which then travels encrypted.
-- `address(stealth_pk)` equals `stealthAddress` for the stealth addresses this ERC specifies. A scheme that announces another address of the same key, such as a counterfactual smart account, still binds the key's own address, so one sealed note serves both.
+- `address(stealth_pk)` equals `stealthAddress` under spending scheme `0x01`. Under `0x02`, `stealthAddress` is the account's address while `ad` still binds `address(stealth_pk)`, so the sealed note does not depend on the spending scheme.
 - The nonce is fixed because `note_key` is used once.
 - `sealed_note` is `len(note) + 16` bytes. The view tag MUST be the first byte of `metadata`, as ERC-5564 requires.
 
@@ -206,16 +255,17 @@ Given an announcement under `SCHEME_ID`, a scanner:
 
 1. reads `suite_id = ephemeralPubKey[0]` and `ct = ephemeralPubKey[1..]`, and skips the announcement if it holds no key for that suite or if `len(ct)` differs from the suite's length;
 2. for each viewing key it holds for that suite, newest first, computes `ss_kem = Decaps(view_sk, ct)`, then `ss`, and compares `view_tag(ss)` with `metadata[0]`;
-3. on a tag match, computes `H(ss)` and `address(spending_pk + H(ss)*G)`, and compares it with `stealthAddress`;
+3. on a tag match, computes `H(ss)` and, for each spending scheme it lists, that scheme's one-time address for `spend_pk + H(ss)*G`, and compares each with `stealthAddress`;
 4. on an address match, records the payment, and opens `sealed_note` if present.
 
 The address comparison decides the match.
 A decapsulation never fails, so a scanner MUST NOT treat a successful decapsulation as a match.
 If the address matches but `sealed_note` fails to open, the scanner MUST still report the payment, since the funds are at the address, and mark the note invalid.
 A scanner SHOULD deduplicate matches by stealth address, since `announce` is permissionless and announcements can be replayed.
-A receiver MUST keep scanning with the keys of every suite it has ever listed, since payments made before a change still arrive under them.
+A receiver MUST keep scanning with the keys of every suite and every spending scheme it has ever listed, since payments made before a change still arrive under them.
 
-The recipient computes `stealth_sk = (spending_sk + H(ss)) mod n` and SHOULD check that `address(stealth_sk*G)` is the matched address.
+The recipient computes `stealth_sk = (spending_sk + H(ss)) mod n` and SHOULD check that the matched address follows from `address(stealth_sk*G)` under the matched spending scheme.
+Under `0x02`, the recipient SHOULD rotate the account's validator to one that survives the breaks it plans for in the account's first transaction, so that the secp256k1 key signs once.
 As in ERC-8441, a one-time key and its `ss` together give the spending key, so an implementation MUST NOT disclose both for the same payment.
 
 #### 7.1 Errors and skips
@@ -230,14 +280,14 @@ As in ERC-8441, a one-time key and its `ss` together give the spending key, so a
 | derived address differs from `stealthAddress` | skip |
 | address matches, `sealed_note` fails to open | report the payment, mark the note invalid |
 | address matches, no `sealed_note` | report the payment, with no note |
-| `meta` version unknown, trailing bytes, invalid `spending_pk`, duplicate or reserved `suite_id`, or a known suite's `view_pk` of the wrong length | error, at decoding |
+| `meta` version unknown, trailing bytes, invalid `spending_pk`, duplicate or reserved `suite_id` or `spend_id`, or a known suite's or spending scheme's key of the wrong length | error, at decoding |
 | ML-KEM encapsulation key fails FIPS 203's check | entry not used by the sender |
 
 ### 8. Deny lists and canaries
 
-A wallet keeps a local deny list of `suite_id`s.
-It MUST let its user add a suite to it.
-A sender MUST NOT encapsulate to a denied suite, whatever the receiver lists.
+A wallet keeps a local deny list of `suite_id`s and of `spend_id`s.
+It MUST let its user add to it.
+A sender MUST NOT encapsulate to a denied suite, or pay under a denied spending scheme, whatever the receiver lists.
 A wallet SHOULD add a suite when it receives a notice it trusts (for example, one signed by a hash-based key committed in advance), or when the canary rule below fires.
 
 A canary is posted to a contract with this interface:
@@ -270,6 +320,7 @@ A claim SHOULD trigger only steps that can be undone, such as denying the suite,
 | the KEM's mathematics, implementations still sound | deny the suite; keep scanning it, and treat payments under it as public |
 | an implementation, through chosen ciphertexts, timing or malformed input | deny the suite; stop decapsulating it with that implementation, keep the announcements, and scan them once a fixed implementation ships |
 | unknown | as for an implementation, until the cause is known |
+| secp256k1, behind `0x01` and `0x02`'s initial signer | deny `0x01` for new payments; pay under `0x02` only to receivers whose wallets rotate on first use, with that first transaction sent privately, since it shows the secp256k1 key once; funds behind an exposed key need a path outside this ERC |
 
 A receiver whose entry lists no surviving suite registers a new `meta`, on every chain it receives on, with an authorization that survives the break, since senders following Section 5 refuse any other change.
 A receiver with a surviving suite listed needs no transaction, provided the sender implements that suite and trusts the entry.
@@ -281,6 +332,15 @@ A receiver with a surviving suite listed needs no transaction, provided the send
 One `schemeId` per suite would need one ERC-6538 entry per suite and gives no order across them.
 With one `schemeId`, the order lives in one entry, a sender needs one lookup, and a broken suite is skipped without the receiver doing anything.
 A byte suffices for the suites a wallet can carry, and the reserved range leaves room for experiments.
+
+### Why spending schemes, and why `0x02`
+
+A KEM suite and a spending scheme fail independently, so the entry lists them separately and a sender picks each on its own.
+`0x02` lets spending move before a quantum computer arrives.
+A fresh stealth address shows no public key onchain until its first transaction, since its address and its init code hold only hashes.
+While the KEM holds, a quantum adversary that recovers `spending_sk` from the registry still lacks `H(ss)`, which needs the shared secret.
+So the account's first transaction can deploy it and rotate to a surviving validator, with the secp256k1 key signing once.
+`0x01` and `0x02` share the tweak because they share a key structure; a scheme with another structure takes its own derivation (Section 2.4).
 
 ### Why the suite id is bound into `ss`
 
@@ -320,8 +380,9 @@ On a local chain running the execution specifications at the bogota fork (EIP-80
 | registering an entry listing `0x01` and `0x02` (12,061 bytes) | 41,929,890 |
 | paying under `0x01`: transfer to a fresh stealth address and announcement | 255,814 |
 | paying under `0x02`, with the round-3 FrodoKEM's 32-byte shorter ciphertext | 729,864 |
+| a `0x02` account's first transaction: deploy, verify the signer, rotate the validator and write a 10.8 KB registry entry | 37,901,441 |
 
-State gas for the registry entry dominates.
+State gas for the registry entry dominates, in the last row too.
 These figures are not mainnet prices and will move with any repricing.
 An entry holding only a hash of the suite list, with the keys delivered elsewhere, would avoid most of the state cost, and is left open.
 
@@ -330,6 +391,8 @@ An entry holding only a hash of the suite list, with the keys delivered elsewher
 This ERC needs no consensus change, no new opcode and no new contract for payments.
 It calls ERC-5564's `announce` and ERC-6538's `registerKeys` as deployed.
 The canary contract of Section 8 is new, and optional.
+Spending scheme `0x02` needs its account factory and account code deployed at fixed addresses on each chain, and a chain with frame transactions, or a sponsor, for the account's first transaction.
+A version 1 meta-address stays valid, and means spending scheme `0x01` alone.
 
 It departs from two ERC-5564 conventions.
 The meta-address is not of length `n` or `2n`, since it carries several keys.
@@ -352,11 +415,13 @@ Behaviour tests, each with the outcome a conforming wallet MUST reach:
 | one of `N` canaries is claimed by its poster | the suite is not denied |
 | all `N` canaries are claimed | the suite is denied, and nothing else changes |
 | crafted ciphertexts arrive under a suite with a leaking implementation | the scanner does not decapsulate them until a fixed implementation ships |
+| a receiver lists spending scheme `0x02` | the sender pays the account address, and the receiver finds it, deploys the account and rotates its validator in one transaction |
 
 ## Reference Implementation
 
 The `wallet/` crate of the [companion repository](https://github.com/4w44h9jckz-boop/kem-agi-4-privacy) implements the three suites, the meta-address, the sender's choice with a deny list and the pause rule, scanning, the sealed note and the canary contract with the `N`-poster rule, and runs all seven behaviour tests above on a local chain, with `N` = 3 posters.
-It differs from this ERC in one way: its X-Wing is draft-connolly-cfrg-xwing-kem-06, whose three test vectors equal draft-11's byte for byte, while the version to pin is chosen at filing.
+It also derives `0x02` account addresses and runs the account's first transaction (deploy, verify, rotate, re-register) on a local chain with EIP-8141 frame transactions, with its devnode's factory at `0x00000000000000000000000000000000008141f0`.
+It differs from this ERC in two ways: its X-Wing is draft-connolly-cfrg-xwing-kem-06, whose three test vectors equal draft-11's byte for byte, while the version to pin is chosen at filing; and it encodes the version 1 meta-address only, choosing the spending scheme per payment rather than from a version 2 list, so the conformance vectors do not yet cover version 2 or `0x02` addresses.
 
 Its `SCHEME_ID` is `0x50514147`, experimental and unassigned.
 The repository's Railgun demonstration carries a similar envelope in Railgun's `memo` field with suite ids `0xf1` and `0xf2`, from the experimental range.
@@ -366,10 +431,18 @@ The repository's Railgun demonstration carries a similar envelope in Railgun's `
 ### What this scheme protects, and what it does not
 
 It protects the announcement layer: who was paid, and the sealed note.
-Spending stays secp256k1, as in ERC-5564 `schemeId` 1 and ERC-8441, so a quantum adversary can spend from a stealth address it can link.
-A stealth address MAY be a counterfactual smart account whose validation can be rotated, which this ERC does not specify.
+Under spending scheme `0x01`, spending stays secp256k1, as in ERC-5564 `schemeId` 1 and ERC-8441, so a quantum adversary can spend from a stealth address once it learns its public key.
+Under `0x02`, spending moves to whatever validator the account rotates to on its first transaction.
 Agility protects payments made after a swap.
 Announcements under a broken suite stay readable by anyone who stored them, and the announcement log is permanent.
+
+### Spending schemes
+
+`0x02` protects spending only if the account rotates before a quantum adversary learns its secp256k1 key.
+That key is hidden until the first transaction while the KEM holds, and that transaction shows it once, so after a quantum computer is feared it goes through a private route.
+The validator it rotates to, and whatever can recover or upgrade the account, has to survive the break.
+The account's factory and code are fixed per chain, and their audit is part of the scheme's security.
+EIP-8141 frame transactions are a draft.
 
 ### Anonymity of each suite
 
