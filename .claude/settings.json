@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(mkdir -p /root/elan-dl)",
+      "Bash(curl -sSL -o /root/elan-dl/elan.tar.gz https://github.com/leanprover/elan/releases/download/v4.1.2/elan-x86_64-unknown-linux-gnu.tar.gz)",
+      "Bash(tar -xzf /root/elan-dl/elan.tar.gz -C /root/elan-dl)",
+      "Bash(/root/elan-dl/elan-init -y --no-modify-path --default-toolchain leanprover/lean4:v4.36.0)",
+      "Bash(/root/.elan/bin/elan *)",
+      "Bash(/root/.elan/bin/lean *)",
+      "Bash(/root/.elan/bin/lake *)"
+    ]
+  }
+}
