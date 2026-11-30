@@ -9,7 +9,7 @@ In this post we discuss KEM agility for privacy protocols, i.e. being able to sw
 We:
 - show that a one-pass private payment to a stranger depends on a KEM ciphertext, so its privacy lasts at most as long as the KEM
 - abstract crypto agility as a process (prepare, detect, decide, switch, migrate, retire), and compare how agile each level can be, from wallets to L1
-- make it concrete for the KEM: an envelope, a list of suites per receiver and a hybrid default
+- make it concrete for the KEM: an envelope, a list of suites per receiver and a hybrid default, which we also draft as an ERC
 - list what a privacy protocol needs from a KEM (IND-CCA and ANO-CCA), and rank KEMs by the assumptions they rely on
 - walk through a KEM break, including day 0 and a world with no PKE left
 - benchmark the KEMs in liboqs natively, with the best and the worst case
@@ -92,8 +92,8 @@ Before being concrete about the KEM, let us abstract the swap. Any primitive a p
    before         day 0         day 0         day 0         weeks          months
 ```
 
-- prepare: refer to the primitive by an identifier wherever it is used, keep it out of what is hard to change (circuits, contracts, permanent storage), give every user options from at least two hardness families, and ship their implementations in advance, switched off and formally verified where possible, since code written on day 0 cannot be audited on day 0. The protocol's privacy proof should also be generic in the primitive, so that a swap only needs the new primitive's assumptions (for a KEM, IND-CCA and ANO-CCA) and the rest of the proof stays
-- detect: learn of the break from a source the attacker cannot fake, such as a notice signed with an emergency key on another assumption (e.g. a hash-based [SLH-DSA](https://csrc.nist.gov/pubs/fips/205/final) key, FIPS 205, committed in advance and held by several parties), or a canary. For a KEM, each of $N$ parties generates a key pair, encapsulates to it, publishes the public key, the ciphertext and the hash of the shared secret, and erases everything else, including the encapsulation randomness, since the encapsulator also knows the shared secret. A bounty pays for all $N$ shared secrets, so a claim shows with $N$ hash checks that the KEM failed, or every party's setup did (e.g. through one bad random number generator). It only fires if the attacker prefers the bounty to exploiting the break quietly
+- prepare: refer to the primitive by an identifier wherever it is used, keep it out of what is hard to change (circuits, contracts, permanent storage), give every user options from at least two hardness families, and ship their implementations in advance, switched off and formally verified where possible, since code written on day 0 cannot be audited on day 0. The protocol's privacy proof should also be generic in the primitive, so that a swap only needs the new primitive's assumptions (for a KEM, IND-CCA and ANO-CCA) and the rest of the proof is reused
+- detect: learn of the break from a source the attacker cannot fake, such as a notice signed with an emergency key on another assumption (e.g. a hash-based [SLH-DSA](https://csrc.nist.gov/pubs/fips/205/final) key, FIPS 205, committed in advance and held by several parties), or a canary. For a KEM, $N$ parties each encapsulate to a fresh key pair, publish the public key, the ciphertext and the hash of the shared secret, and erase everything else, including the encapsulation randomness, since the encapsulator knows the shared secret. Claiming the bounty for all $N$ secrets then shows, with $N$ hash checks, that the KEM broke or that every party's setup failed (e.g. one bad random number generator). It only fires if the attacker prefers the bounty to exploiting the break quietly
 - decide: a vendor release is fast but makes the vendor a gatekeeper, an onchain registry needs an admin key, and each user deciding alone is slow. IMHO the decision can stay local: wallets ship deny lists, each user orders their own options, and a canary gives a trigger that nobody controls, with no global switch for anyone to capture. A claimed canary should only trigger steps that can be undone, such as no longer sending under a suite
 - switch: stop producing anything under the broken primitive, treat what exists as public, fall back to the next option, and stop feeding attacker input to an implementation whose flaw leaks keys. Freeze ONLY the broken path, NOT the exits, since a global pause needs an admin key whose signature must survive the break, and a CRQC break is the worst moment to stop people from moving funds
 - migrate: re-key under a surviving option and upgrade whatever hard-codes the primitive, through an upgrade and deploy path that is agile TOO: every signature on it (releases, admin keys, registry updates, notices) needs a hash-based companion, or it fails with the break
@@ -114,15 +114,15 @@ The rest of this post makes the process concrete for the KEM.
 
 ## KEM agility
 
-Today the KEM is a constant. ERC-5564 has a schemeId, but the only scheme it specifies is secp256k1 (our [ERC-8441](https://ercs.ethereum.org/ERCS/erc-8441), a Draft, adds a hybrid PQ one), and Railgun fixes the layout of its note ciphertexts in its structs and binds their hash into its proofs, so replacing the KEM in those fields means a contract upgrade and new wallets. For the prepare step, we propose:
+Today the KEM is a constant. ERC-5564 has a schemeId, but the only scheme it specifies is secp256k1 (our [ERC-8441](https://ercs.ethereum.org/ERCS/erc-8441), a Draft, adds a hybrid PQ one), and Railgun fixes the layout of its note ciphertexts in its structs and binds their hash into its proofs, so replacing the KEM in those fields means a contract upgrade and new wallets. For the prepare step, we propose the following, which we draft as an ERC in the companion repository ([erc-agile-kem-suites](https://github.com/4w44h9jckz-boop/kem-agi-4-privacy/blob/claude/ethereum-crops-architecture-d2zzrs/erc/erc-agile-kem-suites.md)):
 1. one envelope, `suite_id || kem_ciphertext || view_tag || sealed_note`, where `suite_id` names the KEM, the key derivation function (KDF) and the authenticated encryption (AEAD) together
-2. a note or an announcement commits only to the hash of the envelope, so the KEM stays outside the circuit and the contract, and a new KEM needs no new circuit, trusted setup or contract upgrade, for payments where the payer wants the receiver paid
-3. receivers list the suites they accept, one ERC-6538 entry per suite (the registry already keys entries by schemeId), plus an entry for their preferred order, which ERC-6538 does not keep, and the sender picks the first suite it supports. A sender can still pick any listed suite, so a receiver drops a suite as soon as it stops trusting it, and a sender reads the entries at the chain head rather than from a stale copy
+2. a note or an announcement commits only to the hash of the envelope, so the KEM stays outside the circuit and the contract. A new KEM then needs no new circuit, trusted setup or contract upgrade, as long as the payer wants the receiver paid
+3. a receiver lists the suites it accepts, with one key each and in its preferred order, in a single ERC-6538 entry under one schemeId, and the sender picks the first suite it supports and has not denied. A sender can still pick any listed suite, so a receiver drops a suite as soon as it stops trusting it, and a sender reads the entry at the chain head rather than from a stale copy
 4. the KDF hashes the shared secret with `suite_id`, the receiver's public key and the ciphertext, so that a ciphertext cannot be replayed under another suite, and the view tag is derived separately from the stealth address tweak, as in our earlier post, so that a CRQC that recovers the tweak cannot test the tag
 5. a hybrid is the default during the transition: [X-Wing](https://datatracker.ietf.org/doc/draft-connolly-cfrg-xwing-kem/) (an IETF draft) combines X25519 and ML-KEM-768 in a 1,120-byte ciphertext, and "is secure if SHA3 is secure, and either X25519 is secure, or ML-KEM-768 is secure"
 
 ```text
- Alice's ERC-6538 entries, in her preferred order
+ Alice's ERC-6538 entry, suites in her preferred order
    [ X-Wing ]   [ ML-KEM-768 + FrodoKEM-640 ]   [ ... ]
         |
         |  Bob picks the first one he supports
@@ -172,7 +172,7 @@ The table below ranks the KEMs by the assumptions they rely on, keeping the crit
 
 By assumption alone (our judgment), FrodoKEM is the most conservative, ML-KEM and HQC are standard and structured, NTRU, NTRU Prime and BIKE less settled, and CSIDH and the elliptic curve schemes not for secrets that have to last. Adding anonymity, a receiver's list could be:
 - X-Wing, the default during the transition
-- ML-KEM-768 + FrodoKEM-640, both with anonymity results resting on LWE, at 10,840 bytes per ciphertext and level 1 (set by FrodoKEM-640). Both are lattices, so this only hedges a break of structured lattices
+- ML-KEM-768 + FrodoKEM-640, both with anonymity results resting on LWE, at level 1 (set by FrodoKEM-640). The proof covers FrodoKEM's round-3 version, at 10,808 bytes per hybrid ciphertext, while the 2023 version we measured gives 10,840. Both are lattices, so this only hedges a break of structured lattices
 - a code-based suite, once one has a clean anonymity result, with HQC as the candidate (ML-KEM-768 + HQC-1 is 5,521 bytes)
 
 Thus the envelope has room for a backup outside lattices, but none is ready today.
@@ -201,7 +201,7 @@ IMPORTANT: breaking the KEM should only let the attacker find and read payments,
 ### Day 0 for a KEM
 
 For a KEM, the prepare step means, beyond the envelope:
-- a registered backup: every receiver registers suites from at least two families ahead of time, so that a break of one needs no registration on day 0
+- a registered backup: every receiver lists a second suite ahead of time, so that a break of one needs no registration on day 0
 - implementations already shipped, with test vectors, e.g. for ML-KEM the verified libcrux-ml-kem ("formally verified using hax and F*") and mlkem-native (C code "proved memory-safe ... and type-safe" with CBMC, assembly proved correct and constant-time "using HOL-Light")
 - pairwise pre-shared keys mixed into the KDF where two parties already have contact, as in [Pair-wise-SAP](https://ethresear.ch/t/pq-anonymity-for-stealth-address-protocol/26094#p-62656-pair-wise-kem-sap-schemeid-45-12) or as [WireGuard](https://www.wireguard.com/protocol/) does with its optional pre-shared key "for, say, post-quantum resistance", so that their payments' content stays secret even if every listed suite breaks. The receiver stays hidden only while the KEM stays anonymous, so a pair that wants that too drops the KEM ciphertext and uses the pairwise mode below
 - keys cached by senders: a CRQC also forges the ECDSA signatures that ERC-6538's `registerKeysOnBehalf` accepts (EIP-712), so after such a break a new registry entry may be the attacker's key. A sender keeps the keys it cached before, takes from the registry only removals and keys signed under a scheme that survives the break, and never falls back to a suite it denies, so that a forged entry can at worst stop a payment
@@ -240,7 +240,7 @@ Note that TLS, Tor and libp2p also start from a public-key exchange, so the p2p 
 
 ## KEM benchmarks: the best and the worst case
 
-Below, we list the KEMs that can be used today and their costs for privacy protocols, with the best and the worst measured case. Scripts, raw results and block numbers are in the companion repository, [kem-agi-4-privacy](https://github.com/4w44h9jckz-boop/kem-agi-4-privacy). We ran liboqs 0.16.0's own `speed_kem` on the KEM families it ships, X25519 with `openssl speed` and secp256k1 ECDH through OpenSSL's EVP interface, all on one core of a 2.10 GHz Xeon (x86-64, a shared cloud machine). An entry is what a scanner downloads per payment: the KEM ciphertext, a 1-byte view tag and an 80-byte sealed note. Scanning costs one decapsulation per entry and key held (both halves plus the combiner for a hybrid, whose rows are sums of measured parts at the lower level of their PQ halves, except X-Wing, whose draft targets level 1 and uses ML-KEM-768 for margin), and at $10^6$ entries a day the scan time in $\mu$s per entry equals the receiver's core-seconds per day.
+Below, we list the KEMs that can be used today and their costs for privacy protocols, with the best and the worst measured case. Scripts, raw results and block numbers are in the companion repository, [kem-agi-4-privacy](https://github.com/4w44h9jckz-boop/kem-agi-4-privacy). We ran liboqs 0.16.0's own `speed_kem` on the KEM families it ships, X25519 with `openssl speed` and secp256k1 ECDH through OpenSSL's EVP interface, all on one core of a 2.10 GHz Xeon (x86-64, a shared cloud machine). An entry is what a scanner downloads per payment: the KEM ciphertext, a 1-byte view tag and an 80-byte sealed note. Scanning costs one decapsulation per entry and key held, i.e. both halves plus the combiner for a hybrid. Hybrid rows are sums of measured parts, at the lower level of their PQ halves, except X-Wing, whose draft targets level 1 and uses ML-KEM-768 for margin. At $10^6$ entries a day, the scan time in $\mu$s per entry equals the receiver's core-seconds per day.
 
 | KEM | Level | Public key, bytes | Ciphertext, bytes | Scan, $\mu$s per entry | Entries per blob | Download of $10^6$ a day, MiB |
 |---|---|---:|---:|---:|---:|---:|
@@ -315,15 +315,15 @@ None of these is good yet:
 - a mailbox or indexer service, and to a lesser degree an L2 or a DA layer with few operators, trades permanent storage for centralized storage, where a few parties hold every ciphertext, can harvest them, can withhold them, and can see who fetches which one, which may reveal the receiver even if the KEM holds
 - out of band delivery hides ciphertexts from everyone but the transport, but a lost ciphertext is a lost payment, unless the protocol lets the sender reclaim an unclaimed note after a timeout, with a rule for a reclaim that races the receiver's spend
 
-Thus, for now the hedge is mostly agility itself, i.e. switching to a hybrid PQ suite early, so that what is harvested stays unreadable, plus keeping new ciphertexts out of permanent storage where a protocol can, which helps against late collectors only.
+Thus, for now the hedge is mostly agility itself, i.e. switching to a hybrid PQ suite early, so that what is harvested stays unreadable. Keeping new ciphertexts out of permanent storage, where a protocol can, helps only against late collectors.
 
 ## What each protocol would need
 
 | Protocol | Where the KEM is fixed today | How to add agility |
 |---|---|---|
-| ERC-5564 and ERC-6538 | nowhere, schemeId already exists | register hybrid schemes (e.g. ERC-8441), bind the schemeId into the KDF, let receivers order their suites, and optionally put envelopes in blobs behind the announcer |
+| ERC-5564 and ERC-6538 | nowhere, schemeId already exists | one agile schemeId whose entry lists suites in order (our ERC draft), or hybrid schemes such as ERC-8441, and optionally envelopes in blobs behind the announcer |
 | Umbra | the `bytes32 pkx` and `bytes32 ciphertext` fields of its event | a new version of the event |
-| Railgun | its ciphertext structs: four fixed words and two fixed blinded keys per transfer output, and fixed fields only per shield | a KEM ciphertext in the transfer's variable `memo`, which the proof binds through the hash of its bound parameters and the `Transact` event emits, so possibly no circuit or contract change, which we have not yet tested, while shields to another user need a contract change |
+| Railgun | its ciphertext structs: four fixed words and two fixed blinded keys per transfer output, and fixed fields only per shield | a KEM ciphertext in the transfer's variable `memo`, which the proof binds through the hash of its bound parameters and the `Transact` event emits. The companion repository shows it with Railgun's own contracts and circuit artifacts on a local chain, with no circuit or contract change. Shields to another user need a contract change |
 | Aztec | constrained delivery proves the encryption inside the circuit | offchain and unconstrained delivery can switch suites freely, while constrained delivery needs a new circuit per suite |
 | Privacy Pools, Tornado Cash | no ciphertext | nothing, but if private transfers are added, the note should get an owner key instead of encrypting its bearer secrets to the recipient |
 
