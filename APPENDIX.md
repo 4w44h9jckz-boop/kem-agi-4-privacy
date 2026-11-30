@@ -1,0 +1,164 @@
+<!-- Draft of the appendix to POST.md, not yet published. -->
+
+# Appendix: A Walk Through the Companion Repository
+
+In this appendix we walk through the companion repository, so that a reader can find, run and check what the post relies on. Every script writes a dated JSON record to `bench/results/` with its commit, command and inputs, and never overwrites one. Every number below is copied from such a record, named with its commit at first use. [`README.md`](README.md) has the status of each part and the third-party code, and each directory's README the detail.
+
+| The post | Where |
+|---|---|
+| adding a suite needs only that KEM's correctness proof | `spec/lean/` |
+| a suite type that carries correctness, IND-CCA and ANO-CCA | `spec/vcvio/` |
+| the envelope, deny lists, canaries, the pause rule, day 0, smart-account stealth addresses, no PKE left | `wallet/` on `chain/` |
+| a KEM ciphertext in Railgun's `memo` | `railgun/` |
+| the benchmark tables and the stock on mainnet | `bench/` |
+
+The wallet implements an ERC draft for agile KEM suites in stealth addresses, `erc/erc-agile-kem-suites.md` (not filed). What is still open between the two is at the end.
+
+## The specification in Lean
+
+`spec/lean/` models the SAP in core Lean 4, for correctness only:
+- `PQSAP.lean`: a KEM with explicit coins, a spend scheme of ERC-5564 scheme 1's shape, and the SAP defined once over both. From the KEM's correctness alone, scanning finds and the one-time key spends every honest payment (`scan_correct`, `spend_correct`). A hybrid is correct when both halves are (`hybrid_correct`), and Railgun's pool shape delivers its notes given the AEAD's correctness too (`pool_receive_correct`). Its toy KEMs are insecure by design
+- `Lists.lean`: the ERC's ordered lists of suites and spending schemes, the sender's choice under deny lists, the scanner and the pause rule. Every payment under any deny lists is found, and its key and note open (`pay_found`), under the spending scheme chosen when the schemes' addresses never coincide (`pay_found_under_chosen`). A denied suite is never chosen (`pay_not_denied`), and an unauthenticated change after a notice pauses payments until the trusted entry is back (`pause`, `pause_resumes`). Non-interference (`pay_noninterference`, `scan_noninterference`) is the functional core of "adding a suite cannot weaken the others"
+- `Swap.lean`: commit `75ec0de` adds a fourth toy suite, with 19 lines added and none deleted, all in `PQSAP.lean`, and the list theorems cover it as they stand
+- `Trace.lean` prints the toy suites' outputs for the differential traces below, and `Axioms.lean` the axioms each theorem rests on
+
+For readers new to Lean, [`spec/TUTORIAL.md`](spec/TUTORIAL.md) walks through these files, and the VCVio layer below, one proof at a time.
+
+The model leaves out the KDF binding on bytes (one type per suite stands in for it), the meta-address encoding, canaries, the flagged-implementation rule and every probabilistic property, and its perfect correctness ignores ML-KEM's small decryption failure probability.
+
+```bash
+cd spec/lean && lake build && lake env lean Axioms.lean
+python3 spec/check_spec.py <path-to-lake> --swap 75ec0de --privacy --erc-swap 346722b
+```
+
+In `2026-11-30-lean-spec-check-4.json` (commit `a550240`) all 16 checks pass: Lean 4.36.0 builds both Lean packages with no warnings, the 15 `#eval` lines print what they should, and the 31 names of `spec/lean/Axioms.lean` and the 31 of `spec/vcvio/Axioms.lean` rest only on Lean's standard axioms.
+
+## The privacy layer in VCVio
+
+`spec/vcvio/` builds on [VCVio](https://github.com/Verified-zkEVM/VCV-io) at `0ac1b41` and imports the core model. Its `ERCSuite` is the suite type the post asks for: a KEM, its correctness, and its IND-CCA and ANO-CCA (VCVio's `IND_CCA_Game` and key-revealing `ANO_CCA_Game`), each a named reduction to a stated assumption with its bound, so a suite cannot be built without naming them. The type cannot check that they hold, though: a cited property is its own assumption (`ERCSuite.ofCited`), whose advantage then appears by name in every bound on the suite. No assumption is an `axiom` or a `sorry`.
+
+| Term | Status |
+|---|---|
+| a suite's correctness gives VCVio's perfect correctness of its KEM | proved |
+| `Lists.lean`'s payment theorems, on lists of `ERCSuite`s | proved |
+| X25519, as a Diffie-Hellman KEM over a module (curve, clamping and encodings not modelled), is correct | proved |
+| X25519's ciphertext does not depend on the receiver's key, i.e. ciphertext-only anonymity | proved, no hardness assumption |
+| X-Wing is correct if ML-KEM-768 is | proved |
+| ML-KEM's correctness | assumed, a hypothesis |
+| ML-KEM-768's and ML-KEM-1024's IND-CCA and ANO-CCA | assumed, cited: FIPS 203 and HHK17, Maram and Xagawa, the FIPS 203 conditions of CRYPTREC-EX-3502-2025 |
+| X-Wing's IND-CCA and ANO-CCA | assumed, cited: ePrint 2024/039, Bao and Pan |
+| a hybrid in X-Wing's shape is IND-CCA if its first half is, the combiner a PRF keyed by the first half's shared secret | proved, in the standard model |
+| the same hybrid is IND-CCA if its second half is and its first half is C2PRI, the combiner a random oracle | stated, not proved; the hybrid is defined (`hybridRO`) |
+| a hybrid is ANO-CCA if both halves are | stated, not proved |
+| SAP receiver unlinkability from the chosen suite's IND-CCA and ANO-CCA, the derivations a random oracle | stated, not proved; the game and the bound are defined |
+
+IMPORTANT: one privacy theorem is proved, and it does not yet reach X-Wing's suite. `Privacy/HybridINDCCA.lean` proves, in the standard model, that a hybrid whose key is $F_{ss_1}(ss_2, c_2, pk_2)$, X-Wing's shape, is IND-CCA if its first half is correct and IND-CCA and $F$ is a PRF keyed by the first half's shared secret. For an adversary $A$ against the hybrid, with $B$, $B'$ and $D$ the three reductions written in the file as VCVio programs,
+
+$$\mathrm{Adv}^{ind\text{-}cca}(A) \le \mathrm{Adv}^{ind\text{-}cca}_1(B) + \mathrm{Adv}^{prf}_F(D) + \mathrm{Adv}^{ind\text{-}cca}_1(B')$$
+
+The proof is four game hops, each an equality of output distributions, and it assumes nothing of the second half. X-Wing's suite, though, is built on the core model's hybrid, whose combiner reads both ciphertexts and not X25519's public key, so its IND-CCA is still cited. The other direction is NOT proved, and in this shape it is false as "IND-CCA if either half is": the combiner does not read ML-KEM's ciphertext, so security from X25519 also needs ML-KEM-768's ciphertext second-preimage resistance (C2PRI), as X-Wing's own proof does.
+
+The last two rows are stated, NOT proved, and the step from a list of suites to the chosen one rests on the non-interference of `Lists.lean` plus a reduction still on paper. For one payment and an adversary $A$ making $q$ derivation queries, with $B_{ind}$ and $B_{ano}$ its reductions against the chosen suite and $SS$ the suite's shared secrets, the unlinkability statement reads
+
+$$\mathrm{Adv}^{unlink}(A) \le 2\left(\mathrm{Adv}^{ind\text{-}cca}(B_{ind}) + q/|SS|\right) + \mathrm{Adv}^{ano\text{-}cca}(B_{ano})$$
+
+What remains is written at the top of `XWing.lean` and `Unlinkability.lean`: the reductions as VCVio programs, the decapsulation oracle on queries that reuse half of the challenge, the game hops with the random oracle's bad event, and, for unlinkability, a hypothesis that the tweak acts transitively on the spending key. `HybridINDCCA.lean` shows the first two for the standard-model case. Once X-Wing's suite is built on that hybrid and the other two hybrid theorems are proved, its terms follow from its halves' instead of being cited. Note that X25519's proved anonymity is the ciphertext-only one, Bao and Pan's weak anonymity, while `ERCSuite`'s key-revealing game also hands the adversary the shared secret, which for X25519 needs decisional Diffie-Hellman.
+
+The swap is measured at this level too: commit `346722b` adds a third toy suite with 3 lines, all in `Privacy/Toy.lean`, and `SwapERC.lean` checks that the list theorems cover it. The record above lists the table under `privacy.terms`, and [`spec/vcvio/README.md`](spec/vcvio/README.md) has the detail.
+
+```bash
+cd spec/vcvio && lake update && lake build && lake env lean Axioms.lean
+```
+
+## A local chain with frame transactions
+
+No client accepts EIP-8141 frame transactions over RPC today, so `chain/devnode.py` runs the execution specification (EELS) at commit `21f50fe`, fork bogota, behind JSON-RPC. Its gas includes EIP-8037's state gas, so it is not mainnet's, and it has no mempool, so mempool rules are checked against the EIP's text. `chain/setup.sh` installs EELS by commit outside the repository, and `chain/test_devnode.py` checks the node without writing a record. See [`chain/README.md`](chain/README.md).
+
+## The wallet
+
+`wallet/` is a Rust crate that mirrors `PQSAP.lean`: the SAP written once over a `Kem` trait, a suite registry and the post's envelope. On bytes, the KDF binding (`kem::Bound`) replaces the model's per-suite types, and is itself a `Kem`, correct whenever the inner one is. It is the reference implementation of the ERC draft at `c43bf11` ([`wallet/README.md`](wallet/README.md) goes section by section), and differs from that draft only in X-Wing's version, draft-06, whose test vectors equal draft-11's (the draft has moved since, see the end). From `2026-11-30-wallet-suites-6.json` (commit `ced7eea`, as for the next three records):
+
+| Id | Suite | Implementation | Envelope, 52-byte note, bytes | Scan, not the receiver's / the receiver's, median $\mu$s |
+|---|---|---|---:|---:|
+| `0x01` | X-Wing | libcrux-kem 0.0.11 | 1,190 | 98.553 / 201.814 |
+| `0x03` | ML-KEM-1024 | libcrux-ml-kem 0.0.12 | 1,638 | 37.64 / 138.229 |
+
+Each KEM returned the encapsulated secret on all 10,000 random cases, which is evidence for the model's one hypothesis, not a proof. Scenarios 1 to 8 run on a fresh chain each, with X-Wing then ML-KEM-1024 as the receiver's suites, and all 49 checks pass in `2026-11-30-wallet-scenarios-5.json`:
+
+| Scenario | Result |
+|---|---|
+| 1. pay under X-Wing | a 2,825-byte entry for 9,996,696 gas, almost all state gas, and a payment for 255,862 |
+| 2. deny X-Wing | the sender falls back to ML-KEM-1024 (266,855 gas) with no receiver transaction, and with both denied does not pay |
+| 3. add a suite | commit `ce9b5f1` adds ML-KEM-1024: 74 lines in its own file, 1 in the suite list, none deleted |
+| 4. relabel an envelope | not found, since it fails at parsing; `wallet/tests/relabel.rs` isolates the KDF binding, which refuses it too |
+| 5. claim a canary | every watching wallet denies X-Wing from the chain alone |
+| 6. a stealth frame account | one frame transaction deploys it, verifies and rotates its key and writes its entry: 10,181,656 gas, 58,552 less than three transactions; forged registry writes refused |
+| 7. a canary in validation | the chain rejects the account's ECDSA-signed transaction, and by the EIP's text the public mempool must too |
+| 8. no PKE | a seed shared once, the spending key tweaked by $\mathrm{PRF}(k_{AB}, \mathtt{tweak}, i)$: 204,600 gas a payment, 205,016 and 205,032 with memos of 26 and 27 bytes, nothing announced |
+
+Scenario 8 tweaks a secp256k1 key, so it shows the construction, not a spending scheme that survives a CRQC. Scenarios 2, 3 and 4 are the first of the ERC's behaviour tests, and `erc_behaviours` runs the other five, with all 21 checks passing in `2026-11-30-erc-behaviour-tests-4.json`:
+- A: after an ECDSA-break notice, a forged new key or removal pauses payments until the registry shows the trusted entry again
+- B and C: one of $N$ = 3 canaries claimed by its poster denies nothing, all three deny the suite and change nothing else
+- D: crafted ciphertexts under a flagged implementation are kept, not decapsulated, until a fixed one ships
+- E: a 2,865-byte entry listing `0x02` (10,107,659 gas) is paid at the account address, and one frame transaction of 196,509 gas deploys the account and rotates its validator
+
+The end-to-end run takes one receiver from prepare to retire, with Railgun's legs on the same chain, and `2026-11-30-e2e-4.json` records all 19 checks passing in 59 seconds. Registering both suites takes one frame transaction (10,178,630 gas), a claimed canary makes three wallets deny X-Wing with no transaction or admin key, the next payments use ML-KEM-1024 and, in Railgun, `0xf2`, and one frame transaction (935,143 gas) rotates the key and replaces the entry. The old X-Wing payment is still found, marked public.
+
+The conformance vectors in `erc/assets/vectors/` were written by the crate at `ced7eea`, from public labels. A rerun reproduces them byte for byte, and `wallet/tests/vectors.rs` recomputes them ([their README](erc/assets/vectors/README.md)). The ERC's candidate, ML-KEM-768 with the salted FrodoKEM-640-AES, is outside its suites, since the salted FrodoKEM has no anonymity proof. A default build rejects a meta-address listing it under `0x02`, as the draft at `c43bf11` reads, and only `--features candidate` adds it, for local experiments. Its last records are at `074fdbb`: a 10,910-byte envelope (`2026-11-30-wallet-suites-5.json`), and 41,929,926 gas to register its 12,061-byte entry and 731,912 to pay under it (`2026-11-30-wallet-scenarios-4.json`).
+
+```bash
+cd wallet && cargo test --release
+cd wallet && cargo run --release --bin scenarios     # or measure, erc_behaviours, e2e, vectors
+python3 wallet/scripts/differential.py <path-to-lake>
+```
+
+The last command runs the toy suites through the crate's generic SAP and pool code, which print the same 364 lines as `Trace.lean` (`2026-11-30-differential-trace.json`, commit `ddee102`).
+
+## Railgun
+
+`railgun/` swaps Railgun's note KEM to a hybrid PQ suite, then swaps the PQ half again, on Railgun's own contracts and circuit artifacts, changing neither. The contracts carry `UNLICENSED`, so `railgun/fetch.sh` clones them at commit `36bcf5e` outside the repository, and nothing of theirs is copied in (`railgun/NOTES.md` cites them by `file:line`). A suite is the model's `hybrid` of Railgun's Ed25519 ECDH and a PQ KEM, ML-KEM-768 for `0xf1` and the salted FrodoKEM-640-AES for `0xf2`. Their ids are experimental, since they keep Railgun's own key agreement and are not the ERC's suites. The KEM ciphertext travels in `memo`, which the proof binds through the hash of its bound parameters and the `Transact` event emits verbatim.
+
+All 25 checks pass on both chains, in `2026-11-30-railgun-scenarios-devnode-3.json` (commit `3e5a4da`) and `2026-11-30-railgun-scenarios-hardhat-3.json` (commit `62e4c54`), which run the same Railgun code. Per transfer with 1 input and 2 outputs:
+
+| | Hardhat (Osaka) | devnode (bogota) |
+|---|---:|---:|
+| today's transfer, gas / calldata bytes | 1,069,469 / 1,892 | 1,368,409 / 1,892 |
+| `0xf1`, added per output, gas / calldata bytes | 95,320 / 1,120 | 102,668 / 1,120 |
+| `0xf2`, added per output, gas / calldata bytes | 265,391 / 9,760 | 265,415 / 9,760 |
+
+The circuit does not see the envelope, so proving takes the same time with or without it, within noise. The scenarios also show that:
+- altering, relabelling or stripping the envelope makes the proof fail
+- the receiver's decrypted note without its spending key gives no proof, so a KEM break costs privacy only
+- a shield to another user has no room for a PQ ciphertext, and needs a contract change
+- the receiver's address is 127 characters today, the engine's limit, 17,418 with its PQ keys and 178 with a hash of its suite list
+
+The JavaScript port of the model's pool prints the same 124 pool lines as Lean (`2026-11-30-railgun-differential-trace.json`, commit `260ea8e`). `railgun/baseline.js` runs today's transfer alone with its probes, including gas estimates with a memo of each envelope size (`2026-11-30-railgun-baseline-devnode-2.json`, commit `72e2aec`, and `2026-11-30-railgun-baseline-hardhat-2.json`, commit `9c5d15c`). See [`railgun/README.md`](railgun/README.md).
+
+```bash
+railgun/fetch.sh && npm ci --prefix railgun && (cd wallet && cargo build --release)
+node railgun/scenarios.js --network devnode      # or --network hardhat
+python3 railgun/spec/differential.py <path-to-lake>
+```
+
+## Benchmarks and the census
+
+`bench/data/` measures and collects, and `bench/analysis/` derives:
+- `bench_kems.py` runs liboqs 0.16.0's `speed_kem`, X25519 and secp256k1 ECDH: `2026-11-26-bench-kems.json`
+- the two census scripts count ciphertexts on mainnet through Blockscout, and Railgun's tree size by `eth_call`: `2026-11-26-erc5564-announcements.json` (296 announcements), `2026-11-26-privacy-ciphertext-census-umbra.json` (25,556) and `2026-11-26-railgun-commitment-tree-size.json` (at most 316,091 Railgun leaves)
+- `kem_privacy_costs.py` derives each KEM's download, scan time, calldata, blob share and registry gas into `2026-11-30-kem-privacy-costs.json` (commit `40a0570`), and `kem_best_worst_excluding.py` the best and worst cases without Classic McEliece, which has no unconditional anonymity proof, into `2026-11-30-kem-best-worst-without-classic-mceliece.json` (same commit)
+
+The four records of 2026-11-26 were collected by the same scripts before this repository existed, so their `commit` names that workspace (`8ae98b7`, and `abc5932` for Umbra). The post's tables round the derived records, e.g. ML-KEM-768's scan is 12.568 $\mu$s, and its download at a million entries a day 1,114.85 MiB. The timings come from one shared cloud machine, so they are a scale, not a benchmark of record.
+
+```bash
+python3 bench/data/bench_kems.py <liboqs-build-dir> 5a1a854
+python3 bench/data/fetch_privacy_ciphertext_census.py umbra     # or railgun-state; and fetch_erc5564_announcements.py
+python3 bench/analysis/kem_privacy_costs.py
+```
+
+## What is still open with the ERC draft
+
+`notes/erc-and-post.md` keeps the points between this repository and the ERC draft. Still open:
+- the X-Wing version, pinned at filing
+- `0x02`: the crate and the vectors follow `c43bf11`, under which a meta-address listing the candidate does not decode, while the draft in `erc/` now has a decoder skip it as an unknown suite
+- the draft's Reference Implementation section still says the crate treats the candidate as `0x02`, no longer true since `ced7eea`, and that the model's suite type lacks IND-CCA and ANO-CCA, which `ERCSuite` now carries
+- which anonymity: the draft, like the post, defines ANO-CCA as "a ciphertext does not reveal which public key it was made for", while VCVio's game is key-revealing. The two differ for X-Wing's X25519 half, and the key-revealing one is what composes in a hybrid
