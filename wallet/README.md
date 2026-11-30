@@ -5,7 +5,7 @@ A Rust crate that mirrors `spec/lean/PQSAP.lean`: a `Kem` trait, the stealth add
 `suite_id || kem_ciphertext || view_tag || sealed_note`. It also covers PLAN.md section 4's
 scenarios on a local chain with ERC-5564's announcer, ERC-6538's registry and EIP-8141 frame
 transactions. It is the reference implementation of `erc/erc-agile-kem-suites.md`, following the
-draft at `5f0ca25` (see "Following the ERC draft" below).
+draft at `c43bf11` (see "Following the ERC draft" below).
 
 ## How it mirrors the specification
 
@@ -37,8 +37,17 @@ so the SAP code is the same for both.
 | Id | Suite | Implementation | Envelope bytes, 52-byte note |
 |---|---|---|---|
 | `0x01` | X-Wing (X25519 + ML-KEM-768, draft-06) | libcrux-kem 0.0.11 over libcrux-ml-kem 0.0.12 (formally verified ML-KEM) | 1,190 |
-| `0x02` | ML-KEM-768 + FrodoKEM-640-AES (salted), combined by the specification's `hybrid` | libcrux-ml-kem 0.0.12; FrodoKEM from liboqs 0.16.0 at `5a1a854` | 10,910 |
 | `0x03` | ML-KEM-1024 (added in scenario 3) | libcrux-ml-kem 0.0.12 | 1,638 |
+| `0x02`, only with the `candidate` feature | the ERC's candidate (Section 2.1): ML-KEM-768 + FrodoKEM-640-AES (salted), combined by the specification's `hybrid` | libcrux-ml-kem 0.0.12; FrodoKEM from liboqs 0.16.0 at `5a1a854` | 10,910 |
+
+The ERC's suites, since `c43bf11`, are `0x01` and `0x03`. Its section 2.2 admits a KEM only with
+published proofs of IND-CCA and ANO-CCA. The salted FrodoKEM has no anonymity proof, so the hybrid
+is a candidate, and `0x02` is reserved for it.
+- In a default build, the registry lists `0x01` and `0x03`, and a meta-address listing `0x02`
+  does not decode (`MetaError::Reserved`), as the ERC's sections 2 and 4 say.
+- The candidate's module is kept: `kemtool` and Railgun's experimental `0xf2` use its FrodoKEM.
+  Built with `--features candidate`, the wallet adds it to the registry under `0x02`, for
+  experiments on local chains only.
 
 FrodoKEM-640-AES is the salted FrodoKEM of draft-longa-cfrg-frodokem, with a 9,752-byte
 ciphertext. ISO/IEC 18033-2 Amd 2:2026 standardizes FrodoKEM but not its 640 parameter set. It
@@ -59,10 +68,10 @@ cannot keep to. Results from then are kept, labelled round-3.
 
 ## Following the ERC draft
 
-The crate follows `erc/erc-agile-kem-suites.md` as of `5f0ca25`:
+The crate follows `erc/erc-agile-kem-suites.md` as of `c43bf11`:
 
-- **Section 2, suite `0x02`.** It uses the salted FrodoKEM, with a 10,840-byte hybrid ciphertext
-  (above).
+- **Section 2, suites.** `0x01` X-Wing and `0x03` ML-KEM-1024, with `0x02` reserved for the
+  candidate (above). Until `ced7eea` the crate listed the candidate as suite `0x02`.
 - **Section 2.3, spending schemes.** `0x01` pays `address(stealth_pk)`, and `0x02` pays the frame
   account whose initial signer that address is: CREATE2 from the devnode's factory at
   `0x…8141f0` with the init code of `contracts/FrameAccountProxy.yul` (`spend::one_time_address`).
@@ -163,7 +172,9 @@ only if the contracts change; `contracts/build/` is committed. `measure` writes
 `bench/results/<date>-wallet-scenarios.json`: it starts a fresh `chain/devnode.py` per scenario,
 and any scenario numbers given as arguments run alone. `erc_behaviours` runs the ERC's five
 remaining behaviour tests and writes `bench/results/<date>-erc-behaviour-tests.json`. `vectors`
-writes `erc/assets/vectors/`. `differential.py` reruns Lean's trace and compares.
+writes `erc/assets/vectors/`. `differential.py` reruns Lean's trace and compares. Every command
+builds the default registry; `--features candidate` adds the candidate, for local experiments,
+and its records are not the ERC's.
 
 Keys come from `PQSAP_RUN_SEED` (64 hex digits) or are random. They are never printed or
 recorded.
@@ -172,13 +183,15 @@ recorded.
 
 All numbers come from files in `bench/results/`, each recorded with a clean worktree on one
 shared 2.1 GHz Xeon:
-- `2026-11-30-wallet-scenarios-4.json`, `2026-11-30-erc-behaviour-tests-3.json` and
-  `2026-11-30-wallet-suites-5.json`, at `074fdbb`;
-- `2026-11-30-e2e-3.json` at `3e5a4da` (`3dd2072`'s code). The end-to-end run uses spending
-  scheme `0x01` and version 1 entries, so `074fdbb` changes nothing it does;
+- `2026-11-30-wallet-scenarios-5.json`, `2026-11-30-erc-behaviour-tests-4.json`,
+  `2026-11-30-wallet-suites-6.json` and `2026-11-30-e2e-4.json`, at `ced7eea`, with the ERC's
+  suites `0x01` and `0x03`;
 - `2026-11-30-differential-trace.json`.
 
 Earlier records are kept, each for its own commit:
+- `wallet-scenarios-4.json`, `erc-behaviour-tests-3.json` and `wallet-suites-5.json` (at
+  `074fdbb`) and `e2e-3.json` (at `3e5a4da`) list the candidate as suite `0x02`, the receivers'
+  second suite;
 - `wallet-scenarios-3.json`, `erc-behaviour-tests-2.json` (at `3dd2072`) and `wallet-suites-4.json`
   (at `02e43b0`) are for `233ad7f`'s draft, before spending schemes and with scenario 8's
   previous construction;
@@ -189,8 +202,8 @@ Earlier records are kept, each for its own commit:
   the ERC alignment, also round-3.
 
 **The specification's one hypothesis.** For each suite's KEM, decapsulating an honest
-encapsulation returned the encapsulated secret on all 10⁴ random cases: 0 failures for each of
-the three suites. That is evidence, not a proof. ML-KEM and FrodoKEM have small decryption
+encapsulation returned the encapsulated secret on all 10⁴ random cases: 0 failures for each
+suite, and for the candidate in `wallet-suites-5.json`. That is evidence, not a proof. ML-KEM and FrodoKEM have small decryption
 failure probabilities, which the specification's perfect-correctness model leaves out.
 
 **Differential trace.** The specification's toy suites, run through the crate's generic SAP and
@@ -202,29 +215,33 @@ on a match derive the stealth address and open the note):
 
 | Suite | Entry not the receiver's | Entry the receiver's |
 |---|---|---|
-| X-Wing | 98 µs | 202 µs |
-| ML-KEM-768 + FrodoKEM-640 (salted) | 453 µs | 561 µs |
-| ML-KEM-768 + FrodoKEM-640 (round-3, `wallet-suites-3.json`) | 480 µs | 584 µs |
-| ML-KEM-1024 | 40 µs | 138 µs |
+| X-Wing | 99 µs | 202 µs |
+| ML-KEM-1024 | 38 µs | 138 µs |
+| the candidate, ML-KEM-768 + FrodoKEM-640 (salted, `wallet-suites-5.json`) | 453 µs | 561 µs |
+| the candidate with the round-3 FrodoKEM (`wallet-suites-3.json`) | 480 µs | 584 µs |
 
 libcrux's X-Wing recomputes the X25519 public key on every decapsulation, so its time is
 dominated by two X25519 scalar multiplications.
 
 ### Scenarios (all checks pass)
 
-1. **A payment under X-Wing, scanned and spent.** Registering an entry that lists both suites
-   (12,061 bytes) cost 41,929,926 gas, almost all of it EIP-8037 state gas. Paying, which is a
-   transfer plus the announcement, cost 255,862 gas. The stealth key spent the payment. Gas
+1. **A payment under X-Wing, scanned and spent.** Registering an entry that lists both suites,
+   X-Wing then ML-KEM-1024 (2,825 bytes), cost 9,996,696 gas, almost all of it EIP-8037 state
+   gas. With the candidate as the second suite, the entry was 12,061 bytes and cost 41,929,926
+   gas (`wallet-scenarios-4.json`). Paying, which is a transfer plus the announcement, cost
+   255,862 gas. The stealth key spent the payment. Gas
    varies by a few dozen between runs, with the zero bytes of random keys and ciphertexts.
-2. **Deny X-Wing, fall back.** After the sender denied X-Wing, it paid under
-   ML-KEM-768 + FrodoKEM-640: 731,912 gas and a 10,863-byte envelope with the salted FrodoKEM
-   (729,864 gas and 10,831 bytes with the round-3 one, in `wallet-scenarios-2.json`). The receiver's nonce and
-   registry entry were unchanged, it found the new payment and the earlier X-Wing one, and with
-   both suites denied the sender refused to pay.
+2. **Deny X-Wing, fall back.** After the sender denied X-Wing, it paid under ML-KEM-1024:
+   266,855 gas and a 1,591-byte envelope (with a 7-byte note). The receiver's nonce and registry
+   entry were unchanged, it found the new payment and the earlier X-Wing one, and with both
+   suites denied the sender refused to pay. Under the candidate, the same step cost 731,912 gas
+   and a 10,863-byte envelope with the salted FrodoKEM (`wallet-scenarios-4.json`), and 729,864
+   gas and 10,831 bytes with the round-3 one (`wallet-scenarios-2.json`).
 3. **A new suite swapped in.** Commit `ce9b5f1` adds ML-KEM-1024. It changes two files: the new
    `suites/mlkem1024.rs` (74 lines: the `Kem` implementation and its correctness test) and one
-   line of the suite list. A receiver listing it was paid under it, found the payment and spent it.
-4. **A relabelled envelope is refused.** An X-Wing envelope re-announced as suite `0x02` or as an
+   line of the suite list. A receiver listing it first was paid under it, found the payment and
+   spent it. The scenario finds that commit as the one that added the suite's module.
+4. **A relabelled envelope is refused.** An X-Wing envelope re-announced as suite `0x03` or as an
    unknown id is not found. On chain, a relabel between registered suites fails at parsing,
    because the ciphertext lengths differ. `tests/relabel.rs` isolates the KDF binding with two
    suites that share a key pair and a format (`0x01` and `0x7e`): the SAP's own check refuses
@@ -243,9 +260,11 @@ dominated by two X25519 scalar multiplications.
    wrote the account's new ERC-6538 entry. Two forged `registerKeysOnBehalf` calls were mined and
    reverted with `ERC6538Registry__InvalidSignature`: one signed by the rotated-out stealth key,
    one by an unrelated key. In both cases the account answered `0xffffffff` to EIP-1271, while a
-   signature by the current key was accepted through the same path. The single transaction cost
-   37,901,501 gas, against 37,960,125 for the same steps as three frame transactions: 58,624
-   saved. Almost all of it is the state gas of the 10.8 KB entry. The transaction's validation
+   signature by the current key was accepted through the same path. The new entry lists X-Wing
+   then ML-KEM-1024 (2,825 bytes). The single transaction cost 10,181,656 gas, against 10,240,208
+   for the same steps as three frame transactions: 58,552 saved. Most of it is the state gas of
+   the entry; with the candidate's 10.8 KB entry it was 37,901,501 gas (`wallet-scenarios-4.json`).
+   The transaction's validation
    prefix (deploy, then self-verify) meets the EIP's public-mempool structural rules: 92,800 of
    100,000 execution gas and 400,000 of 500,000 state gas.
 7. **(optional) A canary in the account's validation.** Once the secp256k1 canary was claimed, the
@@ -274,20 +293,20 @@ dominated by two X25519 scalar multiplications.
 
 `cargo run --release --bin e2e` takes one receiver through prepare, pay, detect, decide, switch,
 migrate and retire on one chain and one wallet state, with the Railgun legs
-(`railgun/e2e-leg.mjs`) on the same chain. `bench/results/2026-11-30-e2e-3.json` (commit `3e5a4da`,
-clean worktree) records 19 checks and 18 transactions, all passing, in 52 seconds.
+(`railgun/e2e-leg.mjs`) on the same chain. `bench/results/2026-11-30-e2e-4.json` (commit `ced7eea`,
+clean worktree) records every check passing, in 59 seconds.
 
-1. **Prepare.** The receiver's frame account registered X-Wing then
-   ML-KEM-768 + FrodoKEM-640 in one frame transaction, and Railgun was deployed with a receiver
-   holding `0xf1` and `0xf2`.
+1. **Prepare.** The receiver's frame account registered X-Wing then ML-KEM-1024 in one frame
+   transaction (10,178,630 gas), and Railgun was deployed with a receiver holding `0xf1` and
+   `0xf2`, its experimental suites.
 2. **Pay.** Payments under X-Wing in the SAP, and under Railgun ECDH + ML-KEM-768 in Railgun, were
    scanned and spent.
 3. **Detect.** The X-Wing canary was claimed, and all three watching wallets saw it from the chain
    alone.
 4. **Decide.** Each wallet denied X-Wing; no transaction was sent and no admin key exists.
-5. **Switch.** The next payments used ML-KEM-768 + FrodoKEM-640 in the SAP and FrodoKEM-640 in
-   Railgun, with no receiver transaction and no contract change.
-6. **Migrate.** One frame transaction (4,459,759 gas) rotated the account's key and replaced its
+5. **Switch.** The next payments used ML-KEM-1024 in the SAP and FrodoKEM-640 in Railgun, with no
+   receiver transaction and no contract change.
+6. **Migrate.** One frame transaction (935,143 gas) rotated the account's key and replaced its
    entry, and a forged write signed by the old key was refused.
 7. **Retire.** The old X-Wing payment is still found, marked public, and nothing new arrives
    under X-Wing. No code was deployed after prepare.
@@ -295,8 +314,8 @@ clean worktree) records 19 checks and 18 transactions, all passing, in 52 second
 ### The ERC's behaviour tests
 
 The ERC's Test Cases list eight behaviour tests. Scenarios 2, 3 and 4 above are the first three,
-and `erc_behaviours` runs the other five on a local chain. All 21 checks pass
-(`erc-behaviour-tests-3.json`).
+and `erc_behaviours` runs the other five on a local chain, with X-Wing and ML-KEM-1024 as the
+receivers' suites. All 21 checks pass (`erc-behaviour-tests-4.json`).
 
 - **A. An entry changed after an ECDSA-break notice, without surviving authentication.**
   - Each forged change pauses payments, so the sender pays no one: first a new key written with
@@ -315,10 +334,11 @@ and `erc_behaviours` runs the other five on a local chain. All 21 checks pass
   - Once a fixed implementation ships, the genuine payment is found and the crafted ones are
     skipped.
 - **E. A receiver listing spending scheme `0x02`.**
-  - The receiver registered a version 2 entry listing `0x02` then `0x01` (12,101 bytes,
-    42,151,387 gas). The sender read it, paid under X-Wing at the account address, which had no
-    code yet, and the receiver found the payment under `0x02` and opened its note.
-  - One frame transaction (196,497 gas), paid by the account itself, deployed the account,
+  - The receiver registered a version 2 entry listing spending schemes `0x02` then `0x01`, and
+    X-Wing then ML-KEM-1024 (2,865 bytes, 10,107,659 gas). The sender read it, paid under X-Wing
+    at the account address, which had no code yet, and the receiver found the payment under
+    `0x02` and opened its note.
+  - One frame transaction (196,509 gas), paid by the account itself, deployed the account,
     verified the stealth key and rotated the validator. After that the stealth key was refused,
     and the new key authorized a transfer.
   - The account's validator is a replaceable secp256k1 signer (`contracts/FrameAccount.yul`), so
@@ -341,6 +361,6 @@ and `erc_behaviours` runs the other five on a local chain. All 21 checks pass
 - No mempool runs here. The mempool statements in scenarios 6 and 7 are the EIP's structural
   rules checked statically (`FrameTx::mempool_static_check`) and its trace rules read off the
   account's code.
-- Storing post-quantum viewing keys in ERC-6538 is expensive at bogota's state-gas price. That
-  is about 42M gas for a 12 KB entry, which the plan's section 6 alternative (a hash of a suite
-  list) would avoid.
+- Storing post-quantum viewing keys in ERC-6538 is expensive at bogota's state-gas price: about
+  10M gas for the 2.8 KB entry of the ERC's two suites, and 42M for the 12 KB entry with the
+  candidate. The plan's section 6 alternative (a hash of a suite list) would avoid it.

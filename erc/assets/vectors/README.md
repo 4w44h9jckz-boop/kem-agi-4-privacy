@@ -7,7 +7,7 @@ the `wallet/` crate of this repository.
 cd wallet && cargo run --release --bin vectors
 ```
 
-That command, at commit `074fdbb` with a clean worktree,
+That command, at commit `ced7eea` with a clean worktree,
 wrote the files below. Each file's `header` repeats the command and the commit. Running it again
 reproduces them byte for byte. `wallet/tests/vectors.rs` recomputes every value in them from
 its inputs.
@@ -17,20 +17,20 @@ Every key and every random value comes from a public label,
 
 | file | covers |
 |---|---|
-| `derivations.json` | Sections 2.3, 3 and 6. For one receiver and one payment per suite (`0x01`, `0x02`, `0x03`): the keys and their keygen inputs, the encapsulation randomness, `ct` and `ss_kem`, then `SHA3-256(view_pk)`, `ss`, `base`, `H(ss)`, `view_tag`, `note_key`, the stealth key pair and address, the note, `ad`, `sealed_note` and the four `announce` arguments. It also gives each payment's one-time address under spending schemes `0x01` and `0x02`, and the constants that `0x02`'s address uses. |
+| `derivations.json` | Sections 2.3, 3 and 6. For one receiver and one payment per suite (`0x01`, `0x03`): the keys and their keygen inputs, the encapsulation randomness, `ct` and `ss_kem`, then `SHA3-256(view_pk)`, `ss`, `base`, `H(ss)`, `view_tag`, `note_key`, the stealth key pair and address, the note, `ad`, `sealed_note` and the four `announce` arguments. It also gives each payment's one-time address under spending schemes `0x01` and `0x02`, and the constants that `0x02`'s address uses. |
 | `range_check.json` | Section 3: `H(ss)` from `base` for `0`, `1`, `n - 1`, `n`, `n + 1` and `2^256 - 1`. The value is in range or a failure, never reduced. |
-| `meta_address.json` | Section 4: valid encodings in versions 1 and 2, including ones that skip an unknown suite or spending scheme, and every decoding error, with the error. |
-| `sender_choice.json` | Section 5: the suite and the spending scheme a sender picks for a meta-address and its deny lists, including an ML-KEM key that fails FIPS 203's check. `null` means the sender must not pay under `SCHEME_ID`. |
-| `scan_rows.json` | Section 7.1: every row, as a receiver holding keys for `0x01` and `0x02` scans it. Receiver `A` lists spending schemes `0x01` and `0x02` with one key, `B` lists `0x01` only, and `C` gives `0x02` a key of its own. Each row gives `skip`, or `report` with the spending scheme, the note `opened`, `invalid` or `absent`, and the stealth key. |
+| `meta_address.json` | Section 4: valid encodings in versions 1 and 2, including ones that skip an unknown suite or spending scheme, and every decoding error, with the error; an entry listing the candidate's reserved `0x02` is one. |
+| `sender_choice.json` | Section 5: the suite and the spending scheme a sender picks for a meta-address and its deny lists, including an ML-KEM key that fails FIPS 203's check and an entry that lists the reserved `0x02`. `null` means the sender must not pay under `SCHEME_ID`. |
+| `scan_rows.json` | Section 7.1: every row, as a receiver holding keys for `0x01` scans it. Receiver `A` lists spending schemes `0x01` and `0x02` with one key, `B` lists `0x01` only, and `C` gives `0x02` a key of its own. Each row gives `skip`, or `report` with the spending scheme, the note `opened`, `invalid` or `absent`, and the stealth key. |
 
 SHA3-256 of each file:
 
 ```
-2ee4882231966ffd82407470938244a2330ce701ca8e10114877836102127b45  derivations.json
-073b03071a3ed78f629ffd33896bd359ff83db2edb2898e2b50f2f644ff41f02  meta_address.json
-cbbc9288f50c893dd13f59182541a0165f5590d0537727d26565045172da86de  range_check.json
-7716e4dd5ddaeb1190b626c707d8013600ee69aa1754f1f5cd036e2273f2e791  scan_rows.json
-25ac34ff0f162fcce8f2b7ca38ae6c3deffc5f47f9c8d097d6d5cf7d433356c9  sender_choice.json
+dd6c0a2dc4b588990847b6ace4cb94d1c2e86cccd81c43b1434fcbabb140f290  derivations.json
+451cd7f5a2884d74510e351c5d97c6cb6c5e828a4952d5f3091f0f1676143d19  meta_address.json
+698832bae7711893bc44b209849da0ea162dae3ed10caa5c0c82dab5ae55a7eb  range_check.json
+241d1eb1c3abbf1ed028f06db01d01c56d611c57038b56d40e285eeb38f83910  scan_rows.json
+82fd96b9b8ac3d32a939005e48e803798757a12b0086186ad526806c8266ee73  sender_choice.json
 ```
 
 ## Formats
@@ -40,14 +40,6 @@ cbbc9288f50c893dd13f59182541a0165f5590d0537727d26565045172da86de  range_check.js
 - `0x01`, X-Wing (draft-connolly-cfrg-xwing-kem-06):
   - `view_sk` is the 32-byte seed and `eseed` the 64 bytes of encapsulation randomness.
   - Draft-11's test vectors are identical (`wallet/tests/xwing_drafts.rs`).
-- `0x02`, ML-KEM-768 and FrodoKEM-640-AES:
-  - The ML-KEM half is given as FIPS 203's `d || z` and `m`, with its decapsulation key.
-  - FrodoKEM is the salted FrodoKEM of draft-longa-cfrg-frodokem, with a 9,752-byte
-    ciphertext, from liboqs 0.16.0 at `5a1a854`. ISO/IEC 18033-2 Amd 2:2026 does not include
-    FrodoKEM-640. Its randomness is given as `frodo640_randombytes`: the bytes it draws, in the
-    order it draws them. That is 64 bytes for key generation and 48 for encapsulation, with `sk`
-    in the specification's format.
-  - `ss_mlkem768` and `ss_frodo640` give the two halves before the combiner of ERC Section 2.1.
 - `0x03`, ML-KEM-1024: FIPS 203's `d || z`, `m` and decapsulation key.
 
 **Spending scheme `0x02`** needs `ACCOUNT_FACTORY` and `ACCOUNT_INITCODE_PREFIX`, which the ERC
@@ -65,16 +57,19 @@ assigned at filing.
 
 ## Which draft
 
-These vectors follow the draft at `5f0ca25`, which adds spending schemes (Sections 2.3 and 4) to
-`233ad7f`'s suites.
+These vectors follow the draft at `c43bf11`, whose suites are `0x01` X-Wing and `0x03`
+ML-KEM-1024, with `0x02` reserved for its candidate (ML-KEM-768 with the salted FrodoKEM-640).
+They include no derivation under the candidate. Two cases list `0x02`, and a decoder rejects them
+as reserved, as the draft's sections 2 and 4 say.
 
-Two earlier sets are superseded, but kept in git history:
-- The set generated at `4807c8e` (commit `3dd2072`) followed `233ad7f`. It had version 1
-  meta-addresses only. Its derivation and range-check values are unchanged here, byte for byte;
-  this set adds the spending schemes, and the version 2 cases in the other three files.
+Three earlier sets are superseded, but kept in git history:
+- The set generated at `074fdbb` (commit `3cdd342`) followed `5f0ca25`. It listed the candidate
+  as suite `0x02`, with derivations under it, and used it as the second suite. Its `0x01` and
+  `0x03` derivation values, and its range-check values, are the same as here.
+- The set generated at `4807c8e` (commit `3dd2072`) followed `233ad7f`, with version 1
+  meta-addresses only.
 - The set generated at `0841979` (commit `70f4aae`) followed `ade613c`. Its suite `0x02` used
-  liboqs 0.13.0's unsalted round-3 FrodoKEM, with a 10,808-byte hybrid ciphertext. The vectors
-  for `0x01` and `0x03`, and every derivation rule, are the same as in the later sets.
+  liboqs 0.13.0's unsalted round-3 FrodoKEM.
 
 ## What is not here
 

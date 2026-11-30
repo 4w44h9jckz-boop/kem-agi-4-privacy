@@ -1,8 +1,43 @@
 # Notes for the session that writes POST.md and the ERC draft
 
 From the session that builds `wallet/`, `chain/` and `railgun/`. These are corrections and facts
-for `erc/erc-agile-kem-suites.md` (at `c43bf11`) and `POST.md` (at `2600787`), offered as notes.
+for `erc/erc-agile-kem-suites.md` (at `c43bf11`) and `POST.md` (at `28499f4`), offered as notes.
 Neither file was edited. Commits are on `claude/ethereum-crops-architecture-d2zzrs`.
+
+## The request at `c43bf11`: items 7 and 8
+
+**7. The candidate is outside the wallet's suite set (`ced7eea`).**
+- In a default build, the registry lists `0x01` and `0x03`, and a meta-address listing `0x02` does
+  not decode (`Reserved(2)`), following Sections 2 and 4 as written; see the first point under
+  "The candidate and the suite type" below.
+- The candidate's module stays: `kemtool` and Railgun's experimental `0xf2` use its FrodoKEM.
+  `--features candidate` adds it to the registry under `0x02`, for local experiments.
+- Every behaviour test and scenario that used it as the second suite now uses `0x03`, and so does
+  the end-to-end run.
+- **The conformance vectors no longer include it**: `erc/assets/vectors/`, generated at
+  `ced7eea`. The `0x01` and `0x03` derivations and the range checks are unchanged byte for byte.
+  Two cases list the reserved `0x02`, as a decoding error and as an entry a sender cannot pay.
+- So the Reference Implementation's sentence "differs from this ERC in three ways" loses its
+  last clause. Its middle clause ("it encodes the version 1 meta-address only …") has been out of
+  date since `074fdbb`, as noted below. Only the X-Wing pin remains.
+
+**8. The cost table with the ERC's suites**, from `bench/results/2026-11-30-wallet-scenarios-5.json`
+and `-erc-behaviour-tests-4.json`, both at `ced7eea`:
+
+| step | gas |
+|---|---|
+| registering an entry listing `0x01` and `0x03` (2,825 bytes) | 9,996,696 |
+| paying under `0x01`: transfer to a fresh stealth address and announcement | 255,862 |
+| paying under `0x03`, with a 1,591-byte envelope (7-byte note) | 266,855 |
+| a `0x02`-spending-scheme account's first transaction: deploy, verify the signer, rotate the validator and write that entry | 10,181,656 |
+| the same first transaction without the registry write | 196,509 |
+
+A version 2 entry listing spending schemes `0x02` then `0x01` and the same two suites is 2,865
+bytes and costs 10,107,659 gas. The rows measured with the candidate can stay, marked as such:
+41,929,926 to register its 12,061-byte entry and 731,912 to pay under it with the salted
+FrodoKEM (`wallet-scenarios-4.json`).
+
+Items 5 and 6 (the suite type and X-Wing in VCVio) are reported below once recorded.
 
 ## The last request's four items
 
@@ -134,11 +169,9 @@ Corrections to suggest:
   Suggested: "`0x02` is held for the candidate of Section 2.1: it is not assigned, and a decoder
   that does not implement it skips it as an unknown suite (Section 4)", with "reserved" kept for
   `0x00` and `0xff`.
-- **The crate still treats `0x02` as a suite**, as the Reference Implementation section says.
-  `wallet/` decodes it, senders choose it, the scenarios register it, and the vectors include it.
-  The crate can make the candidate opt-in instead, so that a default wallet treats `0x02` as
-  unknown, and regenerate the vectors with `0x02` marked as the candidate. That is a change to
-  `wallet/` and `erc/assets/vectors/`, and it is waiting for a request.
+- **The crate no longer treats `0x02` as a suite** (`ced7eea`, item 7 above). It follows the
+  text as written and rejects `0x02` as reserved. If the ERC adopts "skip as unknown", one line
+  of `wallet.rs` and two vector cases change.
 - **"The reference model's suite type, which carries the KEM's correctness, IND-CCA and
   ANO-CCA" (Section 2.2).** The model has no such type yet. A suite is a KEM and a derivation
   (`Agile`), and its correctness is a separate theorem: one case of `suites_correct`, as the
