@@ -45,7 +45,8 @@ REQUIRED = ["scan_correct", "spend_correct", "hybrid_correct", "agile_scan_corre
             "scan_noninterference", "scan_other_keys", "ercSpending_separated", "toy_pay_found",
             "toy_pay_found_under_chosen"]
 # Swap.lean, once a fourth toy suite is swapped in.
-EXPECTED_SWAP_EVALS = ["some (PQSAP.Suite.c)", "some (PQSAP.SpendId.eoa, 23, some 42)"]
+EXPECTED_SWAP_EVALS = ["some (PQSAP.Suite.c)", "some (PQSAP.Suite.a)",
+                       "some (PQSAP.SpendId.eoa, 17, some 42)"]
 REQUIRED_SWAP = ["toyC_correct"]
 
 
@@ -88,8 +89,11 @@ def main():
             added, deleted, name = line.split("\t")
             files.append({"file": name, "added": int(added), "deleted": int(deleted)})
         sw_rc, sw_out = run([LAKE, "env", "lean", "Swap.lean"])
-        sw_evals = re.findall(r"info: Swap\.lean:\d+:\d+: (.+)", sw_out)
-        sw_errors = [l for l in sw_out.splitlines() if "error" in l]
+        # Run directly, Lean prints #eval results as plain lines and other messages as
+        # "Swap.lean:line:col: severity: ...".
+        sw_messages = [l for l in sw_out.splitlines() if re.match(r"Swap\.lean:\d+:\d+:", l)]
+        sw_evals = [l for l in sw_out.splitlines() if l.strip() and l not in sw_messages]
+        sw_errors = sw_messages
         swap = {
             "commit": full,
             "subject": git("log", "-1", "--format=%s", full),

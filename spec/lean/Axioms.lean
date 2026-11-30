@@ -15,6 +15,7 @@ import Lists
 #print axioms PQSAP.toyA_correct
 #print axioms PQSAP.toyB_correct
 #print axioms PQSAP.toyAB_correct
+#print axioms PQSAP.toyC_correct
 #print axioms PQSAP.suites_correct
 #print axioms PQSAP.toyAeadNat_correct
 #print axioms PQSAP.toyAeadInt_correct
