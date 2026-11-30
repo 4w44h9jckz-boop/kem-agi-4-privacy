@@ -1,0 +1,852 @@
+{
+  "retrieved": "2026-11-30T02:12:02.222482+00:00",
+  "commit": "40a0570582e414d63058bfd57236d2f0d6adcae7",
+  "command": "python3 bench/analysis/kem_privacy_costs.py",
+  "inputs": [
+    "bench/results/2026-11-26-bench-kems.json",
+    "bench/results/2026-11-26-erc5564-announcements.json",
+    "bench/results/2026-11-26-railgun-commitment-tree-size.json",
+    "bench/results/2026-11-26-privacy-ciphertext-census-umbra.json"
+  ],
+  "assumptions": {
+    "opening_bytes": 80,
+    "view_tag_bytes": 1,
+    "floor_gas_per_byte": 64,
+    "blob_payload_bytes": 126945,
+    "blob_gas": 131072,
+    "state_gas_per_new_slot": 97920
+  },
+  "rates_per_day": {
+    "erc5564_singleton_last_365d": 0.712,
+    "hypothetical_1m_per_day": 1000000.0,
+    "railgun_lifetime_mean_leaves": 190.11
+  },
+  "rows": [
+    {
+      "alg": "ML-KEM-512",
+      "kind": "pq",
+      "nist_level": 1,
+      "pk_bytes": 800,
+      "ct_bytes": 768,
+      "entry_bytes": 849,
+      "keygen_us": 6.684,
+      "encaps_us": 7.156,
+      "scan_us": 8.052,
+      "scans_per_core_second": 124192.7,
+      "calldata_floor_gas": 54336,
+      "entries_per_blob": 149,
+      "blob_gas_per_entry": 879.7,
+      "registry_state_gas": 2448000,
+      "scan_core_seconds_per_day": {
+        "erc5564_singleton_last_365d": 0.0,
+        "hypothetical_1m_per_day": 8.052,
+        "railgun_lifetime_mean_leaves": 0.002,
+        "one_full_blob_per_slot": 8.6
+      },
+      "download_mib_per_day": {
+        "erc5564_singleton_last_365d": 0.0,
+        "hypothetical_1m_per_day": 809.67,
+        "railgun_lifetime_mean_leaves": 0.15,
+        "one_full_blob_per_slot": 868.6
+      }
+    },
+    {
+      "alg": "ML-KEM-768",
+      "kind": "pq",
+      "nist_level": 3,
+      "pk_bytes": 1184,
+      "ct_bytes": 1088,
+      "entry_bytes": 1169,
+      "keygen_us": 10.386,
+      "encaps_us": 11.039,
+      "scan_us": 12.568,
+      "scans_per_core_second": 79567.2,
+      "calldata_floor_gas": 74816,
+      "entries_per_blob": 108,
+      "blob_gas_per_entry": 1213.6,
+      "registry_state_gas": 3623040,
+      "scan_core_seconds_per_day": {
+        "erc5564_singleton_last_365d": 0.0,
+        "hypothetical_1m_per_day": 12.568,
+        "railgun_lifetime_mean_leaves": 0.002,
+        "one_full_blob_per_slot": 9.8
+      },
+      "download_mib_per_day": {
+        "erc5564_singleton_last_365d": 0.0,
+        "hypothetical_1m_per_day": 1114.85,
+        "railgun_lifetime_mean_leaves": 0.21,
+        "one_full_blob_per_slot": 866.9
+      }
+    },
+    {
+      "alg": "ML-KEM-1024",
+      "kind": "pq",
+      "nist_level": 5,
+      "pk_bytes": 1568,
+      "ct_bytes": 1568,
+      "entry_bytes": 1649,
+      "keygen_us": 14.091,
+      "encaps_us": 14.406,
+      "scan_us": 17.615,
+      "scans_per_core_second": 56769.8,
+      "calldata_floor_gas": 105536,
+      "entries_per_blob": 76,
+      "blob_gas_per_entry": 1724.6,
+      "registry_state_gas": 4798080,
+      "scan_core_seconds_per_day": {
+        "erc5564_singleton_last_365d": 0.0,
+        "hypothetical_1m_per_day": 17.615,
+        "railgun_lifetime_mean_leaves": 0.003,
+        "one_full_blob_per_slot": 9.6
+      },
+      "download_mib_per_day": {
+        "erc5564_singleton_last_365d": 0.0,
+        "hypothetical_1m_per_day": 1572.61,
+        "railgun_lifetime_mean_leaves": 0.3,
+        "one_full_blob_per_slot": 860.5
+      }
+    },
+    {
+      "alg": "HQC-1",
+      "kind": "pq",
+      "nist_level": 1,
+      "pk_bytes": 2241,
+      "ct_bytes": 4433,
+      "entry_bytes": 4514,
+      "keygen_us": 1589.056,
+      "encaps_us": 3025.843,
+      "scan_us": 4827.335,
+      "scans_per_core_second": 207.2,
+      "calldata_floor_gas": 288896,
+      "entries_per_blob": 28,
+      "blob_gas_per_entry": 4681.1,
+      "registry_state_gas": 6952320,
+      "scan_core_seconds_per_day": {
+        "erc5564_singleton_last_365d": 0.003,
+        "hypothetical_1m_per_day": 4827.335,
+        "railgun_lifetime_mean_leaves": 0.918,
+        "one_full_blob_per_slot": 973.2
+      },
+      "download_mib_per_day": {
+        "erc5564_singleton_last_365d": 0.0,
+        "hypothetical_1m_per_day": 4304.89,
+        "railgun_lifetime_mean_leaves": 0.82,
+        "one_full_blob_per_slot": 867.9
+      }
+    },
+    {
+      "alg": "HQC-3",
+      "kind": "pq",
+      "nist_level": 3,
+      "pk_bytes": 4514,
+      "ct_bytes": 8978,
+      "entry_bytes": 9059,
+      "keygen_us": 5158.871,
+      "encaps_us": 9327.488,
+      "scan_us": 15231.455,
+      "scans_per_core_second": 65.7,
+      "calldata_floor_gas": 579776,
+      "entries_per_blob": 14,
+      "blob_gas_per_entry": 9362.3,
+      "registry_state_gas": 13904640,
+      "scan_core_seconds_per_day": {
+        "erc5564_singleton_last_365d": 0.011,
+        "hypothetical_1m_per_day": 15231.455,
+        "railgun_lifetime_mean_leaves": 2.896,
+        "one_full_blob_per_slot": 1535.3
+      },
+      "download_mib_per_day": {
+        "erc5564_singleton_last_365d": 0.01,
+        "hypothetical_1m_per_day": 8639.34,
+        "railgun_lifetime_mean_leaves": 1.64,
+        "one_full_blob_per_slot": 870.8
+      }
+    },
+    {
+      "alg": "HQC-5",
+      "kind": "pq",
+      "nist_level": 5,
+      "pk_bytes": 7237,
+      "ct_bytes": 14421,
+      "entry_bytes": 14502,
+      "keygen_us": 12754.503,
+      "encaps_us": 23046.092,
+      "scan_us": 34218.881,
+      "scans_per_core_second": 29.2,
+      "calldata_floor_gas": 928128,
+      "entries_per_blob": 8,
+      "blob_gas_per_entry": 16384.0,
+      "registry_state_gas": 22227840,
+      "scan_core_seconds_per_day": {
+        "erc5564_singleton_last_365d": 0.024,
+        "hypothetical_1m_per_day": 34218.881,
+        "railgun_lifetime_mean_leaves": 6.505,
+        "one_full_blob_per_slot": 1971.0
+      },
+      "download_mib_per_day": {
+        "erc5564_singleton_last_365d": 0.01,
+        "hypothetical_1m_per_day": 13830.18,
+        "railgun_lifetime_mean_leaves": 2.63,
+        "one_full_blob_per_slot": 796.6
+      }
+    },
+    {
+      "alg": "BIKE-L1",
+      "kind": "pq",
+      "nist_level": 1,
+      "pk_bytes": 1541,
+      "ct_bytes": 1573,
+      "entry_bytes": 1654,
+      "keygen_us": 222.427,
+      "encaps_us": 35.127,
+      "scan_us": 416.494,
+      "scans_per_core_second": 2401.0,
+      "calldata_floor_gas": 105856,
+      "entries_per_blob": 76,
+      "blob_gas_per_entry": 1724.6,
+      "registry_state_gas": 4798080,
+      "scan_core_seconds_per_day": {
+        "erc5564_singleton_last_365d": 0.0,
+        "hypothetical_1m_per_day": 416.494,
+        "railgun_lifetime_mean_leaves": 0.079,
+        "one_full_blob_per_slot": 227.9
+      },
+      "download_mib_per_day": {
+        "erc5564_singleton_last_365d": 0.0,
+        "hypothetical_1m_per_day": 1577.38,
+        "railgun_lifetime_mean_leaves": 0.3,
+        "one_full_blob_per_slot": 863.1
+      }
+    },
+    {
+      "alg": "BIKE-L3",
+      "kind": "pq",
+      "nist_level": 3,
+      "pk_bytes": 3083,
+      "ct_bytes": 3115,
+      "entry_bytes": 3196,
+      "keygen_us": 600.062,
+      "encaps_us": 78.762,
+      "scan_us": 1353.361,
+      "scans_per_core_second": 738.9,
+      "calldata_floor_gas": 204544,
+      "entries_per_blob": 39,
+      "blob_gas_per_entry": 3360.8,
+      "registry_state_gas": 9498240,
+      "scan_core_seconds_per_day": {
+        "erc5564_singleton_last_365d": 0.001,
+        "hypothetical_1m_per_day": 1353.361,
+        "railgun_lifetime_mean_leaves": 0.257,
+        "one_full_blob_per_slot": 380.0
+      },
+      "download_mib_per_day": {
+        "erc5564_singleton_last_365d": 0.0,
+        "hypothetical_1m_per_day": 3047.94,
+        "railgun_lifetime_mean_leaves": 0.58,
+        "one_full_blob_per_slot": 855.9
+      }
+    },
+    {
+      "alg": "BIKE-L5",
+      "kind": "pq",
+      "nist_level": 5,
+      "pk_bytes": 5122,
+      "ct_bytes": 5154,
+      "entry_bytes": 5235,
+      "keygen_us": 1674.053,
+      "encaps_us": 166.235,
+      "scan_us": 3946.107,
+      "scans_per_core_second": 253.4,
+      "calldata_floor_gas": 335040,
+      "entries_per_blob": 24,
+      "blob_gas_per_entry": 5461.3,
+      "registry_state_gas": 15765120,
+      "scan_core_seconds_per_day": {
+        "erc5564_singleton_last_365d": 0.003,
+        "hypothetical_1m_per_day": 3946.107,
+        "railgun_lifetime_mean_leaves": 0.75,
+        "one_full_blob_per_slot": 681.9
+      },
+      "download_mib_per_day": {
+        "erc5564_singleton_last_365d": 0.0,
+        "hypothetical_1m_per_day": 4992.49,
+        "railgun_lifetime_mean_leaves": 0.95,
+        "one_full_blob_per_slot": 862.7
+      }
+    },
+    {
+      "alg": "Classic-McEliece-348864",
+      "kind": "pq",
+      "nist_level": 1,
+      "pk_bytes": 261120,
+      "ct_bytes": 96,
+      "entry_bytes": 177,
+      "keygen_us": 46351.25,
+      "encaps_us": 16.94,
+      "scan_us": 175.489,
+      "scans_per_core_second": 5698.4,
+      "calldata_floor_gas": 11328,
+      "entries_per_blob": 717,
+      "blob_gas_per_entry": 182.8,
+      "registry_state_gas": 799027200,
+      "scan_core_seconds_per_day": {
+        "erc5564_singleton_last_365d": 0.0,
+        "hypothetical_1m_per_day": 175.489,
+        "railgun_lifetime_mean_leaves": 0.033,
+        "one_full_blob_per_slot": 905.9
+      },
+      "download_mib_per_day": {
+        "erc5564_singleton_last_365d": 0.0,
+        "hypothetical_1m_per_day": 168.8,
+        "railgun_lifetime_mean_leaves": 0.03,
+        "one_full_blob_per_slot": 871.4
+      }
+    },
+    {
+      "alg": "Classic-McEliece-348864f",
+      "kind": "pq",
+      "nist_level": 1,
+      "pk_bytes": 261120,
+      "ct_bytes": 96,
+      "entry_bytes": 177,
+      "keygen_us": 35948.536,
+      "encaps_us": 16.178,
+      "scan_us": 180.209,
+      "scans_per_core_second": 5549.1,
+      "calldata_floor_gas": 11328,
+      "entries_per_blob": 717,
+      "blob_gas_per_entry": 182.8,
+      "registry_state_gas": 799027200,
+      "scan_core_seconds_per_day": {
+        "erc5564_singleton_last_365d": 0.0,
+        "hypothetical_1m_per_day": 180.209,
+        "railgun_lifetime_mean_leaves": 0.034,
+        "one_full_blob_per_slot": 930.3
+      },
+      "download_mib_per_day": {
+        "erc5564_singleton_last_365d": 0.0,
+        "hypothetical_1m_per_day": 168.8,
+        "railgun_lifetime_mean_leaves": 0.03,
+        "one_full_blob_per_slot": 871.4
+      }
+    },
+    {
+      "alg": "Classic-McEliece-460896",
+      "kind": "pq",
+      "nist_level": 3,
+      "pk_bytes": 524160,
+      "ct_bytes": 156,
+      "entry_bytes": 237,
+      "keygen_us": 128691.562,
+      "encaps_us": 32.869,
+      "scan_us": 206.85,
+      "scans_per_core_second": 4834.4,
+      "calldata_floor_gas": 15168,
+      "entries_per_blob": 535,
+      "blob_gas_per_entry": 245.0,
+      "registry_state_gas": 1603929600,
+      "scan_core_seconds_per_day": {
+        "erc5564_singleton_last_365d": 0.0,
+        "hypothetical_1m_per_day": 206.85,
+        "railgun_lifetime_mean_leaves": 0.039,
+        "one_full_blob_per_slot": 796.8
+      },
+      "download_mib_per_day": {
+        "erc5564_singleton_last_365d": 0.0,
+        "hypothetical_1m_per_day": 226.02,
+        "railgun_lifetime_mean_leaves": 0.04,
+        "one_full_blob_per_slot": 870.6
+      }
+    },
+    {
+      "alg": "Classic-McEliece-6688128",
+      "kind": "pq",
+      "nist_level": 5,
+      "pk_bytes": 1044992,
+      "ct_bytes": 208,
+      "entry_bytes": 289,
+      "keygen_us": 236106.111,
+      "encaps_us": 55.677,
+      "scan_us": 224.174,
+      "scans_per_core_second": 4460.8,
+      "calldata_floor_gas": 18496,
+      "entries_per_blob": 439,
+      "blob_gas_per_entry": 298.6,
+      "registry_state_gas": 3197675520,
+      "scan_core_seconds_per_day": {
+        "erc5564_singleton_last_365d": 0.0,
+        "hypothetical_1m_per_day": 224.174,
+        "railgun_lifetime_mean_leaves": 0.043,
+        "one_full_blob_per_slot": 708.6
+      },
+      "download_mib_per_day": {
+        "erc5564_singleton_last_365d": 0.0,
+        "hypothetical_1m_per_day": 275.61,
+        "railgun_lifetime_mean_leaves": 0.05,
+        "one_full_blob_per_slot": 871.2
+      }
+    },
+    {
+      "alg": "Classic-McEliece-8192128",
+      "kind": "pq",
+      "nist_level": 5,
+      "pk_bytes": 1357824,
+      "ct_bytes": 208,
+      "entry_bytes": 289,
+      "keygen_us": 258037.125,
+      "encaps_us": 57.448,
+      "scan_us": 237.813,
+      "scans_per_core_second": 4205.0,
+      "calldata_floor_gas": 18496,
+      "entries_per_blob": 439,
+      "blob_gas_per_entry": 298.6,
+      "registry_state_gas": 4154941440,
+      "scan_core_seconds_per_day": {
+        "erc5564_singleton_last_365d": 0.0,
+        "hypothetical_1m_per_day": 237.813,
+        "railgun_lifetime_mean_leaves": 0.045,
+        "one_full_blob_per_slot": 751.7
+      },
+      "download_mib_per_day": {
+        "erc5564_singleton_last_365d": 0.0,
+        "hypothetical_1m_per_day": 275.61,
+        "railgun_lifetime_mean_leaves": 0.05,
+        "one_full_blob_per_slot": 871.2
+      }
+    },
+    {
+      "alg": "FrodoKEM-640-AES",
+      "kind": "pq",
+      "nist_level": 1,
+      "pk_bytes": 9616,
+      "ct_bytes": 9752,
+      "entry_bytes": 9833,
+      "keygen_us": 308.954,
+      "encaps_us": 421.045,
+      "scan_us": 423.014,
+      "scans_per_core_second": 2364.0,
+      "calldata_floor_gas": 629312,
+      "entries_per_blob": 12,
+      "blob_gas_per_entry": 10922.7,
+      "registry_state_gas": 29473920,
+      "scan_core_seconds_per_day": {
+        "erc5564_singleton_last_365d": 0.0,
+        "hypothetical_1m_per_day": 423.014,
+        "railgun_lifetime_mean_leaves": 0.08,
+        "one_full_blob_per_slot": 36.5
+      },
+      "download_mib_per_day": {
+        "erc5564_singleton_last_365d": 0.01,
+        "hypothetical_1m_per_day": 9377.48,
+        "railgun_lifetime_mean_leaves": 1.78,
+        "one_full_blob_per_slot": 810.2
+      }
+    },
+    {
+      "alg": "FrodoKEM-976-AES",
+      "kind": "pq",
+      "nist_level": 3,
+      "pk_bytes": 15632,
+      "ct_bytes": 15792,
+      "entry_bytes": 15873,
+      "keygen_us": 609.42,
+      "encaps_us": 787.189,
+      "scan_us": 801.926,
+      "scans_per_core_second": 1247.0,
+      "calldata_floor_gas": 1015872,
+      "entries_per_blob": 7,
+      "blob_gas_per_entry": 18724.6,
+      "registry_state_gas": 47882880,
+      "scan_core_seconds_per_day": {
+        "erc5564_singleton_last_365d": 0.001,
+        "hypothetical_1m_per_day": 801.926,
+        "railgun_lifetime_mean_leaves": 0.152,
+        "one_full_blob_per_slot": 40.4
+      },
+      "download_mib_per_day": {
+        "erc5564_singleton_last_365d": 0.01,
+        "hypothetical_1m_per_day": 15137.67,
+        "railgun_lifetime_mean_leaves": 2.88,
+        "one_full_blob_per_slot": 762.9
+      }
+    },
+    {
+      "alg": "FrodoKEM-1344-AES",
+      "kind": "pq",
+      "nist_level": 5,
+      "pk_bytes": 21520,
+      "ct_bytes": 21696,
+      "entry_bytes": 21777,
+      "keygen_us": 1190.367,
+      "encaps_us": 1508.587,
+      "scan_us": 1429.016,
+      "scans_per_core_second": 699.8,
+      "calldata_floor_gas": 1393728,
+      "entries_per_blob": 5,
+      "blob_gas_per_entry": 26214.4,
+      "registry_state_gas": 65900160,
+      "scan_core_seconds_per_day": {
+        "erc5564_singleton_last_365d": 0.001,
+        "hypothetical_1m_per_day": 1429.016,
+        "railgun_lifetime_mean_leaves": 0.272,
+        "one_full_blob_per_slot": 51.4
+      },
+      "download_mib_per_day": {
+        "erc5564_singleton_last_365d": 0.01,
+        "hypothetical_1m_per_day": 20768.17,
+        "railgun_lifetime_mean_leaves": 3.95,
+        "one_full_blob_per_slot": 747.7
+      }
+    },
+    {
+      "alg": "sntrup761",
+      "kind": "pq",
+      "nist_level": 2,
+      "pk_bytes": 1158,
+      "ct_bytes": 1039,
+      "entry_bytes": 1120,
+      "keygen_us": 6399.048,
+      "encaps_us": 117.305,
+      "scan_us": 213.454,
+      "scans_per_core_second": 4684.9,
+      "calldata_floor_gas": 71680,
+      "entries_per_blob": 113,
+      "blob_gas_per_entry": 1159.9,
+      "registry_state_gas": 3623040,
+      "scan_core_seconds_per_day": {
+        "erc5564_singleton_last_365d": 0.0,
+        "hypothetical_1m_per_day": 213.454,
+        "railgun_lifetime_mean_leaves": 0.041,
+        "one_full_blob_per_slot": 173.7
+      },
+      "download_mib_per_day": {
+        "erc5564_singleton_last_365d": 0.0,
+        "hypothetical_1m_per_day": 1068.12,
+        "railgun_lifetime_mean_leaves": 0.2,
+        "one_full_blob_per_slot": 869.0
+      }
+    },
+    {
+      "alg": "NTRU-HPS-2048-677",
+      "kind": "pq",
+      "nist_level": 3,
+      "pk_bytes": 930,
+      "ct_bytes": 930,
+      "entry_bytes": 1011,
+      "keygen_us": 77.28,
+      "encaps_us": 10.035,
+      "scan_us": 15.555,
+      "scans_per_core_second": 64288.0,
+      "calldata_floor_gas": 64704,
+      "entries_per_blob": 125,
+      "blob_gas_per_entry": 1048.6,
+      "registry_state_gas": 2937600,
+      "scan_core_seconds_per_day": {
+        "erc5564_singleton_last_365d": 0.0,
+        "hypothetical_1m_per_day": 15.555,
+        "railgun_lifetime_mean_leaves": 0.003,
+        "one_full_blob_per_slot": 14.0
+      },
+      "download_mib_per_day": {
+        "erc5564_singleton_last_365d": 0.0,
+        "hypothetical_1m_per_day": 964.16,
+        "railgun_lifetime_mean_leaves": 0.18,
+        "one_full_blob_per_slot": 867.7
+      }
+    },
+    {
+      "alg": "X-Wing (derived)",
+      "kind": "hybrid",
+      "nist_level": 3,
+      "pk_bytes": 1216,
+      "ct_bytes": 1120,
+      "entry_bytes": 1201,
+      "keygen_us": 48.959999999999994,
+      "encaps_us": 91.922,
+      "scan_us": 54.877,
+      "scans_per_core_second": 18222.6,
+      "calldata_floor_gas": 76864,
+      "entries_per_blob": 105,
+      "blob_gas_per_entry": 1248.3,
+      "registry_state_gas": 3720960,
+      "scan_core_seconds_per_day": {
+        "erc5564_singleton_last_365d": 0.0,
+        "hypothetical_1m_per_day": 54.877,
+        "railgun_lifetime_mean_leaves": 0.01,
+        "one_full_blob_per_slot": 41.5
+      },
+      "download_mib_per_day": {
+        "erc5564_singleton_last_365d": 0.0,
+        "hypothetical_1m_per_day": 1145.36,
+        "railgun_lifetime_mean_leaves": 0.22,
+        "one_full_blob_per_slot": 865.9
+      }
+    },
+    {
+      "alg": "ML-KEM-768 + Classic-McEliece-348864 (derived)",
+      "kind": "pq-pq hybrid",
+      "nist_level": 1,
+      "pk_bytes": 262304,
+      "ct_bytes": 1184,
+      "entry_bytes": 1265,
+      "keygen_us": 46361.636,
+      "encaps_us": 31.714,
+      "scan_us": 191.792,
+      "scans_per_core_second": 5214.0,
+      "calldata_floor_gas": 80960,
+      "entries_per_blob": 100,
+      "blob_gas_per_entry": 1310.7,
+      "registry_state_gas": 802650240,
+      "scan_core_seconds_per_day": {
+        "erc5564_singleton_last_365d": 0.0,
+        "hypothetical_1m_per_day": 191.792,
+        "railgun_lifetime_mean_leaves": 0.036,
+        "one_full_blob_per_slot": 138.1
+      },
+      "download_mib_per_day": {
+        "erc5564_singleton_last_365d": 0.0,
+        "hypothetical_1m_per_day": 1206.4,
+        "railgun_lifetime_mean_leaves": 0.23,
+        "one_full_blob_per_slot": 868.6
+      }
+    },
+    {
+      "alg": "ML-KEM-768 + HQC-1 (derived)",
+      "kind": "pq-pq hybrid",
+      "nist_level": 1,
+      "pk_bytes": 3425,
+      "ct_bytes": 5521,
+      "entry_bytes": 5602,
+      "keygen_us": 1599.442,
+      "encaps_us": 3040.617,
+      "scan_us": 4843.638,
+      "scans_per_core_second": 206.5,
+      "calldata_floor_gas": 358528,
+      "entries_per_blob": 22,
+      "blob_gas_per_entry": 5957.8,
+      "registry_state_gas": 10575360,
+      "scan_core_seconds_per_day": {
+        "erc5564_singleton_last_365d": 0.003,
+        "hypothetical_1m_per_day": 4843.638,
+        "railgun_lifetime_mean_leaves": 0.921,
+        "one_full_blob_per_slot": 767.2
+      },
+      "download_mib_per_day": {
+        "erc5564_singleton_last_365d": 0.0,
+        "hypothetical_1m_per_day": 5342.48,
+        "railgun_lifetime_mean_leaves": 1.02,
+        "one_full_blob_per_slot": 846.2
+      }
+    },
+    {
+      "alg": "ML-KEM-768 + FrodoKEM-640-AES (derived)",
+      "kind": "pq-pq hybrid",
+      "nist_level": 1,
+      "pk_bytes": 10800,
+      "ct_bytes": 10840,
+      "entry_bytes": 10921,
+      "keygen_us": 319.34000000000003,
+      "encaps_us": 435.819,
+      "scan_us": 439.317,
+      "scans_per_core_second": 2276.3,
+      "calldata_floor_gas": 698944,
+      "entries_per_blob": 11,
+      "blob_gas_per_entry": 11915.6,
+      "registry_state_gas": 33096960,
+      "scan_core_seconds_per_day": {
+        "erc5564_singleton_last_365d": 0.0,
+        "hypothetical_1m_per_day": 439.317,
+        "railgun_lifetime_mean_leaves": 0.084,
+        "one_full_blob_per_slot": 34.8
+      },
+      "download_mib_per_day": {
+        "erc5564_singleton_last_365d": 0.01,
+        "hypothetical_1m_per_day": 10415.08,
+        "railgun_lifetime_mean_leaves": 1.98,
+        "one_full_blob_per_slot": 824.9
+      }
+    },
+    {
+      "alg": "FrodoKEM-640-AES + Classic-McEliece-348864 (derived)",
+      "kind": "pq-pq hybrid",
+      "nist_level": 1,
+      "pk_bytes": 270736,
+      "ct_bytes": 9848,
+      "entry_bytes": 9929,
+      "keygen_us": 46660.204,
+      "encaps_us": 441.72,
+      "scan_us": 602.238,
+      "scans_per_core_second": 1660.5,
+      "calldata_floor_gas": 635456,
+      "entries_per_blob": 12,
+      "blob_gas_per_entry": 10922.7,
+      "registry_state_gas": 828501120,
+      "scan_core_seconds_per_day": {
+        "erc5564_singleton_last_365d": 0.0,
+        "hypothetical_1m_per_day": 602.238,
+        "railgun_lifetime_mean_leaves": 0.114,
+        "one_full_blob_per_slot": 52.0
+      },
+      "download_mib_per_day": {
+        "erc5564_singleton_last_365d": 0.01,
+        "hypothetical_1m_per_day": 9469.03,
+        "railgun_lifetime_mean_leaves": 1.8,
+        "one_full_blob_per_slot": 818.1
+      }
+    },
+    {
+      "alg": "X25519 (openssl speed)",
+      "kind": "classical",
+      "nist_level": 0,
+      "pk_bytes": 32,
+      "ct_bytes": 32,
+      "entry_bytes": 113,
+      "keygen_us": null,
+      "encaps_us": null,
+      "scan_us": 38.574,
+      "scans_per_core_second": 25924.2,
+      "calldata_floor_gas": 7232,
+      "entries_per_blob": 1123,
+      "blob_gas_per_entry": 116.7,
+      "registry_state_gas": 97920,
+      "scan_core_seconds_per_day": {
+        "erc5564_singleton_last_365d": 0.0,
+        "hypothetical_1m_per_day": 38.574,
+        "railgun_lifetime_mean_leaves": 0.007,
+        "one_full_blob_per_slot": 311.9
+      },
+      "download_mib_per_day": {
+        "erc5564_singleton_last_365d": 0.0,
+        "hypothetical_1m_per_day": 107.77,
+        "railgun_lifetime_mean_leaves": 0.02,
+        "one_full_blob_per_slot": 871.3
+      }
+    },
+    {
+      "alg": "secp256k1 ECDH (OpenSSL EVP, ecdh_speed.c)",
+      "kind": "classical",
+      "nist_level": 0,
+      "pk_bytes": 33,
+      "ct_bytes": 33,
+      "entry_bytes": 114,
+      "keygen_us": null,
+      "encaps_us": null,
+      "scan_us": 626.584,
+      "scans_per_core_second": 1596.0,
+      "calldata_floor_gas": 7296,
+      "entries_per_blob": 1113,
+      "blob_gas_per_entry": 117.8,
+      "registry_state_gas": 195840,
+      "scan_core_seconds_per_day": {
+        "erc5564_singleton_last_365d": 0.0,
+        "hypothetical_1m_per_day": 626.584,
+        "railgun_lifetime_mean_leaves": 0.119,
+        "one_full_blob_per_slot": 5021.2
+      },
+      "download_mib_per_day": {
+        "erc5564_singleton_last_365d": 0.0,
+        "hypothetical_1m_per_day": 108.72,
+        "railgun_lifetime_mean_leaves": 0.02,
+        "one_full_blob_per_slot": 871.2
+      }
+    }
+  ],
+  "best_and_worst_post_quantum": {
+    "ct_bytes": {
+      "best": [
+        96,
+        "Classic-McEliece-348864"
+      ],
+      "worst": [
+        21696,
+        "FrodoKEM-1344-AES"
+      ]
+    },
+    "pk_bytes": {
+      "best": [
+        800,
+        "ML-KEM-512"
+      ],
+      "worst": [
+        1357824,
+        "Classic-McEliece-8192128"
+      ]
+    },
+    "scan_us": {
+      "best": [
+        8.052,
+        "ML-KEM-512"
+      ],
+      "worst": [
+        34218.881,
+        "HQC-5"
+      ]
+    },
+    "keygen_us": {
+      "best": [
+        6.684,
+        "ML-KEM-512"
+      ],
+      "worst": [
+        258037.125,
+        "Classic-McEliece-8192128"
+      ]
+    },
+    "calldata_floor_gas": {
+      "best": [
+        11328,
+        "Classic-McEliece-348864"
+      ],
+      "worst": [
+        1393728,
+        "FrodoKEM-1344-AES"
+      ]
+    },
+    "registry_state_gas": {
+      "best": [
+        2448000,
+        "ML-KEM-512"
+      ],
+      "worst": [
+        4154941440,
+        "Classic-McEliece-8192128"
+      ]
+    }
+  },
+  "classical_stock": {
+    "erc5564_singleton": {
+      "announcements": 296,
+      "by_scheme_id": {
+        "1": 295,
+        "18699149307698393987197568572295663917585737324510512125481954464237679127124": 1
+      },
+      "ephemeral_pubkey_bytes": 10919
+    },
+    "railgun_tree": {
+      "leaves_upper_bound": 316091,
+      "calls": {
+        "treeNumber()": 4,
+        "nextLeafIndex()": 53947
+      },
+      "deployment_timestamp": "2022-05-08T18:32:52.000000Z",
+      "block": 26498867
+    },
+    "umbra": {
+      "ciphertexts_by_event": {
+        "Announcement": 25556
+      },
+      "ciphertext_bytes_by_event": {
+        "Announcement": 1635584
+      },
+      "undecoded_logs_by_event": {},
+      "first": {
+        "block": 12460960,
+        "timestamp": "2021-05-18T22:00:19.000000Z"
+      },
+      "last": {
+        "block": 26482859,
+        "timestamp": "2026-11-24T05:15:59.000000Z"
+      }
+    }
+  }
+}
