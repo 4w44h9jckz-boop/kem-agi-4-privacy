@@ -1,0 +1,213 @@
+//! The conformance vectors in erc/assets/vectors, recomputed from their inputs:
+//! keys from the keygen inputs, ciphertexts from the encapsulation randomness, every
+//! derivation of section 3, the wire mapping, the range check, meta-address decoding,
+//! the sender's choice and every row of section 7.1.
+
+use chacha20poly1305::aead::{Aead as _, KeyInit, Payload};
+use chacha20poly1305::ChaCha20Poly1305;
+use k256::elliptic_curve::sec1::ToEncodedPoint;
+use k256::elliptic_curve::PrimeField;
+use k256::{ProjectivePoint, Scalar};
+use libcrux_ml_kem::{mlkem1024, mlkem768};
+use libcrux_traits::kem::arrayref::Kem as _;
+use pqsap_wallet::kem::{bind, digest, Combiner};
+use pqsap_wallet::sap::Derive;
+use pqsap_wallet::spend::{address_of, note_key, tweak_base, tweak_from_base, Kdf};
+use pqsap_wallet::suite::Note;
+use pqsap_wallet::suites::mlkem768_frodo640::Comb;
+use pqsap_wallet::wallet::{MetaAddress, Receiver, SuiteKeys, Wallet};
+use pqsap_wallet::oqs;
+use serde_json::Value;
+
+fn load(name: &str) -> Value {
+    let p = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../erc/assets/vectors").join(name);
+    serde_json::from_str(&std::fs::read_to_string(p).unwrap()).unwrap()
+}
+
+fn h(v: &Value) -> Vec<u8> {
+    hex::decode(v.as_str().unwrap()).unwrap()
+}
+
+fn compressed(p: &ProjectivePoint) -> Vec<u8> {
+    p.to_affine().to_encoded_point(true).as_bytes().to_vec()
+}
+
+fn scalar(b: &[u8]) -> Scalar {
+    Option::<Scalar>::from(Scalar::from_repr(k256::FieldBytes::clone_from_slice(b))).unwrap()
+}
+
+/// Rebuilds a suite's keys from the vector's keygen inputs; checks them; returns the
+/// crate's secret key bytes for that suite.
+fn rebuild_keys(id: u8, r: &Value) -> Vec<u8> {
+    let view_pk = h(&r["view_pk"]);
+    let k = &r["keygen_inputs"];
+    let inner = match id {
+        0x01 => {
+            let (mut pk, mut dk) = ([0u8; 1216], [0u8; 2432]);
+            libcrux_kem::XWing::keygen(&mut pk, &mut dk, h(&k["seed"])[..].try_into().unwrap()).unwrap();
+            assert_eq!(pk.to_vec(), view_pk);
+            assert_eq!(h(&r["view_sk"]["seed"]), h(&k["seed"]));
+            dk.to_vec()
+        }
+        0x02 => {
+            let kp = mlkem768::generate_key_pair(h(&k["mlkem768_d||z"]).try_into().unwrap());
+            let ((pkf, skf), _) = oqs::with_fixed_bytes(&h(&k["frodo640_randombytes"]), || oqs::frodo640().keypair());
+            let ek = kp.public_key().as_slice().to_vec();
+            assert_eq!([(ek.len() as u32).to_be_bytes().to_vec(), ek, pkf].concat(), view_pk);
+            assert_eq!(kp.private_key().as_slice().to_vec(), h(&r["view_sk"]["mlkem768_dk"]));
+            assert_eq!(skf, h(&r["view_sk"]["frodo640_sk"]));
+            [(2400u32).to_be_bytes().to_vec(), kp.private_key().as_slice().to_vec(), skf].concat()
+        }
+        0x03 => {
+            let kp = mlkem1024::generate_key_pair(h(&k["d||z"]).try_into().unwrap());
+            assert_eq!(kp.public_key().as_slice().to_vec(), view_pk);
+            assert_eq!(kp.private_key().as_slice().to_vec(), h(&r["view_sk"]["mlkem1024_dk"]));
+            kp.private_key().as_slice().to_vec()
+        }
+        _ => unreachable!(),
+    };
+    [digest(&view_pk).to_vec(), inner].concat()
+}
+
+/// Recomputes the encapsulation from its randomness: (ct, ss_kem).
+fn re_encaps(id: u8, view_pk: &[u8], e: &Value) -> (Vec<u8>, Vec<u8>) {
+    let r = &e["randomness"];
+    match id {
+        0x01 => {
+            let (mut ct, mut ss) = ([0u8; 1120], [0u8; 32]);
+            libcrux_kem::XWing::encaps(&mut ct, &mut ss, view_pk.try_into().unwrap(), h(&r["eseed"])[..].try_into().unwrap()).unwrap();
+            (ct.to_vec(), ss.to_vec())
+        }
+        0x02 => {
+            let ek = mlkem768::MlKem768PublicKey::from(<[u8; 1184]>::try_from(&view_pk[4..1188]).unwrap());
+            let (ctm, ssm) = mlkem768::encapsulate(&ek, h(&r["mlkem768_m"]).try_into().unwrap());
+            let ((ssf, ctf), _) = oqs::with_fixed_bytes(&h(&r["frodo640_randombytes"]), || oqs::frodo640().encaps(&view_pk[1188..]));
+            let ctm = ctm.as_slice().to_vec();
+            let ss = <Comb as Combiner<_, _>>::combine(&ssm, &ssf, &ctm, &ctf);
+            ([ctm, ctf].concat(), ss.to_vec())
+        }
+        0x03 => {
+            let ek = mlkem1024::MlKem1024PublicKey::from(<[u8; 1568]>::try_from(view_pk).unwrap());
+            let (ct, ss) = mlkem1024::encapsulate(&ek, h(&r["m"]).try_into().unwrap());
+            (ct.as_slice().to_vec(), ss.to_vec())
+        }
+        _ => unreachable!(),
+    }
+}
+
+fn id_of(v: &Value) -> u8 {
+    u8::from_str_radix(v["suite_id"].as_str().unwrap().trim_start_matches("0x"), 16).unwrap()
+}
+
+#[test]
+fn derivations_and_wire() {
+    for v in load("derivations.json")["vectors"].as_array().unwrap() {
+        let id = id_of(v);
+        let r = &v["receiver"];
+        let view_pk = h(&r["view_pk"]);
+        let crate_sk = rebuild_keys(id, r);
+        let (ct, ss_kem) = re_encaps(id, &view_pk, &v["encapsulation"]);
+        assert_eq!(ct, h(&v["encapsulation"]["ct"]));
+        assert_eq!(ss_kem, h(&v["encapsulation"]["ss_kem"]));
+        // Decapsulation by the suite gives the same ss_kem.
+        assert_eq!(pqsap_wallet::suites::by_id(id).unwrap().kem_decaps(&crate_sk, &ct).unwrap(), ss_kem);
+        let d = &v["derivation"];
+        assert_eq!(digest(&view_pk).to_vec(), h(&d["sha3_256_view_pk"]));
+        let ss = bind(id, &digest(&view_pk), &ct, &ss_kem);
+        assert_eq!(ss.to_vec(), h(&d["ss"]));
+        assert_eq!(tweak_base(&ss).to_vec(), h(&d["base"]));
+        let hh = tweak_from_base(&tweak_base(&ss)).unwrap();
+        assert_eq!(hh.to_bytes().to_vec(), h(&d["H"]));
+        let tag = <Kdf as Derive<_, _>>::tag(&ss);
+        assert_eq!(format!("{tag:02x}"), d["view_tag"].as_str().unwrap());
+        assert_eq!(note_key(&ss).to_vec(), h(&d["note_key"]));
+        let spend_sk = scalar(&h(&r["spending_sk"]));
+        let spend_pk = ProjectivePoint::GENERATOR * spend_sk;
+        assert_eq!(compressed(&spend_pk), h(&r["spending_pk"]));
+        let stealth_pk = spend_pk + ProjectivePoint::GENERATOR * hh;
+        assert_eq!(compressed(&stealth_pk), h(&d["stealth_pk"]));
+        let stealth = address_of(&stealth_pk);
+        assert_eq!(stealth.to_vec(), h(&d["stealth_address"]));
+        assert_eq!((spend_sk + hh).to_bytes().to_vec(), h(&d["stealth_sk"]));
+        let w = &v["wire"];
+        let ad = [vec![id], ct.clone(), vec![tag], stealth.to_vec()].concat();
+        assert_eq!(ad, h(&w["ad"]));
+        let sealed = ChaCha20Poly1305::new(&note_key(&ss).into()).encrypt(&[0u8; 12].into(), Payload { msg: &h(&w["note"]), aad: &ad }).unwrap();
+        assert_eq!(sealed, h(&w["sealed_note"]));
+        assert_eq!([vec![id], ct].concat(), h(&w["ephemeralPubKey"]));
+        assert_eq!([vec![tag], sealed].concat(), h(&w["metadata"]));
+        assert_eq!(stealth.to_vec(), h(&w["stealthAddress"]));
+    }
+}
+
+#[test]
+fn range_check() {
+    for c in load("range_check.json")["cases"].as_array().unwrap() {
+        let got = tweak_from_base(&h(&c["base"]).try_into().unwrap()).map(|s| hex::encode(s.to_bytes())).unwrap_or_else(|| "fail".into());
+        assert_eq!(got, c["H"].as_str().unwrap(), "{}", c["base_value"]);
+    }
+}
+
+#[test]
+fn meta_address_decoding() {
+    for c in load("meta_address.json")["cases"].as_array().unwrap() {
+        let d = MetaAddress::decode(&h(&c["meta"]));
+        let want = &c["decoded"];
+        match d {
+            Ok(d) => {
+                assert!(want["ok"].as_bool().unwrap(), "{}", c["case"]);
+                let suites: Vec<String> = d.meta.suites.iter().map(|(id, _)| format!("0x{id:02x}")).collect();
+                assert_eq!(serde_json::json!(suites), want["suites"]);
+                let skipped: Vec<String> = d.skipped.iter().map(|id| format!("0x{id:02x}")).collect();
+                assert_eq!(serde_json::json!(skipped), want["skipped_unknown"]);
+            }
+            Err(e) => {
+                assert!(!want["ok"].as_bool().unwrap(), "{}", c["case"]);
+                assert_eq!(format!("{e:?}"), want["error"].as_str().unwrap());
+            }
+        }
+    }
+}
+
+#[test]
+fn sender_choice() {
+    for c in load("sender_choice.json")["cases"].as_array().unwrap() {
+        let deny = c["deny"].as_array().unwrap().iter().map(|d| u8::from_str_radix(d.as_str().unwrap().trim_start_matches("0x"), 16).unwrap()).collect();
+        let w = Wallet { deny, ..Default::default() };
+        let chosen = MetaAddress::from_bytes(&h(&c["meta"])).and_then(|m| w.choose(&m).map(|(s, _)| format!("0x{:02x}", s.id())));
+        assert_eq!(chosen.map(serde_json::Value::from).unwrap_or(serde_json::Value::Null), c["chosen"], "{}", c["case"]);
+    }
+}
+
+#[test]
+fn scan_rows() {
+    let ders = load("derivations.json");
+    let rows = load("scan_rows.json");
+    let spend_sk = scalar(&h(&rows["receiver"]["spending_sk"]));
+    let keys: Vec<SuiteKeys> = ders["vectors"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|v| ["0x01", "0x02"].contains(&v["suite_id"].as_str().unwrap()))
+        .map(|v| SuiteKeys { id: id_of(v), pk: h(&v["receiver"]["view_pk"]), sk: rebuild_keys(id_of(v), &v["receiver"]) })
+        .collect();
+    let w = Wallet { receiver: Some(Receiver { spend_sk, advertised: keys.iter().map(|k| k.id).collect(), keys }), ..Default::default() };
+    let mut checked = 0;
+    for r in rows["rows"].as_array().unwrap() {
+        let Some(a) = r.get("announcement") else { continue };
+        let stealth: [u8; 20] = h(&a["stealthAddress"]).try_into().unwrap();
+        let got = w.scan(&stealth, &h(&a["ephemeralPubKey"]), &h(&a["metadata"]));
+        let want = &r["expected"];
+        match got {
+            None => assert_eq!(want["result"], "skip", "{}", r["row"]),
+            Some(p) => {
+                assert_eq!(want["result"], "report", "{}", r["row"]);
+                let note = match p.note { Note::Opened(_) => "opened", Note::Invalid => "invalid", Note::Absent => "absent" };
+                assert_eq!(want["note"], note, "{}", r["row"]);
+                assert_eq!(hex::encode(p.stealth_sk.to_bytes()), want["stealth_sk"].as_str().unwrap());
+            }
+        }
+        checked += 1;
+    }
+    assert_eq!(checked, 10);
+}
