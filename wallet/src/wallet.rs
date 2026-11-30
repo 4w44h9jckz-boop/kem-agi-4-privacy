@@ -71,7 +71,8 @@ pub struct SuiteKeys {
 }
 
 /// A receiver: the spending key, every viewing key it has held (kept for
-/// scanning old payments), and the suites it advertises, in order.
+/// scanning old payments; for a suite with several, the first is the newest and
+/// the one advertised), and the suites it advertises, in order.
 #[derive(Clone)]
 pub struct Receiver {
     pub spend_sk: Scalar,
@@ -172,9 +173,9 @@ impl Wallet {
     pub fn scan(&self, stealth: &Address, eph: &[u8], meta: &[u8]) -> Option<Payment> {
         let r = self.receiver.as_ref()?;
         let env = Envelope::from_announcement(SUITES, eph, meta)?;
-        let keys = r.keys.iter().find(|k| k.id == env.suite)?;
         let s = by_id(env.suite)?;
-        let got = s.scan(&keys.sk, &r.spend_pub(), stealth, &env)?;
+        // Every key the receiver holds for this suite (newest first).
+        let (keys, got) = r.keys.iter().filter(|k| k.id == env.suite).find_map(|k| s.scan(&k.sk, &r.spend_pub(), stealth, &env).map(|g| (k, g)))?;
         let stealth_sk = s.stealth_key(&keys.sk, &r.spend_sk, stealth, &env)?;
         let own = crate::spend::address_of(&(k256::ProjectivePoint::GENERATOR * stealth_sk));
         let kind = if own == *stealth { StealthKind::Key } else { StealthKind::FrameAccount };
