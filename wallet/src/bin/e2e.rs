@@ -64,6 +64,7 @@ fn railgun_leg(url: &str, step: &str, seed: &[u8; 32], state_dir: &std::path::Pa
         .arg(url)
         .arg(state_dir)
         .env("RAILGUN_E2E_SEED", hex::encode(sub_seed(seed, b"railgun")))
+        .env("RAILGUN_PK", hex0x(&account(seed, "railgun funder").sk.to_bytes()))
         .output()
         .ok()?;
     let v: Value = serde_json::from_slice(&out.stdout).unwrap_or_else(|_| {
@@ -94,7 +95,7 @@ fn main() {
     let k0 = account(&seed, "receiver signing key 0");
     let k1 = account(&seed, "receiver signing key 1");
     let receiver_account = frame_account_address(&k0.address);
-    let funded: Vec<_> = ["deployer", "sender a", "sender b", "poster", "claimant", "relayer", "faucet"]
+    let funded: Vec<_> = ["deployer", "sender a", "sender b", "poster", "claimant", "relayer", "faucet", "railgun funder"]
         .iter()
         .map(|l| (account(&seed, l).address, 1_000 * ETHER))
         .collect();

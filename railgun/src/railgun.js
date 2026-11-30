@@ -28,9 +28,14 @@ const WalletInfo = engine('wallet/wallet-info').default;
 const TXID_V2 = TXIDVersion.V2_PoseidonMerkle;
 WalletInfo.setWalletSource('kem agi');
 
-/** A Railgun user: keys from a mnemonic generated in memory (never printed). */
-async function newUser(chain) {
-  const mnemonic = Mnemonic.generate(128);
+/**
+ * A Railgun user: keys from a mnemonic generated in memory, or derived from `seed` (hex) and
+ * `label` when given (so separate processes of one run rebuild the same user). Never printed.
+ */
+async function newUser(chain, seed, label) {
+  const mnemonic = seed
+    ? Mnemonic.fromEntropy(require('crypto').createHash('sha256').update(Buffer.from(seed, 'hex')).update(`railgun user/${label}`).digest().subarray(0, 16).toString('hex'))
+    : Mnemonic.generate(128);
   const nodes = deriveNodes(mnemonic, 0);
   const spendingKeyPair = nodes.spending.getSpendingKeyPair();
   const viewingKeyPair = await nodes.viewing.getViewingKeyPair();
@@ -192,7 +197,7 @@ function makeProver(timings) {
  * Builds and proves a private transfer of `value` from `sender`'s first note to `receiver`,
  * with the change back to the sender: the engine's 1x2 V2 transaction.
  */
-async function buildTransfer({ chain, sender, receiver, tree, utxo, tokenAddress, value, prover }) {
+async function buildTransfer({ chain, sender, receiver, tree, utxo, tokenAddress, value, prover, beforeSign }) {
   const tokenData = getTokenDataERC20(tokenAddress);
   const outputs = [
     TransactNote.createTransfer(receiver.addressData, sender.addressData, value, tokenData, false, OutputType.Transfer, undefined),
@@ -211,6 +216,9 @@ async function buildTransfer({ chain, sender, receiver, tree, utxo, tokenAddress
   };
   const globalBoundParams = { minGasPrice: 0n, chainID: chain.id.toString(), senderCiphertext: '0x', to: ethers.ZeroAddress, data: '0x' };
   const request = await transaction.generateTransactionRequest(walletShim, TXID_V2, '', globalBoundParams);
+  // A hook to change the request before it is signed and proved (railgun/src/pq.js replaces an
+  // output's ciphertext and recomputes the bound parameters' hash there).
+  if (beforeSign) await beforeSign(request, outputs);
   const { publicInputs } = request;
   const sighash = poseidon([publicInputs.merkleRoot, publicInputs.boundParamsHash, ...publicInputs.nullifiers, ...publicInputs.commitmentsOut]);
   const signature = signEDDSA(sender.spendingKeyPair.privateKey, sighash);
