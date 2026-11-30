@@ -15,6 +15,7 @@ macro_rules! suite_list {
 suite_list! {
     xwing::XWing,
     mlkem768_frodo640::MlKem768Frodo640,
+    mlkem1024::MlKem1024Suite,
 }
 
 /// The suite with id `id`, if the wallet knows it.
