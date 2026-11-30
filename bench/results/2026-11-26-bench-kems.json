@@ -1,0 +1,570 @@
+{
+  "retrieved": "2026-11-26T10:33:57.289467+00:00",
+  "commit": "8ae98b7f0cba6991b7fd852455fd9c7972d3c68e",
+  "command": "python3 bench/data/bench_kems.py <liboqs-build-dir> 5a1a854b0dc9f2141bdc771c555ee60c37950183 2",
+  "liboqs": {
+    "tag": "0.16.0",
+    "commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+    "build_dir": "<liboqs-build-dir>",
+    "Compiler": "gcc (13.3.0)",
+    "OQS version": "0.16.0 (major: 0, minor: 16, patch: 0)",
+    "OpenSSL enabled": "Yes (OpenSSL 3.0.13 30 Jan 2024)",
+    "AES": "NI",
+    "SHA-3": "AVX512VL",
+    "OQS build flags": "OQS_DIST_BUILD OQS_LIBJADE_BUILD OQS_OPT_TARGET=generic CMAKE_BUILD_TYPE=Release",
+    "CPU exts active": "ADX AES AVX AVX2 AVX512 BMI1 BMI2 PCLMULQDQ VPCLMULQDQ POPCNT SSE SSE2 SSE3"
+  },
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "nproc": 4,
+  "openssl": "OpenSSL 3.0.13 30 Jan 2024 (Library: OpenSSL 3.0.13 30 Jan 2024)",
+  "duration_s": 2.0,
+  "kems": [
+    {
+      "alg": "ML-KEM-512",
+      "keygen": {
+        "iterations": 299236,
+        "mean_us": 6.684,
+        "stdev_us": 27.377,
+        "cycles_mean": 13926
+      },
+      "encaps": {
+        "iterations": 279505,
+        "mean_us": 7.156,
+        "stdev_us": 12.495,
+        "cycles_mean": 14934
+      },
+      "decaps": {
+        "iterations": 248385,
+        "mean_us": 8.052,
+        "stdev_us": 2.511,
+        "cycles_mean": 16816
+      },
+      "pk_bytes": 800,
+      "ct_bytes": 768,
+      "sk_bytes": 1632,
+      "ss_bytes": 32,
+      "nist_level": 1,
+      "ind_cca": true
+    },
+    {
+      "alg": "ML-KEM-768",
+      "keygen": {
+        "iterations": 192568,
+        "mean_us": 10.386,
+        "stdev_us": 25.297,
+        "cycles_mean": 21698
+      },
+      "encaps": {
+        "iterations": 181172,
+        "mean_us": 11.039,
+        "stdev_us": 31.194,
+        "cycles_mean": 23045
+      },
+      "decaps": {
+        "iterations": 159139,
+        "mean_us": 12.568,
+        "stdev_us": 11.446,
+        "cycles_mean": 26298
+      },
+      "pk_bytes": 1184,
+      "ct_bytes": 1088,
+      "sk_bytes": 2400,
+      "ss_bytes": 32,
+      "nist_level": 3,
+      "ind_cca": true
+    },
+    {
+      "alg": "ML-KEM-1024",
+      "keygen": {
+        "iterations": 141930,
+        "mean_us": 14.091,
+        "stdev_us": 32.386,
+        "cycles_mean": 29445
+      },
+      "encaps": {
+        "iterations": 138827,
+        "mean_us": 14.406,
+        "stdev_us": 20.979,
+        "cycles_mean": 30132
+      },
+      "decaps": {
+        "iterations": 113539,
+        "mean_us": 17.615,
+        "stdev_us": 38.054,
+        "cycles_mean": 36886
+      },
+      "pk_bytes": 1568,
+      "ct_bytes": 1568,
+      "sk_bytes": 3168,
+      "ss_bytes": 32,
+      "nist_level": 5,
+      "ind_cca": true
+    },
+    {
+      "alg": "HQC-1",
+      "keygen": {
+        "iterations": 1259,
+        "mean_us": 1589.056,
+        "stdev_us": 471.43,
+        "cycles_mean": 3336791
+      },
+      "encaps": {
+        "iterations": 661,
+        "mean_us": 3025.843,
+        "stdev_us": 386.971,
+        "cycles_mean": 6354040
+      },
+      "decaps": {
+        "iterations": 418,
+        "mean_us": 4827.335,
+        "stdev_us": 1646.701,
+        "cycles_mean": 10137109
+      },
+      "pk_bytes": 2241,
+      "ct_bytes": 4433,
+      "sk_bytes": 2321,
+      "ss_bytes": 32,
+      "nist_level": 1,
+      "ind_cca": true
+    },
+    {
+      "alg": "HQC-3",
+      "keygen": {
+        "iterations": 388,
+        "mean_us": 5158.871,
+        "stdev_us": 1385.956,
+        "cycles_mean": 10833109
+      },
+      "encaps": {
+        "iterations": 215,
+        "mean_us": 9327.488,
+        "stdev_us": 942.822,
+        "cycles_mean": 19587267
+      },
+      "decaps": {
+        "iterations": 132,
+        "mean_us": 15231.455,
+        "stdev_us": 2633.327,
+        "cycles_mean": 31985411
+      },
+      "pk_bytes": 4514,
+      "ct_bytes": 8978,
+      "sk_bytes": 4602,
+      "ss_bytes": 32,
+      "nist_level": 3,
+      "ind_cca": true
+    },
+    {
+      "alg": "HQC-5",
+      "keygen": {
+        "iterations": 157,
+        "mean_us": 12754.503,
+        "stdev_us": 4444.548,
+        "cycles_mean": 26783803
+      },
+      "encaps": {
+        "iterations": 87,
+        "mean_us": 23046.092,
+        "stdev_us": 1665.811,
+        "cycles_mean": 48396237
+      },
+      "decaps": {
+        "iterations": 59,
+        "mean_us": 34218.881,
+        "stdev_us": 1386.301,
+        "cycles_mean": 71858881
+      },
+      "pk_bytes": 7237,
+      "ct_bytes": 14421,
+      "sk_bytes": 7333,
+      "ss_bytes": 32,
+      "nist_level": 5,
+      "ind_cca": true
+    },
+    {
+      "alg": "BIKE-L1",
+      "keygen": {
+        "iterations": 8992,
+        "mean_us": 222.427,
+        "stdev_us": 237.004,
+        "cycles_mean": 466941
+      },
+      "encaps": {
+        "iterations": 56936,
+        "mean_us": 35.127,
+        "stdev_us": 30.939,
+        "cycles_mean": 73654
+      },
+      "decaps": {
+        "iterations": 4802,
+        "mean_us": 416.494,
+        "stdev_us": 46.838,
+        "cycles_mean": 874495
+      },
+      "pk_bytes": 1541,
+      "ct_bytes": 1573,
+      "sk_bytes": 5223,
+      "ss_bytes": 32,
+      "nist_level": 1,
+      "ind_cca": false
+    },
+    {
+      "alg": "BIKE-L3",
+      "keygen": {
+        "iterations": 3333,
+        "mean_us": 600.062,
+        "stdev_us": 238.343,
+        "cycles_mean": 1259958
+      },
+      "encaps": {
+        "iterations": 25420,
+        "mean_us": 78.762,
+        "stdev_us": 69.461,
+        "cycles_mean": 165258
+      },
+      "decaps": {
+        "iterations": 1478,
+        "mean_us": 1353.361,
+        "stdev_us": 139.181,
+        "cycles_mean": 2841844
+      },
+      "pk_bytes": 3083,
+      "ct_bytes": 3115,
+      "sk_bytes": 10105,
+      "ss_bytes": 32,
+      "nist_level": 3,
+      "ind_cca": false
+    },
+    {
+      "alg": "BIKE-L5",
+      "keygen": {
+        "iterations": 1195,
+        "mean_us": 1674.053,
+        "stdev_us": 1211.007,
+        "cycles_mean": 3515280
+      },
+      "encaps": {
+        "iterations": 12032,
+        "mean_us": 166.235,
+        "stdev_us": 128.643,
+        "cycles_mean": 348953
+      },
+      "decaps": {
+        "iterations": 507,
+        "mean_us": 3946.107,
+        "stdev_us": 307.823,
+        "cycles_mean": 8286602
+      },
+      "pk_bytes": 5122,
+      "ct_bytes": 5154,
+      "sk_bytes": 16494,
+      "ss_bytes": 32,
+      "nist_level": 5,
+      "ind_cca": false
+    },
+    {
+      "alg": "Classic-McEliece-348864",
+      "keygen": {
+        "iterations": 44,
+        "mean_us": 46351.25,
+        "stdev_us": 11299.649,
+        "cycles_mean": 97335652
+      },
+      "encaps": {
+        "iterations": 118066,
+        "mean_us": 16.94,
+        "stdev_us": 67.989,
+        "cycles_mean": 35340
+      },
+      "decaps": {
+        "iterations": 11397,
+        "mean_us": 175.489,
+        "stdev_us": 195.92,
+        "cycles_mean": 368351
+      },
+      "pk_bytes": 261120,
+      "ct_bytes": 96,
+      "sk_bytes": 6492,
+      "ss_bytes": 32,
+      "nist_level": 1,
+      "ind_cca": true
+    },
+    {
+      "alg": "Classic-McEliece-348864f",
+      "keygen": {
+        "iterations": 56,
+        "mean_us": 35948.536,
+        "stdev_us": 3695.859,
+        "cycles_mean": 75490498
+      },
+      "encaps": {
+        "iterations": 123622,
+        "mean_us": 16.178,
+        "stdev_us": 19.17,
+        "cycles_mean": 33794
+      },
+      "decaps": {
+        "iterations": 11099,
+        "mean_us": 180.209,
+        "stdev_us": 135.166,
+        "cycles_mean": 378271
+      },
+      "pk_bytes": 261120,
+      "ct_bytes": 96,
+      "sk_bytes": 6492,
+      "ss_bytes": 32,
+      "nist_level": 1,
+      "ind_cca": true
+    },
+    {
+      "alg": "Classic-McEliece-460896",
+      "keygen": {
+        "iterations": 16,
+        "mean_us": 128691.562,
+        "stdev_us": 38272.216,
+        "cycles_mean": 270250007
+      },
+      "encaps": {
+        "iterations": 60847,
+        "mean_us": 32.869,
+        "stdev_us": 24.867,
+        "cycles_mean": 68843
+      },
+      "decaps": {
+        "iterations": 9669,
+        "mean_us": 206.85,
+        "stdev_us": 17.515,
+        "cycles_mean": 434239
+      },
+      "pk_bytes": 524160,
+      "ct_bytes": 156,
+      "sk_bytes": 13608,
+      "ss_bytes": 32,
+      "nist_level": 3,
+      "ind_cca": true
+    },
+    {
+      "alg": "Classic-McEliece-6688128",
+      "keygen": {
+        "iterations": 9,
+        "mean_us": 236106.111,
+        "stdev_us": 52424.175,
+        "cycles_mean": 495820482
+      },
+      "encaps": {
+        "iterations": 35933,
+        "mean_us": 55.677,
+        "stdev_us": 77.968,
+        "cycles_mean": 116714
+      },
+      "decaps": {
+        "iterations": 8922,
+        "mean_us": 224.174,
+        "stdev_us": 104.726,
+        "cycles_mean": 470607
+      },
+      "pk_bytes": 1044992,
+      "ct_bytes": 208,
+      "sk_bytes": 13932,
+      "ss_bytes": 32,
+      "nist_level": 5,
+      "ind_cca": true
+    },
+    {
+      "alg": "Classic-McEliece-8192128",
+      "keygen": {
+        "iterations": 8,
+        "mean_us": 258037.125,
+        "stdev_us": 95273.258,
+        "cycles_mean": 541876143
+      },
+      "encaps": {
+        "iterations": 34815,
+        "mean_us": 57.448,
+        "stdev_us": 152.077,
+        "cycles_mean": 120440
+      },
+      "decaps": {
+        "iterations": 8410,
+        "mean_us": 237.813,
+        "stdev_us": 531.868,
+        "cycles_mean": 499247
+      },
+      "pk_bytes": 1357824,
+      "ct_bytes": 208,
+      "sk_bytes": 14120,
+      "ss_bytes": 32,
+      "nist_level": 5,
+      "ind_cca": true
+    },
+    {
+      "alg": "FrodoKEM-640-AES",
+      "keygen": {
+        "iterations": 6474,
+        "mean_us": 308.954,
+        "stdev_us": 155.372,
+        "cycles_mean": 648642
+      },
+      "encaps": {
+        "iterations": 4751,
+        "mean_us": 421.045,
+        "stdev_us": 111.267,
+        "cycles_mean": 884038
+      },
+      "decaps": {
+        "iterations": 4728,
+        "mean_us": 423.014,
+        "stdev_us": 214.998,
+        "cycles_mean": 888172
+      },
+      "pk_bytes": 9616,
+      "ct_bytes": 9752,
+      "sk_bytes": 19888,
+      "ss_bytes": 16,
+      "nist_level": 1,
+      "ind_cca": true
+    },
+    {
+      "alg": "FrodoKEM-976-AES",
+      "keygen": {
+        "iterations": 3282,
+        "mean_us": 609.42,
+        "stdev_us": 641.219,
+        "cycles_mean": 1279605
+      },
+      "encaps": {
+        "iterations": 2541,
+        "mean_us": 787.189,
+        "stdev_us": 62.968,
+        "cycles_mean": 1652928
+      },
+      "decaps": {
+        "iterations": 2494,
+        "mean_us": 801.926,
+        "stdev_us": 288.051,
+        "cycles_mean": 1683858
+      },
+      "pk_bytes": 15632,
+      "ct_bytes": 15792,
+      "sk_bytes": 31296,
+      "ss_bytes": 24,
+      "nist_level": 3,
+      "ind_cca": true
+    },
+    {
+      "alg": "FrodoKEM-1344-AES",
+      "keygen": {
+        "iterations": 1681,
+        "mean_us": 1190.367,
+        "stdev_us": 589.015,
+        "cycles_mean": 2499510
+      },
+      "encaps": {
+        "iterations": 1326,
+        "mean_us": 1508.587,
+        "stdev_us": 517.534,
+        "cycles_mean": 3167811
+      },
+      "decaps": {
+        "iterations": 1400,
+        "mean_us": 1429.016,
+        "stdev_us": 594.306,
+        "cycles_mean": 3000717
+      },
+      "pk_bytes": 21520,
+      "ct_bytes": 21696,
+      "sk_bytes": 43088,
+      "ss_bytes": 32,
+      "nist_level": 5,
+      "ind_cca": true
+    },
+    {
+      "alg": "sntrup761",
+      "keygen": {
+        "iterations": 313,
+        "mean_us": 6399.048,
+        "stdev_us": 978.274,
+        "cycles_mean": 13437836
+      },
+      "encaps": {
+        "iterations": 17050,
+        "mean_us": 117.305,
+        "stdev_us": 109.721,
+        "cycles_mean": 246200
+      },
+      "decaps": {
+        "iterations": 9370,
+        "mean_us": 213.454,
+        "stdev_us": 69.501,
+        "cycles_mean": 448130
+      },
+      "pk_bytes": 1158,
+      "ct_bytes": 1039,
+      "sk_bytes": 1763,
+      "ss_bytes": 32,
+      "nist_level": 2,
+      "ind_cca": true
+    },
+    {
+      "alg": "NTRU-HPS-2048-677",
+      "keygen": {
+        "iterations": 25880,
+        "mean_us": 77.28,
+        "stdev_us": 42.655,
+        "cycles_mean": 162164
+      },
+      "encaps": {
+        "iterations": 199300,
+        "mean_us": 10.035,
+        "stdev_us": 28.468,
+        "cycles_mean": 20941
+      },
+      "decaps": {
+        "iterations": 128579,
+        "mean_us": 15.555,
+        "stdev_us": 77.551,
+        "cycles_mean": 32470
+      },
+      "pk_bytes": 930,
+      "ct_bytes": 930,
+      "sk_bytes": 1234,
+      "ss_bytes": 32,
+      "nist_level": 3,
+      "ind_cca": true
+    }
+  ],
+  "classical": [
+    {
+      "alg": "X25519 (openssl speed)",
+      "ops_per_s": 25924.3,
+      "decaps_equiv_us": 38.574,
+      "pk_bytes": 32,
+      "ct_bytes": 32,
+      "ss_bytes": 32,
+      "source_of_sizes": "RFC 7748"
+    },
+    {
+      "alg": "secp256k1 ECDH (OpenSSL EVP, ecdh_speed.c)",
+      "iterations": 3200,
+      "decaps_equiv_us": 626.584,
+      "pk_bytes": 33,
+      "ct_bytes": 33,
+      "ss_bytes": 32,
+      "source_of_sizes": "SEC 1 compressed point, as ERC-5564 scheme 1 announces"
+    },
+    {
+      "alg": "X25519 ECDH (OpenSSL EVP, ecdh_speed.c)",
+      "iterations": 40704,
+      "decaps_equiv_us": 49.141,
+      "pk_bytes": 32,
+      "ct_bytes": 32,
+      "ss_bytes": 32,
+      "source_of_sizes": "RFC 7748"
+    }
+  ],
+  "combiner": {
+    "op": "SHA3-256 over 1,120 bytes (python hashlib)",
+    "mean_us": 3.735
+  },
+  "exclusions": "one shared cloud machine with no isolation; liboqs picks an implementation at run time and does not report which; desktop x86 only; python-timed rows carry call overhead"
+}

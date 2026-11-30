@@ -1,0 +1,37 @@
+{
+  "retrieved": "2026-11-26T11:00:37.070017+00:00",
+  "commit": "abc59326624a7e1cd5efad766f44b49159bf20c7",
+  "command": "python3 bench/data/fetch_privacy_ciphertext_census.py umbra",
+  "protocol": "umbra",
+  "address": "0xFb2dc580Eed955B528407b4d36FfaFe3da685401",
+  "source": "https://eth.blockscout.com/api/v2/addresses/0xFb2dc580Eed955B528407b4d36FfaFe3da685401/logs",
+  "pages": 547,
+  "events_by_name": {
+    "other": 1755,
+    "Announcement": 25556
+  },
+  "ciphertexts_by_event": {
+    "Announcement": 25556
+  },
+  "ciphertext_bytes_by_event": {
+    "Announcement": 1635584
+  },
+  "undecoded_logs_by_event": {},
+  "ciphertexts_per_year": {
+    "2021": 867,
+    "2022": 7542,
+    "2023": 8079,
+    "2024": 4161,
+    "2025": 3886,
+    "2026": 1021
+  },
+  "first": {
+    "block": 12460960,
+    "timestamp": "2021-05-18T22:00:19.000000Z"
+  },
+  "last": {
+    "block": 26482859,
+    "timestamp": "2026-11-24T05:15:59.000000Z"
+  },
+  "exclusions": "one indexer, Blockscout, not checked against a node; mainnet only; the named contract only; sizes only where Blockscout decoded the log"
+}

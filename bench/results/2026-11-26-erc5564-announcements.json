@@ -1,0 +1,60 @@
+{
+  "retrieved": "2026-11-26T10:35:33.922723+00:00",
+  "commit": "8ae98b7f0cba6991b7fd852455fd9c7972d3c68e",
+  "command": "python3 bench/data/fetch_erc5564_announcements.py",
+  "source": "https://eth.blockscout.com/api/v2/addresses/0x55649E01B5Df198D18D95b5cc5051630cfD45564/logs",
+  "announcer": "0x55649E01B5Df198D18D95b5cc5051630cfD45564",
+  "event": "Announcement(uint256,address,address,bytes,bytes)",
+  "topic0": "0x5f0eab8057630ba7676c49b4f21a0231414e79474595be8e4c432fbf6bf0f4e7",
+  "pages": 6,
+  "total_announcements": 296,
+  "other_logs": 0,
+  "first": {
+    "block": 21140089,
+    "timestamp": "2024-11-08T02:58:59.000000Z"
+  },
+  "last": {
+    "block": 26492565,
+    "timestamp": "2026-11-25T13:42:35.000000Z"
+  },
+  "days_spanned": 748,
+  "mean_per_day_over_span": 0.396,
+  "last_7_days_to_last": 25,
+  "last_365_days_to_last": 260,
+  "by_scheme_id": {
+    "1": 295,
+    "18699149307698393987197568572295663917585737324510512125481954464237679127124": 1
+  },
+  "ephemeral_pubkey_length_histogram": {
+    "33": 295,
+    "1184": 1
+  },
+  "metadata_length_histogram": {
+    "0": 1,
+    "1": 97,
+    "9": 2,
+    "37": 3,
+    "54": 153,
+    "57": 21,
+    "67": 1,
+    "109": 12,
+    "141": 6
+  },
+  "ephemeral_pubkey_bytes_total": 10919,
+  "metadata_bytes_total": 11906,
+  "per_month": {
+    "2024-11": 1,
+    "2025-03": 5,
+    "2025-07": 26,
+    "2025-08": 4,
+    "2026-05": 2,
+    "2026-06": 156,
+    "2026-07": 8,
+    "2026-08": 1,
+    "2026-09": 29,
+    "2026-10": 30,
+    "2026-11": 34
+  },
+  "max_per_day": 67,
+  "exclusions": "one indexer, Blockscout, not checked against a node; the singleton announcer on mainnet only; announcements counted, not verified as payments; spam included"
+}

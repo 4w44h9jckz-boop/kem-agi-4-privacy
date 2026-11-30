@@ -1,0 +1,17 @@
+{
+  "retrieved": "2026-11-26T10:46:54.036237+00:00",
+  "commit": "8ae98b7f0cba6991b7fd852455fd9c7972d3c68e",
+  "command": "python3 bench/data/fetch_privacy_ciphertext_census.py railgun-state",
+  "rpc": "https://ethereum-rpc.publicnode.com",
+  "address": "0xfa7093cdd9ee6932b4eb2c9e1cde7ce00b1fa4b9",
+  "block": 26498867,
+  "calls": {
+    "treeNumber()": 4,
+    "nextLeafIndex()": 53947
+  },
+  "tree_depth": 16,
+  "deployment_block": 14737691,
+  "deployment_timestamp": "2022-05-08T18:32:52.000000Z",
+  "leaves_upper_bound": 316091,
+  "exclusions": "latest state at one block, one RPC; an upper bound, short by the unfilled tail of each abandoned tree"
+}
