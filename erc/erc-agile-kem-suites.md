@@ -114,11 +114,12 @@ The suite binding of Section 3 adds the receiver's key.
 
 A later ERC MAY add rows to the table.
 It MUST give the suite's identifier, its public key and ciphertext lengths, its shared secret length, and the exact specification and version of its KEM.
-The KEM MUST be IND-CCA and anonymous under chosen-ciphertext attack (ANO-CCA), i.e. a ciphertext does not reveal which public key it was made for.
+The KEM MUST be IND-CCA and anonymous under chosen-ciphertext attack (ANO-CCA) in the key-revealing sense of Grubbs, Maram and Paterson: a ciphertext does not reveal which public key it was made for, even to an adversary who also gets the encapsulated key, from which the view tag is derived. For an IND-CCA KEM, anonymity from the ciphertext alone implies it (Bao and Pan, ePrint 2026/396).
 For each property, the ERC MUST cite a published proof for the version it specifies, with the proof's model (standard, random oracle or quantum random oracle) and its assumptions.
 A proof with conditions counts only if the ERC states them. A property without a proof keeps the KEM out, as it keeps out the candidate of Section 2.1.
 For a hybrid, IND-CCA needs a proof that the combiner preserves it from either half, and ANO-CCA a proof for the hybrid, since a hybrid that sends its ciphertexts side by side is anonymous only if each half is.
-It SHOULD also give test vectors, name an implementation verified for functional correctness, memory safety and constant time or state that none exists, and supply an instance of the reference model's KEM interface with a machine-checked proof of its correctness, with IND-CCA and ANO-CCA as hypotheses citing their proofs once the model defines them (Reference Implementation).
+The combiner's proof covers its halves, not the combiner alone: a combiner that leaves out a half's ciphertext, as X-Wing's leaves out ML-KEM's, also needs that half to be ciphertext second-preimage resistant, and X-Wing's draft says its combiner "cannot be assumed to be secure, when used with different KEMs". A suite that keeps X-Wing's combiner with another KEM therefore needs a proof of its own.
+It SHOULD also give test vectors, name an implementation verified for functional correctness, memory safety and constant time or state that none exists, and supply the suite as an `ERCSuite` of the reference model (Reference Implementation): its correctness machine-checked, and its IND-CCA and ANO-CCA as named reductions to stated assumptions, proved or, for a cited proof, stated as the assumption itself.
 These are the suite's own obligations; nothing else has to be proved again (Security Considerations, Adding a suite), so they can be met before the suite is needed.
 
 #### 2.3 Spending schemes
@@ -386,13 +387,14 @@ On a local chain running the execution specifications at the bogota fork (EIP-80
 
 | step | gas |
 |---|---|
-| registering an entry listing `0x01` and the candidate `0x02` (12,061 bytes) | 41,929,890 |
-| paying under `0x01`: transfer to a fresh stealth address and announcement | 255,814 |
-| paying under the candidate `0x02`, with the round-3 FrodoKEM's 32-byte shorter ciphertext | 729,864 |
-| a `0x02` account's first transaction: deploy, verify the signer and rotate the validator, without a registry write | 196,497 |
-| the same, and write a 10.8 KB registry entry listing the candidate | 37,901,441 |
+| registering an entry listing `0x01` and `0x03` (2,825 bytes) | 9,996,696 |
+| paying under `0x01`: transfer to a fresh stealth address and announcement | 255,862 |
+| paying under `0x03`, with a 1,591-byte envelope (5-byte note) | 266,855 |
+| a `0x02`-spending-scheme account's first transaction: deploy, verify the signer, rotate the validator and write that entry | 10,181,656 |
+| the same first transaction without the registry write | 196,509 |
 
-State gas for the registry entry dominates, in the last row too.
+State gas for the registry entry dominates, in the fourth row too.
+A version 2 entry listing spending schemes `0x02` then `0x01` and the same suites is 2,865 bytes and costs 10,107,659 gas. With the candidate of Section 2.1, a 12,061-byte entry costs 41,929,926 gas to register and a payment 731,912.
 Figures vary by a few dozen gas between runs, with the zero bytes of random keys and ciphertexts.
 These figures are not mainnet prices and will move with any repricing.
 An entry holding only a hash of the suite list, with the keys delivered elsewhere, would avoid most of the state cost, and is left open.
@@ -432,9 +434,12 @@ Behaviour tests, each with the outcome a conforming wallet MUST reach:
 
 The `wallet/` crate of the [companion repository](https://github.com/4w44h9jckz-boop/kem-agi-4-privacy) implements both suites, the candidate of Section 2.1, both spending schemes, the meta-address in versions 1 and 2, the sender's choice with deny lists and the pause rule, scanning, the sealed note and the canary contract with the `N`-poster rule, and runs all eight behaviour tests above on a local chain, with `N` = 3 posters.
 It also derives `0x02` account addresses and runs the account's first transaction (deploy, verify, rotate, re-register) on a local chain with EIP-8141 frame transactions, with its devnode's factory at `0x00000000000000000000000000000000008141f0`.
-It differs from this ERC in two ways: its X-Wing is draft-connolly-cfrg-xwing-kem-06, whose three test vectors equal draft-11's byte for byte, while the version to pin is chosen at filing; and it still treats the candidate as suite `0x02`, so its vectors include it.
+It differs from this ERC in one way: its X-Wing is draft-connolly-cfrg-xwing-kem-06, whose three test vectors equal draft-11's byte for byte, while the version to pin is chosen at filing.
+It implements the candidate of Section 2.1 only behind a build feature, for local experiments; a default build skips `0x02` as an unknown suite, and the conformance vectors do not include the candidate.
 
-A Lean 4 model in `spec/lean/`, generic in the KEM and the spending scheme, models the ordered suite and spending-scheme lists, the sender's choice with deny lists, the scanner and the pause rule. From each listed suite's KEM correctness alone it proves that every payment a sender makes under any deny lists is found, under the spending scheme it chose, and that its one-time key and note open; that a denied suite or scheme is never chosen; and the two non-interference facts of Security Considerations, Adding a suite. Every theorem rests only on Lean's standard axioms. Adding a fourth toy suite took 19 added lines in one file and no other change (companion repository `75ec0de`). The model replaces the KDF binding with one type per suite and the meta-address encoding with an abstract decoder, and leaves out canaries, the flagged-implementation rule and every probabilistic property; its suite type does not yet carry IND-CCA and ANO-CCA. `wallet/scripts/differential.py` compares the crate's generic code with the model's trace, on 364 inputs with toy suites.
+A Lean 4 model in `spec/lean/`, generic in the KEM and the spending scheme, models the ordered suite and spending-scheme lists, the sender's choice with deny lists, the scanner and the pause rule. From each listed suite's KEM correctness alone it proves that every payment a sender makes under any deny lists is found, under the spending scheme it chose, and that its one-time key and note open; that a denied suite or scheme is never chosen; and the two non-interference facts of Security Considerations, Adding a suite. Every theorem rests only on Lean's standard axioms. Adding a fourth toy suite took 19 added lines in one file and no other change (companion repository `75ec0de`). The model replaces the KDF binding with one type per suite and the meta-address encoding with an abstract decoder, and leaves out canaries, the flagged-implementation rule and every probabilistic property. `wallet/scripts/differential.py` compares the crate's generic code with the model's trace, on 364 inputs with toy suites.
+
+A second layer in `spec/vcvio/`, on VCVio, defines `ERCSuite`: a KEM, its correctness, and its IND-CCA and ANO-CCA (VCVio's games, the anonymity one key-revealing), each a named reduction to a stated assumption with its bound, so a suite cannot be built without naming them; a cited property is its own assumption and appears in every bound. The list theorems hold on lists of `ERCSuite`s. Proved there: X25519's ciphertext does not depend on the receiver's key (ciphertext-only anonymity, with no hardness assumption), X-Wing is correct if ML-KEM-768 is, and a hybrid in X-Wing's shape is IND-CCA if its first half is and the combiner is a PRF keyed by that half's shared secret (standard model). Stated, not proved: the X25519 direction with ML-KEM's ciphertext second-preimage resistance, the hybrid's ANO-CCA, and SAP unlinkability. X-Wing's and ML-KEM's IND-CCA and ANO-CCA are cited. Every theorem in both layers rests only on Lean's standard axioms (companion repository `bench/results/2026-11-30-lean-spec-check-4.json`).
 
 Its `SCHEME_ID` is `0x50514147`, experimental and unassigned.
 The repository's Railgun demonstration carries a similar envelope in Railgun's `memo` field with suite ids `0xf1` and `0xf2`, from the experimental range.
@@ -510,7 +515,8 @@ The reference implementation's status:
 |---|---|---|---|
 | scanning finds, and the one-time key spends, every honest payment | from the KEM's correctness | the KEM's correctness | machine-checked for the lists, under any deny lists and the spending scheme chosen (Reference Implementation); each suite's correctness tested on 10,000 random cases |
 | payments under one suite are unaffected by the others | the argument above | nothing | functional core machine-checked; the reduction on paper |
-| unlinkability and confidentiality of the note | reduced to IND-CCA, ANO-CCA and the derivations as pseudorandom functions | the KEM's IND-CCA and ANO-CCA | open; planned as games in VCVio, with X-Wing first |
+| unlinkability and confidentiality of the note | reduced to IND-CCA, ANO-CCA and the derivations as pseudorandom functions | the KEM's IND-CCA and ANO-CCA | game and bound defined in VCVio; proof open |
+| a hybrid's IND-CCA and ANO-CCA from its halves | the hybrid theorems | the halves' properties | IND-CCA from the first half proved for X-Wing's shape; the other direction and ANO-CCA stated, open; X25519's ciphertext proved independent of the key |
 | the implementation matches its KEM, is memory safe and constant time | nothing | the implementation | ML-KEM from libcrux-ml-kem, verified by its authors; X-Wing's X25519, from libcrux-kem, not recorded here |
 | the wallet code around the KEM matches the model | written once over a KEM interface | the suite's encoding | differential test only |
 
