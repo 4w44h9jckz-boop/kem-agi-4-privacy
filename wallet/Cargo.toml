@@ -21,6 +21,11 @@ alloy-primitives = "1.7"
 alloy-sol-types = { version = "1.7", features = ["json"] }
 ureq = { version = "3.5", features = ["json"] }
 
+[features]
+# The ERC's candidate suite (ML-KEM-768 with the salted FrodoKEM-640) in the registry,
+# under its reserved id 0x02: for experiments on local chains only.
+candidate = []
+
 [build-dependencies]
 cmake = "0.1"
 

@@ -248,7 +248,7 @@ pub fn scenario6(seed: &[u8; 32]) -> Value {
     let c = deploy_all(&rpc, &account(seed, "deployer"), &mut r.txs);
     // The receiver lists spending scheme 0x02 (the frame account) before 0x01, with
     // one spending key: a version 2 meta-address (ERC section 4).
-    let receiver = Receiver::from_seed(&sub_seed(seed, b"receiver keys"), &[0x01, 0x02]).listing_spends(&[SPEND_ACCOUNT, SPEND_EOA]);
+    let receiver = Receiver::from_seed(&sub_seed(seed, b"receiver keys"), &[0x01, 0x03]).listing_spends(&[SPEND_ACCOUNT, SPEND_EOA]);
     let recv = Wallet { receiver: Some(receiver), ..Default::default() };
     let registrant = account(seed, "receiver");
     let m = register(&rpc, &c, &registrant, &recv.receiver.as_ref().unwrap().meta_address()).unwrap();
@@ -260,8 +260,9 @@ pub fn scenario6(seed: &[u8; 32]) -> Value {
     let stealth_key = Account::new(p.stealth_sk);
     assert_eq!(frame_account_address(&stealth_key.address), p.stealth);
 
-    // The new entry this account writes: fresh keys, ML-KEM-768 + FrodoKEM-640 only.
-    let new_keys = Receiver::from_seed(&sub_seed(seed, b"rotated keys"), &[0x02]);
+    // The new entry this account writes: fresh keys for the ERC's suites, X-Wing then
+    // ML-KEM-1024 (the entry of the ERC's cost table).
+    let new_keys = Receiver::from_seed(&sub_seed(seed, b"rotated keys"), &[0x01, 0x03]);
     let new_meta = new_keys.meta_address().to_bytes();
     let next = account(seed, "next signing key");
 
@@ -310,7 +311,7 @@ pub fn scenario6(seed: &[u8; 32]) -> Value {
     r.check("a registry write on its behalf signed with an unrelated key is refused", !st_tx.status && st_1271 == "0xffffffff",
             json!({ "mined_status": st_tx.status, "revert": st_why, "account_isValidSignature": st_1271 }));
     r.check("the entry is unchanged", lookup_bytes(&rpc, &c, &p.stealth) == new_meta, json!({}));
-    let good_meta = Receiver::from_seed(&sub_seed(seed, b"rotated keys 2"), &[0x02]).meta_address().to_bytes();
+    let good_meta = Receiver::from_seed(&sub_seed(seed, b"rotated keys 2"), &[0x01, 0x03]).meta_address().to_bytes();
     let digest2 = on_behalf_digest(&rpc, &c, &p.stealth, &good_meta);
     let by_new = register_on_behalf(&rpc, &c, &relayer, &p.stealth, next.sign_rsv(&digest2), &good_meta);
     let accepted_new = by_new.as_ref().map(|m| m.status).unwrap_or(false);
@@ -323,7 +324,7 @@ pub fn scenario6(seed: &[u8; 32]) -> Value {
     let p2 = stealth_frame_payment(&c, &rpc, seed, &recv, &registrant, &mut r);
     let k2 = Account::new(p2.stealth_sk);
     let next2 = account(seed, "next signing key 2");
-    let new_meta2 = Receiver::from_seed(&sub_seed(seed, b"rotated keys 3"), &[0x02]).meta_address().to_bytes();
+    let new_meta2 = Receiver::from_seed(&sub_seed(seed, b"rotated keys 3"), &[0x01, 0x03]).meta_address().to_bytes();
     let mut steps = vec![];
     let mut t1 = new_tx(&rpc, &p2.stealth, vec![deploy_frame(&k2.address), self_verify_frame()]);
     t1.sign(&k2);
@@ -354,7 +355,7 @@ pub fn scenario6(seed: &[u8; 32]) -> Value {
     r.measure("gas_three_separate_frame_transactions", json!(separate_gas.to_string()));
     r.measure("gas_saved_by_one_transaction", json!((separate_gas as i128 - one.gas_used as i128).to_string()));
     r.measure("registry_entry_bytes", json!(new_meta.len()));
-    r.notes.push("The registry entries here are 10,804-byte ML-KEM-768 + FrodoKEM-640 viewing keys plus the spend key; their storage dominates the gas of both variants.".into());
+    r.notes.push("The registry entries here list X-Wing (1,216-byte key) then ML-KEM-1024 (1,568-byte key) and the spend key; their storage dominates the gas of both variants.".into());
     drop(node);
     r.done()
 }

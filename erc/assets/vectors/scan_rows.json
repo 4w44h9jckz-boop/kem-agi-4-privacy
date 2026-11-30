@@ -1,12 +1,12 @@
 {
   "header": {
-    "commit": "074fdbb7b963e064d010edbf06f30d4a690ee77f",
+    "commit": "1cf92ed28f99998e23d37fbbef6c2ac082452bdd",
     "erc": "erc/erc-agile-kem-suites.md",
     "generated_by": "cd wallet && cargo run --release --bin vectors",
     "label_prefix": "erc-agile-kem-suites/vectors/v1/",
     "note": "Every key and every random value is derived from a public label: test values only.",
-    "what": "Section 7.1: every row, scanned by a receiver holding viewing keys for 0x01 and 0x02 (in derivations.json) and listing the spending schemes given for it",
-    "worktree_dirty": false
+    "what": "Section 7.1: every row, scanned by a receiver holding viewing keys for 0x01 (in derivations.json) and listing the spending schemes given for it",
+    "worktree_dirty": true
   },
   "receivers": {
     "A": {
@@ -21,8 +21,7 @@
         }
       ],
       "suites": [
-        "0x01",
-        "0x02"
+        "0x01"
       ]
     },
     "B": {
@@ -33,8 +32,7 @@
         }
       ],
       "suites": [
-        "0x01",
-        "0x02"
+        "0x01"
       ]
     },
     "C": {
@@ -49,8 +47,7 @@
         }
       ],
       "suites": [
-        "0x01",
-        "0x02"
+        "0x01"
       ]
     }
   },

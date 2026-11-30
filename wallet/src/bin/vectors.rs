@@ -11,23 +11,25 @@
 //! Every input comes from a public label, SHAKE256("erc-agile-kem-suites/vectors/v1/"
 //! || label): the keys here are test values only. Keys and randomness are given in
 //! each KEM's own format (the X-Wing draft's 32-byte seed and 64-byte eseed, FIPS 203's
-//! d || z and m, and for FrodoKEM-640-AES the bytes it draws, in liboqs's order), so
-//! other implementations can check them.
+//! d || z and m), so other implementations can check them.
+//!
+//! The suites are the ERC's (at `c43bf11`): `0x01` X-Wing and `0x03` ML-KEM-1024. The
+//! candidate's id `0x02` appears only as a reserved id that a decoder rejects.
 
 use chacha20poly1305::aead::{Aead as _, KeyInit, Payload};
 use chacha20poly1305::ChaCha20Poly1305;
 use k256::elliptic_curve::sec1::ToEncodedPoint;
 use k256::elliptic_curve::PrimeField;
 use k256::{ProjectivePoint, Scalar};
-use libcrux_ml_kem::{mlkem1024, mlkem768};
+use libcrux_ml_kem::mlkem1024;
 use libcrux_traits::kem::arrayref::Kem as _;
-use pqsap_wallet::kem::{bind, digest, Combiner};
+use pqsap_wallet::kem::{bind, digest};
 use pqsap_wallet::sap::Derive;
 use pqsap_wallet::spend::{address_of, frame_account_address, frame_account_initcode, note_key, tweak_base, tweak_from_base, Kdf, FRAME_FACTORY, SPEND_ACCOUNT, SPEND_EOA};
 use pqsap_wallet::suite::Note;
-use pqsap_wallet::suites::{by_id, mlkem768_frodo640::Comb};
+use pqsap_wallet::suites::by_id;
 use pqsap_wallet::wallet::{MetaAddress, Receiver, SuiteKeys, Wallet, SCHEME_ID};
-use pqsap_wallet::{oqs, record};
+use pqsap_wallet::record;
 use serde_json::{json, Value};
 use sha3::digest::{ExtendableOutput, Update, XofReader};
 use sha3::{Digest, Sha3_256};
@@ -60,11 +62,6 @@ fn scalar(label: &str) -> Scalar {
     Option::<Scalar>::from(Scalar::from_repr(b32(label).into())).filter(|s| *s != Scalar::ZERO).expect("label gives a valid scalar")
 }
 
-/// How many bytes FrodoKEM-640-AES draws for an operation, through liboqs.
-fn frodo_draws(f: impl FnOnce()) -> usize {
-    oqs::with_fixed_bytes(&[0u8; 4096], f).1
-}
-
 /// A suite's viewing keys: the public key in the ERC's `view_pk` format, the secret
 /// key in the KEM's own format, the crate's secret key bytes, and the keygen inputs.
 struct Keys {
@@ -84,26 +81,6 @@ fn keys(id: u8, tag: &str) -> Keys {
             libcrux_kem::XWing::keygen(&mut pk, &mut dk, &seed).unwrap();
             Keys { id, view_pk: pk.to_vec(), view_sk: json!({ "seed": hx(&seed) }), keygen: json!({ "seed": hx(&seed) }), crate_sk: crate_sk(&pk, dk.to_vec()) }
         }
-        0x02 => {
-            let dz: [u8; 64] = bytes_of(&format!("{tag}/view/02/mlkem/d||z"), 64).try_into().unwrap();
-            let kp = mlkem768::generate_key_pair(dz);
-            let (ek, dk) = (kp.public_key().as_slice().to_vec(), kp.private_key().as_slice().to_vec());
-            let n = frodo_draws(|| {
-                oqs::frodo640().keypair();
-            });
-            let r = bytes_of(&format!("{tag}/view/02/frodo/keygen"), n);
-            let ((pkf, skf), used) = oqs::with_fixed_bytes(&r, || oqs::frodo640().keypair());
-            assert_eq!(used, n);
-            let view_pk = [(ek.len() as u32).to_be_bytes().to_vec(), ek.clone(), pkf.clone()].concat();
-            let inner = [(dk.len() as u32).to_be_bytes().to_vec(), dk.clone(), skf.clone()].concat();
-            Keys {
-                id,
-                view_sk: json!({ "mlkem768_dk": hx(&dk), "frodo640_sk": hx(&skf) }),
-                keygen: json!({ "mlkem768_d||z": hx(&dz), "frodo640_randombytes": hx(&r) }),
-                crate_sk: crate_sk(&view_pk, inner),
-                view_pk,
-            }
-        }
         0x03 => {
             let dz: [u8; 64] = bytes_of(&format!("{tag}/view/03/d||z"), 64).try_into().unwrap();
             let kp = mlkem1024::generate_key_pair(dz);
@@ -122,25 +99,6 @@ fn encaps(k: &Keys, label: &str) -> (Vec<u8>, Vec<u8>, Value) {
             let (mut ct, mut ss) = ([0u8; 1120], [0u8; 32]);
             libcrux_kem::XWing::encaps(&mut ct, &mut ss, k.view_pk[..].try_into().unwrap(), &eseed).unwrap();
             (ct.to_vec(), ss.to_vec(), json!({ "eseed": hx(&eseed) }))
-        }
-        0x02 => {
-            let ek = mlkem768::MlKem768PublicKey::from(<[u8; 1184]>::try_from(&k.view_pk[4..1188]).unwrap());
-            let pkf = k.view_pk[1188..].to_vec();
-            let m = b32(&format!("{label}/mlkem/m"));
-            let (ctm, ssm) = mlkem768::encapsulate(&ek, m);
-            let n = frodo_draws(|| {
-                oqs::frodo640().encaps(&pkf);
-            });
-            let r = bytes_of(&format!("{label}/frodo/encaps"), n);
-            let ((ssf, ctf), used) = oqs::with_fixed_bytes(&r, || oqs::frodo640().encaps(&pkf));
-            assert_eq!(used, n);
-            let (ctm, ctf) = (ctm.as_slice().to_vec(), ctf);
-            let ss = <Comb as Combiner<_, _>>::combine(&ssm, &ssf, &ctm, &ctf);
-            (
-                [ctm.clone(), ctf.clone()].concat(),
-                ss.to_vec(),
-                json!({ "mlkem768_m": hx(&m), "frodo640_randombytes": hx(&r), "ss_mlkem768": hx(&ssm), "ss_frodo640": hx(&ssf) }),
-            )
         }
         0x03 => {
             let ek = mlkem1024::MlKem1024PublicKey::from(<[u8; 1568]>::try_from(&k.view_pk[..]).unwrap());
@@ -265,11 +223,10 @@ fn main() {
     // ---- Section 3 and 6: one receiver, every suite.
     let spend_sk = scalar("receiver/spending_sk");
     let k1 = keys(0x01, "receiver");
-    let k2 = keys(0x02, "receiver");
     let k3 = keys(0x03, "receiver");
     let mut rows = vec![];
     let mut anns = vec![];
-    for k in [&k1, &k2, &k3] {
+    for k in [&k1, &k3] {
         let (v, a, ssk) = derivation(k, &spend_sk, &format!("payment/{:02x}", k.id));
         // The crate, scanning the announcement, finds it, opens the note and derives the
         // key, at the address of either spending scheme.
@@ -330,15 +287,18 @@ fn main() {
     bad_spend[0] = 0x04;
     let mut off_curve = spend_pk.clone();
     off_curve[1..].copy_from_slice(&[0xff; 32]);
-    let valid12 = meta(&spend_pk, &[entry(0x01, &k1.view_pk), entry(0x02, &k2.view_pk)]);
-    let x_then_f = [entry(0x01, &k1.view_pk), entry(0x02, &k2.view_pk)];
+    let valid12 = meta(&spend_pk, &[entry(0x01, &k1.view_pk), entry(0x03, &k3.view_pk)]);
+    let x_then_f = [entry(0x01, &k1.view_pk), entry(0x03, &k3.view_pk)];
+    // An entry listing the ERC's candidate under its reserved id, with a key of the
+    // candidate's length, then X-Wing.
+    let candidate = entry(0x02, &vec![0u8; 10_804]);
     let v2_21 = meta2(&[entry(0x02, &spend_pk), entry(0x01, &spend_pk)], &x_then_f);
     let unknown_spend = entry(0x7e, b"a spending scheme this decoder does not know");
     let mcases: Vec<(&str, Vec<u8>)> = vec![
-        ("X-Wing then ML-KEM-768 + FrodoKEM-640", valid12.clone()),
+        ("X-Wing then ML-KEM-1024", valid12.clone()),
         ("ML-KEM-1024 then X-Wing", meta(&spend_pk, &[entry(0x03, &k3.view_pk), entry(0x01, &k1.view_pk)])),
         ("an unknown suite, skipped, then X-Wing", meta(&spend_pk, &[unknown.clone(), entry(0x01, &k1.view_pk)])),
-        ("version 2: spending schemes 0x02 then 0x01, one key; X-Wing then ML-KEM-768 + FrodoKEM-640", v2_21.clone()),
+        ("version 2: spending schemes 0x02 then 0x01, one key; X-Wing then ML-KEM-1024", v2_21.clone()),
         ("version 2: 0x01 and 0x02 with different keys; X-Wing", meta2(&[entry(0x01, &spend_pk), entry(0x02, &spend_pk2)], &[entry(0x01, &k1.view_pk)])),
         ("version 2: 0x01 alone (the same as version 1)", meta2(&[entry(0x01, &spend_pk)], &x_then_f)),
         ("version 2: an unknown spending scheme, skipped, then 0x02", meta2(&[unknown_spend.clone(), entry(0x02, &spend_pk)], &[entry(0x01, &k1.view_pk)])),
@@ -362,6 +322,7 @@ fn main() {
         ("count 0", meta(&spend_pk, &[])),
         ("duplicate suite 0x01", meta(&spend_pk, &[entry(0x01, &k1.view_pk), entry(0x01, &k1.view_pk)])),
         ("reserved suite 0x00", meta(&spend_pk, &[entry(0x00, b"k")])),
+        ("the candidate's reserved suite 0x02, then X-Wing", meta(&spend_pk, &[candidate.clone(), entry(0x01, &k1.view_pk)])),
         ("reserved suite 0xff", meta(&spend_pk, &[entry(0xff, b"k")])),
         ("X-Wing key one byte short", meta(&spend_pk, &[entry(0x01, &k1.view_pk[..1215])])),
         ("truncated entry", valid12[..100].to_vec()),
@@ -379,9 +340,10 @@ fn main() {
     let choice_cases: Vec<(&str, Vec<u8>, Vec<u8>, Vec<u8>)> = vec![
         ("nothing denied", valid12.clone(), vec![], vec![]),
         ("0x01 denied", valid12.clone(), vec![0x01], vec![]),
-        ("both denied", valid12.clone(), vec![0x01, 0x02], vec![]),
+        ("both denied", valid12.clone(), vec![0x01, 0x03], vec![]),
         ("ML-KEM-1024 key fails FIPS 203's check", meta(&spend_pk, &[entry(0x03, &bad_ek), entry(0x01, &k1.view_pk)]), vec![], vec![]),
-        ("an unknown suite first", meta(&spend_pk, &[unknown.clone(), entry(0x02, &k2.view_pk)]), vec![], vec![]),
+        ("an unknown suite first", meta(&spend_pk, &[unknown.clone(), entry(0x03, &k3.view_pk)]), vec![], vec![]),
+        ("the candidate's reserved id first (the entry does not decode)", meta(&spend_pk, &[candidate.clone(), entry(0x01, &k1.view_pk)]), vec![], vec![]),
         ("version 1, spending scheme 0x01 denied", valid12.clone(), vec![], vec![0x01]),
         ("version 2, 0x02 then 0x01, nothing denied", v2_21.clone(), vec![], vec![]),
         ("version 2, 0x02 then 0x01, spending scheme 0x02 denied", v2_21.clone(), vec![], vec![0x02]),
@@ -404,14 +366,14 @@ fn main() {
         .collect();
     write("sender_choice.json", json!({ "header": header("Section 5: the suite and the spending scheme a sender picks (null: it must not pay under SCHEME_ID)"), "cases": crows }));
 
-    // ---- Section 7.1: every row, for a receiver holding viewing keys for 0x01 and 0x02
-    // only, and listing spending schemes as each row says.
+    // ---- Section 7.1: every row, for a receiver holding viewing keys for 0x01 only, and
+    // listing spending schemes as each row says.
     let receivers: Vec<(&str, Vec<(u8, Scalar)>)> = vec![
         ("A", vec![(SPEND_EOA, spend_sk), (SPEND_ACCOUNT, spend_sk)]),
         ("B", vec![(SPEND_EOA, spend_sk)]),
         ("C", vec![(SPEND_EOA, spend_sk), (SPEND_ACCOUNT, spend_sk2)]),
     ];
-    let wallet_of = |name: &str| receiver(&receivers.iter().find(|r| r.0 == name).unwrap().1, &[&k1, &k2]);
+    let wallet_of = |name: &str| receiver(&receivers.iter().find(|r| r.0 == name).unwrap().1, &[&k1]);
     let a = &anns[0]; // the 0x01 payment
     let mk = |stealth: [u8; 20], eph: Vec<u8>, meta: Vec<u8>| Announcement { stealth, eph, meta };
     let mut ct_short = a.eph.clone();
@@ -432,7 +394,7 @@ fn main() {
         ("ephemeralPubKey empty", "A", Some(mk(a.stealth, vec![], a.meta.clone())), ""),
         ("metadata empty", "A", Some(mk(a.stealth, a.eph.clone(), vec![])), ""),
         ("suite_id unknown", "A", Some(mk(a.stealth, unknown_eph, a.meta.clone())), ""),
-        ("no key held for the suite (0x03)", "A", Some(mk(anns[2].stealth, anns[2].eph.clone(), anns[2].meta.clone())), ""),
+        ("no key held for the suite (0x03)", "A", Some(mk(anns[1].stealth, anns[1].eph.clone(), anns[1].meta.clone())), ""),
         ("len(ct) not the suite's length", "A", Some(mk(a.stealth, ct_short, a.meta.clone())), ""),
         ("view tag mismatch", "A", Some(mk(a.stealth, a.eph.clone(), tag_flip)), ""),
         ("H(ss) fails its range check", "A", None, "not reachable from an announcement without a SHA3-256 preimage; see range_check.json"),
@@ -457,10 +419,10 @@ fn main() {
         .collect();
     let receivers_json: serde_json::Map<String, Value> = receivers
         .iter()
-        .map(|(name, sp)| (name.to_string(), json!({ "suites": ["0x01", "0x02"],
+        .map(|(name, sp)| (name.to_string(), json!({ "suites": ["0x01"],
             "spending_schemes": sp.iter().map(|(id, k)| json!({ "spend_id": format!("0x{id:02x}"), "spending_sk": hx(&k.to_bytes()) })).collect::<Vec<_>>() })))
         .collect();
-    write("scan_rows.json", json!({ "header": header("Section 7.1: every row, scanned by a receiver holding viewing keys for 0x01 and 0x02 (in derivations.json) and listing the spending schemes given for it"),
+    write("scan_rows.json", json!({ "header": header("Section 7.1: every row, scanned by a receiver holding viewing keys for 0x01 (in derivations.json) and listing the spending schemes given for it"),
         "receivers": receivers_json, "rows": srows }));
 
     // A digest of every file, for the README.

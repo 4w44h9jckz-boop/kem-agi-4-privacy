@@ -31,7 +31,8 @@ use serde_json::{json, Value};
 use std::time::Instant;
 
 const XWING: u8 = 0x01;
-const SECOND: u8 = 0x02;
+/// The second suite: ML-KEM-1024 (`0x02`, ML-KEM-768 + FrodoKEM-640, is the ERC's candidate).
+const SECOND: u8 = 0x03;
 
 struct World {
     _node: Devnode,
@@ -65,7 +66,7 @@ fn ecdsa_break(seed: &[u8; 32]) -> Value {
     let registrant = account(seed, "receiver");
     let trusted = recv.receiver.as_ref().unwrap().meta_address();
     let m = register(&w.rpc, &w.c, &registrant, &trusted).unwrap();
-    r.tx("the receiver registers X-Wing then ML-KEM-768 + FrodoKEM-640 (ordinary account, ECDSA)", &m);
+    r.tx("the receiver registers X-Wing then ML-KEM-1024 (ordinary account, ECDSA)", &m);
     let mut sender = Wallet::default();
     let payer = account(seed, "sender");
     let read = |w: &World| lookup_bytes(&w.rpc, &w.c, &registrant.address);
@@ -210,7 +211,7 @@ fn account_spending_scheme(seed: &[u8; 32]) -> Value {
     let registrant = account(seed, "receiver");
     let meta = recv.receiver.as_ref().unwrap().meta_address();
     let m = register(&w.rpc, &w.c, &registrant, &meta).unwrap();
-    r.tx("the receiver registers a version 2 entry: spending schemes 0x02 then 0x01, suites X-Wing then ML-KEM-768 + FrodoKEM-640", &m);
+    r.tx("the receiver registers a version 2 entry: spending schemes 0x02 then 0x01, suites X-Wing then ML-KEM-1024", &m);
     let read = lookup_bytes(&w.rpc, &w.c, &registrant.address);
     r.check("the registry holds a version 2 meta-address listing 0x02 first", read.first() == Some(&0x02) && lookup(&w.rpc, &w.c, &registrant.address).map(|m| m.spends.iter().map(|x| x.0).collect::<Vec<_>>()) == Some(vec![SPEND_ACCOUNT, SPEND_EOA]),
             json!({ "entry_bytes": read.len(), "version": read.first() }));

@@ -1,6 +1,12 @@
 //! The suite list. Each line declares a suite's module and its suite type; the
 //! macro turns the list into the module declarations and the registry. Adding a
 //! suite is a new module with its `Kem`, its correctness test and one line here.
+//!
+//! The ERC's suites (at `c43bf11`) are `0x01` X-Wing and `0x03` ML-KEM-1024. The
+//! candidate of its section 2.1, ML-KEM-768 with the salted FrodoKEM-640, keeps its
+//! module (Railgun's experimental `0xf2` and `kemtool` use its FrodoKEM), but it joins
+//! the registry, under its reserved id `0x02`, only with the `candidate` feature, for
+//! experiments on local chains.
 
 use crate::suite::{DynSuite, SuiteImpl};
 
@@ -8,13 +14,20 @@ macro_rules! suite_list {
     ($($module:ident :: $suite:ident),* $(,)?) => {
         $(pub mod $module;)*
         /// The suites this wallet knows.
+        #[cfg(not(feature = "candidate"))]
         pub static SUITES: &[&dyn DynSuite] = &[$(&SuiteImpl::<$module::$suite>::NEW),*];
+        /// The suites this wallet knows, and the candidate.
+        #[cfg(feature = "candidate")]
+        pub static SUITES: &[&dyn DynSuite] =
+            &[$(&SuiteImpl::<$module::$suite>::NEW,)* &SuiteImpl::<mlkem768_frodo640::MlKem768Frodo640>::NEW];
     };
 }
 
+/// The candidate of the ERC's section 2.1: outside the suite list.
+pub mod mlkem768_frodo640;
+
 suite_list! {
     xwing::XWing,
-    mlkem768_frodo640::MlKem768Frodo640,
     mlkem1024::MlKem1024Suite,
 }
 

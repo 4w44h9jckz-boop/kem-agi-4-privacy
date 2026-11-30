@@ -14,10 +14,11 @@ fn compressed(p: &ProjectivePoint) -> Vec<u8> {
 }
 
 const XWING: u8 = 0x01;
-const MLKEM_FRODO: u8 = 0x02;
+/// The second suite: ML-KEM-1024. (`0x02` is the ERC's candidate, outside its suite set.)
+const SECOND: u8 = 0x03;
 
 fn receiver() -> Wallet {
-    Wallet { receiver: Some(Receiver::from_seed(&random_seed(), &[XWING, MLKEM_FRODO])), ..Default::default() }
+    Wallet { receiver: Some(Receiver::from_seed(&random_seed(), &[XWING, SECOND])), ..Default::default() }
 }
 
 #[test]
@@ -36,7 +37,7 @@ fn registry_entry_round_trips() {
     let w = receiver();
     let m = w.receiver.as_ref().unwrap().meta_address();
     assert_eq!(MetaAddress::from_bytes(&m.to_bytes()), Some(m.clone()));
-    assert_eq!(m.suites.iter().map(|s| s.0).collect::<Vec<_>>(), vec![XWING, MLKEM_FRODO]);
+    assert_eq!(m.suites.iter().map(|s| s.0).collect::<Vec<_>>(), vec![XWING, SECOND]);
 }
 
 #[test]
@@ -50,7 +51,7 @@ fn deny_falls_back_with_the_same_registry_entry() {
     assert_eq!(e1.suite, XWING);
     sender.deny.insert(XWING);
     let (st2, e2) = sender.pay(&meta, b"after").unwrap();
-    assert_eq!(e2.suite, MLKEM_FRODO);
+    assert_eq!(e2.suite, SECOND);
 
     // The receiver did nothing: same entry, and both payments are found.
     assert_eq!(recv.receiver.as_ref().unwrap().meta_address().to_bytes(), entry);
@@ -58,7 +59,7 @@ fn deny_falls_back_with_the_same_registry_entry() {
     let p2 = recv.scan(&st2, &e2.ephemeral_pub_key(), &e2.metadata()).unwrap();
     assert_eq!((p1.note.bytes(), p2.note.bytes()), (b"before".as_slice(), b"after".as_slice()));
 
-    sender.deny.insert(MLKEM_FRODO);
+    sender.deny.insert(SECOND);
     assert_eq!(sender.pay(&meta, b"x").unwrap_err(), PayError::NoAcceptableSuite);
 }
 
@@ -71,7 +72,7 @@ fn retired_suite_payments_are_still_found_as_public() {
     recv.deny.insert(XWING);
     recv.receiver.as_mut().unwrap().retire(XWING);
     let after = recv.receiver.as_ref().unwrap().meta_address();
-    assert_eq!(after.suites.iter().map(|s| s.0).collect::<Vec<_>>(), vec![MLKEM_FRODO]);
+    assert_eq!(after.suites.iter().map(|s| s.0).collect::<Vec<_>>(), vec![SECOND]);
     let p = recv.scan(&st, &e.ephemeral_pub_key(), &e.metadata()).unwrap();
     assert!(p.exposed);
     assert_eq!(p.note.bytes(), b"old");
@@ -120,14 +121,14 @@ fn meta_address_decoding_follows_section_4() {
 
 #[test]
 fn sender_skips_a_listed_key_that_fails_its_check() {
-    let r = Receiver::from_seed(&random_seed(), &[XWING, MLKEM_FRODO]);
+    let r = Receiver::from_seed(&random_seed(), &[XWING, SECOND]);
     let mut m = r.meta_address();
     // An ML-KEM encapsulation key with a coefficient >= q fails FIPS 203's check.
     m.suites[0].1[0] = 0xff;
     m.suites[0].1[1] |= 0x0f;
     assert!(!by_id(XWING).unwrap().pk_valid(&m.suites[0].1));
     let (_, env) = Wallet::default().pay(&m, b"x").unwrap();
-    assert_eq!(env.suite, MLKEM_FRODO);
+    assert_eq!(env.suite, SECOND);
 }
 
 #[test]
@@ -148,7 +149,7 @@ fn canary_rule_needs_every_trusted_poster() {
 #[test]
 fn after_an_ecdsa_break_notice_any_unauthenticated_change_pauses_payments() {
     let reg = [7u8; 20];
-    let r = Receiver::from_seed(&random_seed(), &[XWING, MLKEM_FRODO]);
+    let r = Receiver::from_seed(&random_seed(), &[XWING, SECOND]);
     let original = r.meta_address().to_bytes();
     let mut w = Wallet::default();
     assert_eq!(w.update_entry(&reg, &original), EntryUpdate::Accepted);
@@ -259,4 +260,18 @@ fn sender_and_scanner_follow_the_spending_schemes() {
     assert_eq!((p3.spend, p3.note.bytes()), (SPEND_ACCOUNT, b"own key".as_slice()));
     assert_eq!(frame_account_address(&address_of(&(ProjectivePoint::GENERATOR * p3.stealth_sk))), st3);
     assert!(recv.scan(&st3, &e3.ephemeral_pub_key(), &e3.metadata()).is_none(), "the other 0x02 key does not match");
+}
+
+/// The candidate's id is reserved (ERC section 2 at `c43bf11`): without the `candidate`
+/// feature, an entry listing it does not decode, and the registry holds no candidate.
+#[cfg(not(feature = "candidate"))]
+#[test]
+fn the_candidate_id_is_reserved() {
+    use pqsap_wallet::wallet::CANDIDATE_SUITE;
+    assert!(by_id(CANDIDATE_SUITE).is_none());
+    let r = Receiver::from_seed(&random_seed(), &[XWING]);
+    let spend = &r.meta_address().to_bytes()[1..34];
+    let candidate_pk = vec![0u8; 10_804];
+    let listing = meta_bytes(spend, &[entry(CANDIDATE_SUITE, &candidate_pk), entry(XWING, &r.keys[0].pk)]);
+    assert_eq!(MetaAddress::decode(&listing).unwrap_err(), MetaError::Reserved(CANDIDATE_SUITE));
 }

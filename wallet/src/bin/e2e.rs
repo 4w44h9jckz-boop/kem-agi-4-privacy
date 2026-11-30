@@ -21,7 +21,8 @@ use serde_json::{json, Value};
 use std::time::Instant;
 
 const XWING: u8 = 0x01;
-const SECOND: u8 = 0x02;
+/// The second suite: ML-KEM-1024 (`0x02`, ML-KEM-768 + FrodoKEM-640, is the ERC's candidate).
+const SECOND: u8 = 0x03;
 
 struct E2e {
     steps: Vec<Value>,
@@ -123,9 +124,9 @@ fn main() {
     let mut tx = new_tx(&rpc, &receiver_account, vec![deploy_frame(&k0.address), self_verify_frame(), register_frame(&c, &entry0)]);
     tx.sign(&k0);
     let m = send_frame(&rpc, &tx).expect("prepare frame transaction");
-    r.tx("receiver's frame account: deploy, verify, register X-Wing then ML-KEM-768 + FrodoKEM-640 (one frame transaction)", &m);
+    r.tx("receiver's frame account: deploy, verify, register X-Wing then ML-KEM-1024 (one frame transaction)", &m);
     r.measure("receiver_frame_account", json!(hex0x(&receiver_account)));
-    r.check("registry entry lists X-Wing then ML-KEM-768 + FrodoKEM-640",
+    r.check("registry entry lists X-Wing then ML-KEM-1024",
             lookup(&rpc, &c, &receiver_account).map(|x| x.suites.iter().map(|s| s.0).collect::<Vec<_>>()) == Some(vec![XWING, SECOND]),
             json!({ "entry_bytes": entry0.len(), "frames": frame_receipts(&m) }));
     r.check("both suites are already in the wallet", suites_at_prepare.contains(&XWING) && suites_at_prepare.contains(&SECOND), json!({ "suites": suites_at_prepare }));

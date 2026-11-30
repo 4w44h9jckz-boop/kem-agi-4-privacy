@@ -23,6 +23,16 @@ pub const META_V2: u8 = 0x02;
 /// Suite ids no meta-address may list (ERC section 2).
 pub const RESERVED_SUITES: [u8; 2] = [0x00, 0xff];
 
+/// The id the ERC reserves for its candidate suite (section 2.1, at `c43bf11`). A
+/// decoder rejects it as reserved, unless this wallet is built with the `candidate`
+/// feature for experiments on local chains.
+pub const CANDIDATE_SUITE: u8 = 0x02;
+
+/// Whether a meta-address may not list `id`.
+pub fn reserved_suite(id: u8) -> bool {
+    RESERVED_SUITES.contains(&id) || (id == CANDIDATE_SUITE && !cfg!(feature = "candidate"))
+}
+
 /// A registry entry: the spending schemes with their keys, and the viewing keys,
 /// each list in preference order.
 #[derive(Clone, Debug, PartialEq)]
@@ -177,7 +187,7 @@ impl MetaAddress {
         let (mut suites, mut skipped, mut seen) = (Vec::new(), Vec::new(), BTreeSet::new());
         for _ in 0..count {
             let (id, pk) = take_entry(&mut rest)?;
-            if RESERVED_SUITES.contains(&id) {
+            if reserved_suite(id) {
                 return Err(MetaError::Reserved(id));
             }
             if !seen.insert(id) {

@@ -20,7 +20,9 @@ use serde_json::{json, Value};
 use std::time::Instant;
 
 const XWING: u8 = 0x01;
-const MLKEM_FRODO: u8 = 0x02;
+/// The receivers' second suite: ML-KEM-1024. (ML-KEM-768 + FrodoKEM-640, `0x02`, is the
+/// ERC's candidate and outside its suite set.)
+const SECOND: u8 = 0x03;
 
 struct World {
     _node: Devnode,
@@ -52,12 +54,12 @@ fn scenario1(seed: &[u8; 32]) -> Value {
     let mut r = Run::new("1: a payment under X-Wing, scanned and spent");
     let w = world(seed, &[]);
     r.txs.extend(w.deploy_txs.clone());
-    let recv = receiver_wallet(&w.seed, &[XWING, MLKEM_FRODO]);
+    let recv = receiver_wallet(&w.seed, &[XWING, SECOND]);
     let registrant = account(&w.seed, "receiver");
     let meta = recv.receiver.as_ref().unwrap().meta_address();
     let m = register(&w.rpc, &w.c, &registrant, &meta).unwrap();
     r.check("registry entry written", m.status, json!({ "entry_bytes": meta.to_bytes().len() }));
-    r.tx("register X-Wing and ML-KEM-768+FrodoKEM-640 (ERC-6538 registerKeys)", &m);
+    r.tx("register X-Wing and ML-KEM-1024 (ERC-6538 registerKeys)", &m);
     r.measure("registry_entry_bytes", json!(meta.to_bytes().len()));
     r.measure("register_gas", json!(m.gas_used.to_string()));
 
@@ -86,7 +88,7 @@ fn scenario1(seed: &[u8; 32]) -> Value {
 fn scenario2(seed: &[u8; 32]) -> Value {
     let mut r = Run::new("2: deny X-Wing, fall back with no receiver transaction");
     let w = world(seed, &[]);
-    let recv = receiver_wallet(&w.seed, &[XWING, MLKEM_FRODO]);
+    let recv = receiver_wallet(&w.seed, &[XWING, SECOND]);
     let registrant = account(&w.seed, "receiver");
     let m = register(&w.rpc, &w.c, &registrant, &recv.receiver.as_ref().unwrap().meta_address()).unwrap();
     r.tx("register (once)", &m);
@@ -99,9 +101,9 @@ fn scenario2(seed: &[u8; 32]) -> Value {
     sender.deny.insert(XWING); // the wallet's own decision
     let p2 = pay_registrant(&w.rpc, &w.c, &sender, &account(&w.seed, "sender"), &registrant.address, ETHER, b"after").unwrap();
     r.tx("pay after denying X-Wing", &p2.mined);
-    r.check("sender fell back to ML-KEM-768+FrodoKEM-640", p2.suite == MLKEM_FRODO, json!({ "suite": p2.suite }));
-    r.measure("pay_gas_mlkem768_frodo640", json!(p2.mined.gas_used.to_string()));
-    r.measure("envelope_bytes_mlkem768_frodo640", json!(p2.envelope_bytes));
+    r.check("sender fell back to ML-KEM-1024", p2.suite == SECOND, json!({ "suite": p2.suite }));
+    r.measure("pay_gas_suite_0x03", json!(p2.mined.gas_used.to_string()));
+    r.measure("envelope_bytes_suite_0x03", json!(p2.envelope_bytes));
 
     let entry_after = lookup_bytes(&w.rpc, &w.c, &registrant.address);
     let nonce_after = w.rpc.nonce(&registrant.address);
@@ -112,21 +114,24 @@ fn scenario2(seed: &[u8; 32]) -> Value {
     let got: Vec<_> = found.iter().map(|(_, p)| (p.suite, String::from_utf8_lossy(p.note.bytes()).to_string())).collect();
     r.check("receiver finds the fallback payment", found.iter().any(|(a, _)| a.stealth == p2.stealth), json!({ "found": got, "entries": n }));
     r.check("earlier X-Wing payment still found", found.iter().any(|(a, _)| a.stealth == p1.stealth), json!({}));
-    sender.deny.insert(MLKEM_FRODO);
+    sender.deny.insert(SECOND);
     let none = pay_registrant(&w.rpc, &w.c, &sender, &account(&w.seed, "sender"), &registrant.address, ETHER, b"x");
     r.check("with both suites denied the sender refuses to pay", none.is_err(), json!({ "error": none.err() }));
     r.done()
 }
 
+/// The module of the suite that scenario 3 swapped in.
+const NEW_SUITE_FILE: &str = "wallet/src/suites/mlkem1024.rs";
+
 /// 3. A new suite swapped in: a new Kem, its correctness test, one line in the
-/// suite list. Runs for every registered suite beyond the first two.
+/// suite list. Runs for every registered suite beyond X-Wing.
 fn scenario3(seed: &[u8; 32]) -> Value {
     let mut r = Run::new("3: a new suite swapped in");
-    let new: Vec<u8> = SUITES.iter().map(|s| s.id()).filter(|id| *id != XWING && *id != MLKEM_FRODO).collect();
-    // The commit that last changed the suite list, and every file it touched.
+    let new: Vec<u8> = SUITES.iter().map(|s| s.id()).filter(|id| *id != XWING).collect();
+    // The commit that added the new suite's module, and every file it touched.
     let root = record::repo_root();
     let git = |args: &[&str]| String::from_utf8_lossy(&std::process::Command::new("git").current_dir(&root).args(args).output().unwrap().stdout).trim().to_string();
-    let commit = git(&["log", "-1", "--format=%H", "--", "wallet/src/suites/mod.rs"]);
+    let commit = git(&["log", "--diff-filter=A", "--format=%H", "--", NEW_SUITE_FILE]);
     let numstat = git(&["show", "--numstat", "--format=", &commit]);
     let files: Vec<Value> = numstat
         .lines()
@@ -138,7 +143,7 @@ fn scenario3(seed: &[u8; 32]) -> Value {
     r.measure("suite_list_commit", json!(commit));
     r.measure("files_changed", json!(files));
     if new.is_empty() {
-        r.notes.push("no suite beyond X-Wing and ML-KEM-768+FrodoKEM-640 is registered at this commit".into());
+        r.notes.push("no suite beyond X-Wing is registered at this commit".into());
         return r.done();
     }
     let only_new_file_and_one_line = files.iter().all(|f| {
@@ -177,7 +182,7 @@ fn scenario3(seed: &[u8; 32]) -> Value {
 fn scenario4(seed: &[u8; 32]) -> Value {
     let mut r = Run::new("4: an envelope relabelled with another suite's id is refused");
     let w = world(seed, &[]);
-    let recv = receiver_wallet(&w.seed, &[XWING, MLKEM_FRODO]);
+    let recv = receiver_wallet(&w.seed, &[XWING, SECOND]);
     let registrant = account(&w.seed, "receiver");
     register(&w.rpc, &w.c, &registrant, &recv.receiver.as_ref().unwrap().meta_address()).unwrap();
     let sent = pay_registrant(&w.rpc, &w.c, &Wallet::default(), &account(&w.seed, "sender"), &registrant.address, ETHER, b"real").unwrap();
@@ -186,7 +191,7 @@ fn scenario4(seed: &[u8; 32]) -> Value {
     let real = anns.iter().find(|x| x.stealth == sent.stealth).unwrap().clone();
     let attacker = account(&w.seed, "attacker");
     let mut refused = vec![];
-    for to in [MLKEM_FRODO, 0x7e] {
+    for to in [SECOND, 0x7e] {
         let mut eph = real.eph.clone();
         eph[0] = to;
         let m = announce_raw(&w.rpc, &w.c, &attacker, &real.stealth, eph.clone(), real.meta.clone());
@@ -221,11 +226,11 @@ fn scenario5(seed: &[u8; 32]) -> Value {
     r.check("claim mined", m.status, json!({}));
     let denied: Vec<Vec<u8>> = wallets.iter_mut().map(|x| watch_canaries(&w.rpc, &w.c, x, 0)).collect();
     r.check("every watching wallet put X-Wing on its deny list, from the chain alone", denied.iter().all(|d| d == &vec![XWING]), json!(denied));
-    let recv = receiver_wallet(&w.seed, &[XWING, MLKEM_FRODO]);
+    let recv = receiver_wallet(&w.seed, &[XWING, SECOND]);
     let registrant = account(&w.seed, "receiver");
     register(&w.rpc, &w.c, &registrant, &recv.receiver.as_ref().unwrap().meta_address()).unwrap();
     let sent = pay_registrant(&w.rpc, &w.c, &wallets[0], &account(&w.seed, "sender"), &registrant.address, ETHER, b"after canary").unwrap();
-    r.check("a watching sender now pays under the second suite", sent.suite == MLKEM_FRODO, json!({ "suite": sent.suite }));
+    r.check("a watching sender now pays under the second suite", sent.suite == SECOND, json!({ "suite": sent.suite }));
     r.notes.push("A wallet trusts the canaries of posters it chooses; anyone can post one, so an untrusted poster could only deny a suite in wallets that follow it.".into());
     r.done()
 }

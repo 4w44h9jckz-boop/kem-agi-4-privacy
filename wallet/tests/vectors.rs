@@ -1,3 +1,4 @@
+#![cfg(not(feature = "candidate"))]
 //! The conformance vectors in erc/assets/vectors, recomputed from their inputs:
 //! keys from the keygen inputs, ciphertexts from the encapsulation randomness, every
 //! derivation of section 3, each spending scheme's one-time address (section 2.3),
@@ -9,15 +10,13 @@ use chacha20poly1305::ChaCha20Poly1305;
 use k256::elliptic_curve::sec1::ToEncodedPoint;
 use k256::elliptic_curve::PrimeField;
 use k256::{ProjectivePoint, Scalar};
-use libcrux_ml_kem::{mlkem1024, mlkem768};
+use libcrux_ml_kem::mlkem1024;
 use libcrux_traits::kem::arrayref::Kem as _;
-use pqsap_wallet::kem::{bind, digest, Combiner};
+use pqsap_wallet::kem::{bind, digest};
 use pqsap_wallet::sap::Derive;
 use pqsap_wallet::spend::{address_of, frame_account_initcode, note_key, tweak_base, tweak_from_base, Kdf, FRAME_FACTORY};
 use pqsap_wallet::suite::Note;
-use pqsap_wallet::suites::mlkem768_frodo640::Comb;
 use pqsap_wallet::wallet::{MetaAddress, Receiver, SuiteKeys, Wallet};
-use pqsap_wallet::oqs;
 use serde_json::Value;
 use sha3::{Digest, Keccak256};
 
@@ -51,15 +50,6 @@ fn rebuild_keys(id: u8, r: &Value) -> Vec<u8> {
             assert_eq!(h(&r["view_sk"]["seed"]), h(&k["seed"]));
             dk.to_vec()
         }
-        0x02 => {
-            let kp = mlkem768::generate_key_pair(h(&k["mlkem768_d||z"]).try_into().unwrap());
-            let ((pkf, skf), _) = oqs::with_fixed_bytes(&h(&k["frodo640_randombytes"]), || oqs::frodo640().keypair());
-            let ek = kp.public_key().as_slice().to_vec();
-            assert_eq!([(ek.len() as u32).to_be_bytes().to_vec(), ek, pkf].concat(), view_pk);
-            assert_eq!(kp.private_key().as_slice().to_vec(), h(&r["view_sk"]["mlkem768_dk"]));
-            assert_eq!(skf, h(&r["view_sk"]["frodo640_sk"]));
-            [(2400u32).to_be_bytes().to_vec(), kp.private_key().as_slice().to_vec(), skf].concat()
-        }
         0x03 => {
             let kp = mlkem1024::generate_key_pair(h(&k["d||z"]).try_into().unwrap());
             assert_eq!(kp.public_key().as_slice().to_vec(), view_pk);
@@ -79,14 +69,6 @@ fn re_encaps(id: u8, view_pk: &[u8], e: &Value) -> (Vec<u8>, Vec<u8>) {
             let (mut ct, mut ss) = ([0u8; 1120], [0u8; 32]);
             libcrux_kem::XWing::encaps(&mut ct, &mut ss, view_pk.try_into().unwrap(), h(&r["eseed"])[..].try_into().unwrap()).unwrap();
             (ct.to_vec(), ss.to_vec())
-        }
-        0x02 => {
-            let ek = mlkem768::MlKem768PublicKey::from(<[u8; 1184]>::try_from(&view_pk[4..1188]).unwrap());
-            let (ctm, ssm) = mlkem768::encapsulate(&ek, h(&r["mlkem768_m"]).try_into().unwrap());
-            let ((ssf, ctf), _) = oqs::with_fixed_bytes(&h(&r["frodo640_randombytes"]), || oqs::frodo640().encaps(&view_pk[1188..]));
-            let ctm = ctm.as_slice().to_vec();
-            let ss = <Comb as Combiner<_, _>>::combine(&ssm, &ssf, &ctm, &ctf);
-            ([ctm, ctf].concat(), ss.to_vec())
         }
         0x03 => {
             let ek = mlkem1024::MlKem1024PublicKey::from(<[u8; 1568]>::try_from(view_pk).unwrap());
@@ -223,7 +205,7 @@ fn scan_rows() {
         .as_array()
         .unwrap()
         .iter()
-        .filter(|v| ["0x01", "0x02"].contains(&v["suite_id"].as_str().unwrap()))
+        .filter(|v| ["0x01"].contains(&v["suite_id"].as_str().unwrap()))
         .map(|v| SuiteKeys { id: id_of(v), pk: h(&v["receiver"]["view_pk"]), sk: rebuild_keys(id_of(v), &v["receiver"]) })
         .collect();
     let wallet_of = |name: &str| {
