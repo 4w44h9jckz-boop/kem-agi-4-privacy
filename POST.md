@@ -9,7 +9,7 @@ In this post we discuss KEM agility for privacy protocols, i.e. being able to sw
 We:
 - show that a one-pass private payment to a stranger depends on a KEM ciphertext, which stays exposed to any later attack on that KEM that recovers its secret or its receiver
 - abstract crypto agility as a process (prepare, detect, decide, switch, migrate, retire), and compare how agile each level can be, from wallets to L1
-- make it concrete for the KEM: an envelope, a list of suites per receiver and a hybrid default, which we also draft as an ERC
+- make it concrete for the KEM: an envelope, a list of suites per receiver and a hybrid default
 - list what a privacy protocol needs from a KEM (IND-CCA and ANO-CCA), and rank KEMs by the assumptions they rely on
 - walk through a KEM break, including day 0 and a world with no PKE left
 - benchmark candidate KEMs from liboqs natively, with the best and the worst case
@@ -114,7 +114,7 @@ The rest of this post makes the process concrete for the KEM.
 
 ## KEM agility
 
-Today the KEM is a constant. ERC-5564 has a schemeId, but the only scheme it specifies is secp256k1 (our [ERC-8441](https://ercs.ethereum.org/ERCS/erc-8441), a Draft, adds a hybrid PQ one), and Railgun fixes the layout of its note ciphertexts in its structs and binds their hash into its proofs, so replacing the KEM in those fields means a contract upgrade and new wallets. For the prepare step, we propose the following, which we draft as an ERC in the companion repository ([erc-agile-kem-suites](https://github.com/4w44h9jckz-boop/kem-agi-4-privacy/blob/claude/ethereum-crops-architecture-d2zzrs/erc/erc-agile-kem-suites.md)):
+Today the KEM is a constant. ERC-5564 has a schemeId, but the only scheme it specifies is secp256k1 (our [ERC-8441](https://ercs.ethereum.org/ERCS/erc-8441), a Draft, adds a hybrid PQ one), and Railgun fixes the layout of its note ciphertexts in its structs and binds their hash into its proofs, so replacing the KEM in those fields means a contract upgrade and new wallets. For the prepare step, we propose:
 1. one envelope, `suite_id || kem_ciphertext || view_tag || sealed_note`, where `suite_id` names the KEM, the key derivation function (KDF) and the authenticated encryption (AEAD) together
 2. a note or an announcement commits only to the hash of the envelope, so the KEM stays outside the circuit and the contract. A new KEM then needs no new circuit, trusted setup or contract upgrade, as long as the payer wants the receiver paid
 3. a receiver lists the suites it accepts, with one key each and in its preferred order, in a single ERC-6538 entry under one schemeId, and the sender picks the first suite it supports and has not denied. A sender can still pick any listed suite, so a receiver drops a suite as soon as it stops trusting it, and a sender reads the entry at the chain head rather than from a stale copy
@@ -314,7 +314,7 @@ Thus, for now the hedge is mostly agility itself, i.e. switching to a hybrid PQ 
 
 | Protocol | Where the KEM is fixed today | How to add agility |
 |---|---|---|
-| ERC-5564 and ERC-6538 | nowhere, schemeId already exists | one agile schemeId whose entry lists suites in order (our ERC draft), or hybrid schemes such as ERC-8441, and optionally envelopes in blobs behind the announcer |
+| ERC-5564 and ERC-6538 | nowhere, schemeId already exists | one agile schemeId whose entry lists suites in order, or hybrid schemes such as ERC-8441, and optionally envelopes in blobs behind the announcer |
 | Umbra | the `bytes32 pkx` and `bytes32 ciphertext` fields of its event | a new version of the event |
 | Railgun | its ciphertext structs: four fixed words and two fixed blinded keys per transfer output, and fixed fields only per shield | a KEM ciphertext in the transfer's variable `memo`, which the proof binds through the hash of its bound parameters and the `Transact` event emits. The companion repository shows it with Railgun's own contracts and circuit artifacts on a local chain, with no circuit or contract change. Shields to another user need a contract change |
 | Aztec | constrained delivery proves the encryption inside the circuit | offchain and unconstrained delivery can switch suites freely, while constrained delivery needs a new circuit per suite |
