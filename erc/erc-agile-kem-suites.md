@@ -113,6 +113,8 @@ A later ERC MAY add rows to the table.
 It MUST give the suite's identifier, its public key and ciphertext lengths, its shared secret length, and the exact specification and version of its KEM.
 It MUST state the model and the reference for each of these claims, or state that a claim is open, as suite `0x02` does for anonymity: that the KEM is IND-CCA, and that it is anonymous under chosen-ciphertext attack (ANO-CCA), i.e. that a ciphertext does not reveal which public key it was made for.
 A hybrid that sends its ciphertexts side by side is anonymous only if each half is, so the claim covers each half.
+It SHOULD also give test vectors, name an implementation verified for functional correctness, memory safety and constant time or state that none exists, and supply an instance of the reference model's KEM interface (Reference Implementation) with a machine-checked proof of the KEM's correctness.
+These are the suite's own obligations; nothing else has to be proved again (Security Considerations, Adding a suite), so they can be met before the suite is needed.
 
 #### 2.3 Spending schemes
 
@@ -423,6 +425,8 @@ The `wallet/` crate of the [companion repository](https://github.com/4w44h9jckz-
 It also derives `0x02` account addresses and runs the account's first transaction (deploy, verify, rotate, re-register) on a local chain with EIP-8141 frame transactions, with its devnode's factory at `0x00000000000000000000000000000000008141f0`.
 It differs from this ERC in two ways: its X-Wing is draft-connolly-cfrg-xwing-kem-06, whose three test vectors equal draft-11's byte for byte, while the version to pin is chosen at filing; and it encodes the version 1 meta-address only, choosing the spending scheme per payment rather than from a version 2 list, so the conformance vectors do not yet cover version 2 or `0x02` addresses.
 
+A Lean 4 model in `spec/lean/` defines one payment generically in the KEM and the spending scheme, and proves that scanning finds, and the one-time key spends, every honest payment under any suite whose KEM is correct, with only Lean's standard axioms; adding a suite there is one instance and its correctness proof. It does not yet model the suite list, the deny list or the pause rule. `wallet/scripts/differential.py` compares the crate's generic code with the model's trace, on 364 inputs with toy suites.
+
 Its `SCHEME_ID` is `0x50514147`, experimental and unassigned.
 The repository's Railgun demonstration carries a similar envelope in Railgun's `memo` field with suite ids `0xf1` and `0xf2`, from the experimental range.
 
@@ -479,6 +483,28 @@ An attacker who can break a suite may stay quiet rather than claim.
 IND-CCA and anonymity are properties of the KEM, not of an implementation.
 A scanner decapsulates attacker-chosen ciphertexts by design, so a timing or decryption-failure leak in an implementation can expose the viewing key through scanning.
 Section 9 therefore stops decapsulation, not only encapsulation, when an implementation is in doubt.
+
+### Adding a suite
+
+A payment under suite `s` is a function of `s`'s `view_pk`, the chosen `spend_pk`, the note and the sender's randomness alone (Sections 3 and 5).
+A scanner's answer to an envelope labelled with another suite needs only that suite's keys (Section 7), and since `ss` binds `suite_id` and `view_pk`, relabelling an envelope does not move it to another suite's key.
+Every viewing key is generated independently (Section 4), so a reduction against `s` can generate every other suite's key pair itself, answer the scanner's queries for them, and even give their secret keys to the adversary.
+Listing or adding a suite therefore does not weaken payments under the others, even if the added suite is later broken: a break exposes the payments made under that suite.
+The order still matters, since a sender pays under the first suite it accepts, so a broken suite listed first takes payments until senders deny it (Section 8).
+This argument is on paper; a machine-checked version is open.
+
+With it, switching to a suite needs only that suite's obligations (Section 2.2), and these can be checked before day 0, so that a switch under Section 9 adds no unreviewed code.
+The reference implementation's status:
+
+| obligation | proved once, for every suite | proved per suite | status |
+|---|---|---|---|
+| scanning finds, and the one-time key spends, every honest payment | from the KEM's correctness | the KEM's correctness | machine-checked for one payment (Reference Implementation); each suite's correctness tested on 10,000 random cases |
+| payments under one suite are unaffected by the others | the argument above | nothing | on paper |
+| unlinkability and confidentiality of the note | reduced to IND-CCA, ANO-CCA and the derivations as pseudorandom functions | the KEM's IND-CCA and ANO-CCA | open |
+| the implementation matches its KEM, is memory safe and constant time | nothing | the implementation | ML-KEM from libcrux-ml-kem, verified by its authors; FrodoKEM from liboqs, not verified |
+| the wallet code around the KEM matches the model | written once over a KEM interface | the suite's encoding | differential test only |
+
+Formal verification proves reductions, not hardness: a broken assumption stays broken, so a receiver still lists suites whose assumptions differ.
 
 ### Delivery
 
