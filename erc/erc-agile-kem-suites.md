@@ -32,7 +32,7 @@ The ERC also specifies a canary that lets wallets learn of a break from the chai
 | payment secret | the chosen suite's KEM shared secret, bound to the suite id, the receiver's key and the ciphertext |
 | announcement | `suite_id \|\| kem_ciphertext` as `ephemeralPubKey`, and `view_tag \|\| sealed_note` as `metadata` |
 | meta-address | spending keys per spending scheme and viewing keys per suite, each list in preference order, in one ERC-6538 entry |
-| suites in this ERC | `0x01` X-Wing, `0x03` ML-KEM-1024; `0x02` reserved for a candidate (Section 2.1) |
+| suites in this ERC | `0x01` X-Wing, `0x03` ML-KEM-1024; `0x02` held for a candidate (Section 2.1) |
 | spending schemes in this ERC | `0x01` the secp256k1 one-time key as an externally owned account, as in ERC-5564 `schemeId` 1; `0x02` the same key as the initial signer of a counterfactual smart account that can rotate its validator |
 
 ## Motivation
@@ -84,7 +84,8 @@ described in RFC 2119 and RFC 8174.
 | `0x01` | X-Wing | 1216 | 1120 | 32 | draft-connolly-cfrg-xwing-kem, at the version pinned at filing |
 | `0x03` | ML-KEM-1024 | 1568 | 1568 | 32 | FIPS 203 |
 
-`0x00` and `0xff` are reserved, and `0x02` is reserved for the candidate of Section 2.1.
+`0x00` and `0xff` are reserved.
+`0x02` is held for the candidate of Section 2.1: it is not assigned, and a decoder that does not implement it skips it as an unknown suite (Section 4).
 `0xf0` to `0xfe` are for experiments and MUST NOT appear in a meta-address on a public network.
 
 Every ML-KEM encapsulation key MUST pass FIPS 203's encapsulation key check (Section 7.2) before its first use.
@@ -93,7 +94,7 @@ Decapsulation of every suite rejects implicitly: a well-formed ciphertext not ma
 #### 2.1 A candidate: ML-KEM-768 with salted FrodoKEM-640
 
 This hybrid is not a suite of this ERC: Section 2.2 requires an anonymity proof, and the salted FrodoKEM has none yet.
-`0x02` is reserved for it, so that a later ERC can add it with this encoding once that proof exists.
+`0x02` is held for it, so that a later ERC can add it with this encoding once that proof exists.
 
 ```
 view_pk = u32be(1184) || ek_mlkem(1184) || pk_frodo(9616)                    10804 B
@@ -117,7 +118,7 @@ The KEM MUST be IND-CCA and anonymous under chosen-ciphertext attack (ANO-CCA), 
 For each property, the ERC MUST cite a published proof for the version it specifies, with the proof's model (standard, random oracle or quantum random oracle) and its assumptions.
 A proof with conditions counts only if the ERC states them. A property without a proof keeps the KEM out, as it keeps out the candidate of Section 2.1.
 For a hybrid, IND-CCA needs a proof that the combiner preserves it from either half, and ANO-CCA a proof for the hybrid, since a hybrid that sends its ciphertexts side by side is anonymous only if each half is.
-It SHOULD also give test vectors, name an implementation verified for functional correctness, memory safety and constant time or state that none exists, and supply the suite as an instance of the reference model's suite type, which carries the KEM's correctness, IND-CCA and ANO-CCA (Reference Implementation): machine-checked where possible, and otherwise as hypotheses that cite the proofs.
+It SHOULD also give test vectors, name an implementation verified for functional correctness, memory safety and constant time or state that none exists, and supply an instance of the reference model's KEM interface with a machine-checked proof of its correctness, with IND-CCA and ANO-CCA as hypotheses citing their proofs once the model defines them (Reference Implementation).
 These are the suite's own obligations; nothing else has to be proved again (Security Considerations, Adding a suite), so they can be met before the suite is needed.
 
 #### 2.3 Spending schemes
@@ -196,7 +197,7 @@ entry       = suite_id(1) || u16be(len(view_pk)) || view_pk
 
 - The first byte is the format version, `0x01` or `0x02`. A decoder MUST reject any other version.
 - Version 1 lists one spending scheme, `0x01`, with `spending_pk`.
-- In version 2, `spend_count` MUST be at least 1, the `spend_id`s MUST be distinct and not reserved, and the spending entries are in the receiver's order of preference. `0x01` and `0x02` MAY carry the same key. An entry whose `spend_id` the decoder does not know is skipped; a known scheme's `spend_pk` of the wrong length or not a valid point makes the decoder reject the meta-address.
+- In version 2, `spend_count` MUST be at least 1, the `spend_id`s MUST be distinct and not reserved, and the spending entries are in the receiver's order of preference. `0x01` and `0x02` MAY carry the same key. An entry whose `spend_id` the decoder does not know is skipped; a known scheme's `spend_pk` of the wrong length or not a valid point makes the decoder reject the meta-address. An entry whose spending entries are all unknown decodes with no spending scheme, and a sender does not pay under it (Section 5). A receiver that lists `0x01` alone MAY use either version.
 - `count` MUST be at least 1, and the `suite_id`s MUST be distinct and not reserved.
 - The KEM entries are in the receiver's order of preference, first preferred.
 - For a `suite_id` the decoder knows, `len(view_pk)` MUST equal the table's length, and the decoder MUST reject the meta-address otherwise.
@@ -326,7 +327,7 @@ A claim SHOULD trigger only steps that can be undone, such as denying the suite,
 | the KEM's mathematics, implementations still sound | deny the suite; keep scanning it, and treat payments under it as public |
 | an implementation, through chosen ciphertexts, timing or malformed input | deny the suite; stop decapsulating it with that implementation, keep the announcements, and scan them once a fixed implementation ships |
 | unknown | as for an implementation, until the cause is known |
-| secp256k1, behind `0x01` and `0x02`'s initial signer | deny `0x01` for new payments; pay under `0x02` only to receivers whose wallets rotate on first use, with that first transaction sent privately, since it shows the secp256k1 key once; funds behind an exposed key need a path outside this ERC |
+| secp256k1, behind `0x01` and `0x02`'s initial signer | deny `0x01` for new payments; pay under `0x02` only to receivers whose wallets rotate on first use, with that first transaction sent privately, since it shows the secp256k1 key once; funds behind an exposed key need a path outside this ERC; a receiver whose entry is version 1, which lists `0x01` alone, needs a version 2 entry listing `0x02`, written with an authorization that survives the break |
 
 A receiver whose entry lists no surviving suite registers a new `meta`, on every chain it receives on, with an authorization that survives the break, since senders following Section 5 refuse any other change.
 A receiver with a surviving suite listed needs no transaction, provided the sender implements that suite and trusts the entry.
@@ -388,9 +389,11 @@ On a local chain running the execution specifications at the bogota fork (EIP-80
 | registering an entry listing `0x01` and the candidate `0x02` (12,061 bytes) | 41,929,890 |
 | paying under `0x01`: transfer to a fresh stealth address and announcement | 255,814 |
 | paying under the candidate `0x02`, with the round-3 FrodoKEM's 32-byte shorter ciphertext | 729,864 |
-| a `0x02` account's first transaction: deploy, verify the signer, rotate the validator and write a 10.8 KB registry entry listing the candidate | 37,901,441 |
+| a `0x02` account's first transaction: deploy, verify the signer and rotate the validator, without a registry write | 196,497 |
+| the same, and write a 10.8 KB registry entry listing the candidate | 37,901,441 |
 
 State gas for the registry entry dominates, in the last row too.
+Figures vary by a few dozen gas between runs, with the zero bytes of random keys and ciphertexts.
 These figures are not mainnet prices and will move with any repricing.
 An entry holding only a hash of the suite list, with the keys delivered elsewhere, would avoid most of the state cost, and is left open.
 
@@ -427,11 +430,11 @@ Behaviour tests, each with the outcome a conforming wallet MUST reach:
 
 ## Reference Implementation
 
-The `wallet/` crate of the [companion repository](https://github.com/4w44h9jckz-boop/kem-agi-4-privacy) implements both suites, the candidate of Section 2.1, the meta-address, the sender's choice with a deny list and the pause rule, scanning, the sealed note and the canary contract with the `N`-poster rule, and runs all seven behaviour tests above on a local chain, with `N` = 3 posters.
+The `wallet/` crate of the [companion repository](https://github.com/4w44h9jckz-boop/kem-agi-4-privacy) implements both suites, the candidate of Section 2.1, both spending schemes, the meta-address in versions 1 and 2, the sender's choice with deny lists and the pause rule, scanning, the sealed note and the canary contract with the `N`-poster rule, and runs all eight behaviour tests above on a local chain, with `N` = 3 posters.
 It also derives `0x02` account addresses and runs the account's first transaction (deploy, verify, rotate, re-register) on a local chain with EIP-8141 frame transactions, with its devnode's factory at `0x00000000000000000000000000000000008141f0`.
-It differs from this ERC in three ways: its X-Wing is draft-connolly-cfrg-xwing-kem-06, whose three test vectors equal draft-11's byte for byte, while the version to pin is chosen at filing; it encodes the version 1 meta-address only, choosing the spending scheme per payment rather than from a version 2 list, so the conformance vectors do not yet cover version 2 or `0x02` addresses; and it still lists the candidate as suite `0x02`, so its vectors include it.
+It differs from this ERC in two ways: its X-Wing is draft-connolly-cfrg-xwing-kem-06, whose three test vectors equal draft-11's byte for byte, while the version to pin is chosen at filing; and it still treats the candidate as suite `0x02`, so its vectors include it.
 
-A Lean 4 model in `spec/lean/` defines one payment generically in the KEM and the spending scheme, and proves that scanning finds, and the one-time key spends, every honest payment under any suite whose KEM is correct, with only Lean's standard axioms; adding a suite there is one instance and its correctness proof. It does not yet model the suite list, the deny list or the pause rule, or carry IND-CCA and ANO-CCA in its suite type. `wallet/scripts/differential.py` compares the crate's generic code with the model's trace, on 364 inputs with toy suites.
+A Lean 4 model in `spec/lean/`, generic in the KEM and the spending scheme, models the ordered suite and spending-scheme lists, the sender's choice with deny lists, the scanner and the pause rule. From each listed suite's KEM correctness alone it proves that every payment a sender makes under any deny lists is found, under the spending scheme it chose, and that its one-time key and note open; that a denied suite or scheme is never chosen; and the two non-interference facts of Security Considerations, Adding a suite. Every theorem rests only on Lean's standard axioms. Adding a fourth toy suite took 19 added lines in one file and no other change (companion repository `75ec0de`). The model replaces the KDF binding with one type per suite and the meta-address encoding with an abstract decoder, and leaves out canaries, the flagged-implementation rule and every probabilistic property; its suite type does not yet carry IND-CCA and ANO-CCA. `wallet/scripts/differential.py` compares the crate's generic code with the model's trace, on 364 inputs with toy suites.
 
 Its `SCHEME_ID` is `0x50514147`, experimental and unassigned.
 The repository's Railgun demonstration carries a similar envelope in Railgun's `memo` field with suite ids `0xf1` and `0xf2`, from the experimental range.
@@ -493,20 +496,20 @@ Section 9 therefore stops decapsulation, not only encapsulation, when an impleme
 
 ### Adding a suite
 
-A payment under suite `s` is a function of `s`'s `view_pk`, the chosen `spend_pk`, the note and the sender's randomness alone (Sections 3 and 5).
-A scanner's answer to an envelope labelled with another suite needs only that suite's keys (Section 7), and since `ss` binds `suite_id` and `view_pk`, relabelling an envelope does not move it to another suite's key.
+Once suite `s` is chosen, a payment is a function of `s`'s `view_pk`, the chosen spending scheme and its `spend_pk`, the note and the sender's randomness under `s` alone (Sections 3 and 5).
+A scanner's answer to an envelope labelled with another suite needs only that suite's viewing keys and the receiver's spending keys (Section 7), and since `ss` binds `suite_id` and `view_pk`, relabelling an envelope does not move it to another suite's key.
 Every viewing key is generated independently (Section 4), so a reduction against `s` can generate every other suite's key pair itself, answer the scanner's queries for them, and even give their secret keys to the adversary.
 Listing or adding a suite therefore does not weaken payments under the others, even if the added suite is later broken: a break exposes the payments made under that suite.
 The order still matters, since a sender pays under the first suite it accepts, so a broken suite listed first takes payments until senders deny it (Section 8).
-This argument is on paper; a machine-checked version is open.
+Its two functional facts are machine-checked in the reference model (`pay_noninterference`, `scan_noninterference`); the reduction is on paper, and a machine-checked version is open.
 
 With it, switching to a suite needs only that suite's obligations (Section 2.2), and these can be checked before day 0, so that a switch under Section 9 adds no unreviewed code.
 The reference implementation's status:
 
 | obligation | proved once, for every suite | proved per suite | status |
 |---|---|---|---|
-| scanning finds, and the one-time key spends, every honest payment | from the KEM's correctness | the KEM's correctness | machine-checked for one payment (Reference Implementation); each suite's correctness tested on 10,000 random cases |
-| payments under one suite are unaffected by the others | the argument above | nothing | on paper |
+| scanning finds, and the one-time key spends, every honest payment | from the KEM's correctness | the KEM's correctness | machine-checked for the lists, under any deny lists and the spending scheme chosen (Reference Implementation); each suite's correctness tested on 10,000 random cases |
+| payments under one suite are unaffected by the others | the argument above | nothing | functional core machine-checked; the reduction on paper |
 | unlinkability and confidentiality of the note | reduced to IND-CCA, ANO-CCA and the derivations as pseudorandom functions | the KEM's IND-CCA and ANO-CCA | open; planned as games in VCVio, with X-Wing first |
 | the implementation matches its KEM, is memory safe and constant time | nothing | the implementation | ML-KEM from libcrux-ml-kem, verified by its authors; X-Wing's X25519, from libcrux-kem, not recorded here |
 | the wallet code around the KEM matches the model | written once over a KEM interface | the suite's encoding | differential test only |

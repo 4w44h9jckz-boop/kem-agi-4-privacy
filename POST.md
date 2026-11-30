@@ -10,7 +10,7 @@ We:
 - show that a one-pass private payment to a stranger depends on a KEM ciphertext, which stays exposed to any later attack on that KEM that recovers its secret or identifies its receiver
 - abstract crypto agility as a process (prepare, detect, decide, switch, migrate, retire), argue that formal verification can make a swap both fast and safe, and compare how agile each level can be, from wallets to L1
 - make it concrete for the KEM: an envelope, a list of suites per receiver and a hybrid default
-- list what a privacy protocol needs from a KEM (IND-CCA and ANO-CCA), and rank KEMs by the assumptions they rely on
+- require two properties of every KEM a privacy protocol plugs in (IND-CCA and ANO-CCA), and rank KEMs by the assumptions they rely on
 - walk through a KEM break, including day 0 and a world with no PKE left
 - benchmark candidate KEMs natively, with the best and the worst case
 - argue that, as a hedge for broken KEMs, ciphertexts should stay out of centralized and permanent storage. Mainnet already holds at most 316,091 Railgun note ciphertexts, 25,556 Umbra and 296 ERC-5564 announcements, all on elliptic curves except one announcement of unknown scheme
@@ -77,7 +77,7 @@ One may attempt to think of the receiver "magically" getting the sender's random
 There are three ways around the argument:
 - self-payment: if the payer is the payee, Alice already knows $\rho$, which is why Tornado Cash and Privacy Pools have no ciphertext, and no private transfers either
 - interaction: Alice first gives Bob fresh randomness in an invoice, which, unless handed over in person, is itself encrypted to Bob
-- state: later secrets come from a shared key and a counter, as the pairwise schemes in our earlier post do, but the shared key comes from a first-contact ciphertext, from meeting in person, or from static NIKE keys that both published in advance (static-static Diffie-Hellman, say), which moves the key-establishment material from the payment to registration and gives Bob a long-term secret beyond $\rho$
+- state: later secrets come from a shared key and a counter, as the pairwise schemes in our earlier post do, but the shared key comes from a first-contact ciphertext, from meeting in person, or from static non-interactive key exchange (NIKE) keys both published in advance (static-static Diffie-Hellman, say), which gives Bob a long-term secret beyond $\rho$ and moves the key material from the payment to registration
 
 Hence a one-pass payment to a stranger that keeps $w$ secret, as an anonymous one has to, depends on a KEM ciphertext, and so do the ways around it that we know of, unless the two have met, share a trusted introducer or have both published static NIKE keys. An archived payment then stays exposed to any later attack on that KEM (or NIKE) that recovers its shared secret or identifies its receiver.
 
@@ -147,6 +147,8 @@ Agility only helps if the suites a receiver falls back to are sound. A privacy p
 - IND-CCA: the KEM stays secure even when the attacker can have chosen ciphertexts decapsulated. A scanner decapsulates every announced ciphertext, including the attacker's, and the attacker can watch how the wallet reacts, which is the access that key-recovery attacks on IND-CPA KEMs use
 - ANO-CCA: a ciphertext does not reveal which public key it was made for. Without it, an observer who reads every candidate key from ERC-6538 can link each announcement to its receiver, which is the linkage a SAP exists to prevent
 
+We propose to require both before a KEM is plugged in: a published proof of each for the version used, with its model, assumptions and conditions stated. A suite that only keeps the content secret does not qualify, since falling back to it would show who was paid. A machine-checked specification can enforce this with a suite type that carries the KEM's correctness, IND-CCA and ANO-CCA as fields, the obligations of the prepare step, so that a suite without them cannot be listed.
+
 For a hybrid that sends both ciphertexts side by side, IND-CCA holds if either half holds, with a suitable combiner such as X-Wing's or the generic one of [NIST SP 800-227](https://doi.org/10.6028/NIST.SP.800-227), which hashes both secrets, both ciphertexts and both public keys. Anonymity needs both halves, since the pair reveals the receiver if either ciphertext does. [Bao and Pan](https://eprint.iacr.org/2026/396) prove, in the random oracle model, that X-Wing is anonymous if both halves are weakly anonymous, and that X25519 is so without any hardness assumption, so X-Wing is as anonymous as ML-KEM-768. A combiner that also hides the ciphertexts, as [Guenther, Rosenberg, Stebila and Veitch](https://eprint.iacr.org/2025/408) build for obfuscated KEMs, could keep a hybrid anonymous with one half broken.
 
 The table below ranks the KEMs by the assumptions they rely on, keeping the criteria separate. All target a NIST level from 1 to 5 (levels 1, 3 and 5 are roughly AES-128, AES-192 and AES-256), so they differ in how much we trust the hard problem: LWE (learning with errors) asks to recover a secret from noisy linear equations, its ring and module variants add structure for smaller keys, and code-based schemes rely on decoding a random-looking linear code.
@@ -155,7 +157,7 @@ The table below ranks the KEMs by the assumptions they rely on, keeping the crit
 |---|---|---|---|---|---|
 | FrodoKEM | plain LWE, "generic, algebraically unstructured lattices" | 2005 | "could remain secure even in a future world where structured lattices are broken" | proven for round 3 ([Grubbs, Maram and Paterson](https://eprint.iacr.org/2021/708)), not yet for the salted version that liboqs implements | ISO/IEC 18033-2 Amd 2:2026 per its authors, without FrodoKEM-640 |
 | HQC | random quasi-cyclic codes, "no hidden structure" in the public key | | more confidence in it than in BIKE's | shown for one of three round-3 parameter sets ([Xagawa](https://eprint.iacr.org/2021/1323)), while liboqs implements the 2025 specification | selected, to be standardized |
-| ML-KEM | module LWE | 2010 to 2011 | the general purpose choice, "No algebraic attack has been published" | proven for round-3 Kyber ([Maram and Xagawa](https://eprint.iacr.org/2022/1696)), and for FIPS 203 under a condition, per ERC-8441 | FIPS 203 |
+| ML-KEM | module LWE | 2010 to 2011 | the general purpose choice, "No algebraic attack has been published" | proven for round-3 Kyber ([Maram and Xagawa](https://eprint.iacr.org/2022/1696)), and for FIPS 203 under conditions, per ERC-8441 | FIPS 203 |
 | NTRU | the NTRU problem, ring lattices | 1996 | | conditional (Xagawa) | not selected |
 | NTRU Prime (sntrup761) | ring lattices | | its ring argument "not particularly convincing", and a "technical obstacle" for its IND-CCA proof in the QROM (Xagawa) | not shown | not selected |
 | BIKE | QC-MDPC codes, a hidden sparse trapdoor | | its decryption failure analysis is not "as mature as that for HQC", and liboqs claims only IND-CPA | conditional (Xagawa) | not selected |
@@ -170,12 +172,11 @@ The table below ranks the KEMs by the assumptions they rely on, keeping the crit
  discrete log                                      X25519, secp256k1 (CRQC)
 ```
 
-By assumption alone (our judgment), FrodoKEM is the most conservative, ML-KEM and HQC are standard and structured, NTRU, NTRU Prime and BIKE less settled, and CSIDH and the elliptic curve schemes not for secrets that have to last. Adding anonymity, a receiver's list could be the default, then backups that each still have an open condition:
-- X-Wing, the default during the transition
+By assumption alone (our judgment), FrodoKEM is the most conservative, ML-KEM and HQC are standard and structured, NTRU, NTRU Prime and BIKE less settled, and CSIDH and the elliptic curve schemes not for secrets that have to last. Under the requirement above, a receiver can list X-Wing, the default during the transition, and ML-KEM-1024 for more margin, both anonymous as far as ML-KEM is (proven for round-3 Kyber, for FIPS 203 under conditions). The backups we would want are still candidates, each missing an anonymity proof:
 - ML-KEM-768 + FrodoKEM-640, at level 1, a confidentiality hedge against a break of structured lattices: the receiver stays hidden only while the ML-KEM half stays anonymous, and both halves are lattices. FrodoKEM's anonymity proof covers its unsalted round-3 version (10,808 bytes per hybrid ciphertext), which its authors now offer only as [eFrodoKEM](https://frodokem.org/), needing "a fresh key pair after a fairly small number (e.g., $2^8$) of protocol executions". A key that strangers reuse needs the salted version we measured (10,840 bytes), whose anonymity is not yet shown
 - a code-based suite, once one has a clean anonymity result, with HQC as the candidate (ML-KEM-768 + HQC-1 is 5,521 bytes)
 
-So the envelope has room for a backup outside lattices, but none is ready today.
+So the envelope has room for a backup outside module lattices, but none qualifies today.
 
 ## When a KEM is broken
 
@@ -201,7 +202,7 @@ IMPORTANT: breaking the KEM should only let the attacker find and read payments,
 ### Day 0 for a KEM
 
 For a KEM, the prepare step means, beyond the envelope:
-- a registered backup: every receiver lists a second suite ahead of time, so that a break of one needs no registration on day 0, provided the backup meets its open condition
+- a registered backup: every receiver lists a second suite ahead of time, so that a break of one needs no registration on day 0, provided the backup survives that break (no suite outside module lattices qualifies yet)
 - verified implementations already shipped, with test vectors, e.g. for ML-KEM libcrux-ml-kem ("formally verified using hax and F*") and mlkem-native (C code "proved memory-safe ... and type-safe" with CBMC, assembly proved correct and constant-time "using HOL-Light")
 - pairwise pre-shared keys mixed into the KDF where two parties already have contact, as in [Pair-wise-SAP](https://ethresear.ch/t/pq-anonymity-for-stealth-address-protocol/26094#p-62656-pair-wise-kem-sap-schemeid-45-12) or as [WireGuard](https://www.wireguard.com/protocol/) does with its optional pre-shared key "for, say, post-quantum resistance", so that their payments' content stays secret even if every listed KEM breaks, as long as the PSK, the KDF and the AEAD hold. The receiver stays hidden only while the KEM stays anonymous, so a pair that wants that too drops the KEM ciphertext and uses the pairwise mode below
 - entries cached by senders: a CRQC also forges the ECDSA signatures that ERC-6538's `registerKeysOnBehalf` accepts (EIP-712), so after such a break any change to an entry may be the attacker's. Even a forged removal does harm, since it can push one receiver onto a suite that others do not use and single them out. A sender keeps the entry it trusted before forgery became possible (assuming no forgery came before the public notice), and when the registry shows a change it cannot authenticate, it pauses payments to that receiver through the registry rather than choose again
@@ -222,7 +223,7 @@ IMPORTANT: DO NOT PANIC UPGRADE! A rushed swap moves everyone at once to a suite
 
 In the worst case every PQ KEM we trust is broken, or no public-key encryption (PKE) is left at all. Signatures MIGHT STILL survive, since hash-based ones such as SLH-DSA need only a hash function, so funds and upgrades can still be authorized. Direct private payments between strangers do not, by the argument above, so first contact moves to symmetric keys, exchanged in person or through people both already share keys with:
 - Alice and Bob exchange a 32-byte seed $k_{AB}$ once in person (e.g. a QR code), or over a channel already protected by a symmetric key
-- payment $i$ goes to Alice's spending key tweaked by $\mathrm{PRF}(k_{AB}, \mathtt{tweak}, i)$, for a pseudorandom function (PRF), as the pairwise schemes in our earlier post do, so nothing extra goes onchain, only Alice can spend, and she watches the next few addresses, like the gap limit of an HD wallet. A memo, if any, is encrypted under the separately labeled key $\mathrm{PRF}(k_{AB}, \mathtt{memo}, i)$, which a quantum computer does not break retrospectively. The tweak itself needs a spending scheme that survives the break and allows such a derivation, a signature question outside this post
+- payment $i$ goes to Alice's spending key tweaked by $\mathrm{PRF}(k_{AB}, \mathtt{tweak}, i)$, for a pseudorandom function (PRF), as the pairwise schemes in our earlier post do, so nothing extra goes onchain unless a memo is sent with the payment, only Alice can spend, and she watches the next few addresses, like the gap limit of an HD wallet. A memo, if any, is encrypted under the separately labeled key $\mathrm{PRF}(k_{AB}, \mathtt{memo}, i)$, which a quantum computer does not break retrospectively, and adds its length plus a 16-byte authentication tag. The tweak itself needs a spending scheme that survives the break and allows such a derivation, a signature question outside this post
 - the seed ratchets, $k_{AB} \leftarrow H(k_{AB})$, at points both sides agree on, and Alice erases an old seed once she no longer needs it to recover a payment. A stolen phone then does not give the addresses of erased seeds, while the current seed, any seed kept for pending payments and the stored history stay exposed, and the current seed gives future addresses until the pair exchanges a new one
 - a stranger pays through an introducer who shares a symmetric key with both and hands them a fresh seed, as in Kerberos. With $n$ introducers the seed can be the XOR of their shares, secret unless all $n$ collude, although each still learns who is in contact with whom
 
@@ -275,7 +276,7 @@ The last row prices keeping the public key in contract storage under EIP-8037, a
 - bandwidth matters much more than computation for ML-KEM: $10^6$ ML-KEM-768 entries a day take 12.6 core-seconds to scan, but about 1.1 GiB to download. In a hybrid the classical half costs the most, 38.6 $\mu$s of X-Wing's 54.9 $\mu$s for X25519, and 627 $\mu$s for secp256k1 ECDH through OpenSSL (likely slower than the libsecp256k1 that wallets usually use, which we did not measure)
 - the price of a more conservative assumption is size: FrodoKEM-640's ciphertext is 9,752 bytes, about 9 times ML-KEM-768's
 - FrodoKEM and HQC are the heavy end: FrodoKEM-1344 fits 5 entries in a blob, and HQC took milliseconds per decapsulation (liboqs only ships HQC's reference implementation, so an optimized one is likely faster)
-- a PQ non-interactive key exchange (NIKE) such as CSIDH could make a PQ ephemeral key small, but two analyses find that its original 64-byte parameters (CSIDH-512) fall short of their claimed quantum security ([Bonnetain and Schrottenloher](https://eprint.iacr.org/2018/537), [Peikert](https://eprint.iacr.org/2019/725)), the parameters proposed since for NIST levels 1 to 3 are larger, and CSIDH is not standardized. We did not measure it
+- a PQ NIKE such as CSIDH could make a PQ ephemeral key small, but two analyses find that its original 64-byte parameters (CSIDH-512) fall short of their claimed quantum security ([Bonnetain and Schrottenloher](https://eprint.iacr.org/2018/537), [Peikert](https://eprint.iacr.org/2019/725)), the parameters proposed since for NIST levels 1 to 3 are larger, and CSIDH is not standardized. We did not measure it
 
 ## Storage: a hedge for broken KEMs
 
