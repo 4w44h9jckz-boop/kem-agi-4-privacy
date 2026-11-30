@@ -153,7 +153,7 @@ The table below ranks the KEMs by the assumptions they rely on, keeping the crit
 
 | KEM | Hard problem, structure | Since | IND-CCA | Anonymity | Standard |
 |---|---|---|---|---|---|
-| FrodoKEM | plain LWE, "generic, algebraically unstructured lattices" | 2005 | "could remain secure even in a future world where structured lattices are broken" | proven for round 3 ([Grubbs, Maram and Paterson](https://eprint.iacr.org/2021/708)), not yet for the salted version that liboqs implements | ISO/IEC 18033-2 Amd 2:2026, per its authors |
+| FrodoKEM | plain LWE, "generic, algebraically unstructured lattices" | 2005 | "could remain secure even in a future world where structured lattices are broken" | proven for round 3 ([Grubbs, Maram and Paterson](https://eprint.iacr.org/2021/708)), not yet for the salted version that liboqs implements | ISO/IEC 18033-2 Amd 2:2026 per its authors, without FrodoKEM-640 |
 | HQC | random quasi-cyclic codes, "no hidden structure" in the public key | | more confidence in it than in BIKE's | shown for one of three round-3 parameter sets ([Xagawa](https://eprint.iacr.org/2021/1323)), while liboqs implements the 2025 specification | selected, to be standardized |
 | ML-KEM | module LWE | 2010 to 2011 | the general purpose choice, "No algebraic attack has been published" | proven for round-3 Kyber ([Maram and Xagawa](https://eprint.iacr.org/2022/1696)), and for FIPS 203 under a condition, per ERC-8441 | FIPS 203 |
 | NTRU | the NTRU problem, ring lattices | 1996 | | conditional (Xagawa) | not selected |
@@ -184,7 +184,7 @@ Let us now walk through the kinds of break and what each gives the attacker:
 | Break | Example | What the attacker gets | What a swap saves |
 |---|---|---|---|
 | key recovery from the public key | Shor's algorithm against ECDH, "an efficient key recovery attack on SIDH" | every receiver's decapsulation key under the suite, so every ciphertext ever sent to them | future payments only |
-| decapsulation without the key | a break of one-wayness | every ciphertext it holds | future payments only |
+| decapsulation without the key | a general offline break of one-wayness | the shared secret of each affected ciphertext it holds | future payments only |
 | loss of anonymity | a way to tell which key a ciphertext was made for | who the affected stored ciphertexts were for, without reading them | future payments only |
 | leakage under chosen ciphertexts | a decryption failure or timing attack against a scanner | the scanner's key, through the scanning itself | whatever has not leaked yet, if scanning stops right away |
 | slow erosion of the security margin | cryptanalysis that lowers a parameter set's estimated security without breaking it | nothing yet | future payments, before an attack works, while stored ones keep their exposure |
@@ -223,7 +223,7 @@ IMPORTANT: DO NOT PANIC UPGRADE! A rushed swap moves everyone at once to a suite
 In the worst case every PQ KEM we trust is broken, or no public-key encryption (PKE) is left at all. Signatures MIGHT STILL survive, since hash-based ones such as SLH-DSA need only a hash function, so funds and upgrades can still be authorized. Direct private payments between strangers do not, by the argument above, so first contact moves to symmetric keys, exchanged in person or through people both already share keys with:
 - Alice and Bob exchange a 32-byte seed $k_{AB}$ once in person (e.g. a QR code), or over a channel already protected by a symmetric key
 - payment $i$ goes to Alice's spending key tweaked by $\mathrm{PRF}(k_{AB}, \mathtt{tweak}, i)$, for a pseudorandom function (PRF), as the pairwise schemes in our earlier post do, so nothing extra goes onchain, only Alice can spend, and Alice watches the next few addresses, like the gap limit of an HD wallet. A memo, if any, is encrypted under the separately labeled key $\mathrm{PRF}(k_{AB}, \mathtt{memo}, i)$, which a quantum computer does not break retrospectively
-- the seed ratchets, $k_{AB} \leftarrow H(k_{AB})$, at points both sides agree on, and Alice deletes an old seed once every payment under it is found or given up, so that a stolen phone's current seed does not give past addresses (its stored history still may), although it gives future ones until the pair exchanges a new seed
+- the seed ratchets, $k_{AB} \leftarrow H(k_{AB})$, at points both sides agree on, and Alice erases an old seed once she no longer needs it to recover a payment. A stolen phone then does not give the addresses of erased seeds, while the current seed, any seed kept for pending payments and the stored history stay exposed, and the current seed gives future addresses until the pair exchanges a new one
 - a stranger pays through an introducer who shares a symmetric key with both and hands them a fresh seed, as in Kerberos. With $n$ introducers the seed can be the XOR of their shares, secret unless all $n$ collude, although each still learns who is in contact with whom
 
 ```text
@@ -240,7 +240,7 @@ Note that TLS, Tor and libp2p also start from a public-key exchange, so the p2p 
 
 ## KEM benchmarks: the best and the worst case
 
-Below, we measure candidate KEMs and their costs for privacy protocols, with the best and the worst measured case. Which of them a privacy protocol may use follows from the requirements above. Scripts, raw results and block numbers are in the companion repository, [kem-agi-4-privacy](https://github.com/4w44h9jckz-boop/kem-agi-4-privacy). We ran liboqs 0.16.0's own `speed_kem` on the KEM families it ships, X25519 with `openssl speed` and secp256k1 ECDH through OpenSSL's EVP interface, all on one core of a 2.10 GHz Xeon (x86-64, a shared cloud machine). An entry is what a scanner downloads per payment: the KEM ciphertext, a 1-byte view tag and an 80-byte sealed note (the envelope's 1-byte suite id would add one more). Scanning costs one decapsulation per entry and key held, i.e. both halves plus the combiner for a hybrid. Hybrid rows are sums of measured parts, including a 3.7 $\mu$s SHA3-256 combiner over 1,120 bytes (timed in Python's hashlib), at the lower level of their PQ halves, except X-Wing, whose draft targets level 1 and uses ML-KEM-768 for margin. At $10^6$ entries a day, the scan time in $\mu$s per entry equals the receiver's core-seconds per day.
+Below, we measure candidate KEMs and their costs for privacy protocols, with the best and the worst measured case. Which of them a privacy protocol may use follows from the requirements above. Scripts, raw results and block numbers are in the companion repository, [kem-agi-4-privacy](https://github.com/4w44h9jckz-boop/kem-agi-4-privacy). We ran liboqs 0.16.0's own `speed_kem` on the KEM families it ships, X25519 with `openssl speed` and secp256k1 ECDH through OpenSSL's EVP interface, all on one core of a 2.10 GHz Xeon (x86-64, a shared cloud machine). An entry is what a scanner downloads per payment: the KEM ciphertext, a 1-byte view tag and an 80-byte sealed note (the envelope's 1-byte suite id would add one more). Scanning costs one decapsulation per entry and key held, i.e. both halves plus the combiner for a hybrid. Hybrid rows are estimates: measured parts plus a fixed 3.7 $\mu$s stand-in for every combiner (SHA3-256 over 1,120 bytes, timed in Python's hashlib), at the lower level of their PQ halves, except X-Wing, whose draft targets level 1 and uses ML-KEM-768 for margin. At $10^6$ entries a day, the scan time in $\mu$s per entry equals the receiver's core-seconds per day.
 
 | KEM | Level | Public key, bytes | Ciphertext, bytes | Scan, $\mu$s per entry | Entries per blob | Download of $10^6$ a day, MiB |
 |---|---|---:|---:|---:|---:|---:|
@@ -260,7 +260,7 @@ Below, we measure candidate KEMs and their costs for privacy protocols, with the
 | FrodoKEM-640-AES | 1 | 9,616 | 9,752 | 423.0 | 12 | 9,377 |
 | FrodoKEM-1344-AES | 5 | 21,520 | 21,696 | 1,429.0 | 5 | 20,768 |
 
-Best and worst measured among the PQ KEMs, for these implementations on this machine:
+Best and worst among the listed PQ KEMs, as measured for these implementations on this machine:
 
 | Metric | Best | Worst |
 |---|---|---|

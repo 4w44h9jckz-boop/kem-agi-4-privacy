@@ -76,7 +76,7 @@ described in RFC 2119 and RFC 8174.
 | `suite_id` | KEM | `view_pk` bytes | `ct` bytes | `ss_kem` bytes | specification |
 |---|---|---|---|---|---|
 | `0x01` | X-Wing | 1216 | 1120 | 32 | draft-connolly-cfrg-xwing-kem, at the version pinned at filing |
-| `0x02` | ML-KEM-768 with FrodoKEM-640-AES, Section 2.1 | 10804 | 10840 | 32 | FIPS 203 and FrodoKEM (ISO/IEC 18033-2 Amd 2:2026, salted) |
+| `0x02` | ML-KEM-768 with FrodoKEM-640-AES, Section 2.1 | 10804 | 10840 | 32 | FIPS 203 and salted FrodoKEM (draft-longa-cfrg-frodokem; FrodoKEM-640 is not in ISO/IEC 18033-2 Amd 2:2026) |
 | `0x03` | ML-KEM-1024 | 1568 | 1568 | 32 | FIPS 203 |
 
 `0x00` and `0xff` are reserved.
@@ -95,6 +95,7 @@ ss_kem  = SHA3-256("pqsap/mlkem768+frodo640/v1" || ss_mlkem(32) || ss_frodo(16)
 ```
 
 FrodoKEM-640-AES is the standard, salted variant, which places no restriction on reusing a key pair, with a 9752-byte ciphertext and a 16-byte shared secret.
+ISO/IEC 18033-2 Amd 2:2026 standardizes FrodoKEM but not its 640 parameter set, so this suite follows the FrodoKEM Internet-Draft, which otherwise matches the ISO text.
 The unsalted design of NIST's third round is now the ephemeral variant eFrodoKEM, which requires a fresh key pair after a fairly small number of executions (e.g. 2^8), a bound that a registered key paid by strangers cannot enforce.
 The anonymity proof of Grubbs, Maram and Paterson covers the round-3 version. For the salted variant, anonymity is not yet shown, and this suite is listed with that gap.
 The combiner has the shape of `KeyCombineCCA_H` in NIST SP 800-227 Section 4.6.3 without the encapsulation keys, which that section notes are not needed to preserve IND-CCA security.
