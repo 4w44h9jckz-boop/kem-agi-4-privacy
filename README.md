@@ -38,6 +38,13 @@ inputs, and never overwrites an earlier one.
 - Specification: `cd spec/lean && lake build`, with Lean 4.36.0, then `lake env lean Axioms.lean`
   for the axioms each theorem rests on. `python3 spec/check_spec.py [path-to-lake]` runs both,
   checks the `#eval` output and the axioms, and records the result in `bench/results/`.
+- Local chain: `chain/setup.sh` installs the execution specs (branch `devnets/frames/1`, commit
+  `21f50fe`) into a venv; `chain/test_devnode.py` checks the node. See `chain/README.md`.
+- Wallet (in `wallet/`, with Rust and the chain's venv): `cargo test --release`;
+  `cargo run --release --bin measure` (suites); `cargo run --release --bin scenarios` (PLAN.md
+  section 4); `cargo run --release --bin e2e` (section 5);
+  `python3 wallet/scripts/differential.py [path-to-lake]` (the crate against Lean's trace).
+  See `wallet/README.md`.
 
 ## Notes on the data
 
@@ -54,7 +61,11 @@ inputs, and never overwrites an earlier one.
 
 ## Third-party code
 
-- liboqs (MIT) is built by the user and not included.
+- liboqs (MIT) is built by the user and not included. The wallet links liboqs 0.13.0 through the
+  `oqs-sys` crate, which builds it from its own bundled source.
+- The execution specs (CC0) are installed by commit into a venv, not copied. The ERC-5564
+  announcer and ERC-6538 registry in `wallet/contracts/` are the ERCs' CC0 reference
+  implementations, with only their pragma widened.
 - Railgun's contracts carry `UNLICENSED` and are not included. Demonstrations fetch them at commit
   `36bcf5e` for a local deployment. Railgun's engine is MIT.
 
