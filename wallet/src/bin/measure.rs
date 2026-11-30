@@ -1,0 +1,98 @@
+//! Measures each registered suite: the specification's hypothesis on 10^4 random
+//! cases, scan time per announcement entry, and envelope bytes. Writes
+//! bench/results/<date>-wallet-suites.json.
+//!
+//! Usage: cargo run --release --bin measure [cases] [seconds-per-timing]
+
+use pqsap_wallet::record;
+use pqsap_wallet::suite::{random_seed, spend_pub};
+use pqsap_wallet::spend::scalar_from_seed;
+use pqsap_wallet::suites::SUITES;
+use pqsap_wallet::wallet::{Receiver, Wallet};
+use serde_json::json;
+use std::time::{Duration, Instant};
+
+/// The note every envelope here seals: a token address (20) and an amount (32).
+const NOTE_LEN: usize = 52;
+
+fn time(budget: Duration, min: usize, mut f: impl FnMut()) -> Vec<f64> {
+    let start = Instant::now();
+    let mut v = Vec::new();
+    while v.len() < min || start.elapsed() < budget {
+        let t = Instant::now();
+        f();
+        v.push(t.elapsed().as_secs_f64() * 1e6);
+    }
+    v
+}
+
+fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    let cases: usize = args.get(1).and_then(|s| s.parse().ok()).unwrap_or(10_000);
+    let secs: u64 = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(3);
+    let budget = Duration::from_secs(secs);
+    let mut rows = Vec::new();
+    for s in SUITES {
+        eprintln!("{}: correctness on {cases} cases", s.name());
+        let t = Instant::now();
+        let failures = s.correctness_failures(cases);
+        let correctness_s = t.elapsed().as_secs_f64();
+
+        let (pk, sk) = s.keygen(&random_seed());
+        let ssk = scalar_from_seed(&random_seed());
+        let spend = spend_pub(&ssk);
+        let note = vec![0x42u8; NOTE_LEN];
+        // Entries for this receiver, and entries for someone else.
+        let mine: Vec<_> = (0..64).map(|_| s.send(&pk, &spend, &note, &random_seed()).unwrap()).collect();
+        let (pk2, _) = s.keygen(&random_seed());
+        let spend2 = spend_pub(&scalar_from_seed(&random_seed()));
+        let others: Vec<_> = (0..64).map(|_| s.send(&pk2, &spend2, &note, &random_seed()).unwrap()).collect();
+
+        eprintln!("{}: timing", s.name());
+        let mut i = 0;
+        let decaps = time(budget, 200, || {
+            let (_, e) = &others[i % 64];
+            std::hint::black_box(s.decaps_only(&sk, &e.ct));
+            i += 1;
+        });
+        let mut i = 0;
+        let mut found_other = 0usize;
+        let scan_other = time(budget, 200, || {
+            let (st, e) = &others[i % 64];
+            found_other += s.scan(&sk, &spend, st, e).is_some() as usize;
+            i += 1;
+        });
+        let mut i = 0;
+        let mut found_mine = 0usize;
+        let scan_mine = time(budget, 200, || {
+            let (st, e) = &mine[i % 64];
+            found_mine += s.scan(&sk, &spend, st, e).is_some() as usize;
+            i += 1;
+        });
+        let env = &mine[0].1;
+        rows.push(json!({
+            "suite_id": s.id(), "suite": s.name(),
+            "correctness": { "cases": cases, "failures": failures, "seconds": (correctness_s * 100.0).round() / 100.0,
+                             "statement": "decaps(keygen(kc).sk, encaps(keygen(kc).pk, ec).ct) == encaps(keygen(kc).pk, ec).ss, on random coins, the suite's KEM before the KDF binding" },
+            "bytes": { "view_pk": pk.len(), "view_sk": sk.len(), "kem_ct": env.ct.len(), "sealed_note": env.sealed.len(),
+                       "note": NOTE_LEN, "envelope": env.to_bytes().len(),
+                       "ephemeral_pub_key_field": env.ephemeral_pub_key().len(), "metadata_field": env.metadata().len() },
+            "decaps_only": record::stats(decaps),
+            "scan_entry_not_mine": record::stats(scan_other), "scan_entry_not_mine_found": found_other,
+            "scan_entry_mine": record::stats(scan_mine), "scan_entry_mine_found_all": found_mine > 0,
+        }));
+    }
+    let r = Receiver::from_seed(&random_seed(), &SUITES.iter().map(|s| s.id()).collect::<Vec<_>>());
+    let meta = r.meta_address().to_bytes();
+    let _ = Wallet::default();
+    let path = record::write("wallet-suites", json!({
+        "inputs": { "cases": cases, "seconds_per_timing": secs, "note_bytes": NOTE_LEN, "suites": SUITES.iter().map(|s| s.name()).collect::<Vec<_>>() },
+        "machine": record::machine(),
+        "libraries": { "liboqs": pqsap_wallet::oqs::version(), "liboqs_frodo": pqsap_wallet::oqs::frodo640().name(),
+                       "libcrux-ml-kem": "0.0.12", "libcrux-kem": "0.0.11 (X-Wing, draft-connolly-cfrg-xwing-kem-06)" },
+        "scan_entry_definition": "one ERC-5564 announcement entry: parse the envelope, decapsulate, KDF-bind, derive the view tag and, if it matches, the stealth address and open the sealed note",
+        "registry_entry_bytes_all_suites": meta.len(),
+        "rows": rows,
+    }));
+    println!("{}", path.display());
+}
