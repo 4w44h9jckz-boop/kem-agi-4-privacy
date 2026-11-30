@@ -74,8 +74,8 @@ async function main() {
     const from = await signer.getAddress();
 
     const A = await R.newUser(chain); // sender
-    const B = await PQ.addPqKeys(await R.newUser(chain), [0x11, 0x12]); // receiver, post-quantum aware
-    const C = await PQ.addPqKeys(await R.newUser(chain), [0x11, 0x12]); // a post-quantum-aware bystander
+    const B = await PQ.addPqKeys(await R.newUser(chain), [0xf1, 0xf2]); // receiver, post-quantum aware
+    const C = await PQ.addPqKeys(await R.newUser(chain), [0xf1, 0xf2]); // a post-quantum-aware bystander
     const legacyB = { ...B, pq: undefined }; // B's keys in a wallet that knows only today's scheme
     const E = await R.newUser(chain); // attacker for scenario 5
     const tokenDataGetter = new (env.engine('token/token-data-getter').TokenDataGetter)(undefined);
@@ -144,7 +144,7 @@ async function main() {
 
     // ------------------------------------------------------------ 2 and 3
     const hybridRuns = {};
-    for (const [n, suiteId] of [[2, 0x11], [3, 0x12]]) {
+    for (const [n, suiteId] of [[2, 0xf1], [3, 0xf2]]) {
       const suite = PQ.SUITES[suiteId];
       s = new Scenario(`${n}: a hybrid transfer, ${suite.name}, the KEM ciphertext in memo, same circuit and contracts`);
       await freshTree();
@@ -208,12 +208,12 @@ async function main() {
     // ------------------------------------------------------------ 4
     s = new Scenario('4: a relayer that alters the memo envelope makes the proof fail');
     await freshTree();
-    const t4 = await transfer(0x11);
+    const t4 = await transfer(0xf1);
     const valid = await iface.decodeFunctionResult('validateTransaction', await provider.call({ to: dep.addresses.railgunProxy, from, data: iface.encodeFunctionData('validateTransaction', [t4.built.struct]) }));
     s.check('the transaction as proved validates', valid[0] === true, { result: [valid[0], valid[1]] });
     const alterations = {
       'one byte of the KEM ciphertext flipped': (m) => { const b = ethers.getBytes(m); b[1 + 100] ^= 1; return ethers.hexlify(b); },
-      'suite id relabelled 0x11 -> 0x12': (m) => { const b = ethers.getBytes(m); b[0] = 0x12; return ethers.hexlify(b); },
+      'suite id relabelled 0xf1 -> 0xf2': (m) => { const b = ethers.getBytes(m); b[0] = 0xf2; return ethers.hexlify(b); },
       'envelope stripped (today\'s memo only)': (m) => ethers.hexlify(ethers.getBytes(m).slice(1 + 1088)),
     };
     for (const [label, f] of Object.entries(alterations)) {
@@ -241,7 +241,7 @@ async function main() {
     // ------------------------------------------------------------ 5
     s = new Scenario('5: with a decrypted opening and without the spending key, no valid proof');
     await freshTree();
-    const bNote = (await scanAll(B, pqDecrypt)).found.find((f) => f.suite === 0x11);
+    const bNote = (await scanAll(B, pqDecrypt)).found.find((f) => f.suite === 0xf1);
     // The attacker holds B's decrypted opening (as a KEM break would give) and its own keys.
     const stolen = { note: bNote.c && (await PQ.tryDecryptPq(B, chain, bNote.c, tokenDataGetter)).note, tree: 0, position: bNote.position };
     s.notes.push(`opening known to the attacker: value ${stolen.note.value}, random, token and note public key of commitment ${bNote.position}`);
@@ -276,7 +276,7 @@ async function main() {
     const shr = await sh.wait();
     s.tx('shield to B as today (ECDH only)', shr, sh.data);
     // The same shield with a suite id and an ML-KEM-768 ciphertext appended to the calldata.
-    const extra = ethers.concat([sh.data.slice(0, 2) === '0x' ? iface.encodeFunctionData('shield', [[await R.shieldRequest(signer, B, tokenAddress, 10n ** 17n)]]) : '0x', '0x11', ethers.hexlify(crypto.randomBytes(1088))]);
+    const extra = ethers.concat([sh.data.slice(0, 2) === '0x' ? iface.encodeFunctionData('shield', [[await R.shieldRequest(signer, B, tokenAddress, 10n ** 17n)]]) : '0x', '0xf1', ethers.hexlify(crypto.randomBytes(1088))]);
     const tx2 = await signer.sendTransaction({ to: dep.addresses.railgunProxy, data: extra });
     const r2 = await tx2.wait();
     s.tx('shield to B with 1 + 1088 bytes appended to the calldata', r2, extra);

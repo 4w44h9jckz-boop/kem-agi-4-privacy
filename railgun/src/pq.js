@@ -26,9 +26,12 @@ const { getNoteBlindingKeys, getSharedSymmetricKey } = engine('utils/keys-utils'
 const { hashBoundParamsV2 } = engine('transaction/bound-params');
 const { getChainFullNetworkID } = engine('chain/chain');
 
+// Ids from erc/erc-agile-kem-suites.md's experimental range (0xf0 to 0xfe): these suites
+// combine Railgun's own key agreement with a post-quantum KEM, so they are not ERC suites,
+// and they never appear in an ERC-6538 meta-address.
 const SUITES = {
-  0x11: { id: 0x11, name: 'Railgun ECDH + ML-KEM-768', kem: 'ML-KEM-768', ctBytes: 1088 },
-  0x12: { id: 0x12, name: 'Railgun ECDH + FrodoKEM-640', kem: 'FrodoKEM-640', ctBytes: 9720 },
+  0xf1: { id: 0xf1, name: 'Railgun ECDH + ML-KEM-768', kem: 'ML-KEM-768', ctBytes: 1088 },
+  0xf2: { id: 0xf2, name: 'Railgun ECDH + FrodoKEM-640', kem: 'FrodoKEM-640', ctBytes: 9720 },
 };
 const COMBINER_LABEL = Buffer.from('railgun-pq/v1');
 

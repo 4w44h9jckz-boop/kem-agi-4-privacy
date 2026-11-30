@@ -10,10 +10,10 @@
 // {pass, step, checks, transactions, ...}.
 //
 //   prepare: deploy Railgun from the checkout; shield to the sender A; the receiver B holds
-//            keys for 0x11 (Railgun ECDH + ML-KEM-768, the X-Wing-like suite) and 0x12
+//            keys for 0xf1 (Railgun ECDH + ML-KEM-768, the X-Wing-like suite) and 0xf2
 //            (Railgun ECDH + FrodoKEM-640) and a v2 address committing to both.
-//   pay:     A pays B under 0x11; B finds the note and spends it.
-//   switch:  0x11 is denied (X-Wing's canary); A pays B under 0x12 with the same contracts.
+//   pay:     A pays B under 0xf1; B finds the note and spends it.
+//   switch:  0xf1 is denied (X-Wing's canary); A pays B under 0xf2 with the same contracts.
 
 import { createRequire } from 'module';
 import fs from 'fs';
@@ -42,7 +42,7 @@ async function main() {
     const { signer, provider } = node;
     const chain = { type: 0, id: Number(node.info.chainId) };
     const A = await R.newUser(chain, seed, 'A');
-    const B = await PQ.addPqKeys(await R.newUser(chain, seed, 'B'), [0x11, 0x12], seed, 'B');
+    const B = await PQ.addPqKeys(await R.newUser(chain, seed, 'B'), [0xf1, 0xf2], seed, 'B');
     const tokenDataGetter = new (env.engine('token/token-data-getter').TokenDataGetter)(undefined);
     const pkg = env.circuitArtifacts();
 
@@ -59,7 +59,7 @@ async function main() {
       fs.writeFileSync(statePath, JSON.stringify({ addresses: dep.addresses, code, spent: [] }));
       const v2 = PQ.encodeAddressV2Hash(B);
       check('Railgun deployed from the checkout at 36bcf5e on the run\'s chain, three notes shielded to the sender', A.notes.length === 3, { deploy_gas: dep.gas, proxy: dep.addresses.railgunProxy });
-      check('the receiver lists 0x11 (ECDH + ML-KEM-768) then 0x12 (ECDH + FrodoKEM-640) behind a v2 address', !!PQ.checkSuiteList(v2.address, PQ.suiteListBytes(B)), { v2_address_chars: v2.address.length, suites: Object.keys(B.pq).map(Number) });
+      check('the receiver lists 0xf1 (ECDH + ML-KEM-768) then 0xf2 (ECDH + FrodoKEM-640) behind a v2 address', !!PQ.checkSuiteList(v2.address, PQ.suiteListBytes(B)), { v2_address_chars: v2.address.length, suites: Object.keys(B.pq).map(Number) });
       return;
     }
 
@@ -101,9 +101,9 @@ async function main() {
     };
 
     if (step === 'pay') {
-      const p = await payB(0x11);
-      check('a hybrid transfer under 0x11 is proved and mined by Railgun\'s unchanged contracts', p.rcpt.status === 1, { gas: String(p.rcpt.gasUsed), full_prove_ms: Math.round(p.proveMs) });
-      const { found, tree } = await findB(0x11);
+      const p = await payB(0xf1);
+      check('a hybrid transfer under 0xf1 is proved and mined by Railgun\'s unchanged contracts', p.rcpt.status === 1, { gas: String(p.rcpt.gasUsed), full_prove_ms: Math.round(p.proveMs) });
+      const { found, tree } = await findB(0xf1);
       check('the receiver finds it', found.length === 1, {});
       const spend = await R.buildTransfer({ chain, sender: B, receiver: A, tree, utxo: found[0], tokenAddress, value: 10n ** 17n, prover });
       const rcpt = await (await railgun.transact([spend.struct])).wait();
@@ -113,9 +113,9 @@ async function main() {
       const code = {};
       for (const k of ['railgunProxy', 'railgunLogic']) code[k] = ethers.keccak256(await provider.getCode(state.addresses[k]));
       check('no contract change since prepare', code.railgunProxy === state.code.railgunProxy && code.railgunLogic === state.code.railgunLogic, {});
-      const p = await payB(0x12);
-      check('with 0x11 denied, the sender uses 0x12 (FrodoKEM-640 as the post-quantum half), same circuit', p.rcpt.status === 1, { gas: String(p.rcpt.gasUsed) });
-      const { found } = await findB(0x12);
+      const p = await payB(0xf2);
+      check('with 0xf1 denied, the sender uses 0xf2 (FrodoKEM-640 as the post-quantum half), same circuit', p.rcpt.status === 1, { gas: String(p.rcpt.gasUsed) });
+      const { found } = await findB(0xf2);
       check('the receiver finds it, with no transaction of its own', found.length === 1, {});
     } else {
       throw new Error(`unknown step ${step}`);
