@@ -21,10 +21,13 @@ The post's text joins the repository on the day it is published.
 | Part | Directory | Builder |
 |---|---|---|
 | Benchmarks, census, costs | `bench/` | the research side, done |
-| Specification, checked | `spec/lean/` | the research side |
-| Swaps in a wallet, and the end-to-end run | `wallet/` | the wallet side |
-| The swap in Railgun | `railgun/` | the wallet side |
-| Integration into the kohaku-rs fork | kohaku-rs | the wallet side, after `wallet/` |
+| Specification, checked | `spec/lean/` | the build session |
+| Swaps in a wallet, and the end-to-end run | `wallet/` | the build session |
+| The swap in Railgun | `railgun/` | the build session |
+| Integration into the kohaku-rs fork | kohaku-rs | later, after `wallet/` |
+
+The build session works in this repository alone, on branch `claude/ethereum-crops-architecture-d2zzrs`.
+Its Lean toolchain install is allowed by `.claude/settings.json`.
 
 ## 3. The specification must work first
 
