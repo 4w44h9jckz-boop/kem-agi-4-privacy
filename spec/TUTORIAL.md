@@ -5,7 +5,7 @@ also checks mathematical proofs. This tutorial walks through it for a reader who
 programming and what a key encapsulation mechanism (KEM) is, but has not used Lean or any proof
 assistant. Each Lean idea is introduced where the specification first uses it, with short excerpts
 quoted from the files, so you can read along with the files open. It ends with commands to run,
-exercises, and a walk through the one security proof. Reading takes about an hour and a half.
+exercises, and a walk through the two security proofs. Reading takes about an hour and a half.
 
 ## 0. The map
 
@@ -19,14 +19,16 @@ exercises, and a walk through the one security proof. Reading takes about an hou
 | `spec/vcvio/Privacy/Suite.lean` | a core KEM as a probabilistic KEM in VCVio; the ERC's suite type `ERCSuite` | VCVio, Mathlib |
 | `spec/vcvio/Privacy/XWing.lean` | X25519 as a Diffie-Hellman KEM; the random-oracle hybrid; X-Wing and ML-KEM-1024 as suites | |
 | `spec/vcvio/Privacy/HybridINDCCA.lean` | a hybrid in X-Wing's shape, and its IND-CCA from its first half's, proved | |
+| `spec/vcvio/Privacy/HybridINDCCASecond.lean` | its IND-CCA from its second half's and the first half's C2PRI, proved | |
 | `spec/vcvio/Privacy/Unlinkability.lean` | the receiver-unlinkability game and the bound it should meet | |
 | `spec/vcvio/Privacy/Toy.lean`, `spec/vcvio/SwapERC.lean` | toy suites of the ERC's type, and a measured swap into them (commit `346722b`) | |
 
 Status in one paragraph: everything in `spec/lean` is proved, about functional correctness only.
-The VCVio layer proves some statements, among them one security theorem: a hybrid in X-Wing's shape
-is IND-CCA if its first half is (section 10). It assumes others by citing published proofs, and
-writes down three statements that are not proved: the hybrid's IND-CCA from its second half, its
-ANO-CCA, and receiver unlinkability. Section 7 has the exact table.
+The VCVio layer proves some statements, among them two security theorems: a hybrid in X-Wing's
+shape is IND-CCA if its first half is (section 10), and if its second half is, given the first
+half's ciphertext second-preimage resistance (section 11). It assumes others by citing published
+proofs, and writes down three statements that are not proved: X-Wing's X25519 side in the random
+oracle model, the hybrid's ANO-CCA, and receiver unlinkability. Section 7 has the exact table.
 
 ## 1. Getting set up
 
@@ -1203,10 +1205,11 @@ ML-KEM is not implemented here: it is a parameter `M : KEM`, and its correctness
 `hybrid_correct` from `hM` and `dhKEM_correct`, and its IND-CCA and ANO-CCA cited. Note that it uses
 the core `hybrid` of part one with a fixed function `comb` standing for SHA3-256, not `hybridRO`.
 
-One hybrid theorem is proved, in its own file: IND-CCA from the first half, in the standard model
-(section 10). Two are stated in the comment at the top of `XWing.lean`, with their bounds, and are
-not Lean theorems yet: IND-CCA from the second half, which also needs the first half to be
-ciphertext second-preimage resistant, and ANO-CCA from both halves. The same comment lists what
+Two hybrid theorems are proved, each in its own file, in the standard model: IND-CCA from the
+first half (section 10), and from the second half given the first half's ciphertext
+second-preimage resistance (section 11). Two are stated in the comment at the top of `XWing.lean`,
+with their bounds, and are not Lean theorems yet: X-Wing's X25519 side in the random oracle model,
+and ANO-CCA from both halves. The same comment lists what
 remains: the reductions as VCVio programs, the simulation of decapsulation queries that reuse half of
 the challenge, and the game hops with the random oracle's bad event. X-Wing's terms would follow from
 ML-KEM-768's and X25519's once these are proved and `xwingSuite` is built on the hybrid that section
@@ -1304,7 +1307,8 @@ From `spec/vcvio/README.md`, with the Lean names `spec/check_spec.py` records:
 | ML-KEM-768's and ML-KEM-1024's IND-CCA and ANO-CCA | assumed, cited (FIPS 203 and HHK17; ePrint 2022/1696 and the FIPS 203 conditions of CRYPTREC-EX-3502-2025) | `mlkem1024Suite` through `ERCSuite.ofCited` |
 | X-Wing's IND-CCA and ANO-CCA | assumed, cited (ePrint 2024/039; ePrint 2026/396) | `xwingSuite` through `ERCSuite.ofCited`; built on part one's `hybrid`, not on `hybridKEM` |
 | A hybrid in X-Wing's shape is IND-CCA if its first half is correct and IND-CCA and the combiner is a PRF keyed by the first half's secret, standard model | proved | `hybrid_indcca_of_first`, from `hop_real`, `hop_prf_real`, `hop_prf_rand`, `hop_rand` |
-| The same hybrid is IND-CCA if its second half is and its first half is C2PRI, the combiner a random oracle | stated, not proved; the hybrid is defined | `hybridRO`; the statement is in `XWing.lean`'s header |
+| The same hybrid is IND-CCA if its second half is correct and IND-CCA, its first half is correct and C2PRI, and the combiner keyed by the second half's secret is a PRF, standard model | proved | `hybrid_indcca_of_second`, from `hopSecond_real`, `hopSecond_prf_real`, `prf_false_boolDist_le`, `hopSecond_rand` |
+| X-Wing's X25519 side: IND-CCA from X25519's strong Diffie-Hellman and ML-KEM-768's C2PRI, the combiner a random oracle | stated, not proved; the hybrid is defined | `hybridRO`; the statement is in `XWing.lean`'s header |
 | A hybrid is ANO-CCA if both halves are | stated, not proved | `XWing.lean`'s header |
 | SAP receiver unlinkability from the chosen suite's IND-CCA and ANO-CCA, the derivations a random oracle | stated, not proved; the game and the bound are defined | `unlinkGame`, `unlinkAdvantage`, `UnlinkabilityBound` |
 
@@ -1497,7 +1501,8 @@ suite. Then reread section 6.6: this suite is an `ERCSuite` although it is insec
 
 Tactics used in the specification: `intro`, `exact`, `simp`, `simp only`, `rw`, `unfold`, `have`,
 `show`, `cases`, `obtain`, `refine`, `split`, `funext`, `assumption`, `rfl`, `omega`, `congr`; and in
-section 10: `apply`, `rintro`, `dsimp only`, `by_cases`, `erw`, `set`, `calc`, `gcongr`.
+sections 10 and 11: `apply`, `rintro`, `dsimp only`, `by_cases`, `split_ifs`, `erw`, `set`, `calc`,
+`gcongr`.
 
 ## 10. The hybrid IND-CCA proof (`Privacy/HybridINDCCA.lean`)
 
@@ -1831,9 +1836,8 @@ an axiom: `prfAdvantage` and the first half's advantages all sit on the right of
   shape that would be false without more, because `F` does not read the first ciphertext. Suppose
   the first half has two ciphertexts `c₁* ≠ c₁'` that decapsulate to the same secret. The adversary
   queries `(c₁', c₂*)`. That is not the challenge, so the oracle answers it, and the answer is the
-  challenge key. X-Wing's proof from X25519 rules this out by assuming that ML-KEM-768 is ciphertext
-  second-preimage resistant (C2PRI), with a random oracle. That theorem is stated in `XWing.lean`, not
-  proved.
+  challenge key. The fix is to assume that the first half is ciphertext second-preimage resistant
+  (C2PRI), and section 11 proves the theorem with it.
 - **Decryption failures.** `K₁.Correct` is perfect correctness. ML-KEM fails with a tiny probability,
   which a complete proof would add as a term.
 - **X-Wing's suite.** `xwingSuite` (section 6.7) is built on part one's `hybrid`, whose combiner reads
@@ -1865,3 +1869,127 @@ the first half's decapsulation of the challenge, as the hybrid's game computes i
 the encapsulated key, as the reduction was given it. `hK₁` is exactly the equation between the two.
 The encapsulation coins are `x_2` on one side and `x_3` on the other only because Lean numbers
 unnamed variables by position, and the right-hand side has one more `let`. They are the same draw.
+
+## 11. The other half: identical until bad (`Privacy/HybridINDCCASecond.lean`)
+
+Section 10.9 explained why the hybrid is not IND-CCA from its second half alone. This file proves
+the repaired statement, and it needs one Lean idea that section 10 did not: bounding two games that
+agree until something bad happens.
+
+### 11.1 The statement
+
+```lean
+theorem hybrid_indcca_of_second (hK₁ : K₁.Correct) (hK₂ : K₂.Correct) [DecidableEq K₂.PK]
+    (A : (hybridKEM K₁ K₂ F).IND_CCA_Adversary) :
+    (hybridKEM K₁ K₂ F).IND_CCA_Advantage ProbCompRuntime.probComp A
+      ≤ K₂.toScheme.IND_CCA_Advantage ProbCompRuntime.probComp (redSecond K₁ K₂ F true A)
+        + prfAdvantage (combSecond K₁ K₂ F) (redPRFSecond K₁ K₂ F A)
+        + c2priAdvantage K₁ (redC2PRI K₁ K₂ F A)
+        + K₂.toScheme.IND_CCA_Advantage ProbCompRuntime.probComp (redSecond K₁ K₂ F false A) := by
+  ...
+```
+
+In words: the hybrid's advantage is at most the sum of four terms, each an advantage of a named
+reduction.
+- `redSecond true A` and `redSecond false A` attack the second half's IND-CCA. They mirror
+  `redFirst`, with the roles of the halves swapped.
+- `redPRFSecond A` attacks the combiner keyed by the second half's secret (`combSecond F`).
+- `redC2PRI A` attacks the first half's ciphertext second-preimage resistance.
+
+The C2PRI game gives the adversary both keys and an honest ciphertext `c₁*`, and asks for another
+ciphertext with the same shared secret:
+
+```lean
+noncomputable def c2priExp (C : C2PRIAdversary K) : ProbComp Bool := do
+  let kc ← $ᵗ K.Coins
+  let ec ← $ᵗ K.Coins
+  let c' ← C.run (K.keygen kc).1 (K.keygen kc).2 (K.encaps (K.keygen kc).1 ec).2
+  return decide (c' ≠ (K.encaps (K.keygen kc).1 ec).2 ∧
+    K.decaps (K.keygen kc).2 c' = K.decaps (K.keygen kc).2 (K.encaps (K.keygen kc).1 ec).2)
+```
+
+`hK₁` and `hK₂` are both halves' correctness. The first half's IND-CCA is not assumed.
+
+### 11.2 Where the bad event comes from
+
+Three of the four steps are exact hops, written like section 10.7 (`hopSecond_real`,
+`hopSecond_prf_real`, `hopSecond_rand`). The fourth compares two experiments that answer one kind
+of query differently. The query is `(c₁', c₂*)`, where `c₁' ≠ c₁*` but `c₁'` decapsulates to the
+same secret as `c₁*`. It asks the PRF at the challenge's own point. One experiment answers it with
+the challenge value, and the other with the combiner's real value. Every other query gets the same
+answer in both.
+
+So the file runs both experiments with an oracle that also records such a query in its state:
+
+```lean
+def flagImpl (sk₁ : K₁.SK) (sk₂ : K₂.SK) (pk₂ : K₂.PK) (cStar : K₁.CT × K₂.CT) (kb : K₂.SS)
+    (ans : Key) :
+    QueryImpl ((hybridKEM K₁ K₂ F).IND_CCA_oracleSpec) (StateT (Option K₁.CT) ProbComp) :=
+  QueryImpl.add (fun n => (StateT.lift (query (spec := unifSpec) n) :
+      StateT (Option K₁.CT) ProbComp _)) fun c => StateT.mk fun s =>
+    if c = cStar then pure (none, s)
+    else if c.2 = cStar.2 then
+      (if K₁.decaps sk₁ c.1 = K₁.decaps sk₁ cStar.1 then pure (some ans, some c.1)
+        else pure (some (F (K₁.decaps sk₁ c.1) (kb, c.2, pk₂)), s))
+    else pure (some (F (K₁.decaps sk₁ c.1) (K₂.decaps sk₂ c.2, c.2, pk₂)), s)
+```
+
+- `StateT (Option K₁.CT) ProbComp` is a randomized program that also reads and writes a value of
+  type `Option K₁.CT`. It starts at `none`, and a bad query sets it to `some c.1`.
+- `StateT.mk fun s => ...` builds a step from a function of the current state `s`. `pure (a, s')`
+  answers `a` and leaves `s'` as the new state.
+- `StateT.lift` runs a randomized step that leaves the state alone.
+- The parameter `ans` is the answer to a bad query. The two experiments are `flagGame false`,
+  where `ans` is the challenge value `y`, and `flagGame true`, where it is the combiner's value.
+
+`flagImpl_fst` says that dropping the state gives back the stateless oracle, so recording changes
+no answer.
+
+### 11.3 The bound
+
+VCVio's identical-until-bad lemma needs three facts about one step of the two oracles:
+- `flagImpl_agree`: from a state with nothing recorded, the two steps give every event the same
+  probability unless they record. On a bad query both record, so both sides are 0.
+- `flagImpl_mono`: once something is recorded, it stays recorded.
+- `flagImpl_inv`: anything recorded is a second preimage of `c₁*`.
+
+The file lifts the first two from one step to a whole game (`flagGame_agree`, `flagGame_bad_eq`).
+VCVio's `prEvent_simulateQ_run_and_not_bad_eq` does this for the adversary's queries, and
+`prEvent_bind_congr_of_support` does it for each draw before them. Then:
+
+```lean
+theorem prf_false_boolDist_le [DecidableEq K₂.PK] (A : (hybridKEM K₁ K₂ F).IND_CCA_Adversary) :
+    𝒟[prfExp (combSecond K₁ K₂ F) (redPRFSecond K₁ K₂ F A) false].boolDist
+        𝒟[indccaExp K₂.toScheme (redSecond K₁ K₂ F false A) false]
+      ≤ c2priAdvantage K₁ (redC2PRI K₁ K₂ F A) := by
+  rw [prfExp_false_eq_flagGame, indccaExp_false_eq_flagGame]
+  calc _ ≤ measureETVDist (Prod.fst <$> flagGame K₁ K₂ F false A)
+          (Prod.fst <$> flagGame K₁ K₂ F true A) :=
+        measure_absDiff_apply_le_measureETVDist _ _ (measurableSet_singleton true)
+    _ ≤ Pr{let z ← flagGame K₁ K₂ F false A}[z.2.isSome = true] :=
+        measureETVDist_map_le_prEvent_of_agree _ _ Prod.fst
+          (fun z : Bool × Option K₁.CT => z.2.isSome = true)
+          (flagGame_agree K₁ K₂ F A) (flagGame_bad_eq K₁ K₂ F A).ge
+    _ ≤ _ := flagGame_bad_le K₁ K₂ F A
+```
+
+- `measure_absDiff_apply_le_measureETVDist` bounds the distance between the two `true`
+  probabilities by the total-variation distance between the two experiments.
+- `measureETVDist_map_le_prEvent_of_agree` bounds that by the probability that a query is
+  recorded, given the agreement away from a recorded state.
+- `flagGame_bad_le` bounds that by the C2PRI advantage. The C2PRI reduction runs the same game,
+  since it holds `sk₁`, and outputs the recorded ciphertext. By `flagImpl_inv` that ciphertext
+  wins whenever one is recorded. The comparison is `prEvent_mono_of_support`: one event implies
+  the other on every possible output.
+
+The rest of the proof (`hybrid_indcca_of_second`) chains the four steps with the triangle
+inequality three times, as in section 10.8.
+
+### 11.4 What it does not cover
+
+X-Wing's X25519 is a raw Diffie-Hellman KEM, `dhKEM` in `XWing.lean`, and a raw Diffie-Hellman KEM
+is not IND-CCA. An adversary asks the decapsulation oracle for `2 • c*`, which is not the
+challenge, receives `2 • ss*`, and checks the key it was given. So this theorem covers a second
+half that is IND-CCA on its own, such as a Diffie-Hellman KEM that hashes its output, and not X-Wing
+as built. X-Wing's own proof of its X25519 side uses the random oracle and the strong
+Diffie-Hellman assumption. That statement is in `XWing.lean`, stated and not proved.

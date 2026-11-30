@@ -4,6 +4,34 @@ From the session that builds `wallet/`, `chain/` and `railgun/`. These are corre
 for `erc/erc-agile-kem-suites.md` (at `0bccfa2`) and `POST.md` (at `28499f4`), offered as notes.
 Neither file was edited. Commits are on `claude/ethereum-crops-architecture-d2zzrs`.
 
+## The hybrid's IND-CCA from its second half, proved (`2b02403`)
+
+`spec/vcvio/Privacy/HybridINDCCASecond.lean` proves, in the standard model, that the same hybrid
+is IND-CCA if its second half is. The assumptions are:
+- the second half is correct and IND-CCA;
+- the first half is correct and ciphertext second-preimage resistant (C2PRI);
+- the combiner keyed by the second half's shared secret is a one-point PRF.
+
+```
+Adv(A) ≤ Adv₂(redSecond true A) + prfAdvantage (combSecond F) (redPRFSecond A)
+         + c2priAdvantage K₁ (redC2PRI A) + Adv₂(redSecond false A)
+```
+
+The C2PRI term comes from an identical-until-bad step, using VCVio's lemma. The record is
+`bench/results/2026-11-30-lean-spec-check-6.json`. (`-5`, at `2b02403`, failed one check only
+because the parser dropped a name with an apostrophe; fixed in `b4c673d`.)
+
+For the texts:
+- **The C2PRI condition is now machine-checked, but not for X-Wing as built.** X25519 alone,
+  a raw Diffie-Hellman KEM, is not IND-CCA: decapsulating `2·c*` returns `2·ss*`, which tests
+  a candidate key. So "IND-CCA if either half is" holds for X-Wing because of its own proof,
+  which uses the random oracle, strong Diffie-Hellman and ML-KEM-768's C2PRI. It does not hold
+  because X25519 is an IND-CCA KEM. A sentence that says "X25519 is IND-CCA", or that treats it
+  as an IND-CCA KEM in the hybrid, would be wrong.
+- **For a suite that swaps a half**, the checked statement is the one to cite. With a combiner
+  of X-Wing's shape, a second half that is IND-CCA on its own (such as a hashed Diffie-Hellman
+  KEM) keeps the hybrid IND-CCA if the first half is C2PRI.
+
 ## `0x02` skipped as unknown (`8a02e89`)
 
 The crate now follows the draft at `0bccfa2`: `0x02` is held for the candidate, not reserved. A

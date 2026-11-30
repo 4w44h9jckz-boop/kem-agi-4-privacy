@@ -31,7 +31,7 @@ cd spec/lean && lake build && lake env lean Axioms.lean
 python3 spec/check_spec.py <path-to-lake> --swap 75ec0de --privacy --erc-swap 346722b
 ```
 
-In `2026-11-30-lean-spec-check-4.json` (commit `a550240`) all 16 checks pass: Lean 4.36.0 builds both Lean packages with no warnings, the 15 `#eval` lines print what they should, and the 31 names of `spec/lean/Axioms.lean` and the 31 of `spec/vcvio/Axioms.lean` rest only on Lean's standard axioms.
+In `2026-11-30-lean-spec-check-6.json` (commit `b4c673d`) all 16 checks pass: Lean 4.36.0 builds both Lean packages with no warnings, the 15 `#eval` lines print what they should, and the 31 names of `spec/lean/Axioms.lean` and the 52 of `spec/vcvio/Axioms.lean` rest only on Lean's standard axioms.
 
 ## The privacy layer in VCVio
 
@@ -48,21 +48,26 @@ In `2026-11-30-lean-spec-check-4.json` (commit `a550240`) all 16 checks pass: Le
 | ML-KEM-768's and ML-KEM-1024's IND-CCA and ANO-CCA | assumed, cited: FIPS 203 and HHK17, Maram and Xagawa, the FIPS 203 conditions of CRYPTREC-EX-3502-2025 |
 | X-Wing's IND-CCA and ANO-CCA | assumed, cited: ePrint 2024/039, Bao and Pan |
 | a hybrid in X-Wing's shape is IND-CCA if its first half is, the combiner a PRF keyed by the first half's shared secret | proved, in the standard model |
-| the same hybrid is IND-CCA if its second half is and its first half is C2PRI, the combiner a random oracle | stated, not proved; the hybrid is defined (`hybridRO`) |
+| the same hybrid is IND-CCA if its second half is and its first half is C2PRI, the combiner a PRF keyed by the second half's shared secret | proved, in the standard model |
+| X-Wing's X25519 side: IND-CCA from X25519's strong Diffie-Hellman and ML-KEM-768's C2PRI, the combiner a random oracle | stated, not proved; the hybrid is defined (`hybridRO`) |
 | a hybrid is ANO-CCA if both halves are | stated, not proved |
 | SAP receiver unlinkability from the chosen suite's IND-CCA and ANO-CCA, the derivations a random oracle | stated, not proved; the game and the bound are defined |
 
-IMPORTANT: one privacy theorem is proved, and it does not yet reach X-Wing's suite. `Privacy/HybridINDCCA.lean` proves, in the standard model, that a hybrid whose key is $F_{ss_1}(ss_2, c_2, pk_2)$, X-Wing's shape, is IND-CCA if its first half is correct and IND-CCA and $F$ is a PRF keyed by the first half's shared secret. For an adversary $A$ against the hybrid, with $B$, $B'$ and $D$ the three reductions written in the file as VCVio programs,
+IMPORTANT: two privacy theorems are proved, and neither reaches X-Wing's suite yet. `Privacy/HybridINDCCA.lean` proves, in the standard model, that a hybrid whose key is $F_{ss_1}(ss_2, c_2, pk_2)$, X-Wing's shape, is IND-CCA if its first half is correct and IND-CCA and $F$ is a PRF keyed by the first half's shared secret. For an adversary $A$ against the hybrid, with $B$, $B'$ and $D$ the three reductions written in the file as VCVio programs,
 
 $$\mathrm{Adv}^{ind\text{-}cca}(A) \le \mathrm{Adv}^{ind\text{-}cca}_1(B) + \mathrm{Adv}^{prf}_F(D) + \mathrm{Adv}^{ind\text{-}cca}_1(B')$$
 
-The proof is four game hops, each an equality of output distributions, and it assumes nothing of the second half. X-Wing's suite, though, is built on the core model's hybrid, whose combiner reads both ciphertexts and not X25519's public key, so its IND-CCA is still cited. The other direction is NOT proved, and in this shape it is false as "IND-CCA if either half is": the combiner does not read ML-KEM's ciphertext, so security from X25519 also needs ML-KEM-768's ciphertext second-preimage resistance (C2PRI), as X-Wing's own proof does.
+The proof is four game hops, each an equality of output distributions, and it assumes nothing of the second half. The other direction is false in this shape as "IND-CCA if either half is": the combiner does not read the first half's ciphertext, so the second half also needs the first half's ciphertext second-preimage resistance (C2PRI), as X-Wing's own proof does. With it, `Privacy/HybridINDCCASecond.lean` proves the other direction, with $F'$, the combiner keyed by the second half's shared secret, a PRF, and $C$ a fourth reduction:
 
-The last two rows are stated, NOT proved, and the step from a list of suites to the chosen one rests on the non-interference of `Lists.lean` plus a reduction still on paper. For one payment and an adversary $A$ making $q$ derivation queries, with $B_{ind}$ and $B_{ano}$ its reductions against the chosen suite and $SS$ the suite's shared secrets, the unlinkability statement reads
+$$\mathrm{Adv}^{ind\text{-}cca}(A) \le \mathrm{Adv}^{ind\text{-}cca}_2(B) + \mathrm{Adv}^{prf}_{F'}(D) + \mathrm{Adv}^{c2pri}_1(C) + \mathrm{Adv}^{ind\text{-}cca}_2(B')$$
+
+One of its steps is identical until a bad query, the second preimage, which the C2PRI reduction outputs. Neither theorem reaches X-Wing's suite. The suite is built on the core model's hybrid, whose combiner reads both ciphertexts and not X25519's public key, so its IND-CCA is still cited. And X25519 alone, a raw Diffie-Hellman KEM, is NOT IND-CCA: decapsulating $2 \cdot c^*$ returns $2 \cdot ss^*$. So X-Wing's X25519 side needs its own proof in the random oracle model, under strong Diffie-Hellman, which is stated, not proved.
+
+The last three rows are stated, NOT proved, and the step from a list of suites to the chosen one rests on the non-interference of `Lists.lean` plus a reduction still on paper. For one payment and an adversary $A$ making $q$ derivation queries, with $B_{ind}$ and $B_{ano}$ its reductions against the chosen suite and $SS$ the suite's shared secrets, the unlinkability statement reads
 
 $$\mathrm{Adv}^{unlink}(A) \le 2\left(\mathrm{Adv}^{ind\text{-}cca}(B_{ind}) + q/|SS|\right) + \mathrm{Adv}^{ano\text{-}cca}(B_{ano})$$
 
-What remains is written at the top of `XWing.lean` and `Unlinkability.lean`: the reductions as VCVio programs, the decapsulation oracle on queries that reuse half of the challenge, the game hops with the random oracle's bad event, and, for unlinkability, a hypothesis that the tweak acts transitively on the spending key. `HybridINDCCA.lean` shows the first two for the standard-model case. Once X-Wing's suite is built on that hybrid and the other two hybrid theorems are proved, its terms follow from its halves' instead of being cited. Note that X25519's proved anonymity is the ciphertext-only one, Bao and Pan's weak anonymity, while `ERCSuite`'s key-revealing game also hands the adversary the shared secret, which for X25519 needs decisional Diffie-Hellman.
+What remains is written at the top of `XWing.lean` and `Unlinkability.lean`: the reductions as VCVio programs, the decapsulation oracle on queries that reuse half of the challenge, the game hops with the random oracle's bad event, and, for unlinkability, a hypothesis that the tweak acts transitively on the spending key. The two hybrid files show the first two, and an identical-until-bad step, for the standard-model case. Once X-Wing's suite is built on that hybrid and the other two hybrid theorems are proved, its terms follow from its halves' instead of being cited. Note that X25519's proved anonymity is the ciphertext-only one, Bao and Pan's weak anonymity, while `ERCSuite`'s key-revealing game also hands the adversary the shared secret, which for X25519 needs decisional Diffie-Hellman.
 
 The swap is measured at this level too: commit `346722b` adds a third toy suite with 3 lines, all in `Privacy/Toy.lean`, and `SwapERC.lean` checks that the list theorems cover it. The record above lists the table under `privacy.terms`, and [`spec/vcvio/README.md`](spec/vcvio/README.md) has the detail.
 
@@ -159,6 +164,6 @@ python3 bench/analysis/kem_privacy_costs.py
 
 `notes/erc-and-post.md` keeps the points between this repository and the ERC draft. Still open:
 - the X-Wing version, pinned at filing
-- "IND-CCA if either half is": for X-Wing's combiner, which leaves ML-KEM's ciphertext out, the X25519 side also needs ML-KEM-768's ciphertext second-preimage resistance, as the privacy layer above shows
+- "IND-CCA if either half is": for X-Wing's combiner, which leaves ML-KEM's ciphertext out, the X25519 side also needs ML-KEM-768's ciphertext second-preimage resistance, and X25519 alone is not IND-CCA, as the privacy layer above shows
 - the draft's Reference Implementation section still says the crate treats the candidate as `0x02`, so that its vectors include it, which has not been true since `ced7eea`, and that the model's suite type lacks IND-CCA and ANO-CCA, which `ERCSuite` now carries
 - which anonymity: the draft, like the post, defines ANO-CCA as "a ciphertext does not reveal which public key it was made for", while VCVio's game is key-revealing. The two differ for X-Wing's X25519 half, and the key-revealing one is what composes in a hybrid
