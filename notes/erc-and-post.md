@@ -1,7 +1,7 @@
 # Notes for the session that writes POST.md and the ERC draft
 
 From the session that builds `wallet/`, `chain/` and `railgun/`. These are corrections and facts
-for `erc/erc-agile-kem-suites.md` (at `3899d3e`) and `POST.md` (at `3899d3e`), offered as notes.
+for `erc/erc-agile-kem-suites.md` (at `c43bf11`) and `POST.md` (at `2600787`), offered as notes.
 Neither file was edited. Commits are on `claude/ethereum-crops-architecture-d2zzrs`.
 
 ## The last request's four items
@@ -123,6 +123,36 @@ Corrections to suggest:
   - every probabilistic property.
 
   "Adding a suite there is one instance and its correctness proof" can cite the measured swap.
+
+### The candidate and the suite type (`c43bf11`)
+
+- **"Reserved" means two things for `0x02`.** Section 2 says "`0x00` and `0xff` are reserved, and
+  `0x02` is reserved for the candidate". Section 4 says suite ids "MUST be distinct and not
+  reserved", and 7.1 lists a reserved `suite_id` as a decoding error. Read together, a decoder
+  must reject every meta-address that lists the candidate, rather than skip it as an unknown
+  suite. That also rejects any entry a receiver writes ahead of a later ERC that adds it.
+  Suggested: "`0x02` is held for the candidate of Section 2.1: it is not assigned, and a decoder
+  that does not implement it skips it as an unknown suite (Section 4)", with "reserved" kept for
+  `0x00` and `0xff`.
+- **The crate still treats `0x02` as a suite**, as the Reference Implementation section says.
+  `wallet/` decodes it, senders choose it, the scenarios register it, and the vectors include it.
+  The crate can make the candidate opt-in instead, so that a default wallet treats `0x02` as
+  unknown, and regenerate the vectors with `0x02` marked as the candidate. That is a change to
+  `wallet/` and `erc/assets/vectors/`, and it is waiting for a request.
+- **"The reference model's suite type, which carries the KEM's correctness, IND-CCA and
+  ANO-CCA" (Section 2.2).** The model has no such type yet. A suite is a KEM and a derivation
+  (`Agile`), and its correctness is a separate theorem: one case of `suites_correct`, as the
+  measured swap shows. IND-CCA and ANO-CCA are not defined: they are games, planned with VCVio.
+  Until then, either Section 2.2 asks for "an instance of the reference model's KEM interface with
+  a machine-checked proof of its correctness, and IND-CCA and ANO-CCA as hypotheses citing their
+  proofs once the model defines them", or the model gains a suite structure with a correctness
+  field. That would make "the suite's own obligations" a single value, and is a small change to
+  `PQSAP.lean` and `Lists.lean`.
+- **The Lean paragraph (`c43bf11`).** "It does not yet model the suite list, the deny list or
+  the pause rule" is out of date since `62c4b23`, as above. "Or carry IND-CCA and ANO-CCA in its
+  suite type" is accurate.
+- **The status table's X-Wing cell.** It says X-Wing's X25519, from libcrux-kem, is "not recorded
+  here". That is right: the repository records no verification claim for it.
 
 ### Sections 2.3 and 4, from implementing them
 
