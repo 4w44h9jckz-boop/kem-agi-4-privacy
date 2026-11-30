@@ -29,7 +29,7 @@ use pqsap_wallet::sap::Derive;
 use pqsap_wallet::spend::{address_of, frame_account_address, frame_account_initcode, note_key, tweak_base, tweak_from_base, Kdf, FRAME_FACTORY, SPEND_ACCOUNT, SPEND_EOA};
 use pqsap_wallet::suite::Note;
 use pqsap_wallet::suites::by_id;
-use pqsap_wallet::wallet::{MetaAddress, Receiver, SuiteKeys, Wallet, SCHEME_ID};
+use pqsap_wallet::wallet::{commitment, to_st, Entry, MetaAddress, Receiver, SuiteKeys, Wallet, SCHEME_ID};
 use pqsap_wallet::record;
 use serde_json::{json, Value};
 use sha3::digest::{ExtendableOutput, Update, XofReader};
@@ -306,7 +306,8 @@ fn main() {
         ("version 2: 0x01 alone (the same as version 1)", meta2(&[entry(0x01, &spend_pk)], &x_then_f)),
         ("version 2: an unknown spending scheme, skipped, then 0x02", meta2(&[unknown_spend.clone(), entry(0x02, &spend_pk)], &[entry(0x01, &k1.view_pk)])),
         ("version 2: only an unknown spending scheme (decodes; a sender must not pay)", meta2(&[unknown_spend.clone()], &[entry(0x01, &k1.view_pk)])),
-        ("version 0x03", [vec![0x03], valid12[1..].to_vec()].concat()),
+        ("version 0x04 (unknown)", [vec![0x04], valid12[1..].to_vec()].concat()),
+        ("a meta that is itself version 3 (the commitment to X-Wing then ML-KEM-1024)", commitment(&valid12).to_vec()),
         ("version 0x00", [vec![0x00], valid12[1..].to_vec()].concat()),
         ("version 2: spend_count 0", meta2(&[], &x_then_f)),
         ("version 2: duplicate spend_id 0x02", meta2(&[entry(0x02, &spend_pk), entry(0x02, &spend_pk)], &x_then_f)),
@@ -331,7 +332,14 @@ fn main() {
         ("truncated entry", valid12[..100].to_vec()),
         ("empty (not registered)", vec![]),
     ];
-    let mrows: Vec<Value> = mcases.iter().map(|(name, b)| json!({ "case": name, "meta": hx(b), "decoded": decode_json(b) })).collect();
+    // Each meta that decodes also gives its version 3 commitment (section 4).
+    let mrows: Vec<Value> = mcases
+        .iter()
+        .map(|(name, b)| {
+            let c = MetaAddress::decode(b).ok().map(|_| hx(&commitment(b)));
+            json!({ "case": name, "meta": hx(b), "decoded": decode_json(b), "commitment": c })
+        })
+        .collect();
     write("meta_address.json", json!({ "header": header("Section 4: meta-address encoding and decoding"), "cases": mrows }));
 
     // ---- Section 5: the sender's choice.
@@ -369,6 +377,56 @@ fn main() {
         })
         .collect();
     write("sender_choice.json", json!({ "header": header("Section 5: the suite and the spending scheme a sender picks (null: it must not pay under SCHEME_ID)"), "cases": crows }));
+
+    // ---- Section 4.1: version 3 commitments and a meta delivered off chain. A sender
+    // reads the registered entries in order (the last is current) and receives one meta.
+    let registrant: [u8; 20] = bytes_of("commitment/registrant", 20).try_into().unwrap();
+    let f_then_x = meta(&spend_pk, &[entry(0x03, &k3.view_pk), entry(0x01, &k1.view_pk)]);
+    let c12 = commitment(&valid12).to_vec();
+    let c_new = commitment(&f_then_x).to_vec();
+    let ccases: Vec<(&str, Vec<Vec<u8>>, Option<Vec<u8>>, bool)> = vec![
+        ("a version 1 meta that matches the commitment", vec![c12.clone()], Some(valid12.clone()), false),
+        ("the same, delivered in ERC-5564's text form", vec![c12.clone()], Some(valid12.clone()), true),
+        ("a version 2 meta that matches the commitment", vec![commitment(&v2_21).to_vec()], Some(v2_21.clone()), false),
+        ("no meta delivered", vec![c12.clone()], None, false),
+        ("a meta that does not match (the same keys, ML-KEM-1024 first)", vec![c12.clone()], Some(f_then_x.clone()), false),
+        ("a version 3 entry of 30 bytes", vec![c12[..30].to_vec()], Some(valid12.clone()), false),
+        ("a version 3 entry of 32 bytes", vec![[c12.clone(), vec![0]].concat()], Some(valid12.clone()), false),
+        ("a meta that is itself version 3, under the commitment to it", vec![commitment(&c12).to_vec()], Some(c12.clone()), false),
+        ("a superseded commitment: the meta matches the old entry, not the current one", vec![c12.clone(), c_new.clone()], Some(valid12.clone()), false),
+        ("the meta that matches the current entry, after the change", vec![c12.clone(), c_new.clone()], Some(f_then_x.clone()), false),
+    ];
+    let commit_rows: Vec<Value> = ccases
+        .iter()
+        .map(|(name, regs, delivered, text)| {
+            let mut w = Wallet::default();
+            for r in regs {
+                w.update_entry(&registrant, r);
+            }
+            let current = match Entry::decode(regs.last().unwrap()) {
+                Ok(Entry::Commitment(_)) => "commitment".to_string(),
+                Ok(Entry::Meta(_)) => "meta".to_string(),
+                Err(e) => format!("error: {e:?}"),
+            };
+            let delivery = delivered.as_ref().map(|m| format!("{:?}", w.deliver(&registrant, m)));
+            let chosen = w.entry(&registrant).and_then(|m| {
+                let (s, _) = w.choose(&m)?;
+                let (sp, _) = w.choose_spend(&m)?;
+                Some(json!({ "suite": format!("0x{:02x}", s.id()), "spending_scheme": format!("0x{sp:02x}") }))
+            });
+            let mut row = json!({ "case": name, "registered": regs.iter().map(|r| hx(r)).collect::<Vec<_>>(), "current_entry": current,
+                                  "delivered": delivered.as_ref().map(|m| hx(m)), "delivery": delivery, "chosen": chosen.unwrap_or(Value::Null) });
+            if *text {
+                row["delivered_text"] = json!(to_st("eth", delivered.as_ref().unwrap()));
+            }
+            row
+        })
+        .collect();
+    write("commitment.json", json!({
+        "header": header("Sections 4 and 4.1: version 3 commitments, 0x03 || SHA3-256(\"pqsap/meta/v1\" || meta)[0..30], and a meta delivered off chain. `registered` lists the entries a sender read, in order, the last current; `delivery` is the sender's check of the delivered meta; `chosen` null: the sender must not pay under SCHEME_ID"),
+        "label": "pqsap/meta/v1",
+        "cases": commit_rows,
+    }));
 
     // ---- Section 7.1: every row, for a receiver holding viewing keys for 0x01 only, and
     // listing spending schemes as each row says.

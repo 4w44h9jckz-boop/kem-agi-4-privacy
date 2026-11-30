@@ -16,7 +16,7 @@ use pqsap_wallet::kem::{bind, digest};
 use pqsap_wallet::sap::Derive;
 use pqsap_wallet::spend::{address_of, frame_account_initcode, note_key, tweak_base, tweak_from_base, Kdf, FRAME_FACTORY};
 use pqsap_wallet::suite::Note;
-use pqsap_wallet::wallet::{MetaAddress, Receiver, SuiteKeys, Wallet};
+use pqsap_wallet::wallet::{commitment, parse_st, Entry, MetaAddress, Receiver, SuiteKeys, Wallet};
 use serde_json::Value;
 use sha3::{Digest, Keccak256};
 
@@ -235,4 +235,50 @@ fn scan_rows() {
         checked += 1;
     }
     assert_eq!(checked, 16);
+}
+
+/// Section 4: every meta that decodes carries its version 3 commitment; section 4.1: a
+/// sender that read the registered entries in order checks a delivered meta against the
+/// current one, and picks a suite and spending scheme only from a meta that matches.
+#[test]
+fn commitments() {
+    let mut n = 0;
+    for c in load("meta_address.json")["cases"].as_array().unwrap() {
+        if !c["commitment"].is_null() {
+            assert_eq!(commitment(&h(&c["meta"])).to_vec(), h(&c["commitment"]), "{}", c["case"]);
+            n += 1;
+        }
+    }
+    assert!(n > 0);
+    let registrant = [0x5au8; 20];
+    for c in load("commitment.json")["cases"].as_array().unwrap() {
+        let mut w = Wallet::default();
+        let regs: Vec<Vec<u8>> = c["registered"].as_array().unwrap().iter().map(h).collect();
+        for r in &regs {
+            w.update_entry(&registrant, r);
+        }
+        let current = match Entry::decode(regs.last().unwrap()) {
+            Ok(Entry::Commitment(_)) => "commitment".to_string(),
+            Ok(Entry::Meta(_)) => "meta".to_string(),
+            Err(e) => format!("error: {e:?}"),
+        };
+        assert_eq!(c["current_entry"], current.as_str(), "{}", c["case"]);
+        let delivered = if c["delivered_text"].is_string() {
+            let m = parse_st(c["delivered_text"].as_str().unwrap()).unwrap();
+            assert_eq!(m, h(&c["delivered"]));
+            Some(m)
+        } else if c["delivered"].is_null() {
+            None
+        } else {
+            Some(h(&c["delivered"]))
+        };
+        let delivery = delivered.as_ref().map(|m| format!("{:?}", w.deliver(&registrant, m)));
+        assert_eq!(c["delivery"], serde_json::json!(delivery), "{}", c["case"]);
+        let chosen = w.entry(&registrant).and_then(|m| {
+            let (s, _) = w.choose(&m)?;
+            let (sp, _) = w.choose_spend(&m)?;
+            Some(serde_json::json!({ "suite": format!("0x{:02x}", s.id()), "spending_scheme": format!("0x{sp:02x}") }))
+        });
+        assert_eq!(chosen.unwrap_or(Value::Null), c["chosen"], "{}", c["case"]);
+    }
 }

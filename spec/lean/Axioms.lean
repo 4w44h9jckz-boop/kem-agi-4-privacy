@@ -36,6 +36,10 @@ import Lists
 #print axioms PQSAP.scan_other_keys
 #print axioms PQSAP.pause
 #print axioms PQSAP.pause_resumes
+#print axioms PQSAP.payCommitted_matches
+#print axioms PQSAP.payCommitted_none_of_mismatch
+#print axioms PQSAP.pay_found_committed
+#print axioms PQSAP.pause_committed
 #print axioms PQSAP.toySpending_separated
 #print axioms PQSAP.toy_pay_found
 #print axioms PQSAP.toy_pay_found_under_chosen

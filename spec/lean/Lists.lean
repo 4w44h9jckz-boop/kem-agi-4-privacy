@@ -18,6 +18,8 @@ What is modelled:
     and the keys of every spending scheme it has listed (Section 7).
   * After a signature-break notice, the sender pays under the entry it trusted, or an
     authenticated change, and otherwise pauses (Section 5).
+  * A registry entry may be a commitment to the meta-address, which the receiver delivers
+    off chain; the sender uses a delivered meta-address only if it matches (Section 4.1).
 
 What is proved, from each listed suite's KEM correctness and the AEAD's only:
   * every payment the sender makes is found, its one-time key opens the address paid, and
@@ -28,6 +30,10 @@ What is proved, from each listed suite's KEM correctness and the AEAD's only:
   * an unauthenticated change to the entry after a notice gives no payment, removals and
     reorderings included (`pause`), and payments resume under the trusted entry
     (`pause_resumes`);
+  * under a commitment, the sender pays only from a delivered meta-address that matches it,
+    so not from one that matches a superseded commitment (`payCommitted_matches`,
+    `payCommitted_none_of_mismatch`); `pay_found` holds as before (`pay_found_committed`);
+    and the pause rule applies to commitments unchanged (`pause_committed`);
   * with spending schemes whose addresses never coincide, the scanner finds the payment
     under the scheme the sender chose (`pay_found_under_chosen`), which holds for the ERC's
     `0x01` and `0x02` whenever no key address is also an account address
@@ -442,6 +448,94 @@ theorem pause_resumes (w : Sender A P) (e : E) (coins : (s : Suite) -> (A.kem s)
   simp [payRegistered, entryToPay]
 
 end Pause
+
+/-! ## 10b. Keys off chain: a commitment in the registry (ERC Section 4.1) -/
+
+section Commit
+
+variable {Suite : Type} [DecidableEq Suite] {S : SpendScheme}
+  (A : Agile Suite S) (P : Spending S) {Key : Type} (N : AEAD Key)
+  (noteKey : (s : Suite) -> (A.kem s).SS -> Key)
+  {E C : Type} [DecidableEq C] (decode : E -> Option (Meta A P))
+  (commit : E -> C)
+
+/-- A registry entry: an encoded meta-address `E` (versions 1 and 2), or a commitment `C` to
+one, whose meta-address the receiver delivers off chain (Section 4, version 3). -/
+inductive Registered (E C : Type) where
+  | plain (e : E)
+  | commitment (c : C)
+  deriving DecidableEq
+
+/-- The meta-address a sender uses for a registry entry and what it was delivered: the
+entry itself, or, for a commitment, the delivered meta-address only if its commitment is
+the registered one (Section 4.1). -/
+def resolve : Registered E C -> Option E -> Option E
+  | .plain e, _ => some e
+  | .commitment c, some d => if commit d = c then some d else none
+  | .commitment _, none => none
+
+/-- The sender resolves the entry, decodes and pays. -/
+def payCommitted (w : Sender A P) (r : Registered E C) (delivered : Option E)
+    (coins : (s : Suite) -> (A.kem s).Coins) (note : N.PT) : Option (Payment A P N) :=
+  ((resolve commit r delivered).bind decode).bind (fun m => pay A P N noteKey w m coins note)
+
+/-- Under a commitment, a sender pays only from a delivered meta-address whose commitment
+is the registered one. -/
+theorem payCommitted_matches (w : Sender A P) (c : C) (delivered : Option E)
+    (coins : (s : Suite) -> (A.kem s).Coins) (note : N.PT) (p : Payment A P N)
+    (h : payCommitted A P N noteKey decode commit w (.commitment c) delivered coins note = some p) :
+    exists d m, delivered = some d /\ commit d = c /\ decode d = some m /\
+      pay A P N noteKey w m coins note = some p := by
+  cases delivered with
+  | none => simp [payCommitted, resolve] at h
+  | some d =>
+    by_cases hc : commit d = c
+    · simp only [payCommitted, resolve, hc, ite_true, Option.bind_some] at h
+      cases hm : decode d with
+      | none => simp [hm] at h
+      | some m =>
+        simp only [hm, Option.bind_some] at h
+        exact ⟨d, m, rfl, hc, hm, h⟩
+    · simp [payCommitted, resolve, hc] at h
+
+/-- With no delivered meta-address, or one that matches another commitment (a superseded
+one, say), the sender does not pay. -/
+theorem payCommitted_none_of_mismatch (w : Sender A P) (c : C) (d : Option E)
+    (coins : (s : Suite) -> (A.kem s).Coins) (note : N.PT)
+    (h : forall e, d = some e -> Not (commit e = c)) :
+    payCommitted A P N noteKey decode commit w (.commitment c) d coins note = none := by
+  cases d with
+  | none => simp [payCommitted, resolve]
+  | some e => simp [payCommitted, resolve, h e rfl]
+
+/-- `pay_found` holds as before: a payment the sender makes from a delivered meta-address
+that matches the commitment, and encodes the receiver's lists, is found and spendable. -/
+theorem pay_found_committed (suites : List Suite)
+    (hA : forall s, s ∈ suites -> (A.kem s).Correct) (hN : N.Correct) (w : Sender A P)
+    (kc : (s : Suite) -> (A.kem s).Coins) (older : (s : Suite) -> List (A.kem s).SK)
+    (spends retired : List (Prod P.Id S.Priv)) (c : C) (d : E)
+    (hd : decode d = some (listMeta A P suites kc spends))
+    (coins : (s : Suite) -> (A.kem s).Coins) (note : N.PT) (p : Payment A P N)
+    (h : payCommitted A P N noteKey decode commit w (.commitment c) (some d) coins note = some p) :
+    exists f, scanAll A P N noteKey (listReceiver A P kc older (spends ++ retired)) p = some f /\
+      P.addr f.spend (S.pub f.key) = p.stealth /\ f.note = some note := by
+  obtain ⟨d', m, hd', -, hm, hp⟩ := payCommitted_matches A P N noteKey decode commit w c _ coins note p h
+  cases hd'
+  rw [hd] at hm
+  cases hm
+  exact pay_found A P N noteKey suites hA hN w kc older spends retired coins note p hp
+
+/-- The pause rule applies to commitments unchanged: after a notice, a registry entry the
+sender cannot authenticate, a new commitment included, gives no payment, whatever was
+delivered. -/
+theorem pause_committed [DecidableEq E] (w : Sender A P) (trusted : Option (Registered E C))
+    (fresh : Registered E C) (delivered : Option E)
+    (coins : (s : Suite) -> (A.kem s).Coins) (note : N.PT) (h : Not (trusted = some fresh)) :
+    ((entryToPay true false trusted fresh).bind
+        (fun r => payCommitted A P N noteKey decode commit w r delivered coins note)) = none := by
+  simp [entryToPay, h]
+
+end Commit
 
 /-! ## 11. The toy suites in lists
 

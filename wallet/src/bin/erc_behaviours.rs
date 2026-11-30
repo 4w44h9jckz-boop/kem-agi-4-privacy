@@ -10,7 +10,10 @@
 //!    a fixed implementation ships;
 //! E. a receiver lists spending scheme 0x02: the sender pays the account address,
 //!    and the receiver finds it, deploys the account and rotates its validator in one
-//!    transaction (an EIP-8141 frame transaction).
+//!    transaction (an EIP-8141 frame transaction);
+//! F. keys off chain: a receiver registers a 31-byte commitment and hands its
+//!    meta-address to a sender off chain; the sender checks it and pays, refuses a
+//!    meta-address that does not match, and refuses the old one after a new commitment.
 //!
 //! (The other three, fallback, a new suite and a relabelled envelope, are scenarios
 //! 2, 3 and 4 of `scenarios`.) Writes bench/results/<date>-erc-behaviour-tests.json.
@@ -26,7 +29,7 @@ use pqsap_wallet::kem::sub_seed;
 use pqsap_wallet::record;
 use pqsap_wallet::suite::decapsulations;
 use pqsap_wallet::suites::SUITES;
-use pqsap_wallet::wallet::{EntryUpdate, Receiver, Wallet};
+use pqsap_wallet::wallet::{parse_st, to_st, DeliveryError, EntryUpdate, Receiver, Wallet, COMMITMENT_LEN};
 use serde_json::{json, Value};
 use std::time::Instant;
 
@@ -273,6 +276,78 @@ fn account_spending_scheme(seed: &[u8; 32]) -> Value {
     r.done()
 }
 
+/// F. Keys off chain (ERC sections 4 and 4.1 at 1fd883a).
+fn keys_off_chain(seed: &[u8; 32]) -> Value {
+    let mut r = Run::new("F: a receiver registers a 31-byte commitment and delivers its meta-address off chain: the sender checks it and pays, refuses a meta-address that does not match, and refuses the old one after a new commitment");
+    let w = world(seed, &["deployer", "receiver", "sender", "full entry"]);
+    let recv = receiver(seed, "receiver keys", &[XWING, SECOND]);
+    let rk = recv.receiver.clone().unwrap();
+    let registrant = account(seed, "receiver");
+    let meta = rk.meta_address().to_bytes();
+    let c = rk.commitment();
+    let m = register_bytes(&w.rpc, &w.c, &registrant, &c).unwrap();
+    r.tx("the receiver registers its 31-byte commitment to X-Wing then ML-KEM-1024", &m);
+    // The same entry in full, from another receiver, on the same chain.
+    let full = receiver(seed, "full entry keys", &[XWING, SECOND]);
+    let full_meta = full.receiver.as_ref().unwrap().meta_address();
+    let fm = register(&w.rpc, &w.c, &account(seed, "full entry"), &full_meta).unwrap();
+    r.tx("control: another receiver registers its full meta-address, X-Wing then ML-KEM-1024", &fm);
+
+    let read = lookup_bytes(&w.rpc, &w.c, &registrant.address);
+    let slot = registry_entry_slot(&registrant.address);
+    let word = w.rpc.storage(&w.c.registry, &slot);
+    let next = w.rpc.storage(&w.c.registry, &chain::keccak(&slot));
+    let one_slot = word[31] as usize == 2 * COMMITMENT_LEN && word[..31] == c[..] && next == [0u8; 32];
+    r.check("the registry returns the 31-byte commitment, stored in one slot with its length (low byte 2 * 31 = 62) and nothing in a data slot",
+            m.status && read == c && one_slot,
+            json!({ "entry_bytes": read.len(), "slot": hex0x(&slot), "slot_word": hex0x(&word), "data_slot_word": hex0x(&next) }));
+    r.measure("commitment_entry_bytes", json!(c.len()));
+    r.measure("commitment_register_gas", json!(m.gas_used.to_string()));
+    r.measure("full_entry_bytes", json!(full_meta.to_bytes().len()));
+    r.measure("full_entry_register_gas", json!(fm.gas_used.to_string()));
+
+    let mut sender = Wallet::default();
+    let payer = account(seed, "sender");
+    let upd = sender.update_entry(&registrant.address, &read);
+    r.check("the sender reads and trusts the commitment; with no meta-address that matches it, the entry is not used",
+            upd == EntryUpdate::Accepted && sender.entry(&registrant.address).is_none(), json!({ "update": format!("{upd:?}") }));
+    let wrong = full_meta.to_bytes();
+    let refused = sender.deliver(&registrant.address, &wrong);
+    r.check("a meta-address that does not match the commitment (another receiver's) is refused, and nothing is paid",
+            refused == Err(DeliveryError::Mismatch) && sender.entry(&registrant.address).is_none(), json!({ "delivery": format!("{refused:?}") }));
+    let text = to_st("eth", &meta);
+    let ok = sender.deliver(&registrant.address, &parse_st(&text).unwrap());
+    let p = pay_meta(&w.rpc, &w.c, &sender, &payer, &sender.entry(&registrant.address).unwrap(), ETHER, b"keys off chain").unwrap();
+    r.tx("the sender checks the meta-address delivered as st:eth:0x... against the commitment and pays", &p.mined);
+    let (got, _, _) = scan_chain(&w.rpc, &w.c, &recv, 0);
+    r.check("the receiver finds the payment under X-Wing and opens its note",
+            ok.is_ok() && p.suite == XWING && got.iter().any(|(_, x)| x.stealth == p.stealth && x.note.bytes() == b"keys off chain"),
+            json!({ "delivery": format!("{ok:?}"), "suite": p.suite, "found": got.len() }));
+
+    // The receiver reorders its suites and registers a new commitment.
+    let mut rk2 = rk.clone();
+    rk2.advertised = vec![SECOND, XWING];
+    let (meta2, c2) = (rk2.meta_address().to_bytes(), rk2.commitment());
+    let m2 = register_bytes(&w.rpc, &w.c, &registrant, &c2).unwrap();
+    r.tx("the receiver registers a new commitment, to ML-KEM-1024 then X-Wing", &m2);
+    let upd = sender.update_entry(&registrant.address, &lookup_bytes(&w.rpc, &w.c, &registrant.address));
+    let stale = sender.entry(&registrant.address);
+    let old_again = sender.deliver(&registrant.address, &meta);
+    r.check("after the new commitment, the old meta-address is refused, though the sender still holds it, and nothing is paid from it",
+            upd == EntryUpdate::Accepted && stale.is_none() && old_again == Err(DeliveryError::Mismatch),
+            json!({ "update": format!("{upd:?}"), "redelivery_of_old": format!("{old_again:?}") }));
+    let ok2 = sender.deliver(&registrant.address, &meta2);
+    let p2 = pay_meta(&w.rpc, &w.c, &sender, &payer, &sender.entry(&registrant.address).unwrap(), ETHER, b"new order").unwrap();
+    r.tx("the sender pays from the new meta-address", &p2.mined);
+    let (got, _, _) = scan_chain(&w.rpc, &w.c, &recv, 0);
+    r.check("the receiver finds it under ML-KEM-1024, now listed first",
+            ok2.is_ok() && p2.suite == SECOND && got.iter().any(|(_, x)| x.stealth == p2.stealth && x.note.bytes() == b"new order"),
+            json!({ "suite": p2.suite, "found": got.len() }));
+    r.notes.push("The meta-address is handed to the sender in process here, in ERC-5564's text form; the channel is the receiver's choice (ERC section 4.1). The pause rule over a forged commitment after an ECDSA-break notice is checked off chain in tests/wallet.rs (version_3_commitment_follows_section_4_1), as test A checks it for a full entry.".into());
+    r.notes.push("Scenario 1 registered the same two-suite entry in full (2,825 bytes) for 9,996,696 gas (2026-11-30-wallet-scenarios-5.json); the control here measures it again on this run's chain.".into());
+    r.done()
+}
+
 fn main() {
     let seed = run_seed();
     let t0 = Instant::now();
@@ -282,6 +357,7 @@ fn main() {
     out.push(c);
     out.push(leaking_implementation(&sub_seed(&seed, b"D")));
     out.push(account_spending_scheme(&sub_seed(&seed, b"E")));
+    out.push(keys_off_chain(&sub_seed(&seed, b"F")));
     let pass = out.iter().all(|s| s["pass"] == true);
     let path = record::write("erc-behaviour-tests", json!({
         "inputs": { "erc": "erc/erc-agile-kem-suites.md, Test Cases", "suites": SUITES.iter().map(|s| json!({"id": s.id(), "name": s.name()})).collect::<Vec<_>>(),

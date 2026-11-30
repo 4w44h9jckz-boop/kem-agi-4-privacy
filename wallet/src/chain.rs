@@ -86,6 +86,13 @@ impl Rpc {
         let b = self.call("eth_getBlockByNumber", json!(["latest", false])).unwrap();
         qty(&b["baseFeePerGas"])
     }
+    /// One storage word of `a` at `slot`.
+    pub fn storage(&self, a: &Address, slot: &[u8; 32]) -> [u8; 32] {
+        let v = unhex(self.call("eth_getStorageAt", json!([addr_hex(a), hex0x(slot), "latest"])).unwrap().as_str().unwrap());
+        let mut w = [0u8; 32];
+        w[32 - v.len()..].copy_from_slice(&v);
+        w
+    }
     pub fn eth_call(&self, to: &Address, data: &[u8]) -> Result<Vec<u8>, RpcError> {
         let r = self.call("eth_call", json!([{"to": addr_hex(to), "data": hex0x(data)}, "latest"]))?;
         Ok(unhex(r.as_str().unwrap_or("0x")))

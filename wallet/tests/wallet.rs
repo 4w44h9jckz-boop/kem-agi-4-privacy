@@ -101,8 +101,10 @@ fn meta_address_decoding_follows_section_4() {
     let d = MetaAddress::decode(&meta_bytes(spend, &[unknown.clone(), entry(XWING, xw)])).unwrap();
     assert_eq!((d.skipped, d.meta.suites.len()), (vec![0x7e], 1), "an unknown suite is skipped, not an error");
     let mut bad_version = good.clone();
+    bad_version[0] = 0x04;
+    assert_eq!(MetaAddress::decode(&bad_version).unwrap_err(), MetaError::Version(0x04));
     bad_version[0] = 0x03;
-    assert_eq!(MetaAddress::decode(&bad_version).unwrap_err(), MetaError::Version(0x03));
+    assert_eq!(MetaAddress::decode(&bad_version).unwrap_err(), MetaError::IsCommitment, "a meta that is itself version 3");
     assert_eq!(MetaAddress::decode(&[good.clone(), vec![0]].concat()).unwrap_err(), MetaError::Trailing(1));
     let mut bad_spend = good.clone();
     bad_spend[1] = 0x04;
@@ -288,4 +290,66 @@ fn the_candidate_id_is_skipped_as_unknown() {
     let d = MetaAddress::decode(&only).unwrap();
     assert!(d.meta.suites.is_empty());
     assert!(Wallet::default().choose(&d.meta).is_none(), "an entry listing only 0x02 gets no payment");
+}
+
+/// Version 3 (ERC sections 4 and 4.1): a 31-byte commitment registered in place of the
+/// meta-address, which the receiver delivers off chain. The sender uses a delivered
+/// `meta` only while its commitment equals the trusted entry, and the pause rule of
+/// section 5 applies to the commitment unchanged.
+#[test]
+fn version_3_commitment_follows_section_4_1() {
+    use pqsap_wallet::spend::Address;
+    use pqsap_wallet::wallet::{commitment, parse_st, to_st, DeliveryError, EntryUpdate, Entry, COMMITMENT_LEN};
+    let r = Receiver::from_seed(&random_seed(), &[XWING, SECOND]);
+    let m = r.meta_address().to_bytes();
+    let c = r.commitment();
+    assert_eq!((c.len(), c[0]), (COMMITMENT_LEN, 0x03));
+    assert_eq!(c, commitment(&m));
+    assert_eq!(Entry::decode(&c).unwrap(), Entry::Commitment(c));
+    assert_eq!(Entry::decode(&c[..30]).unwrap_err(), MetaError::CommitmentLength(30), "a version 3 value of another length");
+    assert_eq!(Entry::decode(&[c.to_vec(), vec![0]].concat()).unwrap_err(), MetaError::CommitmentLength(32));
+    assert_eq!(MetaAddress::decode(&c).unwrap_err(), MetaError::IsCommitment);
+    assert!(matches!(Entry::decode(&m).unwrap(), Entry::Meta(_)));
+    assert_eq!(parse_st(&to_st("eth", &m)).unwrap(), m);
+    assert!(parse_st("st:eth:1234").is_none() && parse_st("eth:0x12").is_none());
+
+    let who: Address = [7u8; 20];
+    let mut sender = Wallet::default();
+    assert_eq!(sender.update_entry(&who, &c), EntryUpdate::Accepted);
+    assert!(sender.entry(&who).is_none(), "a version 3 entry and no meta that matches it: not used");
+    let other = Receiver::from_seed(&random_seed(), &[XWING, SECOND]).meta_address().to_bytes();
+    assert_eq!(sender.deliver(&who, &other), Err(DeliveryError::Mismatch));
+    assert_eq!(sender.deliver(&who, &c), Err(DeliveryError::Mismatch), "a meta that is itself version 3 never matches");
+    assert!(sender.entry(&who).is_none());
+    sender.deliver(&who, &parse_st(&to_st("eth", &m)).unwrap()).unwrap();
+    let got = sender.entry(&who).unwrap();
+    assert_eq!(got, r.meta_address());
+    let (stealth, env) = sender.pay(&got, b"off chain").unwrap();
+    let w = Wallet { receiver: Some(r.clone()), ..Default::default() };
+    let p = w.scan(&stealth, &env.ephemeral_pub_key(), &env.metadata()).expect("the receiver finds it");
+    assert_eq!(p.suite, XWING);
+
+    // A new commitment: the old meta no longer counts, even though it is still held.
+    let r2 = r.clone().listing_spends(&[SPEND_ACCOUNT, SPEND_EOA]);
+    let (m2, c2) = (r2.meta_address().to_bytes(), r2.commitment());
+    assert_ne!(c2, c);
+    assert_eq!(sender.update_entry(&who, &c2), EntryUpdate::Accepted);
+    assert!(sender.entry(&who).is_none(), "a meta matching the superseded commitment is not used");
+    assert_eq!(sender.deliver(&who, &m), Err(DeliveryError::Mismatch));
+    sender.deliver(&who, &m2).unwrap();
+    assert_eq!(sender.entry(&who).unwrap(), r2.meta_address());
+
+    // A trusted entry that is a meta-address takes no delivery.
+    let mut plain = Wallet::default();
+    plain.update_entry(&who, &m);
+    assert_eq!(plain.deliver(&who, &m), Err(DeliveryError::NotACommitment));
+
+    // The pause rule over commitment changes.
+    sender.ecdsa_broken = true;
+    let forged = Receiver::from_seed(&random_seed(), &[XWING]);
+    assert!(matches!(sender.update_entry(&who, &forged.commitment()), EntryUpdate::Paused(_)));
+    assert!(sender.entry(&who).is_none());
+    assert_eq!(sender.deliver(&who, &forged.meta_address().to_bytes()), Err(DeliveryError::NoTrustedEntry));
+    assert_eq!(sender.update_entry(&who, &c2), EntryUpdate::Unchanged);
+    assert_eq!(sender.entry(&who).unwrap(), r2.meta_address(), "payments resume under the trusted commitment");
 }

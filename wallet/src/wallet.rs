@@ -16,9 +16,46 @@ use std::collections::{BTreeMap, BTreeSet};
 pub const SCHEME_ID: u64 = 0x5051_4147; // "PQAG"
 
 /// The registry entry's format versions (ERC section 4): version 1 lists one
-/// spending key, for spending scheme `0x01`; version 2 lists spending schemes.
+/// spending key, for spending scheme `0x01`; version 2 lists spending schemes;
+/// version 3 is a commitment to a version 1 or 2 meta-address delivered off chain
+/// (section 4.1).
 pub const META_V1: u8 = 0x01;
 pub const META_V2: u8 = 0x02;
+pub const META_V3: u8 = 0x03;
+
+/// A version 3 entry's length: the version byte and 30 bytes of hash, so that
+/// ERC-6538's `bytes` entry fits one storage slot with its length.
+pub const COMMITMENT_LEN: usize = 31;
+
+/// The commitment's domain label (ERC section 4).
+pub const COMMITMENT_LABEL: &[u8] = b"pqsap/meta/v1";
+
+/// `0x03 || SHA3-256("pqsap/meta/v1" || meta)[0..30]`: the version 3 commitment to the
+/// encoded meta-address `meta` (ERC section 4).
+pub fn commitment(meta: &[u8]) -> [u8; COMMITMENT_LEN] {
+    use sha3::{Digest, Sha3_256};
+    let h = Sha3_256::new().chain_update(COMMITMENT_LABEL).chain_update(meta).finalize();
+    let mut c = [0u8; COMMITMENT_LEN];
+    c[0] = META_V3;
+    c[1..].copy_from_slice(&h[..COMMITMENT_LEN - 1]);
+    c
+}
+
+/// Parses a meta-address delivered off chain in ERC-5564's text form,
+/// `st:<shortName>:0x<meta hex>` (ERC section 4.1).
+pub fn parse_st(text: &str) -> Option<Vec<u8>> {
+    let rest = text.trim().strip_prefix("st:")?;
+    let (short, hex) = rest.split_once(':')?;
+    if short.is_empty() || short.contains(':') {
+        return None;
+    }
+    hex::decode(hex.strip_prefix("0x")?).ok()
+}
+
+/// The text form of `meta` for the chain `short_name`.
+pub fn to_st(short_name: &str, meta: &[u8]) -> String {
+    format!("st:{short_name}:0x{}", hex::encode(meta))
+}
 
 /// Suite ids no meta-address may list (ERC section 2).
 pub const RESERVED_SUITES: [u8; 2] = [0x00, 0xff];
@@ -64,6 +101,43 @@ pub enum MetaError {
     /// A suite this decoder knows, with a `view_pk` of another length.
     KeyLength { suite: u8, got: usize, want: usize },
     Trailing(usize),
+    /// A `meta` that is itself version 3: a commitment is not a meta-address.
+    IsCommitment,
+    /// A version 3 entry of a length other than 31 bytes.
+    CommitmentLength(usize),
+}
+
+/// A registry entry under `SCHEME_ID`: a meta-address, or a version 3 commitment to one.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Entry {
+    Meta(Decoded),
+    Commitment([u8; COMMITMENT_LEN]),
+}
+
+impl Entry {
+    /// Decodes a registry entry (ERC section 4): a version 3 value must be 31 bytes;
+    /// anything else decodes as a meta-address.
+    pub fn decode(b: &[u8]) -> Result<Entry, MetaError> {
+        match b.first() {
+            Some(&META_V3) => b.try_into().map(Entry::Commitment).map_err(|_| MetaError::CommitmentLength(b.len())),
+            _ => MetaAddress::decode(b).map(Entry::Meta),
+        }
+    }
+}
+
+/// Why a sender does not use a meta-address delivered off chain (ERC section 4.1).
+#[derive(Clone, Debug, PartialEq)]
+pub enum DeliveryError {
+    /// The sender holds no entry for the receiver, or payments to it are paused.
+    NoTrustedEntry,
+    /// The trusted entry is a meta-address, not a commitment.
+    NotACommitment,
+    /// The trusted entry does not decode, such as a version 3 value of the wrong length.
+    Entry(MetaError),
+    /// The delivered `meta`'s commitment differs from the registered one.
+    Mismatch,
+    /// The delivered `meta` matches but does not decode.
+    Decode(MetaError),
 }
 
 /// A decoded meta-address, and the suite ids and spending scheme ids it skipped
@@ -178,6 +252,7 @@ impl MetaAddress {
                     }
                 }
             }
+            META_V3 => return Err(MetaError::IsCommitment),
             v => return Err(MetaError::Version(v)),
         }
         let (&count, r) = rest.split_first().ok_or(MetaError::Truncated)?;
@@ -283,6 +358,11 @@ impl Receiver {
     }
     /// Stops advertising a suite. Its secret key is kept, so old payments are
     /// still found.
+    /// The version 3 commitment to this receiver's meta-address (section 4).
+    pub fn commitment(&self) -> [u8; COMMITMENT_LEN] {
+        commitment(&self.meta_address().to_bytes())
+    }
+
     pub fn retire(&mut self, id: u8) {
         self.advertised.retain(|x| *x != id);
     }
@@ -346,6 +426,9 @@ pub struct Wallet {
     /// Receivers whose payments are paused: the registry shows a change to their entry
     /// that the sender cannot authenticate (section 5).
     pub paused: BTreeSet<Address>,
+    /// Meta-addresses delivered off chain, by registrant, for entries that are version 3
+    /// commitments (section 4.1). One is used only while it matches the trusted entry.
+    pub delivered: BTreeMap<Address, Vec<u8>>,
     /// Set on a trusted notice that ECDSA, which authorizes ordinary entries, is broken.
     pub ecdsa_broken: bool,
     /// Registrants whose authorization the wallet knows survives that break.
@@ -405,12 +488,41 @@ impl Wallet {
     }
 
     /// The entry the wallet pays `registrant` under: the trusted one, if it decodes
-    /// and payments to this receiver are not paused.
+    /// and payments to this receiver are not paused. For a version 3 entry, the
+    /// meta-address delivered off chain, only if its commitment equals the trusted
+    /// entry: once the registered commitment changes, a `meta` matching the old one
+    /// is not used (section 4.1).
     pub fn entry(&self, registrant: &Address) -> Option<MetaAddress> {
         if self.paused.contains(registrant) {
             return None;
         }
-        self.cached_entries.get(registrant).and_then(|b| MetaAddress::from_bytes(b))
+        match Entry::decode(self.cached_entries.get(registrant)?).ok()? {
+            Entry::Meta(d) => Some(d.meta),
+            Entry::Commitment(c) => {
+                let meta = self.delivered.get(registrant).filter(|m| commitment(m) == c)?;
+                MetaAddress::from_bytes(meta)
+            }
+        }
+    }
+
+    /// Takes a meta-address delivered off chain for `registrant` (section 4.1): it is
+    /// kept only if its commitment equals the trusted version 3 entry and it decodes.
+    pub fn deliver(&mut self, registrant: &Address, meta: &[u8]) -> Result<(), DeliveryError> {
+        if self.paused.contains(registrant) {
+            return Err(DeliveryError::NoTrustedEntry);
+        }
+        let trusted = self.cached_entries.get(registrant).ok_or(DeliveryError::NoTrustedEntry)?;
+        let c = match Entry::decode(trusted) {
+            Ok(Entry::Commitment(c)) => c,
+            Ok(Entry::Meta(_)) => return Err(DeliveryError::NotACommitment),
+            Err(e) => return Err(DeliveryError::Entry(e)),
+        };
+        if commitment(meta) != c {
+            return Err(DeliveryError::Mismatch);
+        }
+        MetaAddress::decode(meta).map_err(DeliveryError::Decode)?;
+        self.delivered.insert(*registrant, meta.to_vec());
+        Ok(())
     }
 
     /// Scans one announcement (`ephemeralPubKey`, `metadata`, stealth address). A

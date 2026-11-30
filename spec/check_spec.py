@@ -102,7 +102,8 @@ REQUIRED = ["scan_correct", "spend_correct", "hybrid_correct", "agile_scan_corre
             "pool_receive_correct",
             # Lists.lean
             "pay_found", "pay_found_under_chosen", "pay_not_denied", "no_payment_if_all_denied",
-            "no_payment_if_all_spends_denied", "pause", "pause_resumes", "pay_noninterference",
+            "no_payment_if_all_spends_denied", "pause", "pause_resumes", "payCommitted_matches",
+            "payCommitted_none_of_mismatch", "pay_found_committed", "pause_committed", "pay_noninterference",
             "scan_noninterference", "scan_other_keys", "ercSpending_separated", "toy_pay_found",
             "toy_pay_found_under_chosen"]
 # Swap.lean, once a fourth toy suite is swapped in.

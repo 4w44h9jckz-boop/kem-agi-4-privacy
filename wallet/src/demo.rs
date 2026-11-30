@@ -131,6 +131,27 @@ pub fn register(rpc: &Rpc, c: &Contracts, registrant: &Account, meta: &MetaAddre
     chain::send(rpc, registrant, Some(&c.registry), 0, &data, 0)
 }
 
+/// Registers raw entry bytes for `registrant` with `registerKeys`: a version 3
+/// commitment, or any other value.
+pub fn register_bytes(rpc: &Rpc, c: &Contracts, registrant: &Account, entry: &[u8]) -> Result<Mined, RpcError> {
+    let data = registerKeysCall { schemeId: U256::from(SCHEME_ID), stealthMetaAddress: Bytes::copy_from_slice(entry) }.abi_encode();
+    chain::send(rpc, registrant, Some(&c.registry), 0, &data, 0)
+}
+
+/// The storage slot of `registrant`'s entry under `SCHEME_ID` in the ERC-6538 registry,
+/// whose `stealthMetaAddressOf` mapping is its first state variable (slot 0): Solidity
+/// keeps a `bytes` value of at most 31 bytes in this slot with its length, and a longer
+/// one's length here and its data from `keccak256(slot)` on.
+pub fn registry_entry_slot(registrant: &Address) -> [u8; 32] {
+    let mut outer = [0u8; 64];
+    outer[12..32].copy_from_slice(registrant);
+    let outer = chain::keccak(&outer);
+    let mut inner = [0u8; 64];
+    inner[24..32].copy_from_slice(&SCHEME_ID.to_be_bytes());
+    inner[32..].copy_from_slice(&outer);
+    chain::keccak(&inner)
+}
+
 /// Reads a registrant's entry from the registry.
 pub fn lookup(rpc: &Rpc, c: &Contracts, registrant: &Address) -> Option<MetaAddress> {
     let data = stealthMetaAddressOfCall { registrant: a(registrant), schemeId: U256::from(SCHEME_ID) }.abi_encode();
