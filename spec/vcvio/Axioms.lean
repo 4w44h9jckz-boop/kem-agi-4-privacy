@@ -56,6 +56,16 @@ import Privacy
 #print axioms PQSAP.flagGame_bad_le
 #print axioms PQSAP.prf_false_boolDist_le
 #print axioms PQSAP.hybrid_indcca_of_second
+-- Key-revealing ANO-CCA from IND-CCA and ciphertext-only anonymity (Privacy/HybridANOCCA.lean).
+#print axioms PQSAP.ano_advantage_eq
+#print axioms PQSAP.anoExp_true
+#print axioms PQSAP.anoPre_compose
+#print axioms PQSAP.anoPost_compose
+#print axioms PQSAP.redANO_pre_bind
+#print axioms PQSAP.hopANO_real
+#print axioms PQSAP.hopANO_rand
+#print axioms PQSAP.ano_of_ind_wano
+#print axioms PQSAP.hybrid_anocca_of_first
 -- The unlinkability game (Privacy/Unlinkability.lean).
 #print axioms PQSAP.unlinkGame
 #print axioms PQSAP.UnlinkabilityBound

@@ -33,9 +33,12 @@ ciphertext and the X25519 public key (draft-connolly-cfrg-xwing-kem). Here:
     so a second ciphertext `c₁'` that decapsulates to the same secret turns the query
     `(c₁', c₂*)` into the challenge key. X-Wing's proof from X25519 makes the same assumption of
     ML-KEM-768.
-  - ANO-CCA from both halves (Bao and Pan's structure, ePrint 2026/396): with key-revealing
-    ANO-CCA for both halves, `Adv_ano(A) ≤ Adv_ano,1(C₁) + Adv_ano,2(C₂)` plus the combiner's
-    query term, by the hybrid hop that switches the first half's key, then the second's.
+  - ANO-CCA from both halves (Bao and Pan's structure, ePrint 2026/396). Proved in part, in
+    `Privacy/HybridANOCCA.lean`: for any KEM, key-revealing ANO-CCA is at most twice IND-CCA plus
+    ciphertext-only anonymity (`ano_of_ind_wano`), and for the hybrid the IND-CCA terms come from
+    its first half (`hybrid_anocca_of_first`). What remains is the hybrid's ciphertext-only
+    anonymity from its halves': `Adv_wano(A) ≤ Adv_wano,1(C₁) + Adv_wano,2(C₂)` plus the
+    combiner's query term, by the hop that switches the first half's key, then the second's.
   What remains for both: the reductions as VCVio programs, the decapsulation-oracle simulation
   on queries that reuse one half of the challenge, and the game hops with the random oracle's
   bad event.
