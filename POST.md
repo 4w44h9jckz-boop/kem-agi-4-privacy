@@ -79,7 +79,7 @@ There are three ways around the argument:
 
 Hence a one-pass payment to a stranger that keeps $w$ secret, as an anonymous one has to, depends on a KEM ciphertext, and so do the ways around it that we know of, unless the two have met, share a trusted introducer or have both published static NIKE keys. An archived payment then stays exposed to any later attack on that KEM (or NIKE) that recovers its shared secret or identifies its receiver.
 
-The elliptic curve KEMs used today fall to a cryptographically relevant quantum computer (CRQC), and a post-quantum (PQ) KEM can fall classically too: SIKE reached the fourth round of the NIST PQ process before "an efficient key recovery attack on SIDH" broke it. Since we cannot tell which KEM breaks next, or when, a privacy protocol should be able to swap its KEM quickly, i.e. be KEM-agile.
+The elliptic curve KEMs used today fall to a cryptographically relevant quantum computer (CRQC), and a post-quantum (PQ) KEM can fall classically too: SIKE reached the fourth round of the NIST PQ process before "an efficient key recovery attack on SIDH" broke it. Structured lattices are no exception: on 2026-11-30 Anthropic announced a quantum, quasi-polynomial-time algorithm "for attacking certain module-lattice problems, including some versions of Ring- and Module-LWE", over the power-of-two cyclotomic rings that ML-KEM uses. Its reviewers find it "galactic" at the standardized sizes but expect that it "will be improved in the near future", and recommend hybrids of "different mathematical foundations" and "agile systems so that individual schemes can be replaced quickly" ([CIRG](https://cirg.org/statements/1/)). Since we cannot tell which KEM breaks next, or when, a privacy protocol should be able to swap its KEM quickly, i.e. be KEM-agile.
 
 ## Crypto agility as a process
 
@@ -153,7 +153,7 @@ The table below ranks the KEMs by the assumptions they rely on, keeping the crit
 |---|---|---|---|---|---|
 | FrodoKEM | plain LWE, "generic, algebraically unstructured lattices" | 2005 | "could remain secure even in a future world where structured lattices are broken" | proven for round 3 ([Grubbs, Maram and Paterson](https://eprint.iacr.org/2021/708)), not yet for the salted version that liboqs implements | ISO/IEC 18033-2 Amd 2:2026 per its authors, without FrodoKEM-640 |
 | HQC | random quasi-cyclic codes, "no hidden structure" in the public key | | more confidence in it than in BIKE's | shown for one of three round-3 parameter sets ([Xagawa](https://eprint.iacr.org/2021/1323)), while liboqs implements the 2025 specification | selected, to be standardized |
-| ML-KEM | module LWE | 2010 to 2011 | the general purpose choice, "No algebraic attack has been published" | proven for round-3 Kyber ([Maram and Xagawa](https://eprint.iacr.org/2022/1696)), and for FIPS 203 under conditions, per ERC-8441 | FIPS 203 |
+| ML-KEM | module LWE | 2010 to 2011 | the general purpose choice, though a quantum algebraic attack on its ring was announced in 2026, "galactic" at the standardized sizes | proven for round-3 Kyber ([Maram and Xagawa](https://eprint.iacr.org/2022/1696)), and for FIPS 203 under conditions, per ERC-8441 | FIPS 203 |
 | NTRU | the NTRU problem, ring lattices | 1996 | | conditional (Xagawa) | not selected |
 | NTRU Prime (sntrup761) | ring lattices | | its ring argument "not particularly convincing", and a "technical obstacle" for its IND-CCA proof in the QROM (Xagawa) | not shown | not selected |
 | BIKE | QC-MDPC codes, a hidden sparse trapdoor | | its decryption failure analysis is not "as mature as that for HQC", and liboqs claims only IND-CPA | conditional (Xagawa) | not selected |
@@ -164,7 +164,7 @@ By assumption alone (our judgment), FrodoKEM is the most conservative, ML-KEM an
 - ML-KEM-768 + FrodoKEM-640, at level 1, a confidentiality hedge against a break of structured lattices: the receiver stays hidden only while the ML-KEM half stays anonymous, and both halves are lattices. FrodoKEM's anonymity proof covers its unsalted round-3 version (10,808 bytes per hybrid ciphertext), which its authors now offer only as [eFrodoKEM](https://frodokem.org/), needing "a fresh key pair after a fairly small number (e.g., $2^8$) of protocol executions". A key that strangers reuse needs the salted version we measured (10,840 bytes), whose anonymity is not yet shown
 - a code-based suite, once one has a clean anonymity result, with HQC as the candidate (ML-KEM-768 + HQC-1 is 5,521 bytes)
 
-So the envelope has room for a backup outside module lattices, but none qualifies today.
+So the envelope has room for a backup outside module lattices, which the 2026 attack above makes more pressing, but none qualifies today.
 
 ## When a KEM is broken
 
@@ -298,7 +298,7 @@ Each option is only as good as its policy on who can read a ciphertext, how long
 - a mailbox or indexer service, and to a lesser degree an L2 or a DA layer with few operators, trades permanent storage for centralized storage, where a few parties hold every ciphertext, can harvest them, can withhold them, and can see who fetches which one, which may reveal the receiver even if the KEM holds
 - out of band delivery hides ciphertexts from everyone but the transport, but a lost ciphertext is a lost payment, unless the protocol lets the sender reclaim an unclaimed note after a timeout, with a rule for a reclaim that races the receiver's spend
 
-The receiver's keys can leave permanent storage too: a registry entry can hold only a hash of the meta-address, with the keys delivered to senders privately. The hash keeps the entry authentic and the same for every sender, at a fraction of a full entry's cost, and whoever never sees the keys can neither recover a decapsulation key from them nor test archived ciphertexts against a public list. Every sender who paid still holds them, so this helps a receiver paid by a few, and a single leak exposes the past again.
+The receiver's keys can leave permanent storage too: a registry entry can hold only a hash of the meta-address, with the keys delivered to senders privately. The hash keeps the entry authentic and the same for every sender, at a fraction of a full entry's cost (on our local chain, 129,605 gas against 9,996,732 for an entry listing X-Wing and ML-KEM-1024), and whoever never sees the keys can neither recover a decapsulation key from them nor test archived ciphertexts against a public list. Every sender who paid still holds them, so this helps a receiver paid by a few, and a single leak exposes the past again.
 
 Thus, for now the hedge is mostly agility itself, i.e. switching to a hybrid PQ suite early, so that what is harvested stays unreadable. Keeping new ciphertexts out of permanent storage, where a protocol can, helps only against late collectors.
 
@@ -317,7 +317,7 @@ Thus, for now the hedge is mostly agility itself, i.e. switching to a hybrid PQ 
 - where to keep ciphertexts so that they are neither permanent nor centralized, and who keeps them after the blob window for a late receiver
 - how a receiver delivers its keys privately to senders, and updates them, without a server that learns who intends to pay whom
 - whether a mailbox or scanner in a TEE, once its attestation is PQ, does better than the other storage options, given that its hardware vendor becomes a point of capture
-- a code-based KEM with a clean anonymity result, for a cross-family hybrid, and anonymity results for the versions actually standardized (FIPS 203, the salted FrodoKEM, the 2025 HQC)
+- an anonymity result for the salted FrodoKEM, which would give a backup outside module lattices, a code-based KEM with a clean anonymity result, and anonymity results for the versions actually standardized (FIPS 203, the 2025 HQC)
 - the anonymity of a hybrid of two PQ KEMs under the generic combiner of NIST SP 800-227, or under one that also hides the ciphertexts
 - a machine-checked privacy proof generic in the KEM, including that adding a suite cannot weaken payments under the others (the companion repository proves that a hybrid in X-Wing's shape is IND-CCA if its ML-KEM half is, and states the rest)
 - how to hide the suite without multiplying the scanning cost
