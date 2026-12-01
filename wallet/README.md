@@ -202,6 +202,7 @@ shared 2.1 GHz Xeon:
   `2026-11-30-wallet-suites-6.json` and `2026-11-30-e2e-4.json`, at `ced7eea`, with the ERC's
   suites `0x01` and `0x03`;
 - `2026-11-30-erc-behaviour-tests-5.json`, at `1f12ffc`, with test F for keys off chain;
+- `2026-12-01-e2e.json`, at `4decb07`, with Railgun's suite list checked against its commitment;
 - `2026-11-30-differential-trace.json`.
 
 Earlier records are kept, each for its own commit:
@@ -309,11 +310,14 @@ dominated by two X25519 scalar multiplications.
 
 `cargo run --release --bin e2e` takes one receiver through prepare, pay, detect, decide, switch,
 migrate and retire on one chain and one wallet state, with the Railgun legs
-(`railgun/e2e-leg.mjs`) on the same chain. `bench/results/2026-11-30-e2e-4.json` (commit `ced7eea`,
-clean worktree) records every check passing, in 59 seconds.
+(`railgun/e2e-leg.mjs`) on the same chain. `bench/results/2026-12-01-e2e.json` (commit `4decb07`,
+clean worktree) records every check passing, in 52 seconds. In it, Railgun's sender pays from
+the suite list the receiver delivers off chain, after checking it against the 31-byte commitment in
+the receiver's address (`railgun/README.md`, scenario 7). The earlier record,
+`2026-11-30-e2e-4.json` at `ced7eea`, ran before that.
 
 1. **Prepare.** The receiver's frame account registered X-Wing then ML-KEM-1024 in one frame
-   transaction (10,178,630 gas), and Railgun was deployed with a receiver holding `0xf1` and
+   transaction (10,178,678 gas), and Railgun was deployed with a receiver holding `0xf1` and
    `0xf2`, its experimental suites.
 2. **Pay.** Payments under X-Wing in the SAP, and under Railgun ECDH + ML-KEM-768 in Railgun, were
    scanned and spent.
@@ -322,7 +326,7 @@ clean worktree) records every check passing, in 59 seconds.
 4. **Decide.** Each wallet denied X-Wing; no transaction was sent and no admin key exists.
 5. **Switch.** The next payments used ML-KEM-1024 in the SAP and FrodoKEM-640 in Railgun, with no
    receiver transaction and no contract change.
-6. **Migrate.** One frame transaction (935,143 gas) rotated the account's key and replaced its
+6. **Migrate.** One frame transaction (935,239 gas) rotated the account's key and replaced its
    entry, and a forged write signed by the old key was refused.
 7. **Retire.** The old X-Wing payment is still found, marked public, and nothing new arrives
    under X-Wing. No code was deployed after prepare.

@@ -50,10 +50,11 @@ In `2026-11-30-lean-spec-check-7.json` (commit `1f12ffc`) all 16 checks pass: Le
 | a hybrid in X-Wing's shape is IND-CCA if its first half is, the combiner a PRF keyed by the first half's shared secret | proved, in the standard model |
 | the same hybrid is IND-CCA if its second half is and its first half is C2PRI, the combiner a PRF keyed by the second half's shared secret | proved, in the standard model |
 | X-Wing's X25519 side: IND-CCA from X25519's strong Diffie-Hellman and ML-KEM-768's C2PRI, the combiner a random oracle | stated, not proved; the hybrid is defined (`hybridRO`) |
-| a hybrid is ANO-CCA if both halves are | stated, not proved |
+| for any KEM, key-revealing ANO-CCA is at most twice IND-CCA plus ciphertext-only anonymity; for the hybrid, with its first half's IND-CCA | proved, in the standard model |
+| the hybrid's ciphertext-only anonymity from its halves' | stated, not proved |
 | SAP receiver unlinkability from the chosen suite's IND-CCA and ANO-CCA, the derivations a random oracle | stated, not proved; the game and the bound are defined |
 
-IMPORTANT: two privacy theorems are proved, and neither reaches X-Wing's suite yet. `Privacy/HybridINDCCA.lean` proves, in the standard model, that a hybrid whose key is $F_{ss_1}(ss_2, c_2, pk_2)$, X-Wing's shape, is IND-CCA if its first half is correct and IND-CCA and $F$ is a PRF keyed by the first half's shared secret. For an adversary $A$ against the hybrid, with $B$, $B'$ and $D$ the three reductions written in the file as VCVio programs,
+IMPORTANT: three privacy theorems are proved, and none reaches X-Wing's suite yet. `Privacy/HybridINDCCA.lean` proves, in the standard model, that a hybrid whose key is $F_{ss_1}(ss_2, c_2, pk_2)$, X-Wing's shape, is IND-CCA if its first half is correct and IND-CCA and $F$ is a PRF keyed by the first half's shared secret. For an adversary $A$ against the hybrid, with $B$, $B'$ and $D$ the three reductions written in the file as VCVio programs,
 
 $$\mathrm{Adv}^{ind\text{-}cca}(A) \le \mathrm{Adv}^{ind\text{-}cca}_1(B) + \mathrm{Adv}^{prf}_F(D) + \mathrm{Adv}^{ind\text{-}cca}_1(B')$$
 
@@ -61,9 +62,9 @@ The proof is four game hops, each an equality of output distributions, and it as
 
 $$\mathrm{Adv}^{ind\text{-}cca}(A) \le \mathrm{Adv}^{ind\text{-}cca}_2(B) + \mathrm{Adv}^{prf}_{F'}(D) + \mathrm{Adv}^{c2pri}_1(C) + \mathrm{Adv}^{ind\text{-}cca}_2(B')$$
 
-One of its steps is identical until a bad query, the second preimage, which the C2PRI reduction outputs. Neither theorem reaches X-Wing's suite. The suite is built on the core model's hybrid, whose combiner reads both ciphertexts and not X25519's public key, so its IND-CCA is still cited. And X25519 alone, a raw Diffie-Hellman KEM, is NOT IND-CCA: decapsulating $2 \cdot c^*$ returns $2 \cdot ss^*$. So X-Wing's X25519 side needs its own proof in the random oracle model, under strong Diffie-Hellman, which is stated, not proved.
+One of its steps is identical until a bad query, the second preimage, which the C2PRI reduction outputs. The third, `Privacy/HybridANOCCA.lean`, splits key-revealing ANO-CCA for any KEM into IND-CCA, twice, and ciphertext-only anonymity, $\mathrm{Adv}^{ano\text{-}cca}(A) \le \mathrm{Adv}^{ind\text{-}cca}(R_1) + \mathrm{Adv}^{wano\text{-}cca}(A) + \mathrm{Adv}^{ind\text{-}cca}(R_0)$. For the hybrid, the IND-CCA terms come from the first-half theorem, so its ANO-CCA rests on its ciphertext-only anonymity. Deriving that from the halves', as Bao and Pan do with a random oracle, is still open. Neither theorem reaches X-Wing's suite. The suite is built on the core model's hybrid, whose combiner reads both ciphertexts and not X25519's public key, so its IND-CCA is still cited. And X25519 alone, a raw Diffie-Hellman KEM, is NOT IND-CCA: decapsulating $2 \cdot c^*$ returns $2 \cdot ss^*$. So X-Wing's X25519 side needs its own proof in the random oracle model, under strong Diffie-Hellman, which is stated, not proved.
 
-The last three rows are stated, NOT proved, and the step from a list of suites to the chosen one rests on the non-interference of `Lists.lean` plus a reduction still on paper. For one payment and an adversary $A$ making $q$ derivation queries, with $B_{ind}$ and $B_{ano}$ its reductions against the chosen suite and $SS$ the suite's shared secrets, the unlinkability statement reads
+The rows marked stated are NOT proved, and the step from a list of suites to the chosen one rests on the non-interference of `Lists.lean` plus a reduction still on paper. For one payment and an adversary $A$ making $q$ derivation queries, with $B_{ind}$ and $B_{ano}$ its reductions against the chosen suite and $SS$ the suite's shared secrets, the unlinkability statement reads
 
 $$\mathrm{Adv}^{unlink}(A) \le 2\left(\mathrm{Adv}^{ind\text{-}cca}(B_{ind}) + q/|SS|\right) + \mathrm{Adv}^{ano\text{-}cca}(B_{ano})$$
 
@@ -108,7 +109,7 @@ Scenario 8 tweaks a secp256k1 key, so it shows the construction, not a spending 
 - E: a 2,865-byte entry listing `0x02` (10,107,659 gas) is paid at the account address, and one frame transaction of 196,509 gas deploys the account and rotates its validator
 - F: a receiver registers the 31-byte commitment to its meta-address for 129,605 gas, against 9,996,732 for the same entry in full on the same chain, and it takes one storage slot. The sender refuses a meta-address that does not match, pays from the one delivered as `st:eth:0x...`, and the receiver finds it. After a new commitment (31,685 gas) the old meta-address is refused and the new one pays
 
-The end-to-end run takes one receiver from prepare to retire, with Railgun's legs on the same chain, and `2026-11-30-e2e-4.json` records all 19 checks passing in 59 seconds. Registering both suites takes one frame transaction (10,178,630 gas), a claimed canary makes three wallets deny X-Wing with no transaction or admin key, the next payments use ML-KEM-1024 and, in Railgun, `0xf2`, and one frame transaction (935,143 gas) rotates the key and replaces the entry. The old X-Wing payment is still found, marked public.
+The end-to-end run takes one receiver from prepare to retire, with Railgun's legs on the same chain, and `2026-12-01-e2e.json` (commit `4decb07`) records all 19 checks passing in 52 seconds, Railgun's payments taken from the receiver's delivered suite list after checking it against its commitment. Registering both suites takes one frame transaction (10,178,678 gas), a claimed canary makes three wallets deny X-Wing with no transaction or admin key, the next payments use ML-KEM-1024 and, in Railgun, `0xf2`, and one frame transaction (935,239 gas) rotates the key and replaces the entry. The old X-Wing payment is still found, marked public.
 
 The conformance vectors in `erc/assets/vectors/` were written by the crate at `1f12ffc`, from public labels, version 3 commitments included. A rerun reproduces them byte for byte, and `wallet/tests/vectors.rs` recomputes them ([their README](erc/assets/vectors/README.md)). The ERC's candidate, ML-KEM-768 with the salted FrodoKEM-640-AES, is outside its suites, since the salted FrodoKEM has no anonymity proof. `0x02` is held for it, not assigned, so a default build skips an entry listing `0x02` as an unknown suite and pays under the next one, and only `--features candidate` adds it, for local experiments. Its last records are at `074fdbb`: a 10,910-byte envelope (`2026-11-30-wallet-suites-5.json`), and 41,929,926 gas to register its 12,061-byte entry and 731,912 to pay under it (`2026-11-30-wallet-scenarios-4.json`).
 
@@ -124,19 +125,19 @@ The last command runs the toy suites through the crate's generic SAP and pool co
 
 `railgun/` swaps Railgun's note KEM to a hybrid PQ suite, then swaps the PQ half again, on Railgun's own contracts and circuit artifacts, changing neither. The contracts carry `UNLICENSED`, so `railgun/fetch.sh` clones them at commit `36bcf5e` outside the repository, and nothing of theirs is copied in (`railgun/NOTES.md` cites them by `file:line`). A suite is the model's `hybrid` of Railgun's Ed25519 ECDH and a PQ KEM, ML-KEM-768 for `0xf1` and the salted FrodoKEM-640-AES for `0xf2`. Their ids are experimental, since they keep Railgun's own key agreement and are not the ERC's suites. The KEM ciphertext travels in `memo`, which the proof binds through the hash of its bound parameters and the `Transact` event emits verbatim.
 
-All 25 checks pass on both chains, in `2026-11-30-railgun-scenarios-devnode-3.json` (commit `3e5a4da`) and `2026-11-30-railgun-scenarios-hardhat-3.json` (commit `62e4c54`), which run the same Railgun code. Per transfer with 1 input and 2 outputs:
+All 30 checks pass on both chains, in `2026-12-01-railgun-scenarios-devnode-2.json` and `2026-12-01-railgun-scenarios-hardhat-2.json` (commit `9a8836a`). Per transfer with 1 input and 2 outputs, the added gas measured from the same spend at the same state:
 
 | | Hardhat (Osaka) | devnode (bogota) |
 |---|---:|---:|
 | today's transfer, gas / calldata bytes | 1,069,469 / 1,892 | 1,368,409 / 1,892 |
-| `0xf1`, added per output, gas / calldata bytes | 95,320 / 1,120 | 102,668 / 1,120 |
-| `0xf2`, added per output, gas / calldata bytes | 265,391 / 9,760 | 265,415 / 9,760 |
+| `0xf1`, added per output, gas / calldata bytes | 30,252 / 1,120 | 30,271 / 1,120 |
+| `0xf2`, added per output, gas / calldata bytes | 269,440 / 9,760 | 269,482 / 9,760 |
 
-The circuit does not see the envelope, so proving takes the same time with or without it, within noise. The scenarios also show that:
+Earlier records gave `0xf1` as +95,320 and +102,668. That was the difference from another mined transfer whose outputs sat elsewhere in the commitment tree, and position alone moves a transfer's gas by tens of thousands. The circuit does not see the envelope, so proving takes the same time with or without it, within noise. The scenarios also show that:
 - altering, relabelling or stripping the envelope makes the proof fail
 - the receiver's decrypted note without its spending key gives no proof, so a KEM break costs privacy only
 - a shield to another user has no room for a PQ ciphertext, and needs a contract change
-- the receiver's address is 127 characters today, the engine's limit, 17,418 with its PQ keys and 178 with a hash of its suite list
+- the receiver's address is 127 characters today, the engine's limit, and 17,420 with its PQ keys. With the ERC's 31-byte version 3 commitment to its suite list it is 177 characters, and the sender pays only from a delivered list that matches the commitment, so a tampered, foreign or superseded list is refused
 
 The JavaScript port of the model's pool prints the same 124 pool lines as Lean (`2026-11-30-railgun-differential-trace.json`, commit `260ea8e`). `railgun/baseline.js` runs today's transfer alone with its probes, including gas estimates with a memo of each envelope size (`2026-11-30-railgun-baseline-devnode-2.json`, commit `72e2aec`, and `2026-11-30-railgun-baseline-hardhat-2.json`, commit `9c5d15c`). See [`railgun/README.md`](railgun/README.md).
 

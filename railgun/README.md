@@ -86,29 +86,39 @@ generated in memory or derived from a seed in the environment, and are never pri
 ## Results
 
 From these files in `bench/results/`, each recorded with a clean worktree:
-- `2026-11-30-railgun-scenarios-devnode-3.json` (commit `3e5a4da`) and `-hardhat-3.json`
-  (`62e4c54`): the same code, `3dd2072`, with the salted FrodoKEM;
+- `2026-12-01-railgun-scenarios-devnode-2.json` and `-hardhat-2.json` (commit `9a8836a`): the
+  version 3 commitment in scenario 7, and added gas measured at matched state;
 - `2026-11-30-railgun-baseline-{devnode,hardhat}-2.json`;
 - `2026-11-30-railgun-differential-trace.json`.
 
-All 25 checks pass on both chains. The earlier scenario records are kept: `-2.json` and the
-undated-suffix ones, with the round-3 FrodoKEM (9,720-byte ciphertext). They passed the same
-checks, and their `0xf2` figures are given beside the salted ones.
+All 30 checks pass on both chains. The earlier scenario records are kept. They include
+`2026-11-30-railgun-scenarios-{devnode,hardhat}-3.json`, with the salted FrodoKEM, and the
+earlier ones with the round-3 FrodoKEM (9,720-byte ciphertext).
+
+**A correction to the added gas.** Until `9a8836a`, the added gas per output was the hybrid
+transfer's mined gas minus scenario 1's. Their outputs land at different positions in the
+commitment tree, and position alone changes a transfer's gas by tens of thousands: 65,522 on
+Hardhat between outputs at positions 5-6 and at 7-8. So the earlier `0xf1` figures, +95,320 and
++102,668, were mostly position cost, and the earlier `0xf2` figures were off by about 4,000.
+Scenarios 2 and 3 now build the same spend twice from the same state, with the envelope and with
+today's encryption, and take the difference of the two gas estimates. The old difference is kept
+as `mined_gas_minus_scenario_1`. `baseline.js`'s estimates with memos of each size agree, at
++30,325 and +269,501 on Hardhat. The first records of 2026-12-01, without `-2`, ran with seven
+shielded notes and mix in position cost differently; do not read them for this figure.
 
 | Per transfer (1 input, 2 outputs, one output to the receiver) | Hardhat (Osaka) | devnode (bogota) |
 |---|---|---|
 | Today's transfer: gas | 1,069,469 | 1,368,409 |
 | Today's transfer: calldata | 1,892 B | 1,892 B |
-| `0xf1` (+ ML-KEM-768): added gas per output | +95,320 | +102,668 |
+| `0xf1` (+ ML-KEM-768): added gas per output | +30,252 | +30,271 |
 | `0xf1`: added calldata per output | +1,120 B | +1,120 B |
-| `0xf2` (+ salted FrodoKEM-640): added gas per output | +265,391 | +265,415 |
+| `0xf2` (+ salted FrodoKEM-640): added gas per output | +269,440 | +269,482 |
 | `0xf2`: added calldata per output | +9,760 B | +9,760 B |
-| `0xf2` with the round-3 FrodoKEM (`-2.json`): added gas / calldata | +264,525 / +9,728 B | +264,453 / +9,728 B |
-| Proving, without the envelope / with it (median of 3, ms) | 1,006 / 1,013 (`0xf1`), 1,013 / 988 (`0xf2`) | 1,085 / 1,066 (`0xf1`), 979 / 993 (`0xf2`) |
-| Receiver, own note, median: today | 0.56 ms | 0.53 ms |
-| Receiver, own note, median: `0xf1` | 1.10 ms | 1.04 ms |
-| Receiver, own note, median: `0xf2` | 1.94 ms | 1.96 ms |
-| KEM decapsulation alone: `0xf1` / `0xf2` | 0.034 / 0.37 ms | 0.034 / 0.39 ms |
+| Proving, without the envelope / with it (median of 3, ms) | 1,068 / 1,024 (`0xf1`), 1,156 / 1,130 (`0xf2`) | 995 / 1,146 (`0xf1`), 939 / 926 (`0xf2`) |
+| Receiver, own note, median: today | 0.54 ms | 0.53 ms |
+| Receiver, own note, median: `0xf1` | 1.08 ms | 0.92 ms |
+| Receiver, own note, median: `0xf2` | 1.96 ms | 2.02 ms |
+| KEM decapsulation alone: `0xf1` / `0xf2` | 0.034 / 0.39 ms | 0.033 / 0.39 ms |
 
 `baseline.js` also estimates, through the contract's own gas-estimation path, today's transfer
 with a memo of each envelope size. These are estimates, not mined gas:
@@ -151,11 +161,27 @@ time is the same within noise. The receiver times include a round trip to `kemto
    data either way). A shield to oneself needs no KEM: the shielder derives the note's
    randomness from its own viewing key and finds the note by its public key.
 7. **The receiver's address.** Today's address is 127 characters, which is the engine's limit.
-   Carrying the suite list with its post-quantum keys makes it 17,418 characters. A SHA3-256
-   commitment to the list makes it 178 characters, with the list fetched from anywhere and
-   checked against the hash; a tampered list is refused. Today's engine refuses both rather than
-   misreading them. A new version therefore needs an engine update in any case, and the hash
-   form is the practical one.
+   Carrying the suite list with its post-quantum keys makes it 17,420 characters. Today's engine
+   refuses that form and the next one rather than misreading them, so a new version needs an
+   engine update in any case.
+   - **The commitment.** Address version 2 carries today's fields and the ERC's 31-byte version 3
+     commitment to the suite list (`src/pq.js`): `0x03 || SHA3-256(label || list)[0..30]`, under
+     the label `pqsap/railgun/suites/v1`. The label is not the ERC's, because the committed
+     bytes are a Railgun suite list, `0x01 || n || (id || u16be(len) || pk)*`, not an ERC
+     meta-address. The address is 177 characters, and the 10,808-byte list is delivered off
+     chain.
+   - **The sender's check.** `openSuiteList` refuses a list unless it matches the commitment in
+     the address the sender holds and it decodes. Scenario 7 refuses a tampered list, another
+     receiver's list, the same keys reordered, a list that is itself version 3, and a 30-byte
+     commitment.
+   - **Paying.** The sender pays under the first suite of the checked list, and the receiver
+     finds the note.
+   - **Rotation.** The receiver rotates its post-quantum keys and gives out a new address. The
+     old list, which the sender still holds, is refused. A payment from the new list is found
+     with the new keys and not the old ones.
+   - **No registry.** No registry holds a Railgun address, so only a sender that holds the new
+     address refuses a superseded list. The ERC's registry entry makes that refusal
+     automatic.
 
 ### Re-sent payments
 

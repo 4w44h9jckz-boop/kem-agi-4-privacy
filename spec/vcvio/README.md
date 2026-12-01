@@ -23,6 +23,7 @@ the table of terms below in `bench/results/`.
 | `Privacy/XWing.lean` | X25519 as a Diffie-Hellman KEM, the random-oracle hybrid, X-Wing and ML-KEM-1024 as `ERCSuite`s |
 | `Privacy/HybridINDCCA.lean` | the hybrid in X-Wing's shape, and its IND-CCA from the first half's, proved |
 | `Privacy/HybridINDCCASecond.lean` | its IND-CCA from the second half's and the first half's C2PRI, proved |
+| `Privacy/HybridANOCCA.lean` | key-revealing ANO-CCA from IND-CCA and ciphertext-only anonymity, for any KEM and for the hybrid, proved |
 | `Privacy/Unlinkability.lean` | the receiver-unlinkability game and the bound it should meet |
 | `Privacy/Toy.lean` | a toy family of `ERCSuite`s, and a measured swap into it (`SwapERC.lean`) |
 
@@ -56,7 +57,9 @@ assumption is an `axiom` or a `sorry`.
 | a hybrid in X-Wing's shape is IND-CCA if its first half is correct and IND-CCA and the combiner is a one-point PRF keyed by the first half's secret, standard model | proved (`hybrid_indcca_of_first`), with three named reductions |
 | the same hybrid is IND-CCA if its second half is correct and IND-CCA, its first half is correct and ciphertext second-preimage resistant (C2PRI), and the combiner keyed by the second half's secret is a one-point PRF, standard model | proved (`hybrid_indcca_of_second`), with four named reductions; false without C2PRI |
 | X-Wing's X25519 side: IND-CCA from X25519's strong Diffie-Hellman and ML-KEM-768's C2PRI, the combiner a random oracle | stated, not proved; raw X25519 is not IND-CCA, so the row above does not cover it; the hybrid is defined (`hybridRO`) |
-| a hybrid is ANO-CCA if both halves are | stated, not proved |
+| for any KEM, key-revealing ANO-CCA is at most twice IND-CCA plus ciphertext-only anonymity | proved (`ano_of_ind_wano`), with the reduction `redANO` |
+| the hybrid's key-revealing ANO-CCA from its first half's IND-CCA, the combiner's PRF assumption and the hybrid's ciphertext-only anonymity | proved (`hybrid_anocca_of_first`) |
+| the hybrid's ciphertext-only anonymity from its halves' (Bao and Pan's structure) | stated, not proved |
 | SAP receiver unlinkability from the chosen suite's IND-CCA and ANO-CCA, the derivations a random oracle | stated, not proved; the game and the bound are defined |
 
 ## The hybrid's IND-CCA from its first half
@@ -111,6 +114,26 @@ decapsulating `2 • c*` returns `2 • ss*`. So this theorem does not reach X-W
 side of X-Wing's proof uses the random oracle and the strong Diffie-Hellman assumption, and is
 stated in `XWing.lean`, not proved. The theorem does cover a second half that is IND-CCA on its
 own, such as a hashed Diffie-Hellman KEM.
+
+## The hybrid's ANO-CCA, in part
+
+`Privacy/HybridANOCCA.lean` splits VCVio's key-revealing ANO-CCA, for any KEM
+(`ano_of_ind_wano`):
+
+```
+ANO-CCA(A) ≤ IND-CCA(redANO true A) + wanoAdvantage A + IND-CCA(redANO false A)
+```
+
+`wanoAdvantage` is the same game with a uniform key in place of the encapsulated one, so only the
+ciphertext can depend on the hidden bit. `redANO b` plays the anonymity game around its IND-CCA
+challenge: the challenge key is key `b`, and it generates the other key pair. For the hybrid,
+`hybrid_anocca_of_first` bounds both IND-CCA terms by `hybrid_indcca_of_first`.
+
+The hybrid's ciphertext-only anonymity, from its halves', is still open. The hop that switches
+the first half's ciphertext needs a reduction that answers decapsulation queries `(c₁*, c₂')`
+under the key that did not encapsulate `c₁*`. Bao and Pan answer them with the combiner as a
+random oracle. In the standard model the first half would need wrong-key decapsulations to be
+pseudorandom.
 
 ## What remains
 

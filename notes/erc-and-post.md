@@ -4,6 +4,55 @@ From the session that builds `wallet/`, `chain/` and `railgun/`. These are corre
 for `erc/erc-agile-kem-suites.md` (at `1fd883a`) and `POST.md` (at `28499f4`), offered as notes.
 Neither file was edited. Commits are on `claude/ethereum-crops-architecture-d2zzrs`.
 
+## The request at `8692b17`: Lean items, and Railgun
+
+**Lean item 1, the hybrid's ANO-CCA: proved in part** (`803c00a`, `spec/vcvio/Privacy/HybridANOCCA.lean`).
+- For any KEM, VCVio's key-revealing ANO-CCA advantage is at most
+  `IND-CCA(redANO true A) + wanoAdvantage A + IND-CCA(redANO false A)` (`ano_of_ind_wano`).
+  `wanoAdvantage` is ciphertext-only anonymity: the same game with a uniform key in place of the
+  encapsulated one. `redANO b` is an IND-CCA adversary written as a VCVio program.
+- For the hybrid, both IND-CCA terms come from `hybrid_indcca_of_first`
+  (`hybrid_anocca_of_first`), so the hybrid's ANO-CCA reduces to its first half's IND-CCA, the
+  combiner's PRF assumption and its own ciphertext-only anonymity.
+- Open: the hybrid's ciphertext-only anonymity from its halves'. Switching the first half's
+  ciphertext needs answers to `(c₁*, c₂')` under the key that did not encapsulate `c₁*`. Bao and
+  Pan get them from the random oracle. In the standard model the first half's wrong-key
+  decapsulation must be pseudorandom, which ML-KEM's implicit rejection gives under a PRF
+  assumption on its rejection hash. For the texts: "IND-CCA plus weak anonymity gives ANO-CCA" is
+  machine-checked for any KEM. "Weak anonymity of the hybrid from its halves" is not, outside the
+  random-oracle proof.
+
+**Lean items 2 and 3: not started.** X-Wing's X25519 direction and SAP unlinkability both need
+the same missing piece: the combiner, or the derivations, as a random oracle in VCVio. That
+means lazy sampling, the bad event "the adversary queries the challenge's point" with its
+probability bound, and, for item 2, a strong Diffie-Hellman oracle that keeps the reduction's
+random-oracle answers consistent with its decapsulation answers. None of it is written yet. It
+is the next Lean step for both items. `xwingSuite` still cites its IND-CCA.
+
+**Railgun: the version 3 commitment** (`59b833e`, `railgun/`). Railgun has no registry, so the
+receiver's address carries the commitment:
+- The address keeps today's fields and adds the ERC's 31-byte version 3 commitment to its
+  post-quantum suite list, under its own label, `pqsap/railgun/suites/v1`. It is 177
+  characters, against 17,420 with the keys.
+- The sender pays only from a delivered list that matches the commitment.
+- Scenario 7 refuses a tampered list, another receiver's list, a reordered list, a list that is
+  itself version 3, and a 30-byte commitment.
+- After the receiver rotates its keys and gives out a new address, the old list is refused.
+- With no registry, only a sender that holds the new address refuses a superseded list.
+- The end-to-end run's Railgun leg pays the same way (`bench/results/2026-12-01-e2e.json`).
+
+**A correction to Railgun's added gas** (`9a8836a`). The earlier "added gas per output" (`0xf1`
++95,320 on Hardhat and +102,668 on devnode) subtracted another mined transfer whose outputs sat
+elsewhere in the commitment tree, and tree position alone moves gas by tens of thousands.
+Measured from the same spend at the same state, it is:
+- `0xf1`: +30,252 on Hardhat and +30,271 on devnode;
+- `0xf2`: +269,440 and +269,482;
+- calldata: +1,120 and +9,760 bytes, as before.
+
+`2026-12-01-railgun-scenarios-{devnode,hardhat}-2.json` record it, and `baseline.js`'s memo-size
+estimates agree. Neither POST.md nor the ERC cites the old Railgun figures, as far as this file
+can tell. Any text that does should take the new ones.
+
 ## Version 3 commitment entry, implemented (`1f12ffc`)
 
 The request at `1fd883a`, items 1 to 4, all done at `1f12ffc`:
