@@ -11,7 +11,8 @@
 //
 //   prepare: deploy Railgun from the checkout; shield to the sender A; the receiver B holds
 //            keys for 0xf1 (Railgun ECDH + ML-KEM-768, the X-Wing-like suite) and 0xf2
-//            (Railgun ECDH + FrodoKEM-640) and a v2 address committing to both.
+//            (Railgun ECDH + FrodoKEM-640), and a v2 address carrying the version 3
+//            commitment to that suite list, which A receives off chain and checks.
 //   pay:     A pays B under 0xf1; B finds the note and spends it.
 //   switch:  0xf1 is denied (X-Wing's canary); A pays B under 0xf2 with the same contracts.
 
@@ -57,9 +58,11 @@ async function main() {
       const code = {};
       for (const k of ['railgunProxy', 'railgunLogic']) code[k] = ethers.keccak256(await provider.getCode(dep.addresses[k]));
       fs.writeFileSync(statePath, JSON.stringify({ addresses: dep.addresses, code, spent: [] }));
-      const v2 = PQ.encodeAddressV2Hash(B);
+      const v2 = PQ.encodeAddressV2Commitment(B);
       check('Railgun deployed from the checkout at 36bcf5e on the run\'s chain, three notes shielded to the sender', A.notes.length === 3, { deploy_gas: dep.gas, proxy: dep.addresses.railgunProxy });
-      check('the receiver lists 0xf1 (ECDH + ML-KEM-768) then 0xf2 (ECDH + FrodoKEM-640) behind a v2 address', !!PQ.checkSuiteList(v2.address, PQ.suiteListBytes(B)), { v2_address_chars: v2.address.length, suites: Object.keys(B.pq).map(Number) });
+      const opened = PQ.openSuiteList(v2.address, PQ.suiteListBytes(B));
+      check('the receiver lists 0xf1 (ECDH + ML-KEM-768) then 0xf2 (ECDH + FrodoKEM-640) behind a v2 address carrying the 31-byte commitment, and the list it delivers off chain matches it',
+        opened.ok && opened.suites.map((x) => x.id).join() === [0xf1, 0xf2].join(), { v2_address_chars: v2.address.length, commitment_bytes: v2.commitment.length, suite_list_bytes: PQ.suiteListBytes(B).length });
       return;
     }
 
@@ -75,11 +78,16 @@ async function main() {
       return { events, tree };
     };
     const payB = async (suiteId) => {
+      // A holds B's v2 address and the suite list B delivered off chain, and uses a key from the
+      // list only if the list matches the commitment in the address.
+      const opened = PQ.openSuiteList(PQ.encodeAddressV2Commitment(B).address, PQ.suiteListBytes(B));
+      const entry = opened.ok && opened.suites.find((x) => x.id === suiteId);
+      if (!entry) throw new Error(`B's delivered suite list is refused or lacks 0x${suiteId.toString(16)}: ${opened.error}`);
       const { tree } = await scanAndTree();
       const utxo = A.notes.find((n) => n.note.value === 10n ** 18n - 25n * 10n ** 14n && !state.spent.includes(n.position));
       const built = await R.buildTransfer({
         chain, sender: A, receiver: B, tree, utxo, tokenAddress, value: 4n * 10n ** 17n, prover,
-        beforeSign: async (request, outputs) => PQ.hybridizeOutput({ request, index: 0, note: outputs[0], sender: A, receiverPq: { pk: B.pq[suiteId].pk }, suiteId }),
+        beforeSign: async (request, outputs) => PQ.hybridizeOutput({ request, index: 0, note: outputs[0], sender: A, receiverPq: { pk: entry.pk }, suiteId }),
       });
       const rcpt = await (await railgun.transact([built.struct])).wait();
       state.spent.push(utxo.position);

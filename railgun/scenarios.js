@@ -82,7 +82,7 @@ async function main() {
 
     // Five notes for A.
     const shieldReqs = [];
-    for (let i = 0; i < 5; i += 1) shieldReqs.push(await R.shieldRequest(signer, A, tokenAddress, 10n ** 18n));
+    for (let i = 0; i < 7; i += 1) shieldReqs.push(await R.shieldRequest(signer, A, tokenAddress, 10n ** 18n));
     const st = await railgun.shield(shieldReqs);
     await st.wait();
     let events = await R.fetchCommitments(railgun);
@@ -93,18 +93,18 @@ async function main() {
       tree = new R.CommitmentTree();
       for (const ev of events) tree.insert(ev.startPosition, ev.commitments.map((c) => (c.hash.startsWith('0x') ? c.hash : `0x${c.hash}`)));
     };
-    const aNotes = A.notes.slice(); // A's five shielded notes, each spent once, in order
+    const aNotes = A.notes.slice(); // A's seven shielded notes, each spent at most once, in order
     const unspent = () => aNotes.shift();
     const timings = {};
     const prover = R.makeProver(timings);
     const value = 4n * 10n ** 17n;
 
-    async function transfer(suiteId) {
+    async function transfer(suiteId, receiverPq) {
       const utxo = unspent();
       let env1 = null;
       const built = await R.buildTransfer({
         chain, sender: A, receiver: B, tree, utxo, tokenAddress, value, prover,
-        beforeSign: suiteId ? async (request, outputs) => { env1 = await PQ.hybridizeOutput({ request, index: 0, note: outputs[0], sender: A, receiverPq: { pk: B.pq[suiteId].pk }, suiteId }); } : undefined,
+        beforeSign: suiteId ? async (request, outputs) => { env1 = await PQ.hybridizeOutput({ request, index: 0, note: outputs[0], sender: A, receiverPq: receiverPq || { pk: B.pq[suiteId].pk }, suiteId }); } : undefined,
       });
       return { built, env: env1, fullProveMs: timings.fullProveMs };
     }
@@ -302,9 +302,9 @@ async function main() {
     out.push(s.done());
 
     // ------------------------------------------------------------ 7
-    s = new Scenario("7: the receiver's address: a new version carrying the post-quantum keys, or a hash of a suite list");
+    s = new Scenario("7: the receiver's address: a version 3 commitment to its suite list, delivered off chain, or the keys in the address");
     const v1 = B.address;
-    const v2 = PQ.encodeAddressV2Hash(B);
+    const v2 = PQ.encodeAddressV2Commitment(B);
     const v3 = PQ.encodeAddressV3Keys(B);
     const { decodeAddress } = env.engine('key-derivation/bech32');
     let legacyErr = null;
@@ -318,17 +318,61 @@ async function main() {
       decodeAddress(bech32m.encode('0zk', bech32m.toWords(short), 127));
     } catch (e) { versionErr = [String(e.message), e.cause && String(e.cause.message)].filter(Boolean).join(': '); }
     const list = PQ.suiteListBytes(B);
-    const tampered = Buffer.from(list);
-    tampered[10] ^= 1;
     s.measures = {
       v1_chars: v1.length, v1_payload_bytes: 73,
-      v2_hash_chars: v2.address.length, v2_hash_payload_bytes: v2.payloadBytes,
+      v2_commitment_chars: v2.address.length, v2_commitment_payload_bytes: v2.payloadBytes, commitment_bytes: v2.commitment.length,
       v3_keys_chars: v3.address.length, v3_keys_payload_bytes: v3.payloadBytes,
       suite_list_bytes: list.length, engine_address_length_limit: 127,
     };
     s.check("today's engine refuses the new versions instead of misreading them", !!legacyErr && !!versionErr, { v2_error: legacyErr, any_version_2_error: versionErr });
-    s.check('a sender accepts the suite list that matches the v2 hash and refuses a tampered one', !!PQ.checkSuiteList(v2.address, list) && !PQ.checkSuiteList(v2.address, tampered), {});
-    s.notes.push(`Carrying the keys makes a ${v3.address.length}-character address, past the engine's 127-character limit and bech32's 90-character design length; a hash of the suite list keeps it at ${v2.address.length} characters, with the list fetched from anywhere and checked against the hash.`);
+    s.check('the v2 address carries the 31-byte commitment 0x03 || SHA3-256(label || suite list)[0..30]',
+      PQ.addressCommitment(v2.address).equals(PQ.commitment(list)) && v2.commitment.length === 31 && v2.commitment[0] === 0x03, { label: PQ.COMMITMENT_LABEL });
+    const tampered = Buffer.from(list);
+    tampered[10] ^= 1;
+    const refusals = {
+      tampered: PQ.openSuiteList(v2.address, tampered).error,
+      another_receivers_list: PQ.openSuiteList(v2.address, PQ.suiteListBytes(C)).error,
+      the_same_keys_reordered: PQ.openSuiteList(v2.address, PQ.suiteListBytes(B, [0xf2, 0xf1])).error,
+      a_list_that_is_itself_version_3: PQ.openSuiteList(PQ.encodeAddressV2Commitment(B, undefined, PQ.commitment(v2.commitment)).address, v2.commitment).error,
+      a_30_byte_commitment: PQ.openSuiteList(PQ.encodeAddressV2Commitment(B, undefined, v2.commitment.subarray(0, 30)).address, list).error,
+    };
+    s.check("a sender refuses a delivered list that does not match: tampered, another receiver's, reordered, itself version 3, or under a 30-byte commitment",
+      refusals.tampered === 'Mismatch' && refusals.another_receivers_list === 'Mismatch' && refusals.the_same_keys_reordered === 'Mismatch'
+        && refusals.a_list_that_is_itself_version_3 === 'IsCommitment' && refusals.a_30_byte_commitment === 'CommitmentLength(30)', refusals);
+    const latest = async (m) => (await R.fetchCommitments(railgun)).filter((e) => e.txid === m.rcpt.hash.replace(/^0x/, '') || e.transactionHash === m.rcpt.hash).pop() || (await R.fetchCommitments(railgun)).slice(-1)[0];
+    // A pays through the commitment: B's list, delivered off chain, checked against B's address.
+    const opened = PQ.openSuiteList(v2.address, list);
+    const pick = PQ.chooseSuite(opened);
+    await freshTree();
+    const t7 = await transfer(pick.id, { pk: pick.pk });
+    const m7 = await mine(t7.built.struct);
+    s.tx(`transfer A -> B under ${PQ.SUITES[pick.id].name}, the key taken from B's delivered list after checking it against B's address`, m7.rcpt, m7.data);
+    const pos7 = (await latest(m7)).commitments[0].utxoIndex;
+    let scan7 = await scanAll(B, pqDecrypt);
+    s.check("the sender accepts B's list, pays under its first suite, and B finds the note",
+      opened.ok && pick.id === 0xf1 && m7.rcpt.status === 1 && scan7.found.some((f) => f.position === pos7 && f.suite === 0xf1 && f.value === value),
+      { suite: pick.id, position: pos7, gas: Number(m7.rcpt.gasUsed) });
+    // B rotates its post-quantum keys and gives out a new address; its Railgun keys are unchanged.
+    const B2 = await PQ.addPqKeys({ ...B }, [0xf1, 0xf2]);
+    const v2new = PQ.encodeAddressV2Commitment(B2);
+    const stale = PQ.openSuiteList(v2new.address, list);
+    s.check("after B's new address, the old list, though the sender still holds it, is refused",
+      !v2new.commitment.equals(v2.commitment) && stale.error === 'Mismatch', { old_list_against_new_address: stale.error });
+    const freshList = PQ.openSuiteList(v2new.address, PQ.suiteListBytes(B2));
+    const pick2 = PQ.chooseSuite(freshList);
+    await freshTree();
+    const t8 = await transfer(pick2.id, { pk: pick2.pk });
+    const m8 = await mine(t8.built.struct);
+    s.tx(`transfer A -> B under ${PQ.SUITES[pick2.id].name}, from B's new list`, m8.rcpt, m8.data);
+    const pos8 = (await latest(m8)).commitments[0].utxoIndex;
+    scan7 = await scanAll(B2, pqDecrypt);
+    const oldKeys = await scanAll(B, pqDecrypt);
+    s.check('the sender pays from the new list, and B finds the note with its new keys and not with its old ones',
+      freshList.ok && m8.rcpt.status === 1 && scan7.found.some((f) => f.position === pos8 && f.suite === pick2.id) && !oldKeys.found.some((f) => f.position === pos8),
+      { suite: pick2.id, position: pos8, gas: Number(m8.rcpt.gasUsed) });
+    s.measures.transfer_gas_via_commitment = Number(m7.rcpt.gasUsed);
+    s.notes.push(`Carrying the keys makes a ${v3.address.length}-character address, past the engine's 127-character limit and bech32's 90-character design length; the 31-byte commitment keeps it at ${v2.address.length} characters, with the list delivered off chain and checked against it.`);
+    s.notes.push(`The commitment is the ERC's version 3 construction under its own label, "${PQ.COMMITMENT_LABEL}", since the committed bytes are a Railgun suite list, not an ERC meta-address. No registry holds a Railgun address, so a superseded list is refused by a sender that holds the receiver's new address; a sender still holding only the old address cannot tell.`);
     out.push(s.done());
   } finally {
     PQ.closeKemTool();

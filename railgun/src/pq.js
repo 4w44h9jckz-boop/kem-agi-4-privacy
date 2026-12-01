@@ -226,19 +226,83 @@ async function tryDecryptPq(user, chain, commitment, tokenDataGetter) {
   return { ...r, ms: Number(process.hrtime.bigint() - t0) / 1e6, suite: null };
 }
 
-// ---------------------------------------------------------------- addresses (scenario 7)
+// ---------------------------------------------------------------- addresses and the version 3 commitment
 
 const { bech32m } = require('@scure/base');
 
-/** The suite list a receiver publishes: n || (id || len(2) || pk)*. */
-function suiteListBytes(user) {
-  const parts = [Buffer.from([Object.keys(user.pq).length])];
-  for (const [id, { pk }] of Object.entries(user.pq)) {
+/** The suite list's format version, and the commitment's (erc/erc-agile-kem-suites.md, Section 4). */
+const LIST_V1 = 0x01;
+const COMMITMENT_V3 = 0x03;
+/** The commitment's length: the version byte and 30 bytes of SHA3-256. */
+const COMMITMENT_LEN = 31;
+/**
+ * The commitment's domain label. The construction is the ERC's version 3 commitment; the label
+ * differs from its "pqsap/meta/v1" because the committed bytes are a Railgun suite list, not an
+ * ERC meta-address, so neither can be read as the other under one commitment.
+ */
+const COMMITMENT_LABEL = 'pqsap/railgun/suites/v1';
+/** Each suite's post-quantum public key length. */
+const PK_BYTES = { 0xf1: 1184, 0xf2: 9616 };
+/** The address version that carries a commitment, after today's version 1. */
+const ADDRESS_V2 = 0x02;
+/** Today's address fields after the version byte: master public key, network id, viewing public key. */
+const V1_FIELDS = 32 + 8 + 32;
+
+/**
+ * The suite list a receiver delivers off chain, in its order of preference:
+ * 0x01 || n || (id || u16be(len) || pk)*.
+ */
+function suiteListBytes(user, order) {
+  const ids = order || Object.keys(user.pq).map(Number);
+  const parts = [Buffer.from([LIST_V1, ids.length])];
+  for (const id of ids) {
+    const pk = Buffer.from(user.pq[id].pk);
     const len = Buffer.alloc(2);
     len.writeUInt16BE(pk.length);
-    parts.push(Buffer.from([Number(id)]), len, Buffer.from(pk));
+    parts.push(Buffer.from([id]), len, pk);
   }
   return Buffer.concat(parts);
+}
+
+/** 0x03 || SHA3-256("pqsap/railgun/suites/v1" || list)[0..30]. */
+function commitment(listBytes) {
+  const h = crypto.createHash('sha3-256').update(COMMITMENT_LABEL).update(listBytes).digest();
+  return Buffer.concat([Buffer.from([COMMITMENT_V3]), h.subarray(0, COMMITMENT_LEN - 1)]);
+}
+
+/**
+ * Decodes a suite list, as the ERC decodes a meta-address: the version must be 1 (a value that
+ * is itself version 3 is a commitment, not a list), at least one entry, distinct ids, the right
+ * key length for a suite this wallet knows, no trailing bytes. Unknown suites are skipped.
+ * Returns { suites: [{ id, pk }], skipped } or throws an Error whose message is the reason.
+ */
+function decodeSuiteList(b) {
+  const bytes = Buffer.from(b);
+  if (bytes.length === 0) throw new Error('Empty');
+  if (bytes[0] === COMMITMENT_V3) throw new Error('IsCommitment');
+  if (bytes[0] !== LIST_V1) throw new Error(`Version(${bytes[0]})`);
+  if (bytes.length < 2) throw new Error('Truncated');
+  const n = bytes[1];
+  if (n === 0) throw new Error('NoEntries');
+  let at = 2;
+  const suites = [];
+  const skipped = [];
+  const seen = new Set();
+  for (let k = 0; k < n; k += 1) {
+    if (at + 3 > bytes.length) throw new Error('Truncated');
+    const id = bytes[at];
+    const len = bytes.readUInt16BE(at + 1);
+    if (at + 3 + len > bytes.length) throw new Error('Truncated');
+    const pk = bytes.subarray(at + 3, at + 3 + len);
+    at += 3 + len;
+    if (seen.has(id)) throw new Error(`Duplicate(${id})`);
+    seen.add(id);
+    if (!SUITES[id]) { skipped.push(id); continue; }
+    if (len !== PK_BYTES[id]) throw new Error(`KeyLength(${id},${len})`);
+    suites.push({ id, pk });
+  }
+  if (at !== bytes.length) throw new Error(`Trailing(${bytes.length - at})`);
+  return { suites, skipped };
 }
 
 function v1Payload(addressData) {
@@ -252,26 +316,50 @@ function v1Payload(addressData) {
   return Buffer.concat([unhex(mpk), x, unhex(vpk)]);
 }
 
-/** Version 2: today's fields and the SHA3-256 of the suite list (105 bytes). */
-function encodeAddressV2Hash(user) {
-  const h = crypto.createHash('sha3-256').update(suiteListBytes(user)).digest();
-  const payload = Buffer.concat([Buffer.from([0x02]), v1Payload(user.addressData), h]);
-  return { address: bech32m.encode('0zk', bech32m.toWords(payload), 10_000), payloadBytes: payload.length, suiteListHash: h };
+/**
+ * Address version 2: today's fields and the version 3 commitment to the suite list (104 bytes).
+ * The list itself is delivered off chain. `commitmentBytes` overrides the commitment, for tests.
+ */
+function encodeAddressV2Commitment(user, order, commitmentBytes) {
+  const c = commitmentBytes || commitment(suiteListBytes(user, order));
+  const payload = Buffer.concat([Buffer.from([ADDRESS_V2]), v1Payload(user.addressData), c]);
+  return { address: bech32m.encode('0zk', bech32m.toWords(payload), 10_000), payloadBytes: payload.length, commitment: c };
 }
 
-/** Version 3: today's fields and the whole suite list (the post-quantum keys in the address). */
+/** Address version 3: today's fields and the whole suite list (the post-quantum keys in the address). */
 function encodeAddressV3Keys(user) {
   const payload = Buffer.concat([Buffer.from([0x03]), v1Payload(user.addressData), suiteListBytes(user)]);
   return { address: bech32m.encode('0zk', bech32m.toWords(payload), 100_000), payloadBytes: payload.length };
 }
 
-/** Decodes a v2 address and checks a suite list against its hash: the list, or null. */
-function checkSuiteList(addressV2, listBytes) {
-  const d = bech32m.decode(addressV2, 10_000);
-  const payload = Buffer.from(bech32m.fromWords(d.words));
-  if (payload[0] !== 0x02) return null;
-  const h = payload.subarray(payload.length - 32);
-  return crypto.createHash('sha3-256').update(listBytes).digest().equals(h) ? listBytes : null;
+/** The commitment a version 2 address carries. Throws if it carries none or one of another length. */
+function addressCommitment(addressV2) {
+  const payload = Buffer.from(bech32m.fromWords(bech32m.decode(addressV2, 10_000).words));
+  if (payload[0] !== ADDRESS_V2) throw new Error('NotACommitmentAddress');
+  const c = payload.subarray(1 + V1_FIELDS);
+  if (c.length !== COMMITMENT_LEN) throw new Error(`CommitmentLength(${c.length})`);
+  if (c[0] !== COMMITMENT_V3) throw new Error(`CommitmentVersion(${c[0]})`);
+  return c;
+}
+
+/**
+ * The sender's check of a suite list delivered off chain against the receiver's address (the
+ * ERC's Section 4.1): the list is used only if its commitment equals the one in the address the
+ * sender holds and it decodes. Returns { ok: true, suites, skipped } or { ok: false, error }.
+ */
+function openSuiteList(addressV2, listBytes) {
+  try {
+    const c = addressCommitment(addressV2);
+    if (!commitment(listBytes).equals(c)) return { ok: false, error: 'Mismatch' };
+    return { ok: true, ...decodeSuiteList(listBytes) };
+  } catch (e) {
+    return { ok: false, error: String(e.message) };
+  }
+}
+
+/** The suite a sender uses: the first in the receiver's order that it implements and does not deny. */
+function chooseSuite(opened, deny = []) {
+  return opened.ok ? opened.suites.find((x) => SUITES[x.id] && !deny.includes(x.id)) || null : null;
 }
 
 module.exports = {
@@ -281,9 +369,15 @@ module.exports = {
   tryDecryptPq,
   parseEnvelope,
   suiteListBytes,
-  encodeAddressV2Hash,
+  commitment,
+  decodeSuiteList,
+  encodeAddressV2Commitment,
   encodeAddressV3Keys,
-  checkSuiteList,
+  addressCommitment,
+  openSuiteList,
+  chooseSuite,
+  COMMITMENT_LABEL,
+  COMMITMENT_LEN,
   closeKemTool,
   pqKem,
 };
