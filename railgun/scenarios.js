@@ -82,7 +82,7 @@ async function main() {
 
     // Five notes for A.
     const shieldReqs = [];
-    for (let i = 0; i < 7; i += 1) shieldReqs.push(await R.shieldRequest(signer, A, tokenAddress, 10n ** 18n));
+    for (let i = 0; i < 5; i += 1) shieldReqs.push(await R.shieldRequest(signer, A, tokenAddress, 10n ** 18n));
     const st = await railgun.shield(shieldReqs);
     await st.wait();
     let events = await R.fetchCommitments(railgun);
@@ -93,14 +93,15 @@ async function main() {
       tree = new R.CommitmentTree();
       for (const ev of events) tree.insert(ev.startPosition, ev.commitments.map((c) => (c.hash.startsWith('0x') ? c.hash : `0x${c.hash}`)));
     };
-    const aNotes = A.notes.slice(); // A's seven shielded notes, each spent at most once, in order
+    const aNotes = A.notes.slice(); // A's shielded notes, each spent at most once, in order (two more are shielded for scenario 7)
     const unspent = () => aNotes.shift();
+    const shieldNoteValue = aNotes[0].note.value; // a shielded note's value, after the shield fee
     const timings = {};
     const prover = R.makeProver(timings);
     const value = 4n * 10n ** 17n;
 
-    async function transfer(suiteId, receiverPq) {
-      const utxo = unspent();
+    async function transfer(suiteId, receiverPq, utxoIn) {
+      const utxo = utxoIn || unspent();
       let env1 = null;
       const built = await R.buildTransfer({
         chain, sender: A, receiver: B, tree, utxo, tokenAddress, value, prover,
@@ -148,8 +149,18 @@ async function main() {
       const suite = PQ.SUITES[suiteId];
       s = new Scenario(`${n}: a hybrid transfer, ${suite.name}, the KEM ciphertext in memo, same circuit and contracts`);
       await freshTree();
-      const t = await transfer(suiteId);
+      const utxo = unspent();
+      const t = await transfer(suiteId, undefined, utxo);
       const struct = t.built.struct;
+      // The same spend with today's note encryption, from the same chain state, for a matched
+      // comparison: a transfer's gas also depends on where its outputs land in the commitment
+      // tree, so the difference between two mined transfers at different positions is not the
+      // envelope's cost.
+      const tToday = await transfer(null, undefined, utxo);
+      const estimate = async (x) => Number(await provider.estimateGas({ to: dep.addresses.railgunProxy, from, data: iface.encodeFunctionData('transact', [[x]]) }));
+      const estHybrid = await estimate(struct);
+      const estToday = await estimate(tToday.built.struct);
+      const calldataToday = bytes(iface.encodeFunctionData('transact', [[tToday.built.struct]]));
       const contractHash = BigInt(await railgun.hashBoundParams(struct.boundParams));
       s.check('the contract hashes the bound parameters, envelope included, to the proof\'s public input', contractHash === t.built.request.publicInputs.boundParamsHash, {});
       const m = await mine(struct);
@@ -189,7 +200,9 @@ async function main() {
       }
       s.measures = {
         gas: Number(m.rcpt.gasUsed), calldata_bytes: bytes(m.data),
-        added_gas_per_output: Number(m.rcpt.gasUsed) - base.gas, added_calldata_bytes_per_output: bytes(m.data) - base.calldata,
+        estimated_gas: estHybrid, estimated_gas_same_spend_today: estToday,
+        added_gas_per_output: estHybrid - estToday, added_calldata_bytes_per_output: bytes(m.data) - calldataToday,
+        mined_gas_minus_scenario_1: Number(m.rcpt.gasUsed) - base.gas,
         envelope_bytes: t.env.envelopeBytes, memo_bytes: t.env.memoBytes,
         full_prove_ms_without_envelope: stats(proveTimes.without), full_prove_ms_with_envelope: stats(proveTimes.with),
         scan_ms_per_note_hit: stats(hitTimes), scan_ms_per_note_miss_pq_aware: stats(missTimes), kem_decaps_ms: kemTimes.length ? stats(kemTimes) : null,
@@ -340,6 +353,14 @@ async function main() {
       refusals.tampered === 'Mismatch' && refusals.another_receivers_list === 'Mismatch' && refusals.the_same_keys_reordered === 'Mismatch'
         && refusals.a_list_that_is_itself_version_3 === 'IsCommitment' && refusals.a_30_byte_commitment === 'CommitmentLength(30)', refusals);
     const latest = async (m) => (await R.fetchCommitments(railgun)).filter((e) => e.txid === m.rcpt.hash.replace(/^0x/, '') || e.transactionHash === m.rcpt.hash).pop() || (await R.fetchCommitments(railgun)).slice(-1)[0];
+    // Two more notes for A, for the two transfers below.
+    const spentOrHeld = new Set(A.notes.map((n) => n.position));
+    const sh7 = await railgun.shield([await R.shieldRequest(signer, A, tokenAddress, 10n ** 18n), await R.shieldRequest(signer, A, tokenAddress, 10n ** 18n)]);
+    await sh7.wait();
+    await freshTree();
+    await R.scan(A, chain, events, null);
+    aNotes.push(...A.notes.filter((n) => n.note.value === shieldNoteValue && !spentOrHeld.has(n.position)));
+    s.check('A holds two more shielded notes for the transfers below', aNotes.length >= 2, { unspent_shielded_notes: aNotes.length });
     // A pays through the commitment: B's list, delivered off chain, checked against B's address.
     const opened = PQ.openSuiteList(v2.address, list);
     const pick = PQ.chooseSuite(opened);
