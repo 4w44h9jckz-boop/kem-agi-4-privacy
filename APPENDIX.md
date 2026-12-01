@@ -31,7 +31,7 @@ cd spec/lean && lake build && lake env lean Axioms.lean
 python3 spec/check_spec.py <path-to-lake> --swap 75ec0de --privacy --erc-swap 346722b
 ```
 
-In `2026-11-30-lean-spec-check-7.json` (commit `1f12ffc`) all 16 checks pass: Lean 4.36.0 builds both Lean packages with no warnings, the 15 `#eval` lines print what they should, and the 35 names of `spec/lean/Axioms.lean` and the 52 of `spec/vcvio/Axioms.lean` rest only on Lean's standard axioms.
+In `2026-12-01-lean-spec-check.json` (commit `5713d53`) all 16 checks pass: Lean 4.36.0 builds both Lean packages with no warnings, the 15 `#eval` lines print what they should, and the 35 names of `spec/lean/Axioms.lean` and the 61 of `spec/vcvio/Axioms.lean` rest only on Lean's standard axioms.
 
 ## The privacy layer in VCVio
 
