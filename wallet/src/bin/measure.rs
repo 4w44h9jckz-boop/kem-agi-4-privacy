@@ -88,8 +88,10 @@ fn main() {
     let path = record::write("wallet-suites", json!({
         "inputs": { "cases": cases, "seconds_per_timing": secs, "note_bytes": NOTE_LEN, "suites": SUITES.iter().map(|s| s.name()).collect::<Vec<_>>() },
         "machine": record::machine(),
-        "libraries": { "liboqs": pqsap_wallet::oqs::version(), "liboqs_frodo": pqsap_wallet::oqs::frodo640().name(),
-                       "libcrux-ml-kem": "0.0.12", "libcrux-kem": "0.0.11 (X-Wing, draft-connolly-cfrg-xwing-kem-06)" },
+        "libraries": { "x-wing": "libcrux-kem 0.0.11 (draft-connolly-cfrg-xwing-kem-06), on libcrux-ml-kem 0.0.12",
+                       "ml-kem-1024": format!("symcrust, microsoft/SymCrypt {} (branch feature/verifiedcrypto)",
+                                              pqsap_wallet::suites::symcrypt::SYMCRYPT_COMMIT),
+                       "liboqs": pqsap_wallet::oqs::version(), "liboqs_frodo": pqsap_wallet::oqs::frodo640().name() },
         "scan_entry_definition": "one ERC-5564 announcement entry: parse the envelope, decapsulate, KDF-bind, derive the view tag and, if it matches, the stealth address and open the sealed note",
         "registry_entry_bytes_all_suites": meta.len(),
         "rows": rows,

@@ -30,6 +30,10 @@
 use std::sync::atomic::{compiler_fence, AtomicU32, Ordering};
 use symcrust::mlkem::{self, key};
 
+/// The SymCrypt commit the `symcrust` dependency is pinned to in Cargo.toml (checked by a test),
+/// for records that name the code they ran.
+pub const SYMCRYPT_COMMIT: &str = "c2e575ace0ea4b6b7a4184c1f19b81d1d5b2b5be";
+
 /// `FLAG_KEY_NO_FIPS` of src/mlkem/mlkem.rs (private there).
 const FLAG_KEY_NO_FIPS: u32 = 0x100;
 
@@ -186,5 +190,13 @@ mod tests {
         assert!(!dk_valid(&bad_dk) && decaps(&bad_dk, &[0u8; CT_LEN]).is_none());
         let (ss, ct) = encaps(&ek, &[1u8; 32]).unwrap();
         assert_eq!(decaps(&dk, &ct), Some(ss));
+    }
+
+    /// `SYMCRYPT_COMMIT` is the commit Cargo.toml pins.
+    #[test]
+    fn commit_matches_cargo_toml() {
+        let toml = include_str!("../../Cargo.toml");
+        let line = toml.lines().find(|l| l.starts_with("symcrust")).unwrap();
+        assert!(line.contains(&format!("rev = \"{SYMCRYPT_COMMIT}\"")), "{line}");
     }
 }
