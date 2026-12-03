@@ -18,7 +18,7 @@
 use alloy_primitives::{Address as A, Bytes, FixedBytes, U256};
 use alloy_sol_types::{sol, SolCall, SolEvent};
 use k256::ProjectivePoint;
-use pqsap_delivery::client::{delete_all, deliver, fetch, Delivery, Fetched, Net};
+use pqsap_delivery::client::{delete_all, deliver, fetch, fits_set, smallest_t, Delivery, Fetched, Net, SendError};
 use pqsap_delivery::conformance;
 use pqsap_delivery::payment::{self, read_with_view_keys, Read};
 use pqsap_delivery::pointer::Pointer;
@@ -44,9 +44,11 @@ sol! {
 /// The first epoch of the run (the vectors' epoch).
 const E0: u64 = 482_120;
 /// The draft's RECOMMENDED values.
-const RETENTION: u64 = 18;
+const RETENTION: u64 = 17;
 const EPOCH_SECONDS: u64 = 86_400;
 const LOOKAHEAD: u64 = 2;
+/// The set's `maxShareBytes` in this run: the servers' limit and the senders'.
+const MAX_SHARE_BYTES: u64 = 65_536;
 const T: u8 = 3;
 const N: u8 = 5;
 /// The note sealed in the envelope, as in the wallet's runs (a 1,190-byte X-Wing envelope).
@@ -100,6 +102,7 @@ impl Servers {
             let mut child = Command::new(&bin)
                 .args(["--port", "0", "--test-mode", "--epoch", &E0.to_string()])
                 .args(["--retention", &RETENTION.to_string(), "--epoch-seconds", &EPOCH_SECONDS.to_string()])
+                .args(["--max-share-bytes", &MAX_SHARE_BYTES.to_string()])
                 .stdout(Stdio::piped())
                 .stderr(Stdio::null())
                 .spawn()
@@ -204,7 +207,7 @@ impl World {
     fn set_clock(&mut self, e: u64) -> bool {
         self.clock = e;
         let eps: Vec<String> = self.servers.endpoint.values().cloned().collect();
-        eps.iter().all(|ep| self.admin.test_post(ep, "epoch", json!({"epoch": e})) == 200 && self.admin.epoch(ep) == Some((e, RETENTION)))
+        eps.iter().all(|ep| self.admin.test_post(ep, "epoch", json!({"epoch": e})) == 200 && self.admin.epoch(ep) == Some((e, RETENTION, MAX_SHARE_BYTES)))
     }
 
     fn behave(&self, ids: &[u64], b: &str) {
@@ -298,6 +301,8 @@ impl World {
             .into_iter()
             .filter_map(|x| {
                 let opened = Pointer::from_announcement(&x.eph, &x.meta)?.open(&self.receiver)?;
+                // Section 6: a body naming more servers than S_e holds is skipped, unfetched.
+                fits_set(&set, &opened.body).then_some(())?;
                 let body = opened.body;
                 let fetched = fetch(&self.receiver_net, &set, &body, opened.published.as_deref());
                 let payment = fetched.c.as_ref().and_then(|c| payment::process(&self.rx, c));
@@ -416,7 +421,7 @@ fn main() {
         rx,
         meta,
         servers: Servers::start(),
-        set: ServerSet { epoch_seconds: EPOCH_SECONDS, retention_epochs: RETENTION, epochs: BTreeMap::new() },
+        set: ServerSet { epoch_seconds: EPOCH_SECONDS, retention_epochs: RETENTION, max_share_bytes: MAX_SHARE_BYTES, epochs: BTreeMap::new() },
         set_path: set_dir.join("server-set.json"),
         sender_net: Net::new(),
         receiver_net: Net::new(),
@@ -440,7 +445,11 @@ fn main() {
     // ------------------------------------------------------------ the server's interface
     let mut run = Run::new("share server interface (Section 7), on a server outside the set");
     let ep = w.ep(SPARE).to_string();
-    run.check("clock set on every server, each reports (epoch, retention)", w.set_clock(E0), json!({"epoch": E0, "retention": RETENTION}));
+    run.check(
+        "clock set on every server, each reports (epoch, retention, maxShareBytes) of the set",
+        w.set_clock(E0),
+        json!({"epoch": E0, "retention": RETENTION, "max_share_bytes": MAX_SHARE_BYTES}),
+    );
     let (hd, d): ([u8; 16], [u8; 32]) = (rand::random(), rand::random());
     let hdx = hex::encode(hd);
     let blob = vec![7u8; 1280];
@@ -451,7 +460,8 @@ fn main() {
         ("store, previous epoch", w.admin.put_share(&ep, &rand::random(), &h(&[&d]), E0 - 1, &blob), 201),
         ("store, two epochs back", w.admin.put_share(&ep, &rand::random(), &h(&[&d]), E0 - 2, &blob), 422),
         ("store, next epoch", w.admin.put_share(&ep, &rand::random(), &h(&[&d]), E0 + 1, &blob), 422),
-        ("store, blob over the limit", w.admin.put_share(&ep, &rand::random(), &h(&[&d]), E0, &vec![0u8; 64 * 1024 + 1]), 413),
+        ("store, blob of maxShareBytes", w.admin.put_share(&ep, &rand::random(), &h(&[&d]), E0, &vec![0u8; MAX_SHARE_BYTES as usize]), 201),
+        ("store, blob of maxShareBytes + 1", w.admin.put_share(&ep, &rand::random(), &h(&[&d]), E0, &vec![0u8; MAX_SHARE_BYTES as usize + 1]), 413),
         ("store, empty blob", w.admin.put_share(&ep, &rand::random(), &h(&[&d]), E0, &[]), 400),
         ("fetch, held", w.admin.get_share(&ep, &hd).map(|b| if b == blob { 200 } else { 500 }).unwrap_or_else(|s| s), 200),
         ("fetch, unknown", w.admin.get_share(&ep, &rand::random()).err().unwrap_or(200), 404),
@@ -462,7 +472,7 @@ fn main() {
     ];
     let pass = codes.iter().all(|(_, s, want)| st(*s, *want));
     run.check(
-        "statuses: 201, 409, 422 outside the current and previous epoch, 413, 400, 200, 404, 403, 204, 404",
+        "statuses: 201, 409, 422 outside the current and previous epoch, 201 at maxShareBytes and 413 above it, 400, 200, 404, 403, 204, 404",
         pass,
         json!(codes.iter().map(|(what, s, want)| json!({"request": what, "status": s, "expected": want})).collect::<Vec<_>>()),
     );
@@ -495,7 +505,7 @@ fn main() {
         let _ = child.kill();
         let _ = child.wait();
     }
-    // The share stored for the previous epoch is deleted by expiry below; nothing else is held.
+    // The shares stored for the previous epoch and at the limit are dropped by expiry below.
     runs.push(run.done());
 
     // ------------------------------------------------------------ delivery: placement 0 in both modes, placement 1
@@ -510,24 +520,21 @@ fn main() {
             json!({"payment_block": p.pay_tx.block, "pointer_block": p.pointer_tx.block}),
         );
         let on = w.pointers(p.pointer_tx.block);
-        let layout = if placement == PUBLIC {
-            [&[p.pointer.tag][..], &(p.pointer.sealed.len() as u16).to_be_bytes(), &p.pointer.sealed, &p.d.cp].concat()
-        } else {
-            [&[p.pointer.tag][..], &p.pointer.sealed].concat()
-        };
+        let tail: &[u8] = if placement == PUBLIC { &p.d.cp } else { &[] };
+        let layout = [&[p.pointer.tag][..], &(p.pointer.sealed.len() as u16).to_be_bytes(), &p.pointer.sealed, tail].concat();
         run.check(
             if placement == PUBLIC {
                 "pointer announced as announce(POINTER_SCHEME_ID, address(0), suite_id || kem_ct, view_tag || u16be(len(sealed_body)) || sealed_body || C')"
             } else {
-                "pointer announced as announce(POINTER_SCHEME_ID, address(0), suite_id || kem_ct, view_tag || sealed_body)"
+                "pointer announced as announce(POINTER_SCHEME_ID, address(0), suite_id || kem_ct, view_tag || u16be(len(sealed_body)) || sealed_body), nothing after it"
             },
             on.len() == 1 && on[0].stealth == [0u8; 20] && on[0].eph == p.pointer.eph() && on[0].meta == layout && on[0].caller == w.relayer.address,
             json!({"scheme_id": format!("0x{POINTER_SCHEME_ID:08x}"), "suite": p.pointer.suite, "ephemeral_pub_key_bytes": p.pointer.eph().len(), "metadata_bytes": layout.len()}),
         );
-        let want_share = share_len(placement, T, p.d.cp.len()) + if mode == SEALED { 16 } else { 0 };
+        let want_share = blob_len(mode, placement, T, p.d.cp.len());
         run.check(
             if placement == PUBLIC { "servers hold key shares only: 32 bytes a share" } else { "servers hold a key share and a fragment of C'" },
-            p.d.blob_len == want_share && p.d.cp.len() == 12 + pad(&p.c).len() + 16,
+            p.d.blob_len == want_share && p.d.cp.len() == 12 + pad(&p.c).len() + 16 && p.d.cp.len() == cp_len_for(p.c.len()) && want_share as u64 <= MAX_SHARE_BYTES,
             json!({"blob_bytes": p.d.blob_len, "wrapped_bytes": p.d.cp.len()}),
         );
         run.check("sender: one seed, every server acknowledged", p.d.attempts == 1, json!({"servers": p.d.servers}));
@@ -612,6 +619,53 @@ fn main() {
         runs.push(run.done());
     }
 
+    // ------------------------------------------------------------ maxShareBytes
+    {
+        let mut run = Run::new("maxShareBytes (Sections 2, 4, 7): every blinded share within it, and a size refusal not retried");
+        let set = w.read_set();
+        let e = w.clock;
+        // A C whose 1-of-5 share is just above the limit, and whose request still fits a
+        // server's read cap, so a server parses it and answers 413 on the share's length.
+        let big: Vec<u8> = (0..65_400).map(|_| rand::random()).collect();
+        let cpl = cp_len_for(big.len());
+        let s0 = w.sender_net.total("store");
+        let at1 = deliver(&w.sender_net, &set, e, &big, 1, N, HASHED, ON_SERVERS);
+        let up1 = w.sender_net.total("store") - s0;
+        run.check(
+            &format!("a {}-byte C at 1-of-{N}, placement 0: its share, {} bytes, is above maxShareBytes, and the sender uploads nothing", big.len(), blob_len(HASHED, ON_SERVERS, 1, cpl)),
+            matches!(&at1, Err(SendError::TooLarge { statuses, .. }) if statuses.is_empty()) && up1 == 0,
+            json!({"c_bytes": big.len(), "wrapped_bytes": cpl, "blob_bytes": blob_len(HASHED, ON_SERVERS, 1, cpl), "max_share_bytes": MAX_SHARE_BYTES, "uploads": up1}),
+        );
+        let t = smallest_t(&set, big.len(), N, HASHED, ON_SERVERS);
+        let d = t.and_then(|t| deliver(&w.sender_net, &set, e, &big, t, N, HASHED, ON_SERVERS).ok());
+        let f = d.as_ref().map(|d| fetch(&w.receiver_net, &set, &d.body, None));
+        let dels = d.as_ref().map(|d| delete_all(&w.receiver_net, &set, &d.body)).unwrap_or_default();
+        run.check(
+            &format!("the sender chooses the smallest t that fits, 2: one seed, each share within maxShareBytes, C recovered from 2 fetches, {N} deletions accepted"),
+            t == Some(2)
+                && d.as_ref().is_some_and(|d| d.attempts == 1 && d.blob_len as u64 <= MAX_SHARE_BYTES)
+                && f.as_ref().is_some_and(|f| f.c.as_deref() == Some(&big[..]) && f.fetches == 2)
+                && dels == vec![204; N as usize],
+            json!({"t": t, "blob_bytes": d.as_ref().map(|d| d.blob_len), "fetches": f.as_ref().map(|f| f.fetches), "deletions": dels}),
+        );
+        // A sender reading a larger limit than the set's: every server refuses with 413, and the
+        // sender does not draw a new seed, since a new seed does not change the share's size.
+        let wrong = ServerSet { max_share_bytes: 2 * MAX_SHARE_BYTES, ..set.clone() };
+        let (s0, d0) = (w.sender_net.total("store"), w.sender_net.total("delete"));
+        let r = deliver(&w.sender_net, &wrong, e, &big, 1, N, HASHED, ON_SERVERS);
+        let (up, del) = (w.sender_net.total("store") - s0, w.sender_net.total("delete") - d0);
+        let statuses = match &r {
+            Err(SendError::TooLarge { statuses, .. }) => statuses.clone(),
+            _ => vec![],
+        };
+        run.check(
+            &format!("a size refusal is not retried: one seed, {N} uploads each refused with 413, no deletions (none acknowledged)"),
+            statuses == vec![413; N as usize] && up == N as u64 && del == 0,
+            json!({"sender_max_share_bytes": 2 * MAX_SHARE_BYTES, "statuses": statuses, "uploads": up, "deletions": del}),
+        );
+        runs.push(run.done());
+    }
+
     // ------------------------------------------------------------ the set changes
     {
         let mut run = Run::new("server set changes between the payment's epoch and the fetch");
@@ -657,14 +711,14 @@ fn main() {
         let last_day = w.admin.get_share(&first, &handle(&p.d.body.seed, 1)).is_ok();
         let ok2 = w.set_clock(e + RETENTION + 1);
         run.check(
-            "share 1 still served in epoch e + retention",
+            &format!("share 1 still served in epoch e + retentionEpochs = e + {RETENTION}"),
             ok1 && last_day,
             json!({"payment_epoch": e, "epoch": e + RETENTION}),
         );
         let got = w.receive(p.pay_tx.block);
         let g = got.iter().find(|g| g.tx == p.pointer_tx.hash);
         run.check(
-            "in epoch e + retention + 1 the pointer opens and every fetch misses: C lost",
+            &format!("in epoch e + {} the pointer opens and every fetch misses: C lost", RETENTION + 1),
             ok2 && g.is_some_and(|g| g.fetched.c.is_none() && g.fetched.missing == N as u32),
             json!(got.iter().map(got_json).collect::<Vec<_>>()),
         );
@@ -778,6 +832,83 @@ fn main() {
         runs.push(run.done());
     }
 
+    // ------------------------------------------------------------ malformed bodies
+    {
+        let mut run = Run::new("malformed bodies (Section 6): sealed to the receiver, each decrypts and is skipped, unfetched");
+        let set = w.read_set();
+        let e = w.clock;
+        let in_set = set.ids(e).unwrap().len() as u8;
+        let body = |mode: u8, placement: u8, t: u8, n: u8| Body {
+            mode,
+            placement,
+            t,
+            n,
+            cp_len: 1308,
+            epoch: e,
+            seed: rand::random(),
+            hc: rand::random(),
+            hashes: if mode == HASHED { (0..n).map(|_| rand::random()).collect() } else { vec![] },
+        };
+        let ok = body(HASHED, ON_SERVERS, T, N).encode();
+        let with = |f: &dyn Fn(&mut Vec<u8>)| {
+            let mut b = ok.clone();
+            f(&mut b);
+            b
+        };
+        let cp = vec![9u8; 1308];
+        let cases: Vec<(String, Vec<u8>, Option<Vec<u8>>)> = vec![
+            ("version 0x01".into(), with(&|b| b[0] = 0x01), None),
+            ("mode 2".into(), with(&|b| b[1] = 2), None),
+            ("placement 2".into(), with(&|b| b[2] = 2), None),
+            ("t = 0".into(), with(&|b| b[3] = 0), None),
+            (format!("t = {} > n = {N}", N + 1), with(&|b| b[3] = N + 1), None),
+            (format!("n = {} above len(S_e) = {in_set}", in_set + 1), body(HASHED, ON_SERVERS, T, in_set + 1).encode(), None),
+            (format!("mode 1 with 81 + 32n = {} bytes", ok.len()), with(&|b| b[1] = SEALED), None),
+            ("mode 0 with 81 bytes".into(), ok[..BODY_FIXED].to_vec(), None),
+            ("len(C') = 1,300, not 28 more than a multiple of PAD".into(), with(&|b| b[5..9].copy_from_slice(&1300u32.to_be_bytes())), None),
+            ("len(C') = 28, no padded block".into(), with(&|b| b[5..9].copy_from_slice(&28u32.to_be_bytes())), None),
+            ("placement 1, C' one byte short of len(C')".into(), body(HASHED, PUBLIC, T, N).encode(), Some(cp[..1307].to_vec())),
+            ("placement 1, no C'".into(), body(HASHED, PUBLIC, T, N).encode(), None),
+            ("placement 0, bytes after the sealed body".into(), ok.clone(), Some(cp.clone())),
+        ];
+        let from = w.rpc.block_number() + 1;
+        let mut announced = vec![];
+        for (what, b, tail) in &cases {
+            let (p, _) = Pointer::seal(&sender, &w.meta, b, tail.as_deref()).expect("pointer");
+            announced.push((what.clone(), w.announce_pointer(&w.relayer, &p).hash));
+        }
+        // A well-formed control in the same blocks, naming shares no server holds.
+        let (control, _) = Pointer::seal(&sender, &w.meta, &ok, None).expect("pointer");
+        let control_tx = w.announce_pointer(&w.relayer, &control).hash;
+        let on = w.pointers(from);
+        let decrypts: Vec<Value> = announced
+            .iter()
+            .map(|(what, tx)| {
+                let p = on.iter().find(|x| &x.tx == tx).and_then(|x| Pointer::from_announcement(&x.eph, &x.meta));
+                json!({"case": what, "decrypts": p.as_ref().is_some_and(|p| p.decrypt(&w.receiver).is_some()), "opens": p.as_ref().and_then(|p| p.open(&w.receiver)).is_some_and(|o| fits_set(&set, &o.body))})
+            })
+            .collect();
+        run.check(
+            &format!("{} malformed pointers on chain, each sealed to the receiver: every one decrypts under its keys", cases.len()),
+            on.len() == cases.len() + 1 && decrypts.iter().all(|x| x["decrypts"] == true),
+            json!(decrypts),
+        );
+        let (f0, d0) = (w.receiver_net.total("fetch"), w.receiver_net.total("delete"));
+        let got = w.receive(from);
+        let (f, d) = (w.receiver_net.total("fetch") - f0, w.receiver_net.total("delete") - d0);
+        run.check(
+            &format!("the receiver's scan skips all {} and processes only the control, which misses at its {N} servers", cases.len()),
+            got.len() == 1 && got[0].tx == control_tx && got[0].fetched.missing == N as u32 && got[0].fetched.c.is_none(),
+            json!(got.iter().map(got_json).collect::<Vec<_>>()),
+        );
+        run.check(
+            &format!("no request for a malformed pointer: {N} fetches and {N} deletions in all, the control's"),
+            f == N as u64 && d == N as u64,
+            json!({"fetches": f, "deletions": d}),
+        );
+        runs.push(run.done());
+    }
+
     // ------------------------------------------------------------ accounting
     {
         let mut run = Run::new("accounting over five payments: n uploads, t fetches, n deletions, one pointer each");
@@ -837,9 +968,9 @@ fn main() {
     let checks: usize = runs.iter().map(|r| r["checks"].as_array().unwrap().len()).sum();
     let failed: usize = runs.iter().map(|r| r["checks"].as_array().unwrap().iter().filter(|c| c["pass"] != true).count()).sum();
     let payload = json!({
-        "what": "threshold delivery (erc/erc-threshold-envelope-delivery.md at b2111f6, vectors at c3e5e32) end to end on the local chain: share servers, sender, receiver, adversary",
+        "what": "threshold delivery (erc/erc-threshold-envelope-delivery.md at c72564c, vectors at c3e5e32) end to end on the local chain: share servers, sender, receiver, adversary",
         "inputs": {
-            "t": T, "n": N, "modes": [0, 1], "placements": [0, 1], "first_epoch": E0, "retention_epochs": RETENTION, "epoch_seconds": EPOCH_SECONDS,
+            "t": T, "n": N, "modes": [0, 1], "placements": [0, 1], "first_epoch": E0, "retention_epochs": RETENTION, "epoch_seconds": EPOCH_SECONDS, "max_share_bytes": MAX_SHARE_BYTES,
             "lookahead": LOOKAHEAD, "servers": SERVERS, "initial_set": initial, "note_bytes": NOTE_LEN,
             "receiver_suites": [1, 3], "pointer_scheme_id": format!("0x{POINTER_SCHEME_ID:08x}"),
             "vectors": "erc/assets/delivery-vectors (generated at c3e5e32)",

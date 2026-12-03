@@ -1,15 +1,18 @@
 //! The server set of Section 2, as a static file per epoch, which the draft allows ("another
 //! might publish `S_e` off chain"): for every epoch `e`, the ordered list `S_e` of server ids,
-//! each with its endpoint, and the set's `epochSeconds` and `retentionEpochs`.
+//! each with its endpoint, and the set's `epochSeconds`, `retentionEpochs` and `maxShareBytes`,
+//! the same for every party.
 //!
 //! ```json
-//! { "epoch_seconds": 86400, "retention_epochs": 18,
+//! { "epoch_seconds": 86400, "retention_epochs": 17, "max_share_bytes": 65536,
 //!   "epochs": { "482120": [ { "id": 1, "endpoint": "http://127.0.0.1:4101" }, ... ] } }
 //! ```
 //!
 //! Each epoch's list is ascending by id, as the informative contract's `activeServers` is. A
 //! server that leaves keeps its endpoint in the lists of the epochs it was in, which is where
-//! a receiver resolves it from, so it keeps serving the shares it accepted.
+//! a receiver resolves it from, so it keeps serving the shares it accepted: its endpoint stays
+//! readable until its exit epoch plus `retentionEpochs`, as the informative interface's
+//! `endpoint(id)` must.
 
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
@@ -24,6 +27,8 @@ pub struct Server {
 pub struct ServerSet {
     pub epoch_seconds: u64,
     pub retention_epochs: u64,
+    /// The largest blinded share a server accepts and a sender makes (Sections 2, 4 and 7).
+    pub max_share_bytes: u64,
     pub epochs: BTreeMap<u64, Vec<Server>>,
 }
 
@@ -45,7 +50,7 @@ impl ServerSet {
             .iter()
             .map(|(e, s)| (e.to_string(), json!(s.iter().map(|x| json!({"id": x.id, "endpoint": x.endpoint})).collect::<Vec<_>>())))
             .collect();
-        json!({ "epoch_seconds": self.epoch_seconds, "retention_epochs": self.retention_epochs, "epochs": epochs })
+        json!({ "epoch_seconds": self.epoch_seconds, "retention_epochs": self.retention_epochs, "max_share_bytes": self.max_share_bytes, "epochs": epochs })
     }
     /// Parses the file; an epoch whose ids are not strictly ascending is refused.
     pub fn from_json(v: &Value) -> Result<Self, String> {
@@ -65,7 +70,7 @@ impl ServerSet {
             }
             epochs.insert(e, s);
         }
-        Ok(Self { epoch_seconds: num("epoch_seconds")?, retention_epochs: num("retention_epochs")?, epochs })
+        Ok(Self { epoch_seconds: num("epoch_seconds")?, retention_epochs: num("retention_epochs")?, max_share_bytes: num("max_share_bytes")?, epochs })
     }
     pub fn load(path: &std::path::Path) -> Result<Self, String> {
         let text = std::fs::read_to_string(path).map_err(|e| e.to_string())?;

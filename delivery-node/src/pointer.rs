@@ -5,12 +5,12 @@
 //! `ss` is the suites draft's Section 3 `ss` for that suite, the bound secret the wallet's
 //! suites decapsulate to.
 //!
-//! On the chain the pointer is an ERC-5564 announcement under `POINTER_SCHEME_ID`:
-//! `ephemeralPubKey = suite_id || kem_ct` and `metadata = view_tag || sealed_body`, or, in
-//! placement 1, `view_tag || u16be(len(sealed_body)) || sealed_body || C'`; its first byte is the
-//! view tag as ERC-5564 specifies. A scanner learns the placement only from the body, so it tries
-//! the placement 0 reading first and then the placement 1 reading, after one decapsulation, and
-//! keeps the one whose body opens and names that placement.
+//! On the chain the pointer is an ERC-5564 announcement under `POINTER_SCHEME_ID` (Section 5):
+//! `ephemeralPubKey = suite_id || kem_ct` and
+//! `metadata = view_tag || u16be(len(sealed_body)) || sealed_body || [C']`, with `C'` in
+//! placement 1 only; its first byte is the view tag as ERC-5564 specifies. A scanner splits the
+//! metadata before it opens the body, then skips a body that does not match what followed it
+//! (Section 6): `C'` of length `len(C')` in placement 1, nothing in placement 0.
 
 use crate::scheme::{aead_open, aead_seal, h, Body, ON_SERVERS, PUBLIC};
 use pqsap_wallet::kem::{bind, digest};
@@ -23,7 +23,7 @@ pub struct Pointer {
     pub kem_ct: Vec<u8>,
     pub tag: u8,
     pub sealed: Vec<u8>,
-    /// `C'`, published with the pointer in placement 1.
+    /// The bytes after the sealed body: `C'` in placement 1, none in placement 0.
     pub published: Option<Vec<u8>>,
 }
 
@@ -59,23 +59,26 @@ impl Pointer {
     pub fn eph(&self) -> Vec<u8> {
         [&[self.suite][..], &self.kem_ct].concat()
     }
-    /// The announcement's `metadata`: `view_tag || sealed_body`, or in placement 1
-    /// `view_tag || u16be(len(sealed_body)) || sealed_body || C'`.
+    /// The announcement's `metadata`: `view_tag || u16be(len(sealed_body)) || sealed_body || [C']`.
     pub fn meta(&self) -> Vec<u8> {
-        match &self.published {
-            None => [&[self.tag][..], &self.sealed].concat(),
-            Some(cp) => [&[self.tag][..], &(self.sealed.len() as u16).to_be_bytes(), &self.sealed, cp].concat(),
-        }
+        let tail = self.published.as_deref().unwrap_or(&[]);
+        [&[self.tag][..], &(self.sealed.len() as u16).to_be_bytes(), &self.sealed, tail].concat()
     }
     pub fn to_bytes(&self) -> Vec<u8> {
         [self.eph(), self.meta()].concat()
     }
-    /// Parses an announcement's two fields: a suite this crate knows, a ciphertext of its length.
-    /// Everything after the view tag is kept as `sealed` until the pointer is opened.
+    /// Parses an announcement's two fields: a suite this crate knows, a ciphertext of its
+    /// length, the view tag, the length-prefixed sealed body, and whatever follows it.
     pub fn from_announcement(eph: &[u8], meta: &[u8]) -> Option<Self> {
         let (&suite, ct) = eph.split_first()?;
-        let (&tag, sealed) = meta.split_first()?;
-        (by_id(suite)?.ct_len() == ct.len()).then(|| Self { suite, kem_ct: ct.to_vec(), tag, sealed: sealed.to_vec(), published: None })
+        if by_id(suite)?.ct_len() != ct.len() || meta.len() < 3 {
+            return None;
+        }
+        let (tag, l) = (meta[0], u16::from_be_bytes([meta[1], meta[2]]) as usize);
+        let rest = &meta[3..];
+        let (sealed, tail) = (rest.get(..l)?, &rest[l..]);
+        let published = (!tail.is_empty()).then(|| tail.to_vec());
+        Some(Self { suite, kem_ct: ct.to_vec(), tag, sealed: sealed.to_vec(), published })
     }
     /// Seals `body` to the receiver of `meta`, under the suite `wallet` chooses for it, with
     /// fresh randomness, publishing `C'` with it in placement 1. Returns the pointer and `ss`
@@ -90,38 +93,30 @@ impl Pointer {
         let sealed = aead_seal(&pointer_key(&ss), body, &ad);
         Ok((Self { suite: s.id(), kem_ct: ct, tag, sealed, published: published.map(|p| p.to_vec()) }, ss))
     }
-    /// The receiver's scan of a pointer (Section 6): for each of its viewing keys under the
-    /// pointer's suite, decapsulate, compare the view tag, then open the body under either
-    /// reading of the bytes after the tag. A pointer that fails to open is skipped (`None`).
-    pub fn open(&self, receiver: &Receiver) -> Option<Opened> {
+    /// Decapsulates with each of the receiver's viewing keys under the pointer's suite, compares
+    /// the view tag `KDF("pqsap/pointer-tag/v1", ss)[0]`, and opens the sealed body: its plaintext,
+    /// well formed or not.
+    pub fn decrypt(&self, receiver: &Receiver) -> Option<Vec<u8>> {
         let s = by_id(self.suite)?;
         let ad = [&self.eph()[..], &[self.tag]].concat();
-        // The bytes after the view tag, as announced.
-        let rest = match &self.published {
-            None => self.sealed.clone(),
-            Some(_) => self.meta()[1..].to_vec(),
-        };
-        let mut readings: Vec<(&[u8], Option<&[u8]>)> = vec![(&rest, None)];
-        if rest.len() >= 2 {
-            let l = u16::from_be_bytes([rest[0], rest[1]]) as usize;
-            if 2 + l <= rest.len() {
-                readings.push((&rest[2..2 + l], Some(&rest[2 + l..])));
-            }
-        }
         receiver.keys.iter().filter(|k| k.id == self.suite).find_map(|k| {
             let ss = s.decaps_only(&k.sk, &self.kem_ct)?;
-            if pointer_tag(&ss) != self.tag {
-                return None;
-            }
-            readings.iter().find_map(|(sealed, published)| {
-                let body = Body::decode(&aead_open(&pointer_key(&ss), sealed, &ad)?)?;
-                let fits = match published {
-                    None => body.placement == ON_SERVERS,
-                    Some(cp) => body.placement == PUBLIC && cp.len() == body.cp_len as usize,
-                };
-                fits.then(|| Opened { body, published: published.map(|p| p.to_vec()) })
-            })
+            (pointer_tag(&ss) == self.tag).then_some(())?;
+            aead_open(&pointer_key(&ss), &self.sealed, &ad)
         })
+    }
+    /// The receiver's scan of a pointer (Section 6): decrypt, then skip (`None`) a pointer that
+    /// fails to open or opens to a malformed body: one [`Body::decode`] refuses, a placement 1
+    /// body without a `C'` of length `len(C')` after it, or a placement 0 body with any bytes
+    /// after it. Whether `n` fits `S_e` is checked against the set, by the caller.
+    pub fn open(&self, receiver: &Receiver) -> Option<Opened> {
+        let body = Body::decode(&self.decrypt(receiver)?)?;
+        let fits = match (&self.published, body.placement) {
+            (None, ON_SERVERS) => true,
+            (Some(cp), PUBLIC) => cp.len() == body.cp_len as usize,
+            _ => false,
+        };
+        fits.then(|| Opened { body, published: self.published.clone() })
     }
 }
 
@@ -131,7 +126,7 @@ mod tests {
     use crate::scheme::HASHED;
 
     fn body(placement: u8) -> Body {
-        Body { mode: HASHED, placement, t: 2, n: 3, cp_len: 40, epoch: 9, seed: [5; 32], hc: [6; 32], hashes: vec![[1; 32], [2; 32], [3; 32]] }
+        Body { mode: HASHED, placement, t: 2, n: 3, cp_len: 284, epoch: 9, seed: [5; 32], hc: [6; 32], hashes: vec![[1; 32], [2; 32], [3; 32]] }
     }
 
     /// The `ss` a suite's `decaps_only` returns is the suites draft's Section 3 `ss`, the same
@@ -151,7 +146,7 @@ mod tests {
         let r = Receiver::from_seed(&[9; 32], &[0x01, 0x03]);
         let meta = r.meta_address();
         let mut w = Wallet::default();
-        let cp = [7u8; 40];
+        let cp = [7u8; 284];
         for (placement, published) in [(ON_SERVERS, None), (PUBLIC, Some(&cp[..]))] {
             let (p, _) = Pointer::seal(&w, &meta, &body(placement).encode(), published).unwrap();
             assert_eq!(p.suite, 0x01);
@@ -168,10 +163,19 @@ mod tests {
         let mut q = p.clone();
         q.sealed[0] ^= 1;
         assert_eq!(q.open(&r), None);
-        // A placement 1 body announced without C', or with a C' of the wrong length, does not open.
-        let (p, _) = Pointer::seal(&w, &meta, &body(PUBLIC).encode(), Some(&cp[..39])).unwrap();
-        assert_eq!(Pointer::from_announcement(&p.eph(), &p.meta()).unwrap().open(&r), None);
-        let (p, _) = Pointer::seal(&w, &meta, &body(PUBLIC).encode(), None).unwrap();
-        assert_eq!(p.open(&r), None);
+        // A placement 1 body announced without C', or with a C' of the wrong length, and a
+        // placement 0 body with bytes after it, decrypt but do not open.
+        for (placement, tail) in [(PUBLIC, Some(&cp[..283])), (PUBLIC, None), (ON_SERVERS, Some(&cp[..]))] {
+            let (p, _) = Pointer::seal(&w, &meta, &body(placement).encode(), tail).unwrap();
+            let q = Pointer::from_announcement(&p.eph(), &p.meta()).unwrap();
+            assert!(q.decrypt(&r).is_some());
+            assert_eq!(q.open(&r), None);
+        }
+        // Both placements' metadata is length-prefixed; a prefix longer than what follows is refused.
+        let (p, _) = Pointer::seal(&w, &meta, &body(ON_SERVERS).encode(), None).unwrap();
+        let m = p.meta();
+        assert_eq!(u16::from_be_bytes([m[1], m[2]]) as usize, p.sealed.len());
+        assert_eq!(m.len(), 3 + p.sealed.len());
+        assert!(Pointer::from_announcement(&p.eph(), &m[..m.len() - 1]).is_none());
     }
 }

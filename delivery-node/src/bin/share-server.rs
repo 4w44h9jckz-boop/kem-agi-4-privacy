@@ -1,8 +1,8 @@
 //! A standalone share server (delivery draft, Section 7).
 //!
 //! ```text
-//! share-server [--host 127.0.0.1] [--port 0] [--retention 18] [--epoch-seconds 86400]
-//!              [--genesis <unix seconds>] [--max-blob 65536] [--threads 4]
+//! share-server [--host 127.0.0.1] [--port 0] [--retention 17] [--epoch-seconds 86400]
+//!              [--genesis <unix seconds>] [--max-share-bytes 65536] [--threads 4]
 //!              [--test-mode --epoch <e>]
 //! ```
 //!
@@ -22,7 +22,7 @@ fn main() {
         retention: num("--retention", d.retention),
         epoch_seconds: num("--epoch-seconds", d.epoch_seconds),
         genesis: num("--genesis", d.genesis),
-        max_blob: num("--max-blob", d.max_blob as u64) as usize,
+        max_share_bytes: num("--max-share-bytes", d.max_share_bytes as u64) as usize,
         test_mode: args.iter().any(|a| a == "--test-mode"),
         epoch: num("--epoch", 0),
     };

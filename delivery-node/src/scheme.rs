@@ -216,6 +216,22 @@ pub fn share_len(placement: u8, t: u8, cp_len: usize) -> usize {
     32 + if placement == ON_SERVERS { cp_len.div_ceil(t as usize) } else { 0 }
 }
 
+/// `len(C')` for a `C` of `c_len` bytes: the nonce, `pad(C)` and the tag.
+pub fn cp_len_for(c_len: usize) -> usize {
+    12 + (c_len / PAD + 1) * PAD + 16
+}
+
+/// Section 6: a `len(C')` is 28 bytes more than a positive multiple of `PAD`.
+pub fn cp_len_ok(cp_len: usize) -> bool {
+    cp_len > 28 && (cp_len - 28) % PAD == 0
+}
+
+/// The length of a blinded share `b_i`, which a sender keeps at most `maxShareBytes`
+/// (Section 4): the share, and in mode 1 the tag.
+pub fn blob_len(mode: u8, placement: u8, t: u8, cp_len: usize) -> usize {
+    share_len(placement, t, cp_len) + if mode == SEALED { 16 } else { 0 }
+}
+
 /// Share `i` is key share `K_i` followed by fragment `F_i` of `C'`, or `K_i` alone when `C'` is
 /// published.
 pub fn make_shares(key_shares: &[Vec<u8>], cp: &[u8], t: u8, n: u8, placement: u8) -> Vec<Vec<u8>> {
@@ -357,14 +373,16 @@ impl Body {
         v
     }
     /// Decodes a body; `None` unless it is version 2 with a known mode and placement,
-    /// `1 <= t <= n` and exactly the length its mode and `n` give.
+    /// `1 <= t <= n`, exactly the length its mode and `n` give, and a `len(C')` that is 28
+    /// bytes more than a positive multiple of `PAD` (Section 6). Whether `n` fits `S_e` is the
+    /// scanner's check, which needs the set.
     pub fn decode(b: &[u8]) -> Option<Body> {
         if b.len() < BODY_FIXED || b[0] != VERSION || b[1] > SEALED || b[2] > PUBLIC {
             return None;
         }
         let (mode, placement, t, n) = (b[1], b[2], b[3], b[4]);
         let want = BODY_FIXED + if mode == HASHED { 32 * n as usize } else { 0 };
-        if t == 0 || t > n || b.len() != want {
+        if t == 0 || t > n || b.len() != want || !cp_len_ok(u32::from_be_bytes(b[5..9].try_into().unwrap()) as usize) {
             return None;
         }
         Some(Body {
@@ -384,6 +402,19 @@ impl Body {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// `len(C')` from `len(C)` is the wrap's length, and passes Section 6's rule; others fail it.
+    #[test]
+    fn wrapped_lengths() {
+        for k in [0usize, 1, 255, 256, 1190, 65_400] {
+            let cp = wrap(&vec![1u8; k], &[2; 32], &[3; 12]);
+            assert_eq!(cp.len(), cp_len_for(k));
+            assert!(cp_len_ok(cp.len()));
+        }
+        assert!(cp_len_ok(284) && !cp_len_ok(28) && !cp_len_ok(1300) && !cp_len_ok(0));
+        assert_eq!(blob_len(SEALED, ON_SERVERS, 3, 1308), 32 + 436 + 16);
+        assert_eq!(blob_len(HASHED, PUBLIC, 3, 1308), 32);
+    }
 
     #[test]
     fn pad_roundtrip() {

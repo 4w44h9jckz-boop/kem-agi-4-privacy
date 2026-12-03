@@ -1,7 +1,7 @@
 //! The sender and the receiver of the delivery draft over the share servers' HTTP interface:
-//! Section 3 (split and blind), Section 4 (select and upload, waiting for every
-//! acknowledgement), Section 6 (fetch, check, unblind, interpolate, unpad, check `H(C)`,
-//! delete). Transport is plain HTTP to local servers: the demo has no TLS and no anonymity
+//! Section 3 (wrap, split and blind), Section 4 (select and upload, waiting for every
+//! acknowledgement, every blinded share at most `maxShareBytes`), Section 6 (skip a body whose
+//! `n` exceeds `S_e`; fetch, check, unblind, rebuild, unwrap, unpad, check `H(C)`, delete). Transport is plain HTTP to local servers: the demo has no TLS and no anonymity
 //! network, which the draft leaves to a deployment.
 
 use crate::scheme::*;
@@ -78,11 +78,12 @@ impl Net {
         self.send("POST", &format!("{endpoint}/v1/delete/{}", hex::encode(handle)), Some(json!({"d": hex::encode(d)}))).0
     }
 
-    pub fn epoch(&self, endpoint: &str) -> Option<(u64, u64)> {
+    /// A server's `(epoch, retention, max_share_bytes)`.
+    pub fn epoch(&self, endpoint: &str) -> Option<(u64, u64, u64)> {
         self.note(endpoint, "epoch");
         let (_, v) = self.send("GET", &format!("{endpoint}/v1/epoch"), None);
         let v = v?;
-        Some((v["epoch"].as_u64()?, v["retention"].as_u64()?))
+        Some((v["epoch"].as_u64()?, v["retention"].as_u64()?, v["max_share_bytes"].as_u64()?))
     }
 
     /// A request with a raw path and body (malformed ones, for the interface checks), counted
@@ -120,19 +121,45 @@ pub struct Delivery {
 pub enum SendError {
     /// `n` exceeds the number of servers in `S_e`, or the set file does not fix `S_e`.
     NoSet,
+    /// A blinded share would be longer than `maxShareBytes`: refused by the sender before any
+    /// upload (`statuses` empty), or by a server (a 413 among `statuses`), which a new seed does
+    /// not change, so the sender does not retry.
+    TooLarge { blob_len: usize, max: u64, statuses: Vec<u16> },
     /// Every attempt had a server refuse or not answer.
     Refused(Vec<u16>),
 }
 
+/// How many times a sender draws a new `K`, nonce and seed after a refusal or a server that
+/// does not answer (Section 4 step 2 bounds it; this is the reference implementation's bound).
+pub const ATTEMPTS: u32 = 4;
+
+/// The smallest `t <= n` for which every blinded share of a `C` of `c_len` bytes is at most the
+/// set's `maxShareBytes` in `mode` and `placement`, if there is one (Section 4).
+pub fn smallest_t(set: &ServerSet, c_len: usize, n: u8, mode: u8, placement: u8) -> Option<u8> {
+    (1..=n).find(|t| blob_len(mode, placement, *t, cp_len_for(c_len)) as u64 <= set.max_share_bytes)
+}
+
+/// Section 6: an opened body names `n` servers of `S_e`, which the set must hold.
+pub fn fits_set(set: &ServerSet, body: &Body) -> bool {
+    set.active(body.epoch).is_some_and(|s| body.n as usize <= s.len())
+}
+
 /// The sender: wraps `C` under a fresh key, splits the key and, in placement 0, erasure-codes
 /// `C'` into the shares; selects the servers of epoch `e`, blinds and uploads, and waits for
-/// every acknowledgement. On a refusal it deletes what it stored and starts again from the wrap
-/// with a new key and seed (Section 4). Returns the pointer body to seal.
+/// every acknowledgement. Every blinded share is at most `maxShareBytes`, or nothing is sent.
+/// On a refusal, or a server that does not answer, it sends `d_i` to every server that
+/// acknowledged and starts again from Section 3 step 2 with a new `K`, nonce and seed, at most
+/// [`ATTEMPTS`] times in all; a size refusal is not retried (Section 4). Returns the pointer
+/// body to seal.
 pub fn deliver(net: &Net, set: &ServerSet, epoch: u64, c: &[u8], t: u8, n: u8, mode: u8, placement: u8) -> Result<Delivery, SendError> {
     assert!(1 <= t && t <= n && mode <= SEALED && placement <= PUBLIC);
     let ids = set.ids(epoch).ok_or(SendError::NoSet)?;
+    let want = blob_len(mode, placement, t, cp_len_for(c.len()));
+    if want as u64 > set.max_share_bytes {
+        return Err(SendError::TooLarge { blob_len: want, max: set.max_share_bytes, statuses: vec![] });
+    }
     let mut last = vec![];
-    for attempt in 1..=4u32 {
+    for attempt in 1..=ATTEMPTS {
         let (key, nonce): ([u8; 32], [u8; 12]) = (rand::random(), rand::random());
         let cp = wrap(c, &key, &nonce);
         let shares = make_shares(&split(&key, t, n), &cp, t, n, placement);
@@ -163,12 +190,15 @@ pub fn deliver(net: &Net, set: &ServerSet, epoch: u64, c: &[u8], t: u8, n: u8, m
             };
             return Ok(Delivery { body, cp, servers, attempts: attempt, blob_len });
         }
-        // Delete what was stored under this seed before drawing a new one.
+        // Delete what was stored under this seed before drawing a new one, or stopping.
         for (i, s) in statuses.iter().enumerate() {
             if *s == 201 {
                 let ep = set.endpoint(epoch, servers[i]).unwrap();
                 net.delete_share(ep, &handle(&seed, i as u32 + 1), &delete_secret(&seed, i as u32 + 1));
             }
+        }
+        if statuses.contains(&413) {
+            return Err(SendError::TooLarge { blob_len, max: set.max_share_bytes, statuses });
         }
         last = statuses;
     }

@@ -4,10 +4,10 @@
 //!
 //! | request | answers |
 //! |---|---|
-//! | `PUT /v1/share/<handle, 32 hex>` `{"del_hash": hex32, "epoch": int, "blob": hex}` | 201 stored; 400 malformed; 409 handle already held; 413 too large; 422 epoch neither the current one nor the one before |
+//! | `PUT /v1/share/<handle, 32 hex>` `{"del_hash": hex32, "epoch": int, "blob": hex}` | 201 stored; 400 malformed; 409 handle already held; 413 above `maxShareBytes`; 422 epoch neither the current one nor the one before |
 //! | `GET /v1/share/<handle>` | 200 `{"blob": hex}` until the end of epoch `e + retention`; 404 otherwise |
 //! | `POST /v1/delete/<handle>` `{"d": hex32}` | 204 if `SHA3-256(d)` is the stored `del_hash`; 403 if not; 404 unknown |
-//! | `GET /v1/epoch` | 200 `{"epoch": int, "retention": int}` |
+//! | `GET /v1/epoch` | 200 `{"epoch": int, "retention": int, "max_share_bytes": int}` |
 //!
 //! A share is dropped once the current epoch passes `e + retention`. The clock is
 //! `(unix time - genesis) / epoch_seconds`, or, in test mode only, a manual one. Test mode adds
@@ -59,8 +59,8 @@ pub struct Config {
     pub epoch_seconds: u64,
     /// Unix time of the start of epoch 0.
     pub genesis: u64,
-    /// The largest blob accepted, in bytes.
-    pub max_blob: usize,
+    /// `maxShareBytes`, the set's largest blinded share, in bytes; a larger one is refused (413).
+    pub max_share_bytes: usize,
     /// The manual clock and the `/test` routes.
     pub test_mode: bool,
     /// The manual clock's first value, in test mode.
@@ -69,7 +69,7 @@ pub struct Config {
 
 impl Default for Config {
     fn default() -> Self {
-        Self { retention: 18, epoch_seconds: 86_400, genesis: 0, max_blob: 64 * 1024, test_mode: false, epoch: 0 }
+        Self { retention: 17, epoch_seconds: 86_400, genesis: 0, max_share_bytes: 64 * 1024, test_mode: false, epoch: 0 }
     }
 }
 
@@ -155,7 +155,7 @@ impl State {
             }
             ("GET", ["v1", "epoch"]) => {
                 self.count("epoch", 200);
-                (200, Some(json!({"epoch": self.epoch(), "retention": self.cfg.retention})))
+                (200, Some(json!({"epoch": self.epoch(), "retention": self.cfg.retention, "max_share_bytes": self.cfg.max_share_bytes})))
             }
             (_, ["test", ..]) if self.cfg.test_mode => self.test(method, &parts[1..], body),
             _ => (404, None),
@@ -166,7 +166,7 @@ impl State {
     fn store_share(&mut self, hd: &str, body: &[u8]) -> Reply {
         let Some(handle) = parse_handle(hd) else { return (400, None) };
         // The request can be no longer than the largest blob in hex and a little JSON.
-        if body.len() > 2 * self.cfg.max_blob + 1024 {
+        if body.len() > 2 * self.cfg.max_share_bytes + 1024 {
             return (413, None);
         }
         let Ok(v) = serde_json::from_slice::<Value>(body) else { return (400, None) };
@@ -178,7 +178,7 @@ impl State {
         if blob.is_empty() {
             return (400, None);
         }
-        if blob.len() > self.cfg.max_blob {
+        if blob.len() > self.cfg.max_share_bytes {
             return (413, None);
         }
         let now = self.epoch();
@@ -260,7 +260,7 @@ pub fn serve(server: tiny_http::Server, state: State, threads: usize) {
                     let mut body = vec![];
                     let limit = {
                         let s = state.lock().unwrap();
-                        2 * s.cfg.max_blob as u64 + 1025
+                        2 * s.cfg.max_share_bytes as u64 + 1025
                     };
                     let _ = std::io::Read::read_to_end(&mut std::io::Read::take(req.as_reader(), limit), &mut body);
                     let path = req.url().split('?').next().unwrap_or("").to_string();
@@ -292,7 +292,7 @@ mod tests {
 
     #[test]
     fn statuses() {
-        let mut s = State::new(Config { retention: 2, max_blob: 64, test_mode: true, epoch: 10, ..Config::default() });
+        let mut s = State::new(Config { retention: 2, max_share_bytes: 64, test_mode: true, epoch: 10, ..Config::default() });
         let (hd, d) = ([1u8; 16], [2u8; 32]);
         assert_eq!(put(&mut s, &hd, &d, 10, b"blob"), 201);
         assert_eq!(put(&mut s, &hd, &d, 10, b"blob"), 409);
