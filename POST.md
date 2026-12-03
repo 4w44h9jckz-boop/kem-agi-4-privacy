@@ -1,4 +1,4 @@
-<!-- Draft of the post, not yet published. Copied from the authors' working copy on 2026-11-30; changes are made there and copied here. -->
+<!-- Draft of the post, not yet published. Copied from the authors' working copy on 2026-12-03; changes are made there and copied here. -->
 
 # KEM Agility and Ciphertext Storage for Privacy Protocols
 
@@ -242,4 +242,3 @@ The receiver's keys can leave permanent storage too: a registry entry can hold o
 A ciphertext announced apart from the paying transaction, without the stealth address and at another time, can limit a break of anonymity alone to who was paid something, not which payment. That holds only if nothing public ties the two, e.g. a hash of the ciphertext committed in the payment, or the account that announces it. A break that recovers the payment's opening, i.e. the stealth address tweak or the note's secrets, links them anyway.
 
 Thus, for now the hedge is mostly agility itself, i.e. switching to a hybrid PQ suite early, so that what is harvested stays unreadable.
-
