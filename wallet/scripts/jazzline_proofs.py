@@ -77,7 +77,8 @@ CL_EXTRACTIONS = [
 
 
 def sh(cmd, cwd=None, env=None, check=True):
-    r = subprocess.run(cmd, cwd=cwd, env=env, shell=isinstance(cmd, str), capture_output=True, text=True)
+    r = subprocess.run(cmd, cwd=cwd, env=env, shell=isinstance(cmd, str), capture_output=True, text=True,
+                       stdin=subprocess.DEVNULL)
     if check and r.returncode != 0:
         sys.exit(f"{cmd} failed:\n{r.stdout[-3000:]}{r.stderr[-3000:]}")
     return r.stdout.strip()
@@ -85,7 +86,8 @@ def sh(cmd, cwd=None, env=None, check=True):
 
 def run(cmd, cwd, env, log=None):
     t0 = time.time()
-    r = subprocess.run(cmd, cwd=cwd, env=env, shell=isinstance(cmd, str), capture_output=True, text=True)
+    r = subprocess.run(cmd, cwd=cwd, env=env, shell=isinstance(cmd, str), capture_output=True, text=True,
+                       stdin=subprocess.DEVNULL)
     out = r.stdout + r.stderr
     if log:
         open(log, "w").write(out)
@@ -295,7 +297,8 @@ def main():
             for jazz, fn, cl in re.findall(r"jazz2cl (\S+\.jazz) -f (\S+) > (\S+\.cl)", mk):
                 shipped = open(f"{ex}/{d}/{cl}").read()
                 c_code, c_secs, c_out = run(["cv", "-v", cl], f"{ex}/{d}", e, f"{logdir}/cv-{d}-{cl}.log")
-                g = subprocess.run(["jazz2cl", jazz, "-f", fn], cwd=f"{ex}/{d}", env=e, capture_output=True, text=True)
+                g = subprocess.run(["jazz2cl", jazz, "-f", fn], cwd=f"{ex}/{d}", env=e, capture_output=True, text=True,
+                                   stdin=subprocess.DEVNULL)
                 row = {"dir": d, "model": cl, "function": fn,
                        "shipped": {"cv_exit": c_code, "cv_seconds": c_secs, "cv_verified": ok(c_code, c_out),
                                    "cv_result": [l for l in c_out.splitlines() if "result" in l.lower()][-1:]},
