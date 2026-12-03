@@ -40,8 +40,8 @@ is the code that produced it.
 - **Harvest:** an adversary that later breaks the receiver's KEM, and holds the whole public
   channel and whatever servers kept, links no payment and reads no note while fewer than three of
   a payment's servers kept their shares, and links and reads that payment once three did; at
-  17-of-32 the same holds at 16 and 17. With
-  the envelope announced publicly, as the suites draft alone does, it links and reads all four.
+  17-of-32, the same with 16 and 17. With the envelope announced publicly, as the suites draft
+  alone does, it links and reads all four.
   With the pointer in the paying transaction it links all four without reading them, which is why
   the draft says to announce the pointer apart.
 - **Selection:** a Monte Carlo of `Select` over 300 entries of mixed weight (32 and 2,048, as after
