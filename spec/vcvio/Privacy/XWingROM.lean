@@ -1018,6 +1018,132 @@ theorem post_proj (sk₁ : K₁.SK) (x : F) (cS : K₁.CT × G) (ssS : K₁.SS)
     · simp only [h, ↓reduceIte]
       exact post_dec K₁ F g Key x sk₁ cS ssS c σ
 
+omit [DecidableEq K₁.CT] in
+/-- The reduction's whole first phase, run under the decision oracle, projects to the real one. -/
+theorem pre_sim (sk₁ : K₁.SK) (x : F) {α : Type}
+    (oa : OracleComp (xwingRO K₁ F g Key).IND_CCA_oracleSpec α) :
+    (simulateQ (preR K₁ F g Key sk₁ x) oa).run ∅
+      = Prod.map id (fun σ => merge K₁ F g Key x σ.1 σ.2) <$>
+          simulateQ (ddhImpl F G x) ((simulateQ (sdhPre K₁ F g Key sk₁ (x • g)) oa).run (∅, ∅)) := by
+  rw [simulateQ_StateT_compose (sdhPre K₁ F g Key sk₁ (x • g)) (ddhImpl F G x)
+      (fun t => StateT.mk fun s => simulateQ (ddhImpl F G x) ((sdhPre K₁ F g Key sk₁ (x • g) t).run s))
+      (fun _ _ => rfl)]
+  calc (simulateQ (preR K₁ F g Key sk₁ x) oa).run ∅
+      = (simulateQ (preR K₁ F g Key sk₁ x) oa).run (merge K₁ F g Key x ∅ ∅) := by
+        rw [merge_empty]
+    _ = _ := (OracleComp.map_run_simulateQ_eq_of_query_map_eq
+        (fun t => StateT.mk fun s =>
+          simulateQ (ddhImpl F G x) ((sdhPre K₁ F g Key sk₁ (x • g) t).run s))
+        (preR K₁ F g Key sk₁ x) (fun σ => merge K₁ F g Key x σ.1 σ.2)
+        (fun t s => pre_proj K₁ F g Key sk₁ x t s) oa (∅, ∅)).symm
+
+/-- The reduction's whole second phase, run under the decision oracle, projects to `flagR`'s. -/
+theorem post_sim (sk₁ : K₁.SK) (x : F) (cS : K₁.CT × G) (ssS : K₁.SS) {α : Type}
+    (oa : OracleComp (xwingRO K₁ F g Key).IND_CCA_oracleSpec α)
+    (T : (roSpec K₁ (G := G) Key).QueryCache) (P : (pSpec K₁ (G := G) Key).QueryCache) :
+    (simulateQ (flagR K₁ F g Key sk₁ x cS (ssS, x • cS.2, cS.2, x • g)) oa).run
+        (merge K₁ F g Key x T P, none, none)
+      = Prod.map id (projQ K₁ F g Key x) <$> simulateQ (ddhImpl F G x)
+          ((simulateQ (sdhPost K₁ F g Key sk₁ (x • g) cS ssS) oa).run (T, P, none, none)) := by
+  rw [simulateQ_StateT_compose (sdhPost K₁ F g Key sk₁ (x • g) cS ssS) (ddhImpl F G x)
+      (fun t => StateT.mk fun s =>
+        simulateQ (ddhImpl F G x) ((sdhPost K₁ F g Key sk₁ (x • g) cS ssS t).run s))
+      (fun _ _ => rfl)]
+  exact (OracleComp.map_run_simulateQ_eq_of_query_map_eq
+    (fun t => StateT.mk fun s =>
+      simulateQ (ddhImpl F G x) ((sdhPost K₁ F g Key sk₁ (x • g) cS ssS t).run s))
+    (flagR K₁ F g Key sk₁ x cS (ssS, x • cS.2, cS.2, x • g)) (projQ K₁ F g Key x)
+    (fun t s => post_proj K₁ F g Key sk₁ x cS ssS t s) oa (T, P, none, none)).symm
+
+/-- The reduction to strong Diffie-Hellman. Given `X` and `Y`, it makes the first half's keys
+and the challenge's first ciphertext itself, and plays the game with `X` as the receiver's
+X25519 key and `Y` as the challenge's X25519 ciphertext, answering with `sdhPre` and `sdhPost`,
+which need no `x`. It outputs the group element of a recorded query at the challenge point. -/
+noncomputable def redSDH (A : (xwingRO K₁ F g Key).IND_CCA_Adversary) : StrongDHAdversary G where
+  run X Y := do
+    let kc ← (liftM ($ᵗ K₁.Coins) : OracleComp (unifSpec + ddhSpec G) K₁.Coins)
+    let z₁ ← (simulateQ (sdhPre K₁ F g Key (K₁.keygen kc).2 X)
+      (A.preChallenge ((K₁.keygen kc).1, X))).run (∅, ∅)
+    let e ← (liftM ($ᵗ K₁.Coins) : OracleComp (unifSpec + ddhSpec G) K₁.Coins)
+    let kR ← (liftM ($ᵗ Key) : OracleComp (unifSpec + ddhSpec G) Key)
+    let z ← (simulateQ (sdhPost K₁ F g Key (K₁.keygen kc).2 X
+        ((K₁.encaps (K₁.keygen kc).1 e).2, Y) (K₁.encaps (K₁.keygen kc).1 e).1)
+      (A.postChallenge z₁.1 ((K₁.encaps (K₁.keygen kc).1 e).2, Y) kR)).run
+        (z₁.2.1, z₁.2.2, none, none)
+    return z.2.2.2.1.getD 0
+
+/-- A query recorded at the challenge point is a strong Diffie-Hellman break. -/
+theorem flag_ro_le (A : (xwingRO K₁ F g Key).IND_CCA_Adversary) :
+    Pr{let w ← flagRun K₁ F g Key A}[w.2.1.isSome = true]
+      ≤ strongDHAdvantage F g (redSDH K₁ F g Key A) := by
+  simp only [strongDHAdvantage, strongDHExp, flagRun, map_bind, bind_pure_comp, Functor.map_map]
+  refine le_of_eq_of_le ((prEvent_bind_bind_swap_of_uniform _ _ _).trans
+    (prEvent_bind_congr_of_support _ _ _ fun x _ =>
+      (prEvent_bind_congr_of_support _ _ _ fun kc _ =>
+        (prEvent_bind_congr_of_support _ _ _ fun z₁ _ => prEvent_bind_bind_swap_of_uniform _ _ _).trans
+          (prEvent_bind_bind_swap_of_uniform _ _ _)).trans
+        (prEvent_bind_bind_swap_of_uniform _ _ _))) ?_
+  refine prEvent_bind_mono_of_support _ _ _ fun x _ => ?_
+  refine prEvent_bind_mono_of_support _ _ _ fun r _ => ?_
+  simp only [redSDH, simulateQ_bind, ddh_liftM, map_bind, bind_pure_comp]
+  refine prEvent_bind_mono_of_support _ _ _ fun kc _ => ?_
+  rw [preRun, pre_compose, pre_sim, bind_map_left]
+  refine prEvent_bind_mono_of_support _ _ _ fun z₁ _ => ?_
+  refine prEvent_bind_mono_of_support _ _ _ fun e _ => ?_
+  refine prEvent_bind_mono_of_support _ _ _ fun kR _ => ?_
+  have htS : tSt K₁ F g kc e x r = ((K₁.encaps (K₁.keygen kc).1 e).1,
+      x • (cSt K₁ F g kc e r).2, (cSt K₁ F g kc e r).2, x • g) := by
+    simp only [tSt, cSt]
+    rw [smul_comm r x g]
+  simp only [Prod.map_fst, Prod.map_snd, id_eq]
+  rw [htS, post_sim, simulateQ_map, Functor.map_map, Functor.map_map]
+  refine prEvent_mono_of_support _ _ _ fun w hw h => ?_
+  have hw' : Prod.map id (projQ K₁ F g Key x) w ∈ support ((simulateQ (flagR K₁ F g Key
+      (K₁.keygen kc).2 x (cSt K₁ F g kc e r) ((K₁.encaps (K₁.keygen kc).1 e).1,
+        x • (cSt K₁ F g kc e r).2, (cSt K₁ F g kc e r).2, x • g))
+      (A.postChallenge z₁.1 (cSt K₁ F g kc e r) kR)).run
+        (merge K₁ F g Key x z₁.2.1 z₁.2.2, none, none)) := by
+    rw [post_sim, support_map]
+    exact Set.mem_image_of_mem _ hw
+  have hinv := simulateQ_run_preservesInv _ _
+    (rec_inv K₁ F g Key (K₁.keygen kc).2 x (cSt K₁ F g kc e r) _ rfl) _ _
+    (recInv_init K₁ Key _ _ _ _) _ hw'
+  change w.2.2.2.1.isSome = true at h
+  obtain ⟨Z, hZ⟩ := Option.isSome_iff_exists.mp h
+  change decide (w.2.2.2.1.getD 0 = (x * r) • g) = true
+  rw [hZ, Option.getD_some, hinv.1 Z hZ]
+  exact decide_eq_true (mul_smul x r g).symm
+
+/-! ## The theorem -/
+
+/-- **X-Wing's X25519 side, in the random oracle model.** With the combiner a random oracle,
+X-Wing's IND-CCA advantage is at most the sum of three terms:
+- `preHit A`, the probability that the adversary's first phase, which runs before the challenge
+  exists, asks the oracle at the challenge's combiner input, directly or through decapsulation;
+- the strong Diffie-Hellman advantage of `redSDH A`, which never learns the receiver's X25519
+  secret `x`;
+- the C2PRI advantage of `redC2PRIrom A` against the first half.
+
+`hK₁` is the first half's correctness. The first half's IND-CCA is not assumed. -/
+theorem xwing_indcca_of_x25519 (hK₁ : K₁.Correct) (A : (xwingRO K₁ F g Key).IND_CCA_Adversary) :
+    (xwingRO K₁ F g Key).IND_CCA_Advantage (ProbCompRuntime.rom (roSpec K₁ (G := G) Key)) A
+      ≤ preHit K₁ F g Key A + strongDHAdvantage F g (redSDH K₁ F g Key A)
+        + c2priAdvantage K₁ (redC2PRIrom K₁ F g Key A) := by
+  rw [advantage_eq]
+  calc _ ≤ Pr{let w ← midRun K₁ F g Key A}[w.2 ≠ none] := hop K₁ F g Key A
+    _ ≤ Pr{let w ← flagRun K₁ F g Key A}[w.1 = true ∨ w.2.1.isSome = true ∨ w.2.2.isSome = true] :=
+        mid_le_flag K₁ F g Key A
+    _ ≤ Pr{let w ← flagRun K₁ F g Key A}[w.1 = true]
+          + Pr{let w ← flagRun K₁ F g Key A}[w.2.1.isSome = true ∨ w.2.2.isSome = true] :=
+        prEvent_or_le _ _ _
+    _ ≤ Pr{let w ← flagRun K₁ F g Key A}[w.1 = true]
+          + (Pr{let w ← flagRun K₁ F g Key A}[w.2.1.isSome = true]
+            + Pr{let w ← flagRun K₁ F g Key A}[w.2.2.isSome = true]) :=
+        add_le_add le_rfl (prEvent_or_le _ _ _)
+    _ ≤ _ := by
+        rw [flag_pre_eq, ← add_assoc]
+        exact add_le_add (add_le_add le_rfl (flag_ro_le K₁ F g Key A)) (flag_dec_le K₁ F g Key hK₁ A)
+
 end Bridge
 
 end PQSAP
