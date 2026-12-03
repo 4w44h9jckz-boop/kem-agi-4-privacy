@@ -123,7 +123,7 @@ The fallback was not needed: Railgun's circuit ran.
 |---|---|---|
 | the suites draft: a core for any privacy protocol, a profile for ERC-5564 | `erc/erc-agile-kem-suites.md` | split at `362d162` |
 | conformance vectors | `erc/assets/vectors/` | generated at `1f12ffc` |
-| the draft's behaviour tests A to F | `wallet/src/bin/erc_behaviours.rs` | `2026-11-30-erc-behaviour-tests-4.json` (`ced7eea`), `-5.json` (`1f12ffc`) |
+| the draft's behavior tests A to F | `wallet/src/bin/erc_behaviours.rs` | `2026-11-30-erc-behaviour-tests-4.json` (`ced7eea`), `-5.json` (`1f12ffc`) |
 | the privacy layer: `ERCSuite`, X-Wing's IND-CCA from either half (classical random oracle), key-revealing ANO-CCA from IND-CCA and anonymity from the ciphertext alone | `spec/vcvio/` | `2026-12-03-lean-spec-check-5.json` (`dee6c33`) |
 | a walk through the proofs for readers new to Lean | `spec/TUTORIAL.md` | |
 | the dry run: 100 receivers leave a broken suite | `kohaku-rs` fork, `experiment/kem-swap-drill` | `bench/results/2026-12-03-kem-swap-drill.json` there (`4ad502e`), 17 of 17 checks |
@@ -157,7 +157,7 @@ the random oracle, and the hypothesis that the tweak acts transitively on the sp
 
 ### Smaller items
 
-- re-record the behaviour tests from a clean worktree: `2026-11-30-erc-behaviour-tests-5.json`,
+- re-record the behavior tests from a clean worktree: `2026-11-30-erc-behaviour-tests-5.json`,
   the source of the draft's version 3 cost figures, was written from a dirty one at `1f12ffc`
 - regenerate the vectors so their headers cite the draft's current section numbers, at the next
   regeneration or before filing
