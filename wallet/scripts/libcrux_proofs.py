@@ -16,8 +16,9 @@ Tools, all fetched outside the repository (nothing of libcrux, hax, F*, Z3 or HA
   Z3         /root/deps/z3-4.13.3           release binary, the --z3version of libcrux's Makefile
   HACL*      /root/deps/hacl-star-b75b1a4   git, the hacl-star rev in libcrux's flake.lock
 
-Usage: python3 wallet/scripts/libcrux_proofs.py [--admit] [--slow] [--check MODULE ...]
+Usage: python3 wallet/scripts/libcrux_proofs.py [--admit] [--slow] [--jobs N] [--check MODULE ...]
   --admit  lax mode, as libcrux's CI (every SMT query admitted)
+  --jobs   make's parallel jobs (default 4); fewer need less memory
   --slow   also verify SLOW_MODULES (VERIFY_SLOW_MODULES=yes)
   --check  verify these modules of the Makefile's ADMIT_MODULES instead of admitting them
            (e.g. --check Libcrux_ml_kem.Ind_cpa.fst Libcrux_ml_kem.Sampling.fst)
@@ -83,9 +84,15 @@ def module_list(var, makefile):
 
 
 def main():
-    admit = "--admit" in sys.argv
-    slow = "--slow" in sys.argv
-    check = sys.argv[sys.argv.index("--check") + 1:] if "--check" in sys.argv else []
+    args = sys.argv[1:]
+    jobs = 4
+    if "--jobs" in args:
+        i = args.index("--jobs")
+        jobs = int(args[i + 1])
+        del args[i:i + 2]
+    admit = "--admit" in args
+    slow = "--slow" in args
+    check = args[args.index("--check") + 1:] if "--check" in args else []
     e = env()
     root = sh(["git", "rev-parse", "--show-toplevel"])
     assert sh(["git", "-C", LIBCRUX, "rev-parse", "HEAD"]) == LIBCRUX_COMMIT
@@ -126,7 +133,7 @@ def main():
             sys.exit(f"not in ADMIT_MODULES: {unknown}")
         make_args = ["ADMIT_MODULES=" + " ".join(m for m in module_list("ADMIT_MODULES", makefile) if m not in check)]
     t0 = time.time()
-    mk = subprocess.run(["make", "-k", "-j4", "-C", EXTRACTION, *make_args], env=menv, capture_output=True, text=True)
+    mk = subprocess.run(["make", "-k", f"-j{jobs}", "-C", EXTRACTION, *make_args], env=menv, capture_output=True, text=True)
     prove_s = round(time.time() - t0, 1)
     log = mk.stdout + mk.stderr
     logdir = f"{root}/wallet/target/libcrux-proofs"
@@ -168,7 +175,7 @@ def main():
                     + (f" except {', '.join(check)}" if check else "")
                     + ("" if slow else " and SLOW_MODULES") + " admitted",
             "steps": ["cargo update hax-lib --precise 0.4.1", "python3 hax.py extract (in libcrux-ml-kem)",
-                      "make -k -j4 -C proofs/fstar/extraction" + (" OTHERFLAGS=--admit_smt_queries true" if admit else "")
+                      f"make -k -j{jobs} -C proofs/fstar/extraction" + (" OTHERFLAGS=--admit_smt_queries true" if admit else "")
                       + (" VERIFY_SLOW_MODULES=yes" if slow else "") + "".join(f" '{a}'" for a in make_args)],
         },
         "trusted": {
