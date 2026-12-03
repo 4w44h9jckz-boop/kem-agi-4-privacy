@@ -1,5 +1,6 @@
 //! Measures each registered suite: the specification's hypothesis on 10^4 random
-//! cases, scan time per announcement entry, and envelope bytes. Writes
+//! cases, scan time per announcement entry, the decapsulation and viewing-key parse it
+//! starts with, and envelope bytes. Writes
 //! bench/results/<date>-wallet-suites.json.
 //!
 //! Usage: cargo run --release --bin measure [cases] [seconds-per-timing]
@@ -55,6 +56,9 @@ fn main() {
             std::hint::black_box(s.decaps_only(&sk, &e.ct));
             i += 1;
         });
+        let parse = time(budget, 200, || {
+            std::hint::black_box(s.view_sk_ok(&sk));
+        });
         let mut i = 0;
         let mut found_other = 0usize;
         let scan_other = time(budget, 200, || {
@@ -78,6 +82,7 @@ fn main() {
                        "note": NOTE_LEN, "envelope": env.to_bytes().len(),
                        "ephemeral_pub_key_field": env.ephemeral_pub_key().len(), "metadata_field": env.metadata().len() },
             "decaps_only": record::stats(decaps),
+            "view_sk_parse": record::stats(parse),
             "scan_entry_not_mine": record::stats(scan_other), "scan_entry_not_mine_found": found_other,
             "scan_entry_mine": record::stats(scan_mine), "scan_entry_mine_found_all": found_mine > 0,
         }));

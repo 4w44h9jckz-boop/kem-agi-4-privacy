@@ -172,6 +172,8 @@ pub trait DynSuite: Sync {
     fn correctness_failures(&self, n: usize) -> usize;
     /// Decapsulation alone, on bytes (for timing).
     fn decaps_only(&self, view_sk: &[u8], ct: &[u8]) -> Option<[u8; 32]>;
+    /// Parsing and checking the viewing key, which `scan` and `decaps_only` do first (for timing).
+    fn view_sk_ok(&self, view_sk: &[u8]) -> bool;
     /// The suite's KEM before the binding (canaries post `keccak256(ss_kem)`).
     fn kem_encaps(&self, view_pk: &[u8], seed: &[u8; 32]) -> Option<(Vec<u8>, Vec<u8>)>;
     fn kem_decaps(&self, view_sk: &[u8], ct: &[u8]) -> Option<Vec<u8>>;
@@ -282,6 +284,9 @@ impl<B: SuiteDef + Sync> DynSuite for SuiteImpl<B> {
     fn decaps_only(&self, view_sk: &[u8], ct: &[u8]) -> Option<[u8; 32]> {
         count_decaps();
         Some(B::decaps(&B::sk_from_bytes(view_sk)?, &B::ct_from_bytes(ct)?))
+    }
+    fn view_sk_ok(&self, view_sk: &[u8]) -> bool {
+        B::sk_from_bytes(view_sk).is_some()
     }
     fn kem_encaps(&self, view_pk: &[u8], seed: &[u8; 32]) -> Option<(Vec<u8>, Vec<u8>)> {
         B::raw_encaps(view_pk, seed)
