@@ -7,8 +7,10 @@ It follows erc/erc-threshold-envelope-delivery.md end to end on an in-memory pub
 set of in-process servers, and writes bench/results/<date>-delivery-sim.json with the commit and
 command. What is real and what stands in:
 
-- real: Shamir sharing over GF(2^8) (bytewise, polynomial 0x11d) of the padded ciphertext itself;
-  the beacon chain's swap-or-not shuffle (compute_shuffled_index and compute_shuffled_permutation
+- real: the padded ciphertext encrypted under a fresh key with ChaCha20-Poly1305, the key split
+  t-of-n by Shamir's scheme over GF(2^8) (bytewise, polynomial 0x11d), and the encrypted ciphertext
+  either erasure-coded across the same servers by a systematic Reed-Solomon code over that field
+  or published; the beacon chain's swap-or-not shuffle (compute_shuffled_index and compute_shuffled_permutation
   of consensus-specs phase0: SHA-256, 90 rounds, little-endian encodings) under the sender's seed;
   the blinding of each share with a SHAKE256 stream (hashed mode) or ChaCha20-Poly1305 (sealed
   mode); the handles, deletion secrets and pointer of the draft; an epoch-based server set with a
@@ -32,7 +34,9 @@ from prims import BASE, aead_decrypt, aead_encrypt, selftest, x25519
 
 ZERO_NONCE = bytes(12)
 HASHED, SEALED = 0, 1
-VERSION = 1
+ON_SERVERS, PUBLIC = 0, 1  # where the encrypted ciphertext C' lives
+VERSION = 2
+WRAP_AD = b"pqsap/delivery/v2"
 PAD = 256          # C is padded to a multiple of this many bytes
 RETENTION = 18     # epochs a share is kept after the epoch it was uploaded in
 LOOKAHEAD = 2      # a join or exit requested in epoch e takes effect at e + LOOKAHEAD
@@ -135,6 +139,50 @@ def pad(c):
 def unpad(p):
     q = p.rstrip(b"\x00")
     return q[:-1] if q.endswith(b"\x80") else None
+
+
+def rs_encode(data, t, n):
+    """Systematic Reed-Solomon over GF(2^8): the data, padded with zero bytes to t equal chunks, are
+    the values at x = 1..t of one polynomial per byte position; fragment x is its value at x."""
+    size = -(-len(data) // t)
+    padded = data + bytes(size * t - len(data))
+    chunks = [padded[i * size:(i + 1) * size] for i in range(t)]
+    base = list(range(1, t + 1))
+    return [chunks[x - 1] if x <= t else combine(lagrange(base, x), chunks) for x in range(1, n + 1)]
+
+
+def rs_decode(points, t, length):
+    """points: [(x, fragment)], t of them; returns the first `length` bytes of the data."""
+    xs, frags = [x for x, _ in points], [f for _, f in points]
+    return b"".join(combine(lagrange(xs, j), frags) for j in range(1, t + 1))[:length]
+
+
+def wrap(c, key=None, nonce=None):
+    """Section 3: C' = nonce || ChaCha20-Poly1305(K, nonce, pad(C), ad = "pqsap/delivery/v2")."""
+    key, nonce = key or os.urandom(32), nonce or os.urandom(12)
+    return key, nonce + aead_encrypt(key, nonce, pad(c), WRAP_AD)
+
+
+def unwrap(key, cp):
+    try:
+        return unpad(aead_decrypt(key, cp[:12], cp[12:], WRAP_AD))
+    except ValueError:
+        return None
+
+
+def make_shares(key_shares, cp, t, n, placement):
+    """Share i is the key share k_i followed by the fragment f_i of C', or k_i alone when C' is
+    published."""
+    if placement == PUBLIC:
+        return list(key_shares)
+    return [k + f for k, f in zip(key_shares, rs_encode(cp, t, n))]
+
+
+def rebuild(points, t, placement, cp_len, public_cp=None):
+    """points: [(x, share)], t of them; returns C, or None if it does not decrypt."""
+    key = shamir_join([(x, s[:32]) for x, s in points])
+    cp = public_cp if placement == PUBLIC else rs_decode([(x, s[32:]) for x, s in points], t, cp_len)
+    return unwrap(key, cp) if cp is not None else None
 
 
 # ---------------------------------------------------------------- the beacon chain's shuffle
@@ -275,11 +323,14 @@ def open_pointer(keys, pointer):
         body = aead_decrypt(H(b"pqsap/pointer/v1", ss), ZERO_NONCE, sealed, ct + tag)
     except ValueError:
         return None
-    mode, t, n = body[1], body[2], body[3]
-    p = {"mode": mode, "t": t, "n": n, "epoch": struct.unpack(">Q", body[4:12])[0],
-         "seed": body[12:44], "hc": body[44:76], "hashes": None}
+    if body[0] != VERSION:
+        return None
+    mode, placement, t, n = body[1], body[2], body[3], body[4]
+    p = {"mode": mode, "placement": placement, "t": t, "n": n,
+         "cp_len": struct.unpack(">I", body[5:9])[0], "epoch": struct.unpack(">Q", body[9:17])[0],
+         "seed": body[17:49], "hc": body[49:81], "hashes": None}
     if mode == HASHED:
-        p["hashes"] = [body[76 + 32 * i:108 + 32 * i] for i in range(n)]
+        p["hashes"] = [body[81 + 32 * i:113 + 32 * i] for i in range(n)]
     return p
 
 
@@ -351,14 +402,15 @@ class World:
                 s.tick(self.epoch)
 
 
-def pay(world, keys, note, t, n, mode=HASHED, together=False, announce_c=False):
+def pay(world, keys, note, t, n, mode=HASHED, placement=ON_SERVERS, together=False, announce_c=False):
     c, addr = payment_ciphertext(keys, note)
     if announce_c:  # the baseline: the payment protocol announces C on the public channel
         world.send([("pay", addr), ("ciphertext", c)])
         return {"address": addr}
     seed, e = os.urandom(32), world.epoch
     ids = select(seed, e, n, world.active(e))
-    shares = shamir_split(pad(c), t, n)
+    key, cp = wrap(c)
+    shares = make_shares(shamir_split(key, t, n), cp, t, n, placement)
     blobs, placed = [], []
     for i, (sid, share) in enumerate(zip(ids, shares), start=1):
         h = handle(seed, i)
@@ -366,16 +418,17 @@ def pay(world, keys, note, t, n, mode=HASHED, together=False, announce_c=False):
         world.servers[sid].upload("sender", h, H(delete_secret(seed, i)), e + RETENTION, blob)
         blobs.append(blob)
         placed.append((sid, h))
-    body = (bytes([VERSION, mode, t, n]) + u64(e) + seed + H(c)
+    body = (bytes([VERSION, mode, placement, t, n]) + u32(len(cp)) + u64(e) + seed + H(c)
             + (b"".join(H(b) for b in blobs) if mode == HASHED else b""))
     pointer = make_pointer(keys, body)
+    items = [("pointer", pointer)] + ([("wrapped", cp)] if placement == PUBLIC else [])
     if together:
-        world.send([("pay", addr), ("pointer", pointer)])
+        world.send([("pay", addr)] + items)
     else:
         world.send([("pay", addr)])
         world.send([("other", b"")])
-        world.send([("pointer", pointer)])
-    return {"address": addr, "placed": placed, "seed": seed, "blobs": blobs, "c": c,
+        world.send(items)
+    return {"address": addr, "placed": placed, "seed": seed, "blobs": blobs, "c": c, "cp": cp,
             "body_bytes": len(body), "pointer_bytes": len(pointer)}
 
 
@@ -412,7 +465,8 @@ def receive(world, keys):
             if len(good) < t:
                 out.append(dict(row, status="lost"))
                 continue
-            c = unpad(shamir_join(good))
+            public = next((d for k, d in items if k == "wrapped"), None)
+            c = rebuild(good, t, p["placement"], p["cp_len"], public)
             res = open_payment(keys, c) if c is not None and H(c) == p["hc"] else None
             if res is None or res[0] not in paid:
                 out.append(dict(row, status="bad"))
@@ -449,7 +503,8 @@ def harvest(world, keys):
                 if share is not None:
                     good.append((i, share))
             if len(good) >= p["t"]:
-                c = unpad(shamir_join(good[:p["t"]]))
+                public = next((d for k, d in items if k == "wrapped"), None)
+                c = rebuild(good[:p["t"]], p["t"], p["placement"], p["cp_len"], public)
                 res = open_payment(keys, c) if c else None
                 if res:
                     linked.add(res[0])
@@ -470,12 +525,12 @@ def scenario_shuffle(rng):
     return rows
 
 
-def scenario_delivery(t, n, size, mode):
+def scenario_delivery(t, n, size, mode, placement=ON_SERVERS):
     out = {}
     for label, behaviour, count in [("all honest", None, 0), (f"{n - t} withhold", "withhold", n - t),
                                     (f"{n - t + 1} withhold", "withhold", n - t + 1), ("1 corrupt", "corrupt", 1)]:
         world, keys = World(size), Keys()
-        p = pay(world, keys, b"note: invoice 42", t, n, mode)
+        p = pay(world, keys, b"note: invoice 42", t, n, mode, placement)
         for sid, _ in p["placed"][:count]:
             world.servers[sid].behaviour = behaviour
         res = receive(world, keys)[0]
@@ -531,7 +586,8 @@ def scenario_linkage(rng, t=3, n=5, payments=4):
         pool = []
         for pid in range(payments):
             seed = os.urandom(32)
-            shares = shamir_split(pad(os.urandom(200)), t, n)
+            key, cp = wrap(os.urandom(200))
+            shares = make_shares(shamir_split(key, t, n), cp, t, n, ON_SERVERS)
             for x in rng.sample(range(1, n + 1), t + 1):
                 s = shares[x - 1]
                 if blinded:
@@ -552,7 +608,7 @@ def scenario_linkage(rng, t=3, n=5, payments=4):
                      "consistent_subsets": consistent, "of_them_one_payment": true_groups})
     world, keys = World(20), Keys()
     p = pay(world, keys, b"coalition", t, n)
-    joined = unpad(shamir_join([(i, b) for i, b in enumerate(p["blobs"], start=1)][:t]))
+    joined = rebuild([(i, b) for i, b in enumerate(p["blobs"], start=1)][:t], t, ON_SERVERS, len(p["cp"]))
     rows.append({"all n servers of a payment pool their blinded shares": True,
                  "handles distinct": len({h for _, h in p["placed"]}) == n,
                  "stored blobs distinct": len(set(p["blobs"])) == n,
@@ -560,17 +616,18 @@ def scenario_linkage(rng, t=3, n=5, payments=4):
     return rows
 
 
-def scenario_harvest(t, n, size, keeper_counts, payments=4):
+def scenario_harvest(t, n, size, keeper_counts, payments=4, placement=ON_SERVERS):
     rows = []
     for keepers in keeper_counts:
         world, keys = World(size), Keys()
-        placed = [pay(world, keys, b"note %d" % k, t, n)["placed"] for k in range(payments)]
+        placed = [pay(world, keys, b"note %d" % k, t, n, placement=placement)["placed"] for k in range(payments)]
         for sid, h in placed[0][:keepers]:
             world.servers[sid].retain.add(h)
         found = receive(world, keys)
         world.advance(RETENTION + 1)
         linked, read = harvest(world, keys)
-        rows.append({"t": t, "n": n, "servers_of_one_payment_that_kept_shares": keepers, "payments": payments,
+        rows.append({"t": t, "n": n, "placement": "public" if placement == PUBLIC else "on servers",
+                     "servers_of_one_payment_that_kept_shares": keepers, "payments": payments,
                      "delivered": sum(1 for f in found if f["status"] == "found"),
                      "linked_to_receiver": linked, "notes_read": read})
     return rows
@@ -605,16 +662,25 @@ def scenario_commitment():
 
 
 def scenario_sizes():
+    """Bytes for a 1,190-byte X-Wing envelope, measured on a real split, with the pointer counted
+    for a receiver with several suites (a suite id before X-Wing's 1,120-byte ciphertext)."""
     rows = []
     padded = len(pad(bytes(XWING_ENVELOPE)))
     for t, n in [(3, 5), (5, 9), (17, 32)]:
-        body_h, body_s = 76 + 32 * n, 76
-        rows.append({"t": t, "n": n, "c_bytes": XWING_ENVELOPE, "padded_bytes": padded,
-                     "stored_hashed": n * padded, "stored_sealed": n * (padded + 16),
-                     "stored_over_c_hashed": round(n * padded / XWING_ENVELOPE, 2),
+        key, cp = wrap(os.urandom(XWING_ENVELOPE))
+        on_servers = make_shares(shamir_split(key, t, n), cp, t, n, ON_SERVERS)
+        published = make_shares(shamir_split(key, t, n), cp, t, n, PUBLIC)
+        body_h, body_s = 81 + 32 * n, 81
+        stored_h = sum(len(s) for s in on_servers)
+        rows.append({"t": t, "n": n, "c_bytes": XWING_ENVELOPE, "padded_bytes": padded, "wrapped_bytes": len(cp),
+                     "on_servers_stored_hashed": stored_h, "on_servers_stored_sealed": stored_h + 16 * n,
+                     "on_servers_stored_over_c": round(stored_h / XWING_ENVELOPE, 2),
+                     "public_stored_on_servers_hashed": sum(len(s) for s in published),
+                     "public_published_bytes": len(cp),
+                     "splitting_c_itself_for_comparison": n * padded,
                      "pointer_body_hashed": body_h, "pointer_body_sealed": body_s,
-                     "pointer_xwing_hashed": XWING_CT + 1 + body_h + 16,
-                     "pointer_xwing_sealed": XWING_CT + 1 + body_s + 16})
+                     "pointer_xwing_hashed": 1 + XWING_CT + 1 + body_h + 16,
+                     "pointer_xwing_sealed": 1 + XWING_CT + 1 + body_s + 16})
     return rows
 
 
@@ -666,12 +732,14 @@ def main():
         "shuffle": scenario_shuffle(rng),
         "delivery_3_of_5_hashed": scenario_delivery(3, 5, 20, HASHED),
         "delivery_3_of_5_sealed": scenario_delivery(3, 5, 20, SEALED),
+        "delivery_3_of_5_hashed_public": scenario_delivery(3, 5, 20, HASHED, PUBLIC),
         "delivery_17_of_32_hashed": scenario_delivery(17, 32, 64, HASHED),
         "delivery_17_of_32_sealed": scenario_delivery(17, 32, 64, SEALED),
         "rotation": scenario_rotation(),
         "no_broadcast": scenario_no_broadcast(3, 5),
         "linkage_before_a_break": scenario_linkage(rng),
-        "harvest": scenario_harvest(3, 5, 20, range(0, 6)) + scenario_harvest(17, 32, 64, [16, 17]),
+        "harvest": (scenario_harvest(3, 5, 20, range(0, 6)) + scenario_harvest(17, 32, 64, [16, 17])
+                    + scenario_harvest(3, 5, 20, [2, 3], placement=PUBLIC)),
         "harvest_baseline_and_timing": scenario_baseline_and_timing(3, 5),
         "commitment": scenario_commitment(),
         "sizes_xwing": scenario_sizes(),
@@ -681,6 +749,7 @@ def main():
     checks = {}
     checks["shuffle: permutation, both forms agree"] = all(result["shuffle"].values())
     for key, (t, n) in [("delivery_3_of_5_hashed", (3, 5)), ("delivery_3_of_5_sealed", (3, 5)),
+                        ("delivery_3_of_5_hashed_public", (3, 5)),
                         ("delivery_17_of_32_hashed", (17, 32)), ("delivery_17_of_32_sealed", (17, 32))]:
         d = result[key]
         checks[f"{key}: delivered, all honest and {n - t} withholding"] = d["all honest"] == d[f"{n - t} withhold"] == "found"
