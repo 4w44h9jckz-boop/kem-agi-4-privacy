@@ -5,7 +5,7 @@ privacy protocols: swapping the key encapsulation mechanism (KEM) that carries a
 sender to a receiver, quickly and without a new circuit or contract, and keeping its ciphertexts
 out of centralized and permanent storage as a hedge for when a KEM is broken. The post's draft is
 `POST.md`; its link is added here when it is published. `APPENDIX.md` is the draft of a separate
-appendix post on the KEM swap drills: what each run on a local chain shows and what it does not.
+appendix post on the KEM swap dry runs: what each run on a local chain shows and what it does not.
 Each directory's README walks through its part (`bench/README.md` for the benchmarks and the
 census), and `spec/TUTORIAL.md` walks a reader new to Lean through the specification and its
 proofs.

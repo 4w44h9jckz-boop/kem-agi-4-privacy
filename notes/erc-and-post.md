@@ -9,21 +9,21 @@ authors' working copy) and `APPENDIX.md`. Commits are on
 
 ## Where the appendix's numbers come from
 
-`APPENDIX.md`, the appendix post on the KEM swap drills, links no code until the authors decide
+`APPENDIX.md`, the appendix post on the KEM swap dry runs, links no code until the authors decide
 whether it should. Its numbers come from these records, each with its commit, command and inputs:
 
 | Appendix | Record | Commit |
 |---|---|---|
 | setup: the 1,190- and 1,638-byte envelopes | `bench/results/2026-11-30-wallet-suites-6.json` | `ced7eea` |
-| drill 1: 10,178,678 gas to register, the 2,825-byte entry, three wallets, 935,239 gas to migrate, 19 checks in 52 seconds | `bench/results/2026-12-01-e2e.json` | `4decb07` |
-| drill 2: envelopes, calldata, gas, scan means, today's transfer, proving times, the address lengths, the shield finding, 30 checks, local chain | `bench/results/2026-12-01-railgun-scenarios-devnode-2.json` | `9a8836a` |
-| drill 2: Hardhat at Osaka (30,252 and 269,440 added gas, 1,069,469 for today's transfer), 30 checks | `bench/results/2026-12-01-railgun-scenarios-hardhat-2.json` | `9a8836a` |
-| drill 3: every row of the table, the code hashes and suite tables, 17 checks | `bench/results/2026-12-03-kem-swap-drill.json` in the `kohaku-rs` fork, branch `experiment/kem-swap-drill` | `4ad502e` |
-| drill 3: 19 Lean lines for a fourth toy suite | `spec/lean/Swap.lean`, checked in `bench/results/2026-12-03-lean-spec-check-4.json` | `75ec0de`, `7ce549b` |
-| drill 3: 74 and 1 lines to add ML-KEM-1024 | `bench/results/2026-11-30-wallet-scenarios-5.json`, scenario 3 | `ced7eea` |
+| dry run 1: 10,178,678 gas to register, the 2,825-byte entry, three wallets, 935,239 gas to migrate, 19 checks in 52 seconds | `bench/results/2026-12-01-e2e.json` | `4decb07` |
+| dry run 2: envelopes, calldata, gas, scan means, today's transfer, proving times, the address lengths, the shield finding, 30 checks, local chain | `bench/results/2026-12-01-railgun-scenarios-devnode-2.json` | `9a8836a` |
+| dry run 2: Hardhat at Osaka (30,252 and 269,440 added gas, 1,069,469 for today's transfer), 30 checks | `bench/results/2026-12-01-railgun-scenarios-hardhat-2.json` | `9a8836a` |
+| dry run 3: every row of the table, the code hashes and suite tables, 17 checks | `bench/results/2026-12-03-kem-swap-drill.json` in the `kohaku-rs` fork, branch `experiment/kem-swap-drill` | `4ad502e` |
+| dry run 3: 19 Lean lines for a fourth toy suite | `spec/lean/Swap.lean`, checked in `bench/results/2026-12-03-lean-spec-check-4.json` | `75ec0de`, `7ce549b` |
+| dry run 3: 74 and 1 lines to add ML-KEM-1024 | `bench/results/2026-11-30-wallet-scenarios-5.json`, scenario 3 | `ced7eea` |
 
 The appendix merges the drills draft of `d2b62a7` with the earlier walk through this repository
-(`APPENDIX.md` before this change), keeping the drills' framing and only what the drills use; the
+(`APPENDIX.md` before this change), keeping that draft's framing, now called dry runs, and only what the dry runs use; the
 walk's benchmark section is now `bench/README.md`, and its other sections are in each directory's
 README and `spec/TUTORIAL.md`.
 

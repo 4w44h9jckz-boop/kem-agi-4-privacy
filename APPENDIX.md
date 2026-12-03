@@ -1,6 +1,6 @@
-<!-- Draft of a separate appendix post on the KEM swap drills, not yet published. The main post does not mention it; the owner links it. -->
+<!-- Draft of a separate appendix post on the KEM swap dry runs, not yet published. The main post does not mention it; the owner links it. -->
 
-# Appendix: KEM Swap Drills
+# Appendix: KEM Swap Dry Runs
 
 ## TLDR;
 
@@ -19,7 +19,7 @@ The chain runs the Ethereum execution specification behind JSON-RPC, at a fork w
 
 The wallet implements the envelope `suite_id || kem_ciphertext || view_tag || sealed_note` and the receiver's ordered list of suites from the main post, with X-Wing and ML-KEM-1024 as suites. With a 52-byte note their envelopes are 1,190 and 1,638 bytes. Experimental suites take ids that no public network uses. Every number below comes from a recorded run, with its code version, command and inputs.
 
-## Drill 1: one receiver, from prepare to retire
+## Dry run 1: one receiver, from prepare to retire
 
 The main post says a swap goes through six steps, and that a prepared receiver's payments switch locally, with nothing onchain. Here one receiver, Alice, lists X-Wing then ML-KEM-1024 in her registry entry, and her Railgun wallet lists a hybrid of Railgun's own ECDH with ML-KEM-768, then one with FrodoKEM-640. Registering both suites takes one frame transaction of 10,178,678 gas, most of it state gas for her 2,825-byte entry. Every wallet holds both suites before anything happens, and three wallets watch the canary: Alice's, Bob's and another sender's. Bob pays Alice under X-Wing, and in Railgun under the first hybrid, and both payments are found and spent. Then X-Wing's canary is claimed, by the run itself playing the attacker.
 
@@ -33,7 +33,7 @@ The main post says a swap goes through six steps, and that a prepared receiver's
 
 The run passed its 19 checks in 52 seconds. It does not show a real break, since the run claims its own canary, or how long any step takes in practice, and it has one receiver.
 
-## Drill 2: Railgun, with the ciphertext in the memo
+## Dry run 2: Railgun, with the ciphertext in the memo
 
 The main post says a note or announcement should commit only to the hash of the envelope, so that the KEM stays outside the circuit and the contract, and that a KEM break should let an attacker read but not spend. Railgun's transaction already has a variable memo that its contract hashes into the proof's public input. Here a transfer keeps Railgun's own ECDH ciphertext in the note and carries the post-quantum KEM ciphertext, with its suite id, in the memo.
 
@@ -57,7 +57,7 @@ Two findings the main post does not state:
 
 It does not show mainnet gas, and it does not address Railgun's other quantum exposure, its Groth16 proofs over BN254 and its BabyJubJub keys, which no KEM swap touches.
 
-## Drill 3: 100 receivers leave a broken suite
+## Dry run 3: 100 receivers leave a broken suite
 
 The main post says that a receiver who registered a backup needs no transaction on day 0, that the decision stays local with canaries as the trigger, and that a swap saves only future payments. Here 100 receivers register: 90 list an experimental suite, a Diffie-Hellman KEM over secp256k1, then X-Wing, and 10 list only the experimental suite. Three posters each post a canary for it, and four senders pay all 100 receivers under it. The break is modeled as a decapsulation oracle for the experimental suite alone, which answers no X-Wing query, and the attacker claims all three canaries.
 
