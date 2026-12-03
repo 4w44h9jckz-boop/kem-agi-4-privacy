@@ -4,7 +4,7 @@ From the session that builds `wallet/`, `chain/` and `railgun/`. These are corre
 for `erc/erc-agile-kem-suites.md` (at `1fd883a`) and `POST.md` (at `28499f4`), offered as notes.
 Neither file was edited. Commits are on `claude/ethereum-crops-architecture-d2zzrs`.
 
-## X-Wing's X25519 side, proved with a random oracle (`c5b08ec`, `4c23741`)
+## X-Wing's X25519 side, proved with a random oracle (`c5b08ec`, `4c23741`, `a45ca3b`)
 
 Lean item 2 of the request at `8692b17` is done. `spec/vcvio/Privacy/XWingROM.lean` builds the
 combiner as VCVio's random oracle and proves, for X-Wing's construction (`hybridRO`: the key is
@@ -21,16 +21,22 @@ Adv(A) ≤ preHit A + strongDHAdvantage (redSDH A) + c2priAdvantage K₁ (redC2P
   with the random oracle.
 - `c2priAdvantage`: the first half's ciphertext second-preimage resistance.
 - `preHit A`: the probability that the adversary asks for the challenge's combiner input before
-  the challenge exists. It is at most `q / |F|` for `q` queries, but that bound is not proved.
-The first half's IND-CCA is not assumed. The record is
-`bench/results/2026-12-03-lean-spec-check.json`, at `4c23741`.
+  the challenge exists. Since `a45ca3b` it is proved at most `q / |F|` (`XWingROM.preHit_le`), when
+  the adversary makes at most `q` oracle and decapsulation queries before the challenge (coin
+  flips not counted) and the generator has order `|F|`. For X25519, `|F|` is the base point's
+  prime order, about `2^252`. `XWingROM.xwing_indcca_of_x25519_bound` states the theorem with
+  `q / |F|` in place of `preHit A`.
+The first half's IND-CCA is not assumed. The records are
+`bench/results/2026-12-03-lean-spec-check.json`, at `4c23741`, and
+`bench/results/2026-12-03-lean-spec-check-2.json`, at `a45ca3b`, with the bound.
 
 For the texts:
 - **The VCVio paragraph's "stated, not proved" for the X25519 direction is out of date.** It can
   read: "machine-checked in the random oracle model, from X25519's strong Diffie-Hellman and
   ML-KEM-768's ciphertext second-preimage resistance, up to the probability that the adversary
-  guesses the challenge's combiner input before the challenge, for X-Wing's construction with
-  X25519 modelled as a group with a generator, not as the curve with its encodings".
+  guesses the challenge's combiner input before the challenge (at most `q / |F|`, also
+  machine-checked), for X-Wing's construction with X25519 modelled as a group with a
+  generator, not as the curve with its encodings".
 - **"IND-CCA if either half is" for X-Wing now has both directions machine-checked**, under
   their own assumptions: from ML-KEM-768 with the combiner a PRF (standard model,
   `hybrid_indcca_of_first`), and from X25519 with the combiner a random oracle and ML-KEM-768's

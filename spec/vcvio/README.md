@@ -23,7 +23,7 @@ the table of terms below in `bench/results/`.
 | `Privacy/XWing.lean` | X25519 as a Diffie-Hellman KEM, the random-oracle hybrid, X-Wing and ML-KEM-1024 as `ERCSuite`s |
 | `Privacy/HybridINDCCA.lean` | the hybrid in X-Wing's shape, and its IND-CCA from the first half's, proved |
 | `Privacy/HybridINDCCASecond.lean` | its IND-CCA from the second half's and the first half's C2PRI, proved |
-| `Privacy/XWingROM.lean` | X-Wing's X25519 side, with a random oracle: IND-CCA from strong Diffie-Hellman and the first half's C2PRI, proved |
+| `Privacy/XWingROM.lean` | X-Wing's X25519 side, with a random oracle: IND-CCA from strong Diffie-Hellman and the first half's C2PRI, and the guessing term at most `q / \|F\|`, proved |
 | `Privacy/HybridANOCCA.lean` | key-revealing ANO-CCA from IND-CCA and ciphertext-only anonymity, for any KEM and for the hybrid, proved |
 | `Privacy/Unlinkability.lean` | the receiver-unlinkability game and the bound it should meet |
 | `Privacy/Toy.lean` | a toy family of `ERCSuite`s, and a measured swap into it (`SwapERC.lean`) |
@@ -57,7 +57,7 @@ assumption is an `axiom` or a `sorry`.
 | X-Wing's IND-CCA and ANO-CCA | assumed, cited (ePrint 2024/039; Bao and Pan, ePrint 2026/396); the suite is built on the core model's `hybrid`, which the theorems below do not cover yet |
 | a hybrid in X-Wing's shape is IND-CCA if its first half is correct and IND-CCA and the combiner is a one-point PRF keyed by the first half's secret, standard model | proved (`hybrid_indcca_of_first`), with three named reductions |
 | the same hybrid is IND-CCA if its second half is correct and IND-CCA, its first half is correct and ciphertext second-preimage resistant (C2PRI), and the combiner keyed by the second half's secret is a one-point PRF, standard model | proved (`hybrid_indcca_of_second`), with four named reductions; false without C2PRI |
-| X-Wing's X25519 side: `hybridRO` with a correct first half and X25519 is IND-CCA if X25519's strong Diffie-Hellman holds and the first half is C2PRI, the combiner a random oracle | proved (`XWingROM.xwing_indcca_of_x25519`), with two named reductions and a guessing term `preHit`; that `preHit` is at most `q / \|F\|` is not proved; raw X25519 is not IND-CCA, so the row above does not cover it |
+| X-Wing's X25519 side: `hybridRO` with a correct first half and X25519 is IND-CCA if X25519's strong Diffie-Hellman holds and the first half is C2PRI, the combiner a random oracle | proved (`XWingROM.xwing_indcca_of_x25519`), with two named reductions and a guessing term `preHit`; `preHit ≤ q / \|F\|` for `q` oracle and decapsulation queries before the challenge and a generator of order `\|F\|` is proved (`XWingROM.preHit_le`, `XWingROM.xwing_indcca_of_x25519_bound`); raw X25519 is not IND-CCA, so the row above does not cover it |
 | for any KEM, key-revealing ANO-CCA is at most twice IND-CCA plus ciphertext-only anonymity | proved (`ano_of_ind_wano`), with the reduction `redANO` |
 | the hybrid's key-revealing ANO-CCA from its first half's IND-CCA, the combiner's PRF assumption and the hybrid's ciphertext-only anonymity | proved (`hybrid_anocca_of_first`) |
 | the hybrid's ciphertext-only anonymity from its halves' (Bao and Pan's structure) | stated, not proved |
@@ -133,8 +133,7 @@ Adv(A) ≤ preHit A + strongDHAdvantage (redSDH A) + c2priAdvantage K₁ (redC2P
 - `preHit A` is a guessing term: the probability that the adversary's first phase, before the
   challenge exists, asks the oracle at the challenge's input `(ss₁*, x • Y, Y, X)`, directly or
   through decapsulation. `Y` is drawn after that phase, so with `q` queries and a generator of
-  order `|F|` the term is at most `q / |F|`. That bound is not proved: the theorem carries the
-  term as a defined probability.
+  order `|F|` the term is at most `q / |F|`. That bound is `preHit_le`, below.
 
 The one hypothesis is the first half's perfect correctness. Its IND-CCA is not assumed.
 
@@ -153,6 +152,19 @@ The proof has four steps:
    `post_proj` prove that these answers are the real oracle's, on the merged table.
 4. A recorded ciphertext is a second preimage of `c₁*` (`flag_dec_le`). `redC2PRIrom` holds `sk₁`,
    draws `x` itself and outputs it.
+
+`preHit_le` bounds the guessing term. If the first phase makes at most `q` queries to the random
+oracle and to decapsulation, whatever the public key, and `r ↦ r • g` is injective, then
+`preHit A ≤ q / |F|`. The query bound is VCVio's `IsQueryBoundP` with the predicate `counted`,
+which leaves out the adversary's coin flips. Each counted query adds at most one entry to the
+table (`pre_step`), so the table ends inside a list of at most `q` points (`pre_keys`). The
+challenge input's third component is `r • g`, with `r` drawn after that, and only `q` values of
+`r` can land in the list (`hit_le`). `xwing_indcca_of_x25519_bound` puts this into the main
+theorem:
+
+```
+Adv(A) ≤ q / |F| + strongDHAdvantage (redSDH A) + c2priAdvantage K₁ (redC2PRIrom A)
+```
 
 Two limits:
 - `xwingSuite` is built on the core model's `hybrid`, not on `hybridRO`. Its IND-CCA term stays

@@ -20,7 +20,7 @@ exercises, and a walk through the three security proofs. Reading takes about two
 | `spec/vcvio/Privacy/XWing.lean` | X25519 as a Diffie-Hellman KEM; the random-oracle hybrid; X-Wing and ML-KEM-1024 as suites | |
 | `spec/vcvio/Privacy/HybridINDCCA.lean` | a hybrid in X-Wing's shape, and its IND-CCA from its first half's, proved | |
 | `spec/vcvio/Privacy/HybridINDCCASecond.lean` | its IND-CCA from its second half's and the first half's C2PRI, proved | |
-| `spec/vcvio/Privacy/XWingROM.lean` | X-Wing's X25519 side with a random oracle: IND-CCA from strong Diffie-Hellman and the first half's C2PRI, proved | |
+| `spec/vcvio/Privacy/XWingROM.lean` | X-Wing's X25519 side with a random oracle: IND-CCA from strong Diffie-Hellman and the first half's C2PRI, and the guessing term at most `q / \|F\|`, proved | |
 | `spec/vcvio/Privacy/Unlinkability.lean` | the receiver-unlinkability game and the bound it should meet | |
 | `spec/vcvio/Privacy/Toy.lean`, `spec/vcvio/SwapERC.lean` | toy suites of the ERC's type, and a measured swap into them (commit `346722b`) | |
 
@@ -1326,7 +1326,8 @@ From `spec/vcvio/README.md`, with the Lean names `spec/check_spec.py` records:
 | X-Wing's IND-CCA and ANO-CCA | assumed, cited (ePrint 2024/039; ePrint 2026/396) | `xwingSuite` through `ERCSuite.ofCited`; built on part one's `hybrid`, not on `hybridKEM` or `hybridRO` |
 | A hybrid in X-Wing's shape is IND-CCA if its first half is correct and IND-CCA and the combiner is a PRF keyed by the first half's secret, standard model | proved | `hybrid_indcca_of_first`, from `hop_real`, `hop_prf_real`, `hop_prf_rand`, `hop_rand` |
 | The same hybrid is IND-CCA if its second half is correct and IND-CCA, its first half is correct and C2PRI, and the combiner keyed by the second half's secret is a PRF, standard model | proved | `hybrid_indcca_of_second`, from `hopSecond_real`, `hopSecond_prf_real`, `prf_false_boolDist_le`, `hopSecond_rand` |
-| X-Wing's X25519 side: IND-CCA from X25519's strong Diffie-Hellman and the first half's correctness and C2PRI, the combiner a random oracle, up to a guessing term `preHit` | proved; `preHit ≤ q / \|F\|` is not | `XWingROM.xwing_indcca_of_x25519`, from `hop`, `mid_le_flag`, `flag_pre_eq`, `flag_ro_le`, `flag_dec_le` |
+| X-Wing's X25519 side: IND-CCA from X25519's strong Diffie-Hellman and the first half's correctness and C2PRI, the combiner a random oracle, up to a guessing term `preHit` | proved | `XWingROM.xwing_indcca_of_x25519`, from `hop`, `mid_le_flag`, `flag_pre_eq`, `flag_ro_le`, `flag_dec_le` |
+| The guessing term is at most `q / \|F\|` for `q` oracle and decapsulation queries before the challenge and a generator of order `\|F\|` | proved | `XWingROM.preHit_le`, from `pre_step`, `pre_keys`, `hit_le`; with the theorem above, `XWingROM.xwing_indcca_of_x25519_bound` |
 | A hybrid is ANO-CCA if both halves are | stated, not proved | `XWing.lean`'s header |
 | SAP receiver unlinkability from the chosen suite's IND-CCA and ANO-CCA, the derivations a random oracle | stated, not proved; the game and the bound are defined | `unlinkGame`, `unlinkAdvantage`, `UnlinkabilityBound` |
 
@@ -2044,7 +2045,7 @@ In words: the advantage is at most the sum of three terms.
   runs before the challenge exists, already asks the oracle at the challenge's input
   `(ss₁*, x • Y, Y, X)`, directly or through a decapsulation query. `Y = r • g` is drawn after
   that phase, so with `q` queries and a generator of order `|F|` the term is at most `q / |F|`.
-  That bound is not proved: the theorem keeps the term as a defined probability.
+  The theorem keeps the term as a defined probability, and section 12.4 proves that bound.
 - `strongDHAdvantage F g (redSDH ...)` is X25519's strong Diffie-Hellman problem, against the
   reduction `redSDH`:
 
@@ -2114,10 +2115,46 @@ strong Diffie-Hellman game, after them in the IND-CCA game. Independent draws ca
 without changing a probability (`prEvent_bind_bind_swap_of_uniform`), and the proof does that
 before comparing the experiments step by step with `prEvent_bind_mono_of_support`.
 
-### 12.4 What it does not cover
+### 12.4 Bounding the guessing term
 
-- `preHit A ≤ q / |F|` is not proved. It needs a bound on the adversary's number of queries, and
-  a generator of order `|F|`.
+`preHit_le` turns the guessing term into a number:
+
+```lean
+theorem preHit_le [Fintype F] (hg : Function.Injective fun r : F => r • g)
+    (A : (xwingRO K₁ F g Key).IND_CCA_Adversary) (q : ℕ)
+    (hq : ∀ pk, IsQueryBoundP (A.preChallenge pk) (fun t => counted t = true) q) :
+    preHit K₁ F g Key A ≤ q / Fintype.card F := by
+  ...
+```
+
+It has two hypotheses.
+- `hg` says that `r ↦ r • g` is injective: `g` generates a group of order `|F|`. For X25519, `F`
+  stands for the integers modulo `ℓ ≈ 2^252`, the prime order of the curve's base point.
+- `hq` is a query bound. VCVio's `IsQueryBoundP oa p q` says that every run of `oa` makes at most
+  `q` queries whose index satisfies `p`. Here `p` is `counted`, which is true for the random
+  oracle and for decapsulation and false for the adversary's coin flips. The bound holds for
+  every public key.
+
+The proof has three steps.
+1. `pre_step`. One step of the first phase's oracle adds at most one entry to the table: a coin
+   flip adds none, and an oracle or decapsulation query adds its own input.
+2. `pre_keys`. By induction on the adversary's program (`OracleComp.inductionOn`), a run with at
+   most `n` counted queries, from a table whose entries are in a list `l₀`, ends with a table
+   whose entries are in a list of length at most `n + |l₀|`. Starting from the empty table, the
+   first phase ends with at most `q` entries.
+3. `hit_le`. The challenge input's third component is `r • g`, and `r` is drawn after the first
+   phase. Since `r ↦ r • g` is injective, at most `q` values of `r` put the input in the table.
+   VCVio's `prEvent_uniformSample_mem_le` bounds the probability that a uniform `r` is in a list
+   of length `q` by `q / |F|`.
+
+`xwing_indcca_of_x25519_bound` adds the two theorems:
+
+```
+Adv(A) ≤ q / |F| + strongDHAdvantage (redSDH A) + c2priAdvantage K₁ (redC2PRIrom A)
+```
+
+### 12.5 What it does not cover
+
 - `xwingSuite` is built on part one's `hybrid`, not on `hybridRO`, so its IND-CCA stays cited.
 - The curve, its encodings and SHA3-256 are not modelled: X25519 is a module over `F` with a
   generator `g`, and SHA3-256 is the random oracle. As in sections 10 and 11, perfect

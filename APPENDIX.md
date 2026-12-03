@@ -49,7 +49,7 @@ In `2026-12-01-lean-spec-check.json` (commit `5713d53`) all 16 checks pass: Lean
 | X-Wing's IND-CCA and ANO-CCA | assumed, cited: ePrint 2024/039, Bao and Pan |
 | a hybrid in X-Wing's shape is IND-CCA if its first half is, the combiner a PRF keyed by the first half's shared secret | proved, in the standard model |
 | the same hybrid is IND-CCA if its second half is and its first half is C2PRI, the combiner a PRF keyed by the second half's shared secret | proved, in the standard model |
-| X-Wing's X25519 side: IND-CCA from X25519's strong Diffie-Hellman and ML-KEM-768's C2PRI, the combiner a random oracle | proved, up to a guessing term whose bound $q/\|F\|$ is not proved |
+| X-Wing's X25519 side: IND-CCA from X25519's strong Diffie-Hellman and ML-KEM-768's C2PRI, the combiner a random oracle | proved, with a guessing term proved at most $q/\|F\|$ |
 | for any KEM, key-revealing ANO-CCA is at most twice IND-CCA plus ciphertext-only anonymity; for the hybrid, with its first half's IND-CCA | proved, in the standard model |
 | the hybrid's ciphertext-only anonymity from its halves' | stated, not proved |
 | SAP receiver unlinkability from the chosen suite's IND-CCA and ANO-CCA, the derivations a random oracle | stated, not proved; the game and the bound are defined |
@@ -66,7 +66,7 @@ One of its steps is identical until a bad query, the second preimage, which the 
 
 $$\mathrm{Adv}^{ind\text{-}cca}(A) \le \Pr[\mathrm{preHit}] + \mathrm{Adv}^{sdh}(B) + \mathrm{Adv}^{c2pri}_1(C)$$
 
-$\Pr[\mathrm{preHit}]$ is the probability that the adversary asks for the challenge's combiner input before the challenge exists. It is at most $q/|F|$ for $q$ queries, but that bound is not proved in Lean. The strong Diffie-Hellman reduction never learns the receiver's X25519 secret: it answers decapsulation queries from a table that the decision oracle keeps consistent with the random oracle. No theorem reaches X-Wing's suite record. The record is built on the core model's hybrid, whose combiner reads both ciphertexts and not X25519's public key, so its IND-CCA is still cited.
+$\Pr[\mathrm{preHit}]$ is the probability that the adversary asks for the challenge's combiner input before the challenge exists. If the adversary makes $q$ oracle and decapsulation queries before the challenge and the generator has order $|F|$, it is at most $q/|F|$ (`preHit_le`): the first phase leaves at most $q$ entries in the table, and the challenge's X25519 ciphertext $r \cdot g$ is drawn afterwards. The strong Diffie-Hellman reduction never learns the receiver's X25519 secret: it answers decapsulation queries from a table that the decision oracle keeps consistent with the random oracle. No theorem reaches X-Wing's suite record. The record is built on the core model's hybrid, whose combiner reads both ciphertexts and not X25519's public key, so its IND-CCA is still cited.
 
 The rows marked stated are NOT proved, and the step from a list of suites to the chosen one rests on the non-interference of `Lists.lean` plus a reduction still on paper. For one payment and an adversary $A$ making $q$ derivation queries, with $B_{ind}$ and $B_{ano}$ its reductions against the chosen suite and $SS$ the suite's shared secrets, the unlinkability statement reads
 
