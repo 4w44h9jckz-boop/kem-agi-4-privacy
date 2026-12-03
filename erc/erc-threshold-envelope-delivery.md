@@ -59,6 +59,16 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "S
 
 ### 2. The server set
 
+This ERC specifies the cryptography of delivery. Of the network it needs only this:
+
+- for every epoch `e`, an ordered list `S_e` of server ids, each with an endpoint where shares are stored, fetched and deleted (Section 7), fixed before `e` begins and the same for every party;
+- `retentionEpochs`, the number of epochs a server keeps a share after the epoch it was uploaded in, and the epoch length, the same for every party;
+- that a server which leaves the set keeps serving and deleting the shares it accepted until their retention ends.
+
+How the set is run is a deployment's choice, independent of this ERC: how servers are admitted and what keeps one party from controlling many of them, how they are discovered, how they are reached and with what transport security, and how they are paid for storage. Security Considerations say what each choice must not break.
+
+The following contract interface is one way to provide the set (informative):
+
 ```solidity
 interface IShareServerSet {
     event ServerJoined(uint64 indexed id, uint64 activationEpoch);
@@ -74,10 +84,8 @@ interface IShareServerSet {
 }
 ```
 
-- A join or exit requested in epoch `e` MUST take effect at `e + LOOKAHEAD`, so the set of an epoch is fixed before it begins. Senders and receivers SHOULD read it from finalized state. `S_e` denotes the ordered list `activeServers(e)`.
-- A server that exits MUST keep serving and deleting the shares it accepted until their retention ends.
-- How servers are admitted, and what keeps one party from controlling many of them, is out of scope. A deployment MAY take a bond per server, cap joins per epoch, hold a bond for at least `retentionEpochs` after exit, or derive the set from the validator set. Security Considerations give the odds as a function of the share of the set one party controls.
-- A deployment MAY publish `S_e` off chain under an onchain commitment, provided every party derives the same ordered list.
+With it, a join or exit requested in epoch `e` takes effect at `e + LOOKAHEAD`, so the set of an epoch is fixed before it begins, and senders and receivers read `activeServers(e)` from finalized state.
+Such a deployment might take a bond per server, cap joins per epoch, hold a bond for at least `retentionEpochs` after exit, or derive the set from the validator set; another might publish `S_e` off chain under an onchain commitment.
 
 ### 3. Splitting and blinding
 
@@ -142,9 +150,10 @@ If fewer than `t` valid shares can be fetched before the end of epoch `e + reten
 
 ### 7. Servers
 
-A server:
+A server offers three operations at its endpoint: store, fetch and delete. Their wire encoding is a deployment's; the reference implementation's is HTTP with JSON. A server:
 
-- stores `(h_i, H(d_i), e, b_i)` and returns `b_i` to anyone who presents `h_i`, until the end of epoch `e + retentionEpochs`;
+- stores `(h_i, H(d_i), e, b_i)`, accepting `e` only for the current epoch or the one before, and refusing a handle it already holds;
+- returns `b_i` to anyone who presents `h_i`, until the end of epoch `e + retentionEpochs`;
 - deletes the share on receiving `d_i` with `H(d_i)` matching, and at the end of that epoch in any case;
 - keeps no record of who uploaded or fetched a share beyond what its transport needs;
 - MUST NOT forward a share, and sends no message to another server.
@@ -243,7 +252,8 @@ A protocol can adopt it only where the pointer can be posted apart from the payi
 
 ## Test Cases
 
-Vectors are TBD: the padding, the split at fixed coefficients, `Select` on a fixed set and seed, the handles, blinding keys and deletion secrets, both blinding modes, and the pointer encoding.
+Vectors are in the companion repository's `erc/assets/delivery-vectors/`, with each file's SHA3-256, the command and the commit in its README: the padding, `compute_shuffled_index` and `Select` on a fixed set and seed, the split at fixed coefficients, the handles, blinding keys and deletion secrets, both blinding modes with their share hashes, the pointer body in both modes, and the salt and commitment.
+Every input comes from a labelled SHAKE256 stream, so they regenerate byte for byte. The pointer vectors seal the body under the simulation's stand-in KEM; the body does not depend on the KEM.
 
 Behaviour, as the simulation of the Reference Implementation section checks it:
 
@@ -265,7 +275,8 @@ Behaviour, as the simulation of the Reference Implementation section checks it:
 The companion repository's `delivery/sim.py` simulates this ERC in memory, with the shuffle transcribed from the consensus-specs phase0 and checked against a separate transcription of its full-permutation form.
 Its record at `dad54b7` is `bench/results/2026-12-03-delivery-sim-3.json`, with all 31 checks passing.
 Its ChaCha20-Poly1305 and X25519 are written from RFC 8439 and RFC 7748 and checked against their test vectors; its KEM is a Diffie-Hellman stand-in and its payment address a hash, so it checks the delivery layer, not a payment protocol.
-A wallet implementation, a server, a server set contract and test vectors are not written yet.
+`delivery/vectors.py` generates the test vectors from it.
+A server, a client, a wallet implementation and a server set contract are not written yet.
 
 ## Security Considerations
 
@@ -300,7 +311,9 @@ Padding to `PAD` hides the length of `C` up to its class; a coarser padding hide
 
 ### Denial of service
 
-Uploads cost a server storage, so servers SHOULD require payment per upload, for example prepaid blind tickets, which also keep the payer unlinked from the share.
+Uploads cost a server storage, so servers SHOULD require payment, and how they are paid is a deployment's choice.
+A payment made at upload that identifies the sender, such as an onchain transaction per upload, links a payment's shares to each other and to the sender, undoing what the blinding hides; prepaid blind tickets, bought in bulk and redeemed off chain, do not.
+A ticket that names its server lets each server stop double spending on its own, with no message between servers; a ticket that names none needs a spent list shared among them, for example onchain.
 A sender can upload bad shares; the receiver rejects them with the hashes or tags, and the payment's own value is the sender's incentive not to.
 
 ## Copyright
