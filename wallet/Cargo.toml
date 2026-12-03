@@ -25,6 +25,8 @@ ureq = { version = "3.5", features = ["json"] }
 # The ERC's candidate suite (ML-KEM-768 with the salted FrodoKEM-640) in the registry,
 # under its reserved id 0x02: for experiments on local chains only.
 candidate = []
+# Experimental suite 0xf3 (secp256k1 DH-KEM) for the KEM swap drill: local chains only.
+drill = []
 
 [build-dependencies]
 cmake = "0.1"

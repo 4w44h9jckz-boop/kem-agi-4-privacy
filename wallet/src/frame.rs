@@ -181,9 +181,8 @@ pub fn send_frame(rpc: &Rpc, tx: &FrameTx) -> Result<Mined, RpcError> {
 
 /// `chain/frametool.py decode` on the raw transaction: EELS's own decoding.
 pub fn eels_decode(tx: &FrameTx) -> Value {
-    let root = crate::record::repo_root();
     let python = std::env::var("DEVNODE_PYTHON").unwrap_or_else(|_| "/root/deps/venv/bin/python".into());
-    let out = std::process::Command::new(python).arg(root.join("chain/frametool.py")).arg("decode").arg(hex0x(&tx.raw())).output().unwrap();
+    let out = std::process::Command::new(python).arg(crate::demo::chain_dir().join("frametool.py")).arg("decode").arg(hex0x(&tx.raw())).output().unwrap();
     serde_json::from_slice(&out.stdout).unwrap_or(json!({ "error": String::from_utf8_lossy(&out.stderr) }))
 }
 
