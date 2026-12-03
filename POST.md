@@ -140,31 +140,27 @@ The costs of agility:
 ## What a privacy protocol needs from a KEM
 
 Agility only helps if the suites a receiver falls back to are sound. A privacy protocol needs two properties from each:
-- IND-CCA: the KEM stays secure even when the attacker can have chosen ciphertexts decapsulated. A scanner decapsulates every announced ciphertext, including the attacker's, and the attacker can watch how the wallet reacts, which is the access that key-recovery attacks on IND-CPA KEMs use
-- ANO-CCA: a ciphertext does not reveal which public key it was made for, even to someone who also learns the shared secret it carries (from which the view tag is derived). Without it, an observer who reads every candidate key from ERC-6538 can link each announcement to its receiver, which is the linkage a SAP exists to prevent
+- IND-CCA: the KEM stays secure even when the attacker can have chosen ciphertexts decapsulated. A scanner decapsulates every announcement, the attacker's included, and the attacker can watch how the wallet reacts
+- ANO-CCA: a ciphertext does not reveal which public key it was made for, even to someone who also learns the shared secret it carries. Without it, an observer who reads every key from ERC-6538 can link each announcement to its receiver
 
-We propose to require both before a KEM is plugged in: a published proof of each for the version used, with its model, assumptions and conditions stated. A suite that only keeps the content secret does not qualify, since falling back to it would show who was paid. The companion repository's Lean specification enforces this with a suite type that carries the KEM's correctness, IND-CCA and ANO-CCA, the obligations of the prepare step: a suite cannot be built without naming them, and a property proved only on paper enters as a named assumption that appears in every bound.
+We propose to require a published proof of both, for the version used, before a KEM is plugged in, since falling back to a suite that only keeps the content secret would show who was paid. The companion repository's Lean specification enforces this: a suite cannot be built without naming the KEM's correctness, IND-CCA and ANO-CCA, and a property proved only on paper enters as a named assumption that appears in every bound.
 
-For a hybrid that sends both ciphertexts side by side, IND-CCA holds if either half holds, given a combiner proven for that pair: the generic one of [NIST SP 800-227](https://doi.org/10.6028/NIST.SP.800-227) hashes both secrets, both ciphertexts and both public keys, while X-Wing's leaves out ML-KEM's ciphertext, which its draft says is safe only because of ML-KEM's own construction, so it "cannot be assumed to be secure, when used with different KEMs". Anonymity needs both halves, since the pair reveals the receiver if either ciphertext does. [Bao and Pan](https://eprint.iacr.org/2026/396) prove, in the random oracle model, that X-Wing is anonymous if both halves are weakly anonymous (from the ciphertext alone, which for an IND-CCA KEM gives full anonymity), and that X25519 is so without any hardness assumption, so X-Wing is as anonymous as ML-KEM-768. A combiner that also hides the ciphertexts, as [Guenther, Rosenberg, Stebila and Veitch](https://eprint.iacr.org/2025/408) build for obfuscated KEMs, could keep a hybrid anonymous with one half broken.
+For a hybrid that sends both ciphertexts, IND-CCA holds if either half holds, given a combiner proven for that pair. X-Wing's leaves out ML-KEM's ciphertext, so its draft says it "cannot be assumed to be secure, when used with different KEMs"; other pairs need a combiner such as the generic one of [NIST SP 800-227](https://doi.org/10.6028/NIST.SP.800-227), which hashes both ciphertexts and both public keys. Anonymity needs both halves, since either ciphertext can reveal the receiver. [Bao and Pan](https://eprint.iacr.org/2026/396) prove, in the random oracle model, that X-Wing is as anonymous as ML-KEM-768, X25519 being anonymous without any hardness assumption. A combiner that also hides the ciphertexts, as [Guenther, Rosenberg, Stebila and Veitch](https://eprint.iacr.org/2025/408) build, could keep a hybrid anonymous with one half broken.
 
-The table below ranks the KEMs by the assumptions they rely on, keeping the criteria separate. All target a NIST level from 1 to 5 (levels 1, 3 and 5 are roughly AES-128, AES-192 and AES-256), so they differ in how much we trust the hard problem: LWE (learning with errors) asks to recover a secret from noisy linear equations, its ring and module variants add structure for smaller keys, and code-based schemes rely on decoding a random-looking linear code.
+The KEMs below all target a NIST level from 1 to 5 (1, 3 and 5 roughly match AES-128, AES-192 and AES-256), so they differ in how much we trust the hard problem. LWE (learning with errors) asks to recover a secret from noisy linear equations, its ring and module variants add structure for smaller keys, and code-based schemes rely on decoding a random-looking linear code.
 
-| KEM | Hard problem, structure | Since | IND-CCA | Anonymity | Standard |
-|---|---|---|---|---|---|
-| FrodoKEM | plain LWE, "generic, algebraically unstructured lattices" | 2005 | "could remain secure even in a future world where structured lattices are broken" | proven for round 3 ([Grubbs, Maram and Paterson](https://eprint.iacr.org/2021/708)), not yet for the salted version that liboqs implements | ISO/IEC 18033-2 Amd 2:2026 per its authors, without FrodoKEM-640 |
-| HQC | random quasi-cyclic codes, "no hidden structure" in the public key | | more confidence in it than in BIKE's | shown for one of three round-3 parameter sets ([Xagawa](https://eprint.iacr.org/2021/1323)), while liboqs implements the 2025 specification | selected, to be standardized |
-| ML-KEM | module LWE | 2010 to 2011 | the general purpose choice, though a quantum algebraic attack on its ring was announced in 2026, "galactic" at the standardized sizes | proven for round-3 Kyber ([Maram and Xagawa](https://eprint.iacr.org/2022/1696)), and for FIPS 203 under conditions, per ERC-8441 | FIPS 203 |
-| NTRU | the NTRU problem, ring lattices | 1996 | | conditional (Xagawa) | not selected |
-| NTRU Prime (sntrup761) | ring lattices | | its ring argument "not particularly convincing", and a "technical obstacle" for its IND-CCA proof in the QROM (Xagawa) | not shown | not selected |
-| BIKE | QC-MDPC codes, a hidden sparse trapdoor | | its decryption failure analysis is not "as mature as that for HQC", and liboqs claims only IND-CPA | conditional (Xagawa) | not selected |
-| CSIDH | isogeny group action | 2018 | young, and SIKE (same broad family) was broken classically | the ephemeral key does not depend on the receiver | none |
-| X25519, secp256k1 | discrete logarithm | | broken by a CRQC | the ephemeral key does not depend on the receiver | everywhere |
+| KEM | Hard problem, since | IND-CCA, how settled | Anonymity | Standard |
+|---|---|---|---|---|
+| FrodoKEM | plain LWE, unstructured, 2005 | "could remain secure even in a future world where structured lattices are broken" | proven for round 3 ([Grubbs, Maram and Paterson](https://eprint.iacr.org/2021/708)), not for the salted version | ISO/IEC 18033-2 Amd 2:2026 per its authors, without FrodoKEM-640 |
+| HQC | random quasi-cyclic codes, no hidden structure | more trusted than BIKE | for one of three round-3 parameter sets ([Xagawa](https://eprint.iacr.org/2021/1323)), not the 2025 specification | selected, to be standardized |
+| ML-KEM | module LWE, 2010 to 2011 | the general purpose choice; the 2026 quantum attack is "galactic" at its sizes | proven for round-3 Kyber ([Maram and Xagawa](https://eprint.iacr.org/2022/1696)), for FIPS 203 under conditions | FIPS 203 |
+| NTRU, NTRU Prime, BIKE | ring lattices (NTRU, 1996), QC-MDPC codes (BIKE) | less settled: an obstacle to NTRU Prime's proof in the QROM, BIKE's failure analysis less mature | conditional or not shown (Xagawa) | not selected |
+| CSIDH | isogeny group action, 2018 | young, and SIKE, of the same broad family, broke classically | the ephemeral key does not depend on the receiver | none |
+| X25519, secp256k1 | discrete logarithm | broken by a CRQC | the same | everywhere |
 
-By assumption alone (our judgment), FrodoKEM is the most conservative, ML-KEM and HQC are standard and structured, NTRU, NTRU Prime and BIKE less settled, and CSIDH and the elliptic curve schemes not for secrets that have to last. Under the requirement above, a receiver can list X-Wing, the default during the transition, and ML-KEM-1024 for more margin, both anonymous as far as ML-KEM is (proven for round-3 Kyber, for FIPS 203 under conditions). The backups we would want are still candidates, each missing an anonymity proof:
-- ML-KEM-768 + FrodoKEM-640, at level 1, a confidentiality hedge against a break of structured lattices: the receiver stays hidden only while the ML-KEM half stays anonymous, and both halves are lattices. FrodoKEM's anonymity proof covers its unsalted round-3 version (10,808 bytes per hybrid ciphertext), which its authors now offer only as [eFrodoKEM](https://frodokem.org/), needing "a fresh key pair after a fairly small number (e.g., $2^8$) of protocol executions". A key that strangers reuse needs the salted version we measured (10,840 bytes), whose anonymity is not yet shown
-- a code-based suite, once one has a clean anonymity result, with HQC as the candidate (ML-KEM-768 + HQC-1 is 5,521 bytes)
-
-So the envelope has room for a backup outside module lattices, which the 2026 attack above makes more pressing, but none qualifies today.
+By assumption alone (our judgment), FrodoKEM is the most conservative, ML-KEM and HQC are standard and structured, NTRU, NTRU Prime and BIKE less settled, and CSIDH and the elliptic curves not for secrets that have to last. Under the requirement, a receiver can list X-Wing, the default during the transition, and ML-KEM-1024 for more margin, both as anonymous as ML-KEM. A backup outside module lattices, which the 2026 attack makes more pressing, does not qualify yet, as each candidate misses an anonymity proof:
+- ML-KEM-768 + FrodoKEM-640, a confidentiality hedge against a break of structured lattices, whose receiver stays hidden only while ML-KEM does. FrodoKEM's proof covers the unsalted version, which its authors now offer only as [eFrodoKEM](https://frodokem.org/), with "a fresh key pair after a fairly small number (e.g., $2^8$) of protocol executions"; a key that strangers reuse needs the salted version (10,840 bytes per hybrid ciphertext)
+- ML-KEM-768 + HQC-1 (5,521 bytes), once HQC has a clean anonymity result
 
 ## When a KEM is broken
 
@@ -229,43 +225,31 @@ Note that TLS, Tor and libp2p also start from a public-key exchange, so the p2p 
 
 ## KEM benchmarks: the best and the worst case
 
-Below, we measure candidate KEMs and their costs for privacy protocols, with the best and the worst measured case; which of them a protocol may use follows from the requirements above. Scripts, raw results and block numbers are in the companion repository, [kem-agi-4-privacy](https://github.com/4w44h9jckz-boop/kem-agi-4-privacy). We ran liboqs 0.16.0's `speed_kem`, and OpenSSL for X25519 and secp256k1 ECDH, on one core of a shared 2.10 GHz Xeon. An entry is what a scanner downloads per payment: the KEM ciphertext, a 1-byte view tag and an 80-byte sealed note (plus the 1-byte suite id), and scanning costs one decapsulation per entry and key held. Hybrid rows are estimates: measured parts plus a 3.7 $\mu$s stand-in for the combiner, at the lower level of their PQ halves, except X-Wing, whose draft targets level 1 with ML-KEM-768 for margin. At $10^6$ entries a day, the scan time in $\mu$s per entry equals the receiver's core-seconds per day.
+We ran liboqs 0.16.0's `speed_kem`, and OpenSSL for X25519 and secp256k1 ECDH, on one core of a shared 2.10 GHz Xeon; scripts and raw results are in the companion repository, [kem-agi-4-privacy](https://github.com/4w44h9jckz-boop/kem-agi-4-privacy). An entry is what a scanner downloads per payment (suite id, KEM ciphertext, view tag and an 80-byte sealed note), and scanning costs one decapsulation per entry and key held, so at $10^6$ entries a day the scan time in $\mu$s per entry equals the receiver's core-seconds per day. Hybrid rows add a 3.7 $\mu$s stand-in for the combiner to the measured parts.
 
-| KEM | Level | Public key, bytes | Ciphertext, bytes | Scan, $\mu$s per entry | Entries per blob | Download of $10^6$ a day, MiB |
-|---|---|---:|---:|---:|---:|---:|
-| X25519 | classical | 32 | 32 | 38.6 | 1,123 | 108 |
-| secp256k1 ECDH | classical | 33 | 33 | 626.6 | 1,113 | 109 |
-| ML-KEM-512 | 1 | 800 | 768 | 8.1 | 149 | 810 |
-| ML-KEM-768 | 3 | 1,184 | 1,088 | 12.6 | 108 | 1,115 |
-| ML-KEM-1024 | 5 | 1,568 | 1,568 | 17.6 | 76 | 1,573 |
-| X-Wing, derived | 1, PQ half 3 | 1,216 | 1,120 | 54.9 | 105 | 1,145 |
-| ML-KEM-768 + HQC-1, derived | 1 | 3,425 | 5,521 | 4,843.6 | 22 | 5,342 |
-| ML-KEM-768 + FrodoKEM-640-AES, derived | 1 | 10,800 | 10,840 | 439.3 | 11 | 10,415 |
-| NTRU-HPS-2048-677 | 3 | 930 | 930 | 15.6 | 125 | 964 |
-| sntrup761 | 2 | 1,158 | 1,039 | 213.5 | 113 | 1,068 |
-| BIKE-L1 | 1 | 1,541 | 1,573 | 416.5 | 76 | 1,577 |
-| HQC-1 | 1 | 2,241 | 4,433 | 4,827.3 | 28 | 4,305 |
-| HQC-5 | 5 | 7,237 | 14,421 | 34,218.9 | 8 | 13,830 |
-| FrodoKEM-640-AES | 1 | 9,616 | 9,752 | 423.0 | 12 | 9,377 |
-| FrodoKEM-1344-AES | 5 | 21,520 | 21,696 | 1,429.0 | 5 | 20,768 |
+| KEM | Level | Public key, bytes | Ciphertext, bytes | Scan, $\mu$s per entry | Entries per blob |
+|---|---|---:|---:|---:|---:|
+| X25519 | classical | 32 | 32 | 38.6 | 1,123 |
+| secp256k1 ECDH | classical | 33 | 33 | 626.6 | 1,113 |
+| ML-KEM-512 | 1 | 800 | 768 | 8.1 | 149 |
+| ML-KEM-768 | 3 | 1,184 | 1,088 | 12.6 | 108 |
+| ML-KEM-1024 | 5 | 1,568 | 1,568 | 17.6 | 76 |
+| X-Wing, derived | 1, PQ half 3 | 1,216 | 1,120 | 54.9 | 105 |
+| ML-KEM-768 + HQC-1, derived | 1 | 3,425 | 5,521 | 4,843.6 | 22 |
+| ML-KEM-768 + FrodoKEM-640-AES, derived | 1 | 10,800 | 10,840 | 439.3 | 11 |
+| NTRU-HPS-2048-677 | 3 | 930 | 930 | 15.6 | 125 |
+| sntrup761 | 2 | 1,158 | 1,039 | 213.5 | 113 |
+| BIKE-L1 | 1 | 1,541 | 1,573 | 416.5 | 76 |
+| HQC-1 | 1 | 2,241 | 4,433 | 4,827.3 | 28 |
+| HQC-5 | 5 | 7,237 | 14,421 | 34,218.9 | 8 |
+| FrodoKEM-640-AES | 1 | 9,616 | 9,752 | 423.0 | 12 |
+| FrodoKEM-1344-AES | 5 | 21,520 | 21,696 | 1,429.0 | 5 |
 
-Best and worst among the listed PQ KEMs, as measured for these implementations on this machine:
-
-| Metric | Best | Worst |
-|---|---|---|
-| Ciphertext, bytes | ML-KEM-512, 768 | FrodoKEM-1344-AES, 21,696 |
-| Public key, bytes | ML-KEM-512, 800 | FrodoKEM-1344-AES, 21,520 |
-| Scan, $\mu$s | ML-KEM-512, 8.1 | HQC-5, 34,218.9 |
-| Keygen, $\mu$s | ML-KEM-512, 6.7 | HQC-5, 12,754.5 |
-| Calldata floor per entry, gas | ML-KEM-512, 54,336 | FrodoKEM-1344-AES, 1,393,728 |
-| Registry state gas for the key, EIP-8037 | ML-KEM-512, 2,448,000 | FrodoKEM-1344-AES, 65,900,160 |
-
-The last row prices keeping the public key in contract storage under EIP-8037, a proposed repricing (in Last Call when we read it) that charges for state growth per byte. Some observations:
-- bandwidth matters much more than computation for ML-KEM: $10^6$ ML-KEM-768 entries a day take 12.6 core-seconds to scan, but about 1.1 GiB to download. In a hybrid the classical half costs the most: 38.6 $\mu$s of X-Wing's 54.9 $\mu$s for X25519, and 627 $\mu$s for secp256k1 ECDH through OpenSSL, likely slower than the libsecp256k1 that wallets use
-- registration is the expensive step: on a local chain running the execution specifications with EIP-8037's state gas, registering an entry that lists X-Wing and ML-KEM-1024 (2,825 bytes) took 9,996,696 gas, against 255,862 for a payment under X-Wing, so the backup every receiver should list costs mostly at registration, unless the entry holds only a hash (see the storage section)
-- the price of a more conservative assumption is size: FrodoKEM-640's ciphertext is 9,752 bytes, about 9 times ML-KEM-768's
-- FrodoKEM and HQC are the heavy end: FrodoKEM-1344 fits 5 entries in a blob, and HQC took milliseconds per decapsulation (liboqs only ships HQC's reference implementation, so an optimized one is likely faster)
-- a PQ NIKE such as CSIDH could make a PQ ephemeral key small, but two analyses find that its original 64-byte parameters (CSIDH-512) fall short of their claimed quantum security ([Bonnetain and Schrottenloher](https://eprint.iacr.org/2018/537), [Peikert](https://eprint.iacr.org/2019/725)), the parameters proposed since for NIST levels 1 to 3 are larger, and CSIDH is not standardized. We did not measure it
+Among the PQ KEMs, ML-KEM-512 is the best on every measure: a 768-byte ciphertext, 8.1 $\mu$s to scan, 54,336 gas of calldata per entry at the EIP-7976 floor, and 2,448,000 gas to store its public key under EIP-8037, a proposed repricing of state growth (in Last Call when we read it). The worst are FrodoKEM-1344 in size (a 21,696-byte ciphertext, 1,393,728 gas of calldata per entry and 65,900,160 to store its key) and HQC-5 in time (34 ms to scan, 13 ms to generate a key). Some observations:
+- bandwidth, not computation, is ML-KEM's cost: $10^6$ ML-KEM-768 entries a day take 12.6 core-seconds to scan but about 1.1 GiB to download. In X-Wing, X25519 takes 38.6 of the 54.9 $\mu$s; secp256k1 ECDH through OpenSSL takes 627 $\mu$s, likely more than with the libsecp256k1 that wallets use
+- registration costs the most gas: on a local chain with EIP-8037, an entry listing X-Wing and ML-KEM-1024 took 39 times the gas of a payment under X-Wing, so the backup every receiver should list costs mostly there, unless the entry holds only a hash (see the storage section)
+- a more conservative assumption costs size and time: FrodoKEM-640's ciphertext is about 9 times ML-KEM-768's, and HQC took milliseconds per decapsulation in liboqs, which ships only its reference implementation
+- a PQ NIKE such as CSIDH could make the ephemeral key small, but its original 64-byte parameters (CSIDH-512) fall short of their claimed quantum security ([Bonnetain and Schrottenloher](https://eprint.iacr.org/2018/537), [Peikert](https://eprint.iacr.org/2019/725)), later ones are larger, and it is not standardized. We did not measure it
 
 ## Storage: a hedge for broken KEMs
 
