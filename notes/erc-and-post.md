@@ -27,7 +27,13 @@ each directory's README, `bench/README.md` and `spec/TUTORIAL.md`.
 
 - the X-Wing version to pin is chosen at filing. The crate implements
   draft-connolly-cfrg-xwing-kem-06, whose three test vectors equal draft-11's byte for byte; the
-  Reference Implementation section says so. This is the authors' decision.
+  Reference Implementation section says so. IANA's HPKE KEM Identifiers registry assigns X-Wing
+  `0x647A` citing draft-06 too (registry last updated 2026-11-10, read 2026-12-03). This is the
+  authors' decision.
+- the ERC-5564 profile makes suites `0x01` and `0x03` mandatory (Section 10.1), following RFC 7696.
+  Both rest on Module-LWE, so they are not the two independent suites RFC 7696 calls ideal. The
+  profile names no mandatory spending scheme. Whether `0x01` should be one, and whether `0x03`
+  stays mandatory once a suite from another family meets Section 2.2, are the authors' decisions.
 - the conformance vectors' headers cite the draft's section numbers from before the split at
   `362d162`: the meta-address is Section 4 there and 10.5 now, the wire mapping 6 and 10.6, the
   commitments 4 and 4.1 against 4.1 and 10.5, the scan rows 7.1 against 7.1 and 10.7.

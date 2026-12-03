@@ -33,7 +33,7 @@ This ERC gives the profile for ERC-5564 stealth addresses, with [ERC-6538](./eip
 | payment secret | the chosen suite's KEM shared secret, bound to the suite id, the receiver's key and the ciphertext |
 | envelope | `suite_id \|\| kem_ciphertext \|\| view_tag \|\| sealed_note` |
 | receiver's list | KEM suites with one key each, in preference order, or a 31-byte commitment to it with the keys delivered off chain |
-| suites in this ERC | `0x01` X-Wing, `0x03` ML-KEM-1024; `0x02` held for a candidate (Section 2.1) |
+| suites in this ERC | `0x01` X-Wing, `0x03` ML-KEM-1024, both mandatory in the ERC-5564 profile; `0x02` held for a candidate (Section 2.1) |
 | ERC-5564 profile | one `schemeId`; the list and spending keys in one ERC-6538 entry; spending schemes `0x01`, the secp256k1 one-time key as an externally owned account, and `0x02`, the same key as the initial signer of a counterfactual smart account that can rotate its validator |
 
 ## Motivation
@@ -70,14 +70,18 @@ Sections 1 to 9 are the core. Section 10 is the profile for ERC-5564 stealth add
 
 ### 2. Suites
 
-| `suite_id` | KEM | `view_pk` bytes | `ct` bytes | `ss_kem` bytes | specification |
-|---|---|---|---|---|---|
-| `0x01` | X-Wing | 1216 | 1120 | 32 | draft-connolly-cfrg-xwing-kem, at the version pinned at filing |
-| `0x03` | ML-KEM-1024 | 1568 | 1568 | 32 | FIPS 203 |
+| `suite_id` | KEM | HPKE KEM id | `view_pk` bytes | `ct` bytes | `ss_kem` bytes | specification |
+|---|---|---|---|---|---|---|
+| `0x01` | X-Wing | `0x647A` | 1216 | 1120 | 32 | draft-connolly-cfrg-xwing-kem, at the version pinned at filing |
+| `0x03` | ML-KEM-1024 | `0x0042` | 1568 | 1568 | 32 | FIPS 203 |
 
 `0x00` and `0xff` are reserved.
 `0x02` is held for the candidate of Section 2.1: it is not assigned, and a decoder that does not implement it skips it as an unknown suite (Section 4).
 `0xf0` to `0xfe` are for experiments and MUST NOT appear in a receiver's list on a public network.
+The table is the registry of suite ids.
+Outside the experimental range, an id is assigned only by an ERC that meets Section 2.2, and is never reassigned; a suite that breaks keeps its row, since wallets go on scanning it (Section 9).
+The HPKE KEM id is the KEM's value in IANA's HPKE KEM Identifiers registry, where one is assigned: it names the KEM, with the same key and ciphertext sizes, while `suite_id` names its use under this ERC.
+Each profile names its mandatory suites, which every wallet of the profile implements (Section 11); a wallet keeps implementing a mandatory suite that it denies, to scan it.
 
 Every ML-KEM encapsulation key MUST pass FIPS 203's encapsulation key check (Section 7.2) before its first use.
 Decapsulation of every suite rejects implicitly: a well-formed ciphertext not made for the key gives a pseudorandom value, not an error.
@@ -104,7 +108,7 @@ The suite binding of Section 3 adds the receiver's key.
 #### 2.2 Adding a suite
 
 A later ERC MAY add rows to the table.
-It MUST give the suite's identifier, its public key and ciphertext lengths, its shared secret length, and the exact specification and version of its KEM.
+It MUST give the suite's identifier, its public key and ciphertext lengths, its shared secret length, the exact specification and version of its KEM, and the KEM's HPKE KEM id if IANA has assigned one.
 The KEM MUST be IND-CCA and anonymous under chosen-ciphertext attack (ANO-CCA) in the key-revealing sense of Grubbs, Maram and Paterson: a ciphertext does not reveal which public key it was made for, even to an adversary who also gets the encapsulated key, from which the view tag is derived. For an IND-CCA KEM, anonymity from the ciphertext alone implies it (Bao and Pan, ePrint 2026/396).
 For each property, the ERC MUST cite a published proof for the version it specifies, with the proof's model (standard, random oracle or quantum random oracle) and its assumptions.
 A proof with conditions counts only if the ERC states them. A property without a proof keeps the KEM out, as it keeps out the candidate of Section 2.1.
@@ -112,7 +116,7 @@ For a hybrid, IND-CCA needs a proof that the combiner preserves it from either h
 The combiner's proof covers its halves, not the combiner alone: a combiner that leaves out a half's ciphertext, as X-Wing's leaves out ML-KEM's, also needs that half to be ciphertext second-preimage resistant, and X-Wing's draft says its combiner "cannot be assumed to be secure, when used with different KEMs". A suite that keeps X-Wing's combiner with another KEM therefore needs a proof of its own.
 It SHOULD also give test vectors, name an implementation verified for functional correctness, memory safety and constant time or state that none exists, and supply the suite as an `ERCSuite` of the reference model (Reference Implementation): its correctness machine-checked, and its IND-CCA and ANO-CCA as named reductions to stated assumptions, proved or, for a cited proof, stated as the assumption itself.
 These are the suite's own obligations; nothing else has to be proved again (Security Considerations, Adding a suite), so they can be met before the suite is needed.
-A suite added this way is available to every profile.
+A suite added this way is available to every profile, and the ERC MAY make it mandatory in a profile.
 
 ### 3. Derivations
 
@@ -144,6 +148,7 @@ The profile says where `suites` is published, inside which encoding, and what au
 To change its suites or their order, the receiver publishes a new list.
 
 Every viewing key MUST be generated independently, from a cryptographically secure random number generator or from a master secret by a pseudorandom function with independent outputs, and independently of any key the profile defines.
+Each component key of a hybrid suite counts as a viewing key, so it MUST NOT be listed on its own or under another suite, or be a key already used outside this ERC.
 A receiver SHOULD list suites whose security rests on different hard problems, so that a break of one family leaves a listed suite standing.
 Of this ERC's suites, X-Wing hedges a break of ML-KEM alone, since its X25519 half still holds against classical adversaries; both rest on module LWE, so neither hedges a quantum break of it.
 
@@ -264,6 +269,7 @@ Breaks of what a profile adds, such as a spending scheme, are the profile's (Sec
 #### 10.1 Scheme and definitions
 
 - `SCHEME_ID` is the ERC-5564 `schemeId` of this profile, assigned at filing.
+- The mandatory suites are `0x01` and `0x03`: every wallet of this profile MUST implement both, to encapsulate and to decapsulate, so that a receiver who lists either can be paid and can scan. A receiver SHOULD list at least one of them while it trusts it.
 - `n` is the order of the secp256k1 group and `G` its generator. A valid scalar is an integer `k` with `0 < k < n`, encoded as 32 big-endian bytes.
 - Points use the 33-byte compressed SEC1 encoding with tag `0x02` or `0x03`, and `uncompressed(P)` is `0x04 || x || y`.
 - A spending scheme says which one-time address a sender pays and how the receiver spends from it, identified by a one-byte `spend_id` from the table in Section 10.2.
@@ -400,7 +406,8 @@ A profile for another protocol MUST state:
 2. `bind` (Section 6), a public value that ties the note to the payment;
 3. its match rule (Section 7), a check against public data that a decapsulation alone cannot pass;
 4. what the sender pays, and what the receiver needs to spend it, with the claims of Section 10.3 for its spending keys where it defines them;
-5. where the envelope travels, and that any contract or circuit commits to its hash rather than its layout.
+5. where the envelope travels, and that any contract or circuit commits to its hash rather than its layout;
+6. its mandatory suites (Section 2), at least one.
 
 A profile SHOULD let the envelope be carried apart from the paying transaction, or off the public channel altogether.
 
@@ -468,6 +475,22 @@ Both meet Section 2.2 under the conditions on ML-KEM's anonymity given in Securi
 Confidentiality alone does not keep the receiver hidden, so a fallback has to keep both, and Section 2.2 admits no KEM whose anonymity is open.
 ML-KEM-768 with salted FrodoKEM-640 would hedge confidentiality against a break of module lattices that spares plain LWE, and stays a candidate until the salted variant's anonymity is shown (Section 2.1).
 A code-based suite, with HQC as the candidate, would hedge every lattice assumption once it has a clean anonymity result.
+
+### Crypto agility
+
+RFC 7696 (BCP 201) and NIST CSWP 39-upd1 set out practice for algorithm agility, and this ERC follows it where a protocol without negotiation can.
+
+- Each list entry and each envelope names its suite, as RFC 7696 Section 2.1 requires, and a suite is one KEM listed whole, the "explicit composite" of RFC 9958 Section 13.3.2, not a combination chosen at run time.
+- Section 2 is the registry RFC 7696 Section 2.1 asks for: an id is never reassigned, and a broken suite keeps its row. It gives each KEM's HPKE KEM id, so a suite names a KEM other protocols recognize; `suite_id` stays one byte, and exists only for a KEM that meets Section 2.2, which HPKE's registry does not require.
+- RFC 7696 Section 2.2 requires strong mandatory algorithms, and its Section 3 calls two independent sets, a primary and a secondary, ideal. The ERC-5564 profile makes `0x01` and `0x03` mandatory (Section 10.1). X-Wing survives a break of ML-KEM alone against classical adversaries, through its X25519 half, but the two share Module-LWE, so they are not independent against a quantum break of it (Section 4).
+- There is no negotiation. As S/MIME user agents share the algorithms they accept in preference order (RFC 7696 Section 2.3), the receiver lists its suites and the sender picks. The integrity RFC 7696 Section 2.4 asks of a negotiation comes from the profile's authorization of the list and from the commitment of Section 4.1.
+- Each wallet decides when to stop paying under a suite, through its deny list, as RFC 7696 Section 2.3 lets each installation select its own date. A denied suite is still scanned (Section 9), as RFC 7696 Section 4 keeps older algorithms to recover stored data and NIST CSWP 39-upd1 Section 4.1 still allows decryption under an algorithm that policy no longer allows.
+- A viewing key belongs to one suite (Section 4), as NIST CSWP 39-upd1 Section 3.2 associates a key with a particular algorithm and RFC 9958 Section 13.3.3 forbids reusing an existing key as a component of a hybrid key.
+- NIST IR 8547 Section 4 deprecates quantum-vulnerable public-key cryptography after 2030 and disallows it after 2035, and its Section 4.1.2 recommends ML-KEM-768, the post-quantum half of X-Wing, as the default parameter set. Both suites carry ML-KEM; in the ERC-5564 profile, what stays quantum-vulnerable is the spending scheme `0x01`, which `0x02` lets a receiver leave (Section 10.8).
+
+The guidance leaves out two things this ERC needs.
+RFC 7696 Section 4 and NIST CSWP 39-upd1 Section 3.4.2 count each extra option as code to get wrong and attack surface; here each extra suite also splits receivers into smaller anonymity sets (Security Considerations, The suite id is visible), so the profile keeps two suites and the candidate of Section 2.1 stays out.
+And the guidance has a standards body or an operator date a transition; for a break nobody announces, the canary of Section 8 dates it.
 
 ### Cost
 
