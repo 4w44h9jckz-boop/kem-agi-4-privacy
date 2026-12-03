@@ -101,10 +101,10 @@ def main():
         m = re.search(rf"^val {name}\b(.*?)(?=^val |\Z)", text, re.M | re.S)
         if not m:
             return None
-        body = m.group(1)
+        body = "\n".join(l for l in m.group(1).splitlines() if not l.strip().startswith("///")).strip()
         if "Spec.MLKEM" in body.split("Prims.Pure", 1)[-1] and "ensures" in body:
             return "states the FIPS 203 specification (Spec.MLKEM)"
-        if re.search(r"\(fun _ -> Prims\.l_True\)\s*$", body.strip()) or body.strip().endswith("(fun _ -> Prims.l_True)"):
+        if body.endswith("(fun _ -> Prims.l_True)"):
             return "True"
         return "other"
 
