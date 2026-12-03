@@ -19,6 +19,18 @@ in placement 1, pointers of 1,379 and 1,219 bytes with the suite id. The Referen
 Implementation section's "A server, a client, a wallet implementation and a server set contract
 are not written yet" is now out of date for the first three.
 
+**Applied.** The draft's owner took all nine notes below at `c72564c`, with `retentionEpochs` 17
+(their choice: a share lives at most 18 days and the receiver has at least 16), and added two
+malformed-body rules (a `len(C')` not 28 bytes more than a positive multiple of `PAD`; bytes after
+a placement 0 sealed body). `delivery-node/` now follows `c72564c`: one parse of the
+length-prefixed metadata, `maxShareBytes` in the set file, the servers and the sender (nothing
+uploaded above it, no retry of a 413), retries bounded at four from the wrap, and the scanner
+skipping every malformed body of Section 6. Its run at `4f9bee1` passes all 117 checks
+(`bench/results/2026-12-03-delivery-node-3.json`). The placement 0 pointer is 1,381 bytes (1,221
+in mode 1) and its gas is unchanged, 119,704 (109,464): on the devnode's `bogota` fork these
+announcements pay the EIP-7623 calldata floor, 15,000 plus 64 gas a calldata byte, and the prefix
+keeps the metadata within the same 32-byte ABI words. Reported to the draft's owner.
+
 What building it turned up, for the draft's owner to take or leave:
 
 1. **Placement 1's metadata cannot be parsed before it is opened.** `view_tag || sealed_body`
