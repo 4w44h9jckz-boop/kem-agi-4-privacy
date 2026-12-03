@@ -411,7 +411,7 @@ A profile for another protocol MUST state:
 4. what the sender pays, and what the receiver needs to spend it, with the claims of Section 10.3 for its spending keys where it defines them;
 5. where the envelope travels, and that any contract or circuit commits to its hash rather than its layout.
 
-A profile SHOULD let the envelope be carried apart from the paying transaction, or off the public channel altogether, as the threshold delivery draft in this directory, `erc-threshold-envelope-delivery.md`, does for any ciphertext.
+A profile SHOULD let the envelope be carried apart from the paying transaction, or off the public channel altogether.
 
 As an informative example, a shielded pool whose transfers already take a variable memo that the proof binds by hash can carry the envelope in that memo: `bind` is the output note's commitment, the match rule recomputes that commitment from the opened note, and the receiver's list travels with the pool's receiving address.
 The companion repository's Railgun demonstration does this with suite ids `0xf1` and `0xf2` from the experimental range, with no circuit or contract change.
@@ -644,7 +644,7 @@ On the ERC-5564 announcer the envelope is public, so delivery is the chain's.
 A protocol that carries the envelope elsewhere and commits only to its hash knows the bytes are intact, not that they decrypt to a usable note.
 Such a protocol needs the encryption proved where a malicious payer must be held to a payment: with a fixed circuit that means a circuit per suite, while a proof that an approved encryption program ran keeps one verifier at a higher proving cost.
 Deleting the only copy of a pending envelope loses the payment.
-An envelope can also travel off the public channel. The threshold delivery draft in this directory, `erc-threshold-envelope-delivery.md`, is independent of this ERC: it takes any payment's ciphertext, splits it among servers the sender picks at random, and leaves only an encrypted pointer on the public channel, so that a later break of the receiver's key finds the ciphertext only where enough servers kept their shares.
+An envelope can also travel off the public channel; how it travels there is outside this ERC.
 Sending again under another suite creates a new payment to a new address, unless the new envelope carries the original payment's opening (its note secrets or tweak), which the receiver checks against the existing commitment or address.
 
 ### Scanner cost and denial of service

@@ -1,86 +1,9 @@
 # Notes for the session that writes POST.md and the ERC draft
 
-From the session that builds `wallet/`, `chain/`, `railgun/` and `delivery-node/`. These are
-corrections and facts for `erc/erc-agile-kem-suites.md` (at `1fd883a`),
-`erc/erc-threshold-envelope-delivery.md` (at `b2111f6`) and `POST.md` (at `28499f4`), offered as
-notes. None of those files, nor `delivery/` or `erc/assets/`, was edited. Commits are on
+From the session that builds `wallet/`, `chain/` and `railgun/`. These are corrections and facts
+for `erc/erc-agile-kem-suites.md` (at `1fd883a`) and `POST.md` (at `28499f4`), offered as notes.
+None of those files, nor `erc/assets/`, was edited. Commits are on
 `claude/ethereum-crops-architecture-d2zzrs`.
-
-## The delivery draft (`b2111f6`), from building `delivery-node/`
-
-`delivery-node/` implements the draft in Rust: a standalone share server, the sender and the
-receiver over HTTP, and a demo on the devnode with twelve servers. It first followed `8825a5b`
-(94 checks, `bench/results/2026-12-03-delivery-node.json` at `4e88c76`) and now follows
-`b2111f6`, body version 2: it reproduces every value of `erc/assets/delivery-vectors/` at
-`c3e5e32` (and each file's SHA3-256 in their README), and its run passes all 111 checks
-(`bench/results/2026-12-03-delivery-node-2.json`). The draft's numbers hold at 3-of-5 for the
-1,190-byte X-Wing envelope: `C'` 1,308 bytes, 2,340 stored in placement 0 (2,420 in mode 1), 160
-in placement 1, pointers of 1,379 and 1,219 bytes with the suite id. The Reference
-Implementation section's "A server, a client, a wallet implementation and a server set contract
-are not written yet" is now out of date for the first three.
-
-**Applied.** The draft's owner took all nine notes below at `c72564c`, with `retentionEpochs` 17
-(their choice: a share lives at most 18 days and the receiver has at least 16), and added two
-malformed-body rules (a `len(C')` not 28 bytes more than a positive multiple of `PAD`; bytes after
-a placement 0 sealed body). `delivery-node/` now follows `c72564c`: one parse of the
-length-prefixed metadata, `maxShareBytes` in the set file, the servers and the sender (nothing
-uploaded above it, no retry of a 413), retries bounded at four from the wrap, and the scanner
-skipping every malformed body of Section 6. Its run at `4f9bee1` passes all 117 checks
-(`bench/results/2026-12-03-delivery-node-3.json`). The placement 0 pointer is 1,381 bytes (1,221
-in mode 1) and its gas is unchanged, 119,704 (109,464): on the devnode's `bogota` fork these
-announcements pay the EIP-7623 calldata floor, 15,000 plus 64 gas a calldata byte, and the prefix
-keeps the metadata within the same 32-byte ABI words. Reported to the draft's owner.
-
-What building it turned up, for the draft's owner to take or leave:
-
-1. **Placement 1's metadata cannot be parsed before it is opened.** `view_tag || sealed_body`
-   and `view_tag || u16be(len(sealed_body)) || sealed_body || C'` are told apart only by the
-   body's placement byte, which is inside the sealed body. `delivery-node` decapsulates once,
-   then tries the placement 0 reading and the placement 1 reading and keeps the one whose body
-   opens and names that placement (and, in placement 1, whose `C'` has `len(C')`). The length
-   prefix in both placements, or a marker byte, would give one parse.
-2. **The announce lines omit the suite id.** Section 5's bullet says `kem_ct` is preceded by
-   `suite_id` for a receiver with several suites, but both announce calls read
-   `announce(POINTER_SCHEME_ID, address(0), kem_ct, ...)`, and the `pointer` line shows no suite
-   id either. Writing `[suite_id ||] kem_ct`, or "in the announce call too", would leave one
-   reading. The demo announces `suite_id || kem_ct`.
-3. **"A share lives at most 18 days" is 19.** A share labelled `e` is accepted from the start of
-   epoch `e` and returned until the end of `e + retentionEpochs`, so with 18 it can live 19
-   epochs: the demo stores one in `e` and fetches it in `e + 18`. Either "at most 19 days", or
-   `retentionEpochs = 17` to stay within EIP-4844's 4,096 epochs (about 18.2 days).
-4. **A retry leaves the first seed's shares stored.** Section 4, step 2 draws a new seed when a
-   server refuses or does not answer, but the servers that acknowledged under the first seed keep
-   those shares until retention ends. The sender holds their `d_i`, so "deletes what it stored
-   under the old seed" costs nothing; `delivery-node` does so, and starts again from the wrap
-   with a new `K` ("starts again" could be read as from step 1 or from step 5).
-5. **A size refusal repeats under every seed.** A server needs a blob limit (the demo's refuses
-   above 65,536 bytes with 413), and no seed changes the size, so "draws a new seed and starts
-   again" loops. Section 2 could say the set fixes a maximum blob size, or Section 4 could bound
-   the retries.
-6. **Malformed bodies.** A body that decrypts but has a version other than `0x02`, an unknown
-   mode or placement, `t = 0`, `t > n`, `n` above `len(S_e)`, a length other than `81` (mode 1)
-   or `81 + 32n` (mode 0), or in placement 1 a `C'` of a length other than `len(C')`, is treated
-   here as a pointer that fails to open, so skipped. Section 6 could say so.
-7. **The scanner's view tag.** Section 6 has the scanner process pointers "as it processes
-   announcements of the receiver's scheme, up to the view tag"; the pointer's tag is
-   `KDF("pqsap/pointer-tag/v1", ss)[0]`, not the payment scheme's (the suites draft's is
-   `H("pqsap/tag/v1" || ss)[0]`). Naming it there would stop a scanner from reusing its scheme's.
-8. **Backwards Compatibility says the ERC adds a server set contract**, while Section 2 makes the
-   contract one informative way to provide the set; the demo runs from a static file per epoch.
-   "Adds a `schemeId` for pointers; a deployment may add a server set contract" would match.
-9. **The informative interface's `endpoint(id)` is not per epoch.** Section 2's third bullet has
-   an exited server keep serving until retention ends, so receivers need its endpoint after the
-   exit: `endpoint(id)` should stay readable until `exitEpoch + retentionEpochs`. The demo's set
-   file keeps each server's entry in the epochs it served.
-
-Facts from the run, at 3-of-5 on the devnode: the pointer under X-Wing costs 119,704 gas in
-placement 0 mode 0, 109,464 in mode 1, and 201,624 in placement 1 with `C'` (2,689 bytes),
-against 107,416 gas for announcing an envelope of `C`'s 1,190 bytes; under suite `0x03`, a
-1,638-byte envelope, 639-byte shares and a 1,827-byte pointer for 148,376 gas. The harvest ran in
-both placements: with `C'` on chain in placement 1, `t - 1` retained key shares read nothing. A
-server's load matched the draft's count over five payments (`n` uploads, `t` fetches, `n`
-deletions, one pointer), and over the whole run every request each server received was one a
-client sent.
 
 ## The suites draft's new numbering (`362d162`), in this session's files
 
