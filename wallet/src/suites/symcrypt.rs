@@ -13,8 +13,9 @@
 //!   accepts, and every key it accepts passes the modulus check of section 7.2
 //! - `decaps(dk, c)` returns `ML-KEM.Decaps(dk, c)` (Algorithm 21, with the hash check of 7.3)
 //! The Lean is written by hand from the Rust, not translated by Charon and Aeneas.
-//! `wallet/scripts/symcrypt_wallet_proof.py` checks it; until `bench/results` holds a
-//! `symcrypt-wallet-lean` record with exit 0, these proofs are unchecked.
+//! `wallet/scripts/symcrypt_wallet_proof.py` checks it (`bench/results/2026-12-03-symcrypt-wallet-lean.json`:
+//! no `sorry`), on top of SymCrypt's proofs and the assumptions that record lists, among them the
+//! two symbols below that SymCrypt's opaque functions call (`SymCryptWipe` and the CPU features).
 //!
 //! SymCrypt's Rust code is built to be linked into SymCrypt's C library, from which it imports a
 //! few symbols. The wallet is linked without that library, so it defines them below, as one of

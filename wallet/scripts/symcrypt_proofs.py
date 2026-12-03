@@ -162,7 +162,17 @@ def main():
         if name == "build" and code != 0:
             break
     build_log = open(f"{logdir}/build.log").read()
-    sorry_warnings = sorted(set(re.findall(r"^warning: (\S+?):\d+:\d+: declaration uses 'sorry'", build_log, re.M)))
+    # Lean 4.31 quotes the word with backticks: "declaration uses `sorry`".
+    sorry_warnings = sorted(set(re.findall(r"^warning: (\S+?:\d+:\d+): declaration uses [`']sorry[`']", build_log, re.M)))
+    # The specification's tests print one verdict line per check; keep them, without timings.
+    vec_log = open(f"{logdir}/spec_vectors.log").read() if os.path.exists(f"{logdir}/spec_vectors.log") else ""
+    vec_lines = [re.sub(r"\s+\d+ ms", "", l).strip() for l in vec_log.splitlines()
+                 if re.match(r"^\s*(===|ML-KEM-\d+ KAT|KeyGen:|Encaps|Decaps:|Total:|ByteEncode|NTT|MultiplyNTTs|Appendix)", l)]
+    vectors = {"lines": vec_lines,
+               "all_passed": "=== All ML-KEM tests passed ===" in vec_log,
+               "what": "SymCRust/lean/SpecTests/MLKEM: one CAVP known-answer vector per parameter set for "
+                       "KeyGen_internal, Encaps_internal and Decaps, run on the Lean specification, and "
+                       "round-trip and constant checks"}
     built = len(re.findall(r"^✔ \[\d+/\d+\] Built ", build_log, re.M))
 
     # Axioms of the top-level theorems.
@@ -221,6 +231,7 @@ def main():
             "steps": steps,
             "modules_built": built,
             "declarations_using_sorry": sorry_warnings,
+            "spec_vectors": vectors,
             "axioms_of_top_level_theorems": axioms,
             "non_kernel_axioms_union": union,
             "axioms_probe": {"file": "wallet/target/symcrypt-proofs/axioms.lean", "exit": code,
@@ -239,7 +250,9 @@ def main():
     open(path, "w").write(json.dumps(payload, indent=1, ensure_ascii=False) + "\n")
     print(path)
     print(json.dumps({"steps": {k: (v["exit"], v["seconds"]) for k, v in steps.items()},
-                      "sorry": sorry_warnings, "axioms_union": union}, indent=1))
+                      "sorry": sorry_warnings, "spec_vectors_passed": vectors["all_passed"],
+                      "theorems_using_sorryAx": [t for t, v in axioms.items() if "sorryAx" in v["other"]],
+                      "non_native_axioms": [a for a in union if "._native." not in a]}, indent=1))
 
 
 if __name__ == "__main__":

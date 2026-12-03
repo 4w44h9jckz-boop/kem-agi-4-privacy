@@ -35,7 +35,7 @@ its scheme through the tweak (`spend::EthPub`), so the SAP code is the same for 
 | Id | Suite | Implementation | Envelope bytes, 52-byte note |
 |---|---|---|---|
 | `0x01` | X-Wing (X25519 + ML-KEM-768, draft-06) | libcrux-kem 0.0.11 over libcrux-ml-kem 0.0.12 (on libcrux's proofs, see Results) | 1,190 |
-| `0x03` | ML-KEM-1024 (added in scenario 3) | libcrux-ml-kem 0.0.12 | 1,638 |
+| `0x03` | ML-KEM-1024 (added in scenario 3) | SymCrypt's Rust ML-KEM at `c2e575a` (branch feature/verifiedcrypto), proved in Lean against FIPS 203 (see Results) | 1,638 |
 | `0x02`, only with the `candidate` feature | the ERC's candidate (Section 2.1): ML-KEM-768 + FrodoKEM-640-AES (salted), combined by the specification's `hybrid` | libcrux-ml-kem 0.0.12; FrodoKEM from liboqs 0.16.0 at `5a1a854` | 10,910 |
 | `0xf3`, only with the `drill` feature | a Diffie-Hellman KEM over secp256k1, for the [KEM swap dry run](https://github.com/4w44h9jckz-boop/kohaku-rs/tree/experiment/kem-swap-drill/crates/kem-swap-drill) in kohaku-rs, local chains only | k256 | |
 
@@ -116,6 +116,8 @@ wallet/scripts/fetch-boringssl.sh                       # BoringSSL at c22d9ea, 
 cd wallet && cargo run --release --bin kemdiff -- run 1000   # bench/results/<date>-kem-differential.json
 python3 wallet/scripts/libcrux_proofs.py                # bench/results/<date>-libcrux-mlkem-fstar.json; tools in /root/deps (the script lists them)
 python3 wallet/scripts/libcrux_admits.py                # bench/results/<date>-libcrux-mlkem-fstar-inventory.json
+python3 wallet/scripts/symcrypt_proofs.py               # bench/results/<date>-symcrypt-mlkem-lean.json; SymCrypt, Aeneas and Lean in /root/deps (the script lists them)
+python3 wallet/scripts/symcrypt_wallet_proof.py         # bench/results/<date>-symcrypt-wallet-lean.json, after symcrypt_proofs.py
 ```
 
 `scenarios` starts a fresh `chain/devnode.py` per scenario, and scenario numbers given as
@@ -134,10 +136,12 @@ The numbers come from these records in `bench/results/`, on one shared 2.1 GHz X
 | `2026-11-30-erc-behaviour-tests-5.json` | `1f12ffc` | adds test F, keys off chain; written from a dirty worktree (its `worktree_dirty` field) |
 | `2026-12-01-e2e.json` | `4decb07` | Railgun's suite list checked against its commitment |
 | `2026-11-30-differential-trace.json` | `ddee102` | the crate against Lean's trace |
-| `2026-12-03-kem-differential-2.json` | `1f34e1e` | libcrux against Go's crypto/mlkem, BoringSSL and noble-post-quantum |
+| `2026-12-03-kem-differential-3.json` | `2269873` | the wallet's KEMs, SymCrypt's ML-KEM-1024 among them, against Go's crypto/mlkem, BoringSSL and noble-post-quantum |
+| `2026-12-03-kem-differential-2.json` | `1f34e1e` | the same with libcrux's ML-KEM-1024 |
 | `2026-12-03-kem-differential.json` | `2cbeccd` | the same without noble-post-quantum |
 | `2026-12-03-libcrux-mlkem-fstar.json` | `1d8593d` | libcrux's ML-KEM proofs, run in full |
 | `2026-12-03-libcrux-mlkem-fstar-inventory.json` | `1e16ffb` | what that run leaves unproved |
+| `2026-12-03-symcrypt-wallet-lean.json` | `9b1dd68` | the wallet's three calls into SymCrypt, proved in Lean |
 
 The other records are clean, and each is for its own commit:
 
@@ -157,17 +161,20 @@ The differential trace runs the specification's toy suites through the crate's g
 pool code on 364 fixed inputs, and prints what Lean's `#eval` prints for the same inputs
 (`tests/differential.rs`, and live in `scripts/differential.py`).
 
-The KEM differential test (`src/bin/kemdiff.rs`, `2026-12-03-kem-differential-2.json`) checks
-libcrux's X-Wing, ML-KEM-768 and ML-KEM-1024 against three other implementations, on 1,000 labeled
-cases per KEM and the two receivers of the conformance vectors: Go 1.26.11's `crypto/mlkem`
-(`diff/go/`), BoringSSL at `c22d9ea` through its EVP KEM API (`diff/boringssl/`), and
-noble-post-quantum 0.7.1 in JavaScript, pinned by `diff/noble/package-lock.json`. Each
-recomputes the public key from the same keygen input, the shared secret, the secrets of two
-tampered ciphertexts (implicit rejection), and the ciphertext and secret from the same
-encapsulation input, and libcrux decapsulates 1,000 encapsulations per KEM that each made with its
-own randomness. Every check agrees, 3,002 cases in all.
-- each refuses an ML-KEM key that fails FIPS 203's modulus check, as libcrux does. BoringSSL
-  imports such an X-Wing key and refuses it when it encapsulates; noble refuses at encapsulation
+The KEM differential test (`src/bin/kemdiff.rs`, `2026-12-03-kem-differential-3.json`) checks
+the wallet's KEMs, libcrux's X-Wing and ML-KEM-768 and SymCrypt's ML-KEM-1024, against three other
+implementations, on 1,000 labeled cases per KEM and the two receivers of the conformance vectors:
+Go 1.26.11's `crypto/mlkem` (`diff/go/`), BoringSSL at `c22d9ea` through its EVP KEM API
+(`diff/boringssl/`), and noble-post-quantum 0.7.1 in JavaScript, pinned by
+`diff/noble/package-lock.json`. Each recomputes the public key from the same keygen input, the
+shared secret, the secrets of two tampered ciphertexts (implicit rejection), and the ciphertext and
+secret from the same encapsulation input, and the wallet's KEM decapsulates 1,000 encapsulations per
+KEM that each made with its own randomness. Every check agrees, 3,002 cases in all, and libcrux's
+ML-KEM-1024, run in the same process, gives the same result as SymCrypt on all 1,001 of its cases
+(`2026-12-03-kem-differential-2.json` is the run with libcrux's ML-KEM-1024 as the subject).
+- each refuses an ML-KEM key that fails FIPS 203's modulus check, as the wallet's KEM does.
+  BoringSSL imports such an X-Wing key and refuses it when it encapsulates; noble refuses at
+  encapsulation
 - for X-Wing, BoringSSL and noble fail on a ciphertext whose X25519 part is the all-zero point and
   refuse to encapsulate to a key whose X25519 part is, as libcrux, with the wallet's check, does
 - Go has X-Wing only inside `crypto/hpke`, which does not export the shared secret, so X-Wing is
@@ -176,7 +183,7 @@ own randomness. Every check agrees, 3,002 cases in all.
   `EVP_KEM_encap_external_entropy_for_testing`), and BoringSSL makes no promise of API
   stability. noble takes a seed and fixed randomness in its regular API, but says it has not been
   independently audited and does not claim constant-time execution. None is a drop-in replacement
-  for libcrux in the wallet
+  for the wallet's KEMs
 
 libcrux's ML-KEM proofs (`scripts/libcrux_proofs.py`, `2026-12-03-libcrux-mlkem-fstar.json`) were
 run in full at libcrux `2433086`, the commit libcrux-ml-kem 0.0.12 was published from, with the
@@ -201,8 +208,37 @@ Even where the check passes, the proofs do not connect the public API to FIPS 20
   computes SHA-3
 - the specification is libcrux's, written by hand in F*, and was not compared with FIPS 203 here
 
-The wallet's ML-KEM is therefore tested, by the conformance vectors and the differential test,
-and not verified end to end.
+X-Wing's ML-KEM-768 (suite `0x01`), and the candidate's, are therefore tested, by the conformance
+vectors and the differential test, and not verified end to end.
+
+Suite `0x03` takes ML-KEM-1024 from SymCrypt's Rust code (`src/suites/symcrypt.rs`), at commit
+`c2e575a` of its feature/verifiedcrypto branch. SymCrypt's release v103.13.0 (its main branch at
+`286762b`) ships a Rust ML-KEM too, but the proofs are on the branch, and the release's
+`SymCRust/src/mlkem` differs from the branch's. SymCrypt translates that code
+to Lean with Charon and Aeneas and proves each public function against its Lean transcription of
+FIPS 203 and FIPS 202. `scripts/symcrypt_proofs.py` re-checks those proofs from an empty build
+directory; its record is pending. The wallet calls SymCrypt in the shape of SymCrypt's
+own workflows (`src/mlkem/workflow.rs`), and `symcrypt/WalletMlKem1024.lean` writes its three
+functions in Lean and proves, with SymCrypt's proofs of those workflows adapted
+(`scripts/symcrypt_wallet_proof.py`, `2026-12-03-symcrypt-wallet-lean.json`, no `sorry`):
+- `keygen(d || z)` returns FIPS 203's `ML-KEM.KeyGen_internal(d, z)`, and fails only for lack of
+  memory
+- every key `encaps` accepts passes the modulus check, and it returns `ML-KEM.Encaps_internal(ek, m)`
+- `decaps(dk, c)` returns `ML-KEM.Decaps(dk, c)`, hash check included
+
+That rests on:
+- the Lean being what rustc makes of the Rust: SymCrypt's translation is Aeneas's, not re-run here,
+  and the wallet's three functions are transcribed by hand
+- SymCrypt's Lean transcription of FIPS 203 and FIPS 202
+- 19 axioms for the functions Aeneas leaves opaque (allocation, constant-time comparison and copy,
+  wiping, CPU features, the build target) and the specifications SymCrypt states for them. Two
+  call symbols the wallet defines: `SymCryptWipe` writes zeros, as the wiping specification
+  assumes; the CPU features read as all present, which that specification leaves open, and ML-KEM
+  asks only for SSE2 on x86-64 and NEON on AArch64
+- 184 results of `native_decide` and `bv_decide`, computed by Lean's compiler, and SymCrypt's models
+  of the SIMD intrinsics, proved against axioms transcribed from the vendors' manuals
+- nothing about timing; `ek_valid`, `dk_valid` and the callers in `suites/mlkem1024.rs` are
+  tested, not proved
 
 Scan time per announcement entry (median; parse, decapsulate, bind, derive the view tag, and on a
 match derive the stealth address and open the note):
