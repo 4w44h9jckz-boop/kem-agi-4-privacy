@@ -27,6 +27,8 @@ open Spec.MLKEM
 open symcrust
 open symcrust.common
 
+noncomputable section
+
 namespace symcrust.wallet
 
 /-- `keygen` of wallet/src/suites/symcrypt.rs. -/
@@ -149,6 +151,8 @@ def decaps (dk : Array Std.U8 3168#usize) (ct : Array Std.U8 1568#usize) :
 
 end symcrust.wallet
 
+end
+
 namespace Symcrust.Properties.MLKEM.Wallet
 
 open Symcrust.Properties.MLKEM
@@ -180,7 +184,7 @@ private theorem sliceWindow_eq_slice_of_array {N : Usize} (a : Array U8 N)
 theorem keycheck_of_wfEncapKey {self : mlkem.key.Key} {params : ParameterSet}
     (h : wfEncapKey self params) :
     Encaps.KeyCheck params (encapsulationKey self params) = true := by
-  obtain ⟨v_t, h_t_form, _⟩ := h.byte_form_t
+  obtain ⟨v_t, h_t_form, _⟩ := wfEncapKey.byte_form_t (self := self) (p := params) h
   have h_slice : slice (encapsulationKey self params) 0 (384 * (k params : ℕ))
       (by grind) = keyEncodedTPrefix self params := by
     unfold encapsulationKey

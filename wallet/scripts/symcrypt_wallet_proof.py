@@ -53,6 +53,15 @@ def main():
         if m:
             axioms[m.group(1)] = {"kernel": [], "other": []}
     messages = [l for l in out.splitlines() if re.match(r"^\S+:\d+:\d+: (error|warning)", l)]
+    every = sorted({a for v in axioms.values() for a in v["other"]})
+    # Lean 4.31 records each native_decide and bv_decide result as an axiom named
+    # <decl>._native.<tactic>.ax_<n>: the compiled evaluation of a decidable proposition.
+    native = [a for a in every if "._native." in a]
+    groups = {
+        "native_computation": {t: sum(1 for a in native if f"._native.{t}." in a)
+                               for t in sorted({a.split("._native.")[1].split(".")[0] for a in native})},
+        "assumed": [a for a in every if "._native." not in a],
+    }
 
     payload = {
         "retrieved": sp.sh(["date", "-u", "+%Y-%m-%dT%H:%M:%SZ"]),
@@ -75,15 +84,29 @@ def main():
                              "shape Aeneas gives SymCrypt's workflows (Code/Funs.lean, mlkem.workflow.*), "
                              "not produced by Charon and Aeneas",
             "symcrypt": "everything symcrypt_proofs.py's record lists as trusted for SymCrypt's own proofs",
-            "not_covered": "the wallet's other code: ek_valid and dk_valid, the SymCrypt C symbols the wallet "
-                           "defines (symcrypt.rs), and the callers in suites/mlkem1024.rs",
+            "assumed": "the axioms under results.axiom_groups.assumed: SymCrypt's Rust functions that Aeneas "
+                       "leaves opaque (allocation, constant-time compare and copy, wipe, CPU features, the build "
+                       "target) and the specs SymCrypt states for them (Symcrust/Properties/Axioms, "
+                       "Properties/MLKEM/Axioms)",
+            "wallet_symbols": "two of those opaque functions call symbols the wallet defines in symcrypt.rs: "
+                              "wipe_slice calls SymCryptWipe, which writes zeros, as common.wipe_slice.spec "
+                              "assumes for integer buffers; cpu_features_present reads "
+                              "SymCryptCpuFeaturesNeverPresent and g_SymCryptCpuFeaturesNotPresent, which say every "
+                              "feature is present. Its spec leaves the answer arbitrary (featurePresent), so the "
+                              "proofs cover both answers; ML-KEM asks only for SSE2 (x86-64) and NEON (AArch64), "
+                              "which those targets always have",
+            "native_computation": "the Lean compiler and runtime, for the results under "
+                                  "results.axiom_groups.native_computation",
+            "not_covered": "the wallet's other code: ek_valid and dk_valid, and the callers in suites/mlkem1024.rs",
         },
         "results": {
             "exit": code,
             "seconds": secs,
             "messages": messages[:50],
             "axioms": axioms,
-            "non_kernel_axioms_union": sorted({a for v in axioms.values() for a in v["other"]}),
+            "non_kernel_axioms_union": every,
+            "axiom_groups": groups,
+            "sorry": [t for t, v in axioms.items() if "sorryAx" in v["other"]],
             "log": {"file": "wallet/target/symcrypt-proofs/wallet.log", "sha3_256": sp.sha3(out.encode()),
                     "lines": out.count("\n")},
         },
@@ -99,9 +122,9 @@ def main():
     if "--no-record" not in sys.argv:
         open(path, "w").write(json.dumps(payload, indent=1, ensure_ascii=False) + "\n")
         print(path)
-    print(out[-6000:])
-    print(json.dumps({"exit": code, "seconds": secs, "axioms": axioms}, indent=1))
-    sys.exit(0 if code == 0 else 1)
+    print(json.dumps({"exit": code, "seconds": secs, "axiom_groups": groups,
+                      "sorry": payload["results"]["sorry"], "messages": messages}, indent=1))
+    sys.exit(0 if code == 0 and not messages and not payload["results"]["sorry"] else 1)
 
 
 if __name__ == "__main__":
