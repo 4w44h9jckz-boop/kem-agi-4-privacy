@@ -4,6 +4,44 @@ From the session that builds `wallet/`, `chain/` and `railgun/`. These are corre
 for `erc/erc-agile-kem-suites.md` (at `1fd883a`) and `POST.md` (at `28499f4`), offered as notes.
 Neither file was edited. Commits are on `claude/ethereum-crops-architecture-d2zzrs`.
 
+## X-Wing's ML-KEM side, proved with a random oracle (`7ce549b`)
+
+`spec/vcvio/Privacy/XWingMLKEM.lean` proves the direction from ML-KEM-768 for X-Wing's own
+construction, the combiner a random oracle on `(ss₁, ss₂, c₂, pk₂)`, with a correct first half
+`K₁` and X25519 as a Diffie-Hellman KEM:
+
+```
+Adv(A) ≤ Adv^{IND-CCA}_{K₁}(redMLKEM A) + mlHit A
+```
+
+(`XWingROM.xwing_indcca_of_mlkem`, Lean's three standard axioms only). Nothing is assumed of
+X25519. `redMLKEM` is one reduction, a VCVio program that draws the X25519 key itself, samples the
+oracle lazily and answers decapsulation with ML-KEM's own oracle. `mlHit A`, the probability
+that the adversary's run asks for the challenge's combiner input when ML-KEM's secret in it is
+replaced by an independent uniform one, is proved at most `(q₁ + q₂) / |SS|` for `q₁` and `q₂`
+oracle and decapsulation queries before and after the challenge (`XWingROM.mlHit_le`,
+`XWingROM.xwing_indcca_of_mlkem_bound`), by VCVio's hidden-seed lemma. For ML-KEM-768, `|SS|` is
+`2^256`.
+
+`xwingSuite`'s IND-CCA field now uses both theorems: the advantage is at most the smaller of the
+two routes' assumptions, (strong Diffie-Hellman + C2PRI) or ML-KEM-768's IND-CCA, plus the larger
+of the two guessing terms, `max(q₁ / |F|, (q₁ + q₂) / |SS|)` (`xwingSuite_ind_bound`). The record
+is `bench/results/2026-12-03-lean-spec-check-4.json`, at `7ce549b`.
+
+For the texts:
+- "X-Wing is IND-CCA if either half is" is now machine-checked for the suite record, with the
+  usual conditions: in the random oracle model, X25519's side also needs ML-KEM-768's C2PRI,
+  and X25519 is a group with a generator, not the curve. A sentence can say the suite's IND-CCA is
+  machine-checked from either half's assumption.
+- **It is not a post-quantum proof by itself.** The oracle is classical. A quantum adversary can
+  query SHA3-256 in superposition, the quantum random oracle model, which is not modelled. The
+  theorem removes X25519 from the assumption, not the classical oracle. A sentence that says
+  X-Wing's post-quantum security is machine-checked would be wrong; "machine-checked from
+  ML-KEM-768's IND-CCA in the classical random oracle model" is accurate.
+- ML-KEM's decryption failures are still left out: perfect correctness stands in for them.
+- The section below says the direction from ML-KEM-768 alone is not machine-checked for this
+  suite. That is out of date since `7ce549b`.
+
 ## X-Wing's suite record: its IND-CCA field is proved (`ed7f1e3`)
 
 `xwingSuite`, suite `0x01`, is now built on the random-oracle hybrid

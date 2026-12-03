@@ -51,10 +51,10 @@ NOT PROVED HERE:
   ML-KEM-768, would add a term. `K₁.Correct` is the same hypothesis the rest of the package
   makes.
 * X-Wing's suite (`xwingSuite` in `XWingSuite.lean`) is built on `hybridFn`, with its security
-  in the random oracle model, where its IND-CCA field is `XWingROM.xwing_indcca_of_x25519`, from
-  X25519. This theorem, the direction from ML-KEM-768 that holds against a quantum adversary,
-  is about `hybridKEM`, whose combiner is a PRF keyed by the first half's secret, and does not
-  reach that suite: the suite's combiner is a random oracle on X-Wing's combiner input.
+  in the random oracle model. This theorem is about `hybridKEM`, whose combiner is a PRF keyed by
+  the first half's secret, and does not reach that suite. The same direction for the suite, with
+  the combiner a random oracle on X-Wing's input, is `XWingROM.xwing_indcca_of_mlkem` in
+  `XWingMLKEM.lean`.
 -/
 import VCVio.CryptoFoundations.KeyEncapMech
 import Privacy.Suite

@@ -35,6 +35,15 @@ ciphertext and the X25519 public key (draft-connolly-cfrg-xwing-kem). Here:
   the combiner does not read the first half's ciphertext, so a second ciphertext `c₁'` that
   decapsulates to the same secret turns the query `(c₁', c₂*)` into the challenge key. X-Wing's
   proof from X25519 makes the same assumption of ML-KEM-768.
+* PROVED, in `Privacy/XWingMLKEM.lean`, in the random oracle model: X-Wing's ML-KEM side, the
+  direction that holds against a quantum adversary when ML-KEM-768 does. `hybridRO` with a
+  correct first half `K₁` and `dhKEM` is IND-CCA if `K₁` is:
+  `Adv(A) ≤ Adv₁(redMLKEM A) + mlHit A` (`XWingROM.xwing_indcca_of_mlkem`), with no assumption
+  on X25519. `mlHit A` is the probability that the run caches the challenge's combiner input
+  when `K₁`'s secret in it is replaced by an independent uniform one, at most `(q₁ + q₂) / |SS|`
+  for `q₁` and `q₂` oracle and decapsulation queries before and after the challenge
+  (`XWingROM.mlHit_le`, `XWingROM.xwing_indcca_of_mlkem_bound`). The oracle is classical: a
+  quantum adversary's queries to SHA3-256 in superposition are the QROM, not modelled here.
 * STATED, NOT PROVED:
   - ANO-CCA from both halves (Bao and Pan's structure, ePrint 2026/396). Proved in part, in
     `Privacy/HybridANOCCA.lean`: for any KEM, key-revealing ANO-CCA is at most twice IND-CCA plus
@@ -53,8 +62,9 @@ ciphertext and the X25519 public key (draft-connolly-cfrg-xwing-kem). Here:
   of the core model, correct if both halves are (`hybridFn_correct`). PROVED: `hybridRO` with
   its oracle answered by `H` is `hybridFn` with `H`, step for step (`fn_keygen`, `fn_encaps`,
   `fn_decaps`). X-Wing's suite record, in `Privacy/XWingSuite.lean`, is `hybridFn` with its
-  security in the random oracle model through these equations, and its IND-CCA field is
-  `XWingROM.xwing_indcca_of_x25519`. Its ANO-CCA is cited.
+  security in the random oracle model through these equations, and its IND-CCA field takes the
+  better of `XWingROM.xwing_indcca_of_x25519` and `XWingROM.xwing_indcca_of_mlkem`, so it holds
+  if either half does. Its ANO-CCA is cited.
 -/
 import VCVio.CryptoFoundations.KeyEncapMech.ANO
 import VCVio.OracleComp.QueryTracking.RandomOracle.Simulation
@@ -224,7 +234,7 @@ end Fn
 
 `0x03` is ML-KEM-1024, here. `0x01` is X-Wing, ML-KEM-768 with the DH KEM above, built in
 `Privacy/XWingSuite.lean` as `hybridFn` with its security in the random oracle model, where its
-IND-CCA is proved. The ML-KEM KEMs are parameters with their correctness as a hypothesis;
+IND-CCA is proved from either half. The ML-KEM KEMs are parameters with their correctness as a hypothesis;
 ML-KEM-1024's IND-CCA and anonymity are cited. -/
 
 /-- Where the suites' proofs are (the ERC's Section 2.2 and Security Considerations). -/
@@ -238,10 +248,10 @@ K-PKE is strongly disjoint-simulatable and correct (CRYPTREC-EX-3502-2025, Secti
 ERC-8441 reports)"
 def xwingIndCited : String :=
   "X-Wing (Barbosa, Connolly, Duarte, Kaiser, Schwabe, Varner, Westerbaan, ePrint 2024/039): \
-IND-CCA if ML-KEM-768 is and SHA3-256 is a PRF (standard model), or if X25519's strong \
-Diffie-Hellman holds and ML-KEM-768 is C2PRI (random oracle); the second is machine-checked for \
-this suite (XWingSuite.lean, from XWingROM.lean), the first for hybridKEM in HybridINDCCA.lean, \
-whose combiner is keyed by ML-KEM-768's secret, not for this suite"
+IND-CCA if ML-KEM-768 is and SHA3-256 is a PRF (standard model) or a random oracle, or if \
+X25519's strong Diffie-Hellman holds and ML-KEM-768 is C2PRI (random oracle); both random-oracle \
+directions are machine-checked for this suite (XWingSuite.lean, from XWingMLKEM.lean and \
+XWingROM.lean), in the classical random oracle model, not the quantum one"
 def xwingAnoCited : String :=
   "ANO-CCA of a hybrid from both halves' (Bao and Pan, ePrint 2026/396), with ML-KEM-768's \
 anonymity under the FIPS 203 conditions above and X25519's; machine-checked derivation open"
