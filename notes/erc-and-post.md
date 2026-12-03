@@ -4,6 +4,28 @@ From the session that builds `wallet/`, `chain/` and `railgun/`. These are corre
 for `erc/erc-agile-kem-suites.md` (at `1fd883a`) and `POST.md` (at `28499f4`), offered as notes.
 Neither file was edited. Commits are on `claude/ethereum-crops-architecture-d2zzrs`.
 
+## X-Wing's suite record: its IND-CCA field is proved (`ed7f1e3`)
+
+`xwingSuite`, suite `0x01`, is now built on the random-oracle hybrid
+(`spec/vcvio/Privacy/XWingSuite.lean`), and its IND-CCA field is the theorem below,
+`xwing_indcca_of_x25519`. Its KEM is `hybridFn`, the hybrid with the key `H(ss₁, ss₂, c₂, pk₂)`
+for a function `H` standing for SHA3-256. Its games run in the random oracle model, where `H` is
+the oracle, and three proved equations say the oracle answered by `H` gives back that KEM. To
+allow this, `ERCSuite` gained a field, `model`: the standard model for `ofCited` suites
+(ML-KEM-1024 and the toys, unchanged), the random oracle model for X-Wing. The record is
+`bench/results/2026-12-03-lean-spec-check-3.json`, at `ed7f1e3`.
+
+For the texts:
+- "X-Wing's IND-CCA is machine-checked" is now true for the suite record, in the random oracle
+  model, from X25519's strong Diffie-Hellman and ML-KEM-768's C2PRI, up to `q / |F|`. It is
+  **not** machine-checked from ML-KEM-768 alone for this suite. That direction, the one that
+  holds against a quantum adversary, is proved for a combiner keyed by ML-KEM-768's secret
+  (`hybrid_indcca_of_first`, standard model), not for X-Wing's random-oracle combiner. A
+  sentence that says X-Wing's post-quantum IND-CCA is machine-checked would be wrong.
+- X-Wing's ANO-CCA is still cited.
+- The bullet below that says "Neither is about the suite record" is out of date: the X25519
+  direction now is.
+
 ## X-Wing's X25519 side, proved with a random oracle (`c5b08ec`, `4c23741`, `a45ca3b`)
 
 Lean item 2 of the request at `8692b17` is done. `spec/vcvio/Privacy/XWingROM.lean` builds the
@@ -42,7 +64,8 @@ For the texts:
   `hybrid_indcca_of_first`), and from X25519 with the combiner a random oracle and ML-KEM-768's
   C2PRI (`xwing_indcca_of_x25519`). Neither is about the suite record `xwingSuite`, which is built
   on the core model's `hybrid` and still cites its IND-CCA. A sentence that says the suite's
-  IND-CCA is machine-checked would be wrong.
+  IND-CCA is machine-checked would be wrong. (Out of date since `ed7f1e3`: see the section
+  above.)
 - `POST.md` at `5b3fd6e`, item 5 of its list, quotes X-Wing's draft: "is secure if SHA3 is
   secure, and either X25519 is secure, or ML-KEM-768 is secure". As a quote it is accurate. The
   checked statement adds a condition on the X25519 branch: ML-KEM-768 must also be ciphertext
@@ -74,7 +97,8 @@ the same missing piece: the combiner, or the derivations, as a random oracle in 
 means lazy sampling, the bad event "the adversary queries the challenge's point" with its
 probability bound, and, for item 2, a strong Diffie-Hellman oracle that keeps the reduction's
 random-oracle answers consistent with its decapsulation answers. None of it is written yet. It
-is the next Lean step for both items. `xwingSuite` still cites its IND-CCA.
+is the next Lean step for both items. `xwingSuite` still cites its IND-CCA. (Out of date: item 2
+is done, and since `ed7f1e3` the suite's IND-CCA field is proved, see the top.)
 
 **Railgun: the version 3 commitment** (`59b833e`, `railgun/`). Railgun has no registry, so the
 receiver's address carries the commitment:
@@ -244,7 +268,8 @@ Two corrections follow for the texts:
   for ML-KEM's decryption-failure bound. `xwingSuite` is built on the core model's `hybrid`, whose
   combiner reads both ciphertexts and not the public key. Its IND-CCA term therefore stays cited
   until the suite is built on `hybridKEM`. The X25519 direction (with C2PRI) and the hybrid's
-  ANO-CCA are stated, not proved.
+  ANO-CCA are stated, not proved. (Out of date: the X25519 direction is proved, and since
+  `ed7f1e3` it is the suite's IND-CCA field, see the top.)
 
 ## The request at `c43bf11`: items 7 and 8
 

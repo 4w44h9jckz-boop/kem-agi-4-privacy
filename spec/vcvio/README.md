@@ -19,11 +19,12 @@ the table of terms below in `bench/results/`.
 
 | file | contents |
 |---|---|
-| `Privacy/Suite.lean` | a core KEM as a VCVio `KEMScheme`; `ERCSuite`; the list-level model on `ERCSuite`s |
-| `Privacy/XWing.lean` | X25519 as a Diffie-Hellman KEM, the random-oracle hybrid, X-Wing and ML-KEM-1024 as `ERCSuite`s |
+| `Privacy/Suite.lean` | a core KEM as a VCVio `KEMScheme`; the security model `SecModel`; `ERCSuite`; the list-level model on `ERCSuite`s |
+| `Privacy/XWing.lean` | X25519 as a Diffie-Hellman KEM, the random-oracle hybrid and the same hybrid with a function combiner, ML-KEM-1024 as an `ERCSuite` |
 | `Privacy/HybridINDCCA.lean` | the hybrid in X-Wing's shape, and its IND-CCA from the first half's, proved |
 | `Privacy/HybridINDCCASecond.lean` | its IND-CCA from the second half's and the first half's C2PRI, proved |
 | `Privacy/XWingROM.lean` | X-Wing's X25519 side, with a random oracle: IND-CCA from strong Diffie-Hellman and the first half's C2PRI, and the guessing term at most `q / \|F\|`, proved |
+| `Privacy/XWingSuite.lean` | X-Wing as an `ERCSuite` in the random oracle model, its IND-CCA field proved |
 | `Privacy/HybridANOCCA.lean` | key-revealing ANO-CCA from IND-CCA and ciphertext-only anonymity, for any KEM and for the hybrid, proved |
 | `Privacy/Unlinkability.lean` | the receiver-unlinkability game and the bound it should meet |
 | `Privacy/Toy.lean` | a toy family of `ERCSuite`s, and a measured swap into it (`SwapERC.lean`) |
@@ -43,6 +44,14 @@ that is cited rather than proved here is its own assumption, through the identit
 (`ERCSuite.ofCited`), so its advantage appears by name in every bound built on the suite. No
 assumption is an `axiom` or a `sorry`.
 
+The games run in the suite's model, `SecModel`: the scheme they run, the oracles it may query
+besides coins, and the runtime. `ofCited` uses the standard model, where the scheme is the KEM
+itself. X-Wing uses the random oracle model, where the scheme queries a random oracle for its
+combiner. A model also carries a function `real` that answers its oracles as the suite does
+(the hash function itself), and three equations: with `real`, the scheme's key generation,
+encapsulation and decapsulation are the suite's KEM's. So a model can replace the suite's hash
+by a random oracle, but cannot swap in another KEM.
+
 ## Proved, assumed and open
 
 | term | status |
@@ -54,7 +63,8 @@ assumption is an `axiom` or a `sorry`.
 | X-Wing is correct if ML-KEM-768 is | proved |
 | ML-KEM's correctness | assumed (a hypothesis) |
 | ML-KEM-768's and ML-KEM-1024's IND-CCA and ANO-CCA | assumed, cited: FIPS 203 and HHK17; Maram and Xagawa (ePrint 2022/1696) and the FIPS 203 conditions of CRYPTREC-EX-3502-2025 |
-| X-Wing's IND-CCA and ANO-CCA | assumed, cited (ePrint 2024/039; Bao and Pan, ePrint 2026/396); the suite is built on the core model's `hybrid`, which the theorems below do not cover yet |
+| X-Wing's IND-CCA, the suite record's field, in the random oracle model | proved (`xwingSuite`, from `XWingROM.xwing_indcca_of_x25519`), from X25519's strong Diffie-Hellman and ML-KEM-768's C2PRI, with the guessing term as slack, at most `q / \|F\|` (`xwingSuite_ind_bound`); IND-CCA from ML-KEM-768 alone is proved for `hybridKEM`, not for this suite |
+| X-Wing's ANO-CCA | assumed, cited (Bao and Pan, ePrint 2026/396), in the random oracle model |
 | a hybrid in X-Wing's shape is IND-CCA if its first half is correct and IND-CCA and the combiner is a one-point PRF keyed by the first half's secret, standard model | proved (`hybrid_indcca_of_first`), with three named reductions |
 | the same hybrid is IND-CCA if its second half is correct and IND-CCA, its first half is correct and ciphertext second-preimage resistant (C2PRI), and the combiner keyed by the second half's secret is a one-point PRF, standard model | proved (`hybrid_indcca_of_second`), with four named reductions; false without C2PRI |
 | X-Wing's X25519 side: `hybridRO` with a correct first half and X25519 is IND-CCA if X25519's strong Diffie-Hellman holds and the first half is C2PRI, the combiner a random oracle | proved (`XWingROM.xwing_indcca_of_x25519`), with two named reductions and a guessing term `preHit`; `preHit ≤ q / \|F\|` for `q` oracle and decapsulation queries before the challenge and a generator of order `\|F\|` is proved (`XWingROM.preHit_le`, `XWingROM.xwing_indcca_of_x25519_bound`); raw X25519 is not IND-CCA, so the row above does not cover it |
@@ -84,8 +94,9 @@ Three limits:
 - The other direction does not hold for this shape without more. The combiner does not read
   the first half's ciphertext, so security from the second half also needs the first half's
   ciphertext second-preimage resistance. The next section proves that direction.
-- `xwingSuite` is built on the core model's `hybrid`, whose combiner reads both ciphertexts and
-  not the public key. Its IND-CCA term stays cited until the suite is built on `hybridKEM`.
+- `xwingSuite` is not built on `hybridKEM`. Its combiner is a random oracle on X-Wing's input,
+  not a PRF keyed by ML-KEM-768's secret, so this theorem does not reach it. Its IND-CCA field
+  comes from X25519 instead (below).
 
 ## The hybrid's IND-CCA from its second half
 
@@ -166,12 +177,39 @@ theorem:
 Adv(A) ≤ q / |F| + strongDHAdvantage (redSDH A) + c2priAdvantage K₁ (redC2PRIrom A)
 ```
 
-Two limits:
-- `xwingSuite` is built on the core model's `hybrid`, not on `hybridRO`. Its IND-CCA term stays
-  cited until the suite is built on `hybridRO`.
-- The curve, its encodings and SHA3-256 are not modelled: X25519 is a module over `F` with a
-  generator `g`, SHA3-256 is the random oracle, and perfect correctness stands in for ML-KEM's
-  decryption-failure bound.
+One limit: the curve, its encodings and SHA3-256 are not modelled. X25519 is a module over `F`
+with a generator `g`, SHA3-256 is the random oracle, and perfect correctness stands in for
+ML-KEM's decryption-failure bound.
+
+## X-Wing's suite record
+
+`Privacy/XWingSuite.lean` builds `xwingSuite`, suite `0x01`, on this theorem. Its KEM is
+`hybridFn M (dhKEM F g) Key H` from `XWing.lean`: the key is `H (ss₁, ss₂, c₂, pk₂)`, with `H` a
+function standing for SHA3-256, and the secret key keeps X25519's public key, as X-Wing's does.
+Its correctness follows from ML-KEM-768's and X25519's (`hybridFn_correct`).
+
+Its model, `xwingModel`, is the random oracle model: the games run `xwingRO` under
+`ProbCompRuntime.rom`. `fn_keygen`, `fn_encaps` and `fn_decaps` prove that `xwingRO`, with its
+oracle answered by `H`, is `hybridFn` with `H`, step by step. Its IND-CCA field is:
+
+```
+Adv(A) ≤ (strongDHAdvantage (redSDH A) + c2priAdvantage M (redC2PRIrom A)) + preHit A
+```
+
+The assumption is a pair of problems, X25519's strong Diffie-Hellman and ML-KEM-768's C2PRI,
+with one reduction for each. The slack is the guessing term, and `xwingSuite_ind_bound` replaces
+it by `q / |F|` under `preHit_le`'s hypotheses. Its ANO-CCA field is cited, as its own
+assumption in the same model.
+
+Three limits:
+- The field rests on X25519, which a quantum adversary breaks. IND-CCA from ML-KEM-768 alone
+  is proved for `hybridKEM`, whose combiner is a PRF keyed by ML-KEM-768's secret, in the
+  standard model. It is not proved for this suite's combiner, the random oracle on X-Wing's
+  input.
+- The unlinkability game of `Unlinkability.lean` runs the suite's KEM with its combiner as the
+  function `H`. A proof of the unlinkability bound for this suite must first run that game in
+  the random oracle model too.
+- As above, the curve, SHA3-256 and ML-KEM's decryption failures are not modelled.
 
 ## The hybrid's ANO-CCA, in part
 
