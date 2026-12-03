@@ -1,12 +1,14 @@
 # Threshold delivery: a simulation
 
-`sim.py` runs the out-of-band delivery of `erc/erc-threshold-envelope-delivery.md` end to end, in
-memory: a sender builds an envelope as the agile suites draft does, encrypts it under a fresh key,
-splits the key t-of-n with Shamir's scheme and erasure-codes the ciphertext over n servers that a
-seed selects by weight from a registry, as the draft samples validators by stake, and announces
-only an 86-byte encrypted locator on a simulated public channel. The receiver scans the pointers,
-recomputes the servers from the seed, fetches t shares, rebuilds the envelope, checks the payment
-and deletes the shares.
+`sim.py` runs the delivery of `erc/erc-threshold-envelope-delivery.md` end to end, in memory. A
+sender encrypts a payment to the receiver's registered key, as the payment protocol would, giving
+a ciphertext C. It pads C, splits it t-of-n with Shamir's scheme, blinds each share under a key
+derived from a secret seed, and uploads the shares to n servers: the first n of the epoch's server
+set, shuffled under the seed with the beacon chain's swap-or-not shuffle. On a simulated public
+channel it announces only a pointer, encrypted to the receiver, apart from the paying transaction.
+The receiver opens the pointer, recomputes the servers and handles, fetches t shares, checks each
+one, unblinds them, rebuilds C, checks its hash, processes the payment and deletes the shares.
+Servers delete what is left after a fixed number of epochs.
 
 ```bash
 python3 -I -B delivery/sim.py [seed]
@@ -20,33 +22,41 @@ is the code that produced it.
 
 | Part | In the simulation |
 |---|---|
-| Shamir sharing, Reed-Solomon erasure code | real, over GF(2^8) with polynomial 0x11d |
-| SHA3-256, the suites draft's `ss`, view tag, note key and tweak | real |
-| ChaCha20-Poly1305, X25519 | real, written from RFC 8439 and RFC 7748 in `prims.py`, checked against the RFCs' test vectors on every run; not constant time |
-| `Select`, the locator, handles, deletion secrets, transport suites with a deny list | real, as the draft specifies |
-| the KEM | a stand-in: a Diffie-Hellman KEM over X25519, under the experimental suite id `0xf0`; `wallet/` implements the real suites |
-| a registry entry's weight | a number, not a proved effective balance |
+| Shamir sharing of the padded ciphertext | real, over GF(2^8) with polynomial 0x11d |
+| the server choice | real: `compute_shuffled_index` of consensus-specs phase0 (SHA-256, 90 rounds), checked against a separate transcription of `compute_shuffled_permutation` |
+| blinding: a SHAKE256 stream (hashed mode) or ChaCha20-Poly1305 (sealed mode) | real |
+| handles, deletion secrets, the pointer, the hiding commitment | real, as the draft specifies |
+| the server set: epochs, joins and exits with a lookahead, retention in epochs | real, as the draft specifies; admission is not modelled |
+| SHA3-256, SHAKE256, ChaCha20-Poly1305, X25519 | real, the last two written from RFC 8439 and RFC 7748 in `prims.py` and checked against the RFCs' test vectors on every run; not constant time |
+| the KEM, for C and for the pointer | a stand-in: a Diffie-Hellman KEM over X25519 |
+| C | a stand-in for a stealth payment's announcement: a KEM ciphertext, a view tag and a sealed note |
 | the payment's address | a stand-in: a hash of the spending key and the tweak |
-| transport to and from servers, payment for servers, a chain | not modelled |
+| transport, payment for storage, a chain | not modelled |
 
 ## What it checks
 
-- **Delivery, at 3-of-5 and 17-of-32:** found with all servers honest, with `n - t` withholding,
-  and with one returning a corrupt share (subsets that leave one share out are tried and the hash
-  decides); lost with `n - t + 1` withholding, and lost after expiry. The receiver recomputes the
-  sender's servers from the seed, and no two share an endpoint.
-- **Agile transport:** with half the servers offering only a transport suite the sender denies,
-  the sender draws seeds until every picked server offers another, and every upload uses it.
-- **Harvest:** an adversary that later breaks the receiver's KEM, and holds the whole public
-  channel and whatever servers kept, links no payment and reads no note while fewer than three of
-  a payment's servers kept their shares, and links and reads that payment once three did; at
-  17-of-32, the same with 16 and 17. With the envelope announced publicly, as the suites draft
-  alone does, it links and reads all four.
-  With the pointer in the paying transaction it links all four without reading them, which is why
-  the draft says to announce the pointer apart.
-- **Selection:** a Monte Carlo of `Select` over 300 entries of mixed weight (32 and 2,048, as after
-  consolidation), with an adversary holding a fifth or a third of the weight, against the
-  binomial odds the draft quotes.
-- **Sizes:** the split of a 1,190-byte envelope, the size of an X-Wing envelope with a 52-byte
-  note in the wallet's records, at 3-of-5, 17-of-32 and 33-of-64, and the pointer's length for
-  X-Wing's 1,120-byte ciphertext, 1,224 bytes whatever `n` is.
+- **Delivery, at 3-of-5 and 17-of-32, in both modes:** found with all servers honest and with
+  `n - t` withholding; lost with `n - t + 1` withholding; a corrupt share is rejected on its own,
+  by its hash or its tag, at the cost of one more fetch. The receiver recomputes the sender's `n`
+  distinct servers from the pointer.
+- **Rotation:** servers join and leave between the payment's epoch and the fetch; the receiver
+  resolves the servers from the epoch in the pointer, and an exited server still serves what it
+  accepted. After the retention period the payment is lost and honest servers hold nothing.
+- **No broadcast:** for five payments, `n` uploads, `t` fetches and `n` deletions each, one
+  pointer each on the public channel, and no message from a server to a server.
+- **Linkage before a break:** a coalition holding `t + 1` plain Shamir shares of each of four
+  payments, mixed and labelled with their points, finds every payment's shares by checking which
+  subsets lie on one polynomial; with blinded shares it finds no consistent subset. All `n`
+  servers of a payment pooling their blinded shares do not rebuild C.
+- **Harvest after a break:** an adversary that later breaks the receiver's KEM, and holds the whole
+  public channel and whatever servers kept, links and reads a payment only if `t` of its servers
+  kept their shares past retention (0 to 5 keepers at 3-of-5; 16 and 17 at 17-of-32). With C on
+  the public channel it links and reads all four payments; with the pointer in the paying
+  transaction it links all four without reading them; with the pointer apart it links none.
+- **Commitment:** a public commitment to C, salted from the seed, does not match C without the
+  salt; on a challenge, an honest sender's opening (the salt, its encapsulation randomness and the
+  note) verifies, and a sender that committed to garbage cannot open it.
+- **Sizes and odds:** storage and pointer sizes for a 1,190-byte X-Wing envelope at 3-of-5, 5-of-9
+  and 17-of-32; binomial odds of one party holding `t` (collusion) or `n - t + 1` (withholding) of
+  a payment's servers; and a Monte Carlo of the shuffle over 1,000 servers against the exact
+  hypergeometric odds.

@@ -1,7 +1,7 @@
 ---
 eip: TBD
-title: Threshold delivery of stealth-payment envelopes
-description: Split a stealth payment's envelope among servers sampled by stake, and announce only a short encrypted locator, so the public channel never carries the envelope
+title: Threshold delivery of payment ciphertexts
+description: Split a payment's ciphertext t-of-n among servers the sender picks at random from an epoch's set, and announce only an encrypted pointer
 author: TBD
 discussions-to: TBD
 status: Draft
@@ -11,40 +11,39 @@ created: 2026-12-03
 requires: 5564, 6538
 ---
 
-<!-- Draft, not filed. The number, authors, discussion link and copyright waiver are set at filing. It builds on the agile KEM suites draft in this directory, erc-agile-kem-suites.md, cited below as "the suites ERC". -->
+<!-- Draft, not filed. The number, authors, discussion link and copyright waiver are set at filing. -->
 
 ## Abstract
 
-A stealth payment needs a ciphertext that only its receiver can open, and today that ciphertext is announced on a public channel, where anyone can copy it and keep it until its KEM breaks.
-This ERC keeps the payment's envelope off the public channel: it is an out-of-band delivery channel for the suites ERC.
+A one-pass private payment to a stranger needs a ciphertext that only its receiver can open, and today that ciphertext goes on a public channel, where anyone can copy it and keep it until the receiver's key breaks.
+This ERC keeps the ciphertext off the public channel.
 
-The sender encrypts the envelope under a fresh key, splits the key t-of-n with Shamir's scheme, erasure-codes the encrypted envelope, and gives one share to each of n servers.
-The servers are sampled by weight from an onchain registry, from a seed the sender draws; in the main deployment the registry's servers are validators and the weight is their stake.
-On the public channel the sender announces only an 86-byte locator, encrypted to the receiver under one of the receiver's KEM suites: the seed, the registry block it applies to, the threshold and a hash.
-The receiver opens the locator, recomputes the servers and handles, fetches any t shares, rebuilds the envelope and processes it as the suites ERC specifies.
-Servers delete a share when the receiver asks or when it expires.
+The sender encrypts the payment to the receiver's registered key as the payment protocol already does, giving a ciphertext `C`.
+It splits `C` itself t-of-n with Shamir's scheme, blinds each share under a key derived from a secret seed, and uploads one share to each of `n` servers: the first `n` of the current epoch's server set, shuffled under that seed with the beacon chain's swap-or-not shuffle.
+On the public channel it announces only a pointer, encrypted to the receiver's registered key: the epoch, the seed, the threshold and hashes.
+The receiver opens the pointer, recomputes the servers and handles, fetches `t` shares, checks each one, rebuilds `C` and processes it as the payment protocol would.
+Servers delete a share when the receiver asks, or after a fixed number of epochs.
 
-A later break of the receiver's KEM then exposes, from the public channel, which servers held shares for a receiver, and when.
-It exposes the payment only to someone who also holds t shares of it.
-That takes t servers that kept them, or a recording of the traffic to t servers made at the time.
-The shares themselves rest on no KEM: below the threshold they reveal nothing, and nothing stored needs to be re-encrypted when a KEM breaks.
+Servers only store, return and delete.
+They hold no keys, decrypt nothing and never talk to each other, so the set can be as large as a deployment wants.
+Before a break of the receiver's key, servers learn nothing about a payment even if all `n` of its servers collude.
+After a break, the pointer names the servers, and the payment is exposed only if `t` of them kept their shares past retention.
 
 ## Motivation
 
-Every one-pass private payment to a stranger rides on a ciphertext under the receiver's public key, and anyone who stores that ciphertext can open it once the KEM breaks.
+Every one-pass private payment to a stranger rides on a ciphertext under the receiver's public key, and anyone who stores that ciphertext can open it once the key breaks.
 On a permanent public channel that is everyone, forever.
 Expiring storage helps only against late collectors, and a single mailbox or indexer becomes a party that holds every ciphertext, can withhold it, and sees who fetches it.
 
-A threshold of independent servers sits between the two: no server alone holds an envelope, any t of n can deliver it, and each deletes its share after delivery or expiry.
-The public channel still carries one ciphertext per payment, as it must, but only a locator whose value lapses with the shares it points to.
+A threshold of independent servers sits between the two: no server alone holds a ciphertext, any `t` of `n` deliver it, and each deletes its share after delivery or retention.
+The public channel still carries one ciphertext per payment, as it must for a stranger to find the payment, but only a pointer whose value lapses with the shares it names.
 
-A threshold is only as good as its servers' independence, and a registry anyone can join lets one party register many servers.
-Validators already carry a cost per unit of weight, their stake, and the beacon chain already samples them by it for its committees.
-Sampling share servers the same way gives the threshold a Sybil cost without a new token or bond.
+Threshold decryption, which a LUCID key publisher (EIP-8184) may run for sealed transactions, needs a common key, its distributed generation, published decryption shares and a deadline.
+None of that is needed here: each payment has its own shares, servers never coordinate, and nothing sits on the chain's critical path.
+Each payment costs `n` uploads, `t` fetches, `n` deletions and one public pointer, so the load on each of `N` servers is about `n / N` of the payments.
 
-This is simpler than a threshold encrypted mempool, such as LUCID (EIP-8184) with threshold key publishers.
-There is no distributed key generation, no common key, no deadline and no per-slot duty: each payment draws its own servers and shares, a failing server loses only the payments it holds shares of, and nothing sits on the chain's critical path.
-Validators opt in, and no fork is needed.
+This ERC is independent of how the receiver's key is chosen or swapped.
+It takes `C` as opaque bytes and encrypts the pointer to the same registered key, whatever scheme that key belongs to.
 
 ## Specification
 
@@ -52,265 +51,251 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "S
 
 ### 1. Definitions
 
-- The suites ERC is the agile KEM suites draft. Its suite table, meta-address, sender's choice, deny lists, canaries, derivations, envelope and scanner apply unchanged unless this ERC says otherwise.
-- A server is an entry of the registry of Section 2 that stores shares and returns them on request.
+- `C`, the payment's ciphertext: the bytes a payment protocol would otherwise put on the public channel for the receiver, made under the receiver's registered key, such as an ERC-5564 announcement's ephemeral public key and metadata or a shielded pool's note ciphertext. This ERC treats `C` as opaque.
+- The receiver's registered key: the key the receiver registered under ERC-6538 for the scheme in use, with that scheme's `Encaps` and `Decaps`.
 - `t` is the threshold and `n` the number of servers per payment, with `1 <= t <= n <= 255`.
-- `H` is SHA3-256, `KDF(label, x)` is `H(label || x)`, and `XOF(label, x)` is SHAKE256 of `label || x`.
+- `H` is SHA3-256, `KDF(label, x)` is `H(label || x)`, and `XOF(label, x, len)` is `len` bytes of SHAKE256 of `label || x`.
+- `u32be` and `u64be` are big-endian encodings. An epoch is a period of `epochSeconds` fixed by the server set.
 
-### 2. Server registry
+### 2. The server set
 
 ```solidity
-interface IShareServerRegistry {
-    event ServerRegistered(uint64 indexed id, address indexed operator);
-    event ServerUpdated(uint64 indexed id);
-    event ServerRetired(uint64 indexed id);
+interface IShareServerSet {
+    event ServerJoined(uint64 indexed id, uint64 activationEpoch);
+    event ServerExiting(uint64 indexed id, uint64 exitEpoch);
 
-    /// endpoint: where shares are uploaded and fetched, as a UTF-8 URI.
-    /// transportKeys: a version 1 or 2 meta-address of the suites ERC, whose KEM entries are the
-    ///   server's transport keys in its order of preference. Its spending entries are unused and
-    ///   MAY be empty keys.
-    /// maxRetention: the longest the server keeps a share, in seconds.
-    function register(bytes calldata endpoint, bytes calldata transportKeys, uint32 maxRetention,
-                      bytes calldata binding) external returns (uint64 id);
-    function update(uint64 id, bytes calldata endpoint, bytes calldata transportKeys, uint32 maxRetention) external;
-    function retire(uint64 id) external;
-    /// weight: the server's selection weight, such as its validator's effective balance in gwei.
-    function server(uint64 id) external view returns (
-        address operator, bytes memory endpoint, bytes memory transportKeys, uint32 maxRetention,
-        uint64 weight, bool active);
-    function activeIds() external view returns (uint64[] memory);
+    function epochSeconds() external view returns (uint64);
+    function retentionEpochs() external view returns (uint64);
+    function currentEpoch() external view returns (uint64);
+    /// The ids active in `epoch`, ascending; fixed before `epoch` begins.
+    function activeServers(uint64 epoch) external view returns (uint64[] memory);
+    /// Where shares are uploaded and fetched, as a UTF-8 URI.
+    function endpoint(uint64 id) external view returns (bytes memory);
 }
 ```
 
-- Only a server's operator MAY update or retire it. A retired id is never reused.
-- A registry whose servers are validators MUST bind each entry to one active validator and MUST set its weight to that validator's effective balance, keeping both current. How `binding` proves this, for example a signature of the validator's BLS key checked with the EIP-2537 precompiles against a proof of the validator under the beacon block root of EIP-4788, is the registry's choice, and the registry states it.
-- A registry whose servers are not validators SHOULD take a bond per server and set the weight to it.
-- The registry holds no shares and checks nothing about the service.
+- A join or exit requested in epoch `e` MUST take effect at `e + LOOKAHEAD`, so the set of an epoch is fixed before it begins. Senders and receivers SHOULD read it from finalized state. `S_e` denotes the ordered list `activeServers(e)`.
+- A server that exits MUST keep serving and deleting the shares it accepted until their retention ends.
+- How servers are admitted, and what keeps one party from controlling many of them, is out of scope. A deployment MAY take a bond per server, cap joins per epoch, hold a bond for at least `retentionEpochs` after exit, or derive the set from the validator set. Security Considerations give the odds as a function of the share of the set one party controls.
+- A deployment MAY publish `S_e` off chain under an onchain commitment, provided every party derives the same ordered list.
 
-### 3. Splitting the envelope
+### 3. Splitting and blinding
 
-The sender builds the envelope exactly as the suites ERC does for the receiver's meta-address: `suite_id || kem_ciphertext || view_tag || sealed_note`.
-It then:
+The sender:
 
-1. draws a 32-byte key `K` and a 12-byte nonce from a cryptographically secure random number generator;
-2. computes `c = nonce || ChaCha20-Poly1305(K, nonce, envelope, ad = "pqsap/share-envelope/v1")`;
-3. splits `K` with Shamir's scheme over GF(2^8), byte by byte, into shares `k_1 .. k_n` at the points `x = 1 .. n`, any `t` of which recover `K`;
-4. erasure-codes `c` with a systematic Reed-Solomon code over GF(2^8) into fragments `f_1 .. f_n`, any `t` of which recover `c`, padding `c` with zero bytes to a multiple of `t` and recording its length `len(c)`;
-5. sets share `i` to `x_i || k_i || f_i`, with `x_i = i` as one byte.
-
-The share's key part is information-theoretically hidden below `t` shares, and its fragment reveals at most `ceil(len(c) / t)` bytes of a ciphertext under `K`.
-A share is `1 + 32 + ceil(len(c) / t)` bytes. For a 1,190-byte X-Wing envelope (`len(c)` = 1,218) the servers store 2,195 bytes at 3-of-5, 3,360 at 17-of-32 and 4,480 at 33-of-64, 1.8, 2.8 and 3.8 times the envelope: the 32-byte key share per server is what grows.
+1. pads `C` to `c = C || 0x80 || 0x00 ... 0x00`, of the smallest length that is a multiple of `PAD`;
+2. splits `c` with Shamir's scheme over GF(2^8) with polynomial `0x11d`, byte by byte, with fresh random coefficients of degree `t - 1`, into shares `s_1 .. s_n` at the points `x = 1 .. n`;
+3. draws a 32-byte `seed` from a cryptographically secure random number generator, and takes `e`, the current epoch;
+4. derives, for `i = 1 .. n`:
+   - `h_i = KDF("pqsap/handle/v1", seed || u32be(i))[0..16]`, the share's handle;
+   - `k_i = KDF("pqsap/blind/v1", seed || u32be(i))`, its blinding key;
+   - `d_i = KDF("pqsap/delete/v1", seed || u32be(i))`, its deletion secret;
+5. blinds each share, in one of two modes:
+   - mode 0, hashed: `b_i = s_i XOR XOF("pqsap/blind-stream/v1", k_i, len(s_i))`;
+   - mode 1, sealed: `b_i = ChaCha20-Poly1305(k_i, zero nonce, s_i, ad = h_i)`.
 
 ### 4. Choosing servers and uploading
 
-The servers of a payment follow from a 32-byte seed and a registry block `B`:
-
 ```
-Select(seed, B, n, expiry):
-    E = active entries at block B whose maxRetention >= expiry - timestamp(B), by ascending id
-    R = XOF("pqsap/select/v1", seed), read as consecutive 8-byte big-endian integers r
-    picked = []
-    while len(picked) < n:
-        W = sum of the weights in E
-        x = (r * W) >> 64, for the next r
-        e = the first entry of E whose running sum of weights exceeds x
-        remove e from E
-        if no entry in picked has e's endpoint: append e to picked
-    return picked
-h_i = KDF("pqsap/handle/v1", seed || u32be(i))[0..16]    for the i-th entry of picked, from 1
+Select(seed, e, n):
+    S = S_e;  N = len(S)                      # fails if n > N
+    sel = KDF("pqsap/select/v1", seed || u64be(e))
+    return [S[compute_shuffled_index(j, N, sel)] for j in 0 .. n-1]
 ```
 
-A selection that runs out of entries fails, and the sender picks other parameters.
+`compute_shuffled_index` is the function of the consensus-specs phase0 beacon chain: the swap-or-not shuffle with SHA-256 and `SHUFFLE_ROUND_COUNT` rounds.
+The `i`-th server of the payment is entry `i - 1` of `Select(seed, e, n)`, and it receives share `i`.
+
 The sender:
 
-1. picks `B`, the latest block it can verify, and an `expiry`;
-2. draws `seed` from a cryptographically secure random number generator and computes `Select`;
-3. for each picked server, takes the first transport suite in the server's list that it implements and has not denied, as the suites ERC's sender does for a receiver; if a picked server has none, or refuses the upload, the sender draws a new seed and starts again;
-4. uploads `(h_i, H(d_i), expiry, share_i)` to each picked server over a channel that is confidential and forward secret under that suite, with `d_i` from Section 5;
-5. waits for an acknowledgement from every picked server before it announces the locator.
+1. uploads `(h_i, H(d_i), e, b_i)` to the `i`-th server, over a confidential channel, and SHOULD do so through an anonymity network, with an independent delay per share;
+2. waits for an acknowledgement from every server before it announces the pointer; if a server refuses or does not answer, it draws a new seed and starts again.
 
-A sender MUST NOT publish a share on any public channel, encrypted or not: a later break of that encryption would expose it to anyone who copied it.
-A server MUST refuse an upload whose `expiry` exceeds its `maxRetention`, and MAY refuse one for any other reason, such as missing payment.
+A sender MUST NOT publish a share on any public channel, blinded or not.
 
-### 5. The locator
+### 5. The pointer
 
 ```
-locator  = t(1) || n(1) || u32be(len(c)) || u64be(expiry) || H(c)(32) || u64be(B) || seed(32)    86 bytes
-pointer  = suite_id(1) || kem_ciphertext || view_tag(1) || sealed_locator
+body    = 0x01 || mode(1) || t(1) || n(1) || u64be(e) || seed(32) || H(C)(32) || [H(b_1) || .. || H(b_n)]
+pointer = kem_ct || view_tag(1) || ChaCha20-Poly1305(KDF("pqsap/pointer/v1", ss), zero nonce, body, ad = kem_ct || view_tag)
 ```
 
-- The sender encapsulates to the receiver's chosen `view_pk` with fresh randomness, separately from the envelope's own encapsulation, and derives `ss` as the suites ERC does.
-- `view_tag` is derived from `ss` as in the suites ERC; `k_loc = KDF("pqsap/locator/v1", ss)`; `sealed_locator = ChaCha20-Poly1305(k_loc, zero nonce, locator, ad = suite_id || kem_ciphertext || view_tag)`. The key is used once.
-- `d_i = KDF("pqsap/delete/v1", ss || seed || u32be(i))`, so the sender and the receiver can delete a share and nobody else can.
-- The pointer is announced through ERC-5564's `announce(POINTER_SCHEME_ID, address(0), suite_id || kem_ciphertext, view_tag || sealed_locator)`.
+- The share hashes are present in mode 0 only, so `body` is 76 bytes in mode 1 and `76 + 32n` in mode 0.
+- `(kem_ct, ss) = Encaps(receiver's registered key)`, with fresh randomness, apart from any encapsulation inside `C`; `view_tag = KDF("pqsap/pointer-tag/v1", ss)[0]`. The pointer key is used once.
+- The pointer is announced through ERC-5564's `announce(POINTER_SCHEME_ID, address(0), kem_ct, view_tag || sealed_body)`. Any account MAY announce it on the sender's behalf.
 
-The sender SHOULD NOT announce the pointer in the transaction that pays the stealth address, and SHOULD let some time and other announcements pass between the two: a later break of the pointer's KEM tells who the pointer was for, and an announcement in the paying transaction would tell which payment.
-Any account MAY announce a pointer on the sender's behalf.
+The sender SHOULD NOT announce the pointer in the transaction that pays the receiver, and SHOULD let some time and other announcements pass between the two: after a break of the receiver's key the pointer tells who it was for, and its place in the paying transaction would tell which payment.
 
 ### 6. Receiving
 
-A scanner processes pointers under `POINTER_SCHEME_ID` as the suites ERC processes announcements, up to the view tag, then opens `sealed_locator`.
-A pointer whose locator fails to open is skipped.
-For an opened locator, the receiver:
+A scanner processes pointers under `POINTER_SCHEME_ID` as it processes announcements of the receiver's scheme, up to the view tag, then opens `body`; a pointer that fails to open is skipped.
+For an opened pointer, the receiver:
 
-1. recomputes `Select(seed, B, n, expiry)` and the handles from the registry at block `B`;
-2. fetches shares from the servers' endpoints, choosing each server's transport suite as the sender does, over a channel confidential and forward secret under it, and SHOULD do so through an anonymity network;
-3. stops after any `t` valid shares, recovers `K` and `c` (using more shares if one is corrupt), and checks `H(c)` against the locator;
-4. decrypts the envelope and processes it as an announcement under the suites ERC, whose stealth address and payment are on chain;
-5. sends `d_i` to each server that holds a share, which then deletes it.
+1. computes `Select(seed, e, n)` from `S_e` and the handles, blinding keys and deletion secrets;
+2. fetches blinded shares from the servers, in any order, and SHOULD do so through an anonymity network;
+3. checks each one, against `H(b_i)` in mode 0 or by opening it in mode 1, discards any that fails, and fetches from another server until it holds `t` valid shares;
+4. unblinds them, recovers `c` by Lagrange interpolation at 0, removes the padding and checks `H(C)`;
+5. processes `C` as the payment protocol processes the ciphertext it would otherwise have announced;
+6. sends `d_i` to each of the `n` servers, which then delete the share.
 
-If fewer than `t` servers return a share before `expiry`, the envelope is lost; the suites ERC's re-delivery of the opening applies.
+If fewer than `t` valid shares can be fetched before the end of epoch `e + retentionEpochs`, the payment's ciphertext is lost; the payment protocol's re-delivery or reclaim applies.
 
 ### 7. Servers
 
 A server:
 
-- stores `(h_i, H(d_i), expiry, share_i)` and returns `share_i` to anyone who presents `h_i` before `expiry`;
-- deletes the share on receiving `d_i` with `H(d_i)` matching, and at `expiry` in any case;
+- stores `(h_i, H(d_i), e, b_i)` and returns `b_i` to anyone who presents `h_i`, until the end of epoch `e + retentionEpochs`;
+- deletes the share on receiving `d_i` with `H(d_i)` matching, and at the end of that epoch in any case;
 - keeps no record of who uploaded or fetched a share beyond what its transport needs;
-- MUST NOT forward a share to another server.
+- MUST NOT forward a share, and sends no message to another server.
 
 A server cannot prove that it deleted a share; Security Considerations say what the threshold does about that.
 
-### 8. Agility
+### 8. A commitment for third parties
 
-Each part of a delivery rests on a different primitive, and each can be swapped on its own:
-
-| part | rests on | when that primitive breaks |
-|---|---|---|
-| shares at rest | nothing below `t` shares (Shamir); the fragments, on a 256-bit symmetric key | nothing stored needs re-encryption |
-| transport to and from a server | that server's transport suite | traffic recorded under it is exposed to whoever recorded it |
-| the locator | the receiver's suite | the seed, so the servers and handles, are exposed |
-| the envelope | the receiver's suite, under the suites ERC | exposed only together with `t` shares |
-
-- A server's transport keys are an ordered suite list, and senders and receivers choose among them with their deny lists, as the suites ERC's senders do among a receiver's suites. A server adds or drops a transport suite with one registry update.
-- A claimed canary under the suites ERC denies a suite for transport as it does for payments.
-- When a transport suite breaks, servers re-key under a surviving suite, senders stop uploading under the broken one, and receivers SHOULD fetch and delete pending shares early, since uploads made under it are exposed to anyone who recorded them.
-- `t`, `n`, `B` and `expiry` travel in each locator, so a deployment changes them without a contract change, and each payment can choose its own.
+A contract that must hold a payer to a payment, such as an escrow, MAY take a public commitment `com = KDF("pqsap/commit/v1", salt || C)` with `salt = KDF("pqsap/salt/v1", seed)`.
+The salt keeps `com` from matching `C` for anyone who does not hold the pointer, so a public commitment does not let shares be matched to a payment.
+Where the payment protocol's encryption is a function of the receiver's public key, the encryption randomness and the plaintext, the sender opens `com` on a challenge by revealing the salt, the randomness and the plaintext, from which anyone recomputes `C`.
+Opening exposes that payment, so the commitment is for disputes, and the receiver checks its own payment directly.
 
 ### 9. Constants
 
 | name | value |
 |---|---|
 | `POINTER_SCHEME_ID` | TBD at filing; the reference implementation uses `0x50514150` |
-| RECOMMENDED `(t, n)`, validator registry | `(17, 32)` |
-| RECOMMENDED `(t, n)`, small bonded registry | `(3, 5)` |
-| RECOMMENDED expiry | at most 18 days, the blob retention period of EIP-4844 |
+| `PAD` | 256 bytes |
+| `LOOKAHEAD` | 2 epochs |
+| `SHUFFLE_ROUND_COUNT` | 90, as in the consensus-specs phase0 |
+| RECOMMENDED `(t, n)` | `(3, 5)` |
+| RECOMMENDED `epochSeconds`, `retentionEpochs` | 86,400 and 18, so a share lives at most 18 days, the blob retention period of EIP-4844 |
+| RECOMMENDED mode | 0 for `n <= 9`, 1 above |
 
 ## Rationale
 
-### Why split a key and erasure-code the envelope
+### Why split the ciphertext itself
 
-Splitting the whole envelope with Shamir's scheme would make every share as large as the envelope, `n` times in all.
-Splitting only a 32-byte key and erasure-coding the encrypted envelope, as Krawczyk's "secret sharing made short" does, stores about `n / t` times the envelope plus 32 bytes a server.
-Its secrecy below `t` shares rests on the AEAD, a symmetric primitive that a quantum computer weakens only by Grover's square root.
+Shamir's scheme on `C` reveals nothing about it below `t` shares, with no assumption, and the receiver's scanner gets back exactly the ciphertext it would otherwise have read from the public channel.
+The cost is size: every share is as large as the padded ciphertext.
+For a 1,190-byte X-Wing envelope, padded to 1,280 bytes, the servers store 6,400 bytes at 3-of-5 (5.4 times), 11,520 at 5-of-9 and 40,960 at 17-of-32; mode 1 adds 16 bytes a share.
+Splitting a short key and erasure-coding the encrypted ciphertext would store about `n / t` times as much, but its secrecy below `t` would rest on the symmetric cipher, and its fragments would carry no blinding of their own.
 
-### Why the envelope keeps its own KEM ciphertext
+### Why blind the shares
 
-The shared envelope is the suites ERC's envelope, with its own encapsulation to the receiver.
-`t` colluding servers then learn an envelope they still cannot open or link without breaking the receiver's KEM, and the receiver's scanner needs no new path after reconstruction.
-A design that shared only a random seed would be smaller, but `t` colluding servers would learn the stealth address and the note at once.
+Plain Shamir shares link themselves: any `t + 1` shares of one secret lie on one polynomial, and shares of different secrets almost never do.
+In the reference simulation a coalition holding `t + 1` plain shares of each of four payments at 3-of-5, mixed and labelled with their points, tested 480 subsets and found exactly the four payments; with blinded shares it found no consistent subset.
+Blinding under keys derived from the seed makes the stored shares pseudorandom and independent, so linking or rebuilding a payment's shares needs the seed, which only the pointer carries, encrypted to the receiver.
+All `n` servers of a payment pooling their blinded shares rebuild nothing.
 
-### Why a locator, and why a seed in it
+### Why per-share hashes and one over the ciphertext
 
-The receiver has to learn which servers hold its shares, and a one-pass payment to a stranger can tell it only through a ciphertext under its public key.
-The locator is that ciphertext: what it reveals after a break, servers and handles, is worth nothing once the shares are deleted.
-Deriving the servers and handles from a seed keeps the locator at 86 bytes whatever `n` is; a list of ids and handles would take 20 more bytes a server, 640 at `n = 32`.
-The pointer is then 1,224 bytes with X-Wing, against 1,190 for an X-Wing envelope with a 52-byte note: the public channel carries about as much as before, and what changes is what the public copy is worth after a break.
-Selecting servers from the receiver's own list would avoid the locator altogether, but would tie each server to the receivers that list it.
+A hash per share in the pointer lets the receiver reject a corrupt share on its own, at the cost of one more fetch, rather than trying subsets.
+The hash of `C` checks the result after unblinding, interpolation and padding removal.
+The share hashes cost 32 bytes a server in the pointer, 1,373 bytes with X-Wing at 3-of-5 and 2,237 at 17-of-32; mode 1 keeps the same per-share check in a tag the server stores, and the pointer at 1,213 bytes whatever `n` is.
+Either way the pointer is about as large as the ciphertext it replaces: this ERC changes what a public copy is worth after a break, not how much the public channel carries.
 
-### Why validators, sampled by stake
+### Why the sender's seed and the beacon chain's shuffle
 
-With selection weighted by stake, an adversary holding a fraction `f` of the weight holds at least `t` of the `n` shares with probability about `P[Bin(n, f) >= t]`, and can block delivery with probability about `P[Bin(n, f) >= n - t + 1]`:
+The beacon chain draws its committees with a swap-or-not shuffle: the first `n` positions of the shuffle are `n` distinct members, computed in `O(n)` hash rounds without shuffling the whole set, and a seed encodes them in 32 bytes whatever `n` is.
+The beacon chain seeds its shuffle publicly, from RANDAO, an epoch ahead, because its committees must be known to be held to account.
+Here the seed is the sender's and stays secret: a committee known in advance would let an adversary bribe or corrupt the servers that will hold a payment's shares before the payment is made, while a secret seed tells the servers only to the receiver, and to an adversary only after it breaks the receiver's key, by when retention should have removed the shares.
+A sender may try seeds until it likes the servers; against its own payment that gains nothing.
 
-| `(t, n)` | stored, X-Wing envelope | `f = 0.2`: collude, withhold | `f = 1/3`: collude, withhold |
-|---|---|---|---|
-| (3, 5) | 1.8 times | 0.0579, 0.0579 | 0.2099, 0.2099 |
-| (17, 32) | 2.8 times | 3.3e-5, 1.4e-4 | 0.0164, 0.0377 |
-| (33, 64) | 3.8 times | 1.9e-8, 8.2e-8 | 0.0020, 0.0043 |
+### Why epochs
 
-A large `n` costs a few kilobytes per payment, which a set of validators can absorb, and with weights drawn from stake, raising `f` costs stake.
-The beacon chain had 837,405 active validators at epoch 482,120 (read from public beacon APIs on 2026-10-14); one node often runs many of them, so `Select` skips a second entry at an endpoint it has already picked.
-A simulation of `Select` over a registry of 300 entries of mixed weight agrees at `(3, 5)` (0.0587 against 0.0578 for `f = 0.2`) and gives less than the binomial at `(17, 32)` (0.0033 against 0.0164 for `f = 1/3`), since drawing without replacement from a small registry runs the adversary's entries out.
-Raising `t` toward `n` trades liveness for secrecy.
-Stake gives a Sybil cost, not accountability: withholding and retention cannot be proved on chain, so this ERC defines no slashing.
+Epochs give sender and receiver one ordered set to agree on, which the pointer names by its epoch, let servers join and leave without breaking the shares they hold, and give retention a clock that does not depend on the receiver.
+The lookahead on joins and exits and the bond held past retention follow the beacon chain's activation and withdrawal delays.
 
-### Grinding
+### Odds
 
-A sender may try seeds until it likes the servers, as Section 4 lets it when a server refuses.
-Against its own payment that gains nothing, since the sender already knows it; the receiver checks only that the servers follow from the seed.
+With servers picked uniformly from a large set of which one party controls a fraction `f`, that party holds at least `t` of a payment's `n` shares (collusion) with probability about `P[Bin(n, f) >= t]`, and at least `n - t + 1` (withholding) with `P[Bin(n, f) >= n - t + 1]`:
 
-### Relation to LUCID
+| `(t, n)` | stored, X-Wing | `f = 0.1`: collude, withhold | `f = 0.2` | `f = 1/3` |
+|---|---|---|---|---|
+| (3, 5) | 6,400 bytes | 0.0086, 0.0086 | 0.0579, 0.0579 | 0.2099, 0.2099 |
+| (5, 9) | 11,520 bytes | 8.9e-4, 8.9e-4 | 0.0196, 0.0196 | 0.1448, 0.1448 |
+| (17, 32) | 40,960 bytes | 1.3e-9, 1.2e-8 | 3.3e-5, 1.4e-4 | 0.0164, 0.0377 |
 
-In LUCID the sender also chooses who can open its sealed object, and the network checks that the opening arrives on time.
-Here no deadline is public and no opening is published: the receiver fetches privately and the servers delete.
-A deployment could reuse LUCID's key-publisher machinery for accountability, such as bonds and timeliness checks, but this ERC does not depend on it.
+A Monte Carlo of `Select` over 1,000 servers, 3,000 trials each, agrees with the exact hypergeometric odds: 0.0507 against 0.0575 at 3-of-5 with `f = 0.2`, and 0.017 and 0.036 against 0.0148 and 0.0349 at 17-of-32 with `f = 1/3`.
+Collusion only matters after a break of the receiver's key, and only for servers that kept their shares past retention; withholding matters at once.
+
+### Admission is out of scope
+
+The odds hold only if one party cannot cheaply become a large `f`, which is a property of how servers are admitted, not of this ERC.
+FOCIL (EIP-7805) gets it from stake: its inclusion list committee is the first 16 validators of each slot's beacon committees, drawn per epoch by a RANDAO-seeded shuffle of the active validators (consensus-specs, `get_inclusion_list_committee`, read 2026-12-03).
+LUCID (EIP-8184, read 2026-10-08) leaves it to the sender, who encrypts to a key publisher of its choice "following the key publisher's off-protocol instructions", with "no protocol-level mechanism" for key publishers to assume liability.
+This ERC follows LUCID in leaving the choice of set to a deployment, and a deployment that wants FOCIL's Sybil cost can derive its set from the validators.
+
+### No broadcast
+
+The only broadcast is the pointer on the public channel, which a one-pass payment to a stranger cannot avoid.
+Everything else is point to point, so servers need no consensus, no common clock beyond the epoch and no simultaneous presence, and a sender that deals inconsistent shares only breaks its own payment, which the receiver detects with the hashes.
 
 ## Backwards Compatibility
 
-This ERC adds a registry contract and a `schemeId` for pointers. It uses ERC-5564's announcer and ERC-6538's registry as deployed, and the suites ERC's meta-addresses and envelopes unchanged.
-Scanners that do not know `POINTER_SCHEME_ID` skip pointers.
+This ERC adds a server set contract and a `schemeId` for pointers, and uses ERC-5564's announcer and ERC-6538's registry as deployed.
+A payment protocol that adopts it stops announcing `C` and announces the pointer instead; scanners that do not know `POINTER_SCHEME_ID` skip pointers.
 
 ## Test Cases
 
-Vectors are TBD: the split (key shares, fragments, padding), `Select` on a fixed registry and seed, the locator encoding, the handles and deletion secrets, and reconstruction with a corrupt share.
+Vectors are TBD: the padding, the split at fixed coefficients, `Select` on a fixed set and seed, the handles, blinding keys and deletion secrets, both blinding modes, and the pointer encoding.
 
 Behaviour, as the simulation of the Reference Implementation section checks it:
 
 | test | outcome |
 |---|---|
-| at 3-of-5 and 17-of-32: all servers honest, or `n - t` withholding | the receiver finds the payment |
-| `n - t + 1` withholding, or the receiver fetching after expiry | the envelope is lost |
-| one server returns a corrupt share | the receiver rebuilds from another subset |
-| the receiver recomputes `Select` from the locator | it gets the sender's servers and handles |
-| a sender denies a transport suite that some servers offer alone | it draws seeds until every picked server offers another suite |
-| an adversary later breaks the receiver's KEM, with the public channel and the shares of fewer than `t` of a payment's servers | it links no payment and reads no note |
-| the same, with `t` of a payment's servers having kept their shares | it links that payment and reads its note |
-| the pointer announced in the paying transaction, shares deleted | the break links the payment without reading the note |
+| at 3-of-5 and 17-of-32, in both modes: all servers honest, or `n - t` withholding | the receiver finds the payment |
+| `n - t + 1` withholding | the ciphertext is lost |
+| one server returns a corrupt share | it is rejected on its own; the receiver makes `t + 1` fetches |
+| the set changes between the payment's epoch and the fetch | the receiver resolves the servers from the pointer's epoch, and an exited server still serves |
+| the receiver fetches after `retentionEpochs` | the ciphertext is lost, and honest servers hold nothing |
+| five payments | `n` uploads, `t` fetches and `n` deletions each, one pointer each, no message between servers |
+| a coalition with `t + 1` shares of each of several payments, plain or blinded | plain: every payment's shares found; blinded: none |
+| an adversary later breaks the receiver's key, with the public channel and the shares that servers kept | it links and reads a payment only if `t` of its servers kept their shares |
+| `C` on the public channel; the pointer in the paying transaction; the pointer apart, shares deleted | all four payments linked and read; all linked, none read; none linked |
+| a commitment to `C`, and its opening | it does not match without the salt; an honest opening verifies; a commitment to garbage cannot be opened |
 
 ## Reference Implementation
 
-The companion repository's `delivery/sim.py` simulates this ERC in memory: Shamir sharing and a systematic Reed-Solomon code over GF(2^8), `Select` over a stake-weighted registry, the locator, transport suites with a deny list, retrieval, deletion and expiry, and an adversary that later breaks the receiver's KEM.
-Its record at `9bcf241` is `bench/results/2026-12-03-delivery-sim-2.json`, with all 17 checks passing.
-Its ChaCha20-Poly1305 and X25519 are written from RFC 8439 and RFC 7748 and checked against their test vectors; its KEM is a Diffie-Hellman stand-in under an experimental suite id, and its payment address is a hash, so it checks the delivery layer, not the suites.
-A wallet implementation, a registry contract and test vectors are not written yet.
+The companion repository's `delivery/sim.py` simulates this ERC in memory, with the shuffle transcribed from the consensus-specs phase0 and checked against a separate transcription of its full-permutation form.
+Its record at `dad54b7` is `bench/results/2026-12-03-delivery-sim-3.json`, with all 31 checks passing.
+Its ChaCha20-Poly1305 and X25519 are written from RFC 8439 and RFC 7748 and checked against their test vectors; its KEM is a Diffie-Hellman stand-in and its payment address a hash, so it checks the delivery layer, not a payment protocol.
+A wallet implementation, a server, a server set contract and test vectors are not written yet.
 
 ## Security Considerations
 
-### What a later KEM break exposes
+### What a later break of the receiver's key exposes
 
-From the public channel, a break of the pointer's KEM gives the locator, so the seed: which servers held shares for which receiver, and when the pointer was announced.
-It gives the payment only together with `t` shares, so only to an adversary that kept them or recorded them.
-A break of the envelope's KEM needs the envelope, which never reaches a public channel.
-If the pointer is announced in the paying transaction, the break also tells which payment went to the receiver, which is why Section 5 says not to.
+From the public channel, a break of the receiver's key opens the pointer: the epoch, the seed and so the servers, the handles and the blinding keys.
+It exposes the payment only together with `t` shares, so only to an adversary whose servers kept them, or that recorded them in transit.
+If the pointer was announced in the paying transaction, the break also tells which payment went to the receiver, which is why Section 5 says not to.
 
 ### Collusion and retention
 
-`t` servers that keep their shares past deletion rebuild the envelope, but still need to break the receiver's KEM to open it or link it.
-Deletion cannot be proved, so this ERC relies on fewer than `t` of the `n` servers keeping shares.
-With stake-weighted sampling the odds are those of the Rationale, where `f` is the largest share of stake that colludes; with a registry whose entries cost nothing, `f` is whatever one party chooses to register.
+Before a break, servers learn nothing from their shares, even all `n` together.
+After a break, `t` servers that kept their shares past retention give the payment away.
+Deletion cannot be proved, so this ERC relies on fewer than `t` of a payment's servers keeping shares, with the odds of the Rationale; a set whose entries cost nothing makes `f` whatever one party chooses to register.
 
-### Transport
+### Recorded traffic
 
-Shares travel from the sender to the servers and from the servers to the receiver.
-An adversary that records that traffic for `t` servers and later breaks their transport suites rebuilds the envelope.
-Transport channels SHOULD use a hybrid post-quantum suite and erase their keys after the session, and Section 8 says what to do when a transport suite breaks.
-This is a narrower adversary than one that copies a public channel, since it has to be recording at the time, on the paths to `t` servers.
+An adversary that records the uploads or fetches of `t` shares of a payment, and later breaks both their transport and the receiver's key, rebuilds the payment.
+Transport channels SHOULD use a hybrid post-quantum key exchange and erase their keys after the session.
+This adversary has to be recording at the time, on the paths to `t` servers, which is narrower than one that copies a public channel.
 
 ### Withholding and loss
 
-More than `n - t` withholding servers lose the envelope, and a receiver offline past `expiry` loses it too.
-The suites ERC's re-delivery of the opening, and a protocol's reclaim after a timeout, are the recovery paths.
+More than `n - t` withholding servers lose the ciphertext, and so does a receiver offline past retention.
+The payment protocol's re-delivery of the opening, or a reclaim after a timeout, is the recovery path.
 
-### Retrieval privacy
+### Retrieval and upload privacy
 
-A server learns when a handle is fetched and from which network address.
-Handles differ across servers and follow from a seed only the locator carries, so servers learn nothing from comparing handles, but the fetch times of one receiver can be correlated across servers unless the receiver fetches through an anonymity network and spreads its fetches in time.
+A server learns when a handle is uploaded and fetched, and from which network address.
+Handles, blinding keys and stored shares differ across a payment's servers and follow from a seed only the pointer carries, so servers learn nothing from comparing them, but times and addresses can be correlated across servers unless senders and receivers go through an anonymity network and spread their requests in time.
+Padding to `PAD` hides the length of `C` up to its class; a coarser padding hides more at a higher cost.
 
 ### Denial of service
 
 Uploads cost a server storage, so servers SHOULD require payment per upload, for example prepaid blind tickets, which also keep the payer unlinked from the share.
-A sender can upload bad shares; the receiver detects them with `H(c)` and the AEAD, and the payment's own value is the sender's incentive not to.
+A sender can upload bad shares; the receiver rejects them with the hashes or tags, and the payment's own value is the sender's incentive not to.
 
 ## Copyright
 
