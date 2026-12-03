@@ -1,11 +1,13 @@
 //! Threshold delivery of a payment's ciphertext, following
-//! erc/erc-threshold-envelope-delivery.md (at `8825a5b`):
+//! erc/erc-threshold-envelope-delivery.md (at `b2111f6`, body version 2):
 //!
-//! - [`scheme`]: the cryptography of Sections 3 to 6 and 8: padding, Shamir's scheme over
-//!   GF(2^8), the beacon chain's shuffle and `Select`, the derivations from the seed, both
-//!   blinding modes, the pointer body, and the commitment;
+//! - [`scheme`]: the cryptography of Sections 3 to 5 and 8: padding, the wrap of `C` under a
+//!   fresh key, Shamir's scheme over GF(2^8) for the key, the systematic Reed-Solomon fragments
+//!   of the wrapped `C'`, the beacon chain's shuffle and `Select`, the derivations from the seed,
+//!   both blinding modes, the pointer body, and the commitment;
 //! - [`pointer`]: the pointer sealed to a receiver's suite list (Section 5, several suites),
-//!   with the suites draft's suite choice and `ss`, from the wallet crate;
+//!   with the suites draft's suite choice and `ss`, from the wallet crate, and `C'` appended in
+//!   placement 1;
 //! - [`set`]: the server set, a static file per epoch (Section 2);
 //! - [`server`]: a share server (Section 7), with a manual clock and behaviours in test mode;
 //! - [`client`]: the sender and the receiver over HTTP (Sections 4 and 6);

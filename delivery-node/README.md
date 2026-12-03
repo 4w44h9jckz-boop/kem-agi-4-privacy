@@ -1,8 +1,9 @@
 # delivery-node: threshold delivery over real servers and a local chain
 
-A Rust implementation of `erc/erc-threshold-envelope-delivery.md` (at `8825a5b`): a standalone
-share server, a sender and receiver client, and a demo that runs both on the local chain with
-twelve servers as separate processes. The draft, `delivery/sim.py`, `delivery/vectors.py`,
+A Rust implementation of `erc/erc-threshold-envelope-delivery.md` (at `b2111f6`, body version 2:
+`C` wrapped under a fresh key, the key split t-of-n, the wrapped `C'` erasure-coded across the same
+servers or published with the pointer): a standalone share server, a sender and receiver client,
+and a demo that runs both on the local chain with twelve servers as separate processes. The draft, `delivery/sim.py`, `delivery/vectors.py`,
 `delivery/README.md` and `erc/assets/delivery-vectors/` belong to the draft's owner and are not
 edited here; problems found while building are in `notes/erc-and-post.md`.
 
@@ -21,11 +22,11 @@ the demo needs the devnode's Python environment (`chain/setup.sh`).
 
 | module | what it does |
 |---|---|
-| `src/scheme.rs` | Sections 3 to 5 and 8: padding to `PAD`, Shamir over GF(2^8) with `0x11d` at `x = 1..n`, `compute_shuffled_index` and `Select`, the handle, blinding key and deletion secret from the seed, both blinding modes, the pointer body, the salt and commitment |
-| `src/pointer.rs` | the pointer to a receiver with several suites: `suite_id` before `kem_ct`, in `ad` too; the suite chosen by the wallet's rule (the suites draft's Section 5); `ss` the suites draft's Section 3 `ss`, the bound secret the wallet's suites decapsulate to |
+| `src/scheme.rs` | Sections 3 to 5 and 8: padding to `PAD`, the wrap `C' = nonce \|\| ChaCha20-Poly1305(K, nonce, pad(C), "pqsap/delivery/v2")`, Shamir over GF(2^8) with `0x11d` at `x = 1..n` for `K`, the systematic Reed-Solomon fragments of `C'`, the shares of both placements, `compute_shuffled_index` and `Select`, the handle, blinding key and deletion secret from the seed, both blinding modes, the pointer body, the salt and commitment |
+| `src/pointer.rs` | the pointer to a receiver with several suites: `suite_id` before `kem_ct`, in `ad` too; the suite chosen by the wallet's rule (the suites draft's Section 5); `ss` the suites draft's Section 3 `ss`, the bound secret the wallet's suites decapsulate to; in placement 1, `u16be(len(sealed_body))` and `C'` around the sealed body, which a scanner tells apart only by opening |
 | `src/set.rs` | the server set as a static file per epoch |
 | `src/server.rs`, `src/bin/share-server.rs` | the share server of Section 7 |
-| `src/client.rs` | the sender (split, blind, select, upload, wait for every acknowledgement) and the receiver (fetch, check, unblind, interpolate, unpad, check `H(C)`, delete) |
+| `src/client.rs` | the sender (wrap, split the key, erasure-code `C'` in placement 0, blind, select, upload, wait for every acknowledgement) and the receiver (fetch, check, unblind, rebuild `K` and `C'`, unwrap, unpad, check `H(C)`, delete) |
 | `src/payment.rs` | `C` as the wallet's envelope, and the receiver's processing of it: derive the stealth address from `C`, then the wallet's scan |
 | `src/conformance.rs`, `tests/vectors.rs` | every value of `erc/assets/delivery-vectors/` recomputed, and each file's SHA3-256 against the vectors' README |
 | `src/bin/delivery-demo.rs` | the end-to-end run and its record |
@@ -75,33 +76,34 @@ relayer account announces the pointer as
 |---|---|
 | conformance | every vector file |
 | server interface | every status of the table above, the test routes absent without `--test-mode` |
-| delivery 3-of-5, modes 0 and 1 | separate transactions; the pointer's fields; one seed; the receiver opens only this pointer, recovers `C`, finds the paid address and the note with the wallet's scan, sees the balance; `t` fetches; `n` deletions |
+| delivery 3-of-5: placement 0 in modes 0 and 1, placement 1 in mode 0 | separate transactions; the pointer's fields, with `C'` in placement 1; the share sizes; one seed; the receiver opens only this pointer, recovers `C`, finds the paid address and the note with the wallet's scan, sees the balance; `t` fetches; `n` deletions |
 | withholding, both modes | found with `n - t` servers withholding (`n` fetches); lost with `n - t + 1` |
 | one corrupt share, both modes | rejected on its own (hash in mode 0, tag in mode 1); `t + 1` fetches |
 | second suite | a sender denying `0x01` seals envelope and pointer under `0x03`; the receiver finds it |
 | set change | share 1's server exits and two join at `e + LOOKAHEAD`; at `e + 3` the receiver resolves from `S_e`, the exited server serves share 1, and `Select` over the current set would name other servers |
 | retention | share 1 served in epoch `e + 18`; in `e + 19` every fetch misses and no server holds a share |
-| harvest after a break | the adversary has the receiver's viewing keys, the chain and the retaining servers' dumps: reads the payment whose `t` servers retained (address and note), not the one whose `t - 1` did, and none of the others |
+| harvest after a break, both placements | the adversary has the receiver's viewing keys, the chain (so `C'` in placement 1) and the retaining servers' dumps: in each placement it reads the payment whose `t` servers retained (address and note), not the one whose `t - 1` did, and none of the others |
 | pointer with or apart from the payment | after a break with shares deleted, neither `C` is read; the pointer in the paying transaction links the payment, the pointer apart does not |
 | accounting | five payments: `5n` uploads, `5t` fetches, `5n` deletions, five pointers, and the servers received exactly those |
 | whole run | per server and kind, requests received equal requests sent by the sender, the receiver and the test driver: no server sent another a message |
 
-The run at `4e88c76` passes all 94 checks: `bench/results/2026-12-03-delivery-node.json`, with
-the command, each check's pass flag and detail, and every transaction. Its sizes and gas, at
-3-of-5 on the devnode:
+The recorded run passes all 111 checks: `bench/results/2026-12-03-delivery-node-2.json`,
+with the command, each check's pass flag and detail, and every transaction. Its sizes and gas, at
+3-of-5 on the devnode, match the draft's Rationale:
 
-| | mode 0 | mode 1 |
-|---|---|---|
-| `C`, the X-Wing envelope with a 52-byte note | 1,190 bytes | 1,190 bytes |
-| padded, and one blinded share | 1,280 and 1,280 bytes | 1,280 and 1,296 bytes |
-| stored over the five servers | 6,400 bytes | 6,480 bytes |
-| pointer body | 236 bytes | 76 bytes |
-| pointer announced (`ephemeralPubKey` and `metadata`) | 1,374 bytes, 117,656 gas | 1,214 bytes, 107,416 gas |
-| announcing an envelope of `C`'s length instead | 1,190 bytes, 107,416 gas | |
+| | placement 0, mode 0 | placement 0, mode 1 | placement 1, mode 0 |
+|---|---|---|---|
+| `C`, the X-Wing envelope with a 52-byte note; padded; wrapped `C'` | 1,190; 1,280; 1,308 bytes | same | same |
+| one blinded share | 468 bytes | 484 bytes | 32 bytes |
+| stored over the five servers | 2,340 bytes | 2,420 bytes | 160 bytes |
+| pointer body | 241 bytes | 81 bytes | 241 bytes |
+| pointer announced (`ephemeralPubKey` and `metadata`) | 1,379 bytes, 119,704 gas | 1,219 bytes, 109,464 gas | 2,689 bytes with `C'`, 201,624 gas |
+| announcing an envelope of `C`'s length instead | 1,190 bytes, 107,416 gas | | |
 
-Under suite `0x03` the envelope is 1,638 bytes, a share 1,792 and the mode 0 pointer 1,822 bytes
-for 146,328 gas. The payment itself, a value transfer to a fresh address, used 204,600 gas on the
-devnode's fork.
+Under suite `0x03` the envelope is 1,638 bytes, a share 639 and the placement 0 mode 0 pointer
+1,827 bytes for 148,376 gas. The payment itself, a value transfer to a fresh address, used 204,600
+gas on the devnode's fork. The first run, under the draft at `8825a5b` (body version 1, `C` itself
+split), is `bench/results/2026-12-03-delivery-node.json` at `4e88c76`, 94 checks passing.
 
 The "pointer in the paying transaction" case needs one transaction that pays and announces, so
 the demo deploys a 59-byte helper (its code is listed in `delivery-demo.rs`) that sends the

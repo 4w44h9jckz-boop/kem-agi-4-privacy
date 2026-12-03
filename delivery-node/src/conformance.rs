@@ -11,7 +11,7 @@ use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 
 pub const FILES: [&str; 7] =
-    ["padding.json", "shuffle.json", "select.json", "split.json", "derive-and-blind.json", "pointer.json", "commitment.json"];
+    ["padding.json", "shuffle.json", "select.json", "wrap-and-split.json", "derive-and-blind.json", "pointer.json", "commitment.json"];
 
 pub fn dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../erc/assets/delivery-vectors")
@@ -121,32 +121,44 @@ pub fn run() -> Vec<Check> {
     }
     acc.add("select: sel and the servers for n = 5, 9, 32", r);
 
-    // Section 3, step 2.
-    let (_, split_v) = load("split.json");
+    // Section 3: the wrap, the key split, the fragments and the shares.
+    let (_, split_v) = load("wrap-and-split.json");
     let mut r = vec![];
     for c in split_v["cases"].as_array().unwrap() {
         let (t, n) = (c["t"].as_u64().unwrap() as u8, c["n"].as_u64().unwrap() as u8);
-        let padded = pad(&hx(&c["C"]));
-        r.push(padded == hx(&c["padded"]));
-        let coeffs: Vec<Vec<u8>> = c["coefficients"].as_array().unwrap().iter().map(hx).collect();
+        let m = hx(&c["C"]);
+        r.push(pad(&m) == hx(&c["padded"]));
+        let (key, nonce): ([u8; 32], [u8; 12]) = (h32(&c["K"]), hx(&c["nonce"]).try_into().unwrap());
+        let cp = wrap(&m, &key, &nonce);
+        r.push(cp == hx(&c["wrapped"]));
+        r.push(cp.len() as u64 == c["wrapped_length"].as_u64().unwrap());
+        r.push(unwrap(&key, &cp).as_ref() == Some(&m));
+        let coeffs: Vec<Vec<u8>> = c["key_coefficients"].as_array().unwrap().iter().map(hx).collect();
         r.push(coeffs.len() == t as usize - 1);
-        let shares = split_with(&padded, n, &coeffs);
-        let want: Vec<Vec<u8>> = c["shares"].as_array().unwrap().iter().map(hx).collect();
-        r.push(shares == want);
+        let key_shares = split_with(&key, n, &coeffs);
+        r.push(key_shares == c["key_shares"].as_array().unwrap().iter().map(hx).collect::<Vec<_>>());
+        r.push(rs_encode(&cp, t, n) == c["fragments"].as_array().unwrap().iter().map(hx).collect::<Vec<_>>());
+        let shares = make_shares(&key_shares, &cp, t, n, ON_SERVERS);
+        r.push(shares == c["shares_on_servers"].as_array().unwrap().iter().map(hx).collect::<Vec<_>>());
+        r.push(make_shares(&key_shares, &cp, t, n, PUBLIC) == key_shares);
         for subset in [(1..=t).collect::<Vec<u8>>(), (n - t + 1..=n).collect()] {
-            let pts: Vec<_> = subset.iter().map(|&x| (x, want[x as usize - 1].clone())).collect();
-            r.push(join(&pts) == padded);
+            let on: Vec<_> = subset.iter().map(|&x| (x, shares[x as usize - 1].clone())).collect();
+            r.push(rebuild(&on, t, ON_SERVERS, cp.len(), None).as_ref() == Some(&m));
+            let public: Vec<_> = subset.iter().map(|&x| (x, key_shares[x as usize - 1].clone())).collect();
+            r.push(rebuild(&public, t, PUBLIC, cp.len(), Some(&cp)).as_ref() == Some(&m));
         }
     }
-    acc.add("split: padding, shares from the coefficients, interpolation from two subsets", r);
+    acc.add("wrap-and-split: the wrap, key shares from the coefficients, fragments, shares, rebuilt from two subsets in both placements", r);
 
-    // Section 3, steps 4 and 5.
+    // Section 3: derivations and blinding, both placements and both modes.
     let case = &split_v["cases"][0];
-    let shares: Vec<Vec<u8>> = case["shares"].as_array().unwrap().iter().map(hx).collect();
+    let on_shares: Vec<Vec<u8>> = case["shares_on_servers"].as_array().unwrap().iter().map(hx).collect();
+    let key_shares: Vec<Vec<u8>> = case["key_shares"].as_array().unwrap().iter().map(hx).collect();
     let (_, v) = load("derive-and-blind.json");
     let seed = h32(&v["seed"]);
     let mut r = vec![salt(&seed) == h32(&v["salt"])];
-    let mut blobs: [Vec<Vec<u8>>; 2] = [vec![], vec![]];
+    // blobs[(placement, mode)], share by share.
+    let mut blobs: std::collections::BTreeMap<(u8, u8), Vec<Vec<u8>>> = Default::default();
     for p in v["per_share"].as_array().unwrap() {
         let i = p["i"].as_u64().unwrap() as u32;
         let (hd, k, d) = (handle(&seed, i), blind_key(&seed, i), delete_secret(&seed, i));
@@ -154,20 +166,19 @@ pub fn run() -> Vec<Check> {
         r.push(k == h32(&p["blind_key"]));
         r.push(d == h32(&p["delete_secret"]));
         r.push(h(&[&d]) == h32(&p["delete_hash"]));
-        let s = &shares[i as usize - 1];
-        let b0 = blind(HASHED, &k, &hd, s);
-        let b1 = blind(SEALED, &k, &hd, s);
-        r.push(b0 == hx(&p["blob_hashed"]));
-        r.push(h(&[&b0]) == h32(&p["blob_hashed_sha3_256"]));
-        r.push(b1 == hx(&p["blob_sealed"]));
-        r.push(unblind(HASHED, &k, &hd, &b0).as_ref() == Some(s));
-        r.push(unblind(SEALED, &k, &hd, &b1).as_ref() == Some(s));
-        // A sealed share does not open under another share's handle.
-        r.push(unblind(SEALED, &k, &handle(&seed, i + 1), &b1).is_none());
-        blobs[0].push(b0);
-        blobs[1].push(b1);
+        for (placement, shares, name) in [(ON_SERVERS, &on_shares, "on_servers"), (PUBLIC, &key_shares, "public")] {
+            let s = &shares[i as usize - 1];
+            for (mode, field) in [(HASHED, "blob_hashed"), (SEALED, "blob_sealed")] {
+                let b = blind(mode, &k, &hd, s);
+                r.push(b == hx(&p[format!("{name}_{field}")]));
+                r.push(unblind(mode, &k, &hd, &b).as_ref() == Some(s));
+                blobs.entry((placement, mode)).or_default().push(b);
+            }
+            // A sealed share does not open under another share's handle.
+            r.push(unblind(SEALED, &k, &handle(&seed, i + 1), &blind(SEALED, &k, &hd, s)).is_none());
+        }
     }
-    acc.add("derive-and-blind: handles, blinding keys, deletion secrets and hashes, both modes", r);
+    acc.add("derive-and-blind: handles, blinding keys, deletion secrets and hashes; both modes in both placements", r);
 
     // Section 5: the body, and the stand-in pointer sealed by this crate's sealing.
     let (_, v) = load("pointer.json");
@@ -175,15 +186,17 @@ pub fn run() -> Vec<Check> {
     let c_bytes = hx(&case["C"]);
     let mut r = vec![];
     for row in v["cases"].as_array().unwrap() {
-        let mode = row["mode"].as_u64().unwrap() as u8;
+        let (placement, mode) = (row["placement"].as_u64().unwrap() as u8, row["mode"].as_u64().unwrap() as u8);
         let body = Body {
             mode,
+            placement,
             t: case["t"].as_u64().unwrap() as u8,
             n: case["n"].as_u64().unwrap() as u8,
+            cp_len: case["wrapped_length"].as_u64().unwrap() as u32,
             epoch,
             seed,
             hc: h(&[&c_bytes]),
-            hashes: if mode == HASHED { blobs[0].iter().map(|b| h(&[b])).collect() } else { vec![] },
+            hashes: if mode == HASHED { blobs[&(placement, mode)].iter().map(|b| h(&[b])).collect() } else { vec![] },
         };
         let enc = body.encode();
         r.push(enc == hx(&row["body"]));
@@ -203,16 +216,16 @@ pub fn run() -> Vec<Check> {
         let opened = aead_open(&crate::pointer::pointer_key(&ss2), &full[33..], &full[..33]);
         r.push(pointer_tag(&ss2) == full[32] && opened.as_deref() == Some(&enc[..]));
     }
-    // A body with t = 0, t > n, an unknown version or mode, or a wrong length is refused.
+    // A body with t = 0, t > n, an unknown version, mode or placement, or a wrong length is refused.
     let good = hx(&v["cases"][1]["body"]);
-    for (k, x) in [(0usize, 2u8), (1, 2), (2, 0), (2, 6)] {
+    for (k, x) in [(0usize, 1u8), (0, 3), (1, 2), (2, 2), (3, 0), (3, 6)] {
         let mut b = good.clone();
         b[k] = x;
         r.push(Body::decode(&b).is_none());
     }
     r.push(Body::decode(&good[..good.len() - 1]).is_none());
     r.push(Body::decode(&[good.clone(), vec![0]].concat()).is_none());
-    acc.add("pointer: body in both modes, stand-in KEM, view tag, sealing, opening, malformed bodies refused", r);
+    acc.add("pointer: body for three mode and placement pairs, stand-in KEM, view tag, sealing, opening, malformed bodies refused", r);
 
     // Section 8.
     let (_, v) = load("commitment.json");
