@@ -17,8 +17,8 @@ correctness. The terms:
 * `preHit A`, a guessing term: the probability that the adversary's first phase, which runs
   before the challenge exists, puts the challenge's combiner input `t* = (ss₁*, x • Y, Y, X)` in
   the oracle's table, by asking for it or by a decapsulation query. `Y = r • g` is drawn after
-  that phase, so for a generator of order `|F|` and `q` queries a union bound gives `q / |F|`.
-  That bound is not proved here: the term is the defined probability.
+  that phase, so for a generator of order `|F|` and `q` queries it is at most `q / |F|`
+  (`preHit_le`, below).
 * the strong Diffie-Hellman advantage (`strongDHExp`): given `x • g`, `y • g` and a decision
   oracle that says whether `B = x • A`, output `(x * y) • g`. `redSDH` never learns `x`.
 * the first half's C2PRI advantage (`c2priExp` of `HybridINDCCASecond.lean`).
@@ -44,8 +44,20 @@ The proof:
   5. `flag_dec_le`: a recorded ciphertext is a second preimage of `c₁*`. `redC2PRIrom`, which
      holds `sk₁` and draws `x` itself, outputs it.
 
+PROVED (`preHit_le`): if `A`'s first phase makes at most `q` queries to the random oracle and
+to decapsulation, whatever the public key (VCVio's `IsQueryBoundP` with the predicate `counted`;
+the adversary's coin flips are not counted), and `r ↦ r • g` is injective (a generator of order
+`|F|`), then `preHit A ≤ q / |F|`. With the main theorem (`xwing_indcca_of_x25519_bound`):
+
+    Adv(A) ≤ q / |F| + strongDHAdvantage (redSDH A) + c2priAdvantage K₁ (redC2PRIrom A).
+
+The proof: each counted query adds at most one entry to the table, and a coin flip adds none
+(`pre_step`), so the first phase ends with its table's entries in a list of length at most `q`
+(`pre_keys`). The third component of `t*` is `r • g` for a uniform `r` drawn after that phase,
+and by injectivity at most `q` values of `r` put `t*` in the list (`hit_le`, with VCVio's
+`prEvent_uniformSample_mem_le`).
+
 NOT PROVED HERE:
-* `preHit A ≤ q / |F|`, which needs a query bound on `A` and a generator of order `|F|`.
 * The suite record `xwingSuite` is built on the core model's `hybrid`, whose combiner reads both
   ciphertexts and not X25519's public key. This theorem is about `hybridRO`, X-Wing's
   construction, not about that record, whose IND-CCA stays cited.
@@ -254,6 +266,15 @@ theorem ro_support_apply {pt t : D} (h : pt ≠ t) {s : (D →ₒ R).QueryCache}
   · rw [hs] at hz
     rw [support_pure, Set.mem_singleton_iff] at hz
     rw [hz]
+
+/-- A step of the lazy random oracle at `pt` adds no entry to the cache but `pt`. -/
+theorem ro_keys {pt : D} {s : (D →ₒ R).QueryCache} {z : R × (D →ₒ R).QueryCache}
+    (hz : z ∈ support (((D →ₒ R).randomOracle pt).run s)) :
+    ∀ t, z.2 t ≠ none → t = pt ∨ s t ≠ none := fun t ht => by
+  by_cases h : t = pt
+  · exact Or.inl h
+  · rw [ro_support_apply (Ne.symm h) hz] at ht
+    exact Or.inr ht
 
 end Programming
 
@@ -1168,6 +1189,122 @@ theorem flag_ro_le (A : (xwingRO K₁ F g Key).IND_CCA_Adversary) :
 
 /-! ## The theorem -/
 
+/-! ## The guessing term -/
+
+/-- The queries a query bound counts: the random oracle's and decapsulation's. The adversary's
+coin flips (`unifSpec`) are not counted. -/
+def counted {ι₁ ι₂ : Type} : (ℕ ⊕ ι₁) ⊕ ι₂ → Bool
+  | .inl (.inl _) => false
+  | _ => true
+
+omit [DecidableEq K₁.CT] in
+/-- A step of `preR` adds at most one entry to the cache, and a coin flip adds none. -/
+theorem pre_step (sk₁ : K₁.SK) (x : F) (t : ((xwingRO K₁ F g Key).IND_CCA_oracleSpec).Domain)
+    (s : (roSpec K₁ (G := G) Key).QueryCache) {z : _ × (roSpec K₁ (G := G) Key).QueryCache}
+    (hz : z ∈ support ((preR K₁ F g Key sk₁ x t).run s)) :
+    (counted t = false → z.2 = s)
+      ∧ (counted t = true → ∃ pt, ∀ t', z.2 t' ≠ none → t' = pt ∨ s t' ≠ none) := by
+  rcases t with (n | pt) | c
+  · dsimp only [preR, QueryImpl.add] at hz
+    erw [roSim.run_apply_inl, support_map] at hz
+    obtain ⟨u, -, rfl⟩ := hz
+    exact ⟨fun _ => rfl, fun h => Bool.noConfusion h⟩
+  · change z ∈ support (((roSpec K₁ (G := G) Key).randomOracle pt).run s) at hz
+    exact ⟨fun h => Bool.noConfusion h, fun _ => ⟨pt, ro_keys hz⟩⟩
+  · change z ∈ support ((some <$> (roSpec K₁ (G := G) Key).randomOracle
+      (K₁.decaps sk₁ c.1, x • c.2, c.2, x • g) : StateT _ ProbComp _).run s) at hz
+    rw [StateT.run_map, support_map] at hz
+    obtain ⟨w, hw, rfl⟩ := hz
+    exact ⟨fun h => Bool.noConfusion h, fun _ => ⟨_, ro_keys hw⟩⟩
+
+omit [DecidableEq K₁.CT] in
+/-- A run of `preR` with at most `n` counted queries, from a cache whose entries are in `l₀`,
+ends with a cache whose entries are in a list of length at most `n + |l₀|`. -/
+theorem pre_keys (sk₁ : K₁.SK) (x : F) {α : Type}
+    (oa : OracleComp (xwingRO K₁ F g Key).IND_CCA_oracleSpec α) (n : ℕ)
+    (hq : IsQueryBoundP oa (fun t => counted t = true) n)
+    (s : (roSpec K₁ (G := G) Key).QueryCache) (l₀ : List (K₁.SS × G × G × G))
+    (hs : ∀ t, s t ≠ none → t ∈ l₀)
+    (z : α × (roSpec K₁ (G := G) Key).QueryCache)
+    (hz : z ∈ support ((simulateQ (preR K₁ F g Key sk₁ x) oa).run s)) :
+    ∃ l : List (K₁.SS × G × G × G), l.length ≤ n + l₀.length ∧ ∀ t, z.2 t ≠ none → t ∈ l := by
+  induction oa using OracleComp.inductionOn generalizing n s l₀ z with
+  | pure a =>
+    rw [simulateQ_pure, StateT.run_pure, support_pure, Set.mem_singleton_iff] at hz
+    subst hz
+    exact ⟨l₀, Nat.le_add_left _ _, hs⟩
+  | query_bind t mx ih =>
+    have hq' := (isQueryBoundP_query_bind_iff _ t mx n).1 hq
+    simp only [simulateQ_bind, simulateQ_query, OracleQuery.input_query,
+      OracleQuery.cont_query, id_map, StateT.run_bind, support_bind, Set.mem_iUnion] at hz
+    obtain ⟨w, hw, hz⟩ := hz
+    obtain ⟨h0, h1⟩ := pre_step K₁ F g Key sk₁ x t s hw
+    cases ht : counted t
+    · have hb := hq'.2 w.1
+      rw [ite_eq_right (by simp [ht])] at hb
+      rw [h0 ht] at hz
+      exact ih w.1 n hb s l₀ hs z hz
+    · obtain ⟨pt, hpt⟩ := h1 ht
+      have hpos : 0 < n := by
+        rcases hq'.1 with h | h
+        · exact absurd ht h
+        · exact h
+      have hb := hq'.2 w.1
+      rw [ite_eq_left ht] at hb
+      obtain ⟨l, hl, hlz⟩ := ih w.1 (n - 1) hb w.2 (pt :: l₀) (fun t' h => by
+        rcases hpt t' h with rfl | h'
+        · exact List.mem_cons_self
+        · exact List.mem_cons_of_mem _ (hs t' h')) z hz
+      refine ⟨l, ?_, hlz⟩
+      rw [List.length_cons] at hl
+      omega
+
+omit [SampleableType K₁.Coins] [DecidableEq K₁.CT] [DecidableEq K₁.SS] [SampleableType Key] in
+/-- If `r ↦ r • g` is injective, a uniform `r` puts the challenge input `tSt kc e x r` among the
+entries of a cache whose entries are in `l` with probability at most `|l| / |F|`: the input's
+third component is `r • g`. -/
+theorem hit_le [Fintype F] (hg : Function.Injective fun r : F => r • g) (kc e : K₁.Coins) (x : F)
+    (c : (roSpec K₁ (G := G) Key).QueryCache) (l : List (K₁.SS × G × G × G))
+    (hc : ∀ t, c t ≠ none → t ∈ l) :
+    Pr{let r ← $ᵗ F}[c (tSt K₁ F g kc e x r) ≠ none] ≤ l.length / Fintype.card F := by
+  classical
+  let L : List F := (l.map fun t => t.2.2.1).filterMap fun Y =>
+    if h : ∃ r : F, r • g = Y then some h.choose else none
+  have hL : ∀ r, c (tSt K₁ F g kc e x r) ≠ none → r ∈ L := fun r h => by
+    have hm : r • g ∈ l.map fun t => t.2.2.1 := List.mem_map_of_mem (hc _ h)
+    refine List.mem_filterMap.2 ⟨r • g, hm, ?_⟩
+    have he : ∃ r' : F, r' • g = r • g := ⟨r, rfl⟩
+    rw [dite_eq_left he]
+    exact congrArg some (hg he.choose_spec)
+  calc _ ≤ Pr{let r ← $ᵗ F}[r ∈ L] := prEvent_mono_of_support _ _ _ fun r _ h => hL r h
+    _ ≤ L.length / Fintype.card F := SampleableType.prEvent_uniformSample_mem_le L
+    _ ≤ l.length / Fintype.card F := by
+        gcongr
+        exact (List.length_filterMap_le _ _).trans (by simp)
+
+omit [DecidableEq K₁.CT] in
+/-- **The guessing term is at most `q / |F|`.** If the adversary's first phase makes at most `q`
+queries to the random oracle and to decapsulation, whatever the public key, and `r ↦ r • g` is
+injective (a generator of order `|F|`), then `preHit A ≤ q / |F|`. -/
+theorem preHit_le [Fintype F] (hg : Function.Injective fun r : F => r • g)
+    (A : (xwingRO K₁ F g Key).IND_CCA_Adversary) (q : ℕ)
+    (hq : ∀ pk, IsQueryBoundP (A.preChallenge pk) (fun t => counted t = true) q) :
+    preHit K₁ F g Key A ≤ q / Fintype.card F := by
+  unfold preHit preHitExp
+  refine prEvent_bind_le_of_forall_le_of_support _ _ _ fun kc _ => ?_
+  refine prEvent_bind_le_of_forall_le_of_support _ _ _ fun x _ => ?_
+  refine prEvent_bind_le_of_forall_le_of_support _ _ _ fun z₁ hz₁ => ?_
+  refine prEvent_bind_le_of_forall_le_of_support _ _ _ fun e _ => ?_
+  unfold preRun at hz₁
+  rw [pre_compose] at hz₁
+  obtain ⟨l, hl, hkeys⟩ :=
+    pre_keys K₁ F g Key _ x _ q (hq _) ∅ [] (fun t h => absurd rfl h) z₁ hz₁
+  rw [bind_pure_comp, prEvent_map]
+  refine le_trans (le_of_eq ?_) ((hit_le K₁ F g Key hg kc e x z₁.2 l hkeys).trans ?_)
+  · exact prEvent_congr _ _ _ fun r => by simp
+  · gcongr
+    simpa using hl
+
 /-- **X-Wing's X25519 side, in the random oracle model.** With the combiner a random oracle,
 X-Wing's IND-CCA advantage is at most the sum of three terms:
 - `preHit A`, the probability that the adversary's first phase, which runs before the challenge
@@ -1195,6 +1332,19 @@ theorem xwing_indcca_of_x25519 (hK₁ : K₁.Correct) (A : (xwingRO K₁ F g Key
     _ ≤ _ := by
         rw [flag_pre_eq, ← add_assoc]
         exact add_le_add (add_le_add le_rfl (flag_ro_le K₁ F g Key A)) (flag_dec_le K₁ F g Key hK₁ A)
+
+/-- **X-Wing's X25519 side, with the guessing term bounded.** If the adversary's first phase makes
+at most `q` queries to the random oracle and to decapsulation and `r ↦ r • g` is injective, its
+IND-CCA advantage is at most `q / |F|` plus the strong Diffie-Hellman advantage of `redSDH A`
+and the C2PRI advantage of `redC2PRIrom A`. -/
+theorem xwing_indcca_of_x25519_bound [Fintype F] (hK₁ : K₁.Correct)
+    (hg : Function.Injective fun r : F => r • g) (A : (xwingRO K₁ F g Key).IND_CCA_Adversary)
+    (q : ℕ) (hq : ∀ pk, IsQueryBoundP (A.preChallenge pk) (fun t => counted t = true) q) :
+    (xwingRO K₁ F g Key).IND_CCA_Advantage (ProbCompRuntime.rom (roSpec K₁ (G := G) Key)) A
+      ≤ q / Fintype.card F + strongDHAdvantage F g (redSDH K₁ F g Key A)
+        + c2priAdvantage K₁ (redC2PRIrom K₁ F g Key A) :=
+  (xwing_indcca_of_x25519 K₁ F g Key hK₁ A).trans
+    (add_le_add (add_le_add (preHit_le K₁ F g Key hg A q hq) le_rfl) le_rfl)
 
 end Bridge
 

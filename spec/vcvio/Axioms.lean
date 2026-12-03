@@ -80,6 +80,12 @@ import Privacy
 #print axioms PQSAP.XWingROM.post_sim
 #print axioms PQSAP.XWingROM.flag_ro_le
 #print axioms PQSAP.XWingROM.xwing_indcca_of_x25519
+#print axioms PQSAP.XWingROM.counted
+#print axioms PQSAP.XWingROM.pre_step
+#print axioms PQSAP.XWingROM.pre_keys
+#print axioms PQSAP.XWingROM.hit_le
+#print axioms PQSAP.XWingROM.preHit_le
+#print axioms PQSAP.XWingROM.xwing_indcca_of_x25519_bound
 -- Key-revealing ANO-CCA from IND-CCA and ciphertext-only anonymity (Privacy/HybridANOCCA.lean).
 #print axioms PQSAP.ano_advantage_eq
 #print axioms PQSAP.anoExp_true

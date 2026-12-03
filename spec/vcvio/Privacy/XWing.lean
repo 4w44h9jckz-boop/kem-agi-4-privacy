@@ -28,8 +28,10 @@ ciphertext and the X25519 public key (draft-connolly-cfrg-xwing-kem). Here:
   `hybridRO` with a correct first half `K₁` and `dhKEM` is IND-CCA, with the combiner VCVio's
   random oracle: `Adv(A) ≤ preHit A + strongDHAdvantage (redSDH A) + c2priAdvantage K₁
   (redC2PRIrom A)` (`XWingROM.xwing_indcca_of_x25519`). `preHit A` is the probability that the
-  adversary's phase before the challenge caches the challenge's combiner input; that it is at
-  most `q / |F|` for `q` queries is not proved. Without the C2PRI term the statement is false:
+  adversary's phase before the challenge caches the challenge's combiner input. It is at most
+  `q / |F|` when that phase makes `q` oracle and decapsulation queries and `r ↦ r • g` is
+  injective (`XWingROM.preHit_le`, `XWingROM.xwing_indcca_of_x25519_bound`). Without the C2PRI
+  term the statement is false:
   the combiner does not read the first half's ciphertext, so a second ciphertext `c₁'` that
   decapsulates to the same secret turns the query `(c₁', c₂*)` into the challenge key. X-Wing's
   proof from X25519 makes the same assumption of ML-KEM-768.
