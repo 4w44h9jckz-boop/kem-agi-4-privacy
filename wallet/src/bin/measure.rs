@@ -1,7 +1,7 @@
 //! Measures each registered suite: the specification's hypothesis on 10^4 random
 //! cases, scan time per announcement entry, the decapsulation and viewing-key parse it
-//! starts with, and envelope bytes. Writes
-//! bench/results/<date>-wallet-suites.json.
+//! starts with, envelope bytes, and suite 0x01's decapsulation on each X-Wing implementation.
+//! Writes bench/results/<date>-wallet-suites.json.
 //!
 //! Usage: cargo run --release --bin measure [cases] [seconds-per-timing]
 
@@ -87,6 +87,36 @@ fn main() {
             "scan_entry_mine": record::stats(scan_mine), "scan_entry_mine_found_all": found_mine > 0,
         }));
     }
+    // Suite 0x01's decapsulation on each X-Wing implementation, with the same keys and ciphertexts.
+    let xwing_decaps = {
+        use pqsap_wallet::suites::{jazzline, xwing};
+        let seed = random_seed();
+        let pk = xwing::keypair(&seed);
+        let cts: Vec<_> = (0..64)
+            .map(|_| {
+                let eseed: [u8; 64] = [random_seed(), random_seed()].concat().try_into().unwrap();
+                xwing::by_libcrux::enc(&pk, &eseed).unwrap().0
+            })
+            .collect();
+        eprintln!("X-Wing: decapsulation by implementation");
+        let mut i = 0;
+        let by_libcrux = time(budget, 200, || {
+            std::hint::black_box(xwing::by_libcrux::dec(&seed, &cts[i % 64]));
+            i += 1;
+        });
+        let mut i = 0;
+        let by_jazzline = jazzline::available().then(|| {
+            time(budget, 200, || {
+                std::hint::black_box(jazzline::dec(&seed, &cts[i % 64]));
+                i += 1;
+            })
+        });
+        json!({
+            "statement": "Decapsulate(sk, ct) with sk the 32-byte seed, so each call derives the ML-KEM-768 and X25519 keys again; the same 64 ciphertexts for both",
+            "libcrux-kem": record::stats(by_libcrux),
+            "jazzline": by_jazzline.map(record::stats),
+        })
+    };
     let r = Receiver::from_seed(&random_seed(), &SUITES.iter().map(|s| s.id()).collect::<Vec<_>>());
     let meta = r.meta_address().to_bytes();
     let _ = Wallet::default();
@@ -104,6 +134,7 @@ fn main() {
         "scan_entry_definition": "one ERC-5564 announcement entry: parse the envelope, decapsulate, KDF-bind, derive the view tag and, if it matches, the stealth address and open the sealed note",
         "registry_entry_bytes_all_suites": meta.len(),
         "rows": rows,
+        "xwing_decaps_by_implementation": xwing_decaps,
     }));
     println!("{}", path.display());
 }
