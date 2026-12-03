@@ -2,10 +2,42 @@
 //! repository by scripts/fetch-liboqs.sh into $LIBOQS_SRC) and links it statically.
 //! The key and ciphertext lengths are read from liboqs's own header into
 //! $OUT_DIR/oqs_lengths.rs, so the Rust side cannot disagree with the library.
+//!
+//! On x86-64 it also assembles X-Wing from the Jazzline artifact (ACM CCS 2025, Zenodo
+//! 10.5281/zenodo.16604164): jkem.s, fetched outside the repository by
+//! scripts/fetch-jazzline.sh into $JAZZLINE_DIR, and checked against its SHA-256 here.
 
 use std::path::Path;
 
+/// SHA-256 of xwing/src/crypto_kem/xwing/amd64/avx2/jkem.s in the artifact's xwing.tar.gz.
+const JKEM_S_SHA256: &str = "98562963a233c29bf8a824ebc193a534c85b0fba8c6c8c2f6a80ab4a3eeda558";
+
+fn jazzline_xwing() {
+    println!("cargo::rustc-check-cfg=cfg(jazzline)");
+    println!("cargo:rerun-if-env-changed=JAZZLINE_DIR");
+    if std::env::var("CARGO_CFG_TARGET_ARCH").as_deref() != Ok("x86_64") {
+        return;
+    }
+    let dir = std::env::var("JAZZLINE_DIR").unwrap_or_else(|_| "/root/deps/jazzline-artifact".into());
+    let s = Path::new(&dir).join("jkem.s");
+    println!("cargo:rerun-if-changed={}", s.display());
+    let bytes = std::fs::read(&s)
+        .unwrap_or_else(|_| panic!("{} not found: run wallet/scripts/fetch-jazzline.sh (or set JAZZLINE_DIR)", s.display()));
+    use sha2::Digest;
+    let got: String = sha2::Sha256::digest(&bytes).iter().map(|b| format!("{b:02x}")).collect();
+    assert_eq!(got, JKEM_S_SHA256, "{} is not the artifact's jkem.s", s.display());
+    let mut b = cc::Build::new();
+    b.file(&s);
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux") {
+        // jkem.s has no .note.GNU-stack section, which would make the whole stack executable.
+        b.flag("-Wa,--noexecstack");
+    }
+    b.compile("jazzline_xwing");
+    println!("cargo:rustc-cfg=jazzline");
+}
+
 fn main() {
+    jazzline_xwing();
     println!("cargo:rerun-if-env-changed=LIBOQS_SRC");
     println!("cargo:rerun-if-changed=build.rs");
     let src = std::env::var("LIBOQS_SRC").unwrap_or_else(|_| "/root/deps/liboqs-0.16.0".into());

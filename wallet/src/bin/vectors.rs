@@ -27,13 +27,13 @@ use chacha20poly1305::ChaCha20Poly1305;
 use k256::elliptic_curve::sec1::ToEncodedPoint;
 use k256::elliptic_curve::PrimeField;
 use k256::{ProjectivePoint, Scalar};
-use libcrux_traits::kem::arrayref::Kem as _;
 use pqsap_wallet::kem::{bind, digest};
 use pqsap_wallet::sap::Derive;
 use pqsap_wallet::spend::{address_of, frame_account_address, frame_account_initcode, note_key, tweak_base, tweak_from_base, Kdf, FRAME_FACTORY, SPEND_ACCOUNT, SPEND_EOA};
 use pqsap_wallet::suite::Note;
 use pqsap_wallet::suites::by_id;
 use pqsap_wallet::suites::symcrypt as sc;
+use pqsap_wallet::suites::xwing as xw;
 use pqsap_wallet::wallet::{commitment, to_st, Entry, MetaAddress, Receiver, SuiteKeys, Wallet, SCHEME_ID};
 use pqsap_wallet::record;
 use serde_json::{json, Value};
@@ -83,9 +83,8 @@ fn keys(id: u8, tag: &str) -> Keys {
     match id {
         0x01 => {
             let seed = b32(&format!("{tag}/view/01/seed"));
-            let (mut pk, mut dk) = ([0u8; 1216], [0u8; 2432]);
-            libcrux_kem::XWing::keygen(&mut pk, &mut dk, &seed).unwrap();
-            Keys { id, view_pk: pk.to_vec(), view_sk: json!({ "seed": hx(&seed) }), keygen: json!({ "seed": hx(&seed) }), crate_sk: crate_sk(&pk, dk.to_vec()) }
+            let pk = xw::keypair(&seed);
+            Keys { id, view_pk: pk.to_vec(), view_sk: json!({ "seed": hx(&seed) }), keygen: json!({ "seed": hx(&seed) }), crate_sk: crate_sk(&pk, seed.to_vec()) }
         }
         0x03 => {
             let dz: [u8; 64] = bytes_of(&format!("{tag}/view/03/d||z"), 64).try_into().unwrap();
@@ -102,8 +101,7 @@ fn encaps(k: &Keys, label: &str) -> (Vec<u8>, Vec<u8>, Value) {
     match k.id {
         0x01 => {
             let eseed: [u8; 64] = bytes_of(&format!("{label}/eseed"), 64).try_into().unwrap();
-            let (mut ct, mut ss) = ([0u8; 1120], [0u8; 32]);
-            libcrux_kem::XWing::encaps(&mut ct, &mut ss, k.view_pk[..].try_into().unwrap(), &eseed).unwrap();
+            let (ct, ss) = xw::encaps_derand(&k.view_pk, &eseed).unwrap();
             (ct.to_vec(), ss.to_vec(), json!({ "eseed": hx(&eseed) }))
         }
         0x03 => {

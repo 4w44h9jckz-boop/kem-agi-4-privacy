@@ -20,8 +20,11 @@ Tools, all outside the repository (built by /root/deps/jazzline-tools/*.sh):
   Jasmin      the artifact's own jasmin/ (Jazzline's fork, with jazz2cl), Coq 8.19.2, mathcomp 2.2.0
   EasyCrypt   0df85113 (the artifact's Dockerfile), in the opam switch `jazzline`
   CryptoLine  9c8f696 (the Dockerfile clones HEAD; this is the last commit before the artifact's date),
-              Boolector 3.2.4, Singular 4.4.0p7 (CryptoLine's install scripts)
-  provers     Alt-Ergo 2.4.2, CVC4 1.8, CVC5 1.0.6, Z3 4.12.6 (the Dockerfile's, as easycrypt.project names them)
+              Boolector 3.2.4, Singular 4.4.0p7 (CryptoLine's install scripts), in the opam switch `cryptoline`
+  provers     the Dockerfile's, under the versioned names it installs them as: Alt-Ergo 2.4.2 and 2.5.2 (each
+              in its own opam switch on the system OCaml, as the Dockerfile does), CVC4 1.8, CVC5 1.0.6,
+              Z3 4.8.17 and 4.12.6. xwing/easycrypt.project names Alt-Ergo 2.4, CVC4 1.8, CVC5 1.0 and Z3 4.12;
+              the Jasmin library's eclib/easycrypt.project names Z3 4.8 and Alt-Ergo 2.5
 
 Usage: python3 wallet/scripts/jazzline_proofs.py [--only STEP ...] [--no-record]
 """
@@ -46,7 +49,8 @@ OPAMROOT = f"{DEPS}/opam-jazzline"
 JASMIN = f"{DEPS}/jazzline-build/jasmin"
 EASYCRYPT_COMMIT = "0df85113c4a399990f3f8ed93db5047a8844f8a9"
 CRYPTOLINE_COMMIT = "9c8f696901156700bade9358a566840ac0424a9f"
-PROVERS = f"{TOOLS}/provers"  # alt-ergo, cvc4, cvc5, z3 under the names Why3 looks for
+PROVERS = f"{TOOLS}/bin"  # alt-ergo-2.4.2, cvc4-1.8, ... (setup-provers.sh, setup.sh)
+PROVER_NAMES = ["alt-ergo-2.4.2", "alt-ergo-2.5.2", "cvc4-1.8", "cvc5-1.0.6", "z3-4.8.17", "z3-4.12.6"]
 STEPS = ["inventory", "jasmin", "test", "cryptoline", "easycrypt"]
 XWING_PROOFS = ["proof/X-Wing-Correction-Proof.ec", "proof/XWing_keccak_avx2.ec",
                 "proof/X-Wing-Classical.ec", "proof/X-Wing-PQ.ec"]
@@ -89,7 +93,8 @@ def sha3_file(path):
 def env():
     e = dict(os.environ)
     sw = f"{OPAMROOT}/jazzline"
-    e["PATH"] = ":".join([PROVERS, f"{JASMIN}/compiler", f"{TOOLS}/local/bin", f"{sw}/bin", e["PATH"]])
+    e["PATH"] = ":".join([PROVERS, f"{JASMIN}/compiler", f"{TOOLS}/local/bin", f"{sw}/bin",
+                          f"{OPAMROOT}/cryptoline/bin", e["PATH"]])
     e.update({"OPAMROOT": OPAMROOT, "OPAM_SWITCH_PREFIX": sw, "CAML_LD_LIBRARY_PATH": f"{sw}/lib/stublibs",
               "OCAMLPATH": f"{sw}/lib", "LD_LIBRARY_PATH": f"{TOOLS}/local/lib:" + e.get("LD_LIBRARY_PATH", ""),
               "HOME": f"{WORK}/home"})
@@ -256,11 +261,15 @@ def main():
 
     if "test" in only:
         tools["cc"] = sh(["cc", "--version"], env=e).splitlines()[0]
-        code, secs, out = run(["cc", "-O2", "-o", f"{WORK}/test_kem", f"{avx2}/test/test_kem.c", f"{WORK}/jkem.s"],
+        code, secs, out = run(["cc", "-O2", "-Wa,--noexecstack", "-o", f"{WORK}/test_kem", f"{avx2}/test/test_kem.c", f"{WORK}/jkem.s"],
                               f"{avx2}/test", e)
         t_code, t_secs, t_out = run([f"{WORK}/test_kem"], f"{avx2}/test", e, f"{logdir}/test_kem.log") \
             if code == 0 else (None, 0, out)
-        results["test"] = {"build_exit": code, "exit": t_code, "output_tail": t_out.splitlines()[-10:]}
+        # test_kem prints "ok!" or "BAD!" for each of four checks and exits 0 either way.
+        oks = re.findall(r"(?m)^(pk|ct|ss \(decaps\)|ss decaps = ss encaps) ok!$", t_out)
+        results["test"] = {"build_exit": code, "exit": t_code, "checks_ok": oks,
+                           "passed": t_code == 0 and len(oks) == 4 and "BAD" not in t_out and "error" not in t_out,
+                           "output": [l for l in t_out.splitlines() if l.strip()][:12]}
 
     if "cryptoline" in only:
         tools["cryptoline_commit"] = sh(["git", "-C", f"{TOOLS}/cryptoline", "rev-parse", "HEAD"])
@@ -284,7 +293,7 @@ def main():
     if "easycrypt" in only:
         tools["easycrypt_commit"] = EASYCRYPT_COMMIT
         tools["easycrypt"] = sh("easycrypt config | head -20", env=e)
-        tools["provers"] = {p: sh(f"{p} --version 2>&1 | head -1", env=e) for p in ["alt-ergo", "cvc4", "cvc5", "z3"]}
+        tools["provers"] = {p: sh(f"{p} --version 2>&1 | head -1", env=e) for p in PROVER_NAMES}
         w_code, _, w_out = run(["easycrypt", "why3config"], xw, e, f"{logdir}/why3config.log")
         code, secs, out = run(["easycrypt", "runtest", "-jobs", "2", "tests.config", "xwing"], xw, e,
                               f"{logdir}/easycrypt.log")

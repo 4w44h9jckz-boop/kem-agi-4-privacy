@@ -32,6 +32,9 @@ drill = []
 
 [build-dependencies]
 cmake = "0.1"
+# Suite 0x01's X-Wing on x86-64: the Jazzline artifact's assembly (src/suites/jazzline.rs).
+cc = "1"
+sha2 = "0.10"
 
 [profile.test]
 opt-level = 3

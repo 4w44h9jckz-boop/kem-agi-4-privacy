@@ -1,29 +1,40 @@
-//! The crate's X-Wing (libcrux-kem 0.0.11, draft-connolly-cfrg-xwing-kem-06)
-//! against the test vectors of draft-06 and draft-11 (Appendix C of each,
-//! extracted by scripts/xwing_draft_vectors.py from the IETF texts).
+//! The crate's X-Wing against the test vectors of draft-06 and draft-11 (Appendix C of each,
+//! extracted by scripts/xwing_draft_vectors.py from the IETF texts): the suite's (Jazzline's
+//! where it can run, src/suites/xwing.rs), libcrux-kem 0.0.11's, and Jazzline's own calls.
 
-use libcrux_traits::kem::arrayref::Kem as _;
-use pqsap_wallet::kem::Kem;
-use pqsap_wallet::suites::xwing::XWingKem;
+use pqsap_wallet::suites::jazzline;
+use pqsap_wallet::suites::xwing::{self, by_libcrux};
 
 fn check(file: &str) -> usize {
     let j: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(file).unwrap()).unwrap();
     let h = |v: &serde_json::Value| hex::decode(v.as_str().unwrap()).unwrap();
     let mut n = 0;
     for v in j["vectors"].as_array().unwrap() {
-        let (seed, eseed) = (h(&v["seed"]), h(&v["eseed"]));
-        let (mut pk, mut sk) = ([0u8; 1216], [0u8; 2432]);
-        libcrux_kem::XWing::keygen(&mut pk, &mut sk, seed[..].try_into().unwrap()).unwrap();
-        assert_eq!(pk.to_vec(), h(&v["pk"]), "{file}: pk");
-        let (mut ct, mut ss) = ([0u8; 1120], [0u8; 32]);
-        libcrux_kem::XWing::encaps(&mut ct, &mut ss, &pk, eseed[..].try_into().unwrap()).unwrap();
-        assert_eq!(ct.to_vec(), h(&v["ct"]), "{file}: ct");
-        assert_eq!(ss.to_vec(), h(&v["ss"]), "{file}: ss");
-        // The crate's own decapsulation (the Kem the suite uses).
-        assert_eq!(XWingKem::decaps(&sk.to_vec(), &ct.to_vec()).to_vec(), h(&v["ss"]), "{file}: decaps");
-        // The draft's sk is the 32-byte seed, as libcrux's seed-form key encodes it.
-        let (dk, _) = libcrux_kem::key_gen_derand(libcrux_kem::Algorithm::XWingKemDraft06, &seed).unwrap();
-        assert_eq!(dk.encode(), h(&v["sk"]), "{file}: sk");
+        let seed: [u8; 32] = h(&v["seed"]).try_into().unwrap();
+        let eseed: [u8; 64] = h(&v["eseed"]).try_into().unwrap();
+        let (pk, ct, ss) = (h(&v["pk"]), h(&v["ct"]), h(&v["ss"]));
+        // The draft's secret key is the 32-byte seed, as the crate's is.
+        assert_eq!(seed.to_vec(), h(&v["sk"]), "{file}: sk");
+        // The suite's X-Wing.
+        assert_eq!(xwing::keypair(&seed).to_vec(), pk, "{file}: pk");
+        let (c, s) = xwing::encaps_derand(&pk, &eseed).unwrap();
+        assert_eq!((c.to_vec(), s.to_vec()), (ct.clone(), ss.clone()), "{file}: ct, ss");
+        assert_eq!(xwing::decaps_checked(&seed, &ct).unwrap().to_vec(), ss, "{file}: decaps");
+        // libcrux-kem's, wherever the suite runs Jazzline's.
+        assert_eq!(by_libcrux::keypair(&seed).to_vec(), pk, "{file}: libcrux pk");
+        let (c, s) = by_libcrux::enc(pk[..].try_into().unwrap(), &eseed).unwrap();
+        assert_eq!((c.to_vec(), s.to_vec()), (ct.clone(), ss.clone()), "{file}: libcrux ct, ss");
+        assert_eq!(by_libcrux::dec(&seed, ct[..].try_into().unwrap()).unwrap().to_vec(), ss, "{file}: libcrux decaps");
+        // Jazzline's own calls, where they can run.
+        if jazzline::available() {
+            let (p, k) = jazzline::keypair_derand(&seed).unwrap();
+            assert_eq!((p.to_vec(), k), (pk.clone(), seed), "{file}: Jazzline keypair");
+            let (c, s) = jazzline::enc_derand(&p, &eseed).unwrap();
+            assert_eq!((c.to_vec(), s.to_vec()), (ct.clone(), ss.clone()), "{file}: Jazzline ct, ss");
+            assert_eq!(jazzline::dec(&seed, &c).unwrap().to_vec(), ss, "{file}: Jazzline dec");
+        } else {
+            eprintln!("Jazzline's X-Wing is not available here");
+        }
         n += 1;
     }
     n

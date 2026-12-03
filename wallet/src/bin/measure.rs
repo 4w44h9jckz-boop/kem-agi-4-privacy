@@ -93,7 +93,11 @@ fn main() {
     let path = record::write("wallet-suites", json!({
         "inputs": { "cases": cases, "seconds_per_timing": secs, "note_bytes": NOTE_LEN, "suites": SUITES.iter().map(|s| s.name()).collect::<Vec<_>>() },
         "machine": record::machine(),
-        "libraries": { "x-wing": "libcrux-kem 0.0.11 (draft-connolly-cfrg-xwing-kem-06), on libcrux-ml-kem 0.0.12",
+        "libraries": { "x-wing": match pqsap_wallet::suites::xwing::implementation() {
+                           "Jazzline" => format!("Jazzline's jkem.s, SHA-256 {} (ACM CCS 2025 artifact, Zenodo 10.5281/zenodo.16604164; draft-connolly-cfrg-xwing-kem-06), with suite 0x01's input checks from libcrux-ml-kem 0.0.12",
+                                                 pqsap_wallet::suites::jazzline::JKEM_S_SHA256),
+                           _ => "libcrux-kem 0.0.11 (draft-connolly-cfrg-xwing-kem-06), on libcrux-ml-kem 0.0.12".to_string(),
+                       },
                        "ml-kem-1024": format!("symcrust, microsoft/SymCrypt {} (branch feature/verifiedcrypto)",
                                               pqsap_wallet::suites::symcrypt::SYMCRYPT_COMMIT),
                        "liboqs": pqsap_wallet::oqs::version(), "liboqs_frodo": pqsap_wallet::oqs::frodo640().name() },

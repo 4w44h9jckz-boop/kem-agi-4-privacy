@@ -2217,6 +2217,7 @@ version = "0.1.0"
 dependencies = [
  "alloy-primitives",
  "alloy-sol-types",
+ "cc",
  "chacha20poly1305",
  "cmake",
  "hex",
@@ -2226,6 +2227,7 @@ dependencies = [
  "libcrux-traits",
  "rand 0.8.8",
  "serde_json",
+ "sha2",
  "sha3 0.10.9",
  "symcrust",
  "ureq",

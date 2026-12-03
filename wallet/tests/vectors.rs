@@ -13,7 +13,7 @@ use k256::elliptic_curve::sec1::ToEncodedPoint;
 use k256::elliptic_curve::PrimeField;
 use k256::{ProjectivePoint, Scalar};
 use pqsap_wallet::suites::symcrypt as sc;
-use libcrux_traits::kem::arrayref::Kem as _;
+use pqsap_wallet::suites::xwing as xw;
 use pqsap_wallet::kem::{bind, digest};
 use pqsap_wallet::sap::Derive;
 use pqsap_wallet::spend::{address_of, frame_account_initcode, note_key, tweak_base, tweak_from_base, Kdf, FRAME_FACTORY};
@@ -46,11 +46,10 @@ fn rebuild_keys(id: u8, r: &Value) -> Vec<u8> {
     let k = &r["keygen_inputs"];
     let inner = match id {
         0x01 => {
-            let (mut pk, mut dk) = ([0u8; 1216], [0u8; 2432]);
-            libcrux_kem::XWing::keygen(&mut pk, &mut dk, h(&k["seed"])[..].try_into().unwrap()).unwrap();
-            assert_eq!(pk.to_vec(), view_pk);
-            assert_eq!(h(&r["view_sk"]["seed"]), h(&k["seed"]));
-            dk.to_vec()
+            let seed: [u8; 32] = h(&k["seed"])[..].try_into().unwrap();
+            assert_eq!(xw::keypair(&seed).to_vec(), view_pk);
+            assert_eq!(h(&r["view_sk"]["seed"]), seed);
+            seed.to_vec()
         }
         0x03 => {
             let (ek, dk) = sc::keygen(h(&k["d||z"])[..].try_into().unwrap()).unwrap();
@@ -68,8 +67,7 @@ fn re_encaps(id: u8, view_pk: &[u8], e: &Value) -> (Vec<u8>, Vec<u8>) {
     let r = &e["randomness"];
     match id {
         0x01 => {
-            let (mut ct, mut ss) = ([0u8; 1120], [0u8; 32]);
-            libcrux_kem::XWing::encaps(&mut ct, &mut ss, view_pk.try_into().unwrap(), h(&r["eseed"])[..].try_into().unwrap()).unwrap();
+            let (ct, ss) = xw::encaps_derand(view_pk, h(&r["eseed"])[..].try_into().unwrap()).unwrap();
             (ct.to_vec(), ss.to_vec())
         }
         0x03 => {
