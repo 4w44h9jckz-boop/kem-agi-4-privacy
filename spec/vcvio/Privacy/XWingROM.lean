@@ -85,6 +85,15 @@ theorem mk_proj_some (m : StateT κ ProbComp α) (s : κ) (fl : α × κ → φ)
     Prod.map id Prod.fst <$> ((fun z => (some z.1, z.2, fl z)) <$> m.run s) = (some <$> m).run s := by
   simp [Functor.map_map]
 
+theorem lift_run (oa : ProbComp α) (s : ψ) :
+    (StateT.lift oa : StateT ψ ProbComp α).run s = (fun u => (u, s)) <$> oa := by
+  simp [StateT.run_lift]
+
+theorem map_map_eq {β γ : Type} (f : β → γ) (g : α → β) (h : α → γ) (m : ProbComp α)
+    (hfg : ∀ a, f (g a) = h a) : f <$> (g <$> m) = h <$> m := by
+  rw [Functor.map_map]
+  exact congrArg (· <$> m) (funext hfg)
+
 end Record
 
 /-! ## Programming the oracle at the challenge point -/
@@ -197,6 +206,72 @@ theorem ro_support_apply {pt t : D} (h : pt ≠ t) {s : (D →ₒ R).QueryCache}
 end Programming
 
 /-! ## The game with its bit fixed -/
+
+/-! ## The strong Diffie-Hellman problem -/
+
+section StrongDH
+
+variable (F : Type) [CommRing F] [SampleableType F] (G : Type) [AddCommGroup G] [Module F G]
+  [DecidableEq G]
+
+/-- The decision oracle of the strong Diffie-Hellman problem: asked `(A, B)`, it says whether
+`B = x • A` for the secret scalar `x`. -/
+abbrev ddhSpec : OracleSpec (G × G) := (G × G) →ₒ Bool
+
+/-- A strong Diffie-Hellman adversary. Given `x • g` and `y • g`, with uniform sampling and the
+decision oracle for `x`, it outputs a guess at `(x * y) • g`. -/
+structure StrongDHAdversary where
+  run : G → G → OracleComp (unifSpec + ddhSpec G) G
+
+/-- The decision oracle for the scalar `x`, with uniform sampling passed through. -/
+noncomputable def ddhImpl (x : F) : QueryImpl (unifSpec + ddhSpec G) ProbComp :=
+  QueryImpl.id' unifSpec +
+    (fun q : G × G => (pure (decide (q.2 = x • q.1)) : ProbComp Bool) : QueryImpl (ddhSpec G) ProbComp)
+
+omit [SampleableType F] in
+/-- The decision oracle's handler leaves a computation that only samples unchanged. -/
+theorem ddh_liftM (x : F) {α : Type} (oa : ProbComp α) :
+    simulateQ (ddhImpl F G x) (liftM oa : OracleComp (unifSpec + ddhSpec G) α) = oa :=
+  (QueryImpl.simulateQ_add_liftM_left _ _ oa).trans (simulateQ_id' oa)
+
+omit [SampleableType F] in
+/-- A decision query is answered by the truth. -/
+theorem ddh_query_bind (x : F) {α : Type} (q : G × G)
+    (k : Bool → OracleComp (unifSpec + ddhSpec G) α) :
+    simulateQ (ddhImpl F G x)
+        ((liftM ((unifSpec + ddhSpec G).query (.inr q)) : OracleComp (unifSpec + ddhSpec G) Bool)
+          >>= k)
+      = simulateQ (ddhImpl F G x) (k (decide (q.2 = x • q.1))) := by
+  unfold ddhImpl
+  exact (QueryImpl.simulateQ_add_query_bind_right (QueryImpl.id' unifSpec)
+    (fun q : G × G => (pure (decide (q.2 = x • q.1)) : ProbComp Bool)) q k).trans
+    (pure_bind (decide (q.2 = x • q.1)) _)
+
+omit [SampleableType F] in
+/-- A step that only samples, lifted to a stateful step, keeps the state. -/
+theorem ddh_lift_proj (x : F) {α ψ κ : Type} (q : ProbComp α) (f : ψ → κ) (s : ψ) :
+    Prod.map id f <$> simulateQ (ddhImpl F G x)
+        ((StateT.lift (liftM q) : StateT ψ (OracleComp (unifSpec + ddhSpec G)) α).run s)
+      = (fun u => (u, f s)) <$> q := by
+  rw [StateT.run_lift, simulateQ_bind, ddh_liftM]
+  simp
+
+variable {G} (g : G)
+
+/-- The strong Diffie-Hellman experiment: the computational Diffie-Hellman problem, with the
+decision oracle for the first exponent. -/
+noncomputable def strongDHExp (B : StrongDHAdversary G) : ProbComp Bool := do
+  let x ← $ᵗ F
+  let y ← $ᵗ F
+  let Z ← simulateQ (ddhImpl F G x) (B.run (x • g) (y • g))
+  return decide (Z = (x * y) • g)
+
+/-- The strong Diffie-Hellman advantage: the probability that the adversary outputs
+`(x * y) • g`. -/
+noncomputable def strongDHAdvantage (B : StrongDHAdversary G) : ℝ≥0∞ :=
+  Pr{let b ← strongDHExp F g B}[b = true]
+
+end StrongDH
 
 section Bridge
 
@@ -704,6 +779,244 @@ theorem flag_dec_le (hK₁ : K₁.Correct) (A : (xwingRO K₁ F g Key).IND_CCA_A
   change decide (z.2.2.2.getD _ ≠ _ ∧ _ = _) = true
   rw [hc, Option.getD_some]
   exact decide_eq_true ⟨h1, h2⟩
+
+/-! ## The reduction to strong Diffie-Hellman -/
+
+/-- The second table of the strong Diffie-Hellman reduction: combiner inputs on the receiver's
+Diffie-Hellman line, keyed by their first-half secret and X25519 ciphertext. -/
+abbrev pSpec : OracleSpec (K₁.SS × G) := (K₁.SS × G) →ₒ Key
+
+/-- The cache that the reduction's two tables stand for. An input whose public key is `x • g`
+and whose group element is `x` times its ciphertext is read from `P`, any other from `T`. -/
+def merge (x : F) (T : (roSpec K₁ (G := G) Key).QueryCache)
+    (P : (pSpec K₁ (G := G) Key).QueryCache) : (roSpec K₁ (G := G) Key).QueryCache :=
+  QueryCache.ofFn fun pt => if pt.2.2.2 = x • g ∧ pt.2.1 = x • pt.2.2.1 then P (pt.1, pt.2.2.1)
+    else T pt
+
+omit [SampleableType K₁.Coins] [DecidableEq K₁.CT] [DecidableEq K₁.SS] [SampleableType F]
+  [SampleableType Key] in
+theorem merge_empty (x : F) : merge K₁ F g Key x ∅ ∅ = ∅ := by
+  refine QueryCache.ext fun pt => ?_
+  simp only [merge, QueryCache.ofFn_apply]
+  split_ifs <;> rfl
+
+omit [SampleableType K₁.Coins] [DecidableEq K₁.CT] [SampleableType F] in
+/-- An input on the line is answered from `P`, at its key. -/
+theorem merge_ro_P (x : F) (T : (roSpec K₁ (G := G) Key).QueryCache)
+    (P : (pSpec K₁ (G := G) Key).QueryCache) (pt : K₁.SS × G × G × G)
+    (h : pt.2.2.2 = x • g ∧ pt.2.1 = x • pt.2.2.1) :
+    (fun z => (z.1, merge K₁ F g Key x T z.2)) <$>
+        ((pSpec K₁ (G := G) Key).randomOracle (pt.1, pt.2.2.1)).run P
+      = ((roSpec K₁ (G := G) Key).randomOracle pt).run (merge K₁ F g Key x T P) := by
+  have hm : merge K₁ F g Key x T P pt = P (pt.1, pt.2.2.1) := by
+    simp only [merge, QueryCache.ofFn_apply, h, and_self, ↓reduceIte]
+  rw [randomOracle.run_eq, randomOracle.run_eq, hm]
+  rcases hP : P (pt.1, pt.2.2.1) with _ | u
+  · simp only [map_bind, map_pure]
+    refine bind_congr fun u => ?_
+    congr 2
+    refine QueryCache.ext fun pt' => ?_
+    by_cases hpt : pt' = pt
+    · subst hpt
+      simp only [merge, QueryCache.ofFn_apply, h, and_self, ↓reduceIte,
+        QueryCache.cacheQuery_self]
+    · rw [QueryCache.cacheQuery_of_ne _ _ hpt]
+      simp only [merge, QueryCache.ofFn_apply]
+      split_ifs with hl
+      · refine QueryCache.cacheQuery_of_ne _ _ fun hk => hpt ?_
+        obtain ⟨h1, h2⟩ := Prod.mk.inj hk
+        exact Prod.ext h1 (Prod.ext (by rw [hl.2, h.2, h2]) (Prod.ext h2 (by rw [hl.1, h.1])))
+      · rfl
+  · simp
+
+omit [SampleableType K₁.Coins] [DecidableEq K₁.CT] [SampleableType F] in
+/-- An input off the line is answered from `T`. -/
+theorem merge_ro_T (x : F) (T : (roSpec K₁ (G := G) Key).QueryCache)
+    (P : (pSpec K₁ (G := G) Key).QueryCache) (pt : K₁.SS × G × G × G)
+    (h : ¬ (pt.2.2.2 = x • g ∧ pt.2.1 = x • pt.2.2.1)) :
+    (fun z => (z.1, merge K₁ F g Key x z.2 P)) <$>
+        ((roSpec K₁ (G := G) Key).randomOracle pt).run T
+      = ((roSpec K₁ (G := G) Key).randomOracle pt).run (merge K₁ F g Key x T P) := by
+  have hm : merge K₁ F g Key x T P pt = T pt := by
+    simp only [merge, QueryCache.ofFn_apply, h, ↓reduceIte]
+  rw [randomOracle.run_eq, randomOracle.run_eq, hm]
+  rcases hT : T pt with _ | u
+  · simp only [map_bind, map_pure]
+    refine bind_congr fun u => ?_
+    congr 2
+    refine QueryCache.ext fun pt' => ?_
+    by_cases hpt : pt' = pt
+    · subst hpt
+      simp only [merge, QueryCache.ofFn_apply, h, ↓reduceIte, QueryCache.cacheQuery_self]
+    · rw [QueryCache.cacheQuery_of_ne _ _ hpt]
+      simp only [merge, QueryCache.ofFn_apply]
+      split_ifs with hl
+      · rfl
+      · exact QueryCache.cacheQuery_of_ne _ _ hpt
+  · simp
+
+/-- The reduction's table oracle for one combiner input `pt`, given `X`: if the public key is `X`,
+it asks the decision oracle whether the group element is on the line; if so it answers from `P`
+at `(pt.1, pt.2.2.1)`, through `onP`, and otherwise from `T`. -/
+noncomputable def lookup {σ : Type} (X : G) (pt : K₁.SS × G × G × G)
+    (onP : ProbComp (Key × σ)) (onT : ProbComp (Key × σ)) :
+    OracleComp (unifSpec + ddhSpec G) (Key × σ) :=
+  if pt.2.2.2 = X then
+    (liftM ((unifSpec + ddhSpec G).query (.inr (pt.2.2.1, pt.2.1))) :
+      OracleComp (unifSpec + ddhSpec G) Bool) >>= fun b => if b then liftM onP else liftM onT
+  else liftM onT
+
+omit [SampleableType K₁.Coins] [DecidableEq K₁.CT] [DecidableEq K₁.SS] [SampleableType F]
+  [SampleableType Key] in
+theorem simulateQ_lookup {σ : Type} (x : F) (pt : K₁.SS × G × G × G)
+    (onP : ProbComp (Key × σ)) (onT : ProbComp (Key × σ)) :
+    simulateQ (ddhImpl F G x) (lookup K₁ Key (x • g) pt onP onT)
+      = if pt.2.2.2 = x • g ∧ pt.2.1 = x • pt.2.2.1 then onP else onT := by
+  unfold lookup
+  by_cases hX : pt.2.2.2 = x • g
+  · rw [ite_eq_left hX, ddh_query_bind]
+    by_cases hZ : pt.2.1 = x • pt.2.2.1
+    · simp only [hZ, hX, decide_true, and_self, ↓reduceIte, ddh_liftM]
+    · simp only [hZ, decide_false, Bool.false_eq_true, and_false, ↓reduceIte, ddh_liftM]
+  · simp only [hX, false_and, ↓reduceIte, ddh_liftM]
+
+/-- The reduction's oracles before the challenge, without `x`. A combiner input that the
+decision oracle puts on the receiver's line is answered from `P`, and so is a decapsulation
+query `(c₁, c₂)`, at `(D₁ c₁, c₂)`; any other input from `T`. -/
+noncomputable def sdhPre (sk₁ : K₁.SK) (X : G) :
+    QueryImpl ((xwingRO K₁ F g Key).IND_CCA_oracleSpec)
+      (StateT ((roSpec K₁ (G := G) Key).QueryCache × (pSpec K₁ (G := G) Key).QueryCache)
+        (OracleComp (unifSpec + ddhSpec G))) :=
+  QueryImpl.add
+    (QueryImpl.add (fun n => StateT.lift (liftM (unifSpec.query n : ProbComp (Fin (n + 1)))))
+      fun pt => StateT.mk fun σ => lookup K₁ Key X pt
+        ((fun z => (z.1, σ.1, z.2)) <$>
+          ((pSpec K₁ (G := G) Key).randomOracle (pt.1, pt.2.2.1)).run σ.2)
+        ((fun z => (z.1, z.2, σ.2)) <$> ((roSpec K₁ (G := G) Key).randomOracle pt).run σ.1))
+    fun c => StateT.mk fun σ => liftM ((fun z => (some z.1, σ.1, z.2)) <$>
+      ((pSpec K₁ (G := G) Key).randomOracle (K₁.decaps sk₁ c.1, c.2)).run σ.2)
+
+omit [DecidableEq K₁.CT] in
+/-- The reduction's pre-challenge oracles answer as `preR` does, on the merged cache. -/
+theorem pre_proj (sk₁ : K₁.SK) (x : F) (t : ((xwingRO K₁ F g Key).IND_CCA_oracleSpec).Domain)
+    (σ : (roSpec K₁ (G := G) Key).QueryCache × (pSpec K₁ (G := G) Key).QueryCache) :
+    Prod.map id (fun σ => merge K₁ F g Key x σ.1 σ.2) <$>
+        simulateQ (ddhImpl F G x) ((sdhPre K₁ F g Key sk₁ (x • g) t).run σ)
+      = (preR K₁ F g Key sk₁ x t).run (merge K₁ F g Key x σ.1 σ.2) := by
+  rcases t with (n | pt) | c
+  · dsimp only [sdhPre, preR, QueryImpl.add]
+    erw [roSim.run_apply_inl]
+    exact ddh_lift_proj F G x _ _ _
+  · dsimp only [sdhPre, preR, QueryImpl.add]
+    change _ = ((roSpec K₁ (G := G) Key).randomOracle pt).run (merge K₁ F g Key x σ.1 σ.2)
+    erw [simulateQ_lookup]
+    split_ifs with h
+    · exact (map_map_eq _ _ _ _ fun _ => rfl).trans (merge_ro_P K₁ F g Key x σ.1 σ.2 pt h)
+    · exact (map_map_eq _ _ _ _ fun _ => rfl).trans (merge_ro_T K₁ F g Key x σ.1 σ.2 pt h)
+  · dsimp only [sdhPre, preR, QueryImpl.add]
+    erw [ddh_liftM, StateT.run_map,
+      ← merge_ro_P K₁ F g Key x σ.1 σ.2 (K₁.decaps sk₁ c.1, x • c.2, c.2, x • g) ⟨rfl, rfl⟩]
+    exact (map_map_eq _ _ (fun z => (some z.1, merge K₁ F g Key x σ.1 z.2)) _ fun _ => rfl).trans
+      (map_map_eq (fun p : Key × (roSpec K₁ (G := G) Key).QueryCache => (some p.1, p.2))
+        (fun z : Key × (pSpec K₁ (G := G) Key).QueryCache => (z.1, merge K₁ F g Key x σ.1 z.2))
+        _ _ fun _ => rfl).symm
+
+/-- The reduction's oracles after the challenge `cS`, whose first-half secret is `ssS`. They add
+to `sdhPre` the refusal of `cS` and the records of `flagR`: a query on the line at `(ssS, cS.2)`,
+by its group element, and a decapsulation query at `(ssS, cS.2)`, by its first ciphertext. -/
+noncomputable def sdhPost (sk₁ : K₁.SK) (X : G) (cS : K₁.CT × G) (ssS : K₁.SS) :
+    QueryImpl ((xwingRO K₁ F g Key).IND_CCA_oracleSpec)
+      (StateT ((roSpec K₁ (G := G) Key).QueryCache × (pSpec K₁ (G := G) Key).QueryCache ×
+        Option G × Option K₁.CT) (OracleComp (unifSpec + ddhSpec G))) :=
+  QueryImpl.add
+    (QueryImpl.add (fun n => StateT.lift (liftM (unifSpec.query n : ProbComp (Fin (n + 1)))))
+      fun pt => StateT.mk fun σ => lookup K₁ Key X pt
+        ((fun z => (z.1, σ.1, z.2, if pt.1 = ssS ∧ pt.2.2.1 = cS.2 then some pt.2.1 else σ.2.2.1,
+            σ.2.2.2)) <$> ((pSpec K₁ (G := G) Key).randomOracle (pt.1, pt.2.2.1)).run σ.2.1)
+        ((fun z => (z.1, z.2, σ.2)) <$> ((roSpec K₁ (G := G) Key).randomOracle pt).run σ.1))
+    fun c => StateT.mk fun σ =>
+      if c = cS then pure (none, σ)
+      else liftM ((fun z => (some z.1, σ.1, z.2, σ.2.2.1,
+          if K₁.decaps sk₁ c.1 = ssS ∧ c.2 = cS.2 then some c.1 else σ.2.2.2)) <$>
+        ((pSpec K₁ (G := G) Key).randomOracle (K₁.decaps sk₁ c.1, c.2)).run σ.2.1)
+
+/-- The state of `flagR` that the reduction's state stands for. -/
+def projQ (x : F) (σ : (roSpec K₁ (G := G) Key).QueryCache × (pSpec K₁ (G := G) Key).QueryCache ×
+    Option G × Option K₁.CT) :
+    (roSpec K₁ (G := G) Key).QueryCache × Option G × Option K₁.CT :=
+  (merge K₁ F g Key x σ.1 σ.2.1, σ.2.2.1, σ.2.2.2)
+
+omit [SampleableType K₁.Coins] [DecidableEq K₁.CT] [SampleableType F] in
+theorem post_ro (x : F) (cS : K₁.CT × G) (ssS : K₁.SS) (pt : K₁.SS × G × G × G)
+    (σ : (roSpec K₁ (G := G) Key).QueryCache × (pSpec K₁ (G := G) Key).QueryCache ×
+      Option G × Option K₁.CT) :
+    Prod.map id (projQ K₁ F g Key x) <$> simulateQ (ddhImpl F G x) (lookup K₁ Key (x • g) pt
+        ((fun z => (z.1, σ.1, z.2, if pt.1 = ssS ∧ pt.2.2.1 = cS.2 then some pt.2.1 else σ.2.2.1,
+            σ.2.2.2)) <$> ((pSpec K₁ (G := G) Key).randomOracle (pt.1, pt.2.2.1)).run σ.2.1)
+        ((fun z => (z.1, z.2, σ.2)) <$> ((roSpec K₁ (G := G) Key).randomOracle pt).run σ.1))
+      = (fun z => (z.1, z.2, if pt = (ssS, x • cS.2, cS.2, x • g) then some pt.2.1 else σ.2.2.1,
+          σ.2.2.2)) <$>
+        ((roSpec K₁ (G := G) Key).randomOracle pt).run (merge K₁ F g Key x σ.1 σ.2.1) := by
+  rw [simulateQ_lookup]
+  by_cases h : pt.2.2.2 = x • g ∧ pt.2.1 = x • pt.2.2.1
+  · have hcond : (pt.1 = ssS ∧ pt.2.2.1 = cS.2) ↔ pt = (ssS, x • cS.2, cS.2, x • g) := by
+      constructor
+      · rintro ⟨h1, h2⟩
+        exact Prod.ext h1 (Prod.ext (by rw [h.2, h2]) (Prod.ext h2 h.1))
+      · rintro rfl
+        exact ⟨rfl, rfl⟩
+    rw [ite_eq_left h, ← merge_ro_P K₁ F g Key x σ.1 σ.2.1 pt h, Functor.map_map, Functor.map_map]
+    refine congrArg (· <$> _) (funext fun z => ?_)
+    simp only [Prod.map_apply, id, projQ, if_congr hcond rfl rfl]
+  · have hne : pt ≠ (ssS, x • cS.2, cS.2, x • g) := fun he => h (he ▸ ⟨rfl, rfl⟩)
+    rw [ite_eq_right h, ← merge_ro_T K₁ F g Key x σ.1 σ.2.1 pt h, Functor.map_map, Functor.map_map]
+    refine congrArg (· <$> _) (funext fun z => ?_)
+    simp only [Prod.map_apply, id, projQ, hne, ↓reduceIte]
+
+omit [SampleableType K₁.Coins] [DecidableEq K₁.CT] [SampleableType F] in
+theorem post_dec (x : F) (sk₁ : K₁.SK) (cS : K₁.CT × G) (ssS : K₁.SS) (c : K₁.CT × G)
+    (σ : (roSpec K₁ (G := G) Key).QueryCache × (pSpec K₁ (G := G) Key).QueryCache ×
+      Option G × Option K₁.CT) :
+    Prod.map id (projQ K₁ F g Key x) <$> simulateQ (ddhImpl F G x)
+        (liftM ((fun z => (some z.1, σ.1, z.2, σ.2.2.1,
+          if K₁.decaps sk₁ c.1 = ssS ∧ c.2 = cS.2 then some c.1 else σ.2.2.2)) <$>
+        ((pSpec K₁ (G := G) Key).randomOracle (K₁.decaps sk₁ c.1, c.2)).run σ.2.1))
+      = (fun z => (some z.1, z.2, σ.2.2.1,
+          if (K₁.decaps sk₁ c.1, x • c.2, c.2, x • g) = (ssS, x • cS.2, cS.2, x • g) then some c.1
+          else σ.2.2.2)) <$>
+        ((roSpec K₁ (G := G) Key).randomOracle (K₁.decaps sk₁ c.1, x • c.2, c.2, x • g)).run
+          (merge K₁ F g Key x σ.1 σ.2.1) := by
+  have hcond : (K₁.decaps sk₁ c.1 = ssS ∧ c.2 = cS.2)
+      ↔ (K₁.decaps sk₁ c.1, x • c.2, c.2, x • g) = (ssS, x • cS.2, cS.2, x • g) := by
+    constructor
+    · rintro ⟨h1, h2⟩
+      rw [h1, h2]
+    · intro he
+      exact ⟨congrArg Prod.fst he, congrArg (fun p => p.2.2.1) he⟩
+  rw [ddh_liftM, ← merge_ro_P K₁ F g Key x σ.1 σ.2.1 (K₁.decaps sk₁ c.1, x • c.2, c.2, x • g)
+    ⟨rfl, rfl⟩, Functor.map_map, Functor.map_map]
+  refine congrArg (· <$> _) (funext fun z => ?_)
+  simp only [Prod.map_apply, id, projQ, if_congr hcond rfl rfl]
+
+/-- The reduction's post-challenge oracles answer as `flagR` does, on the merged cache, and
+record the same queries. -/
+theorem post_proj (sk₁ : K₁.SK) (x : F) (cS : K₁.CT × G) (ssS : K₁.SS)
+    (t : ((xwingRO K₁ F g Key).IND_CCA_oracleSpec).Domain)
+    (σ : (roSpec K₁ (G := G) Key).QueryCache × (pSpec K₁ (G := G) Key).QueryCache ×
+      Option G × Option K₁.CT) :
+    Prod.map id (projQ K₁ F g Key x) <$>
+        simulateQ (ddhImpl F G x) ((sdhPost K₁ F g Key sk₁ (x • g) cS ssS t).run σ)
+      = (flagR K₁ F g Key sk₁ x cS (ssS, x • cS.2, cS.2, x • g) t).run (projQ K₁ F g Key x σ) := by
+  rcases t with (n | pt) | c
+  · dsimp only [sdhPost, flagR, QueryImpl.add]
+    exact (ddh_lift_proj F G x _ _ _).trans (lift_run _ _).symm
+  · exact post_ro K₁ F g Key x cS ssS pt σ
+  · dsimp only [sdhPost, flagR, QueryImpl.add]
+    by_cases h : c = cS
+    · simp only [h, ↓reduceIte]
+      exact (congrArg _ (simulateQ_pure _ _)).trans (map_pure _ _)
+    · simp only [h, ↓reduceIte]
+      exact post_dec K₁ F g Key x sk₁ cS ssS c σ
 
 end Bridge
 
