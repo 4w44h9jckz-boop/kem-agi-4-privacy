@@ -148,6 +148,10 @@ def main():
             per[r] = "verified"
     deps = sorted(checked - set(roots))
     errors = [l for l in log.splitlines() if "* Error " in l or ("*** [" in l and "Error" in l) or "failed {reason-unknown" in l]
+    # A process killed for lack of memory is not a proof failure: F* reports a killed Z3 as a parse
+    # error of its output, and make reports a killed F* as "Killed".
+    kills = [l[:300] for l in log.splitlines()
+             if re.match(r"^bash: line \d+: +\d+ Killed", l) or 'Failure("Parse error: </result> not found")' in l]
 
     payload = {
         "retrieved": sh(["date", "-u", "+%Y-%m-%dT%H:%M:%SZ"]),
@@ -185,6 +189,7 @@ def main():
             "admitted_by_makefile": admitted,
             "dependency_modules_checked": len(deps),
             "error_lines": errors[:200],
+            "process_kills": kills,
             "log": {"file": "wallet/target/libcrux-proofs/make.log", "sha3_256": sha3(log.encode()), "lines": log.count("\n")},
         },
         "machine": {"cpu": sh("grep -m1 'model name' /proc/cpuinfo | cut -d: -f2").strip(), "nproc": os.cpu_count()},
@@ -198,6 +203,8 @@ def main():
         path = f"{root}/bench/results/{day}-{name}-{k}.json"
     open(path, "w").write(json.dumps(payload, indent=1) + "\n")
     print(path, payload["results"]["counts"], "make exit", mk.returncode)
+    if kills:
+        print(f"{len(kills)} process(es) killed (see results.process_kills): the failures may not be proof failures")
     sys.exit(0 if mk.returncode == 0 else 1)
 
 
