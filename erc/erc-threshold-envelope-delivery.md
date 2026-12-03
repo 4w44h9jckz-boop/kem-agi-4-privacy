@@ -228,7 +228,7 @@ A hash per share in the pointer lets the receiver reject a corrupt share on its 
 The hash of `C` checks the result after unblinding, interpolation and padding removal.
 The share hashes cost 32 bytes a server in the pointer, 1,379 bytes with X-Wing and a suite id at 3-of-5 and 2,243 at 17-of-32; mode 1 keeps the same per-share check in a tag the server stores, and the pointer at 1,219 bytes whatever `n` is.
 Either way the pointer is about as large as the ciphertext it replaces: this ERC changes what a public copy is worth after a break, not how much the public channel carries.
-On a local chain, at 3-of-5 under X-Wing (the companion repository's `bench/results/2026-12-03-delivery-node-2.json`, at `a6ddb78`, under this draft at `b2111f6`, whose placement 0 metadata had no length prefix):
+On a local chain whose calldata pays the floor proposed in EIP-7976, 64 gas a byte, at 3-of-5 under X-Wing (the companion repository's `bench/results/2026-12-03-delivery-node-3.json`, at `4f9bee1`, under this draft at `c72564c`), each announcement cost 15,000 gas plus 64 a calldata byte:
 
 | announced | gas |
 |---|---|
@@ -313,7 +313,7 @@ Its record at `9936b22` is `bench/results/2026-12-03-delivery-sim-5.json`, with 
 Its ChaCha20-Poly1305 and X25519 are written from RFC 8439 and RFC 7748 and checked against their test vectors; its KEM is a Diffie-Hellman stand-in and its payment address a hash, so it checks the delivery layer, not a payment protocol.
 `delivery/vectors.py` generates the test vectors from it; those of `c3e5e32` are in `erc/assets/delivery-vectors/`.
 The companion repository's `delivery-node/` is a standalone share server, sender and receiver over HTTP, in Rust, with a demo of twelve servers on a local chain.
-It reproduces every vector of `c3e5e32`, and its record at `a6ddb78`, `bench/results/2026-12-03-delivery-node-2.json`, passes all 111 checks under this draft at `b2111f6`, before the length prefix in placement 0, the `retentionEpochs` of 17 and `maxShareBytes`.
+It reproduces every vector of `c3e5e32`, and its record at `4f9bee1`, `bench/results/2026-12-03-delivery-node-3.json`, passes all 117 checks under this draft at `c72564c`.
 A server set contract is not written: the demo reads the set from a file per epoch.
 
 ## Security Considerations
