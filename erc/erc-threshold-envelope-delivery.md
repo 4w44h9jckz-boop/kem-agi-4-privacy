@@ -8,7 +8,7 @@ status: Draft
 type: Standards Track
 category: ERC
 created: 2026-12-03
-requires: 5564, 6538
+requires: 5564
 ---
 
 <!-- Draft, not filed. The number, authors, discussion link and copyright waiver are set at filing. -->
@@ -18,9 +18,9 @@ requires: 5564, 6538
 A one-pass private payment to a stranger needs a ciphertext that only its receiver can open, and today that ciphertext goes on a public channel, where anyone can copy it and keep it until the receiver's key breaks.
 This ERC keeps the ciphertext off the public channel.
 
-The sender encrypts the payment to the receiver's registered key as the payment protocol already does, giving a ciphertext `C`.
+The sender encrypts the payment to the receiver's key as the payment protocol already does, giving a ciphertext `C`.
 It splits `C` itself t-of-n with Shamir's scheme, blinds each share under a key derived from a secret seed, and uploads one share to each of `n` servers: the first `n` of the current epoch's server set, shuffled under that seed with the beacon chain's swap-or-not shuffle.
-On the public channel it announces only a pointer, encrypted to the receiver's registered key: the epoch, the seed, the threshold and hashes.
+On the public channel it announces only a pointer, encrypted to the receiver's key: the epoch, the seed, the threshold and hashes.
 The receiver opens the pointer, recomputes the servers and handles, fetches `t` shares, checks each one, rebuilds `C` and processes it as the payment protocol would.
 Servers delete a share when the receiver asks, or after a fixed number of epochs.
 
@@ -42,8 +42,8 @@ Threshold decryption, which a LUCID key publisher (EIP-8184) may run for sealed 
 None of that is needed here: each payment has its own shares, servers never coordinate, and nothing sits on the chain's critical path.
 Each payment costs `n` uploads, `t` fetches, `n` deletions and one public pointer, so the load on each of `N` servers is about `n / N` of the payments.
 
-This ERC is independent of how the receiver's key is chosen or swapped.
-It takes `C` as opaque bytes and encrypts the pointer to the same registered key, whatever scheme that key belongs to.
+This ERC is for any privacy protocol that carries a ciphertext to a receiver, and is independent of how the receiver's key is chosen or swapped.
+It takes `C` as opaque bytes and encrypts the pointer to the receiver's key, under any KEM that is IND-CCA and anonymous.
 
 ## Specification
 
@@ -51,8 +51,8 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "S
 
 ### 1. Definitions
 
-- `C`, the payment's ciphertext: the bytes a payment protocol would otherwise put on the public channel for the receiver, made under the receiver's registered key, such as an ERC-5564 announcement's ephemeral public key and metadata or a shielded pool's note ciphertext. This ERC treats `C` as opaque.
-- The receiver's registered key: the key the receiver registered under ERC-6538 for the scheme in use, with that scheme's `Encaps` and `Decaps`.
+- `C`, the payment's ciphertext: the bytes a payment protocol would otherwise put on the public channel for the receiver, made under the receiver's key, such as an ERC-5564 announcement's ephemeral public key and metadata or a shielded pool's note ciphertext. This ERC treats `C` as opaque.
+- The receiver's key: a public key the receiver publishes for the payment protocol, wherever that protocol keeps it (an ERC-6538 entry, a shielded pool's receiving address), with its KEM's `Encaps` and `Decaps`. That KEM MUST be IND-CCA and anonymous under chosen-ciphertext attack in the key-revealing sense (a ciphertext does not reveal which public key it was made for, even to an adversary who also gets the encapsulated key), each with a published proof for the version used, as the agile KEM suites draft in this directory requires of a suite. With a KEM that is not anonymous, a pointer may reveal its receiver.
 - `t` is the threshold and `n` the number of servers per payment, with `1 <= t <= n <= 255`.
 - `H` is SHA3-256, `KDF(label, x)` is `H(label || x)`, and `XOF(label, x, len)` is `len` bytes of SHAKE256 of `label || x`.
 - `u32be` and `u64be` are big-endian encodings. An epoch is a period of `epochSeconds` fixed by the server set.
@@ -121,8 +121,8 @@ pointer = kem_ct || view_tag(1) || ChaCha20-Poly1305(KDF("pqsap/pointer/v1", ss)
 ```
 
 - The share hashes are present in mode 0 only, so `body` is 76 bytes in mode 1 and `76 + 32n` in mode 0.
-- `(kem_ct, ss) = Encaps(receiver's registered key)`, with fresh randomness, apart from any encapsulation inside `C`; `view_tag = KDF("pqsap/pointer-tag/v1", ss)[0]`. The pointer key is used once.
-- The pointer is announced through ERC-5564's `announce(POINTER_SCHEME_ID, address(0), kem_ct, view_tag || sealed_body)`. Any account MAY announce it on the sender's behalf.
+- `(kem_ct, ss) = Encaps(receiver's key)`, with fresh randomness, apart from any encapsulation inside `C`; `view_tag = KDF("pqsap/pointer-tag/v1", ss)[0]`. The pointer key is used once.
+- The pointer goes on a public channel the receiver scans. On Ethereum this ERC uses ERC-5564's announcer as that channel for every payment protocol, stealth addresses or not: `announce(POINTER_SCHEME_ID, address(0), kem_ct, view_tag || sealed_body)`. The announcer checks no key format, so a shielded pool's receivers scan pointers there as a stealth-address wallet does. A deployment MAY use another public channel that its receivers scan. Any account MAY announce a pointer on the sender's behalf.
 
 The sender SHOULD NOT announce the pointer in the transaction that pays the receiver, and SHOULD let some time and other announcements pass between the two: after a break of the receiver's key the pointer tells who it was for, and its place in the paying transaction would tell which payment.
 
@@ -232,8 +232,14 @@ Everything else is point to point, so servers need no consensus, no common clock
 
 ## Backwards Compatibility
 
-This ERC adds a server set contract and a `schemeId` for pointers, and uses ERC-5564's announcer and ERC-6538's registry as deployed.
-A payment protocol that adopts it stops announcing `C` and announces the pointer instead; scanners that do not know `POINTER_SCHEME_ID` skip pointers.
+This ERC adds a server set contract and a `schemeId` for pointers, and uses ERC-5564's announcer as deployed.
+A payment protocol that adopts it stops publishing `C` and announces the pointer instead; scanners that do not know `POINTER_SCHEME_ID` skip pointers.
+
+A protocol can adopt it only where the pointer can be posted apart from the paying transaction, and where nothing in the paying transaction commits to `C` in a way that later identifies it:
+
+- A stealth-address payment pays the stealth address in one transaction and lets anyone announce the pointer in another; the receiver derives the stealth address from `C` and finds the payment on chain.
+- A protocol that binds its ciphertext into the paying transaction's proof, as a shielded pool binds a variable memo by hash, has to stop binding `C` there, binding at most the hiding commitment of Section 8. A hash of `C` in the paying transaction would let whoever later collects `t` shares match `C` to its payment, and a pointer posted in that transaction would tell, after a break, which payment went to the receiver.
+- The receiver then recognizes its payment from `C` as before, for a shielded pool by recomputing the output note's commitment from the opened note.
 
 ## Test Cases
 
