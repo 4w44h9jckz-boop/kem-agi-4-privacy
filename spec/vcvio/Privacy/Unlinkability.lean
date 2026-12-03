@@ -29,8 +29,12 @@ non-interference of `Lists.lean`, only the chosen suite's terms. The proof hops 
 
 What remains: `B_ind` and `B_ano` as VCVio programs (each simulates the derivation oracle
 lazily), the hops as distributional equalities and the bad-event bound of hop 2, and the
-transitivity hypothesis of hop 3. With them `UnlinkabilityBound` becomes a theorem; for
-arbitrary reductions it is not one, since an adversary type carries no resource bound.
+transitivity hypothesis of hop 3. With them `UnlinkabilityBound` becomes a theorem for a suite
+in the standard model; for arbitrary reductions it is not one, since an adversary type carries
+no resource bound. For a suite whose terms are in the random oracle model (X-Wing, whose
+combiner is the oracle), the game below runs the suite's KEM with its combiner as a function
+(`s.kem`); a proof must first run it with the model's scheme and oracle (`s.model`) beside the
+derivation oracle, which this file does not do yet.
 -/
 import VCVio.CryptoFoundations.KeyEncapMech.ANO
 import VCVio.OracleComp.QueryTracking.RandomOracle.Simulation
@@ -84,8 +88,8 @@ noncomputable def unlinkAdvantage (A : UnlinkAdversary s S Tag) : ℝ≥0∞ :=
 /-- The bound the theorem asserts, for the reductions `indRed` and `anoRed` and a query bound
 `q`. It is a theorem once `indRed` and `anoRed` are the programs described above; for
 arbitrary maps it is not one. -/
-def UnlinkabilityBound (indRed : UnlinkAdversary s S Tag → s.kem.toScheme.IND_CCA_Adversary)
-    (anoRed : UnlinkAdversary s S Tag → s.kem.toScheme.ANO_CCA_Adversary)
+def UnlinkabilityBound (indRed : UnlinkAdversary s S Tag → s.model.scheme.IND_CCA_Adversary)
+    (anoRed : UnlinkAdversary s S Tag → s.model.scheme.ANO_CCA_Adversary)
     (queryTerm : UnlinkAdversary s S Tag → ℝ≥0∞) : Prop :=
   ∀ A, unlinkAdvantage s S Tag A
     ≤ 2 * (s.indAdvantage (s.indReduction (indRed A)) + s.indSlack (indRed A) + queryTerm A)

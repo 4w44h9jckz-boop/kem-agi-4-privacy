@@ -48,10 +48,13 @@ ciphertext and the X25519 public key (draft-connolly-cfrg-xwing-kem). Here:
   correctness as a hypothesis and their IND-CCA and anonymity as cited assumptions
   (`ERCSuite.ofCited`): Maram and Xagawa (ePrint 2022/1696) for round-3 Kyber's anonymity, and
   for FIPS 203 the conditions the ERC's Security Considerations state (CRYPTREC-EX-3502-2025,
-  Section 4). X-Wing's suite record is built the same way: its IND-CCA and ANO-CCA are cited.
-  The suite is built on the core model's `hybrid`, whose combiner reads both ciphertexts and
-  not the public key, so the proved theorems above do not reach it until the suite is built
-  on `hybridKEM` or `hybridRO`.
+  Section 4).
+* DEFINED: `hybridFn`, the same hybrid with the combiner a function `H` on X-Wing's input, a KEM
+  of the core model, correct if both halves are (`hybridFn_correct`). PROVED: `hybridRO` with
+  its oracle answered by `H` is `hybridFn` with `H`, step for step (`fn_keygen`, `fn_encaps`,
+  `fn_decaps`). X-Wing's suite record, in `Privacy/XWingSuite.lean`, is `hybridFn` with its
+  security in the random oracle model through these equations, and its IND-CCA field is
+  `XWingROM.xwing_indcca_of_x25519`. Its ANO-CCA is cited.
 -/
 import VCVio.CryptoFoundations.KeyEncapMech.ANO
 import VCVio.OracleComp.QueryTracking.RandomOracle.Simulation
@@ -156,11 +159,73 @@ noncomputable def hybridRO (A : KEMScheme ProbComp K₁ PK₁ SK₁ C₁)
 
 end Hybrid
 
+/-! ## The same hybrid with the combiner a function -/
+
+section Fn
+
+variable (K₁ K₂ : KEM) (Key : Type)
+
+/-- The hybrid in X-Wing's shape with the combiner a function `H` (SHA3-256's role) on X-Wing's
+combiner input `(ss₁, ss₂, c₂, pk₂)`. The secret key keeps the second half's public key, as
+X-Wing's does. It is the KEM that `hybridRO` is when its oracle answers with `H`
+(`fn_keygen`, `fn_encaps`, `fn_decaps`). -/
+@[reducible] def hybridFn (H : K₁.SS × K₂.SS × K₂.CT × K₂.PK → Key) : KEM where
+  PK := K₁.PK × K₂.PK
+  SK := K₁.SK × K₂.SK × K₂.PK
+  CT := K₁.CT × K₂.CT
+  SS := Key
+  Coins := K₁.Coins × K₂.Coins
+  keygen c := (((K₁.keygen c.1).1, (K₂.keygen c.2).1),
+    ((K₁.keygen c.1).2, (K₂.keygen c.2).2, (K₂.keygen c.2).1))
+  encaps pk c := (H ((K₁.encaps pk.1 c.1).1, (K₂.encaps pk.2 c.2).1, (K₂.encaps pk.2 c.2).2, pk.2),
+    ((K₁.encaps pk.1 c.1).2, (K₂.encaps pk.2 c.2).2))
+  decaps sk ct := H (K₁.decaps sk.1 ct.1, K₂.decaps sk.2.1 ct.2, ct.2, sk.2.2)
+
+/-- The hybrid is correct if both halves are, whatever the combiner. -/
+theorem hybridFn_correct (H : K₁.SS × K₂.SS × K₂.CT × K₂.PK → Key) (h₁ : K₁.Correct)
+    (h₂ : K₂.Correct) : (hybridFn K₁ K₂ Key H).Correct := by
+  intro kc ec
+  simp only [hybridFn, h₁ kc.1 ec.1, h₂ kc.2 ec.2]
+
+/-- A random oracle's interface answered by a function `H`, coins passed through. -/
+noncomputable def fnImpl {D : Type} (H : D → Key) : QueryImpl (unifSpec + (D →ₒ Key)) ProbComp :=
+  QueryImpl.id' unifSpec + (fun t => (pure (H t) : ProbComp Key) : QueryImpl (D →ₒ Key) ProbComp)
+
+omit K₁ K₂ in
+theorem fn_liftM {D : Type} (H : D → Key) {α : Type} (oa : ProbComp α) :
+    simulateQ (fnImpl Key H) (liftM oa : OracleComp (unifSpec + (D →ₒ Key)) α) = oa :=
+  (QueryImpl.simulateQ_add_liftM_left _ _ oa).trans (simulateQ_id' oa)
+
+variable [SampleableType K₁.Coins] [SampleableType K₂.Coins]
+  (H : K₁.SS × K₂.SS × K₂.CT × K₂.PK → Key)
+
+/-- With the oracle answered by `H`, `hybridRO`'s key generation is `hybridFn`'s. -/
+theorem fn_keygen :
+    simulateQ (fnImpl Key H) (hybridRO (Key := Key) K₁.toScheme K₂.toScheme).keygen
+      = (hybridFn K₁ K₂ Key H).toScheme.keygen := by
+  simp [hybridRO, fn_liftM, SampleableType.uniformSample_prod_eq_bind]
+
+/-- With the oracle answered by `H`, `hybridRO`'s encapsulation is `hybridFn`'s. -/
+theorem fn_encaps (pk : K₁.PK × K₂.PK) :
+    simulateQ (fnImpl Key H) ((hybridRO (Key := Key) K₁.toScheme K₂.toScheme).encaps pk)
+      = (hybridFn K₁ K₂ Key H).toScheme.encaps pk := by
+  simp only [hybridRO, simulateQ_bind, fn_liftM, simulateQ_pure]
+  simp [fnImpl, SampleableType.uniformSample_prod_eq_bind]
+
+/-- With the oracle answered by `H`, `hybridRO`'s decapsulation is `hybridFn`'s. -/
+theorem fn_decaps (sk : K₁.SK × K₂.SK × K₂.PK) (c : K₁.CT × K₂.CT) :
+    simulateQ (fnImpl Key H) ((hybridRO (Key := Key) K₁.toScheme K₂.toScheme).decaps sk c)
+      = (hybridFn K₁ K₂ Key H).toScheme.decaps sk c := by
+  simp [hybridRO, fnImpl]
+
+end Fn
+
 /-! ## The ERC's suites as `ERCSuite`s
 
-`0x03` is ML-KEM-1024; `0x01` is X-Wing, ML-KEM-768 with the DH KEM above combined by a
-function `comb` standing for SHA3-256 (the core model's `hybrid`). The ML-KEM KEMs are
-parameters with their correctness as a hypothesis; their IND-CCA and anonymity are cited. -/
+`0x03` is ML-KEM-1024, here. `0x01` is X-Wing, ML-KEM-768 with the DH KEM above, built in
+`Privacy/XWingSuite.lean` as `hybridFn` with its security in the random oracle model, where its
+IND-CCA is proved. The ML-KEM KEMs are parameters with their correctness as a hypothesis;
+ML-KEM-1024's IND-CCA and anonymity are cited. -/
 
 /-- Where the suites' proofs are (the ERC's Section 2.2 and Security Considerations). -/
 def mlkemIndCited : String :=
@@ -174,9 +239,9 @@ ERC-8441 reports)"
 def xwingIndCited : String :=
   "X-Wing (Barbosa, Connolly, Duarte, Kaiser, Schwabe, Varner, Westerbaan, ePrint 2024/039): \
 IND-CCA if ML-KEM-768 is and SHA3-256 is a PRF (standard model), or if X25519's strong \
-Diffie-Hellman holds and ML-KEM-768 is C2PRI (random oracle); the first is machine-checked for \
-hybridKEM in HybridINDCCA.lean and the second for hybridRO in XWingROM.lean, not yet for this \
-suite's combiner"
+Diffie-Hellman holds and ML-KEM-768 is C2PRI (random oracle); the second is machine-checked for \
+this suite (XWingSuite.lean, from XWingROM.lean), the first for hybridKEM in HybridINDCCA.lean, \
+whose combiner is keyed by ML-KEM-768's secret, not for this suite"
 def xwingAnoCited : String :=
   "ANO-CCA of a hybrid from both halves' (Bao and Pan, ePrint 2026/396), with ML-KEM-768's \
 anonymity under the FIPS 203 conditions above and X25519's; machine-checked derivation open"
@@ -185,16 +250,5 @@ anonymity under the FIPS 203 conditions above and X25519's; machine-checked deri
 noncomputable def mlkem1024Suite (M : KEM) [SampleableType M.Coins] [SampleableType M.SS]
     [DecidableEq M.CT] (hM : M.Correct) : ERCSuite :=
   ERCSuite.ofCited M hM mlkemIndCited mlkemAnoCited
-
-/-- X-Wing, suite `0x01`, as an `ERCSuite`: ML-KEM-768 and the DH KEM, combined by `comb`. Its
-correctness follows from ML-KEM-768's and the DH KEM's by the core model's `hybrid_correct`. -/
-noncomputable def xwingSuite (M : KEM) (F : Type) [CommRing F] {G : Type} [AddCommGroup G]
-    [Module F G] (g : G) (Out : Type)
-    (comb : M.SS → (dhKEM F g).SS → M.CT → (dhKEM F g).CT → Out)
-    [SampleableType (hybrid M (dhKEM F g) Out comb).Coins]
-    [SampleableType Out] [DecidableEq (hybrid M (dhKEM F g) Out comb).CT]
-    (hM : M.Correct) : ERCSuite :=
-  ERCSuite.ofCited (hybrid M (dhKEM F g) Out comb)
-    (hybrid_correct M (dhKEM F g) Out comb hM (dhKEM_correct F g)) xwingIndCited xwingAnoCited
 
 end PQSAP

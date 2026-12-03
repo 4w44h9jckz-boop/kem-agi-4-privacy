@@ -8,6 +8,7 @@ import Privacy
 -- The bridge to VCVio and the suite type (Privacy/Suite.lean).
 #print axioms PQSAP.KEM.toScheme_correctnessExperiment
 #print axioms PQSAP.KEM.toScheme_perfectlyCorrect
+#print axioms PQSAP.SecModel.standard
 #print axioms PQSAP.ERCSuite.perfectlyCorrect
 #print axioms PQSAP.ERCSuite.ofCited
 #print axioms PQSAP.erc_pay_found
@@ -18,8 +19,11 @@ import Privacy
 #print axioms PQSAP.dhKEM_ciphertext_indep
 #print axioms PQSAP.dhKEM_ano_experiment_ciphertextOnly
 #print axioms PQSAP.hybridRO
+#print axioms PQSAP.hybridFn_correct
+#print axioms PQSAP.fn_keygen
+#print axioms PQSAP.fn_encaps
+#print axioms PQSAP.fn_decaps
 #print axioms PQSAP.mlkem1024Suite
-#print axioms PQSAP.xwingSuite
 -- The hybrid's IND-CCA from its first half (Privacy/HybridINDCCA.lean).
 #print axioms PQSAP.indcca_advantage_eq
 #print axioms PQSAP.indccaExp_true
@@ -86,6 +90,10 @@ import Privacy
 #print axioms PQSAP.XWingROM.hit_le
 #print axioms PQSAP.XWingROM.preHit_le
 #print axioms PQSAP.XWingROM.xwing_indcca_of_x25519_bound
+-- X-Wing's suite, its IND-CCA proved in the random oracle model (Privacy/XWingSuite.lean).
+#print axioms PQSAP.xwingModel
+#print axioms PQSAP.xwingSuite
+#print axioms PQSAP.xwingSuite_ind_bound
 -- Key-revealing ANO-CCA from IND-CCA and ciphertext-only anonymity (Privacy/HybridANOCCA.lean).
 #print axioms PQSAP.ano_advantage_eq
 #print axioms PQSAP.anoExp_true

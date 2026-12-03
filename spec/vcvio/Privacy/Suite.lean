@@ -10,6 +10,11 @@ Privacy/Suite.lean -- the ERC's suite type (erc/erc-agile-kem-suites.md, Section
   reduction from the KEM game's adversaries, a slack term, and the bound. The games are
   VCVio's `KEMScheme.IND_CCA_Game` and the key-revealing `KEMScheme.ANO_CCA_Game` (Grubbs,
   Maram and Paterson's shape). A suite without these fields cannot be constructed.
+* The games run in the suite's model (`SecModel`): the standard model (`SecModel.standard`,
+  the KEM itself over `ProbComp`), or a model whose scheme also queries oracles, such as a hash
+  function as a random oracle. The model carries the equations that make its scheme the suite's
+  KEM once its oracles are answered by the suite's own functions (`real`), so a model cannot
+  swap in another KEM. X-Wing's model is the random oracle model (`Privacy/XWingSuite.lean`).
 * A property that is cited rather than proved is stated as its own assumption, through the
   identity reduction (`ERCSuite.ofCited`): the KEM's own IND-CCA or ANO-CCA advantage then
   appears, as a named term, in every bound built on the suite. The type does not check a
@@ -64,10 +69,40 @@ theorem KEM.toScheme_perfectlyCorrect (K : KEM) [SampleableType K.Coins] [Decida
     OracleComp.evalDist_map_const]
   simp
 
+/-! ## The model a suite's security is stated in -/
+
+/-- The model a suite's IND-CCA and ANO-CCA are stated in. The games run `scheme`, a VCVio KEM
+that may query the oracles of `spec` besides drawing coins (in the random oracle model, a hash
+function as a random oracle), under `runtime`. `real` answers those oracles as the suite
+computes them (the hash function itself), and the three equations say that with it `scheme` is
+the suite's KEM `K`, step for step. So the games run the suite's KEM, with only its oracles
+replaced by the model's. -/
+structure SecModel (K : KEM) [SampleableType K.Coins] where
+  ι : Type
+  spec : OracleSpec ι
+  scheme : KEMScheme (OracleComp spec) K.SS K.PK K.SK K.CT
+  runtime : ProbCompRuntime (OracleComp spec)
+  real : QueryImpl spec ProbComp
+  keygen_real : simulateQ real scheme.keygen = K.toScheme.keygen
+  encaps_real : ∀ pk, simulateQ real (scheme.encaps pk) = K.toScheme.encaps pk
+  decaps_real : ∀ sk c, simulateQ real (scheme.decaps sk c) = K.toScheme.decaps sk c
+
+/-- The standard model: no oracles but coins, and the games run the KEM itself. -/
+noncomputable def SecModel.standard (K : KEM) [SampleableType K.Coins] : SecModel K where
+  ι := ℕ
+  spec := unifSpec
+  scheme := K.toScheme
+  runtime := ProbCompRuntime.probComp
+  real := QueryImpl.id' unifSpec
+  keygen_real := simulateQ_id' _
+  encaps_real _ := simulateQ_id' _
+  decaps_real _ _ := simulateQ_id' _
+
 /-! ## The suite type -/
 
-/-- A suite of the ERC (Section 2.2): a KEM with explicit coins, its correctness, and its
-IND-CCA and ANO-CCA, each as a named reduction to a stated assumption with its bound. -/
+/-- A suite of the ERC (Section 2.2): a KEM with explicit coins, its correctness, the model its
+security is stated in, and its IND-CCA and ANO-CCA in that model, each as a named reduction to a
+stated assumption with its bound. -/
 structure ERCSuite where
   kem : KEM
   [coins : SampleableType kem.Coins]
@@ -75,20 +110,22 @@ structure ERCSuite where
   [ctEq : DecidableEq kem.CT]
   /-- Correctness, machine-checked. -/
   correct : kem.Correct
+  /-- The model the two games below run in: the standard model, or the random oracle model. -/
+  model : SecModel kem
   /-- The IND-CCA assumption: its adversaries and their advantage. -/
   IndAssumption : Type 1
   indAdvantage : IndAssumption → ℝ≥0∞
   /-- The named reduction from an IND-CCA adversary against the suite's KEM. -/
-  indReduction : kem.toScheme.IND_CCA_Adversary → IndAssumption
-  indSlack : kem.toScheme.IND_CCA_Adversary → ℝ≥0∞
-  ind_cca : ∀ A, kem.toScheme.IND_CCA_Advantage ProbCompRuntime.probComp A
+  indReduction : model.scheme.IND_CCA_Adversary → IndAssumption
+  indSlack : model.scheme.IND_CCA_Adversary → ℝ≥0∞
+  ind_cca : ∀ A, model.scheme.IND_CCA_Advantage model.runtime A
     ≤ indAdvantage (indReduction A) + indSlack A
   /-- The ANO-CCA assumption, reduction and bound, in the same form. -/
   AnoAssumption : Type 1
   anoAdvantage : AnoAssumption → ℝ≥0∞
-  anoReduction : kem.toScheme.ANO_CCA_Adversary → AnoAssumption
-  anoSlack : kem.toScheme.ANO_CCA_Adversary → ℝ≥0∞
-  ano_cca : ∀ A, kem.toScheme.ANO_CCA_Advantage ProbCompRuntime.probComp A
+  anoReduction : model.scheme.ANO_CCA_Adversary → AnoAssumption
+  anoSlack : model.scheme.ANO_CCA_Adversary → ℝ≥0∞
+  ano_cca : ∀ A, model.scheme.ANO_CCA_Advantage model.runtime A
     ≤ anoAdvantage (anoReduction A) + anoSlack A
   /-- Where the published proofs are, with their models and conditions (Section 2.2). -/
   indCited : String
@@ -96,23 +133,24 @@ structure ERCSuite where
 
 attribute [instance] ERCSuite.coins ERCSuite.keys ERCSuite.ctEq
 
-/-- A suite whose IND-CCA and ANO-CCA are cited rather than proved here: each is its own
-assumption, through the identity reduction, so its advantage appears by name in every bound
-built on the suite. -/
+/-- A suite whose IND-CCA and ANO-CCA are cited rather than proved here, in the standard model:
+each is its own assumption, through the identity reduction, so its advantage appears by name in
+every bound built on the suite. -/
 noncomputable def ERCSuite.ofCited (K : KEM) [SampleableType K.Coins] [SampleableType K.SS]
     [DecidableEq K.CT] (h : K.Correct) (indCited anoCited : String) : ERCSuite where
   kem := K
   correct := h
+  model := SecModel.standard K
   IndAssumption := K.toScheme.IND_CCA_Adversary
   indAdvantage := K.toScheme.IND_CCA_Advantage ProbCompRuntime.probComp
   indReduction := id
   indSlack := fun _ => 0
-  ind_cca := fun _ => by simp
+  ind_cca := fun _ => le_of_eq (add_zero _).symm
   AnoAssumption := K.toScheme.ANO_CCA_Adversary
   anoAdvantage := K.toScheme.ANO_CCA_Advantage ProbCompRuntime.probComp
   anoReduction := id
   anoSlack := fun _ => 0
-  ano_cca := fun _ => by simp
+  ano_cca := fun _ => le_of_eq (add_zero _).symm
   indCited := indCited
   anoCited := anoCited
 

@@ -58,12 +58,13 @@ and by injectivity at most `q` values of `r` put `t*` in the list (`hit_le`, wit
 `prEvent_uniformSample_mem_le`).
 
 NOT PROVED HERE:
-* The suite record `xwingSuite` is built on the core model's `hybrid`, whose combiner reads both
-  ciphertexts and not X25519's public key. This theorem is about `hybridRO`, X-Wing's
-  construction, not about that record, whose IND-CCA stays cited.
 * The curve, its clamping and encodings, and SHA3-256 are not modelled: X25519 is a module over
   `F` with generator `g`, and SHA3-256 is the random oracle. Perfect correctness of the first
   half stands in for ML-KEM's decryption-failure bound.
+
+The suite record `xwingSuite` (`XWingSuite.lean`) takes its IND-CCA field from this theorem: its
+model is this file's random oracle model, and its KEM is `hybridFn`, which `xwingRO` is when the
+oracle answers with a function.
 -/
 import VCVio.OracleComp.QueryTracking.RandomOracle.Programming
 import Privacy.XWing

@@ -47,7 +47,7 @@ NOT PROVED HERE, AND NOT IMPLIED FOR X-WING AS BUILT:
   ML-KEM-768's C2PRI. That theorem is proved in `XWingROM.lean`. The theorem here covers a second
   half that is IND-CCA on its own, such as a hashed Diffie-Hellman KEM.
 * As in `HybridINDCCA.lean`, perfect correctness stands in for decryption-failure bounds, and
-  `xwingSuite` is built on the core model's `hybrid`, not on `hybridKEM`.
+  `xwingSuite` is built on `hybridFn` in the random oracle model, not on `hybridKEM`.
 -/
 import VCVio.ProgramLogic.Relational.SimulateQ.UntilBad
 import Privacy.HybridINDCCA
