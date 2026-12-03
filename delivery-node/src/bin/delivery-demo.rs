@@ -9,9 +9,10 @@
 //!
 //! Every payment pays a stealth address in one transaction, and its pointer goes out in
 //! another, as `announce(POINTER_SCHEME_ID, address(0), suite_id || kem_ct, view_tag ||
-//! sealed_body)` from a relayer account, with other traffic between the two. `C`, the bytes
-//! split among the servers, is the wallet's envelope for the payment, which is no longer
-//! announced. The run is written to bench/results/<date>-delivery-node.json with a pass flag
+//! sealed_body)` from a relayer account (with `C'` appended in placement 1), with other traffic
+//! between the two. `C` is the wallet's envelope for the payment, which is no longer announced:
+//! it is wrapped under a fresh key, the key is split, and the wrapped `C'` is erasure-coded
+//! across the same servers (placement 0) or published with the pointer (placement 1). The run is written to bench/results/<date>-delivery-node.json with a pass flag
 //! per check.
 
 use alloy_primitives::{Address as A, Bytes, FixedBytes, U256};
@@ -230,18 +231,20 @@ impl World {
         m
     }
 
-    /// One payment: the envelope `C` from the sender's wallet, delivered `T`-of-`N` in `mode`,
-    /// the pointer sealed to the receiver's suite list; the payment, other traffic, then the
+    /// One payment: the envelope `C` from the sender's wallet, wrapped and delivered `T`-of-`N`
+    /// in `mode` and `placement`, the pointer sealed to the receiver's suite list (with `C'` in
+    /// placement 1); the payment, other traffic, then the
     /// pointer, or (with `together`) the payment and the pointer in one transaction.
-    fn pay(&mut self, sender: &Wallet, mode: u8, together: bool) -> Paid {
+    fn pay(&mut self, sender: &Wallet, mode: u8, placement: u8, together: bool) -> Paid {
         self.paid += 1;
         let note: Vec<u8> = (0..NOTE_LEN).map(|_| rand::random()).collect();
         let amount = ETHER / 1000 * (10 + self.paid as u128);
         let (stealth, env) = sender.pay(&self.meta, &note).expect("pay");
         let c = env.to_bytes();
         let set = self.read_set();
-        let d = deliver(&self.sender_net, &set, self.clock, &c, T, N, mode).expect("delivery");
-        let (pointer, _) = Pointer::seal(sender, &self.meta, &d.body.encode()).expect("pointer");
+        let d = deliver(&self.sender_net, &set, self.clock, &c, T, N, mode, placement).expect("delivery");
+        let published = (placement == PUBLIC).then_some(&d.cp[..]);
+        let (pointer, _) = Pointer::seal(sender, &self.meta, &d.body.encode(), published).expect("pointer");
         let (pay_tx, pointer_tx) = if together {
             let call = announceCall {
                 schemeId: U256::from(POINTER_SCHEME_ID),
@@ -294,8 +297,9 @@ impl World {
         self.pointers(from_block)
             .into_iter()
             .filter_map(|x| {
-                let body = Pointer::from_announcement(&x.eph, &x.meta)?.open(&self.receiver)?;
-                let fetched = fetch(&self.receiver_net, &set, &body);
+                let opened = Pointer::from_announcement(&x.eph, &x.meta)?.open(&self.receiver)?;
+                let body = opened.body;
+                let fetched = fetch(&self.receiver_net, &set, &body, opened.published.as_deref());
                 let payment = fetched.c.as_ref().and_then(|c| payment::process(&self.rx, c));
                 let balance = payment.as_ref().map_or(0, |p| self.rpc.balance(&p.stealth));
                 let deletes = delete_all(&self.receiver_net, &set, &body);
@@ -494,10 +498,10 @@ fn main() {
     // The share stored for the previous epoch is deleted by expiry below; nothing else is held.
     runs.push(run.done());
 
-    // ------------------------------------------------------------ delivery, both modes
-    for mode in [HASHED, SEALED] {
-        let mut run = Run::new(&format!("delivery {T}-of-{N}, mode {mode}, all servers honest"));
-        let p = w.pay(&sender, mode, false);
+    // ------------------------------------------------------------ delivery: placement 0 in both modes, placement 1
+    for (placement, mode) in [(ON_SERVERS, HASHED), (ON_SERVERS, SEALED), (PUBLIC, HASHED)] {
+        let mut run = Run::new(&format!("delivery {T}-of-{N}, placement {placement}, mode {mode}, all servers honest"));
+        let p = w.pay(&sender, mode, placement, false);
         run.tx("payment", &p.pay_tx);
         run.tx("pointer", &p.pointer_tx);
         run.check(
@@ -506,23 +510,39 @@ fn main() {
             json!({"payment_block": p.pay_tx.block, "pointer_block": p.pointer_tx.block}),
         );
         let on = w.pointers(p.pointer_tx.block);
+        let layout = if placement == PUBLIC {
+            [&[p.pointer.tag][..], &(p.pointer.sealed.len() as u16).to_be_bytes(), &p.pointer.sealed, &p.d.cp].concat()
+        } else {
+            [&[p.pointer.tag][..], &p.pointer.sealed].concat()
+        };
         run.check(
-            "pointer announced as announce(POINTER_SCHEME_ID, address(0), suite_id || kem_ct, view_tag || sealed_body)",
-            on.len() == 1 && on[0].stealth == [0u8; 20] && on[0].eph == p.pointer.eph() && on[0].meta == p.pointer.meta() && on[0].caller == w.relayer.address,
-            json!({"scheme_id": format!("0x{POINTER_SCHEME_ID:08x}"), "suite": p.pointer.suite, "ephemeral_pub_key_bytes": p.pointer.eph().len(), "metadata_bytes": p.pointer.meta().len()}),
+            if placement == PUBLIC {
+                "pointer announced as announce(POINTER_SCHEME_ID, address(0), suite_id || kem_ct, view_tag || u16be(len(sealed_body)) || sealed_body || C')"
+            } else {
+                "pointer announced as announce(POINTER_SCHEME_ID, address(0), suite_id || kem_ct, view_tag || sealed_body)"
+            },
+            on.len() == 1 && on[0].stealth == [0u8; 20] && on[0].eph == p.pointer.eph() && on[0].meta == layout && on[0].caller == w.relayer.address,
+            json!({"scheme_id": format!("0x{POINTER_SCHEME_ID:08x}"), "suite": p.pointer.suite, "ephemeral_pub_key_bytes": p.pointer.eph().len(), "metadata_bytes": layout.len()}),
+        );
+        let want_share = share_len(placement, T, p.d.cp.len()) + if mode == SEALED { 16 } else { 0 };
+        run.check(
+            if placement == PUBLIC { "servers hold key shares only: 32 bytes a share" } else { "servers hold a key share and a fragment of C'" },
+            p.d.blob_len == want_share && p.d.cp.len() == 12 + pad(&p.c).len() + 16,
+            json!({"blob_bytes": p.d.blob_len, "wrapped_bytes": p.d.cp.len()}),
         );
         run.check("sender: one seed, every server acknowledged", p.d.attempts == 1, json!({"servers": p.d.servers}));
         let got = w.receive(p.pay_tx.block);
         check_found(&mut run, "receiver", &p, &got, T as u32, 0);
         run.measure("c_bytes", json!(p.c.len()));
         run.measure("padded_bytes", json!(pad(&p.c).len()));
+        run.measure("wrapped_bytes", json!(p.d.cp.len()));
         run.measure("blob_bytes", json!(p.d.blob_len));
         run.measure("stored_bytes_per_payment", json!(p.d.blob_len * N as usize));
         run.measure("body_bytes", json!(p.d.body.encode().len()));
         run.measure("pointer_bytes", json!(p.pointer.to_bytes().len()));
         run.measure("pointer_gas", json!(p.pointer_tx.gas_used.to_string()));
         run.measure("payment_gas", json!(p.pay_tx.gas_used.to_string()));
-        if mode == HASHED {
+        if placement == ON_SERVERS && mode == HASHED {
             // What announcing an envelope costs instead, measured on one of the same length to a
             // throwaway receiver (not this payment's C, which never goes on chain).
             let throwaway = Receiver::from_seed(&rand::random(), &[0x01]);
@@ -537,13 +557,13 @@ fn main() {
     // ------------------------------------------------------------ withholding
     for mode in [HASHED, SEALED] {
         let mut run = Run::new(&format!("withholding, mode {mode}: found with n - t withholding, lost with n - t + 1"));
-        let p = w.pay(&sender, mode, false);
+        let p = w.pay(&sender, mode, ON_SERVERS, false);
         let withheld = World::ids_of(&p.d, 0..(N - T) as usize);
         w.behave(&withheld, "withhold");
         let got = w.receive(p.pay_tx.block);
         w.all_honest();
         check_found(&mut run, &format!("{} servers withholding", N - T), &p, &got, N as u32, 0);
-        let q = w.pay(&sender, mode, false);
+        let q = w.pay(&sender, mode, ON_SERVERS, false);
         let withheld = World::ids_of(&q.d, 0..(N - T + 1) as usize);
         w.behave(&withheld, "withhold");
         let got = w.receive(q.pay_tx.block);
@@ -565,7 +585,7 @@ fn main() {
     // ------------------------------------------------------------ one corrupt share
     for mode in [HASHED, SEALED] {
         let mut run = Run::new(&format!("one corrupt share, mode {mode}: rejected on its own, t + 1 fetches"));
-        let p = w.pay(&sender, mode, false);
+        let p = w.pay(&sender, mode, ON_SERVERS, false);
         w.behave(&World::ids_of(&p.d, 0..1), "corrupt");
         let got = w.receive(p.pay_tx.block);
         w.all_honest();
@@ -581,7 +601,7 @@ fn main() {
     {
         let mut run = Run::new("pointer under the receiver's second suite: the sender denies 0x01");
         let denying = Wallet { deny: BTreeSet::from([0x01]), ..Default::default() };
-        let p = w.pay(&denying, HASHED, false);
+        let p = w.pay(&denying, HASHED, ON_SERVERS, false);
         run.check("envelope and pointer both under suite 0x03", p.pointer.suite == 0x03 && p.c[0] == 0x03, json!({"pointer_suite": p.pointer.suite, "envelope_suite": p.c[0]}));
         let got = w.receive(p.pay_tx.block);
         check_found(&mut run, "receiver", &p, &got, T as u32, 0);
@@ -596,7 +616,7 @@ fn main() {
     {
         let mut run = Run::new("server set changes between the payment's epoch and the fetch");
         let e = w.clock;
-        let p = w.pay(&sender, HASHED, false);
+        let p = w.pay(&sender, HASHED, ON_SERVERS, false);
         // Share 1's server exits and two servers join, effective at e + LOOKAHEAD.
         let exiting = p.d.servers[0];
         let mut next: Vec<u64> = initial.iter().copied().filter(|x| *x != exiting).chain([10, 11]).collect();
@@ -630,7 +650,7 @@ fn main() {
     {
         let mut run = Run::new("fetched after retention: lost, and honest servers hold nothing");
         let e = w.clock;
-        let p = w.pay(&sender, HASHED, false);
+        let p = w.pay(&sender, HASHED, ON_SERVERS, false);
         let set = w.read_set();
         let first = set.endpoint(e, p.d.servers[0]).unwrap().to_string();
         let ok1 = w.set_clock(e + RETENTION);
@@ -656,58 +676,64 @@ fn main() {
 
     // ------------------------------------------------------------ harvest after a break
     {
-        let mut run = Run::new("harvest after a break: view keys, the chain and the retaining servers' dumps");
-        // Payment A: t of its servers keep what they should delete.
-        let pa = w.pay(&sender, HASHED, false);
-        let ret_a = World::ids_of(&pa.d, 0..T as usize);
-        w.behave(&ret_a, "retain");
-        let got_a = w.receive(pa.pay_tx.block);
-        w.all_honest();
-        // Payment B: t - 1 of its servers do.
-        let pb = w.pay(&sender, SEALED, false);
-        let ret_b = World::ids_of(&pb.d, 0..T as usize - 1);
-        w.behave(&ret_b, "retain");
-        let got_b = w.receive(pb.pay_tx.block);
-        w.all_honest();
-        run.check(
-            "both payments received and deleted as usual",
-            got_a.len() == 1 && got_a[0].payment.is_some() && got_b.len() == 1 && got_b[0].payment.is_some() && got_a[0].deletes == vec![204; N as usize] && got_b[0].deletes == vec![204; N as usize],
-            json!({"A": got_json(&got_a[0]), "B": got_json(&got_b[0])}),
-        );
+        let mut run = Run::new("harvest after a break: view keys, the chain (with C' in placement 1) and the retaining servers' dumps");
+        // In each placement, payment A has t of its servers keep what they should delete, and
+        // payment B has t - 1 do.
+        let mut cases = vec![];
+        let mut retaining: BTreeSet<u64> = BTreeSet::new();
+        for (placement, mode) in [(ON_SERVERS, HASHED), (ON_SERVERS, SEALED), (PUBLIC, HASHED), (PUBLIC, SEALED)] {
+            let k = if cases.len() % 2 == 0 { T as usize } else { T as usize - 1 };
+            let p = w.pay(&sender, mode, placement, false);
+            let ret = World::ids_of(&p.d, 0..k);
+            w.behave(&ret, "retain");
+            let got = w.receive(p.pay_tx.block);
+            w.all_honest();
+            run.check(
+                &format!("placement {placement}, {k} retaining: received and deleted as usual"),
+                got.len() == 1 && got[0].payment.is_some() && got[0].deletes == vec![204; N as usize],
+                got_json(&got[0]),
+            );
+            retaining.extend(&ret);
+            cases.push((placement, k, p, ret));
+        }
         // The break: the adversary holds the receiver's viewing keys, reads the chain, and gets
         // every dump of the servers that retained.
-        let retaining: BTreeSet<u64> = ret_a.iter().chain(&ret_b).copied().collect();
         let dumps: Vec<Value> = retaining.iter().map(|id| w.dump(*id)).collect();
         let keys: Vec<SuiteKeys> = w.receiver.keys.clone();
         let spends = w.meta.spends.clone();
         let reads = adversary(&w, &keys, &spends, &dumps, w.first_block);
-        let read_a = reads.iter().find(|r| r.tx == pa.pointer_tx.hash);
-        let read_b = reads.iter().find(|r| r.tx == pb.pointer_tx.hash);
-        run.check(
-            &format!("payment A, {T} servers retained: read (paid address and note)"),
-            read_a.is_some_and(|r| r.read.as_ref() == Some(&Read { stealth: pa.stealth, note: Some(pa.note.clone()) })),
-            json!(read_a.map(|r| r.json())),
-        );
-        run.check(
-            &format!("payment B, {} servers retained: not read", T - 1),
-            read_b.is_some_and(|r| r.opened && r.read.is_none() && r.valid_shares == (T - 1) as usize),
-            json!(read_b.map(|r| r.json())),
-        );
-        let others: Vec<&AdvRead> = reads.iter().filter(|r| r.tx != pa.pointer_tx.hash && r.tx != pb.pointer_tx.hash).collect();
+        for (placement, k, p, _) in &cases {
+            let r = reads.iter().find(|r| r.tx == p.pointer_tx.hash);
+            if *k == T as usize {
+                run.check(
+                    &format!("placement {placement}, {T} servers retained: read (paid address and note)"),
+                    r.is_some_and(|r| r.read.as_ref() == Some(&Read { stealth: p.stealth, note: Some(p.note.clone()) })),
+                    json!(r.map(|r| r.json())),
+                );
+            } else {
+                run.check(
+                    &format!("placement {placement}, {k} servers retained: not read{}", if *placement == PUBLIC { ", though C' is on chain" } else { "" }),
+                    r.is_some_and(|r| r.opened && r.read.is_none() && r.valid_shares == *k),
+                    json!(r.map(|r| r.json())),
+                );
+            }
+        }
+        let mine: BTreeSet<&str> = cases.iter().map(|c| c.2.pointer_tx.hash.as_str()).collect();
+        let others: Vec<&AdvRead> = reads.iter().filter(|r| !mine.contains(r.tx.as_str())).collect();
         run.check(
             "every other pointer on chain opens with the viewing keys, and none is read",
             others.iter().all(|r| r.opened && r.read.is_none()) && !others.is_empty(),
             json!({"pointers": others.len(), "read": others.iter().filter(|r| r.read.is_some()).count()}),
         );
-        run.measure("retaining_servers", json!({"A": ret_a, "B": ret_b}));
+        run.measure("retaining_servers", json!(cases.iter().map(|c| json!({"placement": c.0, "retaining": c.3})).collect::<Vec<_>>()));
         runs.push(run.done());
     }
 
     // ------------------------------------------------------------ pointer with or apart from the payment
     {
         let mut run = Run::new("after a break, shares deleted: pointer in the paying transaction vs apart");
-        let together = w.pay(&sender, HASHED, true);
-        let apart = w.pay(&sender, HASHED, false);
+        let together = w.pay(&sender, HASHED, ON_SERVERS, true);
+        let apart = w.pay(&sender, HASHED, ON_SERVERS, false);
         run.tx("payment and pointer in one transaction", &together.pay_tx);
         run.tx("payment", &apart.pay_tx);
         run.tx("pointer", &apart.pointer_tx);
@@ -760,7 +786,7 @@ fn main() {
         let from = w.rpc.block_number() + 1;
         let mut found = 0;
         for k in 0..5 {
-            let p = w.pay(&sender, if k % 2 == 0 { HASHED } else { SEALED }, false);
+            let p = w.pay(&sender, if k % 2 == 0 { HASHED } else { SEALED }, ON_SERVERS, false);
             let got = w.receive(p.pay_tx.block);
             found += got.iter().filter(|g| g.payment.as_ref().is_some_and(|x| x.stealth == p.stealth)).count();
         }
@@ -811,12 +837,12 @@ fn main() {
     let checks: usize = runs.iter().map(|r| r["checks"].as_array().unwrap().len()).sum();
     let failed: usize = runs.iter().map(|r| r["checks"].as_array().unwrap().iter().filter(|c| c["pass"] != true).count()).sum();
     let payload = json!({
-        "what": "threshold delivery (erc/erc-threshold-envelope-delivery.md) end to end on the local chain: share servers, sender, receiver, adversary",
+        "what": "threshold delivery (erc/erc-threshold-envelope-delivery.md at b2111f6, vectors at c3e5e32) end to end on the local chain: share servers, sender, receiver, adversary",
         "inputs": {
-            "t": T, "n": N, "modes": [0, 1], "first_epoch": E0, "retention_epochs": RETENTION, "epoch_seconds": EPOCH_SECONDS,
+            "t": T, "n": N, "modes": [0, 1], "placements": [0, 1], "first_epoch": E0, "retention_epochs": RETENTION, "epoch_seconds": EPOCH_SECONDS,
             "lookahead": LOOKAHEAD, "servers": SERVERS, "initial_set": initial, "note_bytes": NOTE_LEN,
             "receiver_suites": [1, 3], "pointer_scheme_id": format!("0x{POINTER_SCHEME_ID:08x}"),
-            "vectors": "erc/assets/delivery-vectors (generated at 971161d)",
+            "vectors": "erc/assets/delivery-vectors (generated at c3e5e32)",
             "run_seed": "random unless PQSAP_RUN_SEED is set; not recorded",
         },
         "deploy": deploy_log,
@@ -865,8 +891,9 @@ fn adversary(w: &World, keys: &[SuiteKeys], spends: &[(u8, ProjectivePoint)], du
     w.pointers(from_block)
         .into_iter()
         .map(|x| {
-            let body = Pointer::from_announcement(&x.eph, &x.meta).and_then(|p| p.open(&broken));
-            let Some(body) = body else { return AdvRead { tx: x.tx, opened: false, valid_shares: 0, read: None } };
+            let opened = Pointer::from_announcement(&x.eph, &x.meta).and_then(|p| p.open(&broken));
+            let Some(opened) = opened else { return AdvRead { tx: x.tx, opened: false, valid_shares: 0, read: None } };
+            let body = &opened.body;
             let mut good = vec![];
             for i in 1..=body.n as u32 {
                 let (hd, k) = (handle(&body.seed, i), blind_key(&body.seed, i));
@@ -879,7 +906,10 @@ fn adversary(w: &World, keys: &[SuiteKeys], spends: &[(u8, ProjectivePoint)], du
                 }
             }
             let valid = good.len();
-            let c = (valid >= body.t as usize).then(|| unpad(&join(&good[..body.t as usize]))).flatten().filter(|c| h(&[c]) == body.hc);
+            let c = (valid >= body.t as usize)
+                .then(|| rebuild(&good[..body.t as usize], body.t, body.placement, body.cp_len as usize, opened.published.as_deref()))
+                .flatten()
+                .filter(|c| h(&[c]) == body.hc);
             let read = c.and_then(|c| read_with_view_keys(keys, spends, &c));
             AdvRead { tx: x.tx, opened: true, valid_shares: valid, read }
         })

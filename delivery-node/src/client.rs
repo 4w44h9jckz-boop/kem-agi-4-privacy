@@ -107,6 +107,8 @@ impl Net {
 #[derive(Clone, Debug)]
 pub struct Delivery {
     pub body: Body,
+    /// `C'`, which goes on the public channel with the pointer in placement 1.
+    pub cp: Vec<u8>,
     /// `Select(seed, e, n)`: the ids of the payment's servers, share `i` at entry `i - 1`.
     pub servers: Vec<u64>,
     /// Seeds drawn: more than one if a server refused or did not answer.
@@ -122,16 +124,18 @@ pub enum SendError {
     Refused(Vec<u16>),
 }
 
-/// The sender: splits and blinds `C`, selects the servers of epoch `e`, uploads, and waits for
-/// every acknowledgement; on a refusal it deletes what it stored and starts again with a new
-/// seed (Section 4). Returns the pointer body to seal.
-pub fn deliver(net: &Net, set: &ServerSet, epoch: u64, c: &[u8], t: u8, n: u8, mode: u8) -> Result<Delivery, SendError> {
-    assert!(1 <= t && t <= n && mode <= SEALED);
+/// The sender: wraps `C` under a fresh key, splits the key and, in placement 0, erasure-codes
+/// `C'` into the shares; selects the servers of epoch `e`, blinds and uploads, and waits for
+/// every acknowledgement. On a refusal it deletes what it stored and starts again from the wrap
+/// with a new key and seed (Section 4). Returns the pointer body to seal.
+pub fn deliver(net: &Net, set: &ServerSet, epoch: u64, c: &[u8], t: u8, n: u8, mode: u8, placement: u8) -> Result<Delivery, SendError> {
+    assert!(1 <= t && t <= n && mode <= SEALED && placement <= PUBLIC);
     let ids = set.ids(epoch).ok_or(SendError::NoSet)?;
-    let padded = pad(c);
     let mut last = vec![];
     for attempt in 1..=4u32 {
-        let shares = split(&padded, t, n);
+        let (key, nonce): ([u8; 32], [u8; 12]) = (rand::random(), rand::random());
+        let cp = wrap(c, &key, &nonce);
+        let shares = make_shares(&split(&key, t, n), &cp, t, n, placement);
         let seed: [u8; 32] = rand::random();
         let servers = select(&seed, epoch, n, &ids).ok_or(SendError::NoSet)?;
         let mut statuses = vec![];
@@ -146,8 +150,18 @@ pub fn deliver(net: &Net, set: &ServerSet, epoch: u64, c: &[u8], t: u8, n: u8, m
             statuses.push(net.put_share(ep, &hd, &h(&[&d]), epoch, &b));
         }
         if statuses.iter().all(|s| *s == 201) {
-            let body = Body { mode, t, n, epoch, seed, hc: h(&[c]), hashes: if mode == HASHED { hashes } else { vec![] } };
-            return Ok(Delivery { body, servers, attempts: attempt, blob_len });
+            let body = Body {
+                mode,
+                placement,
+                t,
+                n,
+                cp_len: cp.len() as u32,
+                epoch,
+                seed,
+                hc: h(&[c]),
+                hashes: if mode == HASHED { hashes } else { vec![] },
+            };
+            return Ok(Delivery { body, cp, servers, attempts: attempt, blob_len });
         }
         // Delete what was stored under this seed before drawing a new one.
         for (i, s) in statuses.iter().enumerate() {
@@ -174,14 +188,15 @@ pub struct Fetched {
     pub missing: u32,
     /// Per share index tried: the outcome (`ok`, `rejected`, or the HTTP status).
     pub trace: Vec<(u32, String)>,
-    /// `H(C)` did not match after interpolation.
+    /// `t` valid shares, but `C` did not rebuild, unwrap or match `H(C)`.
     pub hc_mismatch: bool,
 }
 
 /// The receiver, Section 6, steps 1 to 4: resolves the servers from `S_e` of the pointer's
 /// epoch (not the current one), fetches in index order until it holds `t` valid shares,
-/// discarding any that fails its check, then recovers `C`.
-pub fn fetch(net: &Net, set: &ServerSet, body: &Body) -> Fetched {
+/// discarding any that fails its check, then recovers `K` and `C'` (from the fragments, or the
+/// copy published with the pointer), unwraps, unpads and checks `H(C)`.
+pub fn fetch(net: &Net, set: &ServerSet, body: &Body, published: Option<&[u8]>) -> Fetched {
     let mut out = Fetched::default();
     let Some(servers) = set.ids(body.epoch).and_then(|ids| select(&body.seed, body.epoch, body.n, &ids)) else { return out };
     let mut good: Vec<(u8, Vec<u8>)> = vec![];
@@ -202,7 +217,7 @@ pub fn fetch(net: &Net, set: &ServerSet, body: &Body) -> Fetched {
         };
         let ok = body.mode == SEALED || body.hashes.get(i as usize - 1) == Some(&h(&[&blob]));
         match unblind(body.mode, &k, &hd, &blob).filter(|_| ok) {
-            Some(s) if s.len() % PAD == 0 => {
+            Some(s) if s.len() == share_len(body.placement, body.t, body.cp_len as usize) => {
                 out.trace.push((i, "ok".into()));
                 good.push((i as u8, s));
             }
@@ -212,10 +227,10 @@ pub fn fetch(net: &Net, set: &ServerSet, body: &Body) -> Fetched {
             }
         }
     }
-    if good.len() < body.t as usize || good.iter().any(|g| g.1.len() != good[0].1.len()) {
+    if good.len() < body.t as usize {
         return out;
     }
-    match unpad(&join(&good)) {
+    match rebuild(&good, body.t, body.placement, body.cp_len as usize, published) {
         Some(c) if h(&[&c]) == body.hc => out.c = Some(c),
         _ => out.hc_mismatch = true,
     }
