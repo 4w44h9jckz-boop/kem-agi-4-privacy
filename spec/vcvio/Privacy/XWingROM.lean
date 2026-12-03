@@ -602,6 +602,109 @@ theorem flag_pre_eq (A : (xwingRO K₁ F g Key).IND_CCA_Adversary) :
         prEvent_bind_congr_of_support _ _ _ fun kR _ => OracleComp.prEvent_bind_const _ _
     _ = _ := OracleComp.prEvent_bind_const _ _
 
+/-! ## What a record means -/
+
+/-- What the record means, from any starting cache: a recorded group element is the challenge
+point's, and a recorded ciphertext is a second preimage of the challenge's first ciphertext. -/
+def recInv (sk₁ : K₁.SK) (cS : K₁.CT × G) (tS : K₁.SS × G × G × G)
+    (σ : (roSpec K₁ (G := G) Key).QueryCache × Option G × Option K₁.CT) : Prop :=
+  (∀ Z, σ.2.1 = some Z → Z = tS.2.1) ∧ (∀ c, σ.2.2 = some c → c ≠ cS.1 ∧ K₁.decaps sk₁ c = tS.1)
+
+omit [SampleableType K₁.Coins] [DecidableEq K₁.CT] [DecidableEq K₁.SS] [SampleableType F]
+  [AddCommGroup G] [DecidableEq G] [SampleableType Key] in
+theorem recInv_init (sk₁ : K₁.SK) (cS : K₁.CT × G) (tS : K₁.SS × G × G × G)
+    (s : (roSpec K₁ (G := G) Key).QueryCache) : recInv K₁ Key sk₁ cS tS (s, none, none) :=
+  ⟨fun _ h => by simp at h, fun _ h => by simp at h⟩
+
+/-- Every step of the flagged oracle keeps `recInv`. -/
+theorem rec_inv (sk₁ : K₁.SK) (x : F) (cS : K₁.CT × G) (tS : K₁.SS × G × G × G)
+    (hc : tS.2.2.1 = cS.2) :
+    QueryImpl.PreservesInv (flagR K₁ F g Key sk₁ x cS tS) (recInv K₁ Key sk₁ cS tS) := by
+  rintro ((n | pt) | c) σ hσ z hz
+  · dsimp only [flagR, QueryImpl.add] at hz
+    rw [mem_support_lift_run_snd _ _ _ hz]
+    exact hσ
+  · dsimp only [flagR, QueryImpl.add] at hz
+    change z ∈ support ((fun z => (z.1, z.2, if pt = tS then some pt.2.1 else σ.2.1, σ.2.2)) <$>
+      ((roSpec K₁ (G := G) Key).randomOracle pt).run σ.1) at hz
+    rw [support_map] at hz
+    obtain ⟨w, -, rfl⟩ := hz
+    refine ⟨fun Z hZ => ?_, hσ.2⟩
+    by_cases hp : pt = tS
+    · change (if pt = tS then some pt.2.1 else σ.2.1) = some Z at hZ
+      rw [ite_eq_left hp] at hZ
+      rw [← Option.some.inj hZ, hp]
+    · change (if pt = tS then some pt.2.1 else σ.2.1) = some Z at hZ
+      rw [ite_eq_right hp] at hZ
+      exact hσ.1 Z hZ
+  · dsimp only [flagR, QueryImpl.add] at hz
+    by_cases h : c = cS
+    · change z ∈ support (if c = cS then (pure (none, σ) : ProbComp _) else _) at hz
+      rw [ite_eq_left h, support_pure] at hz
+      rw [congrArg Prod.snd (show z = (none, σ) from hz)]
+      exact hσ
+    · change z ∈ support (if c = cS then (pure (none, σ) : ProbComp _) else
+        (fun z => (some z.1, z.2, σ.2.1,
+          if (K₁.decaps sk₁ c.1, x • c.2, c.2, x • g) = tS then some c.1 else σ.2.2)) <$>
+        ((roSpec K₁ (G := G) Key).randomOracle (K₁.decaps sk₁ c.1, x • c.2, c.2, x • g)).run σ.1)
+        at hz
+      rw [ite_eq_right h, support_map] at hz
+      obtain ⟨w, -, rfl⟩ := hz
+      refine ⟨hσ.1, fun c' hc' => ?_⟩
+      change (if (K₁.decaps sk₁ c.1, x • c.2, c.2, x • g) = tS then some c.1 else σ.2.2)
+        = some c' at hc'
+      by_cases hp : (K₁.decaps sk₁ c.1, x • c.2, c.2, x • g) = tS
+      · rw [ite_eq_left hp] at hc'
+        obtain rfl := Option.some.inj hc'
+        refine ⟨fun h' => h (Prod.ext h' ?_), by rw [← hp]⟩
+        rw [← hc, ← hp]
+      · rw [ite_eq_right hp] at hc'
+        exact hσ.2 c' hc'
+
+/-! ## The reduction to the first half's C2PRI -/
+
+/-- The reduction to the first half's C2PRI. Given the first half's keys and an honest
+ciphertext `c₁*`, it plays the middle game with an X25519 key it draws, records a decapsulation
+query at the challenge point, and outputs its first ciphertext (or `c₁*`, which loses). -/
+noncomputable def redC2PRIrom (A : (xwingRO K₁ F g Key).IND_CCA_Adversary) : C2PRIAdversary K₁ where
+  run pk₁ sk₁ c₁ := do
+    let x ← $ᵗ F
+    let z₁ ← (simulateQ (romI K₁ Key) (simulateQ
+      ((xwingRO K₁ F g Key).IND_CCA_preChallengeImpl (sk₁, x, x • g))
+      (A.preChallenge (pk₁, x • g)))).run ∅
+    let r ← $ᵗ F
+    let kR ← $ᵗ Key
+    let z ← (simulateQ (flagR K₁ F g Key sk₁ x (c₁, r • g)
+        (K₁.decaps sk₁ c₁, r • (x • g), r • g, x • g))
+      (A.postChallenge z₁.1 (c₁, r • g) kR)).run (z₁.2, none, none)
+    return z.2.2.2.getD c₁
+
+/-- A recorded decapsulation query is a C2PRI break. -/
+theorem flag_dec_le (hK₁ : K₁.Correct) (A : (xwingRO K₁ F g Key).IND_CCA_Adversary) :
+    Pr{let w ← flagRun K₁ F g Key A}[w.2.2.isSome = true]
+      ≤ c2priAdvantage K₁ (redC2PRIrom K₁ F g Key A) := by
+  simp only [c2priAdvantage, c2priExp, flagRun, redC2PRIrom, map_bind, bind_pure_comp,
+    Functor.map_map]
+  refine prEvent_bind_mono_of_support _ _ _ fun kc _ => ?_
+  refine le_of_eq_of_le ((prEvent_bind_congr_of_support _ _ _ fun x _ =>
+    prEvent_bind_bind_swap_of_uniform _ _ _).trans (prEvent_bind_bind_swap_of_uniform _ _ _)) ?_
+  refine prEvent_bind_mono_of_support _ _ _ fun e _ => ?_
+  refine prEvent_bind_mono_of_support _ _ _ fun x _ => ?_
+  refine prEvent_bind_mono_of_support _ _ _ fun z₁ _ => ?_
+  refine prEvent_bind_mono_of_support _ _ _ fun r _ => ?_
+  refine prEvent_bind_mono_of_support _ _ _ fun kR _ => ?_
+  rw [hK₁ kc e]
+  refine prEvent_mono_of_support _ _ _ fun z hz h => ?_
+  have hinv := simulateQ_run_preservesInv _ _
+    (rec_inv K₁ F g Key (K₁.keygen kc).2 x (cSt K₁ F g kc e r) (tSt K₁ F g kc e x r) rfl) _ _
+    (recInv_init K₁ Key _ _ _ z₁.2) z hz
+  change z.2.2.2.isSome = true at h
+  obtain ⟨c, hc⟩ := Option.isSome_iff_exists.mp h
+  obtain ⟨h1, h2⟩ := hinv.2 c hc
+  change decide (z.2.2.2.getD _ ≠ _ ∧ _ = _) = true
+  rw [hc, Option.getD_some]
+  exact decide_eq_true ⟨h1, h2⟩
+
 end Bridge
 
 end PQSAP
