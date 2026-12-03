@@ -37,6 +37,11 @@ For the texts:
   C2PRI (`xwing_indcca_of_x25519`). Neither is about the suite record `xwingSuite`, which is built
   on the core model's `hybrid` and still cites its IND-CCA. A sentence that says the suite's
   IND-CCA is machine-checked would be wrong.
+- `POST.md` at `5b3fd6e`, item 5 of its list, quotes X-Wing's draft: "is secure if SHA3 is
+  secure, and either X25519 is secure, or ML-KEM-768 is secure". As a quote it is accurate. The
+  checked statement adds a condition on the X25519 branch: ML-KEM-768 must also be ciphertext
+  second-preimage resistant, because the combiner does not read ML-KEM's ciphertext. If the post
+  restates the claim in its own words, that condition belongs in it.
 - The paragraph below, "Lean items 2 and 3: not started", is out of date for item 2. Item 3, SAP
   unlinkability, is still not started.
 
