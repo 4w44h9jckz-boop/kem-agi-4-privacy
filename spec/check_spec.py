@@ -113,9 +113,11 @@ TERMS = [
     {"term": "X-Wing's ciphertext-only anonymity from its first half's (Bao and Pan's structure), the combiner a random oracle",
      "status": "proved with the first half's anonymity strengthened to openAnoAdvantage (XWingROM.wano_eq); in the standard model, for the hybrid with a PRF combiner, stated, not proved (Privacy/HybridANOCCA.lean)",
      "lean": ["XWingROM.wano_eq"]},
-    {"term": "SAP receiver unlinkability from the chosen suite's IND-CCA and ANO-CCA terms, the derivations a random oracle",
-     "status": "stated, not proved: the game and the bound are defined (Privacy/Unlinkability.lean); the reductions and the game hops remain, and for a suite in the random oracle model (X-Wing) the game must first run the suite's model scheme and oracle beside the derivation oracle",
-     "lean_defined": ["unlinkGame", "UnlinkabilityBound"]},
+    {"term": "SAP receiver unlinkability, one payment, the derivations a random oracle: Adv <= IND-CCA(redInd true) + IND-CCA(redInd false) + 2(q1 + q2)/|SS| + ANO-CCA(redAno), for an adversary making q1 and q2 derivation queries in its two phases and a tweak that hides the spending key (TweakHides)",
+     "status": "proved for the suite's KEM in the standard model (Privacy/Unlinkability.lean), redInd and redAno written as VCVio programs that make no decapsulation query; on the suite's own terms for every suite cited in the standard model (ML-KEM-1024's and the toys'). TweakHides follows from the tweaks acting transitively on the spending keys. Not proved for X-Wing's suite, whose terms are in the random oracle model with the combiner as the oracle: the game runs the combiner as a function. Classical random oracle, one payment",
+     "lean": ["unlinkAdvantage_eq", "hop_ind", "hit_le", "hop_hit", "tweakHides_of_transitive", "hop_tweak", "ano_eq", "hop_ano",
+              "unlinkability", "unlinkabilityBound_ofCited"],
+     "lean_defined": ["unlinkGame", "unlinkAdvantage", "redInd", "redAno", "TweakHides", "UnlinkabilityBound"]},
 ]
 EXPECTED_ERC_SWAP_FILE = "spec/vcvio/Privacy/Toy.lean"
 STANDARD = {"propext", "Classical.choice", "Quot.sound"}

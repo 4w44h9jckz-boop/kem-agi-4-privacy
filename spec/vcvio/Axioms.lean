@@ -176,9 +176,42 @@ import Privacy
 -- X-Wing's suite, its ANO-CCA field (Privacy/XWingSuite.lean).
 #print axioms PQSAP.xwing_ind_cca
 #print axioms PQSAP.xwing_ano_cca
--- The unlinkability game (Privacy/Unlinkability.lean).
+-- SAP receiver unlinkability (Privacy/Unlinkability.lean).
 #print axioms PQSAP.unlinkGame
+#print axioms PQSAP.unlinkAdvantage
+#print axioms PQSAP.run_deriveQuery
+#print axioms PQSAP.rom_real
+#print axioms PQSAP.unlinkAdvantage_eq
+#print axioms PQSAP.redInd
+#print axioms PQSAP.ind_real
+#print axioms PQSAP.ind_rand
+#print axioms PQSAP.hop_ind
+#print axioms PQSAP.seedU
+#print axioms PQSAP.hsU
+#print axioms PQSAP.real_liftU
+#print axioms PQSAP.real_liftM_U
+#print axioms PQSAP.real_derive
+#print axioms PQSAP.hs_real
+#print axioms PQSAP.ideal_liftU
+#print axioms PQSAP.ideal_derive
+#print axioms PQSAP.hs_ideal
+#print axioms PQSAP.liftU_step
+#print axioms PQSAP.liftU_bound
+#print axioms PQSAP.hsU_bound
+#print axioms PQSAP.hit_le
+#print axioms PQSAP.boolDist_le_of_le
+#print axioms PQSAP.hop_hit
+#print axioms PQSAP.TweakHides
+#print axioms PQSAP.tweakHides_of_transitive
+#print axioms PQSAP.hop_tweak
+#print axioms PQSAP.simulateQ_anoPre_liftM
+#print axioms PQSAP.simulateQ_anoPost_liftM
+#print axioms PQSAP.redAno
+#print axioms PQSAP.ano_eq
+#print axioms PQSAP.hop_ano
+#print axioms PQSAP.unlinkability
 #print axioms PQSAP.UnlinkabilityBound
+#print axioms PQSAP.unlinkabilityBound_ofCited
 -- The toy family (Privacy/Toy.lean).
 #print axioms PQSAP.toyERC
 #print axioms PQSAP.toy_erc_pay_found
