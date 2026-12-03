@@ -112,6 +112,8 @@ cd wallet && cargo run --release --bin erc_behaviours   # bench/results/<date>-e
 cd wallet && cargo run --release --bin vectors          # erc/assets/vectors/
 cd wallet && cargo run --release --bin e2e              # bench/results/<date>-e2e.json
 python3 wallet/scripts/differential.py /root/.elan/bin/lake
+wallet/scripts/fetch-boringssl.sh                       # BoringSSL at c22d9ea, outside the repository
+cd wallet && cargo run --release --bin kemdiff -- run 1000   # bench/results/<date>-kem-differential.json
 ```
 
 `scenarios` starts a fresh `chain/devnode.py` per scenario, and scenario numbers given as
