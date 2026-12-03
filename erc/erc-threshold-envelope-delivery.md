@@ -130,6 +130,7 @@ pointer = kem_ct || view_tag(1) || ChaCha20-Poly1305(KDF("pqsap/pointer/v1", ss)
 
 - The share hashes are present in mode 0 only, so `body` is 76 bytes in mode 1 and `76 + 32n` in mode 0.
 - `(kem_ct, ss) = Encaps(receiver's key)`, with fresh randomness, apart from any encapsulation inside `C`; `view_tag = KDF("pqsap/pointer-tag/v1", ss)[0]`. The pointer key is used once.
+- When the receiver publishes several keys under one suite list, as under the agile KEM suites draft in this directory, `kem_ct` is preceded by the chosen `suite_id`, in `ad` too, the sender chooses the suite as that draft's Section 5 says, and `ss` is that draft's `ss` (its Section 3) for the suite. The view tag and the pointer key then follow from it as above.
 - The pointer goes on a public channel the receiver scans. On Ethereum this ERC uses ERC-5564's announcer as that channel for every payment protocol, stealth addresses or not: `announce(POINTER_SCHEME_ID, address(0), kem_ct, view_tag || sealed_body)`. The announcer checks no key format, so a shielded pool's receivers scan pointers there as a stealth-address wallet does. A deployment MAY use another public channel that its receivers scan. Any account MAY announce a pointer on the sender's behalf.
 
 The sender SHOULD NOT announce the pointer in the transaction that pays the receiver, and SHOULD let some time and other announcements pass between the two: after a break of the receiver's key the pointer tells who it was for, and its place in the paying transaction would tell which payment.
