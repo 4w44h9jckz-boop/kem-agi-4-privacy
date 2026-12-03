@@ -44,8 +44,8 @@ NOT PROVED HERE, AND NOT IMPLIED FOR X-WING AS BUILT:
 * X-Wing's X25519 is a raw Diffie-Hellman KEM (`dhKEM` in `XWing.lean`), and that is not
   IND-CCA: decapsulating `2 • c*` returns `2 • ss*`, which tests a candidate key. X-Wing's
   proof from X25519 instead uses the random oracle and the strong Diffie-Hellman assumption, with
-  ML-KEM-768's C2PRI. That theorem is stated in `XWing.lean`, not proved. The theorem here covers
-  a second half that is IND-CCA on its own, such as a hashed Diffie-Hellman KEM.
+  ML-KEM-768's C2PRI. That theorem is proved in `XWingROM.lean`. The theorem here covers a second
+  half that is IND-CCA on its own, such as a hashed Diffie-Hellman KEM.
 * As in `HybridINDCCA.lean`, perfect correctness stands in for decryption-failure bounds, and
   `xwingSuite` is built on the core model's `hybrid`, not on `hybridKEM`.
 -/

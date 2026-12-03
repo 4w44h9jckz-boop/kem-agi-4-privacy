@@ -56,6 +56,30 @@ import Privacy
 #print axioms PQSAP.flagGame_bad_le
 #print axioms PQSAP.prf_false_boolDist_le
 #print axioms PQSAP.hybrid_indcca_of_second
+-- X-Wing's X25519 side, in the random oracle model (Privacy/XWingROM.lean).
+#print axioms PQSAP.XWingROM.xwingRO
+#print axioms PQSAP.XWingROM.strongDHExp
+#print axioms PQSAP.XWingROM.strongDHAdvantage
+#print axioms PQSAP.XWingROM.preHit
+#print axioms PQSAP.XWingROM.flagR
+#print axioms PQSAP.XWingROM.redSDH
+#print axioms PQSAP.XWingROM.redC2PRIrom
+#print axioms PQSAP.XWingROM.advantage_eq
+#print axioms PQSAP.XWingROM.hop
+#print axioms PQSAP.XWingROM.mid_le_flag
+#print axioms PQSAP.XWingROM.flag_pre_eq
+#print axioms PQSAP.XWingROM.flag_inv
+#print axioms PQSAP.XWingROM.rec_inv
+#print axioms PQSAP.XWingROM.flag_dec_le
+#print axioms PQSAP.XWingROM.merge_ro_P
+#print axioms PQSAP.XWingROM.merge_ro_T
+#print axioms PQSAP.XWingROM.simulateQ_lookup
+#print axioms PQSAP.XWingROM.pre_proj
+#print axioms PQSAP.XWingROM.post_proj
+#print axioms PQSAP.XWingROM.pre_sim
+#print axioms PQSAP.XWingROM.post_sim
+#print axioms PQSAP.XWingROM.flag_ro_le
+#print axioms PQSAP.XWingROM.xwing_indcca_of_x25519
 -- Key-revealing ANO-CCA from IND-CCA and ciphertext-only anonymity (Privacy/HybridANOCCA.lean).
 #print axioms PQSAP.ano_advantage_eq
 #print axioms PQSAP.anoExp_true

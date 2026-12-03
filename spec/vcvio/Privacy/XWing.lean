@@ -24,32 +24,32 @@ ciphertext and the X25519 public key (draft-connolly-cfrg-xwing-kem). Here:
   keyed by the second half's secret is a one-point PRF (`hybrid_indcca_of_second`). This does
   not cover X-Wing's X25519, which as a raw Diffie-Hellman KEM (`dhKEM`) is not IND-CCA:
   decapsulating `2 • c*` returns `2 • ss*`.
-* STATED, NOT PROVED (the reductions are described, not yet written as programs):
-  - X-Wing's X25519 side (`hybridRO`, combiner a random oracle): for an IND-CCA adversary `A`
-    against the hybrid making `q` combiner queries, a reduction `B₂` against X25519's strong
-    Diffie-Hellman and a reduction `C` against the first half's ciphertext second-preimage
-    resistance (C2PRI) satisfy `Adv(A) ≤ Adv_sdh(B₂) + Adv_c2pri,1(C) + q / |K₂|`. Without the
-    C2PRI term the statement is false: the combiner does not read the first half's ciphertext,
-    so a second ciphertext `c₁'` that decapsulates to the same secret turns the query
-    `(c₁', c₂*)` into the challenge key. X-Wing's proof from X25519 makes the same assumption of
-    ML-KEM-768.
+* PROVED, in `Privacy/XWingROM.lean`, in the random oracle model: X-Wing's X25519 side.
+  `hybridRO` with a correct first half `K₁` and `dhKEM` is IND-CCA, with the combiner VCVio's
+  random oracle: `Adv(A) ≤ preHit A + strongDHAdvantage (redSDH A) + c2priAdvantage K₁
+  (redC2PRIrom A)` (`XWingROM.xwing_indcca_of_x25519`). `preHit A` is the probability that the
+  adversary's phase before the challenge caches the challenge's combiner input; that it is at
+  most `q / |F|` for `q` queries is not proved. Without the C2PRI term the statement is false:
+  the combiner does not read the first half's ciphertext, so a second ciphertext `c₁'` that
+  decapsulates to the same secret turns the query `(c₁', c₂*)` into the challenge key. X-Wing's
+  proof from X25519 makes the same assumption of ML-KEM-768.
+* STATED, NOT PROVED:
   - ANO-CCA from both halves (Bao and Pan's structure, ePrint 2026/396). Proved in part, in
     `Privacy/HybridANOCCA.lean`: for any KEM, key-revealing ANO-CCA is at most twice IND-CCA plus
     ciphertext-only anonymity (`ano_of_ind_wano`), and for the hybrid the IND-CCA terms come from
     its first half (`hybrid_anocca_of_first`). What remains is the hybrid's ciphertext-only
     anonymity from its halves': `Adv_wano(A) ≤ Adv_wano,1(C₁) + Adv_wano,2(C₂)` plus the
     combiner's query term, by the hop that switches the first half's key, then the second's.
-  What remains for both: the reductions as VCVio programs, the decapsulation-oracle simulation
-  on queries that reuse one half of the challenge, and the game hops with the random oracle's
-  bad event.
+  What remains: the reductions as VCVio programs, the decapsulation-oracle simulation on queries
+  that reuse one half of the challenge, and the game hops with the random oracle's bad event.
 * ML-KEM-768 and ML-KEM-1024 are KEMs of the core model taken as parameters, with their
   correctness as a hypothesis and their IND-CCA and anonymity as cited assumptions
   (`ERCSuite.ofCited`): Maram and Xagawa (ePrint 2022/1696) for round-3 Kyber's anonymity, and
   for FIPS 203 the conditions the ERC's Security Considerations state (CRYPTREC-EX-3502-2025,
   Section 4). X-Wing's suite record is built the same way: its IND-CCA and ANO-CCA are cited.
   The suite is built on the core model's `hybrid`, whose combiner reads both ciphertexts and
-  not the public key, so the proved theorem above does not reach it until the suite is built
-  on `hybridKEM`.
+  not the public key, so the proved theorems above do not reach it until the suite is built
+  on `hybridKEM` or `hybridRO`.
 -/
 import VCVio.CryptoFoundations.KeyEncapMech.ANO
 import VCVio.OracleComp.QueryTracking.RandomOracle.Simulation
@@ -173,7 +173,8 @@ def xwingIndCited : String :=
   "X-Wing (Barbosa, Connolly, Duarte, Kaiser, Schwabe, Varner, Westerbaan, ePrint 2024/039): \
 IND-CCA if ML-KEM-768 is and SHA3-256 is a PRF (standard model), or if X25519's strong \
 Diffie-Hellman holds and ML-KEM-768 is C2PRI (random oracle); the first is machine-checked for \
-hybridKEM in HybridINDCCA.lean, not yet for this suite's combiner"
+hybridKEM in HybridINDCCA.lean and the second for hybridRO in XWingROM.lean, not yet for this \
+suite's combiner"
 def xwingAnoCited : String :=
   "ANO-CCA of a hybrid from both halves' (Bao and Pan, ePrint 2026/396), with ML-KEM-768's \
 anonymity under the FIPS 203 conditions above and X25519's; machine-checked derivation open"

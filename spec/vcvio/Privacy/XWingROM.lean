@@ -1,7 +1,57 @@
 /-
-Privacy/XWingROM.lean -- X-Wing's X25519 side, in the random oracle model.
+Privacy/XWingROM.lean -- X-Wing's X25519 side, in the random oracle model: X-Wing is IND-CCA if
+X25519's strong Diffie-Hellman problem is hard and its first half is ciphertext second-preimage
+resistant, with the combiner a random oracle.
 
-WORK IN PROGRESS.
+The scheme is `xwingRO`: `hybridRO` of `XWing.lean`, with a KEM `K₁` (ML-KEM-768's role) as its
+first half and the Diffie-Hellman KEM `dhKEM F g` (X25519's role) as its second. Its key is
+`H (ss₁, ss₂, c₂, pk₂)`, X-Wing's combiner input, and `H` is VCVio's random oracle: a lazily
+sampled table (`randomOracle`), run with `ProbCompRuntime.rom`.
+
+PROVED (`xwing_indcca_of_x25519`): for every IND-CCA adversary `A` against `xwingRO`,
+
+    Adv(A) ≤ preHit A + strongDHAdvantage (redSDH A) + c2priAdvantage K₁ (redC2PRIrom A),
+
+where `redSDH` and `redC2PRIrom` are VCVio programs below. The one hypothesis is `K₁`'s perfect
+correctness. The terms:
+* `preHit A`, a guessing term: the probability that the adversary's first phase, which runs
+  before the challenge exists, puts the challenge's combiner input `t* = (ss₁*, x • Y, Y, X)` in
+  the oracle's table, by asking for it or by a decapsulation query. `Y = r • g` is drawn after
+  that phase, so for a generator of order `|F|` and `q` queries a union bound gives `q / |F|`.
+  That bound is not proved here: the term is the defined probability.
+* the strong Diffie-Hellman advantage (`strongDHExp`): given `x • g`, `y • g` and a decision
+  oracle that says whether `B = x • A`, output `(x * y) • g`. `redSDH` never learns `x`.
+* the first half's C2PRI advantage (`c2priExp` of `HybridINDCCASecond.lean`).
+Nothing is assumed of the first half's IND-CCA.
+
+The proof:
+  1. `advantage_eq`: the advantage is the distance between two experiments with a fixed bit,
+     `xrExp true` and `xrExp false`.
+  2. `hop`: they differ only in the oracle's answer at `t*`, which one of them programs to the
+     challenge key. VCVio's programming lemma (`roSim.prEvent_run_uncached_le_run_cacheQuery`)
+     bounds the distance by the probability that `t*` is in the table at the end of a middle
+     game that does not program it (`midRun`).
+  3. `mid_le_flag`: in that game, `t*` is in the table only if it was before the challenge, or a
+     query after it asked for `t*`. The post-challenge oracle `flagR` records such a query: the
+     adversary's own, by its group element `x • Y`, or a decapsulation query `(c₁, Y)` with
+     `c₁ ≠ c₁*` and `D₁ c₁ = ss₁*`, by `c₁`. The first case is `preHit` (`flag_pre_eq`).
+  4. `flag_ro_le`: a recorded group element is `(x * r) • g`. `redSDH` gets `X` and `Y`, makes the
+     first half's keys and the challenge's first ciphertext itself, and answers without `x`. A
+     combiner input with public key `X` and a group element that the decision oracle puts on the
+     line `Z = x • c₂` is read from a table keyed by `(ss₁, c₂)`, and so is a decapsulation query
+     `(c₁, c₂)`, at `(D₁ c₁, c₂)`. `pre_proj` and `post_proj` show that this answers as the real
+     oracle does, on the merged table (`merge`), and records the same queries.
+  5. `flag_dec_le`: a recorded ciphertext is a second preimage of `c₁*`. `redC2PRIrom`, which
+     holds `sk₁` and draws `x` itself, outputs it.
+
+NOT PROVED HERE:
+* `preHit A ≤ q / |F|`, which needs a query bound on `A` and a generator of order `|F|`.
+* The suite record `xwingSuite` is built on the core model's `hybrid`, whose combiner reads both
+  ciphertexts and not X25519's public key. This theorem is about `hybridRO`, X-Wing's
+  construction, not about that record, whose IND-CCA stays cited.
+* The curve, its clamping and encodings, and SHA3-256 are not modelled: X25519 is a module over
+  `F` with generator `g`, and SHA3-256 is the random oracle. Perfect correctness of the first
+  half stands in for ML-KEM's decryption-failure bound.
 -/
 import VCVio.OracleComp.QueryTracking.RandomOracle.Programming
 import Privacy.XWing
@@ -11,7 +61,9 @@ open OracleComp OracleSpec ENNReal MeasureTheory
 
 namespace PQSAP
 
-section XWingROM
+namespace XWingROM
+
+section Defs
 
 variable (K₁ : KEM) [SampleableType K₁.Coins] [DecidableEq K₁.CT] [DecidableEq K₁.SS]
   (F : Type) [CommRing F] [SampleableType F] {G : Type} [AddCommGroup G] [Module F G]
@@ -65,7 +117,7 @@ theorem pre_compose (sk₁ : K₁.SK) (x : F) {α : Type}
     erw [h, simulateQ_map, simulateQ_spec_query]
     rfl
 
-end XWingROM
+end Defs
 
 /-! ## Steps that only record -/
 
@@ -1145,5 +1197,7 @@ theorem xwing_indcca_of_x25519 (hK₁ : K₁.Correct) (A : (xwingRO K₁ F g Key
         exact add_le_add (add_le_add le_rfl (flag_ro_le K₁ F g Key A)) (flag_dec_le K₁ F g Key hK₁ A)
 
 end Bridge
+
+end XWingROM
 
 end PQSAP
