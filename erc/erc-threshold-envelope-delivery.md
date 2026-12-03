@@ -19,9 +19,9 @@ A one-pass private payment to a stranger needs a ciphertext that only its receiv
 This ERC keeps the ciphertext off the public channel.
 
 The sender encrypts the payment to the receiver's key as the payment protocol already does, giving a ciphertext `C`.
-It splits `C` itself t-of-n with Shamir's scheme, blinds each share under a key derived from a secret seed, and uploads one share to each of `n` servers: the first `n` of the current epoch's server set, shuffled under that seed with the beacon chain's swap-or-not shuffle.
+It encrypts `C` under a fresh symmetric key `K`, splits `K` t-of-n with Shamir's scheme, and either erasure-codes the encrypted `C` across the same servers or publishes it. It blinds each server's share under a key derived from a secret seed and uploads one share to each of `n` servers: the first `n` of the current epoch's server set, shuffled under that seed with the beacon chain's swap-or-not shuffle.
 On the public channel it announces only a pointer, encrypted to the receiver's key: the epoch, the seed, the threshold and hashes.
-The receiver opens the pointer, recomputes the servers and handles, fetches `t` shares, checks each one, rebuilds `C` and processes it as the payment protocol would.
+The receiver opens the pointer, recomputes the servers and handles, fetches `t` shares, checks each one, rebuilds `K` and the encrypted `C`, decrypts it and processes `C` as the payment protocol would.
 Servers delete a share when the receiver asks, or after a fixed number of epochs.
 
 Servers only store, return and delete.
@@ -92,13 +92,17 @@ Such a deployment might take a bond per server, cap joins per epoch, hold a bond
 The sender:
 
 1. pads `C` to `c = C || 0x80 || 0x00 ... 0x00`, of the smallest length that is a multiple of `PAD`;
-2. splits `c` with Shamir's scheme over GF(2^8) with polynomial `0x11d`, byte by byte, with fresh random coefficients of degree `t - 1`, into shares `s_1 .. s_n` at the points `x = 1 .. n`;
-3. draws a 32-byte `seed` from a cryptographically secure random number generator, and takes `e`, the current epoch;
-4. derives, for `i = 1 .. n`:
+2. draws a 32-byte key `K` and a 12-byte nonce from a cryptographically secure random number generator, and wraps `c`: `C' = nonce || ChaCha20-Poly1305(K, nonce, c, ad = "pqsap/delivery/v2")`;
+3. splits `K` with Shamir's scheme over GF(2^8) with polynomial `0x11d`, byte by byte, with fresh random coefficients of degree `t - 1`, into key shares `K_1 .. K_n` at the points `x = 1 .. n`;
+4. chooses where `C'` lives, its placement:
+   - placement 0, on the servers: erasure-codes `C'` with a systematic Reed-Solomon code over the same field, padding it with zero bytes to `t` equal chunks, which are the values at `x = 1 .. t` of one polynomial per byte position, fragment `F_x` being its value at `x`; share `s_i = K_i || F_i`;
+   - placement 1, published: share `s_i = K_i`, and `C'` goes on the public channel with the pointer (Section 5);
+5. draws a 32-byte `seed` from a cryptographically secure random number generator, and takes `e`, the current epoch;
+6. derives, for `i = 1 .. n`:
    - `h_i = KDF("pqsap/handle/v1", seed || u32be(i))[0..16]`, the share's handle;
    - `k_i = KDF("pqsap/blind/v1", seed || u32be(i))`, its blinding key;
    - `d_i = KDF("pqsap/delete/v1", seed || u32be(i))`, its deletion secret;
-5. blinds each share, in one of two modes:
+7. blinds each share, in one of two modes:
    - mode 0, hashed: `b_i = s_i XOR XOF("pqsap/blind-stream/v1", k_i, len(s_i))`;
    - mode 1, sealed: `b_i = ChaCha20-Poly1305(k_i, zero nonce, s_i, ad = h_i)`.
 
@@ -124,14 +128,15 @@ A sender MUST NOT publish a share on any public channel, blinded or not.
 ### 5. The pointer
 
 ```
-body    = 0x01 || mode(1) || t(1) || n(1) || u64be(e) || seed(32) || H(C)(32) || [H(b_1) || .. || H(b_n)]
+body    = 0x02 || mode(1) || placement(1) || t(1) || n(1) || u32be(len(C')) || u64be(e) || seed(32) || H(C)(32)
+          || [H(b_1) || .. || H(b_n)]
 pointer = kem_ct || view_tag(1) || ChaCha20-Poly1305(KDF("pqsap/pointer/v1", ss), zero nonce, body, ad = kem_ct || view_tag)
 ```
 
-- The share hashes are present in mode 0 only, so `body` is 76 bytes in mode 1 and `76 + 32n` in mode 0.
+- The share hashes are present in mode 0 only, so `body` is 81 bytes in mode 1 and `81 + 32n` in mode 0.
 - `(kem_ct, ss) = Encaps(receiver's key)`, with fresh randomness, apart from any encapsulation inside `C`; `view_tag = KDF("pqsap/pointer-tag/v1", ss)[0]`. The pointer key is used once.
 - When the receiver publishes several keys under one suite list, as under the agile KEM suites draft in this directory, `kem_ct` is preceded by the chosen `suite_id`, in `ad` too, the sender chooses the suite as that draft's Section 5 says, and `ss` is that draft's `ss` (its Section 3) for the suite. The view tag and the pointer key then follow from it as above.
-- The pointer goes on a public channel the receiver scans. On Ethereum this ERC uses ERC-5564's announcer as that channel for every payment protocol, stealth addresses or not: `announce(POINTER_SCHEME_ID, address(0), kem_ct, view_tag || sealed_body)`. The announcer checks no key format, so a shielded pool's receivers scan pointers there as a stealth-address wallet does. A deployment MAY use another public channel that its receivers scan. Any account MAY announce a pointer on the sender's behalf.
+- The pointer goes on a public channel the receiver scans. On Ethereum this ERC uses ERC-5564's announcer as that channel for every payment protocol, stealth addresses or not: `announce(POINTER_SCHEME_ID, address(0), kem_ct, view_tag || sealed_body)`, or, in placement 1, `announce(POINTER_SCHEME_ID, address(0), kem_ct, view_tag || u16be(len(sealed_body)) || sealed_body || C')`. The announcer checks no key format, so a shielded pool's receivers scan pointers there as a stealth-address wallet does. A deployment MAY use another public channel that its receivers scan. Any account MAY announce a pointer on the sender's behalf.
 
 The sender SHOULD NOT announce the pointer in the transaction that pays the receiver, and SHOULD let some time and other announcements pass between the two: after a break of the receiver's key the pointer tells who it was for, and its place in the paying transaction would tell which payment.
 
@@ -143,7 +148,7 @@ For an opened pointer, the receiver:
 1. computes `Select(seed, e, n)` from `S_e` and the handles, blinding keys and deletion secrets;
 2. fetches blinded shares from the servers, in any order, and SHOULD do so through an anonymity network;
 3. checks each one, against `H(b_i)` in mode 0 or by opening it in mode 1, discards any that fails, and fetches from another server until it holds `t` valid shares;
-4. unblinds them, recovers `c` by Lagrange interpolation at 0, removes the padding and checks `H(C)`;
+4. unblinds them; recovers `K` from the key shares by Lagrange interpolation at 0, and `C'` from the fragments by interpolation at `x = 1 .. t`, cut to `len(C')`, or, in placement 1, from the announcement; decrypts `C'`, removes the padding and checks `H(C)`;
 5. processes `C` as the payment protocol processes the ciphertext it would otherwise have announced;
 6. sends `d_i` to each of the `n` servers, which then delete the share.
 
@@ -179,19 +184,29 @@ Opening exposes that payment, so the commitment is for disputes, and the receive
 | RECOMMENDED `(t, n)` | `(3, 5)` |
 | RECOMMENDED `epochSeconds`, `retentionEpochs` | 86,400 and 18, so a share lives at most 18 days, the blob retention period of EIP-4844 |
 | RECOMMENDED mode | 0 for `n <= 9`, 1 above |
+| RECOMMENDED placement | 0, on the servers |
 
 ## Rationale
 
-### Why split the ciphertext itself
+### Why split a key, not the ciphertext
 
-Shamir's scheme on `C` reveals nothing about it below `t` shares, with no assumption, and the receiver's scanner gets back exactly the ciphertext it would otherwise have read from the public channel.
-The cost is size: every share is as large as the padded ciphertext.
-For a 1,190-byte X-Wing envelope, padded to 1,280 bytes, the servers store 6,400 bytes at 3-of-5 (5.4 times), 11,520 at 5-of-9 and 40,960 at 17-of-32; mode 1 adds 16 bytes a share.
-Splitting a short key and erasure-coding the encrypted ciphertext would store about `n / t` times as much, but its secrecy below `t` would rest on the symmetric cipher, and its fragments would carry no blinding of their own.
+Splitting `C` itself with Shamir's scheme makes every share as large as the padded ciphertext. Encrypting `C` under a fresh key, splitting only the 32-byte key and erasure-coding the encrypted ciphertext, as Krawczyk's "secret sharing made short" does, stores about `n / t` times the ciphertext plus 32 bytes a server.
+For a 1,190-byte X-Wing envelope, padded to 1,280 bytes and wrapped to 1,308:
+
+| `(t, n)` | splitting `C` itself | placement 0 | placement 1, on servers | placement 1, published |
+|---|---|---|---|---|
+| (3, 5) | 6,400 bytes | 2,340 | 160 | 1,308 |
+| (5, 9) | 11,520 | 2,646 | 288 | 1,308 |
+| (17, 32) | 40,960 | 3,488 | 1,024 | 1,308 |
+
+Mode 1 adds 16 bytes a share.
+Below `t` shares, `K` stays hidden with no assumption, and `C'`, as fragments or published, rests on ChaCha20-Poly1305 under a 256-bit key, which a quantum computer weakens only by Grover's square root: the same symmetric layer the payment protocol already uses for its note.
+Placement 1 suits a public store whose cost or expiry a deployment prefers, such as blobs: a harvester then holds `C'` for good, but without `t` key shares it holds nothing it can open.
+The receiver's scanner still gets back exactly the ciphertext it would otherwise have read from the public channel.
 
 ### Why blind the shares
 
-Plain Shamir shares link themselves: any `t + 1` shares of one secret lie on one polynomial, and shares of different secrets almost never do.
+Plain shares link themselves: any `t + 1` Shamir shares of one key lie on one polynomial, as do any `t + 1` fragments of one erasure-coded `C'`, and shares of different payments almost never do.
 In the reference simulation a coalition holding `t + 1` plain shares of each of four payments at 3-of-5, mixed and labelled with their points, tested 480 subsets and found exactly the four payments; with blinded shares it found no consistent subset.
 Blinding under keys derived from the seed makes the stored shares pseudorandom and independent, so linking or rebuilding a payment's shares needs the seed, which only the pointer carries, encrypted to the receiver.
 All `n` servers of a payment pooling their blinded shares rebuild nothing.
@@ -200,7 +215,7 @@ All `n` servers of a payment pooling their blinded shares rebuild nothing.
 
 A hash per share in the pointer lets the receiver reject a corrupt share on its own, at the cost of one more fetch, rather than trying subsets.
 The hash of `C` checks the result after unblinding, interpolation and padding removal.
-The share hashes cost 32 bytes a server in the pointer, 1,373 bytes with X-Wing at 3-of-5 and 2,237 at 17-of-32; mode 1 keeps the same per-share check in a tag the server stores, and the pointer at 1,213 bytes whatever `n` is.
+The share hashes cost 32 bytes a server in the pointer, 1,379 bytes with X-Wing and a suite id at 3-of-5 and 2,243 at 17-of-32; mode 1 keeps the same per-share check in a tag the server stores, and the pointer at 1,219 bytes whatever `n` is.
 Either way the pointer is about as large as the ciphertext it replaces: this ERC changes what a public copy is worth after a break, not how much the public channel carries.
 
 ### Why the sender's seed and the beacon chain's shuffle
@@ -221,9 +236,9 @@ With servers picked uniformly from a large set of which one party controls a fra
 
 | `(t, n)` | stored, X-Wing | `f = 0.1`: collude, withhold | `f = 0.2` | `f = 1/3` |
 |---|---|---|---|---|
-| (3, 5) | 6,400 bytes | 0.0086, 0.0086 | 0.0579, 0.0579 | 0.2099, 0.2099 |
-| (5, 9) | 11,520 bytes | 8.9e-4, 8.9e-4 | 0.0196, 0.0196 | 0.1448, 0.1448 |
-| (17, 32) | 40,960 bytes | 1.3e-9, 1.2e-8 | 3.3e-5, 1.4e-4 | 0.0164, 0.0377 |
+| (3, 5) | 2,340 bytes | 0.0086, 0.0086 | 0.0579, 0.0579 | 0.2099, 0.2099 |
+| (5, 9) | 2,646 bytes | 8.9e-4, 8.9e-4 | 0.0196, 0.0196 | 0.1448, 0.1448 |
+| (17, 32) | 3,488 bytes | 1.3e-9, 1.2e-8 | 3.3e-5, 1.4e-4 | 0.0164, 0.0377 |
 
 A Monte Carlo of `Select` over 1,000 servers, 3,000 trials each, agrees with the exact hypergeometric odds: 0.0507 against 0.0575 at 3-of-5 with `f = 0.2`, and 0.017 and 0.036 against 0.0148 and 0.0349 at 17-of-32 with `f = 1/3`.
 Collusion only matters after a break of the receiver's key, and only for servers that kept their shares past retention; withholding matters at once.
@@ -253,30 +268,30 @@ A protocol can adopt it only where the pointer can be posted apart from the payi
 
 ## Test Cases
 
-Vectors are in the companion repository's `erc/assets/delivery-vectors/`, with each file's SHA3-256, the command and the commit in its README: the padding, `compute_shuffled_index` and `Select` on a fixed set and seed, the split at fixed coefficients, the handles, blinding keys and deletion secrets, both blinding modes with their share hashes, the pointer body in both modes, and the salt and commitment.
+Vectors are in the companion repository's `erc/assets/delivery-vectors/`, with each file's SHA3-256, the command and the commit in its README: the padding, `compute_shuffled_index` and `Select` on a fixed set and seed, the wrap under a fixed key and nonce, the key split at fixed coefficients, the fragments and the shares, the handles, blinding keys and deletion secrets, both blinding modes in both placements, the pointer body for three mode and placement pairs, and the salt and commitment.
 Every input comes from a labelled SHAKE256 stream, so they regenerate byte for byte. The pointer vectors seal the body under the simulation's stand-in KEM; the body does not depend on the KEM.
 
 Behaviour, as the simulation of the Reference Implementation section checks it:
 
 | test | outcome |
 |---|---|
-| at 3-of-5 and 17-of-32, in both modes: all servers honest, or `n - t` withholding | the receiver finds the payment |
+| at 3-of-5 and 17-of-32, in both modes, and at 3-of-5 in placement 1: all servers honest, or `n - t` withholding | the receiver finds the payment |
 | `n - t + 1` withholding | the ciphertext is lost |
 | one server returns a corrupt share | it is rejected on its own; the receiver makes `t + 1` fetches |
 | the set changes between the payment's epoch and the fetch | the receiver resolves the servers from the pointer's epoch, and an exited server still serves |
 | the receiver fetches after `retentionEpochs` | the ciphertext is lost, and honest servers hold nothing |
 | five payments | `n` uploads, `t` fetches and `n` deletions each, one pointer each, no message between servers |
 | a coalition with `t + 1` shares of each of several payments, plain or blinded | plain: every payment's shares found; blinded: none |
-| an adversary later breaks the receiver's key, with the public channel and the shares that servers kept | it links and reads a payment only if `t` of its servers kept their shares |
+| an adversary later breaks the receiver's key, with the public channel (and `C'` in placement 1) and the shares that servers kept | it links and reads a payment only if `t` of its servers kept their shares |
 | `C` on the public channel; the pointer in the paying transaction; the pointer apart, shares deleted | all four payments linked and read; all linked, none read; none linked |
 | a commitment to `C`, and its opening | it does not match without the salt; an honest opening verifies; a commitment to garbage cannot be opened |
 
 ## Reference Implementation
 
 The companion repository's `delivery/sim.py` simulates this ERC in memory, with the shuffle transcribed from the consensus-specs phase0 and checked against a separate transcription of its full-permutation form.
-Its record at `dad54b7` is `bench/results/2026-12-03-delivery-sim-3.json`, with all 31 checks passing.
+Its record at `c3e5e32` is `bench/results/2026-12-03-delivery-sim-4.json`, with all 35 checks passing.
 Its ChaCha20-Poly1305 and X25519 are written from RFC 8439 and RFC 7748 and checked against their test vectors; its KEM is a Diffie-Hellman stand-in and its payment address a hash, so it checks the delivery layer, not a payment protocol.
-`delivery/vectors.py` generates the test vectors from it.
+`delivery/vectors.py` generates the test vectors from it; those of `c3e5e32` are in `erc/assets/delivery-vectors/`.
 A server, a client, a wallet implementation and a server set contract are not written yet.
 
 ## Security Considerations
@@ -284,7 +299,7 @@ A server, a client, a wallet implementation and a server set contract are not wr
 ### What a later break of the receiver's key exposes
 
 From the public channel, a break of the receiver's key opens the pointer: the epoch, the seed and so the servers, the handles and the blinding keys.
-It exposes the payment only together with `t` shares, so only to an adversary whose servers kept them, or that recorded them in transit.
+It exposes the payment only together with `t` shares, so only to an adversary whose servers kept them, or that recorded them in transit; in placement 1 it also holds `C'`, which it still cannot open without `t` key shares.
 If the pointer was announced in the paying transaction, the break also tells which payment went to the receiver, which is why Section 5 says not to.
 
 ### Collusion and retention
