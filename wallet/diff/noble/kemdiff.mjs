@@ -1,8 +1,8 @@
 // The noble-post-quantum side of the KEM differential test (wallet/src/bin/kemdiff.rs):
-// noble-post-quantum (pure JavaScript, pinned in package-lock.json) recomputes libcrux's X-Wing
-// (its ml_kem768_x25519), ML-KEM-768 and ML-KEM-1024 cases, with the optional `msg` argument
-// of encapsulate for deterministic encapsulation, and encapsulates N times per KEM with its own
-// randomness for libcrux to decapsulate.
+// noble-post-quantum (pure JavaScript, pinned in package-lock.json) recomputes the wallet's
+// X-Wing (its ml_kem768_x25519), ML-KEM-768 and ML-KEM-1024 cases, with the optional `msg`
+// argument of encapsulate for deterministic encapsulation, and encapsulates N times per KEM with
+// its own randomness for the wallet to decapsulate.
 //
 // Usage: node kemdiff.mjs CASES N    (prints a JSON report)
 

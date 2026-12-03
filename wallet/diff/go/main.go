@@ -1,7 +1,7 @@
 // The Go side of the KEM differential test (wallet/src/bin/kemdiff.rs): Go's crypto/mlkem
-// recomputes libcrux's ML-KEM-768 and ML-KEM-1024 cases, with crypto/mlkem/mlkemtest for
+// recomputes the wallet's ML-KEM-768 and ML-KEM-1024 cases, with crypto/mlkem/mlkemtest for
 // deterministic encapsulation, and encapsulates N times per KEM with its own randomness
-// for libcrux to decapsulate. Go has X-Wing only inside crypto/hpke, which does not export
+// for the wallet to decapsulate. Go has X-Wing only inside crypto/hpke, which does not export
 // the KEM's shared secret, so X-Wing cases are skipped here.
 //
 // Usage: go run . CASES N    (prints a JSON report)

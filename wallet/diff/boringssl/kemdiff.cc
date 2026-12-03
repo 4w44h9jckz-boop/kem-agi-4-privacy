@@ -1,7 +1,7 @@
 // The BoringSSL side of the KEM differential test (wallet/src/bin/kemdiff.rs): BoringSSL's
-// public EVP KEM API recomputes libcrux's X-Wing, ML-KEM-768 and ML-KEM-1024 cases, with
+// public EVP KEM API recomputes the wallet's X-Wing, ML-KEM-768 and ML-KEM-1024 cases, with
 // EVP_KEM_encap_external_entropy_for_testing for deterministic encapsulation, and
-// encapsulates N times per KEM with its own randomness for libcrux to decapsulate.
+// encapsulates N times per KEM with its own randomness for the wallet to decapsulate.
 //
 // Built and run by kemdiff against the BoringSSL that scripts/fetch-boringssl.sh fetches.
 // Usage: kemdiff CASES N    (prints a JSON report)
