@@ -566,7 +566,7 @@ On the ERC-5564 announcer the envelope is public, so delivery is the chain's.
 A protocol that carries the envelope elsewhere and commits only to its hash knows the bytes are intact, not that they decrypt to a usable note.
 Such a protocol needs the encryption proved where a malicious payer must be held to a payment: with a fixed circuit that means a circuit per suite, while a proof that an approved encryption program ran keeps one verifier at a higher proving cost.
 Deleting the only copy of a pending envelope loses the payment.
-An envelope can also travel out of band, off the public channel: the threshold delivery draft in this directory, `erc-threshold-envelope-delivery.md`, splits it among randomly chosen servers and leaves only an encrypted locator on the public channel, so that a later break of the receiver's KEM finds the envelope only where enough servers kept their shares.
+An envelope can also travel off the public channel. The threshold delivery draft in this directory, `erc-threshold-envelope-delivery.md`, is independent of this ERC: it takes any payment's ciphertext, splits it among servers the sender picks at random, and leaves only an encrypted pointer on the public channel, so that a later break of the receiver's key finds the ciphertext only where enough servers kept their shares.
 Sending again under another suite creates a new payment to a new address, unless the new envelope carries the original payment's opening (its note secrets or tweak), which the receiver checks against the existing commitment or address.
 
 ### Scanner cost and denial of service
