@@ -64,7 +64,7 @@ One may attempt to think of the receiver "magically" getting the sender's random
 
 > The property we need is secrecy of $w$: an observer with $(\mathit{pk}, P, D)$, running in time $t$, computes $w$ with probability at most $2^{-\lambda}$. Anonymity needs it, since whoever has $w$ can test the stealth address against each candidate receiver, but it is weaker: a payment that names its receiver can still keep $w$ secret.
 
-> Suppose Alice could compute $w = F(\mathit{sk}, P)$ without $D$. Bob computes $w = G(\mathit{pk}, \rho, P)$ for every $\rho$ he may pick, and $w$ does not depend on $\rho$, so $w = G(\mathit{pk}, \rho_0, P)$ for a fixed public $\rho_0$, i.e. anyone can compute $w$, which contradicts privacy.
+> Suppose Alice could compute $w = F(\mathit{sk}, P)$ without $D$. Bob computes $w = G(\mathit{pk}, \rho, P)$ for every $\rho$ he may pick, and $w$ does not depend on $\rho$, so $w = G(\mathit{pk}, \rho_0, P)$ for a fixed public $\rho_0$, i.e. anyone who runs Bob's algorithm once computes $w$, which contradicts privacy as long as $t$ allows one such run.
 
 > Thus the payment has to carry something derived from $\rho$ that only $\mathit{sk}$ can use, i.e. a ciphertext under $\mathit{pk}$, in a field of its own or folded into other payment data.
 
@@ -94,7 +94,7 @@ Before being concrete about the KEM, let us conceptualize the swap. Any primitiv
 - retire: delete what is no longer needed, e.g. a pending ciphertext once the receiver has verified its payment or it is refunded, since deleting the only copy of a pending payment loses it
 
 What a swap can save depends on the primitive:
-- after a signature break, a hard fork can still save most users' funds, by reverting the blocks after large-scale theft starts, disabling EOA transactions and letting users prove knowledge of their seed with a STARK ([Vitalik's proposal](https://ethresear.ch/t/how-to-hard-fork-to-save-most-users-funds-in-a-quantum-emergency/18901))
+- after a quantum break of ECDSA, a hard fork can still save most users' funds, by reverting the blocks after large-scale theft starts, disabling EOA transactions and letting users prove with a STARK that they know the still-secret seed behind their key, as long as the hash and the proof system hold ([Vitalik's proposal](https://ethresear.ch/t/how-to-hard-fork-to-save-most-users-funds-in-a-quantum-emergency/18901))
 - a KEM break can be retroactive instead: one that recovers keys or shared secrets offline exposes who was paid and what for every ciphertext anyone stored (a break of anonymity alone exposes who), and no fork can restore privacy once a ciphertext has been read
 
 How agile we can be depends on the level where the primitive is fixed: fast at the edge (users and wallets), slow at the core (contracts, circuits, L1), and zero for the past. Thus a primitive should stay at the edge wherever it can, which for the KEM means only in wallets and registry entries, out of circuits, contracts and permanent storage.
@@ -136,9 +136,9 @@ The costs of agility:
 
 Agility only helps if the suites a receiver falls back to are sound. A privacy protocol needs two properties from each:
 - IND-CCA: the KEM stays secure even when the attacker can have chosen ciphertexts decapsulated. A scanner decapsulates every announcement, the attacker's included, and the attacker can watch how the wallet reacts
-- ANO-CCA: a ciphertext does not reveal which public key it was made for, even to someone who also learns the shared secret it carries. Without it, an observer who reads every key from ERC-6538 can link each announcement to its receiver
+- ANO-CCA: a ciphertext does not reveal which public key it was made for, even to someone who also learns the shared secret it carries. Without it, a ciphertext may leak which of the keys registered in ERC-6538 it was made for, the linkage a SAP exists to prevent
 
-We propose to require a published proof of both, for the version used, before a KEM is plugged in, since falling back to a suite that only keeps the content secret would show who was paid.
+We propose to require a published proof of both, for the version used, before a KEM is plugged in, since confidentiality alone does not keep the receiver hidden, and a fallback has to keep both.
 
 For a hybrid that sends both ciphertexts, IND-CCA holds if either half holds, given a combiner proven for that pair. X-Wing's combiner leaves out ML-KEM's ciphertext, and its draft says it "cannot be assumed to be secure, when used with different KEMs"; other pairs need a combiner such as the generic one of [NIST SP 800-227](https://doi.org/10.6028/NIST.SP.800-227), which hashes both ciphertexts and both public keys. Anonymity needs both halves, since either ciphertext can reveal the receiver.
 
@@ -194,11 +194,11 @@ A rushed swap moves everyone at once to a suite that few receivers have register
 
 In the worst case every PQ KEM we trust is broken, or no public-key encryption (PKE) is left at all. Signatures MIGHT STILL survive, since hash-based ones such as SLH-DSA need only a hash function, so funds and upgrades can still be authorized. Direct private payments between strangers do not, by the argument above, so first contact moves to symmetric keys:
 - Alice and Bob exchange a 32-byte seed $k_{AB}$ once in person (e.g. a QR code), or over a channel already protected by a symmetric key
-- payment $i$ goes to Alice's spending key tweaked by $\mathrm{PRF}(k_{AB}, \mathtt{tweak}, i)$, for a pseudorandom function (PRF), as the pairwise schemes in our earlier post do, so only Alice can spend, and she watches the next few addresses, like the gap limit of an HD wallet. Nothing else goes onchain, except a memo if one is sent: its length plus a 16-byte tag, under the separately labeled key $\mathrm{PRF}(k_{AB}, \mathtt{memo}, i)$, which a quantum computer does not break retrospectively. The tweak needs a spending scheme that survives the break and allows such a derivation, a signature question outside this post
+- payment $i$ goes to Alice's spending key tweaked by $\mathrm{PRF}(k_{AB}, \mathtt{tweak}, i)$, for a pseudorandom function (PRF), as the pairwise schemes in our earlier post do, so only Alice can spend, and she watches the next few addresses, like the gap limit of an HD wallet. Nothing else goes onchain, except a memo if one is sent: its length plus a 16-byte tag, under the separately labeled key $\mathrm{PRF}(k_{AB}, \mathtt{memo}, i)$, so a later break of public-key cryptography does not expose it, as long as the seed, the PRF and the AEAD hold. The tweak needs a spending scheme that survives the break and allows such a derivation, a signature question outside this post
 
 ## KEM benchmarks: the best and the worst case
 
-We ran liboqs 0.16.0's `speed_kem`, and OpenSSL for X25519 and secp256k1 ECDH, on one core of a shared 2.10 GHz Xeon. An entry is what a scanner downloads per payment (suite id, KEM ciphertext, view tag and an 80-byte sealed note), and scanning costs one decapsulation per entry and key held, so at $10^6$ entries a day the scan time in $\mu$s per entry equals the receiver's core-seconds per day. Hybrid rows add a 3.7 $\mu$s stand-in for the combiner to the measured parts.
+We ran liboqs 0.16.0's `speed_kem`, and OpenSSL for X25519 and secp256k1 ECDH, on one core of a shared 2.10 GHz Xeon. An entry is what a scanner downloads per payment: the KEM ciphertext, a 1-byte view tag and an 80-byte sealed note, counted here without the 1-byte suite id. A blob carries 126,945 bytes of entries, 31 in each of 4,095 field elements, one kept for a header. Scanning costs one decapsulation per entry and key held, so at $10^6$ entries a day the scan time in $\mu$s per entry equals the receiver's core-seconds per day. Hybrid rows add a 3.7 $\mu$s stand-in for the combiner to the measured parts.
 
 | KEM | Level | Public key, bytes | Ciphertext, bytes | Scan, $\mu$s per entry | Entries per blob |
 |---|---|---:|---:|---:|---:|
@@ -238,7 +238,7 @@ Each option is only as good as its policy on who can read a ciphertext, how long
 - a mailbox or indexer service, and to a lesser degree an L2 or a DA layer with few operators, trades permanent storage for centralized storage, where a few parties hold every ciphertext, can harvest them, can withhold them, and can see who fetches which one, which may reveal the receiver even if the KEM holds
 - out of band delivery hides ciphertexts from everyone but the transport, but a lost ciphertext is a lost payment, unless the protocol lets the sender reclaim an unclaimed note after a timeout, with a rule for a reclaim that races the receiver's spend
 
-The receiver's keys can leave permanent storage too: a registry entry can hold only a hash of the stealth meta-address, with the keys delivered to senders privately. The hash keeps the entry authentic and the same for every sender, at a fraction of a full entry's cost (on our local chain with the state gas proposed in EIP-8037, 129,605 gas against 9,996,732 for an entry listing X-Wing and ML-KEM-1024), and whoever never sees the keys can neither recover a decapsulation key from them nor test archived ciphertexts against a public list. Every sender who paid still holds them, so this helps a receiver paid by a few, and a single leak exposes the past again.
+The receiver's keys can leave permanent storage too: a registry entry can hold only a hash of the stealth meta-address, with the keys delivered to senders privately. The hash keeps the entry authentic and the same for every sender, at a fraction of a full entry's cost (on our local chain with the state gas proposed in EIP-8037, 129,605 gas against 9,996,732 for an entry listing X-Wing and ML-KEM-1024), and whoever never sees the keys can neither recover a decapsulation key from them nor test archived ciphertexts against a public list. Every sender who paid may keep or disclose them, so this helps most when the receiver has few payers, and a single leak exposes the past again.
 
 A ciphertext announced apart from the paying transaction, without the stealth address and at another time, limits a break of anonymity alone to who was paid something, not which payment; a break that recovers shared secrets links them anyway.
 
