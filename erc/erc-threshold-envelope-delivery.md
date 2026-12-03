@@ -16,7 +16,7 @@ requires: 5564, 6538
 ## Abstract
 
 A stealth payment needs a ciphertext that only its receiver can open, and today that ciphertext is announced on a public channel, where anyone can copy it and keep it until its KEM breaks.
-This ERC keeps the payment's envelope off the public channel.
+This ERC keeps the payment's envelope off the public channel: it is an out-of-band delivery channel for the suites ERC.
 The sender encrypts the envelope under a fresh key, splits the key t-of-n with Shamir's scheme, erasure-codes the encrypted envelope, and gives one share to each of n servers chosen at random from an onchain registry.
 On the public channel it announces only a locator: which servers hold the shares and under which handles, encrypted to the receiver under one of the receiver's KEM suites.
 The receiver opens the locator, fetches any t shares, rebuilds the envelope and processes it as the suites ERC specifies.
@@ -86,7 +86,7 @@ It then:
 5. sets share `i` to `x_i || k_i || f_i`, with `x_i = i` as one byte.
 
 The share's key part is information-theoretically hidden below `t` shares, and its fragment reveals at most `ceil(len(c) / t)` bytes of a ciphertext under `K`.
-Each share is about `32 + len(c) / t` bytes, so the servers together store about `n / t` times the envelope.
+Each share is about `32 + len(c) / t` bytes, so the servers together store about `n / t` times the envelope: for a 1,190-byte X-Wing envelope, 439-byte shares and 2,195 bytes in all at 3-of-5 (1.845 times), and 277-byte shares and 2,493 bytes at 5-of-9 (2.095 times), measured in the simulation of the Reference Implementation section.
 
 ### 4. Choosing servers and uploading
 
@@ -168,11 +168,17 @@ The receiver has to learn which servers hold its shares, and a one-pass payment 
 The locator is that ciphertext: what it reveals after a break, servers and handles, is worth nothing once the shares are deleted.
 Selecting servers from the receiver's own list would avoid the locator's server ids, but would tie each server to the receivers that list it.
 
+### What it does not save
+
+The public channel carries as much as before: a pointer holds one KEM ciphertext, as the envelope did, and is 1,284 bytes for X-Wing at 3-of-5, against an X-Wing envelope of 1,190 bytes with a 52-byte note.
+What changes is what the public copy is worth after a break, not its size.
+
 ### Why random servers
 
 A sender that picks servers at random spreads the shares of different payments across the registry, so no server sees a receiver's payments as a stream.
 With a fraction `f` of the registry controlled by one adversary, and a registry large enough that picks are near independent, the adversary holds at least `t` of the `n` shares with probability `P[Bin(n, f) >= t]`, and can block delivery with probability `P[Bin(n, f) >= n - t + 1]`.
 At `(t, n) = (3, 5)` both are 0.0579 for `f = 0.2` and 0.2099 for `f = 1/3`; at `(5, 9)`, 0.0196 and 0.1448.
+Drawn without replacement from a registry of 100 servers, a simulation gives 0.0531 and 0.1996 at `(3, 5)`, and 0.0152 and 0.1313 at `(5, 9)`.
 Raising `t` toward `n` trades liveness for secrecy.
 A permissionless registry lets one operator register many servers under several addresses, so a deployment needs a cost per server, such as a bond, or a selection weighted by one.
 
@@ -189,11 +195,24 @@ Scanners that do not know `POINTER_SCHEME_ID` skip pointers.
 
 ## Test Cases
 
-TBD: vectors for the split (key shares, fragments, padding), the locator encoding, the deletion secrets, and reconstruction with a corrupt share, and behaviour tests for a withholding server, a deleted share, an expired share and a pointer announced apart from its payment.
+Vectors are TBD: the split (key shares, fragments, padding), the locator encoding, the deletion secrets, and reconstruction with a corrupt share.
+
+Behaviour, as the simulation of the Reference Implementation section checks it at 3-of-5:
+
+| test | outcome |
+|---|---|
+| all servers honest, or two withholding | the receiver finds the payment |
+| three servers withholding, or the receiver fetching after expiry | the envelope is lost |
+| one server returns a corrupt share | the receiver rebuilds from another subset |
+| an adversary later breaks the receiver's KEM, with the public channel and the shares of fewer than three of a payment's servers | it links no payment and reads no note |
+| the same, with three of a payment's servers having kept their shares | it links that payment and reads its note |
+| the pointer announced in the paying transaction, shares deleted | the break links the payment without reading the note |
 
 ## Reference Implementation
 
-None yet.
+The companion repository's `delivery/sim.py` simulates this ERC in memory (`5380e3b`, record `bench/results/2026-12-03-delivery-sim.json`, all checks passing): Shamir sharing and a systematic Reed-Solomon code over GF(2^8), the locator, random selection, retrieval, deletion and expiry, and an adversary that later breaks the receiver's KEM.
+Its ChaCha20-Poly1305 and X25519 are written from RFC 8439 and RFC 7748 and checked against their test vectors; its KEM is a Diffie-Hellman stand-in under an experimental suite id, and its payment address is a hash, so it checks the delivery layer, not the suites.
+A wallet implementation and test vectors are not written yet.
 
 ## Security Considerations
 
