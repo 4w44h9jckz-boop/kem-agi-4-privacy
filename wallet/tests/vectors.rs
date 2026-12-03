@@ -12,7 +12,7 @@ use chacha20poly1305::ChaCha20Poly1305;
 use k256::elliptic_curve::sec1::ToEncodedPoint;
 use k256::elliptic_curve::PrimeField;
 use k256::{ProjectivePoint, Scalar};
-use pqsap_wallet::suites::symcrypt::{self as sc, Set};
+use pqsap_wallet::suites::symcrypt as sc;
 use libcrux_traits::kem::arrayref::Kem as _;
 use pqsap_wallet::kem::{bind, digest};
 use pqsap_wallet::sap::Derive;
@@ -53,10 +53,10 @@ fn rebuild_keys(id: u8, r: &Value) -> Vec<u8> {
             dk.to_vec()
         }
         0x03 => {
-            let (ek, dk) = sc::keygen(Set::MlKem1024, h(&k["d||z"])[..].try_into().unwrap());
-            assert_eq!(ek, view_pk);
-            assert_eq!(dk, h(&r["view_sk"]["mlkem1024_dk"]));
-            dk
+            let (ek, dk) = sc::keygen(h(&k["d||z"])[..].try_into().unwrap()).unwrap();
+            assert_eq!(ek.to_vec(), view_pk);
+            assert_eq!(dk.to_vec(), h(&r["view_sk"]["mlkem1024_dk"]));
+            dk.to_vec()
         }
         _ => unreachable!(),
     };
@@ -73,8 +73,8 @@ fn re_encaps(id: u8, view_pk: &[u8], e: &Value) -> (Vec<u8>, Vec<u8>) {
             (ct.to_vec(), ss.to_vec())
         }
         0x03 => {
-            let (ct, ss) = sc::encaps(Set::MlKem1024, view_pk, h(&r["m"])[..].try_into().unwrap()).unwrap();
-            (ct, ss.to_vec())
+            let (ss, ct) = sc::encaps(view_pk.try_into().unwrap(), h(&r["m"])[..].try_into().unwrap()).unwrap();
+            (ct.to_vec(), ss.to_vec())
         }
         _ => unreachable!(),
     }

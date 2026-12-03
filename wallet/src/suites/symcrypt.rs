@@ -1,19 +1,20 @@
-//! ML-KEM from SymCrypt's Rust code (the `symcrust` crate of microsoft/SymCrypt, branch
-//! feature/verifiedcrypto, commit c2e575a), whose public functions SymCrypt proves in Lean
-//! against FIPS 203 (wallet/scripts/symcrypt_proofs.py re-checks those proofs).
+//! ML-KEM-1024 from SymCrypt's Rust code (the `symcrust` crate of microsoft/SymCrypt, branch
+//! feature/verifiedcrypto, commit c2e575a). SymCrypt proves each public function of its ML-KEM in
+//! Lean against its Lean transcription of FIPS 203, and proves three short workflows over them
+//! at ML-KEM-768 (src/mlkem/workflow.rs: `alice_setup`, `bob_encapsulate`,
+//! `alice_decapsulate`). `wallet/scripts/symcrypt_proofs.py` re-checks those proofs.
 //!
-//! The wallet calls only functions those theorems are about (the FIPS 203 column is SymCrypt's
-//! own, from SymCRust/lean/Symcrust/Properties/MLKEM/VERIFIED.md):
-//!
-//! | here     | SymCrypt function                     | Lean theorem                | FIPS 203                         |
-//! |----------|---------------------------------------|-----------------------------|----------------------------------|
-//! | `keygen` | `key_set_value(d‖z, PrivateSeed)`     | `mlkem.key_set_value.spec`  | `K-PKE.KeyGen` (Alg. 13)         |
-//! |          | `key_get_value(EncapsulationKey)`,    | `mlkem.key_get_value.spec`  | the encodings of ek and dk       |
-//! |          | `key_get_value(DecapsulationKey)`     |                             |                                  |
-//! | `encaps` | `key_set_value(ek, EncapsulationKey)` | `mlkem.key_set_value.spec`  | decoding ek                      |
-//! |          | `encapsulate_ex(m)`                   | `mlkem.encapsulate_ex.spec` | `ML-KEM.Encaps_internal` (Alg. 17) |
-//! | `decaps` | `key_set_value(dk, DecapsulationKey)` | `mlkem.key_set_value.spec`  | decoding dk                      |
-//! |          | `decapsulate`                         | `mlkem.decapsulate.spec`    | `ML-KEM.Decaps` (Alg. 21)        |
+//! `keygen`, `encaps` and `decaps` below are those three workflows at ML-KEM-1024, importing keys
+//! with `FLAG_KEY_NO_FIPS`. `wallet/symcrypt/WalletMlKem1024.lean` writes them in Lean over
+//! SymCrypt's translation of the functions they call, as Aeneas translates SymCrypt's
+//! workflows, and states, with proofs adapted from SymCrypt's proofs of the workflows:
+//! - `keygen(d || z)` returns `ML-KEM.KeyGen_internal(d, z)` (FIPS 203 Algorithm 16)
+//! - `encaps(ek, m)` returns `ML-KEM.Encaps_internal(ek, m)` (Algorithm 17) for every `ek` it
+//!   accepts, and every key it accepts passes the modulus check of section 7.2
+//! - `decaps(dk, c)` returns `ML-KEM.Decaps(dk, c)` (Algorithm 21, with the hash check of 7.3)
+//! The Lean is written by hand from the Rust, not translated by Charon and Aeneas.
+//! `wallet/scripts/symcrypt_wallet_proof.py` checks it; until `bench/results` holds a
+//! `symcrypt-wallet-lean` record with exit 0, these proofs are unchecked.
 //!
 //! SymCrypt's Rust code is built to be linked into SymCrypt's C library, from which it imports a
 //! few symbols. The wallet is linked without that library, so it defines them below, as one of
@@ -22,9 +23,8 @@
 //! it at `wallet/symcrypt-env`, which holds two empty archives, since every symbol the Rust code
 //! needs is defined here.
 //!
-//! Keys are imported with `FLAG_KEY_NO_FIPS` (0x100), which only skips SymCrypt's FIPS 140
-//! self-test (`SymCryptMlKemSelftest`, run once before the first import); every input check is
-//! the same with or without it. The theorems hold for every value of the flags argument.
+//! `FLAG_KEY_NO_FIPS` (0x100) only skips SymCrypt's FIPS 140 self-test (`SymCryptMlKemSelftest`,
+//! run once before the first import); every input check is the same with or without it.
 
 use std::sync::atomic::{compiler_fence, AtomicU32, Ordering};
 use symcrust::mlkem::{self, key};
@@ -32,99 +32,81 @@ use symcrust::mlkem::{self, key};
 /// `FLAG_KEY_NO_FIPS` of src/mlkem/mlkem.rs (private there).
 const FLAG_KEY_NO_FIPS: u32 = 0x100;
 
-/// The ML-KEM parameter sets the wallet uses from SymCrypt.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Set {
-    MlKem768,
-    MlKem1024,
-}
+/// FIPS 203 section 8, ML-KEM-1024: encapsulation key 384k + 32, decapsulation key 768k + 96,
+/// ciphertext 32(d_u k + d_v), with k = 4.
+pub const EK_LEN: usize = 1568;
+pub const DK_LEN: usize = 3168;
+pub const CT_LEN: usize = 1568;
 
-impl Set {
-    fn params(self) -> key::Params {
-        match self {
-            Set::MlKem768 => key::Params::MlKem768,
-            Set::MlKem1024 => key::Params::MlKem1024,
-        }
-    }
-    fn k(self) -> usize {
-        match self {
-            Set::MlKem768 => 3,
-            Set::MlKem1024 => 4,
-        }
-    }
-    /// FIPS 203 section 8: 384k + 32.
-    pub const fn ek_len(self) -> usize {
-        match self {
-            Set::MlKem768 => 1184,
-            Set::MlKem1024 => 1568,
-        }
-    }
-    /// FIPS 203 section 8: 768k + 96.
-    pub const fn dk_len(self) -> usize {
-        match self {
-            Set::MlKem768 => 2400,
-            Set::MlKem1024 => 3168,
-        }
-    }
-    pub const fn ct_len(self) -> usize {
-        match self {
-            Set::MlKem768 => 1088,
-            Set::MlKem1024 => 1568,
-        }
-    }
-}
-
-/// SymCrypt's `SYMCRYPT_ERROR` is a C-like enum that symcrust does not export; `NoError` is 0.
-macro_rules! ok {
+/// SymCrypt's `ok_or` (src/mlkem/workflow.rs, private there): `Some(())` when the error is
+/// `NoError`, which is 0 (`SYMCRYPT_ERROR` is a C-like enum that symcrust does not export).
+macro_rules! ok_or {
     ($e:expr) => {
-        ($e as u32) == 0
+        if ($e as u32) == 0 { Some(()) } else { None }
     };
 }
 
-fn import(set: Set, bytes: &[u8], format: key::Format) -> Option<Box<key::Key>> {
-    let mut k = key::key_allocate(set.params()).ok()?;
-    ok!(mlkem::key_set_value(bytes, format, FLAG_KEY_NO_FIPS, &mut k)).then_some(k)
-}
+// The next three functions have the shape of `alice_setup`, `bob_encapsulate` and
+// `alice_decapsulate` in SymCrypt's src/mlkem/workflow.rs, at ML-KEM-1024 instead of
+// ML-KEM-768 and with FLAG_KEY_NO_FIPS on import, and return `None` where those return an
+// error. wallet/symcrypt/WalletMlKem1024.lean writes them in Lean over SymCrypt's
+// translation of the functions they call, line for line, and proves what each returns.
 
 /// `ML-KEM.KeyGen_internal(d, z)` from the 64 bytes `d || z`: the encapsulation key and the
-/// decapsulation key, in FIPS 203's encodings.
-pub fn keygen(set: Set, d_z: &[u8; 64]) -> (Vec<u8>, Vec<u8>) {
-    let k = import(set, d_z, key::Format::PrivateSeed).expect("SymCrypt refused a 64-byte seed");
-    debug_assert_eq!(set.k(), set.ek_len() / 384);
-    let mut ek = vec![0u8; set.ek_len()];
-    let mut dk = vec![0u8; set.dk_len()];
-    assert!(ok!(mlkem::key_get_value(&k, &mut ek, key::Format::EncapsulationKey, 0)));
-    assert!(ok!(mlkem::key_get_value(&k, &mut dk, key::Format::DecapsulationKey, 0)));
-    (ek, dk)
+/// decapsulation key, in FIPS 203's encodings. `None` only if allocation fails.
+pub fn keygen(seed: &[u8; 64]) -> Option<([u8; EK_LEN], [u8; DK_LEN])> {
+    let mut key = key::key_allocate(key::Params::MlKem1024).ok()?;
+    ok_or!(mlkem::key_set_value(seed, key::Format::PrivateSeed, FLAG_KEY_NO_FIPS, &mut key))?;
+
+    let mut enc = [0u8; EK_LEN];
+    ok_or!(mlkem::key_get_value(&key, &mut enc, key::Format::EncapsulationKey, 0))?;
+
+    let mut dec = [0u8; DK_LEN];
+    ok_or!(mlkem::key_get_value(&key, &mut dec, key::Format::DecapsulationKey, 0))?;
+
+    Some((enc, dec))
 }
 
-/// Whether `ek` passes FIPS 203's encapsulation key check (length and modulus), as SymCrypt
-/// imports it.
-pub fn ek_valid(set: Set, ek: &[u8]) -> bool {
-    import(set, ek, key::Format::EncapsulationKey).is_some()
+/// `ML-KEM.Encaps_internal(ek, m)`: the shared secret and the ciphertext. `None` when SymCrypt
+/// refuses `ek` (it fails FIPS 203's modulus check) or allocation fails.
+pub fn encaps(ek: &[u8; EK_LEN], m: &[u8; 32]) -> Option<([u8; 32], [u8; CT_LEN])> {
+    let mut key = key::key_allocate(key::Params::MlKem1024).ok()?;
+    ok_or!(mlkem::key_set_value(ek, key::Format::EncapsulationKey, FLAG_KEY_NO_FIPS, &mut key))?;
+
+    let mut secret = [0u8; 32];
+    let mut ct = [0u8; CT_LEN];
+    ok_or!(mlkem::encapsulate_ex(&key, m, &mut secret, &mut ct))?;
+
+    Some((secret, ct))
 }
 
-/// Whether `dk` passes FIPS 203's decapsulation key checks (lengths and the hash of the
-/// encapsulation key it holds), as SymCrypt imports it.
-pub fn dk_valid(set: Set, dk: &[u8]) -> bool {
-    import(set, dk, key::Format::DecapsulationKey).is_some()
+/// `ML-KEM.Decaps(dk, c)`. `None` when SymCrypt refuses `dk` (FIPS 203's hash check) or
+/// allocation fails.
+pub fn decaps(dk: &[u8; DK_LEN], ct: &[u8; CT_LEN]) -> Option<[u8; 32]> {
+    let mut key = key::key_allocate(key::Params::MlKem1024).ok()?;
+    ok_or!(mlkem::key_set_value(dk, key::Format::DecapsulationKey, FLAG_KEY_NO_FIPS, &mut key))?;
+
+    let mut secret = [0u8; 32];
+    ok_or!(mlkem::decapsulate(&key, ct, &mut secret))?;
+
+    Some(secret)
 }
 
-/// `ML-KEM.Encaps_internal(ek, m)`: the ciphertext and the shared secret, or `None` when `ek`
-/// fails the encapsulation key check.
-pub fn encaps(set: Set, ek: &[u8], m: &[u8; 32]) -> Option<(Vec<u8>, [u8; 32])> {
-    let k = import(set, ek, key::Format::EncapsulationKey)?;
-    let mut ct = vec![0u8; set.ct_len()];
-    let mut ss = [0u8; 32];
-    ok!(mlkem::encapsulate_ex(&k, m, &mut ss, &mut ct)).then_some((ct, ss))
+/// Whether SymCrypt accepts `ek` as an ML-KEM-1024 encapsulation key: of the right length and
+/// passing FIPS 203's modulus check (an accepted key passes it, `encaps_keycheck_holds` in
+/// SymCrypt's Encaps.lean).
+pub fn ek_valid(ek: &[u8]) -> bool {
+    let Ok(ek) = <&[u8; EK_LEN]>::try_from(ek) else { return false };
+    let Ok(mut key) = key::key_allocate(key::Params::MlKem1024) else { return false };
+    ok_or!(mlkem::key_set_value(ek, key::Format::EncapsulationKey, FLAG_KEY_NO_FIPS, &mut key)).is_some()
 }
 
-/// `ML-KEM.Decaps_internal(dk, c)`, or `None` when `dk` fails the decapsulation key check or
-/// `c` has the wrong length.
-pub fn decaps(set: Set, dk: &[u8], ct: &[u8]) -> Option<[u8; 32]> {
-    let k = import(set, dk, key::Format::DecapsulationKey)?;
-    let mut ss = [0u8; 32];
-    ok!(mlkem::decapsulate(&k, ct, &mut ss)).then_some(ss)
+/// Whether SymCrypt accepts `dk` as an ML-KEM-1024 decapsulation key: of the right length and
+/// passing FIPS 203's hash check.
+pub fn dk_valid(dk: &[u8]) -> bool {
+    let Ok(dk) = <&[u8; DK_LEN]>::try_from(dk) else { return false };
+    let Ok(mut key) = key::key_allocate(key::Params::MlKem1024) else { return false };
+    ok_or!(mlkem::key_set_value(dk, key::Format::DecapsulationKey, FLAG_KEY_NO_FIPS, &mut key)).is_some()
 }
 
 // The symbols symcrust imports from SymCrypt's C library (src/symcryptcommon.rs and the
@@ -191,21 +173,17 @@ mod tests {
     /// FIPS 203's input checks, as SymCrypt applies them on import.
     #[test]
     fn input_checks() {
-        for set in [Set::MlKem768, Set::MlKem1024] {
-            let (ek, dk) = keygen(set, &[7u8; 64]);
-            assert!(ek_valid(set, &ek) && dk_valid(set, &dk));
-            let mut bad = ek.clone();
-            bad[0] = 0xff;
-            bad[1] |= 0x0f; // first coefficient 4095 >= q
-            assert!(!ek_valid(set, &bad) && encaps(set, &bad, &[1u8; 32]).is_none());
-            assert!(!ek_valid(set, &ek[1..]));
-            let mut bad_dk = dk.clone();
-            let h = 768 * set.k() + 32;
-            bad_dk[h] ^= 1; // H(ek) inside dk
-            assert!(!dk_valid(set, &bad_dk) && decaps(set, &bad_dk, &vec![0u8; set.ct_len()]).is_none());
-            let (ct, ss) = encaps(set, &ek, &[1u8; 32]).unwrap();
-            assert_eq!(decaps(set, &dk, &ct), Some(ss));
-            assert!(decaps(set, &dk, &ct[1..]).is_none());
-        }
+        let (ek, dk) = keygen(&[7u8; 64]).unwrap();
+        assert!(ek_valid(&ek) && dk_valid(&dk));
+        let mut bad = ek;
+        bad[0] = 0xff;
+        bad[1] |= 0x0f; // first coefficient 4095 >= q
+        assert!(!ek_valid(&bad) && encaps(&bad, &[1u8; 32]).is_none());
+        assert!(!ek_valid(&ek[1..]) && !dk_valid(&dk[1..]));
+        let mut bad_dk = dk;
+        bad_dk[768 * 4 + 32] ^= 1; // H(ek) inside dk
+        assert!(!dk_valid(&bad_dk) && decaps(&bad_dk, &[0u8; CT_LEN]).is_none());
+        let (ss, ct) = encaps(&ek, &[1u8; 32]).unwrap();
+        assert_eq!(decaps(&dk, &ct), Some(ss));
     }
 }

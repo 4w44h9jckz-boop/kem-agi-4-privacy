@@ -119,19 +119,21 @@ fn xwing_accepts_pk(pk: &[u8]) -> bool {
     pqsap_wallet::suites::xwing::XWingKem::pk_from_bytes(pk).is_some()
 }
 
-use pqsap_wallet::suites::symcrypt::{self as sc, Set};
+use pqsap_wallet::suites::symcrypt as sc;
 const SYMCRYPT: &str = "SymCrypt c2e575a (symcrust, Rust)";
 fn sc_keygen(seed: &[u8]) -> (Vec<u8>, Vec<u8>) {
-    sc::keygen(Set::MlKem1024, seed.try_into().unwrap())
+    let (ek, dk) = sc::keygen(seed.try_into().unwrap()).unwrap();
+    (ek.to_vec(), dk.to_vec())
 }
 fn sc_encaps(pk: &[u8], e: &[u8]) -> Option<(Vec<u8>, [u8; 32])> {
-    sc::encaps(Set::MlKem1024, pk, e.try_into().unwrap())
+    let (ss, ct) = sc::encaps(pk.try_into().ok()?, e.try_into().unwrap())?;
+    Some((ct.to_vec(), ss))
 }
 fn sc_decaps(sk: &[u8], ct: &[u8]) -> Option<[u8; 32]> {
-    sc::decaps(Set::MlKem1024, sk, ct)
+    sc::decaps(sk.try_into().ok()?, ct.try_into().ok()?)
 }
 fn sc_accepts_pk(pk: &[u8]) -> bool {
-    sc::ek_valid(Set::MlKem1024, pk)
+    sc::ek_valid(pk)
 }
 
 /// The subjects: the wallet's KEMs.

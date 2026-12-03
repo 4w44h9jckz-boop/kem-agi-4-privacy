@@ -3,9 +3,7 @@
 
 use crate::kem::{expand, sub_seed, Bound, Kem, KemBytes};
 use crate::suite::Named;
-use crate::suites::symcrypt::{self as sc, Set};
-
-const SET: Set = Set::MlKem1024;
+use crate::suites::symcrypt as sc;
 
 pub struct MlKem1024;
 
@@ -18,37 +16,40 @@ impl Kem for MlKem1024 {
     fn keygen(c: &[u8; 32]) -> (Vec<u8>, Vec<u8>) {
         let mut d_z = [0u8; 64];
         expand(c, b"mlkem1024/keygen", &mut d_z);
-        sc::keygen(SET, &d_z)
+        let (ek, dk) = sc::keygen(&d_z).expect("allocation");
+        (ek.to_vec(), dk.to_vec())
     }
     fn encaps(pk: &Vec<u8>, c: &[u8; 32]) -> ([u8; 32], Vec<u8>) {
-        let (ct, ss) = sc::encaps(SET, pk, &sub_seed(c, b"mlkem1024/encaps")).expect("a checked encapsulation key");
-        (ss, ct)
+        let ek = pk[..].try_into().expect("a checked encapsulation key");
+        let (ss, ct) = sc::encaps(ek, &sub_seed(c, b"mlkem1024/encaps")).expect("a checked encapsulation key");
+        (ss, ct.to_vec())
     }
     fn decaps(sk: &Vec<u8>, ct: &Vec<u8>) -> [u8; 32] {
-        sc::decaps(SET, sk, ct).expect("a checked decapsulation key and a ciphertext of the right length")
+        let (dk, ct) = (sk[..].try_into().expect("a checked decapsulation key"), ct[..].try_into().expect("a ciphertext of the right length"));
+        sc::decaps(dk, ct).expect("a checked decapsulation key")
     }
 }
 
 impl KemBytes for MlKem1024 {
-    const CT_LEN: usize = SET.ct_len();
-    const PK_LEN: usize = SET.ek_len();
+    const CT_LEN: usize = sc::CT_LEN;
+    const PK_LEN: usize = sc::EK_LEN;
     fn pk_to_bytes(pk: &Vec<u8>) -> Vec<u8> {
         pk.clone()
     }
     fn pk_from_bytes(b: &[u8]) -> Option<Vec<u8>> {
-        sc::ek_valid(SET, b).then(|| b.to_vec())
+        sc::ek_valid(b).then(|| b.to_vec())
     }
     fn sk_to_bytes(sk: &Vec<u8>) -> Vec<u8> {
         sk.clone()
     }
     fn sk_from_bytes(b: &[u8]) -> Option<Vec<u8>> {
-        sc::dk_valid(SET, b).then(|| b.to_vec())
+        sc::dk_valid(b).then(|| b.to_vec())
     }
     fn ct_to_bytes(ct: &Vec<u8>) -> Vec<u8> {
         ct.clone()
     }
     fn ct_from_bytes(b: &[u8]) -> Option<Vec<u8>> {
-        (b.len() == SET.ct_len()).then(|| b.to_vec())
+        (b.len() == sc::CT_LEN).then(|| b.to_vec())
     }
     fn ss_to_bytes(ss: &[u8; 32]) -> Vec<u8> {
         ss.to_vec()
