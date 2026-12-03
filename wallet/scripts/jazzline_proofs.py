@@ -18,7 +18,8 @@ license. The script unpacks the Zenodo tarball afresh into /root/deps/jazzline-w
 
 Tools, all outside the repository (built by /root/deps/jazzline-tools/*.sh):
   Jasmin      the artifact's own jasmin/ (Jazzline's fork, with jazz2cl), Coq 8.19.2, mathcomp 2.2.0
-  EasyCrypt   0df85113 (the artifact's Dockerfile), in the opam switch `jazzline`
+  EasyCrypt   r2026.07, in the opam switch `easycrypt-r2026.07` (see EASYCRYPT_REF below; the
+              Dockerfile names 0df85113 but builds from a tarball the artifact does not ship)
   CryptoLine  9c8f696 (the Dockerfile clones HEAD; this is the last commit before the artifact's date),
               Boolector 3.2.4, Singular 4.4.0p7 (CryptoLine's install scripts), in the opam switch `cryptoline`
   provers     the Dockerfile's, under the versioned names it installs them as: Alt-Ergo 2.4.2 and 2.5.2 (each
@@ -47,7 +48,12 @@ WORK = f"{DEPS}/jazzline-work"
 TOOLS = f"{DEPS}/jazzline-tools"
 OPAMROOT = f"{DEPS}/opam-jazzline"
 JASMIN = f"{DEPS}/jazzline-build/jasmin"
-EASYCRYPT_COMMIT = "0df85113c4a399990f3f8ed93db5047a8844f8a9"
+# The Dockerfile's EASYCRYPT_COMMIT is 0df85113 (May 2024), but it builds EasyCrypt from an
+# easycrypt.tar.gz the artifact does not ship, and 0df85113 cannot parse the `bind` command of
+# specs/common/bindings.ec (bench/results/2026-12-03-jazzline-xwing-2.json). r2026.07 is EasyCrypt's
+# first release with `bind`; it is built in its own opam switch (setup-easycrypt-2026.sh).
+EASYCRYPT_SWITCH = os.environ.get("JAZZLINE_EASYCRYPT_SWITCH", "easycrypt-r2026.07")
+EASYCRYPT_REF = os.environ.get("JAZZLINE_EASYCRYPT_REF", "r2026.07")
 CRYPTOLINE_COMMIT = "9c8f696901156700bade9358a566840ac0424a9f"
 PROVERS = f"{TOOLS}/bin"  # alt-ergo-2.4.2, cvc4-1.8, ... (setup-provers.sh, setup.sh)
 PROVER_NAMES = ["alt-ergo-2.4.2", "alt-ergo-2.5.2", "cvc4-1.8", "cvc5-1.0.6", "z3-4.8.17", "z3-4.12.6"]
@@ -277,22 +283,41 @@ def main():
         tools["boolector"] = sh(["boolector", "--version"], env=e)
         tools["singular"] = sh("Singular --version | head -1", env=e)
         checks = []
+        regen = f"{WORK}/cl-regenerated"
+        os.makedirs(regen, exist_ok=True)
+        ok = lambda code, out: code == 0 and bool(re.search(r"(?im)^\s*Verification result:\s*\[OK\]", out))
         for d in ["x25519_ref", "x25519_mulx"]:
             mk = open(f"{ex}/{d}/Makefile").read()
             for jazz, fn, cl in re.findall(r"jazz2cl (\S+\.jazz) -f (\S+) > (\S+\.cl)", mk):
                 shipped = open(f"{ex}/{d}/{cl}").read()
-                g_code, _, g_out = run(["jazz2cl", jazz, "-f", fn], f"{ex}/{d}", e)
                 c_code, c_secs, c_out = run(["cv", "-v", cl], f"{ex}/{d}", e, f"{logdir}/cv-{d}-{cl}.log")
-                checks.append({"dir": d, "model": cl, "function": fn, "jazz2cl_exit": g_code,
-                               "regenerated_same_as_shipped": g_code == 0 and g_out == shipped,
-                               "cv_exit": c_code, "cv_seconds": c_secs,
-                               "cv_verified": c_code == 0 and bool(re.search(r"(?im)^\s*Final result:\s*\[OK\]", c_out)),
-                               "cv_tail": c_out.splitlines()[-4:]})
+                g = subprocess.run(["jazz2cl", jazz, "-f", fn], cwd=f"{ex}/{d}", env=e, capture_output=True, text=True)
+                row = {"dir": d, "model": cl, "function": fn,
+                       "shipped": {"cv_exit": c_code, "cv_seconds": c_secs, "cv_verified": ok(c_code, c_out),
+                                   "cv_result": [l for l in c_out.splitlines() if "result" in l.lower()][-1:]},
+                       "jazz2cl_exit": g.returncode,
+                       "regenerated_same_as_shipped": g.returncode == 0 and g.stdout == shipped}
+                if g.returncode == 0:
+                    path = f"{regen}/{d}-{cl}"
+                    open(path, "w").write(g.stdout)
+                    r_code, r_secs, r_out = run(["cv", "-v", path], f"{ex}/{d}", e, f"{logdir}/cv-regenerated-{d}-{cl}.log")
+                    row["regenerated"] = {"cv_exit": r_code, "cv_seconds": r_secs, "cv_verified": ok(r_code, r_out),
+                                          "lines": g.stdout.count("\n"), "shipped_lines": shipped.count("\n")}
+                else:
+                    row["jazz2cl_error"] = [l for l in (g.stdout + g.stderr).splitlines() if l.strip()][-2:]
+                checks.append(row)
         results["cryptoline"] = checks
 
     if "easycrypt" in only:
-        tools["easycrypt_commit"] = EASYCRYPT_COMMIT
-        tools["easycrypt"] = sh("easycrypt config | head -20", env=e)
+        sw = f"{OPAMROOT}/{EASYCRYPT_SWITCH}"
+        e = dict(e, PATH=f"{PROVERS}:{sw}/bin:" + e["PATH"], OPAM_SWITCH_PREFIX=sw, OCAMLPATH=f"{sw}/lib",
+                 CAML_LD_LIBRARY_PATH=f"{sw}/lib/stublibs")
+        pin = sh(f"opam pin list --switch={EASYCRYPT_SWITCH} | grep '^easycrypt'", env=e)
+        tools["easycrypt_switch"] = EASYCRYPT_SWITCH
+        tools["easycrypt_pin"] = pin
+        tools["easycrypt_commit"] = sh(["git", "-C", f"{TOOLS}/easycrypt", "rev-parse", EASYCRYPT_REF + "^{commit}"])
+        tools["easycrypt"] = sh("easycrypt config 2>&1 | head -12", env=e)
+        tools["why3"] = sh("why3 --version 2>&1", env=e)
         tools["provers"] = {p: sh(f"{p} --version 2>&1 | head -1", env=e) for p in PROVER_NAMES}
         w_code, _, w_out = run(["easycrypt", "why3config"], xw, e, f"{logdir}/why3config.log")
         code, secs, out = run(["easycrypt", "runtest", "-jobs", "2", "tests.config", "xwing"], xw, e,
