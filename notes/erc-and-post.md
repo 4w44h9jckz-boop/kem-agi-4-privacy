@@ -92,9 +92,18 @@ slides. The current record is `bench/results/2026-12-03-lean-spec-check-6.json`,
   `wallet/scripts/jazzline_proofs.py` (`bench/results/2026-12-03-jazzline-xwing.json`): the theories `X-Wing-Correction-Proof.ec` loads leave 59
   lemmas unproved, all in the Keccak and ML-KEM Keccak proofs, and state SHA-3 calls' correctness
   as axioms (`MLKEM_keccak_avx2.ec`, `MLKEM_keccak_ref.ec`); 20 more are marked "Proven by
-  Cryptoline". That inventory reads the files; which of them the theorem uses waits for an
-  EasyCrypt run. The post does not give the full libcrux run's 31 failing modules
-  (`wallet/README.md`), since it cannot cite this repository; the owner decides whether to add it.
+  Cryptoline". That inventory reads the files. The EasyCrypt runs since
+  (`2026-12-03-jazzline-xwing-3.json` under r2026.07, `-4` under `0df85113`, the Dockerfile's pin)
+  found that no public EasyCrypt runs the correctness theorems: `0df85113` cannot parse the
+  proofs' `bind circuit`, and r2026.07, the first release with `bind`, spells it differently.
+  CryptoLine verifies all 12 shipped models, and `jkem.s` rebuilds byte for byte. The post gives
+  neither this nor the full libcrux run's 31 failing modules (`wallet/README.md`), since it cannot
+  cite this repository; the owner decides whether to add them.
+- Two findings about Jazzline's code are the authors' to hear, and telling them is the owner's
+  act: `jkem.s` uses the MMX registers and returns without `emms`, against the x86-64 psABI, so
+  x87 floating point fails after a call (`wallet/src/suites/jazzline.rs`, test
+  `x87_state_after_a_call`; the wallet issues `emms` itself); and the proofs need an EasyCrypt
+  that is not public (`wallet/README.md`).
 
 ## Stated, not proved
 
