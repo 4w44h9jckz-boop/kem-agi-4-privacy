@@ -132,7 +132,8 @@ The numbers come from these records in `bench/results/`, on one shared 2.1 GHz X
 
 | Record | Commit | What |
 |---|---|---|
-| `2026-11-30-wallet-scenarios-5.json`, `2026-11-30-erc-behaviour-tests-4.json`, `2026-11-30-wallet-suites-6.json`, `2026-11-30-e2e-4.json` | `ced7eea` | the ERC's suites `0x01` and `0x03` |
+| `2026-12-03-wallet-suites.json` | `69c1b07` | the ERC's suites `0x01` and `0x03`, ML-KEM-1024 from SymCrypt |
+| `2026-11-30-wallet-scenarios-5.json`, `2026-11-30-erc-behaviour-tests-4.json`, `2026-11-30-e2e-4.json` | `ced7eea` | the same suites, ML-KEM-1024 from libcrux, which gives the same bytes as SymCrypt's (`suites/mlkem1024.rs`, test `agrees_with_libcrux`) |
 | `2026-11-30-erc-behaviour-tests-5.json` | `1f12ffc` | adds test F, keys off chain; written from a dirty worktree (its `worktree_dirty` field) |
 | `2026-12-01-e2e.json` | `4decb07` | Railgun's suite list checked against its commitment |
 | `2026-11-30-differential-trace.json` | `ddee102` | the crate against Lean's trace |
@@ -141,12 +142,14 @@ The numbers come from these records in `bench/results/`, on one shared 2.1 GHz X
 | `2026-12-03-kem-differential.json` | `2cbeccd` | the same without noble-post-quantum |
 | `2026-12-03-libcrux-mlkem-fstar.json` | `1d8593d` | libcrux's ML-KEM proofs, run in full |
 | `2026-12-03-libcrux-mlkem-fstar-inventory.json` | `1e16ffb` | what that run leaves unproved |
+| `2026-12-03-symcrypt-mlkem-lean.json` | `ad82ed2` | SymCrypt's Lean proofs of ML-KEM and SHA-3, re-checked from an empty build |
 | `2026-12-03-symcrypt-wallet-lean.json` | `9b1dd68` | the wallet's three calls into SymCrypt, proved in Lean |
 
 The other records are clean, and each is for its own commit:
 
 | Records | Commit | Differs in |
 |---|---|---|
+| `wallet-suites-6` (`2026-11-30-*.json`) | `ced7eea` | ML-KEM-1024 from libcrux |
 | `wallet-scenarios-4`, `erc-behaviour-tests-3`, `wallet-suites-5`; `e2e-3` (all `2026-11-30-*.json`) | `074fdbb`; `3e5a4da` | the candidate is suite `0x02`, the receivers' second suite |
 | `wallet-scenarios-3`, `erc-behaviour-tests-2`; `wallet-suites-4` | `3dd2072`; `02e43b0` | `233ad7f`'s draft: no spending schemes, scenario 8's previous construction |
 | `wallet-scenarios-2`, `wallet-suites-3`, `e2e-2`, `erc-behaviour-tests` | `6db4049`, `82aee85` | `ade613c`'s draft: round-3 FrodoKEM, the removals rule |
@@ -217,7 +220,11 @@ Suite `0x03` takes ML-KEM-1024 from SymCrypt's Rust code (`src/suites/symcrypt.r
 `SymCRust/src/mlkem` differs from the branch's. SymCrypt translates that code
 to Lean with Charon and Aeneas and proves each public function against its Lean transcription of
 FIPS 203 and FIPS 202. `scripts/symcrypt_proofs.py` re-checks those proofs from an empty build
-directory; its record is pending. The wallet calls SymCrypt in the shape of SymCrypt's
+directory (`2026-12-03-symcrypt-mlkem-lean.json`): the build passes in 27 minutes, the Lean
+specification passes NIST's known-answer vectors (one per parameter set for `KeyGen_internal`,
+`Encaps_internal` and `Decaps`), and none of the eight public theorems (ML-KEM's six, one-shot
+SHA-3 and SHAKE) depends on `sorry`. Four declarations of Aeneas's Lean library do, two in its
+model of slices and two in its string iterators, and no theorem depends on them. The wallet calls SymCrypt in the shape of SymCrypt's
 own workflows (`src/mlkem/workflow.rs`), and `symcrypt/WalletMlKem1024.lean` writes its three
 functions in Lean and proves, with SymCrypt's proofs of those workflows adapted
 (`scripts/symcrypt_wallet_proof.py`, `2026-12-03-symcrypt-wallet-lean.json`, no `sorry`):
@@ -245,13 +252,19 @@ match derive the stealth address and open the note):
 
 | Suite | Entry not the receiver's | Entry the receiver's |
 |---|---|---|
-| X-Wing | 99 us | 202 us |
-| ML-KEM-1024 | 38 us | 138 us |
+| X-Wing | 102 us | 211 us |
+| ML-KEM-1024 | 106 us | 215 us |
 | the candidate, salted FrodoKEM (`wallet-suites-5.json`) | 453 us | 561 us |
 | the candidate, round-3 FrodoKEM (`wallet-suites-3.json`) | 480 us | 584 us |
 
 libcrux's X-Wing recomputes the X25519 public key on every decapsulation, so two X25519 scalar
-multiplications dominate its time.
+multiplications dominate its time. ML-KEM-1024 imports the viewing key into SymCrypt twice per entry:
+once when the scan parses it (35 us, `view_sk_parse`), and again in `decaps`. Each import checks
+the key as FIPS 203 asks, recomputes its hash and expands its 4x4 matrix. With libcrux's
+ML-KEM-1024 the same scan took 38 us and 138 us (`2026-11-30-wallet-suites-6.json`). Importing the
+key once per scan would save most of the difference; the wallet does not do that yet, and the
+Lean proof would then rest on SymCrypt's theorem for `decapsulate` on an imported key rather than
+on the workflow.
 
 ### Scenarios
 
