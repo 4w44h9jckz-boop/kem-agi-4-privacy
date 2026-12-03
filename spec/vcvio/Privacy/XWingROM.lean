@@ -67,6 +67,26 @@ theorem pre_compose (sk₁ : K₁.SK) (x : F) {α : Type}
 
 end XWingROM
 
+/-! ## Steps that only record -/
+
+section Record
+
+variable {α κ φ ψ : Type}
+
+theorem lift_proj (oa : ProbComp α) (f : ψ → κ) (s : ψ) :
+    Prod.map id f <$> (StateT.lift oa : StateT ψ ProbComp α).run s = (fun u => (u, f s)) <$> oa := by
+  simp [StateT.run_lift]
+
+theorem mk_proj (m : ProbComp (α × κ)) (fl : α × κ → φ) :
+    Prod.map id Prod.fst <$> ((fun z => (z.1, z.2, fl z)) <$> m) = m := by
+  simp [Functor.map_map]
+
+theorem mk_proj_some (m : StateT κ ProbComp α) (s : κ) (fl : α × κ → φ) :
+    Prod.map id Prod.fst <$> ((fun z => (some z.1, z.2, fl z)) <$> m.run s) = (some <$> m).run s := by
+  simp [Functor.map_map]
+
+end Record
+
 /-! ## Programming the oracle at the challenge point -/
 
 section Programming
@@ -160,6 +180,19 @@ theorem hop_up (b : Bool) (oa : R → OracleComp (unifSpec + (D →ₒ R)) Bool)
     refine prEvent_bind_mono_of_support _ _ _ fun kR _ => ?_
     refine le_trans (prEvent_le_one _) (le_of_eq ?_)
     exact ((prEvent_eq_one_iff _ _).2 fun z hz => Or.inr (run_cached (oa kR) hs z hz)).symm
+
+/-- A step of the lazy random oracle at `pt` leaves every other entry of the cache alone. -/
+theorem ro_support_apply {pt t : D} (h : pt ≠ t) {s : (D →ₒ R).QueryCache} {z : R × (D →ₒ R).QueryCache}
+    (hz : z ∈ support (((D →ₒ R).randomOracle pt).run s)) : z.2 t = s t := by
+  rw [randomOracle.run_eq] at hz
+  rcases hs : s pt with _ | v
+  · rw [hs] at hz
+    simp only [support_bind, support_pure, Set.mem_iUnion, Set.mem_singleton_iff] at hz
+    obtain ⟨u, _, rfl⟩ := hz
+    exact QueryCache.cacheQuery_of_ne _ _ (Ne.symm h)
+  · rw [hs] at hz
+    rw [support_pure, Set.mem_singleton_iff] at hz
+    rw [hz]
 
 end Programming
 
@@ -349,6 +382,225 @@ theorem hop (A : (xwingRO K₁ F g Key).IND_CCA_Adversary) :
   constructor
   · exact (xr_up K₁ F g Key A true).trans (hup.trans (add_le_add (xr_lo K₁ F g Key A false) le_rfl))
   · exact (xr_up K₁ F g Key A false).trans (hup.trans (add_le_add (xr_lo K₁ F g Key A true) le_rfl))
+
+/-! ## Recording a query at the challenge point -/
+
+omit [DecidableEq K₁.CT] [DecidableEq K₁.SS] [DecidableEq G] [SampleableType Key] in
+theorem decaps_eq (sk₁ : K₁.SK) (x : F) (c : K₁.CT × G) :
+    (xwingRO K₁ F g Key).decaps (sk₁, x, x • g) c
+      = some <$> (query (spec := unifSpec + roSpec K₁ (G := G) Key)
+          (.inr (K₁.decaps sk₁ c.1, x • c.2, c.2, x • g)) : OracleComp _ Key) := by
+  simp [hybridRO]
+
+theorem post_compose (sk₁ : K₁.SK) (x : F) (cS : K₁.CT × G) {α : Type}
+    (oa : OracleComp (xwingRO K₁ F g Key).IND_CCA_oracleSpec α) :
+    simulateQ (romI K₁ Key)
+        (simulateQ ((xwingRO K₁ F g Key).IND_CCA_postChallengeImpl (sk₁, x, x • g) cS) oa)
+      = simulateQ (postR K₁ F g Key sk₁ x cS) oa := by
+  apply QueryImpl.simulateQ_simulateQ_eq_of_apply
+  rintro (t | c)
+  · dsimp only [postR, KEMScheme.IND_CCA_postChallengeImpl, QueryImpl.add]
+    erw [simulateQ_spec_query]
+  · dsimp only [postR, KEMScheme.IND_CCA_postChallengeImpl, QueryImpl.add]
+    by_cases h : c = cS
+    · simp only [h, ↓reduceIte]
+      exact simulateQ_pure _ _
+    · simp only [h, ↓reduceIte]
+      erw [decaps_eq, simulateQ_map, simulateQ_spec_query]
+      rfl
+
+/-- The post-challenge oracles of the middle game, which also record a query at the challenge
+point `tS`: the adversary's own, by the point's `G` coordinate, or a decapsulation query's, by
+its first ciphertext. -/
+noncomputable def flagR (sk₁ : K₁.SK) (x : F) (cStar : K₁.CT × G) (tS : K₁.SS × G × G × G) :
+    QueryImpl ((xwingRO K₁ F g Key).IND_CCA_oracleSpec)
+      (StateT ((roSpec K₁ (G := G) Key).QueryCache × Option G × Option K₁.CT) ProbComp) :=
+  QueryImpl.add
+    (QueryImpl.add (fun n => (StateT.lift (query (spec := unifSpec) n) :
+        StateT ((roSpec K₁ (G := G) Key).QueryCache × Option G × Option K₁.CT) ProbComp _))
+      fun pt => StateT.mk fun σ =>
+        (fun z => (z.1, z.2, if pt = tS then some pt.2.1 else σ.2.1, σ.2.2)) <$>
+          ((roSpec K₁ (G := G) Key).randomOracle pt).run σ.1)
+    fun c => StateT.mk fun σ =>
+      if c = cStar then pure (none, σ)
+      else (fun z => (some z.1, z.2, σ.2.1,
+          if (K₁.decaps sk₁ c.1, x • c.2, c.2, x • g) = tS then some c.1 else σ.2.2)) <$>
+        ((roSpec K₁ (G := G) Key).randomOracle (K₁.decaps sk₁ c.1, x • c.2, c.2, x • g)).run σ.1
+
+/-- Recording changes no answer: dropping the record gives the middle game's oracles. -/
+theorem flag_proj (sk₁ : K₁.SK) (x : F) (cS : K₁.CT × G) (tS : K₁.SS × G × G × G)
+    (t : ((xwingRO K₁ F g Key).IND_CCA_oracleSpec).Domain)
+    (σ : (roSpec K₁ (G := G) Key).QueryCache × Option G × Option K₁.CT) :
+    Prod.map id Prod.fst <$> (flagR K₁ F g Key sk₁ x cS tS t).run σ
+      = (postR K₁ F g Key sk₁ x cS t).run σ.1 := by
+  rcases t with (n | pt) | c
+  · dsimp only [flagR, postR, QueryImpl.add]
+    erw [roSim.run_apply_inl]
+    exact lift_proj _ _ _
+  · dsimp only [flagR, postR, QueryImpl.add]
+    exact mk_proj _ _
+  · dsimp only [flagR, postR, QueryImpl.add]
+    by_cases h : c = cS
+    · simp only [h, ↓reduceIte]
+      show Prod.map id Prod.fst <$> (pure (none, σ) : ProbComp _) = (pure (none, σ.1) : ProbComp _)
+      simp
+    · simp only [h, ↓reduceIte]
+      show Prod.map id Prod.fst <$> ((fun z => (some z.1, z.2, σ.2.1,
+          if (K₁.decaps sk₁ c.1, x • c.2, c.2, x • g) = tS then some c.1 else σ.2.2)) <$>
+            ((roSpec K₁ (G := G) Key).randomOracle (K₁.decaps sk₁ c.1, x • c.2, c.2, x • g)).run σ.1)
+        = _
+      exact mk_proj_some _ _ _
+
+/-- The single oracle whose runs the flagged oracle's runs project to. -/
+theorem flag_run (sk₁ : K₁.SK) (x : F) (cS : K₁.CT × G) (tS : K₁.SS × G × G × G) {α : Type}
+    (oa : OracleComp (xwingRO K₁ F g Key).IND_CCA_oracleSpec α)
+    (s : (roSpec K₁ (G := G) Key).QueryCache) (f : Option G) (d : Option K₁.CT) :
+    (simulateQ (postR K₁ F g Key sk₁ x cS) oa).run s
+      = Prod.map id Prod.fst <$> (simulateQ (flagR K₁ F g Key sk₁ x cS tS) oa).run (s, f, d) :=
+  (OracleComp.map_run_simulateQ_eq_of_query_map_eq _ _ Prod.fst
+    (flag_proj K₁ F g Key sk₁ x cS tS) oa (s, f, d)).symm
+
+/-- What the record means: the challenge point is cached only if a query there was recorded, a
+recorded group element is the challenge point's, and a recorded ciphertext is a second preimage
+of the challenge's first ciphertext. -/
+def flagInv (sk₁ : K₁.SK) (cS : K₁.CT × G) (tS : K₁.SS × G × G × G)
+    (σ : (roSpec K₁ (G := G) Key).QueryCache × Option G × Option K₁.CT) : Prop :=
+  (σ.1 tS = none ∨ σ.2.1.isSome ∨ σ.2.2.isSome) ∧ (∀ Z, σ.2.1 = some Z → Z = tS.2.1)
+    ∧ (∀ c, σ.2.2 = some c → c ≠ cS.1 ∧ K₁.decaps sk₁ c = tS.1)
+
+omit [SampleableType K₁.Coins] [DecidableEq K₁.CT] [SampleableType F] [AddCommGroup G] in
+theorem flagInv_ro {sk₁ : K₁.SK} {cS : K₁.CT × G} {tS : K₁.SS × G × G × G}
+    {σ : (roSpec K₁ (G := G) Key).QueryCache × Option G × Option K₁.CT}
+    (hσ : flagInv K₁ Key sk₁ cS tS σ) (pt : K₁.SS × G × G × G)
+    {z : Key × (roSpec K₁ (G := G) Key).QueryCache}
+    (hz : z ∈ support (((roSpec K₁ (G := G) Key).randomOracle pt).run σ.1)) :
+    flagInv K₁ Key sk₁ cS tS (z.2, if pt = tS then some pt.2.1 else σ.2.1, σ.2.2) := by
+  obtain ⟨h1, h2, h3⟩ := hσ
+  by_cases hp : pt = tS
+  · rw [ite_eq_left hp]
+    exact ⟨Or.inr (Or.inl rfl), fun Z hZ => by rw [← Option.some.inj hZ, hp], h3⟩
+  · rw [ite_eq_right hp]
+    refine ⟨?_, h2, h3⟩
+    rw [ro_support_apply hp hz]
+    exact h1
+
+omit [SampleableType K₁.Coins] [DecidableEq K₁.CT] [SampleableType F] in
+theorem flagInv_dec {sk₁ : K₁.SK} {x : F} {cS : K₁.CT × G} {tS : K₁.SS × G × G × G}
+    (hc : tS.2.2.1 = cS.2)
+    {σ : (roSpec K₁ (G := G) Key).QueryCache × Option G × Option K₁.CT}
+    (hσ : flagInv K₁ Key sk₁ cS tS σ) (c : K₁.CT × G) (hne : c ≠ cS)
+    {z : Key × (roSpec K₁ (G := G) Key).QueryCache}
+    (hz : z ∈ support (((roSpec K₁ (G := G) Key).randomOracle
+      (K₁.decaps sk₁ c.1, x • c.2, c.2, x • g)).run σ.1)) :
+    flagInv K₁ Key sk₁ cS tS (z.2, σ.2.1,
+      if (K₁.decaps sk₁ c.1, x • c.2, c.2, x • g) = tS then some c.1 else σ.2.2) := by
+  obtain ⟨h1, h2, h3⟩ := hσ
+  by_cases hp : (K₁.decaps sk₁ c.1, x • c.2, c.2, x • g) = tS
+  · rw [ite_eq_left hp]
+    refine ⟨Or.inr (Or.inr rfl), h2, fun c' hc' => ?_⟩
+    obtain rfl := Option.some.inj hc'
+    refine ⟨fun h => hne (Prod.ext h ?_), by rw [← hp]⟩
+    rw [← hc, ← hp]
+  · rw [ite_eq_right hp]
+    refine ⟨?_, h2, h3⟩
+    rw [ro_support_apply hp hz]
+    exact h1
+
+/-- Every step of the flagged oracle keeps `flagInv`. -/
+theorem flag_inv (sk₁ : K₁.SK) (x : F) (cS : K₁.CT × G) (tS : K₁.SS × G × G × G)
+    (hc : tS.2.2.1 = cS.2) :
+    QueryImpl.PreservesInv (flagR K₁ F g Key sk₁ x cS tS) (flagInv K₁ Key sk₁ cS tS) := by
+  rintro ((n | pt) | c) σ hσ z hz
+  · dsimp only [flagR, QueryImpl.add] at hz
+    rw [mem_support_lift_run_snd _ _ _ hz]
+    exact hσ
+  · dsimp only [flagR, QueryImpl.add] at hz
+    change z ∈ support ((fun z => (z.1, z.2, if pt = tS then some pt.2.1 else σ.2.1, σ.2.2)) <$>
+      ((roSpec K₁ (G := G) Key).randomOracle pt).run σ.1) at hz
+    rw [support_map] at hz
+    obtain ⟨w, hw, rfl⟩ := hz
+    exact flagInv_ro K₁ Key hσ pt hw
+  · dsimp only [flagR, QueryImpl.add] at hz
+    by_cases h : c = cS
+    · change z ∈ support (if c = cS then (pure (none, σ) : ProbComp _) else _) at hz
+      rw [ite_eq_left h, support_pure] at hz
+      rw [congrArg Prod.snd (show z = (none, σ) from hz)]
+      exact hσ
+    · change z ∈ support (if c = cS then (pure (none, σ) : ProbComp _) else
+        (fun z => (some z.1, z.2, σ.2.1,
+          if (K₁.decaps sk₁ c.1, x • c.2, c.2, x • g) = tS then some c.1 else σ.2.2)) <$>
+        ((roSpec K₁ (G := G) Key).randomOracle (K₁.decaps sk₁ c.1, x • c.2, c.2, x • g)).run σ.1)
+        at hz
+      rw [ite_eq_right h, support_map] at hz
+      obtain ⟨w, hw, rfl⟩ := hz
+      exact flagInv_dec K₁ F g Key hc hσ c h hw
+
+/-- The middle game with the flagged oracle after the challenge. It returns whether the challenge
+point was cached before the challenge, and the record. -/
+noncomputable def flagRun (A : (xwingRO K₁ F g Key).IND_CCA_Adversary) :
+    ProbComp (Bool × Option G × Option K₁.CT) := do
+  let kc ← $ᵗ K₁.Coins
+  let x ← $ᵗ F
+  let z₁ ← preRun K₁ F g Key A kc x
+  let e ← $ᵗ K₁.Coins
+  let r ← $ᵗ F
+  let kR ← $ᵗ Key
+  let z ← (simulateQ (flagR K₁ F g Key (K₁.keygen kc).2 x (cSt K₁ F g kc e r)
+      (tSt K₁ F g kc e x r)) (A.postChallenge z₁.1 (cSt K₁ F g kc e r) kR)).run (z₁.2, none, none)
+  return (decide (z₁.2 (tSt K₁ F g kc e x r) ≠ none), z.2.2)
+
+/-- The guessing term: the probability that the adversary's first phase, which runs before the
+challenge exists, caches the challenge's combiner input, directly or through decapsulation. -/
+noncomputable def preHitExp (A : (xwingRO K₁ F g Key).IND_CCA_Adversary) : ProbComp Bool := do
+  let kc ← $ᵗ K₁.Coins
+  let x ← $ᵗ F
+  let z₁ ← preRun K₁ F g Key A kc x
+  let e ← $ᵗ K₁.Coins
+  let r ← $ᵗ F
+  return decide (z₁.2 (tSt K₁ F g kc e x r) ≠ none)
+
+/-- The probability of `preHitExp`. -/
+noncomputable def preHit (A : (xwingRO K₁ F g Key).IND_CCA_Adversary) : ℝ≥0∞ :=
+  Pr{let b ← preHitExp K₁ F g Key A}[b = true]
+
+/-- The middle game's bad event is a hit before the challenge, or a recorded query after it. -/
+theorem mid_le_flag (A : (xwingRO K₁ F g Key).IND_CCA_Adversary) :
+    Pr{let w ← midRun K₁ F g Key A}[w.2 ≠ none]
+      ≤ Pr{let w ← flagRun K₁ F g Key A}[w.1 = true ∨ w.2.1.isSome = true ∨ w.2.2.isSome = true] := by
+  simp only [midRun, flagRun, map_bind, bind_pure_comp, Functor.map_map]
+  refine prEvent_bind_mono_of_support _ _ _ fun kc _ => ?_
+  refine prEvent_bind_mono_of_support _ _ _ fun x _ => ?_
+  refine prEvent_bind_mono_of_support _ _ _ fun z₁ _ => ?_
+  refine prEvent_bind_mono_of_support _ _ _ fun e _ => ?_
+  refine prEvent_bind_mono_of_support _ _ _ fun r _ => ?_
+  refine prEvent_bind_mono_of_support _ _ _ fun kR _ => ?_
+  rw [postP, post_compose, flag_run K₁ F g Key _ _ _ (tSt K₁ F g kc e x r) _ z₁.2 none none,
+    Functor.map_map]
+  refine prEvent_mono_of_support _ _ _ fun z hz h => ?_
+  by_cases h₁ : z₁.2 (tSt K₁ F g kc e x r) = none
+  · have hinv := simulateQ_run_preservesInv _ _
+      (flag_inv K₁ F g Key (K₁.keygen kc).2 x (cSt K₁ F g kc e r) (tSt K₁ F g kc e x r) rfl) _ _
+      (show flagInv K₁ Key (K₁.keygen kc).2 (cSt K₁ F g kc e r) (tSt K₁ F g kc e x r)
+          (z₁.2, none, none) from
+        And.intro (Or.inl h₁) (And.intro (fun _ h => by simp at h) (fun _ h => by simp at h)))
+      z hz
+    exact Or.inr (hinv.1.resolve_left h)
+  · exact Or.inl (decide_eq_true h₁)
+
+/-- The first of the three terms is the guessing term. -/
+theorem flag_pre_eq (A : (xwingRO K₁ F g Key).IND_CCA_Adversary) :
+    Pr{let w ← flagRun K₁ F g Key A}[w.1 = true] = preHit K₁ F g Key A := by
+  simp only [preHit, flagRun, preHitExp, map_bind, bind_pure_comp, Functor.map_map]
+  refine prEvent_bind_congr_of_support _ _ _ fun kc _ => ?_
+  refine prEvent_bind_congr_of_support _ _ _ fun x _ => ?_
+  refine prEvent_bind_congr_of_support _ _ _ fun z₁ _ => ?_
+  refine prEvent_bind_congr_of_support _ _ _ fun e _ => ?_
+  simp only [map_eq_bind_pure_comp, Function.comp_def]
+  refine prEvent_bind_congr_of_support _ _ _ fun r _ => ?_
+  calc _ = prEvent (($ᵗ Key) >>= fun _ =>
+        (pure (decide (z₁.2 (tSt K₁ F g kc e x r) ≠ none) = true) : ProbComp Prop)) :=
+        prEvent_bind_congr_of_support _ _ _ fun kR _ => OracleComp.prEvent_bind_const _ _
+    _ = _ := OracleComp.prEvent_bind_const _ _
 
 end Bridge
 
