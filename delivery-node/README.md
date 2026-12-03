@@ -87,7 +87,7 @@ relayer account announces the pointer as
 | accounting | five payments: `5n` uploads, `5t` fetches, `5n` deletions, five pointers, and the servers received exactly those |
 | whole run | per server and kind, requests received equal requests sent by the sender, the receiver and the test driver: no server sent another a message |
 
-The recorded run passes all 111 checks: `bench/results/2026-12-03-delivery-node-2.json`,
+The run at `a6ddb78` passes all 111 checks: `bench/results/2026-12-03-delivery-node-2.json`,
 with the command, each check's pass flag and detail, and every transaction. Its sizes and gas, at
 3-of-5 on the devnode, match the draft's Rationale:
 

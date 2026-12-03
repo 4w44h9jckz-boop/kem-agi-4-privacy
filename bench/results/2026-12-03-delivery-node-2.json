@@ -1,0 +1,2113 @@
+{
+  "all_pass": true,
+  "checks": 111,
+  "command": "./target/release/delivery-demo",
+  "commit": "a6ddb786951778b32247b7d0f595a2a8a5d0f8b9",
+  "deploy": [
+    {
+      "block": 1,
+      "gas_used": "1124915",
+      "hash": "0xd6553b2ab9240b26cb3ef6fe9cceea5a49cbdb11fa9456debee01d0541e31fa1",
+      "status": true,
+      "what": "deploy ERC5564Announcer"
+    },
+    {
+      "block": 2,
+      "gas_used": "4296115",
+      "hash": "0x2dda83b9fcc4e4bc4c5bd80338966c979663c28c2ac464ae7e9cecd9f46bbf9b",
+      "status": true,
+      "what": "deploy ERC6538Registry"
+    },
+    {
+      "block": 3,
+      "gas_used": "1278059",
+      "hash": "0xbae822fa625d56afb2b2dcdf5924d55db326598bdca65c7a04321550bf47bbd7",
+      "status": true,
+      "what": "deploy StealthPay"
+    },
+    {
+      "block": 4,
+      "gas_used": "2309442",
+      "hash": "0x4eb5fbc113ccbf65f2e84f64ff70302fe0d4d6b4b4ace4b904adb9fad057d497",
+      "status": true,
+      "what": "deploy SuiteCanary"
+    },
+    {
+      "block": 5,
+      "gas_used": "298858",
+      "hash": "0x1247ee20168d9e06c09d30c117239e0c2c17b080fcf989fe792db5b748267e0a",
+      "status": true,
+      "what": "deploy pay-then-announce helper"
+    }
+  ],
+  "failed": 0,
+  "inputs": {
+    "epoch_seconds": 86400,
+    "first_epoch": 482120,
+    "initial_set": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "lookahead": 2,
+    "modes": [
+      0,
+      1
+    ],
+    "n": 5,
+    "note_bytes": 52,
+    "placements": [
+      0,
+      1
+    ],
+    "pointer_scheme_id": "0x50514150",
+    "receiver_suites": [
+      1,
+      3
+    ],
+    "retention_epochs": 18,
+    "run_seed": "random unless PQSAP_RUN_SEED is set; not recorded",
+    "servers": 12,
+    "t": 3,
+    "vectors": "erc/assets/delivery-vectors (generated at c3e5e32)"
+  },
+  "machine": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "nproc": 4,
+    "os": "Linux 6.18.44-fc-v1157",
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)"
+  },
+  "retrieved": "2026-12-03T10:27:01Z",
+  "scenarios": [
+    {
+      "checks": [
+        {
+          "check": "README: every file's SHA3-256 as listed",
+          "detail": {
+            "values_compared": 8
+          },
+          "pass": true
+        },
+        {
+          "check": "padding: lengths, tails, unpadding",
+          "detail": {
+            "values_compared": 19
+          },
+          "pass": true
+        },
+        {
+          "check": "shuffle: compute_shuffled_index, first indices and whole permutations",
+          "detail": {
+            "values_compared": 10
+          },
+          "pass": true
+        },
+        {
+          "check": "select: sel and the servers for n = 5, 9, 32",
+          "detail": {
+            "values_compared": 4
+          },
+          "pass": true
+        },
+        {
+          "check": "wrap-and-split: the wrap, key shares from the coefficients, fragments, shares, rebuilt from two subsets in both placements",
+          "detail": {
+            "values_compared": 39
+          },
+          "pass": true
+        },
+        {
+          "check": "derive-and-blind: handles, blinding keys, deletion secrets and hashes; both modes in both placements",
+          "detail": {
+            "values_compared": 71
+          },
+          "pass": true
+        },
+        {
+          "check": "pointer: body for three mode and placement pairs, stand-in KEM, view tag, sealing, opening, malformed bodies refused",
+          "detail": {
+            "values_compared": 35
+          },
+          "pass": true
+        },
+        {
+          "check": "commitment: salt and com",
+          "detail": {
+            "values_compared": 3
+          },
+          "pass": true
+        }
+      ],
+      "measures": {},
+      "notes": [],
+      "pass": true,
+      "scenario": "conformance to erc/assets/delivery-vectors",
+      "seconds": 0.0,
+      "transactions": []
+    },
+    {
+      "checks": [
+        {
+          "check": "clock set on every server, each reports (epoch, retention)",
+          "detail": {
+            "epoch": 482120,
+            "retention": 18
+          },
+          "pass": true
+        },
+        {
+          "check": "statuses: 201, 409, 422 outside the current and previous epoch, 413, 400, 200, 404, 403, 204, 404",
+          "detail": [
+            {
+              "expected": 201,
+              "request": "store, current epoch",
+              "status": 201
+            },
+            {
+              "expected": 409,
+              "request": "store, same handle again",
+              "status": 409
+            },
+            {
+              "expected": 201,
+              "request": "store, previous epoch",
+              "status": 201
+            },
+            {
+              "expected": 422,
+              "request": "store, two epochs back",
+              "status": 422
+            },
+            {
+              "expected": 422,
+              "request": "store, next epoch",
+              "status": 422
+            },
+            {
+              "expected": 413,
+              "request": "store, blob over the limit",
+              "status": 413
+            },
+            {
+              "expected": 400,
+              "request": "store, empty blob",
+              "status": 400
+            },
+            {
+              "expected": 200,
+              "request": "fetch, held",
+              "status": 200
+            },
+            {
+              "expected": 404,
+              "request": "fetch, unknown",
+              "status": 404
+            },
+            {
+              "expected": 403,
+              "request": "delete, wrong secret",
+              "status": 403
+            },
+            {
+              "expected": 204,
+              "request": "delete, right secret",
+              "status": 204
+            },
+            {
+              "expected": 404,
+              "request": "delete, again",
+              "status": 404
+            },
+            {
+              "expected": 404,
+              "request": "fetch, after deletion",
+              "status": 404
+            }
+          ],
+          "pass": true
+        },
+        {
+          "check": "malformed handle, deletion hash, epoch, or secret: 400",
+          "detail": [
+            400,
+            400,
+            400,
+            400
+          ],
+          "pass": true
+        },
+        {
+          "check": "without --test-mode: no /test routes (404) and the clock is unix time / epochSeconds",
+          "detail": {
+            "epoch": {
+              "epoch": 20790,
+              "retention": 18
+            },
+            "test_routes": [
+              404,
+              404,
+              404,
+              404
+            ]
+          },
+          "pass": true
+        }
+      ],
+      "measures": {},
+      "notes": [],
+      "pass": true,
+      "scenario": "share server interface (Section 7), on a server outside the set",
+      "seconds": 0.1,
+      "transactions": []
+    },
+    {
+      "checks": [
+        {
+          "check": "payment and pointer in separate transactions, other traffic between",
+          "detail": {
+            "payment_block": 7,
+            "pointer_block": 9
+          },
+          "pass": true
+        },
+        {
+          "check": "pointer announced as announce(POINTER_SCHEME_ID, address(0), suite_id || kem_ct, view_tag || sealed_body)",
+          "detail": {
+            "ephemeral_pub_key_bytes": 1121,
+            "metadata_bytes": 258,
+            "scheme_id": "0x50514150",
+            "suite": 1
+          },
+          "pass": true
+        },
+        {
+          "check": "servers hold a key share and a fragment of C'",
+          "detail": {
+            "blob_bytes": 468,
+            "wrapped_bytes": 1308
+          },
+          "pass": true
+        },
+        {
+          "check": "sender: one seed, every server acknowledged",
+          "detail": {
+            "servers": [
+              1,
+              7,
+              3,
+              5,
+              9
+            ]
+          },
+          "pass": true
+        },
+        {
+          "check": "receiver: the receiver opens exactly this pointer",
+          "detail": [
+            {
+              "deletes": [
+                204,
+                204,
+                204,
+                204,
+                204
+              ],
+              "epoch": 482120,
+              "fetches": 3,
+              "found": true,
+              "missing": 0,
+              "mode": 0,
+              "n": 5,
+              "pointer_tx": "0x6d6393d2e872b21e43147770ba43d77f98147a47da0ae0d965aba31222056dfb",
+              "recovered": true,
+              "rejected": 0,
+              "t": 3,
+              "trace": [
+                "1:ok",
+                "2:ok",
+                "3:ok"
+              ]
+            }
+          ],
+          "pass": true
+        },
+        {
+          "check": "receiver: C recovered, H(C) matches",
+          "detail": {
+            "c_bytes": 1190
+          },
+          "pass": true
+        },
+        {
+          "check": "receiver: the wallet's scan of C finds the paid address and opens the note",
+          "detail": {
+            "stealth": "0x9cd410c331f0ce4a75c17f3d5f9d338a83829136"
+          },
+          "pass": true
+        },
+        {
+          "check": "receiver: the payment is on chain at that address",
+          "detail": {
+            "balance_wei": "11000000000000000",
+            "paid_wei": "11000000000000000"
+          },
+          "pass": true
+        },
+        {
+          "check": "receiver: 3 fetches, 0 rejected",
+          "detail": {
+            "fetches": 3,
+            "rejected": 0,
+            "trace": [
+              "1:ok",
+              "2:ok",
+              "3:ok"
+            ]
+          },
+          "pass": true
+        },
+        {
+          "check": "receiver: all 5 deletions accepted",
+          "detail": [
+            204,
+            204,
+            204,
+            204,
+            204
+          ],
+          "pass": true
+        },
+        {
+          "check": "the comparison envelope has C's length",
+          "detail": 1190,
+          "pass": true
+        }
+      ],
+      "measures": {
+        "announcing_an_envelope_instead_gas": "107416",
+        "blob_bytes": 468,
+        "body_bytes": 241,
+        "c_bytes": 1190,
+        "padded_bytes": 1280,
+        "payment_gas": "204600",
+        "pointer_bytes": 1379,
+        "pointer_gas": "119704",
+        "stored_bytes_per_payment": 2340,
+        "wrapped_bytes": 1308
+      },
+      "notes": [],
+      "pass": true,
+      "scenario": "delivery 3-of-5, placement 0, mode 0, all servers honest",
+      "seconds": 1.3,
+      "transactions": [
+        {
+          "block": 7,
+          "gas_used": "204600",
+          "hash": "0x492b71285902ea3d99af8d44116e04379090dab784897431bf51399226a11cbf",
+          "status": true,
+          "what": "payment"
+        },
+        {
+          "block": 9,
+          "gas_used": "119704",
+          "hash": "0x6d6393d2e872b21e43147770ba43d77f98147a47da0ae0d965aba31222056dfb",
+          "status": true,
+          "what": "pointer"
+        }
+      ]
+    },
+    {
+      "checks": [
+        {
+          "check": "payment and pointer in separate transactions, other traffic between",
+          "detail": {
+            "payment_block": 11,
+            "pointer_block": 13
+          },
+          "pass": true
+        },
+        {
+          "check": "pointer announced as announce(POINTER_SCHEME_ID, address(0), suite_id || kem_ct, view_tag || sealed_body)",
+          "detail": {
+            "ephemeral_pub_key_bytes": 1121,
+            "metadata_bytes": 98,
+            "scheme_id": "0x50514150",
+            "suite": 1
+          },
+          "pass": true
+        },
+        {
+          "check": "servers hold a key share and a fragment of C'",
+          "detail": {
+            "blob_bytes": 484,
+            "wrapped_bytes": 1308
+          },
+          "pass": true
+        },
+        {
+          "check": "sender: one seed, every server acknowledged",
+          "detail": {
+            "servers": [
+              5,
+              3,
+              1,
+              9,
+              7
+            ]
+          },
+          "pass": true
+        },
+        {
+          "check": "receiver: the receiver opens exactly this pointer",
+          "detail": [
+            {
+              "deletes": [
+                204,
+                204,
+                204,
+                204,
+                204
+              ],
+              "epoch": 482120,
+              "fetches": 3,
+              "found": true,
+              "missing": 0,
+              "mode": 1,
+              "n": 5,
+              "pointer_tx": "0x875ca4bb1a2dd18f1fcf3541394cf3179b33920e9710e28c049729c404e0992b",
+              "recovered": true,
+              "rejected": 0,
+              "t": 3,
+              "trace": [
+                "1:ok",
+                "2:ok",
+                "3:ok"
+              ]
+            }
+          ],
+          "pass": true
+        },
+        {
+          "check": "receiver: C recovered, H(C) matches",
+          "detail": {
+            "c_bytes": 1190
+          },
+          "pass": true
+        },
+        {
+          "check": "receiver: the wallet's scan of C finds the paid address and opens the note",
+          "detail": {
+            "stealth": "0x10dda8b3643fe1cb12ef7dbac35a1bdbd68e856d"
+          },
+          "pass": true
+        },
+        {
+          "check": "receiver: the payment is on chain at that address",
+          "detail": {
+            "balance_wei": "12000000000000000",
+            "paid_wei": "12000000000000000"
+          },
+          "pass": true
+        },
+        {
+          "check": "receiver: 3 fetches, 0 rejected",
+          "detail": {
+            "fetches": 3,
+            "rejected": 0,
+            "trace": [
+              "1:ok",
+              "2:ok",
+              "3:ok"
+            ]
+          },
+          "pass": true
+        },
+        {
+          "check": "receiver: all 5 deletions accepted",
+          "detail": [
+            204,
+            204,
+            204,
+            204,
+            204
+          ],
+          "pass": true
+        }
+      ],
+      "measures": {
+        "blob_bytes": 484,
+        "body_bytes": 81,
+        "c_bytes": 1190,
+        "padded_bytes": 1280,
+        "payment_gas": "204600",
+        "pointer_bytes": 1219,
+        "pointer_gas": "109464",
+        "stored_bytes_per_payment": 2420,
+        "wrapped_bytes": 1308
+      },
+      "notes": [],
+      "pass": true,
+      "scenario": "delivery 3-of-5, placement 0, mode 1, all servers honest",
+      "seconds": 1.0,
+      "transactions": [
+        {
+          "block": 11,
+          "gas_used": "204600",
+          "hash": "0xdca90c55ef459b2b1f302131e746418b566ff3ee1aa9862273c1343c6831c2b7",
+          "status": true,
+          "what": "payment"
+        },
+        {
+          "block": 13,
+          "gas_used": "109464",
+          "hash": "0x875ca4bb1a2dd18f1fcf3541394cf3179b33920e9710e28c049729c404e0992b",
+          "status": true,
+          "what": "pointer"
+        }
+      ]
+    },
+    {
+      "checks": [
+        {
+          "check": "payment and pointer in separate transactions, other traffic between",
+          "detail": {
+            "payment_block": 14,
+            "pointer_block": 16
+          },
+          "pass": true
+        },
+        {
+          "check": "pointer announced as announce(POINTER_SCHEME_ID, address(0), suite_id || kem_ct, view_tag || u16be(len(sealed_body)) || sealed_body || C')",
+          "detail": {
+            "ephemeral_pub_key_bytes": 1121,
+            "metadata_bytes": 1568,
+            "scheme_id": "0x50514150",
+            "suite": 1
+          },
+          "pass": true
+        },
+        {
+          "check": "servers hold key shares only: 32 bytes a share",
+          "detail": {
+            "blob_bytes": 32,
+            "wrapped_bytes": 1308
+          },
+          "pass": true
+        },
+        {
+          "check": "sender: one seed, every server acknowledged",
+          "detail": {
+            "servers": [
+              4,
+              1,
+              7,
+              8,
+              3
+            ]
+          },
+          "pass": true
+        },
+        {
+          "check": "receiver: the receiver opens exactly this pointer",
+          "detail": [
+            {
+              "deletes": [
+                204,
+                204,
+                204,
+                204,
+                204
+              ],
+              "epoch": 482120,
+              "fetches": 3,
+              "found": true,
+              "missing": 0,
+              "mode": 0,
+              "n": 5,
+              "pointer_tx": "0x1a109cfb1553e627e0007c62045decd092b21984a7f085fc2544269d4ec5cc4e",
+              "recovered": true,
+              "rejected": 0,
+              "t": 3,
+              "trace": [
+                "1:ok",
+                "2:ok",
+                "3:ok"
+              ]
+            }
+          ],
+          "pass": true
+        },
+        {
+          "check": "receiver: C recovered, H(C) matches",
+          "detail": {
+            "c_bytes": 1190
+          },
+          "pass": true
+        },
+        {
+          "check": "receiver: the wallet's scan of C finds the paid address and opens the note",
+          "detail": {
+            "stealth": "0x188462b88cfa15f96c85dcc4b04bb8579a92175b"
+          },
+          "pass": true
+        },
+        {
+          "check": "receiver: the payment is on chain at that address",
+          "detail": {
+            "balance_wei": "13000000000000000",
+            "paid_wei": "13000000000000000"
+          },
+          "pass": true
+        },
+        {
+          "check": "receiver: 3 fetches, 0 rejected",
+          "detail": {
+            "fetches": 3,
+            "rejected": 0,
+            "trace": [
+              "1:ok",
+              "2:ok",
+              "3:ok"
+            ]
+          },
+          "pass": true
+        },
+        {
+          "check": "receiver: all 5 deletions accepted",
+          "detail": [
+            204,
+            204,
+            204,
+            204,
+            204
+          ],
+          "pass": true
+        }
+      ],
+      "measures": {
+        "blob_bytes": 32,
+        "body_bytes": 241,
+        "c_bytes": 1190,
+        "padded_bytes": 1280,
+        "payment_gas": "204600",
+        "pointer_bytes": 2689,
+        "pointer_gas": "201624",
+        "stored_bytes_per_payment": 160,
+        "wrapped_bytes": 1308
+      },
+      "notes": [],
+      "pass": true,
+      "scenario": "delivery 3-of-5, placement 1, mode 0, all servers honest",
+      "seconds": 1.0,
+      "transactions": [
+        {
+          "block": 14,
+          "gas_used": "204600",
+          "hash": "0x587538dd98ed03e3bb6219cbd6abafbb7191590e913256aa5c1c8cebb9bae4e8",
+          "status": true,
+          "what": "payment"
+        },
+        {
+          "block": 16,
+          "gas_used": "201624",
+          "hash": "0x1a109cfb1553e627e0007c62045decd092b21984a7f085fc2544269d4ec5cc4e",
+          "status": true,
+          "what": "pointer"
+        }
+      ]
+    },
+    {
+      "checks": [
+        {
+          "check": "2 servers withholding: the receiver opens exactly this pointer",
+          "detail": [
+            {
+              "deletes": [
+                204,
+                204,
+                204,
+                204,
+                204
+              ],
+              "epoch": 482120,
+              "fetches": 5,
+              "found": true,
+              "missing": 2,
+              "mode": 0,
+              "n": 5,
+              "pointer_tx": "0x9b3a1de66c95798be0d4d2e9127712ecd6a39936f11f56f4b0a93161d29ea740",
+              "recovered": true,
+              "rejected": 0,
+              "t": 3,
+              "trace": [
+                "1:404",
+                "2:404",
+                "3:ok",
+                "4:ok",
+                "5:ok"
+              ]
+            }
+          ],
+          "pass": true
+        },
+        {
+          "check": "2 servers withholding: C recovered, H(C) matches",
+          "detail": {
+            "c_bytes": 1190
+          },
+          "pass": true
+        },
+        {
+          "check": "2 servers withholding: the wallet's scan of C finds the paid address and opens the note",
+          "detail": {
+            "stealth": "0x65e1f689d5e19d9beb5b73bb8f3efb8f9b126b63"
+          },
+          "pass": true
+        },
+        {
+          "check": "2 servers withholding: the payment is on chain at that address",
+          "detail": {
+            "balance_wei": "14000000000000000",
+            "paid_wei": "14000000000000000"
+          },
+          "pass": true
+        },
+        {
+          "check": "2 servers withholding: 5 fetches, 0 rejected",
+          "detail": {
+            "fetches": 5,
+            "rejected": 0,
+            "trace": [
+              "1:404",
+              "2:404",
+              "3:ok",
+              "4:ok",
+              "5:ok"
+            ]
+          },
+          "pass": true
+        },
+        {
+          "check": "2 servers withholding: all 5 deletions accepted",
+          "detail": [
+            204,
+            204,
+            204,
+            204,
+            204
+          ],
+          "pass": true
+        },
+        {
+          "check": "3 servers withholding: the pointer opens, 2 valid shares, C lost",
+          "detail": [
+            {
+              "deletes": [
+                204,
+                204,
+                204,
+                204,
+                204
+              ],
+              "epoch": 482120,
+              "fetches": 5,
+              "found": false,
+              "missing": 3,
+              "mode": 0,
+              "n": 5,
+              "pointer_tx": "0x2cee35f2a2d9663246f9dcf054bf3fb19c60170b67100f2c168aea7cf89c40c5",
+              "recovered": false,
+              "rejected": 0,
+              "t": 3,
+              "trace": [
+                "1:404",
+                "2:404",
+                "3:404",
+                "4:ok",
+                "5:ok"
+              ]
+            }
+          ],
+          "pass": true
+        },
+        {
+          "check": "the lost payment is on chain, at an address the receiver cannot derive",
+          "detail": {
+            "balance_wei": "15000000000000000"
+          },
+          "pass": true
+        }
+      ],
+      "measures": {},
+      "notes": [],
+      "pass": true,
+      "scenario": "withholding, mode 0: found with n - t withholding, lost with n - t + 1",
+      "seconds": 2.0,
+      "transactions": []
+    },
+    {
+      "checks": [
+        {
+          "check": "2 servers withholding: the receiver opens exactly this pointer",
+          "detail": [
+            {
+              "deletes": [
+                204,
+                204,
+                204,
+                204,
+                204
+              ],
+              "epoch": 482120,
+              "fetches": 5,
+              "found": true,
+              "missing": 2,
+              "mode": 1,
+              "n": 5,
+              "pointer_tx": "0xf4a04d66c5e0569861338f9e4e6b5073d8eacd6f3f82eed7c694732f3ac6db88",
+              "recovered": true,
+              "rejected": 0,
+              "t": 3,
+              "trace": [
+                "1:404",
+                "2:404",
+                "3:ok",
+                "4:ok",
+                "5:ok"
+              ]
+            }
+          ],
+          "pass": true
+        },
+        {
+          "check": "2 servers withholding: C recovered, H(C) matches",
+          "detail": {
+            "c_bytes": 1190
+          },
+          "pass": true
+        },
+        {
+          "check": "2 servers withholding: the wallet's scan of C finds the paid address and opens the note",
+          "detail": {
+            "stealth": "0x749c4ede226513045bafb483b57a4622f7cde26c"
+          },
+          "pass": true
+        },
+        {
+          "check": "2 servers withholding: the payment is on chain at that address",
+          "detail": {
+            "balance_wei": "16000000000000000",
+            "paid_wei": "16000000000000000"
+          },
+          "pass": true
+        },
+        {
+          "check": "2 servers withholding: 5 fetches, 0 rejected",
+          "detail": {
+            "fetches": 5,
+            "rejected": 0,
+            "trace": [
+              "1:404",
+              "2:404",
+              "3:ok",
+              "4:ok",
+              "5:ok"
+            ]
+          },
+          "pass": true
+        },
+        {
+          "check": "2 servers withholding: all 5 deletions accepted",
+          "detail": [
+            204,
+            204,
+            204,
+            204,
+            204
+          ],
+          "pass": true
+        },
+        {
+          "check": "3 servers withholding: the pointer opens, 2 valid shares, C lost",
+          "detail": [
+            {
+              "deletes": [
+                204,
+                204,
+                204,
+                204,
+                204
+              ],
+              "epoch": 482120,
+              "fetches": 5,
+              "found": false,
+              "missing": 3,
+              "mode": 1,
+              "n": 5,
+              "pointer_tx": "0x6e6108e7e8e96f95f210078b72df06770264c81a932dfccce4ebc3c3b7eefb37",
+              "recovered": false,
+              "rejected": 0,
+              "t": 3,
+              "trace": [
+                "1:404",
+                "2:404",
+                "3:404",
+                "4:ok",
+                "5:ok"
+              ]
+            }
+          ],
+          "pass": true
+        },
+        {
+          "check": "the lost payment is on chain, at an address the receiver cannot derive",
+          "detail": {
+            "balance_wei": "17000000000000000"
+          },
+          "pass": true
+        }
+      ],
+      "measures": {},
+      "notes": [],
+      "pass": true,
+      "scenario": "withholding, mode 1: found with n - t withholding, lost with n - t + 1",
+      "seconds": 2.0,
+      "transactions": []
+    },
+    {
+      "checks": [
+        {
+          "check": "share 1 fails its hash: the receiver opens exactly this pointer",
+          "detail": [
+            {
+              "deletes": [
+                204,
+                204,
+                204,
+                204,
+                204
+              ],
+              "epoch": 482120,
+              "fetches": 4,
+              "found": true,
+              "missing": 0,
+              "mode": 0,
+              "n": 5,
+              "pointer_tx": "0xbdf1956c70080de8b9c3def154703af1239fba2bc0ede4f5386287d616e5e5ab",
+              "recovered": true,
+              "rejected": 1,
+              "t": 3,
+              "trace": [
+                "1:rejected",
+                "2:ok",
+                "3:ok",
+                "4:ok"
+              ]
+            }
+          ],
+          "pass": true
+        },
+        {
+          "check": "share 1 fails its hash: C recovered, H(C) matches",
+          "detail": {
+            "c_bytes": 1190
+          },
+          "pass": true
+        },
+        {
+          "check": "share 1 fails its hash: the wallet's scan of C finds the paid address and opens the note",
+          "detail": {
+            "stealth": "0x063385b0ffb968170a6ff0d841d80fe5701fa14e"
+          },
+          "pass": true
+        },
+        {
+          "check": "share 1 fails its hash: the payment is on chain at that address",
+          "detail": {
+            "balance_wei": "18000000000000000",
+            "paid_wei": "18000000000000000"
+          },
+          "pass": true
+        },
+        {
+          "check": "share 1 fails its hash: 4 fetches, 1 rejected",
+          "detail": {
+            "fetches": 4,
+            "rejected": 1,
+            "trace": [
+              "1:rejected",
+              "2:ok",
+              "3:ok",
+              "4:ok"
+            ]
+          },
+          "pass": true
+        },
+        {
+          "check": "share 1 fails its hash: all 5 deletions accepted",
+          "detail": [
+            204,
+            204,
+            204,
+            204,
+            204
+          ],
+          "pass": true
+        },
+        {
+          "check": "the rejected share is share 1 and only it",
+          "detail": [
+            "1:rejected",
+            "2:ok",
+            "3:ok",
+            "4:ok"
+          ],
+          "pass": true
+        }
+      ],
+      "measures": {},
+      "notes": [],
+      "pass": true,
+      "scenario": "one corrupt share, mode 0: rejected on its own, t + 1 fetches",
+      "seconds": 1.0,
+      "transactions": []
+    },
+    {
+      "checks": [
+        {
+          "check": "share 1 fails its tag: the receiver opens exactly this pointer",
+          "detail": [
+            {
+              "deletes": [
+                204,
+                204,
+                204,
+                204,
+                204
+              ],
+              "epoch": 482120,
+              "fetches": 4,
+              "found": true,
+              "missing": 0,
+              "mode": 1,
+              "n": 5,
+              "pointer_tx": "0x4c1be12a1d6cb97ff1d899175b0e76d4019e9995ca8661fd6bbc274f33da0ccb",
+              "recovered": true,
+              "rejected": 1,
+              "t": 3,
+              "trace": [
+                "1:rejected",
+                "2:ok",
+                "3:ok",
+                "4:ok"
+              ]
+            }
+          ],
+          "pass": true
+        },
+        {
+          "check": "share 1 fails its tag: C recovered, H(C) matches",
+          "detail": {
+            "c_bytes": 1190
+          },
+          "pass": true
+        },
+        {
+          "check": "share 1 fails its tag: the wallet's scan of C finds the paid address and opens the note",
+          "detail": {
+            "stealth": "0x4b6e221eac7df7411fbb792120125bf4054a5cfe"
+          },
+          "pass": true
+        },
+        {
+          "check": "share 1 fails its tag: the payment is on chain at that address",
+          "detail": {
+            "balance_wei": "19000000000000000",
+            "paid_wei": "19000000000000000"
+          },
+          "pass": true
+        },
+        {
+          "check": "share 1 fails its tag: 4 fetches, 1 rejected",
+          "detail": {
+            "fetches": 4,
+            "rejected": 1,
+            "trace": [
+              "1:rejected",
+              "2:ok",
+              "3:ok",
+              "4:ok"
+            ]
+          },
+          "pass": true
+        },
+        {
+          "check": "share 1 fails its tag: all 5 deletions accepted",
+          "detail": [
+            204,
+            204,
+            204,
+            204,
+            204
+          ],
+          "pass": true
+        },
+        {
+          "check": "the rejected share is share 1 and only it",
+          "detail": [
+            "1:rejected",
+            "2:ok",
+            "3:ok",
+            "4:ok"
+          ],
+          "pass": true
+        }
+      ],
+      "measures": {},
+      "notes": [],
+      "pass": true,
+      "scenario": "one corrupt share, mode 1: rejected on its own, t + 1 fetches",
+      "seconds": 1.0,
+      "transactions": []
+    },
+    {
+      "checks": [
+        {
+          "check": "envelope and pointer both under suite 0x03",
+          "detail": {
+            "envelope_suite": 3,
+            "pointer_suite": 3
+          },
+          "pass": true
+        },
+        {
+          "check": "receiver: the receiver opens exactly this pointer",
+          "detail": [
+            {
+              "deletes": [
+                204,
+                204,
+                204,
+                204,
+                204
+              ],
+              "epoch": 482120,
+              "fetches": 3,
+              "found": true,
+              "missing": 0,
+              "mode": 0,
+              "n": 5,
+              "pointer_tx": "0xa4332dd824276f56a0080917287ada7b2045b3b5ed9e30b3028e15ddae00bafb",
+              "recovered": true,
+              "rejected": 0,
+              "t": 3,
+              "trace": [
+                "1:ok",
+                "2:ok",
+                "3:ok"
+              ]
+            }
+          ],
+          "pass": true
+        },
+        {
+          "check": "receiver: C recovered, H(C) matches",
+          "detail": {
+            "c_bytes": 1638
+          },
+          "pass": true
+        },
+        {
+          "check": "receiver: the wallet's scan of C finds the paid address and opens the note",
+          "detail": {
+            "stealth": "0x3251867eeb6951a3d43748a3e841b3d3b048750a"
+          },
+          "pass": true
+        },
+        {
+          "check": "receiver: the payment is on chain at that address",
+          "detail": {
+            "balance_wei": "20000000000000000",
+            "paid_wei": "20000000000000000"
+          },
+          "pass": true
+        },
+        {
+          "check": "receiver: 3 fetches, 0 rejected",
+          "detail": {
+            "fetches": 3,
+            "rejected": 0,
+            "trace": [
+              "1:ok",
+              "2:ok",
+              "3:ok"
+            ]
+          },
+          "pass": true
+        },
+        {
+          "check": "receiver: all 5 deletions accepted",
+          "detail": [
+            204,
+            204,
+            204,
+            204,
+            204
+          ],
+          "pass": true
+        }
+      ],
+      "measures": {
+        "blob_bytes": 639,
+        "c_bytes": 1638,
+        "pointer_bytes": 1827,
+        "pointer_gas": "148376"
+      },
+      "notes": [],
+      "pass": true,
+      "scenario": "pointer under the receiver's second suite: the sender denies 0x01",
+      "seconds": 1.0,
+      "transactions": []
+    },
+    {
+      "checks": [
+        {
+          "check": "set file: S_e fixed for the payment's epoch, a different S at the fetch epoch, the exited server outside it",
+          "detail": {
+            "S_fetch": [
+              1,
+              2,
+              3,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11
+            ],
+            "S_payment": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9
+            ],
+            "exited": 4,
+            "fetch_epoch": 482123,
+            "payment_epoch": 482120
+          },
+          "pass": true
+        },
+        {
+          "check": "Select over the fetch epoch's set would name other servers",
+          "detail": {
+            "from_S_fetch": [
+              8,
+              6,
+              9,
+              10,
+              11
+            ],
+            "from_S_payment": [
+              4,
+              7,
+              6,
+              9,
+              3
+            ]
+          },
+          "pass": true
+        },
+        {
+          "check": "receiver resolving from the pointer's epoch: the receiver opens exactly this pointer",
+          "detail": [
+            {
+              "deletes": [
+                204,
+                204,
+                204,
+                204,
+                204
+              ],
+              "epoch": 482120,
+              "fetches": 3,
+              "found": true,
+              "missing": 0,
+              "mode": 0,
+              "n": 5,
+              "pointer_tx": "0x552ea4937c7a924ccef3589651415e82ffa6ac92c0120fb2fd9e7370236c6359",
+              "recovered": true,
+              "rejected": 0,
+              "t": 3,
+              "trace": [
+                "1:ok",
+                "2:ok",
+                "3:ok"
+              ]
+            }
+          ],
+          "pass": true
+        },
+        {
+          "check": "receiver resolving from the pointer's epoch: C recovered, H(C) matches",
+          "detail": {
+            "c_bytes": 1190
+          },
+          "pass": true
+        },
+        {
+          "check": "receiver resolving from the pointer's epoch: the wallet's scan of C finds the paid address and opens the note",
+          "detail": {
+            "stealth": "0x59b25a1a25b741f640d3b86807de06306955fb65"
+          },
+          "pass": true
+        },
+        {
+          "check": "receiver resolving from the pointer's epoch: the payment is on chain at that address",
+          "detail": {
+            "balance_wei": "21000000000000000",
+            "paid_wei": "21000000000000000"
+          },
+          "pass": true
+        },
+        {
+          "check": "receiver resolving from the pointer's epoch: 3 fetches, 0 rejected",
+          "detail": {
+            "fetches": 3,
+            "rejected": 0,
+            "trace": [
+              "1:ok",
+              "2:ok",
+              "3:ok"
+            ]
+          },
+          "pass": true
+        },
+        {
+          "check": "receiver resolving from the pointer's epoch: all 5 deletions accepted",
+          "detail": [
+            204,
+            204,
+            204,
+            204,
+            204
+          ],
+          "pass": true
+        },
+        {
+          "check": "the exited server served share 1",
+          "detail": {
+            "exited": 4
+          },
+          "pass": true
+        }
+      ],
+      "measures": {},
+      "notes": [],
+      "pass": true,
+      "scenario": "server set changes between the payment's epoch and the fetch",
+      "seconds": 1.0,
+      "transactions": []
+    },
+    {
+      "checks": [
+        {
+          "check": "share 1 still served in epoch e + retention",
+          "detail": {
+            "epoch": 482141,
+            "payment_epoch": 482123
+          },
+          "pass": true
+        },
+        {
+          "check": "in epoch e + retention + 1 the pointer opens and every fetch misses: C lost",
+          "detail": [
+            {
+              "deletes": [
+                404,
+                404,
+                404,
+                404,
+                404
+              ],
+              "epoch": 482123,
+              "fetches": 5,
+              "found": false,
+              "missing": 5,
+              "mode": 0,
+              "n": 5,
+              "pointer_tx": "0x2ca41f6af0bc428694bb31e27d2a715fee496b13e0217dcd56c21d535f253542",
+              "recovered": false,
+              "rejected": 0,
+              "t": 3,
+              "trace": [
+                "1:404",
+                "2:404",
+                "3:404",
+                "4:404",
+                "5:404"
+              ]
+            }
+          ],
+          "pass": true
+        },
+        {
+          "check": "every server holds no share",
+          "detail": {
+            "1": 0,
+            "10": 0,
+            "11": 0,
+            "12": 0,
+            "2": 0,
+            "3": 0,
+            "4": 0,
+            "5": 0,
+            "6": 0,
+            "7": 0,
+            "8": 0,
+            "9": 0
+          },
+          "pass": true
+        }
+      ],
+      "measures": {},
+      "notes": [],
+      "pass": true,
+      "scenario": "fetched after retention: lost, and honest servers hold nothing",
+      "seconds": 1.0,
+      "transactions": []
+    },
+    {
+      "checks": [
+        {
+          "check": "placement 0, 3 retaining: received and deleted as usual",
+          "detail": {
+            "deletes": [
+              204,
+              204,
+              204,
+              204,
+              204
+            ],
+            "epoch": 482142,
+            "fetches": 3,
+            "found": true,
+            "missing": 0,
+            "mode": 0,
+            "n": 5,
+            "pointer_tx": "0xa45f516f547dabf7eeb938e14ca6beeedfa403d3d9ec0649a440b1aa93996538",
+            "recovered": true,
+            "rejected": 0,
+            "t": 3,
+            "trace": [
+              "1:ok",
+              "2:ok",
+              "3:ok"
+            ]
+          },
+          "pass": true
+        },
+        {
+          "check": "placement 0, 2 retaining: received and deleted as usual",
+          "detail": {
+            "deletes": [
+              204,
+              204,
+              204,
+              204,
+              204
+            ],
+            "epoch": 482142,
+            "fetches": 3,
+            "found": true,
+            "missing": 0,
+            "mode": 1,
+            "n": 5,
+            "pointer_tx": "0x45ec4bd7216c3e4596f1cf6833c0b9049eed5f0ee890e73d26f83331a9424b5a",
+            "recovered": true,
+            "rejected": 0,
+            "t": 3,
+            "trace": [
+              "1:ok",
+              "2:ok",
+              "3:ok"
+            ]
+          },
+          "pass": true
+        },
+        {
+          "check": "placement 1, 3 retaining: received and deleted as usual",
+          "detail": {
+            "deletes": [
+              204,
+              204,
+              204,
+              204,
+              204
+            ],
+            "epoch": 482142,
+            "fetches": 3,
+            "found": true,
+            "missing": 0,
+            "mode": 0,
+            "n": 5,
+            "pointer_tx": "0x0942f10d8315de2a8e000894c419b1fb62536966aa14eeafbbea349a96b70021",
+            "recovered": true,
+            "rejected": 0,
+            "t": 3,
+            "trace": [
+              "1:ok",
+              "2:ok",
+              "3:ok"
+            ]
+          },
+          "pass": true
+        },
+        {
+          "check": "placement 1, 2 retaining: received and deleted as usual",
+          "detail": {
+            "deletes": [
+              204,
+              204,
+              204,
+              204,
+              204
+            ],
+            "epoch": 482142,
+            "fetches": 3,
+            "found": true,
+            "missing": 0,
+            "mode": 1,
+            "n": 5,
+            "pointer_tx": "0x68b6116cdcc6edc9b01a813d33924bb4120b304cbd36ff09b2285a01f805a210",
+            "recovered": true,
+            "rejected": 0,
+            "t": 3,
+            "trace": [
+              "1:ok",
+              "2:ok",
+              "3:ok"
+            ]
+          },
+          "pass": true
+        },
+        {
+          "check": "placement 0, 3 servers retained: read (paid address and note)",
+          "detail": {
+            "opened": true,
+            "pointer_tx": "0xa45f516f547dabf7eeb938e14ca6beeedfa403d3d9ec0649a440b1aa93996538",
+            "read": {
+              "note_opened": true,
+              "stealth": "0x98b258ab6b458a546d0ccbdfb2e062db46652c10"
+            },
+            "valid_shares_in_dumps": 3
+          },
+          "pass": true
+        },
+        {
+          "check": "placement 0, 2 servers retained: not read",
+          "detail": {
+            "opened": true,
+            "pointer_tx": "0x45ec4bd7216c3e4596f1cf6833c0b9049eed5f0ee890e73d26f83331a9424b5a",
+            "read": null,
+            "valid_shares_in_dumps": 2
+          },
+          "pass": true
+        },
+        {
+          "check": "placement 1, 3 servers retained: read (paid address and note)",
+          "detail": {
+            "opened": true,
+            "pointer_tx": "0x0942f10d8315de2a8e000894c419b1fb62536966aa14eeafbbea349a96b70021",
+            "read": {
+              "note_opened": true,
+              "stealth": "0xf592028b3b5b7cbc20863d57b07c2988c40e66de"
+            },
+            "valid_shares_in_dumps": 3
+          },
+          "pass": true
+        },
+        {
+          "check": "placement 1, 2 servers retained: not read, though C' is on chain",
+          "detail": {
+            "opened": true,
+            "pointer_tx": "0x68b6116cdcc6edc9b01a813d33924bb4120b304cbd36ff09b2285a01f805a210",
+            "read": null,
+            "valid_shares_in_dumps": 2
+          },
+          "pass": true
+        },
+        {
+          "check": "every other pointer on chain opens with the viewing keys, and none is read",
+          "detail": {
+            "pointers": 12,
+            "read": 0
+          },
+          "pass": true
+        }
+      ],
+      "measures": {
+        "retaining_servers": [
+          {
+            "placement": 0,
+            "retaining": [
+              3,
+              6,
+              7
+            ]
+          },
+          {
+            "placement": 0,
+            "retaining": [
+              3,
+              5
+            ]
+          },
+          {
+            "placement": 1,
+            "retaining": [
+              3,
+              2,
+              10
+            ]
+          },
+          {
+            "placement": 1,
+            "retaining": [
+              7,
+              2
+            ]
+          }
+        ]
+      },
+      "notes": [],
+      "pass": true,
+      "scenario": "harvest after a break: view keys, the chain (with C' in placement 1) and the retaining servers' dumps",
+      "seconds": 4.0,
+      "transactions": []
+    },
+    {
+      "checks": [
+        {
+          "check": "the receiver finds both payments and deletes every share",
+          "detail": [
+            {
+              "deletes": [
+                204,
+                204,
+                204,
+                204,
+                204
+              ],
+              "epoch": 482142,
+              "fetches": 3,
+              "found": true,
+              "missing": 0,
+              "mode": 0,
+              "n": 5,
+              "pointer_tx": "0x1f25c6c4d955f9997efc762cf2b94681de6b83e5bf164fe7556a422224f21144",
+              "recovered": true,
+              "rejected": 0,
+              "t": 3,
+              "trace": [
+                "1:ok",
+                "2:ok",
+                "3:ok"
+              ]
+            },
+            {
+              "deletes": [
+                204,
+                204,
+                204,
+                204,
+                204
+              ],
+              "epoch": 482142,
+              "fetches": 3,
+              "found": true,
+              "missing": 0,
+              "mode": 0,
+              "n": 5,
+              "pointer_tx": "0xcececb49f9731e208e98d10bb89a9fb7f1a4eea707e2e35e40a01087624188e1",
+              "recovered": true,
+              "rejected": 0,
+              "t": 3,
+              "trace": [
+                "1:ok",
+                "2:ok",
+                "3:ok"
+              ]
+            }
+          ],
+          "pass": true
+        },
+        {
+          "check": "both pointers announced with address(0)",
+          "detail": [
+            {
+              "caller": "0xe89996b7f8ce189049d151c099b8990129703f8f",
+              "tx": "0x1f25c6c4d955f9997efc762cf2b94681de6b83e5bf164fe7556a422224f21144"
+            },
+            {
+              "caller": "0xb57cd513d3b0b1d44d99e16c15e6c7562a2f070e",
+              "tx": "0xcececb49f9731e208e98d10bb89a9fb7f1a4eea707e2e35e40a01087624188e1"
+            }
+          ],
+          "pass": true
+        },
+        {
+          "check": "neither C is read: every server's dump lacks their shares",
+          "detail": {
+            "apart": {
+              "opened": true,
+              "pointer_tx": "0xcececb49f9731e208e98d10bb89a9fb7f1a4eea707e2e35e40a01087624188e1",
+              "read": null,
+              "valid_shares_in_dumps": 0
+            },
+            "together": {
+              "opened": true,
+              "pointer_tx": "0x1f25c6c4d955f9997efc762cf2b94681de6b83e5bf164fe7556a422224f21144",
+              "read": null,
+              "valid_shares_in_dumps": 0
+            }
+          },
+          "pass": true
+        },
+        {
+          "check": "pointer in the paying transaction: the opened pointer links the payment",
+          "detail": {
+            "payments_in_the_pointer's_transaction": [
+              "0x1e799310e840aa5f4205f8869909b35aa41b0b8e"
+            ]
+          },
+          "pass": true
+        },
+        {
+          "check": "pointer apart: no payment in the pointer's transaction",
+          "detail": {
+            "payment_tx": "0x1c231686227c86ad63e1ee1332be20700df74aca34575de8d202a682bbb7a89f",
+            "payments_in_the_pointer's_transaction": 0,
+            "pointer_tx": "0xcececb49f9731e208e98d10bb89a9fb7f1a4eea707e2e35e40a01087624188e1"
+          },
+          "pass": true
+        }
+      ],
+      "measures": {
+        "pay_and_announce_gas": "260236"
+      },
+      "notes": [],
+      "pass": true,
+      "scenario": "after a break, shares deleted: pointer in the paying transaction vs apart",
+      "seconds": 1.7,
+      "transactions": [
+        {
+          "block": 56,
+          "gas_used": "260236",
+          "hash": "0x1f25c6c4d955f9997efc762cf2b94681de6b83e5bf164fe7556a422224f21144",
+          "status": true,
+          "what": "payment and pointer in one transaction"
+        },
+        {
+          "block": 57,
+          "gas_used": "204600",
+          "hash": "0x1c231686227c86ad63e1ee1332be20700df74aca34575de8d202a682bbb7a89f",
+          "status": true,
+          "what": "payment"
+        },
+        {
+          "block": 59,
+          "gas_used": "119704",
+          "hash": "0xcececb49f9731e208e98d10bb89a9fb7f1a4eea707e2e35e40a01087624188e1",
+          "status": true,
+          "what": "pointer"
+        }
+      ]
+    },
+    {
+      "checks": [
+        {
+          "check": "five payments found",
+          "detail": 5,
+          "pass": true
+        },
+        {
+          "check": "sender: 25 uploads; receiver: 15 fetches and 25 deletions; 5 pointers",
+          "detail": {
+            "deletions": 25,
+            "fetches": 15,
+            "pointers": 5,
+            "uploads": 25
+          },
+          "pass": true
+        },
+        {
+          "check": "the servers received exactly those requests",
+          "detail": {
+            "delete": 25,
+            "fetch": 15,
+            "store": 25
+          },
+          "pass": true
+        }
+      ],
+      "measures": {},
+      "notes": [],
+      "pass": true,
+      "scenario": "accounting over five payments: n uploads, t fetches, n deletions, one pointer each",
+      "seconds": 5.1,
+      "transactions": []
+    },
+    {
+      "checks": [
+        {
+          "check": "per server and kind, received = sent by the sender, the receiver and the test driver (so no server sent another a message)",
+          "detail": [
+            {
+              "held": 0,
+              "kept": 0,
+              "received": {
+                "delete": 12,
+                "epoch": 4,
+                "fetch": 7,
+                "store": 12
+              },
+              "sent_by_clients": {
+                "delete": 12,
+                "epoch": 4,
+                "fetch": 7,
+                "store": 12
+              },
+              "server": 1
+            },
+            {
+              "held": 0,
+              "kept": 2,
+              "received": {
+                "delete": 10,
+                "epoch": 4,
+                "fetch": 8,
+                "store": 10
+              },
+              "sent_by_clients": {
+                "delete": 10,
+                "epoch": 4,
+                "fetch": 8,
+                "store": 10
+              },
+              "server": 2
+            },
+            {
+              "held": 0,
+              "kept": 3,
+              "received": {
+                "delete": 14,
+                "epoch": 4,
+                "fetch": 11,
+                "store": 14
+              },
+              "sent_by_clients": {
+                "delete": 14,
+                "epoch": 4,
+                "fetch": 11,
+                "store": 14
+              },
+              "server": 3
+            },
+            {
+              "held": 0,
+              "kept": 0,
+              "received": {
+                "delete": 6,
+                "epoch": 4,
+                "fetch": 4,
+                "store": 6
+              },
+              "sent_by_clients": {
+                "delete": 6,
+                "epoch": 4,
+                "fetch": 4,
+                "store": 6
+              },
+              "server": 4
+            },
+            {
+              "held": 0,
+              "kept": 1,
+              "received": {
+                "delete": 8,
+                "epoch": 4,
+                "fetch": 7,
+                "store": 8
+              },
+              "sent_by_clients": {
+                "delete": 8,
+                "epoch": 4,
+                "fetch": 7,
+                "store": 8
+              },
+              "server": 5
+            },
+            {
+              "held": 0,
+              "kept": 1,
+              "received": {
+                "delete": 10,
+                "epoch": 4,
+                "fetch": 7,
+                "store": 10
+              },
+              "sent_by_clients": {
+                "delete": 10,
+                "epoch": 4,
+                "fetch": 7,
+                "store": 10
+              },
+              "server": 6
+            },
+            {
+              "held": 0,
+              "kept": 2,
+              "received": {
+                "delete": 14,
+                "epoch": 4,
+                "fetch": 14,
+                "store": 14
+              },
+              "sent_by_clients": {
+                "delete": 14,
+                "epoch": 4,
+                "fetch": 14,
+                "store": 14
+              },
+              "server": 7
+            },
+            {
+              "held": 0,
+              "kept": 0,
+              "received": {
+                "delete": 14,
+                "epoch": 4,
+                "fetch": 10,
+                "store": 14
+              },
+              "sent_by_clients": {
+                "delete": 14,
+                "epoch": 4,
+                "fetch": 10,
+                "store": 14
+              },
+              "server": 8
+            },
+            {
+              "held": 0,
+              "kept": 0,
+              "received": {
+                "delete": 15,
+                "epoch": 4,
+                "fetch": 6,
+                "store": 15
+              },
+              "sent_by_clients": {
+                "delete": 15,
+                "epoch": 4,
+                "fetch": 6,
+                "store": 15
+              },
+              "server": 9
+            },
+            {
+              "held": 0,
+              "kept": 1,
+              "received": {
+                "delete": 6,
+                "epoch": 4,
+                "fetch": 4,
+                "store": 6
+              },
+              "sent_by_clients": {
+                "delete": 6,
+                "epoch": 4,
+                "fetch": 4,
+                "store": 6
+              },
+              "server": 10
+            },
+            {
+              "held": 0,
+              "kept": 0,
+              "received": {
+                "delete": 6,
+                "epoch": 4,
+                "fetch": 4,
+                "store": 6
+              },
+              "sent_by_clients": {
+                "delete": 6,
+                "epoch": 4,
+                "fetch": 4,
+                "store": 6
+              },
+              "server": 11
+            },
+            {
+              "held": 0,
+              "kept": 0,
+              "received": {
+                "delete": 4,
+                "epoch": 4,
+                "fetch": 3,
+                "store": 10
+              },
+              "sent_by_clients": {
+                "delete": 4,
+                "epoch": 4,
+                "fetch": 3,
+                "store": 10
+              },
+              "server": 12
+            }
+          ],
+          "pass": true
+        },
+        {
+          "check": "no server holds a share at the end",
+          "detail": {
+            "1": 0,
+            "10": 0,
+            "11": 0,
+            "12": 0,
+            "2": 0,
+            "3": 0,
+            "4": 0,
+            "5": 0,
+            "6": 0,
+            "7": 0,
+            "8": 0,
+            "9": 0
+          },
+          "pass": true
+        }
+      ],
+      "measures": {},
+      "notes": [],
+      "pass": true,
+      "scenario": "whole run: every request a server received was sent by a client",
+      "seconds": 0.0,
+      "transactions": []
+    }
+  ],
+  "what": "threshold delivery (erc/erc-threshold-envelope-delivery.md at b2111f6, vectors at c3e5e32) end to end on the local chain: share servers, sender, receiver, adversary",
+  "worktree_dirty": false
+}
