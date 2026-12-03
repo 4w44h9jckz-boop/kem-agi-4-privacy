@@ -62,7 +62,7 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "S
 This ERC specifies the cryptography of delivery. Of the network it needs only this:
 
 - for every epoch `e`, an ordered list `S_e` of server ids, each with an endpoint where shares are stored, fetched and deleted (Section 7), fixed before `e` begins and the same for every party;
-- `retentionEpochs`, the number of epochs a server keeps a share after the epoch it was uploaded in, and the epoch length, the same for every party;
+- `retentionEpochs`, the number of epochs a server keeps a share after the share's epoch `e` (Section 7), the epoch length, and `maxShareBytes`, the largest blinded share a server accepts, the same for every party;
 - that a server which leaves the set keeps serving and deleting the shares it accepted until their retention ends.
 
 How the set is run is a deployment's choice, independent of this ERC: how servers are admitted and what keeps one party from controlling many of them, how they are discovered, how they are reached and with what transport security, and how they are paid for storage. Security Considerations say what each choice must not break.
@@ -76,10 +76,12 @@ interface IShareServerSet {
 
     function epochSeconds() external view returns (uint64);
     function retentionEpochs() external view returns (uint64);
+    function maxShareBytes() external view returns (uint64);
     function currentEpoch() external view returns (uint64);
     /// The ids active in `epoch`, ascending; fixed before `epoch` begins.
     function activeServers(uint64 epoch) external view returns (uint64[] memory);
-    /// Where shares are uploaded and fetched, as a UTF-8 URI.
+    /// Where shares are uploaded and fetched, as a UTF-8 URI; readable until the server's
+    /// exit epoch plus `retentionEpochs`, since an exited server still serves (Section 2).
     function endpoint(uint64 id) external view returns (bytes memory);
 }
 ```
@@ -121,7 +123,9 @@ The `i`-th server of the payment is entry `i - 1` of `Select(seed, e, n)`, and i
 The sender:
 
 1. uploads `(h_i, H(d_i), e, b_i)` to the `i`-th server, over a confidential channel, and SHOULD do so through an anonymity network, with an independent delay per share;
-2. waits for an acknowledgement from every server before it announces the pointer; if a server refuses or does not answer, it draws a new seed and starts again.
+2. waits for an acknowledgement from every server before it announces the pointer; if a server refuses or does not answer, it sends `d_i` to every server that acknowledged, so that they delete what they stored, and starts again from Section 3 step 2, so with a new `K`, nonce and seed, a bounded number of times.
+
+A sender chooses `t`, the mode and the placement so that every `b_i` is at most `maxShareBytes`: a server refuses a larger one, and a new seed does not change its size.
 
 A sender MUST NOT publish a share on any public channel, blinded or not.
 
@@ -136,13 +140,20 @@ pointer = kem_ct || view_tag(1) || ChaCha20-Poly1305(KDF("pqsap/pointer/v1", ss)
 - The share hashes are present in mode 0 only, so `body` is 81 bytes in mode 1 and `81 + 32n` in mode 0.
 - `(kem_ct, ss) = Encaps(receiver's key)`, with fresh randomness, apart from any encapsulation inside `C`; `view_tag = KDF("pqsap/pointer-tag/v1", ss)[0]`. The pointer key is used once.
 - When the receiver publishes several keys under one suite list, as under the agile KEM suites draft in this directory, `kem_ct` is preceded by the chosen `suite_id`, in `ad` too, the sender chooses the suite as that draft's Section 5 says, and `ss` is that draft's `ss` (its Section 3) for the suite. The view tag and the pointer key then follow from it as above.
-- The pointer goes on a public channel the receiver scans. On Ethereum this ERC uses ERC-5564's announcer as that channel for every payment protocol, stealth addresses or not: `announce(POINTER_SCHEME_ID, address(0), kem_ct, view_tag || sealed_body)`, or, in placement 1, `announce(POINTER_SCHEME_ID, address(0), kem_ct, view_tag || u16be(len(sealed_body)) || sealed_body || C')`. The announcer checks no key format, so a shielded pool's receivers scan pointers there as a stealth-address wallet does. A deployment MAY use another public channel that its receivers scan. Any account MAY announce a pointer on the sender's behalf.
+- The pointer goes on a public channel the receiver scans. On Ethereum this ERC uses ERC-5564's announcer as that channel for every payment protocol, stealth addresses or not: `announce(POINTER_SCHEME_ID, address(0), [suite_id ||] kem_ct, view_tag || u16be(len(sealed_body)) || sealed_body || [C'])`, with `suite_id` as in the previous bullet and `C'` in placement 1 only, so that a scanner splits the metadata before it opens the body. The announcer checks no key format, so a shielded pool's receivers scan pointers there as a stealth-address wallet does. A deployment MAY use another public channel that its receivers scan. Any account MAY announce a pointer on the sender's behalf.
 
 The sender SHOULD NOT announce the pointer in the transaction that pays the receiver, and SHOULD let some time and other announcements pass between the two: after a break of the receiver's key the pointer tells who it was for, and its place in the paying transaction would tell which payment.
 
 ### 6. Receiving
 
-A scanner processes pointers under `POINTER_SCHEME_ID` as it processes announcements of the receiver's scheme, up to the view tag, then opens `body`; a pointer that fails to open is skipped.
+A scanner processes pointers under `POINTER_SCHEME_ID` as it processes announcements of the receiver's scheme, up to the view tag, which for a pointer is `KDF("pqsap/pointer-tag/v1", ss)[0]` (Section 5), not the scheme's own, then opens `body`.
+A pointer that fails to open is skipped, and so is one that opens but is malformed:
+
+- a version other than `0x02`, a mode or placement other than 0 or 1, `t = 0`, `t > n`, or `n` above `len(S_e)`;
+- a body of other than 81 bytes in mode 1, or `81 + 32n` in mode 0;
+- a `len(C')` that is not 28 bytes more than a positive multiple of `PAD`;
+- in placement 1, a `C'` whose length is not `len(C')`, and in placement 0, any bytes after the sealed body.
+
 For an opened pointer, the receiver:
 
 1. computes `Select(seed, e, n)` from `S_e` and the handles, blinding keys and deletion secrets;
@@ -158,7 +169,7 @@ If fewer than `t` valid shares can be fetched before the end of epoch `e + reten
 
 A server offers three operations at its endpoint: store, fetch and delete. Their wire encoding is a deployment's; the reference implementation's is HTTP with JSON. A server:
 
-- stores `(h_i, H(d_i), e, b_i)`, accepting `e` only for the current epoch or the one before, and refusing a handle it already holds;
+- stores `(h_i, H(d_i), e, b_i)`, accepting `e` only for the current epoch or the one before, and refusing a handle it already holds or a `b_i` above `maxShareBytes`;
 - returns `b_i` to anyone who presents `h_i`, until the end of epoch `e + retentionEpochs`;
 - deletes the share on receiving `d_i` with `H(d_i)` matching, and at the end of that epoch in any case;
 - keeps no record of who uploaded or fetched a share beyond what its transport needs;
@@ -182,7 +193,7 @@ Opening exposes that payment, so the commitment is for disputes, and the receive
 | `LOOKAHEAD` | 2 epochs |
 | `SHUFFLE_ROUND_COUNT` | 90, as in the consensus-specs phase0 |
 | RECOMMENDED `(t, n)` | `(3, 5)` |
-| RECOMMENDED `epochSeconds`, `retentionEpochs` | 86,400 and 18, so a share lives at most 18 days, the blob retention period of EIP-4844 |
+| RECOMMENDED `epochSeconds`, `retentionEpochs` | 86,400 and 17: a share is accepted from the start of its epoch `e` and kept to the end of `e + 17`, so it lives at most 18 days, within the 4,096 epochs (about 18.2 days) for which EIP-4844 keeps blobs, and the receiver has at least 16 days to fetch it |
 | RECOMMENDED mode | 0 for `n <= 9`, 1 above |
 | RECOMMENDED placement | 0, on the servers |
 
@@ -217,6 +228,14 @@ A hash per share in the pointer lets the receiver reject a corrupt share on its 
 The hash of `C` checks the result after unblinding, interpolation and padding removal.
 The share hashes cost 32 bytes a server in the pointer, 1,379 bytes with X-Wing and a suite id at 3-of-5 and 2,243 at 17-of-32; mode 1 keeps the same per-share check in a tag the server stores, and the pointer at 1,219 bytes whatever `n` is.
 Either way the pointer is about as large as the ciphertext it replaces: this ERC changes what a public copy is worth after a break, not how much the public channel carries.
+On a local chain, at 3-of-5 under X-Wing (the companion repository's `bench/results/2026-12-03-delivery-node-2.json`, at `a6ddb78`, under this draft at `b2111f6`, whose placement 0 metadata had no length prefix):
+
+| announced | gas |
+|---|---|
+| `C` itself, 1,190 bytes, as the payment protocol would | 107,416 |
+| the pointer, placement 0, mode 0 | 119,704 |
+| the pointer, placement 0, mode 1 | 109,464 |
+| the pointer and `C'`, placement 1 | 201,624 |
 
 ### Why the sender's seed and the beacon chain's shuffle
 
@@ -257,7 +276,7 @@ Everything else is point to point, so servers need no consensus, no common clock
 
 ## Backwards Compatibility
 
-This ERC adds a server set contract and a `schemeId` for pointers, and uses ERC-5564's announcer as deployed.
+This ERC adds a `schemeId` for pointers and uses ERC-5564's announcer as deployed; a deployment may add a server set contract (Section 2).
 A payment protocol that adopts it stops publishing `C` and announces the pointer instead; scanners that do not know `POINTER_SCHEME_ID` skip pointers.
 
 A protocol can adopt it only where the pointer can be posted apart from the paying transaction, and where nothing in the paying transaction commits to `C` in a way that later identifies it:
@@ -284,15 +303,18 @@ Behaviour, as the simulation of the Reference Implementation section checks it:
 | a coalition with `t + 1` shares of each of several payments, plain or blinded | plain: every payment's shares found; blinded: none |
 | an adversary later breaks the receiver's key, with the public channel (and `C'` in placement 1) and the shares that servers kept | it links and reads a payment only if `t` of its servers kept their shares |
 | `C` on the public channel; the pointer in the paying transaction; the pointer apart, shares deleted | all four payments linked and read; all linked, none read; none linked |
+| a body that opens but has a wrong version, mode, placement, threshold, length or `len(C')`; `n` above the set; a published `C'` of the wrong length | skipped, as a pointer that fails to open |
 | a commitment to `C`, and its opening | it does not match without the salt; an honest opening verifies; a commitment to garbage cannot be opened |
 
 ## Reference Implementation
 
 The companion repository's `delivery/sim.py` simulates this ERC in memory, with the shuffle transcribed from the consensus-specs phase0 and checked against a separate transcription of its full-permutation form.
-Its record at `c3e5e32` is `bench/results/2026-12-03-delivery-sim-4.json`, with all 35 checks passing.
+Its record at `9936b22` is `bench/results/2026-12-03-delivery-sim-5.json`, with all 37 checks passing.
 Its ChaCha20-Poly1305 and X25519 are written from RFC 8439 and RFC 7748 and checked against their test vectors; its KEM is a Diffie-Hellman stand-in and its payment address a hash, so it checks the delivery layer, not a payment protocol.
 `delivery/vectors.py` generates the test vectors from it; those of `c3e5e32` are in `erc/assets/delivery-vectors/`.
-A server, a client, a wallet implementation and a server set contract are not written yet.
+The companion repository's `delivery-node/` is a standalone share server, sender and receiver over HTTP, in Rust, with a demo of twelve servers on a local chain.
+It reproduces every vector of `c3e5e32`, and its record at `a6ddb78`, `bench/results/2026-12-03-delivery-node-2.json`, passes all 111 checks under this draft at `b2111f6`, before the length prefix in placement 0, the `retentionEpochs` of 17 and `maxShareBytes`.
+A server set contract is not written: the demo reads the set from a file per epoch.
 
 ## Security Considerations
 

@@ -38,7 +38,8 @@ ON_SERVERS, PUBLIC = 0, 1  # where the encrypted ciphertext C' lives
 VERSION = 2
 WRAP_AD = b"pqsap/delivery/v2"
 PAD = 256          # C is padded to a multiple of this many bytes
-RETENTION = 18     # epochs a share is kept after the epoch it was uploaded in
+RETENTION = 17     # epochs a share is kept after its epoch e; accepted from the start of e, it lives
+                   # at most 18 epochs, within EIP-4844's 4,096-epoch blob window (about 18.2 days)
 LOOKAHEAD = 2      # a join or exit requested in epoch e takes effect at e + LOOKAHEAD
 ROUNDS = 90        # SHUFFLE_ROUND_COUNT of consensus-specs phase0
 XWING_ENVELOPE, XWING_CT = 1190, 1120  # wallet/ record 2026-11-30-wallet-suites-6.json, 52-byte note
@@ -314,6 +315,17 @@ def make_pointer(keys, body):
     return ct + tag + aead_encrypt(H(b"pqsap/pointer/v1", ss), ZERO_NONCE, body, ct + tag)
 
 
+def body_ok(body):
+    """Section 6: a body that decrypts but is malformed fails to open, as one that does not decrypt."""
+    if len(body) < 81 or body[0] != VERSION:
+        return False
+    mode, placement, t, n = body[1], body[2], body[3], body[4]
+    cp_len = struct.unpack(">I", body[5:9])[0]
+    return (mode in (HASHED, SEALED) and placement in (ON_SERVERS, PUBLIC) and 1 <= t <= n
+            and len(body) == 81 + (32 * n if mode == HASHED else 0)
+            and cp_len >= 28 + PAD and (cp_len - 28) % PAD == 0)
+
+
 def open_pointer(keys, pointer):
     ct, tag, sealed = pointer[:32], pointer[32:33], pointer[33:]
     ss = decaps(keys.view_sk, keys.view_pk, ct)
@@ -323,7 +335,7 @@ def open_pointer(keys, pointer):
         body = aead_decrypt(H(b"pqsap/pointer/v1", ss), ZERO_NONCE, sealed, ct + tag)
     except ValueError:
         return None
-    if body[0] != VERSION:
+    if not body_ok(body):
         return None
     mode, placement, t, n = body[1], body[2], body[3], body[4]
     p = {"mode": mode, "placement": placement, "t": t, "n": n,
@@ -442,6 +454,10 @@ def receive(world, keys):
             p = open_pointer(keys, data)
             if p is None:
                 continue
+            public = next((d for k, d in items if k == "wrapped"), None)
+            if p["n"] > len(world.active(p["epoch"])) or (
+                    p["placement"] == PUBLIC and (public is None or len(public) != p["cp_len"])):
+                continue  # malformed in the context of the set or the announcement: skipped
             seed, mode, t = p["seed"], p["mode"], p["t"]
             ids = select(seed, p["epoch"], p["n"], world.active(p["epoch"]))
             good, fetched, rejected = [], 0, 0
@@ -465,7 +481,6 @@ def receive(world, keys):
             if len(good) < t:
                 out.append(dict(row, status="lost"))
                 continue
-            public = next((d for k, d in items if k == "wrapped"), None)
             c = rebuild(good, t, p["placement"], p["cp_len"], public)
             res = open_payment(keys, c) if c is not None and H(c) == p["hc"] else None
             if res is None or res[0] not in paid:
@@ -661,6 +676,28 @@ def scenario_commitment():
             "a sender that committed to garbage opens it": H(b"pqsap/commit/v1", salt(seed), recomputed) == com_garbage}
 
 
+def scenario_malformed():
+    """Section 6: pointers whose body decrypts but is malformed are skipped; well-formed ones open."""
+    keys, seed, hc = Keys(), os.urandom(32), os.urandom(32)
+
+    def body(version=VERSION, mode=SEALED, placement=ON_SERVERS, t=3, n=5, cp_len=28 + 5 * PAD, extra=b""):
+        b = bytes([version, mode, placement, t, n]) + u32(cp_len) + u64(0) + seed + hc
+        return b + (os.urandom(32 * n) if mode == HASHED else b"") + extra
+
+    opens = {"well formed, mode 1": body(), "well formed, mode 0": body(mode=HASHED),
+             "well formed, placement 1": body(placement=PUBLIC),
+             "version 1": body(version=1), "mode 2": body(mode=2), "placement 2": body(placement=2),
+             "t = 0": body(t=0), "t > n": body(t=6), "mode 0 without its hashes": body(mode=HASHED)[:81],
+             "a trailing byte": body(extra=b"\x00"), "len(C') not 28 + k PAD": body(cp_len=28 + 5 * PAD + 1),
+             "len(C') of an empty ciphertext": body(cp_len=28)}
+    out = {k: open_pointer(keys, make_pointer(keys, v)) is not None for k, v in opens.items()}
+    world = World(4)  # n = 5 > len(S_e) = 4, and a placement 1 pointer whose C' has the wrong length
+    world.send([("pointer", make_pointer(keys, body()))])
+    world.send([("pointer", make_pointer(keys, body(placement=PUBLIC, n=3))), ("wrapped", bytes(28 + 5 * PAD - 1))])
+    out["receive: n above the set, and a C' of the wrong length, skipped"] = receive(world, keys) == []
+    return out
+
+
 def scenario_sizes():
     """Bytes for a 1,190-byte X-Wing envelope, measured on a real split, with the pointer counted
     for a receiver with several suites (a suite id before X-Wing's 1,120-byte ciphertext)."""
@@ -742,6 +779,7 @@ def main():
                     + scenario_harvest(3, 5, 20, [2, 3], placement=PUBLIC)),
         "harvest_baseline_and_timing": scenario_baseline_and_timing(3, 5),
         "commitment": scenario_commitment(),
+        "malformed": scenario_malformed(),
         "sizes_xwing": scenario_sizes(),
         "odds_binomial": odds(),
         "selection_monte_carlo": monte_carlo(rng),
@@ -792,6 +830,11 @@ def main():
         not cm["a holder of C without the salt matches the commitment"]
         and cm["honest opening (salt, randomness, note) verifies"]
         and not cm["a sender that committed to garbage opens it"])
+    mf = result["malformed"]
+    checks["malformed: well-formed bodies open, every malformed body is skipped"] = all(
+        v == k.startswith("well formed") for k, v in mf.items() if not k.startswith("receive"))
+    checks["malformed: n above the set, or a C' of the wrong length, skipped by the receiver"] = (
+        mf["receive: n above the set, and a C' of the wrong length, skipped"])
     checks["selection: Monte Carlo within 0.03 of the exact hypergeometric odds"] = all(
         abs(x["p_collude"] - x["exact_collude"]) < 0.03 and abs(x["p_withhold"] - x["exact_withhold"]) < 0.03
         for x in result["selection_monte_carlo"])
