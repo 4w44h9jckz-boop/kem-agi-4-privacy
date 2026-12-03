@@ -341,7 +341,8 @@ def main():
         "retrieved": sh(["date", "-u", "+%Y-%m-%dT%H:%M:%SZ"]),
         "commit": sh(["git", "rev-parse", "HEAD"], cwd=root),
         "worktree_dirty": bool(sh(["git", "status", "--porcelain", "--untracked-files=no"], cwd=root)),
-        "command": " ".join(["python3", "wallet/scripts/jazzline_proofs.py", *sys.argv[1:]]),
+        "command": " ".join([*(f"{k}={os.environ[k]}" for k in sorted(os.environ) if k.startswith("JAZZLINE_")),
+                             "python3", "wallet/scripts/jazzline_proofs.py", *sys.argv[1:]]),
         "inputs": {
             "artifact": {"doi": "10.5281/zenodo.16604164", "file": "ccs25-jazzline.tar.bz2",
                          "sha256": TARBALL_SHA256, "md5": TARBALL_MD5,
