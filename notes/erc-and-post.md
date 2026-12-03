@@ -38,7 +38,7 @@ each directory's README, `bench/README.md` and `spec/TUTORIAL.md`.
 ## What the texts may say about the Lean proofs
 
 These hold for every text that cites `spec/vcvio/`: the draft, the post, the appendix and the
-slides. The current record is `bench/results/2026-12-03-lean-spec-check-5.json`, at `dee6c33`.
+slides. The current record is `bench/results/2026-12-03-lean-spec-check-6.json`, at `6421a1a`.
 - X-Wing's IND-CCA is machine-checked from either half in the CLASSICAL random oracle model. The
   quantum random oracle model is not modeled, so "X-Wing's post-quantum security is
   machine-checked" would be wrong; "machine-checked from ML-KEM-768's IND-CCA in the classical
@@ -50,22 +50,30 @@ slides. The current record is `bench/results/2026-12-03-lean-spec-check-5.json`,
   wrong.
 - perfect correctness stands in for ML-KEM's decryption failures. The commitment of Section 4.1
   is an abstract function in `spec/lean/Lists.lean`, so its collision resistance is not modeled.
-- ML-KEM's IND-CCA and ANO-CCA (Maram and Xagawa; CRYPTREC's conditions for FIPS 203) and
-  X-Wing's ANO-CCA (Bao and Pan) are cited, not proved.
+- ML-KEM's IND-CCA and ANO-CCA (Maram and Xagawa; CRYPTREC's conditions for FIPS 203) are cited,
+  not proved.
+- X-Wing's ANO-CCA is machine-checked in the classical random oracle model from its IND-CCA and
+  ML-KEM-768's anonymity with the challenge ciphertext also decapsulated under both keys, which
+  nothing here proves or cites. Plain anonymity of the halves does not suffice: a first half that
+  rejects with one fixed secret makes X-Wing linkable. So "X-Wing's anonymity is machine-checked"
+  needs that condition next to it. Only Bao and Pan's abstract has been read, so no text may say
+  whether their theorem assumes the stronger form.
+- SAP receiver unlinkability of one payment is machine-checked for suites in the standard model
+  (ML-KEM-1024's, the toys'), with the derivations a random oracle and the tweak acting
+  transitively on spending keys. It is not machine-checked for X-Wing's suite, the default, so
+  "unlinkability is machine-checked" without that scope would be wrong.
+- `POST.md` says Bao and Pan prove X-Wing "as anonymous as ML-KEM-768". The owner decides whether
+  the post needs the condition above; the post mirrors HackMD and is not edited here.
 
 ## Stated, not proved
 
-- the hybrid's anonymity from the ciphertext alone, from its halves'. With it,
-  `hybrid_anocca_of_first` gives the hybrid's key-revealing ANO-CCA, and X-Wing's ANO-CCA would no
-  longer be only cited. Switching the first half's ciphertext needs answers to `(c1*, c2')` under
-  the key that did not encapsulate `c1*`. Bao and Pan get them from the random oracle; in the
-  standard model the first half's wrong-key decapsulation must be pseudorandom, which ML-KEM's
+- the hybrid's anonymity from the ciphertext alone in the standard model, with a PRF combiner.
+  Switching the first half's ciphertext needs answers to `(c1*, c2')` under the key that did not
+  encapsulate `c1*`; the first half's wrong-key decapsulation must be pseudorandom, which ML-KEM's
   implicit rejection gives under a PRF assumption on its rejection hash.
-- SAP receiver unlinkability. `spec/vcvio/Privacy/Unlinkability.lean` defines the game, with
-  the derivations as a random oracle, and the bound: twice the chosen suite's IND-CCA term plus
-  `q/|SS|`, plus its ANO-CCA term. What remains: the two reductions as VCVio programs, the four
-  game hops, and a hypothesis that the tweak acts transitively on the spending key. The random
-  oracle machinery it needs now exists, from X-Wing's proofs (`XWingROM.lean`).
+- SAP receiver unlinkability for X-Wing's suite: the game must run beside X-Wing's own random
+  oracle, since the suite's terms are proved with the combiner as that oracle. Also several
+  payments to one receiver.
 - non-interference, the reduction. Its two functional facts are machine-checked
   (`pay_noninterference`, `scan_noninterference`); the reduction that generates the other suites'
   keys itself is on paper.

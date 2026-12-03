@@ -20,19 +20,23 @@ ends with commands, exercises and the security proofs. Reading takes about two h
 | `spec/vcvio/Privacy/HybridINDCCASecond.lean` | its IND-CCA from its second half's and the first half's C2PRI, proved | |
 | `spec/vcvio/Privacy/XWingROM.lean` | X-Wing's X25519 side with a random oracle: IND-CCA from strong Diffie-Hellman and the first half's C2PRI, and the guessing term at most `q / \|F\|`, proved | |
 | `spec/vcvio/Privacy/XWingMLKEM.lean` | X-Wing's ML-KEM side with a random oracle: IND-CCA from the first half's IND-CCA alone, and the guessing term at most `q / \|SS\|`, proved | |
-| `spec/vcvio/Privacy/XWingSuite.lean` | X-Wing as a suite in the random oracle model, its IND-CCA field proved from either half | |
+| `spec/vcvio/Privacy/XWingSuite.lean` | X-Wing as a suite in the random oracle model, its IND-CCA field proved from either half and its ANO-CCA field from `XWingANO.lean` | |
 | `spec/vcvio/Privacy/HybridANOCCA.lean` | key-revealing ANO-CCA from IND-CCA and ciphertext-only anonymity, for any KEM and for the hybrid, proved | |
-| `spec/vcvio/Privacy/Unlinkability.lean` | the receiver-unlinkability game and the bound it should meet | |
+| `spec/vcvio/Privacy/AnoROM.lean` | the same split for any KEM that queries a random oracle, proved | |
+| `spec/vcvio/Privacy/XWingANO.lean` | X-Wing's ANO-CCA in the random oracle model, from its IND-CCA and its first half's anonymity, proved | |
+| `spec/vcvio/Privacy/Unlinkability.lean` | SAP receiver unlinkability for one payment, proved for a suite's KEM in the standard model | |
 | `spec/vcvio/Privacy/Toy.lean`, `spec/vcvio/SwapERC.lean` | toy suites of the ERC's type, and a measured swap into them (commit `346722b`) | |
 
 Everything in `spec/lean` is proved, for functional correctness only. The VCVio layer proves a
 hybrid in X-Wing's shape IND-CCA from its first half (section 10) and from its second half given
 the first half's ciphertext second-preimage resistance (section 11), in the standard model; X-Wing
 IND-CCA from X25519's strong Diffie-Hellman (section 12) or from ML-KEM-768 alone (section 13), with
-its combiner a classical random oracle; and key-revealing ANO-CCA from IND-CCA and ciphertext-only
-anonymity (section 6.7). It cites published proofs for the rest and states two theorems it does
-not prove: the hybrid's ciphertext-only anonymity from its halves, and receiver unlinkability. The
-quantum random oracle model is not modelled. Section 7 has the table.
+its combiner a classical random oracle; key-revealing ANO-CCA from IND-CCA and ciphertext-only
+anonymity, and X-Wing's ANO-CCA in the random oracle model (section 6.7); and receiver
+unlinkability for a suite in the standard model (section 6.8). It cites published proofs for the
+rest. It does not prove the hybrid's ciphertext-only anonymity in the standard model, or
+unlinkability for X-Wing's suite. The quantum random oracle model is not modelled. Section 7 has
+the table.
 
 ## 1. Getting set up
 
@@ -1072,12 +1076,25 @@ For anonymity, `Privacy/HybridANOCCA.lean` proves for any KEM that the key-revea
 advantage is at most the IND-CCA advantages of `redANO true A` and `redANO false A` plus
 `wanoAdvantage A`, the same game with a uniform key in place of the encapsulated one
 (`ano_of_ind_wano`). For `hybridKEM`, `hybrid_anocca_of_first` bounds both IND-CCA terms by section
-10. The hybrid's ciphertext-only anonymity from its halves is stated in `XWing.lean`'s header, with
-what remains for it, and has no proof yet.
+10. `AnoROM.lean` proves the same split for a KEM that queries a random oracle
+(`AnoROM.ano_of_ind_wanoR`), and `XWingANO.lean` bounds X-Wing's ciphertext-only term:
 
-### 6.8 Unlinkability: a game, an advantage, an unproved bound
+```
+ANO-CCA(A) ≤ IND-CCA(redANOR true A) + openAnoAdvantage (redOpen A) + IND-CCA(redANOR false A)
+```
 
-`Unlinkability.lean` states that a payment does not reveal which of two receivers it is for, with
+X-Wing's ciphertext is `(c₁, r • g)`, and `r • g` does not depend on the receiver, so `redOpen`
+plays the first half's anonymity game. A decapsulation query `(j, (c₁*, c₂))` with the challenge's
+`c₁*` needs the first half's decapsulation of `c₁*` under both keys, which VCVio's anonymity game
+refuses. So the first half's assumption is `openAnoAdvantage`, its anonymity with the challenge
+ciphertext also decapsulated under both keys. Plain anonymity does not suffice: with a first half
+that rejects with one fixed secret, the adversary can tell the keys apart through the oracle
+(`XWingANO.lean`'s header). In the standard model, with a PRF combiner, the hybrid's
+ciphertext-only anonymity is stated in `XWing.lean`'s header and has no proof yet.
+
+### 6.8 Unlinkability: the game and the bound
+
+`Unlinkability.lean` proves that a payment does not reveal which of two receivers it is for, with
 the derivations a random oracle `deriveSpec`:
 
 ```lean
@@ -1097,28 +1114,46 @@ noncomputable def unlinkGame (A : UnlinkAdversary s S Tag) :
 
 The adversary sees both meta-addresses, then the ciphertext, tag and stealth key for the receiver a
 hidden bit picks. It may query the derivation oracle, and has no scanning or decapsulation oracle.
+The advantage is the game's bias under VCVio's random-oracle runtime:
 
 ```lean
 noncomputable def unlinkAdvantage (A : UnlinkAdversary s S Tag) : ℝ≥0∞ :=
   ((ProbCompRuntime.rom (deriveSpec s S Tag)).evalDist (unlinkGame s S Tag A)).boolBias
 ```
 
+The theorem, for an adversary whose phases make at most `q₁` and `q₂` derivation queries:
+
 ```lean
-def UnlinkabilityBound (indRed : UnlinkAdversary s S Tag → s.model.scheme.IND_CCA_Adversary)
-    (anoRed : UnlinkAdversary s S Tag → s.model.scheme.ANO_CCA_Adversary)
-    (queryTerm : UnlinkAdversary s S Tag → ℝ≥0∞) : Prop :=
-  ∀ A, unlinkAdvantage s S Tag A
-    ≤ 2 * (s.indAdvantage (s.indReduction (indRed A)) + s.indSlack (indRed A) + queryTerm A)
-      + (s.anoAdvantage (s.anoReduction (anoRed A)) + s.anoSlack (anoRed A))
+theorem unlinkability [Fintype s.kem.SS] (hT : TweakHides S Tag) (A : UnlinkAdversary s S Tag)
+    (q₁ q₂ : ℕ)
+    (hpre : ∀ P0 P1, IsQueryBoundP (A.pre P0 P1) (fun t => isDerive t = true) q₁)
+    (hpost : ∀ st c tag P, IsQueryBoundP (A.post st c tag P) (fun t => isDerive t = true) q₂) :
+    unlinkAdvantage s S Tag A
+      ≤ s.kem.toScheme.IND_CCA_Advantage ProbCompRuntime.probComp (redInd s S Tag true A)
+        + s.kem.toScheme.IND_CCA_Advantage ProbCompRuntime.probComp (redInd s S Tag false A)
+        + 2 * ((q₁ + q₂ : ℕ) * (Fintype.card s.kem.SS : ℝ≥0∞)⁻¹)
+        + s.kem.toScheme.ANO_CCA_Advantage ProbCompRuntime.probComp (redAno s S Tag A)
 ```
 
-`UnlinkabilityBound` is a `Prop`, and nothing proves it. Its right-hand side names only the suite's
-IND-CCA and ANO-CCA terms and a query term. It should become a theorem for the reductions the
-file's header describes, through four game hops; the header lists what remains: the reductions as
-VCVio programs, the hops, the bad-event bound, and a hypothesis that the tweak acts transitively on
-public keys. The reductions target the suite's model (`s.model.scheme`) and the game runs
-`s.kem.toScheme`; for X-Wing, whose model is the random oracle model, a proof must first run the
-game in that model too.
+For each receiver `b` the proof goes through four experiments. `realExp b` is the game with the
+receiver fixed. `randExp b` reads the derivations at a uniform secret instead of the encapsulated
+one; the distance is the IND-CCA advantage of `redInd b`, which takes receiver `b`'s key as its
+challenge key (`hop_ind`). `idealExp b` makes the derivations fresh; it differs only if the
+adversary queries the uniform secret, at most `(q₁ + q₂) / |SS|` by VCVio's hidden-seed lemma
+(`hop_hit`). `anoTExp b` builds the stealth key from receiver 0's spending key, the same
+distribution under `TweakHides` (`hop_tweak`), so only the ciphertext depends on `b`, and the
+distance between the receivers is the ANO-CCA advantage of `redAno` (`hop_ano`). The reductions
+make no decapsulation query.
+
+`TweakHides` says that with a uniform tweak and tag, the tag and the tweaked key have one
+distribution whatever the spending key. `tweakHides_of_transitive` derives it from a bijection of
+the tweaks for any two spending keys, which a finite group acting transitively gives: for
+secp256k1, `t ↦ t + p - p'`.
+
+On the suite's own terms, `UnlinkabilityBound` holds for every suite built with `ERCSuite.ofCited`
+(`unlinkabilityBound_ofCited`): ML-KEM-1024's and the toys'. The game runs the suite's KEM with its
+combiner as a function, so for X-Wing, whose terms are in the random oracle model, the bound needs
+the game run beside X-Wing's own oracle, which the file does not do.
 
 ### 6.9 The toy family and the ERC-level swap
 
@@ -1146,7 +1181,7 @@ standard axioms, and none for `dhKEM_correct`.
 ## 7. Status: proved, assumed, stated
 
 From `spec/vcvio/README.md`, with the Lean names `spec/check_spec.py` records. The latest record is
-`bench/results/2026-12-03-lean-spec-check-5.json`, at `dee6c33`.
+`bench/results/2026-12-03-lean-spec-check-6.json`, at `6421a1a`.
 
 | Term | Status | Lean |
 |---|---|---|
@@ -1158,7 +1193,8 @@ From `spec/vcvio/README.md`, with the Lean names `spec/check_spec.py` records. T
 | ML-KEM's correctness | assumed (a hypothesis) | `hM` in `xwingSuite`, `mlkem1024Suite` |
 | ML-KEM-768's and ML-KEM-1024's IND-CCA and ANO-CCA | assumed, cited (FIPS 203 and HHK17; ePrint 2022/1696 and the FIPS 203 conditions of CRYPTREC-EX-3502-2025) | `mlkem1024Suite` through `ERCSuite.ofCited` |
 | X-Wing's IND-CCA, the suite's field, in the random oracle model, from either half: ML-KEM-768's IND-CCA alone, or X25519's strong Diffie-Hellman with ML-KEM-768's C2PRI | proved; the oracle classical | `xwingSuite`, `xwingSuite_ind_bound`, from `XWingROM.xwing_indcca_of_x25519` and `XWingROM.xwing_indcca_of_mlkem` with `min_add_le_add_max`; the model's equations `fn_keygen`, `fn_encaps`, `fn_decaps` |
-| X-Wing's ANO-CCA | assumed, cited (ePrint 2026/396) | `xwingSuite`'s `ano_cca`, the identity reduction in the random oracle model |
+| X-Wing's ANO-CCA, the suite's field, in the random oracle model, from X-Wing's IND-CCA and ML-KEM-768's anonymity with the challenge ciphertext also decapsulated under both keys | proved; the oracle classical | `xwingSuite`'s `ano_cca`, from `xwing_ano_cca` and `XWingROM.xwing_anocca` |
+| ML-KEM-768's anonymity with the challenge ciphertext also decapsulated under both keys | assumed, neither proved nor cited | `openAnoAdvantage` |
 | A hybrid in X-Wing's shape is IND-CCA if its first half is correct and IND-CCA and the combiner is a PRF keyed by the first half's secret, standard model | proved | `hybrid_indcca_of_first`, from `hop_real`, `hop_prf_real`, `hop_prf_rand`, `hop_rand` |
 | The same hybrid is IND-CCA if its second half is correct and IND-CCA, its first half is correct and C2PRI, and the combiner keyed by the second half's secret is a PRF, standard model | proved | `hybrid_indcca_of_second`, from `hopSecond_real`, `hopSecond_prf_real`, `prf_false_boolDist_le`, `hopSecond_rand` |
 | X-Wing's X25519 side: IND-CCA from X25519's strong Diffie-Hellman and the first half's correctness and C2PRI, the combiner a random oracle, up to a guessing term `preHit` | proved | `XWingROM.xwing_indcca_of_x25519`, from `hop`, `mid_le_flag`, `flag_pre_eq`, `flag_ro_le`, `flag_dec_le` |
@@ -1167,8 +1203,9 @@ From `spec/vcvio/README.md`, with the Lean names `spec/check_spec.py` records. T
 | That guessing term is at most `(q₁ + q₂) / \|SS\|` for `q₁` and `q₂` oracle and decapsulation queries before and after the challenge | proved | `XWingROM.mlHit_le`, from `ml_rand_eq`, `hsGame_bound`, `hs_ideal` and VCVio's `SecretEncoding.prEvent_realImpl_le_add_mul`; with the theorem above, `XWingROM.xwing_indcca_of_mlkem_bound` |
 | For any KEM, key-revealing ANO-CCA is at most twice IND-CCA plus ciphertext-only anonymity | proved | `ano_of_ind_wano`, with the reduction `redANO`, from `hopANO_real`, `hopANO_rand` |
 | The hybrid's key-revealing ANO-CCA from its first half's IND-CCA, the combiner's PRF assumption and the hybrid's ciphertext-only anonymity | proved | `hybrid_anocca_of_first`, from `ano_of_ind_wano` and `hybrid_indcca_of_first` |
-| The hybrid's ciphertext-only anonymity from its halves' (Bao and Pan's structure) | stated, not proved | `XWing.lean`'s header |
-| SAP receiver unlinkability from the chosen suite's IND-CCA and ANO-CCA, the derivations a random oracle | stated, not proved; the game and the bound are defined | `unlinkGame`, `unlinkAdvantage`, `UnlinkabilityBound` |
+| For any KEM that queries a random oracle, key-revealing ANO-CCA is at most twice IND-CCA plus ciphertext-only anonymity | proved | `AnoROM.ano_of_ind_wanoR`, with the reduction `AnoROM.redANOR` |
+| The hybrid's ciphertext-only anonymity from its halves' (Bao and Pan's structure) | proved for X-Wing in the random oracle model, with the first half's anonymity strengthened; in the standard model, stated, not proved | `XWingROM.wano_eq`; `XWing.lean`'s header |
+| SAP receiver unlinkability for one payment, the derivations a random oracle | proved for a suite's KEM in the standard model, when the tweak hides the spending key; not proved for X-Wing's suite | `unlinkability`, `tweakHides_of_transitive`, `unlinkabilityBound_ofCited`, from `hop_ind`, `hop_hit`, `hop_tweak`, `hop_ano` |
 
 Everything in `spec/lean` is proved, from each KEM's and the AEAD's correctness, for functional
 correctness only.
@@ -1987,13 +2024,14 @@ ML-KEM-768's IND-CCA, with one adversary each. Its advantage is the smaller of t
 the bound is small if either half holds, and the slack is the larger guessing term. `le_min` and
 `min_add_le_add_max`, `min (a + c) (b + d) ≤ min a b + max c d`, combine them.
 `xwingSuite_ind_bound` replaces the slack by `max (q₁ / |F|) ((q₁ + q₂) / |SS|)`. The ANO-CCA field
-is cited through the identity reduction, in the random oracle model.
+is proved in the same model from X-Wing's IND-CCA, twice, and the first half's `openAnoAdvantage`
+(`xwing_ano_cca`, section 6.7); its slack is the two IND-CCA slacks.
 
 ### 13.6 What it does not cover
 
 - the random oracle is classical. A quantum adversary can query SHA3-256 in superposition, the
   quantum random oracle model (QROM), which sections 12 and 13 do not cover. Section 13 removes
   X25519 from the assumption; the classical oracle stays
-- `Unlinkability.lean`'s game runs the suite's KEM with the function `H`, so an unlinkability proof
-  for X-Wing must first run it in the random oracle model
+- `Unlinkability.lean`'s game runs the suite's KEM with the function `H`, so its bound covers
+  suites in the standard model, not X-Wing's
 - the curve, SHA3-256 and ML-KEM's decryption failures are not modelled
