@@ -1,0 +1,28 @@
+# bench: KEM benchmarks, the census and the derived costs
+
+`bench/data/` measures and collects, and `bench/analysis/` derives. Every script writes a dated
+JSON record to `bench/results/` with its commit, command and inputs, and never overwrites one.
+
+- `bench_kems.py` runs liboqs 0.16.0's `speed_kem` and, through `ecdh_speed.c`, X25519 and
+  secp256k1 ECDH: `2026-11-26-bench-kems.json`
+- the two census scripts count ciphertexts on mainnet through Blockscout, and Railgun's tree size
+  by `eth_call`: `2026-11-26-erc5564-announcements.json` (296 announcements),
+  `2026-11-26-privacy-ciphertext-census-umbra.json` (25,556) and
+  `2026-11-26-railgun-commitment-tree-size.json` (at most 316,091 Railgun leaves)
+- `kem_privacy_costs.py` derives each KEM's download, scan time, calldata, blob share and registry
+  gas into `2026-11-30-kem-privacy-costs.json` (commit `40a0570`), and
+  `kem_best_worst_excluding.py` the best and worst cases without Classic McEliece, which has no
+  unconditional anonymity proof, into `2026-11-30-kem-best-worst-without-classic-mceliece.json`
+  (same commit)
+
+The four records of 2026-11-26 were collected by the same scripts before this repository existed,
+so their `commit` names that workspace (`8ae98b7`, and `abc5932` for Umbra). The post's tables
+round the derived records, e.g. ML-KEM-768's scan is 12.568 microseconds, and its download at a
+million entries a day 1,114.85 MiB. The timings come from one shared cloud machine, so they are a
+scale, not a benchmark of record.
+
+```bash
+python3 bench/data/bench_kems.py <liboqs-build-dir> 5a1a854
+python3 bench/data/fetch_privacy_ciphertext_census.py umbra     # or railgun-state; and fetch_erc5564_announcements.py
+python3 bench/analysis/kem_privacy_costs.py
+```

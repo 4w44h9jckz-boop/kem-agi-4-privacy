@@ -4,9 +4,11 @@ Measurements, data, a formal specification and demonstrations for a post on KEM 
 privacy protocols: swapping the key encapsulation mechanism (KEM) that carries a secret from a
 sender to a receiver, quickly and without a new circuit or contract, and keeping its ciphertexts
 out of centralized and permanent storage as a hedge for when a KEM is broken. The post's draft is
-`POST.md`; its link is added here when it is published. `APPENDIX.md` walks through this
-repository in the post's style, and `spec/TUTORIAL.md` walks a reader new to Lean through the
-specification and its proofs.
+`POST.md`; its link is added here when it is published. `APPENDIX.md` is the draft of a separate
+appendix post on the KEM swap drills: what each run on a local chain shows and what it does not.
+Each directory's README walks through its part (`bench/README.md` for the benchmarks and the
+census), and `spec/TUTORIAL.md` walks a reader new to Lean through the specification and its
+proofs.
 
 The plan for this repository lives on the `PLAN` branch, which is never merged.
 
