@@ -124,7 +124,7 @@ The fallback was not needed: Railgun's circuit ran.
 | the suites draft: a core for any privacy protocol, a profile for ERC-5564 | `erc/erc-agile-kem-suites.md` | split at `362d162` |
 | conformance vectors | `erc/assets/vectors/` | generated at `1f12ffc` |
 | the draft's behavior tests A to F | `wallet/src/bin/erc_behaviours.rs` | `2026-11-30-erc-behaviour-tests-4.json` (`ced7eea`), `-5.json` (`1f12ffc`) |
-| the privacy layer: `ERCSuite`, X-Wing's IND-CCA from either half (classical random oracle), key-revealing ANO-CCA from IND-CCA and anonymity from the ciphertext alone | `spec/vcvio/` | `2026-12-03-lean-spec-check-5.json` (`dee6c33`) |
+| the privacy layer: `ERCSuite`, X-Wing's IND-CCA from either half and its ANO-CCA (classical random oracle), key-revealing ANO-CCA from IND-CCA and anonymity from the ciphertext alone, SAP unlinkability for suites in the standard model | `spec/vcvio/` | `2026-12-03-lean-spec-check-6.json` (`6421a1a`) |
 | a walk through the proofs for readers new to Lean | `spec/TUTORIAL.md` | |
 | the dry run: 100 receivers leave a broken suite | `kohaku-rs` fork, `experiment/kem-swap-drill` | `bench/results/2026-12-03-kem-swap-drill.json` there (`4ad502e`), 17 of 17 checks |
 | the appendix on the dry runs | `APPENDIX.md` | its numbers map to records in `notes/erc-and-post.md` |
@@ -143,6 +143,20 @@ ANO-CCA field is built from it, and `check_spec.py --privacy` records it.
 Would show it wrong: the proof needs a hypothesis Bao and Pan do not state, beyond the halves'
 anonymity, IND-CCA and the random oracle.
 
+Result, 2026-12-03 (`de9b80a`, recorded in `2026-12-03-lean-spec-check-6.json` at `6421a1a`): done
+for X-Wing with the combiner a classical random oracle, with a stronger hypothesis than the claim
+names. `XWingROM.xwing_anocca` bounds X-Wing's ANO-CCA by its IND-CCA, twice, and ML-KEM-768's
+anonymity with the challenge ciphertext also decapsulated under both keys (`openAnoAdvantage`);
+`xwingSuite`'s ANO-CCA field is built from it. The route is `AnoROM.ano_of_ind_wanoR`, not
+`hybrid_anocca_of_first`, which is for a PRF combiner in the standard model. Plain anonymity of the
+halves does not suffice: a first half that answers every invalid ciphertext with one fixed secret
+is anonymous, yet makes X-Wing linkable through one decapsulation query (argued in `XWingANO.lean`'s
+header, not machine-checked). So the claim as written here is wrong. Whether it trips the
+falsifier is not settled: only Bao and Pan's abstract has been read, so whether their paper states
+a hypothesis like `openAnoAdvantage` is not known. ML-KEM's implicit rejection answers with a
+pseudorandom secret, so ML-KEM-768 plausibly meets it, but no proof of that is checked. Open: the
+standard-model version, and a source for `openAnoAdvantage`.
+
 ### SAP receiver unlinkability
 
 Claim: a payment does not reveal its receiver, with the advantage at most twice the chosen
@@ -154,6 +168,21 @@ axioms only, and recorded.
 
 Would show it wrong: the bound needs an assumption beyond the chosen suite's IND-CCA and ANO-CCA,
 the random oracle, and the hypothesis that the tweak acts transitively on the spending key.
+
+Result, 2026-12-03 (`6421a1a`, recorded in `2026-12-03-lean-spec-check-6.json`): done for a suite's
+KEM in the standard model. `unlinkability` proves
+
+  unlinkAdvantage A <= IND-CCA(redInd true A) + IND-CCA(redInd false A)
+                       + 2 (q1 + q2) / |SS| + ANO-CCA(redAno A)
+
+for `q1` and `q2` derivation queries in the adversary's two phases. The IND-CCA hop is made once
+per receiver, so there are three reductions, not two, all VCVio programs with no decapsulation
+query. The hypotheses are the suite's IND-CCA and ANO-CCA, the random oracle, the query bounds and
+`TweakHides`, which `tweakHides_of_transitive` derives from the tweaks acting transitively on the
+spending keys, so the falsifier does not fire. `unlinkabilityBound_ofCited` gives the bound on the
+suite's own terms for every suite built with `ERCSuite.ofCited`, i.e. ML-KEM-1024's and the toys'.
+Not done: X-Wing's suite, the default, whose terms are proved with the combiner as the random
+oracle while this game runs the combiner as a function; several payments to one receiver.
 
 ### Smaller items
 
