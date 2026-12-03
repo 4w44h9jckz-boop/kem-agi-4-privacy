@@ -86,6 +86,23 @@ relayer account announces the pointer as
 | accounting | five payments: `5n` uploads, `5t` fetches, `5n` deletions, five pointers, and the servers received exactly those |
 | whole run | per server and kind, requests received equal requests sent by the sender, the receiver and the test driver: no server sent another a message |
 
+The run at `4e88c76` passes all 94 checks: `bench/results/2026-12-03-delivery-node.json`, with
+the command, each check's pass flag and detail, and every transaction. Its sizes and gas, at
+3-of-5 on the devnode:
+
+| | mode 0 | mode 1 |
+|---|---|---|
+| `C`, the X-Wing envelope with a 52-byte note | 1,190 bytes | 1,190 bytes |
+| padded, and one blinded share | 1,280 and 1,280 bytes | 1,280 and 1,296 bytes |
+| stored over the five servers | 6,400 bytes | 6,480 bytes |
+| pointer body | 236 bytes | 76 bytes |
+| pointer announced (`ephemeralPubKey` and `metadata`) | 1,374 bytes, 117,656 gas | 1,214 bytes, 107,416 gas |
+| announcing an envelope of `C`'s length instead | 1,190 bytes, 107,416 gas | |
+
+Under suite `0x03` the envelope is 1,638 bytes, a share 1,792 and the mode 0 pointer 1,822 bytes
+for 146,328 gas. The payment itself, a value transfer to a fresh address, used 204,600 gas on the
+devnode's fork.
+
 The "pointer in the paying transaction" case needs one transaction that pays and announces, so
 the demo deploys a 59-byte helper (its code is listed in `delivery-demo.rs`) that sends the
 call's value to the stealth address and forwards the announce call; an observer indexes its
