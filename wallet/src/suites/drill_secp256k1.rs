@@ -16,8 +16,7 @@ use k256::elliptic_curve::PrimeField;
 use k256::{ProjectivePoint, PublicKey, Scalar};
 use sha3::{Digest, Sha3_256};
 
-/// The suite id: unused in the experimental range (0xf0 is the delivery simulation's,
-/// 0xf1 and 0xf2 Railgun's).
+/// The suite id: unused in the experimental range (0xf1 and 0xf2 are Railgun's).
 pub const DRILL_SUITE: u8 = 0xf3;
 
 const LEN: usize = 33;
