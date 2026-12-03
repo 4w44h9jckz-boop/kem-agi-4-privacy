@@ -1,0 +1,363 @@
+{
+  "checks": {
+    "bad_pk": "a public key whose first ML-KEM coefficient is 4095 (FIPS 203's modulus check) is refused, at import or at encapsulation, as the subject (with suite 0x01's checks for X-Wing) refuses it",
+    "decaps": "the shared secret of the subject's ciphertext",
+    "encaps_det": "ciphertext and shared secret from the same encapsulation input, through the implementation's entry point for fixed randomness (test-only in Go and BoringSSL; the optional argument of encapsulate in noble)",
+    "keygen": "the public key from the same keygen input",
+    "libcrux_same_lines": "in process, libcrux-ml-kem recomputes every field of every ML-KEM-1024 case and gets the same line as SymCrypt, and libcrux-kem every field of every X-Wing case (with FIPS 203's modulus check before encapsulating, as the suite checks) and gets the same line as the subject",
+    "low_order": "X-Wing with the X25519 ciphertext set to the all-zero point: the same outcome as the subject, with suite 0x01's checks (both fail, or the same secret)",
+    "low_order_pk": "X-Wing with the X25519 public key set to the all-zero point: refused or accepted for encapsulation as the subject, with suite 0x01's checks, does",
+    "rejection": "the shared secrets of two tampered ciphertexts (implicit rejection for ML-KEM; for X-Wing one byte flipped in each half)",
+    "subject_decapsulates_their_encapsulations": "the subject decapsulates N ciphertexts per KEM that the other implementation made with its own randomness"
+  },
+  "command": "./target/release/kemdiff run 1000",
+  "commit": "1ec914d4ce60759799590219fbafabc08c32478e",
+  "implementations": {
+    "BoringSSL (EVP KEM API)": {
+      "checks": {
+        "mlkem1024": {
+          "bad_pk": [
+            1001,
+            1001
+          ],
+          "decaps": [
+            1001,
+            1001
+          ],
+          "encaps_det": [
+            1001,
+            1001
+          ],
+          "keygen": [
+            1001,
+            1001
+          ],
+          "rejection": [
+            1001,
+            1001
+          ]
+        },
+        "mlkem768": {
+          "bad_pk": [
+            1000,
+            1000
+          ],
+          "decaps": [
+            1000,
+            1000
+          ],
+          "encaps_det": [
+            1000,
+            1000
+          ],
+          "keygen": [
+            1000,
+            1000
+          ],
+          "rejection": [
+            1000,
+            1000
+          ]
+        },
+        "xwing": {
+          "bad_pk": [
+            1001,
+            1001
+          ],
+          "decaps": [
+            1001,
+            1001
+          ],
+          "encaps_det": [
+            1001,
+            1001
+          ],
+          "keygen": [
+            1001,
+            1001
+          ],
+          "low_order": [
+            1001,
+            1001
+          ],
+          "low_order_pk": [
+            1001,
+            1001
+          ],
+          "rejection": [
+            1001,
+            1001
+          ]
+        }
+      },
+      "observed": {
+        "mlkem1024": {
+          "bad_pk refused at import": 1001
+        },
+        "mlkem768": {
+          "bad_pk refused at import": 1000
+        },
+        "xwing": {
+          "bad_pk refused at encapsulation": 1001,
+          "low_order_ct decapsulation fails": 1001,
+          "low_order_pk refused at encapsulation": 1001
+        }
+      },
+      "subject_decapsulates_their_encapsulations": {
+        "mlkem1024": [
+          1000,
+          1000
+        ],
+        "mlkem768": [
+          1000,
+          1000
+        ],
+        "xwing": [
+          1000,
+          1000
+        ]
+      }
+    },
+    "Go crypto/mlkem (go1.26.11)": {
+      "checks": {
+        "mlkem1024": {
+          "bad_pk": [
+            1001,
+            1001
+          ],
+          "decaps": [
+            1001,
+            1001
+          ],
+          "encaps_det": [
+            1001,
+            1001
+          ],
+          "keygen": [
+            1001,
+            1001
+          ],
+          "rejection": [
+            1001,
+            1001
+          ]
+        },
+        "mlkem768": {
+          "bad_pk": [
+            1000,
+            1000
+          ],
+          "decaps": [
+            1000,
+            1000
+          ],
+          "encaps_det": [
+            1000,
+            1000
+          ],
+          "keygen": [
+            1000,
+            1000
+          ],
+          "rejection": [
+            1000,
+            1000
+          ]
+        }
+      },
+      "observed": {
+        "skipped_cases": {
+          "xwing": 1001
+        },
+        "why": "X-Wing is in crypto/hpke only, which does not export the KEM's shared secret"
+      },
+      "subject_decapsulates_their_encapsulations": {
+        "mlkem1024": [
+          1000,
+          1000
+        ],
+        "mlkem768": [
+          1000,
+          1000
+        ]
+      }
+    },
+    "noble-post-quantum 0.7.1 (Node v22.23.5)": {
+      "checks": {
+        "mlkem1024": {
+          "bad_pk": [
+            1001,
+            1001
+          ],
+          "decaps": [
+            1001,
+            1001
+          ],
+          "encaps_det": [
+            1001,
+            1001
+          ],
+          "keygen": [
+            1001,
+            1001
+          ],
+          "rejection": [
+            1001,
+            1001
+          ]
+        },
+        "mlkem768": {
+          "bad_pk": [
+            1000,
+            1000
+          ],
+          "decaps": [
+            1000,
+            1000
+          ],
+          "encaps_det": [
+            1000,
+            1000
+          ],
+          "keygen": [
+            1000,
+            1000
+          ],
+          "rejection": [
+            1000,
+            1000
+          ]
+        },
+        "xwing": {
+          "bad_pk": [
+            1001,
+            1001
+          ],
+          "decaps": [
+            1001,
+            1001
+          ],
+          "encaps_det": [
+            1001,
+            1001
+          ],
+          "keygen": [
+            1001,
+            1001
+          ],
+          "low_order": [
+            1001,
+            1001
+          ],
+          "low_order_pk": [
+            1001,
+            1001
+          ],
+          "rejection": [
+            1001,
+            1001
+          ]
+        }
+      },
+      "observed": {
+        "mlkem1024": {
+          "bad_pk refused at encapsulation": 1001
+        },
+        "mlkem768": {
+          "bad_pk refused at encapsulation": 1000
+        },
+        "xwing": {
+          "bad_pk refused at encapsulation": 1001,
+          "low_order_ct decapsulation fails": 1001,
+          "low_order_pk refused at encapsulation": 1001
+        }
+      },
+      "subject_decapsulates_their_encapsulations": {
+        "mlkem1024": [
+          1000,
+          1000
+        ],
+        "mlkem768": [
+          1000,
+          1000
+        ],
+        "xwing": [
+          1000,
+          1000
+        ]
+      }
+    }
+  },
+  "inputs": {
+    "boringssl": {
+      "commit": "c22d9ea073e623b6232a25fa51aa468f733e81fe",
+      "fetch": "wallet/scripts/fetch-boringssl.sh",
+      "source": "https://boringssl.googlesource.com/boringssl"
+    },
+    "cases": {
+      "file": "wallet/target/kemdiff/cases.txt",
+      "labels": "SHAKE256(\"pqsap-wallet/kemdiff/v1/\" || kem/i/keygen or kem/i/encaps), plus the two receivers of erc/assets/vectors/derivations.json",
+      "lines": 3002,
+      "sha3_256": "0291d23bfd955db764e21aeb123f0a245e891f96a51b70335e19462cbb809e28"
+    },
+    "go": "go version go1.26.11 linux/amd64",
+    "jazzline": {
+      "fetch": "wallet/scripts/fetch-jazzline.sh",
+      "jkem_s_sha256": "98562963a233c29bf8a824ebc193a534c85b0fba8c6c8c2f6a80ab4a3eeda558",
+      "ran": true
+    },
+    "libcrux": {
+      "libcrux-curve25519": "0.0.10",
+      "libcrux-ecdh": "0.0.10",
+      "libcrux-hacl-rs": "0.0.7",
+      "libcrux-intrinsics": "0.0.10",
+      "libcrux-kem": "0.0.11",
+      "libcrux-macros": "0.0.4",
+      "libcrux-ml-kem": "0.0.12",
+      "libcrux-p256": "0.0.10",
+      "libcrux-platform": "0.0.4",
+      "libcrux-secrets": "0.0.8",
+      "libcrux-sha2": "0.0.10",
+      "libcrux-sha3": "0.0.12",
+      "libcrux-traits": "0.0.10"
+    },
+    "n_per_kem": 1000,
+    "noble_post_quantum": {
+      "impl": "noble-post-quantum 0.7.1 (Node v22.23.5)",
+      "node": "v22.23.5",
+      "package_lock_sha3_256": "ff92ac0b725f52b200aac6011b9fb2b1f042be9bff72af1ac9460fff033a58c1",
+      "source": "https://github.com/paulmillr/noble-post-quantum, from npm"
+    },
+    "subjects": {
+      "mlkem1024": "SymCrypt c2e575a (symcrust, Rust)",
+      "mlkem768": "libcrux-ml-kem",
+      "xwing": "Jazzline's jkem.s (CCS 2025 artifact, Zenodo 10.5281/zenodo.16604164; SHA-256 in inputs.jazzline), with suite 0x01's input checks"
+    },
+    "symcrypt": {
+      "branch": "feature/verifiedcrypto",
+      "commit": "c2e575ace0ea4b6b7a4184c1f19b81d1d5b2b5be",
+      "crate": "symcrust (SymCRust/), pinned in wallet/Cargo.toml",
+      "source": "https://github.com/microsoft/SymCrypt"
+    }
+  },
+  "libcrux_same_lines": {
+    "mlkem1024": [
+      1001,
+      1001
+    ],
+    "xwing": [
+      1001,
+      1001
+    ]
+  },
+  "machine": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "nproc": 4,
+    "os": "Linux 6.18.44-fc-v1157",
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)"
+  },
+  "mismatches": [],
+  "pass": true,
+  "retrieved": "2026-12-03T18:56:54Z",
+  "worktree_dirty": false
+}
