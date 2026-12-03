@@ -147,6 +147,35 @@ import Privacy
 #print axioms PQSAP.hopANO_rand
 #print axioms PQSAP.ano_of_ind_wano
 #print axioms PQSAP.hybrid_anocca_of_first
+-- Key-revealing ANO-CCA in the random oracle model (Privacy/AnoROM.lean).
+#print axioms PQSAP.AnoROM.evalDist_ro_dummy
+#print axioms PQSAP.AnoROM.boolBias_coin
+#print axioms PQSAP.AnoROM.anoExpR
+#print axioms PQSAP.AnoROM.wanoAdvantageR
+#print axioms PQSAP.AnoROM.ind_advantage_eqR
+#print axioms PQSAP.AnoROM.ano_advantage_eqR
+#print axioms PQSAP.AnoROM.redANOR
+#print axioms PQSAP.AnoROM.anoPre_composeR
+#print axioms PQSAP.AnoROM.anoPost_composeR
+#print axioms PQSAP.AnoROM.hopR
+#print axioms PQSAP.AnoROM.ano_of_ind_wanoR
+-- X-Wing's ANO-CCA in the random oracle model (Privacy/XWingANO.lean).
+#print axioms PQSAP.openExp
+#print axioms PQSAP.openAnoAdvantage
+#print axioms PQSAP.XWingROM.anoR
+#print axioms PQSAP.XWingROM.anoR_pre
+#print axioms PQSAP.XWingROM.anoR_post
+#print axioms PQSAP.XWingROM.c_run
+#print axioms PQSAP.XWingROM.redOpen
+#print axioms PQSAP.XWingROM.open_eq
+#print axioms PQSAP.XWingROM.rom_run
+#print axioms PQSAP.XWingROM.rom_eq
+#print axioms PQSAP.XWingROM.wano_eq
+#print axioms PQSAP.XWingROM.keygen_lift
+#print axioms PQSAP.XWingROM.xwing_anocca
+-- X-Wing's suite, its ANO-CCA field (Privacy/XWingSuite.lean).
+#print axioms PQSAP.xwing_ind_cca
+#print axioms PQSAP.xwing_ano_cca
 -- The unlinkability game (Privacy/Unlinkability.lean).
 #print axioms PQSAP.unlinkGame
 #print axioms PQSAP.UnlinkabilityBound

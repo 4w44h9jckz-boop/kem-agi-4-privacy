@@ -25,12 +25,23 @@ slack is the larger guessing term: `preHit A ≤ q₁ / |F|` and `mlHit A ≤ (q
 `q₁` and `q₂` oracle and decapsulation queries in the adversary's two phases and a generator of
 order `|F|`; `xwingSuite_ind_bound` states the field with these bounds.
 
+PROVED, the suite's ANO-CCA field (`xwing_ano_cca`), from `XWingROM.xwing_anocca`: for every
+ANO-CCA adversary `A`, with `A₁ = redANOR true A` and `A₀ = redANOR false A` its two IND-CCA
+reductions,
+
+    Adv(A) ≤ (indAdv A₁ + openAnoAdvantage M (redOpen A) + indAdv A₀) + (slack A₁ + slack A₀),
+
+where `indAdv` and `slack` are the IND-CCA field's assumption and slack above. The assumption on
+`M` is its anonymity with the challenge ciphertext also decapsulated under both keys
+(`XWingANO.lean` says why plain anonymity is not enough); none is made of X25519.
+
 NOT PROVED for this suite:
 * The quantum random oracle model: the oracle is classical (see `XWingMLKEM.lean`).
-* ANO-CCA: cited, as its own assumption in this model through the identity reduction.
+* `M`'s open anonymity (`openAnoAdvantage`): an assumption, neither proved nor cited here.
 * The curve, SHA3-256 and ML-KEM's decryption failures, as in `XWingROM.lean`.
 -/
 import Privacy.XWingMLKEM
+import Privacy.XWingANO
 
 open OracleComp OracleSpec ENNReal
 
@@ -66,26 +77,80 @@ noncomputable def xwingModel : SecModel (hybridFn M (dhKEM F g) Key H) where
   encaps_real := fn_encaps M (dhKEM F g) Key H
   decaps_real := fn_decaps M (dhKEM F g) Key H
 
+/-- The suite's IND-CCA assumption: an adversary for each problem (X25519's strong
+Diffie-Hellman, `M`'s C2PRI, `M`'s IND-CCA). -/
+abbrev XWingIndAssumption := (StrongDHAdversary G × C2PRIAdversary M) × M.toScheme.IND_CCA_Adversary
+
+/-- Its advantage: the smaller of the two routes'. -/
+noncomputable def xwingIndAdvantage (p : XWingIndAssumption M (G := G)) : ℝ≥0∞ :=
+  min (strongDHAdvantage F g p.1.1 + c2priAdvantage M p.1.2)
+    (M.toScheme.IND_CCA_Advantage ProbCompRuntime.probComp p.2)
+
+/-- The three reductions from an IND-CCA adversary against X-Wing. -/
+noncomputable def xwingIndReduction (A : (xwingRO M F g Key).IND_CCA_Adversary) :
+    XWingIndAssumption M (G := G) :=
+  ((redSDH M F g Key A, redC2PRIrom M F g Key A), redMLKEM M F g Key A)
+
+/-- The slack: the larger guessing term. -/
+noncomputable def xwingIndSlack (A : (xwingRO M F g Key).IND_CCA_Adversary) : ℝ≥0∞ :=
+  max (preHit M F g Key A) (mlHit M F g Key A)
+
+/-- X-Wing's IND-CCA in the random oracle model, from either half. -/
+theorem xwing_ind_cca (hM : M.Correct) (A : (xwingRO M F g Key).IND_CCA_Adversary) :
+    (xwingRO M F g Key).IND_CCA_Advantage (ProbCompRuntime.rom (roSpec M (G := G) Key)) A
+      ≤ xwingIndAdvantage M F g (xwingIndReduction M F g Key A) + xwingIndSlack M F g Key A := by
+  unfold xwingIndAdvantage xwingIndReduction xwingIndSlack
+  exact (le_min ((xwing_indcca_of_x25519 M F g Key hM A).trans_eq (by ring))
+    (xwing_indcca_of_mlkem M F g Key hM A)).trans (min_add_le_add_max _ _ _ _)
+
+/-- X-Wing's ANO-CCA in the random oracle model, from its IND-CCA (through the two reductions
+`AnoROM.redANOR`) and `M`'s open anonymity (through `redOpen`). -/
+theorem xwing_ano_cca (hM : M.Correct) (A : (xwingRO M F g Key).ANO_CCA_Adversary) :
+    (xwingRO M F g Key).ANO_CCA_Advantage (ProbCompRuntime.rom (roSpec M (G := G) Key)) A
+      ≤ (xwingIndAdvantage M F g
+            (xwingIndReduction M F g Key (AnoROM.redANOR (xwingRO M F g Key) true A))
+          + openAnoAdvantage M.toScheme (redOpen M F g Key A)
+          + xwingIndAdvantage M F g
+            (xwingIndReduction M F g Key (AnoROM.redANOR (xwingRO M F g Key) false A)))
+        + (xwingIndSlack M F g Key (AnoROM.redANOR (xwingRO M F g Key) true A)
+          + xwingIndSlack M F g Key (AnoROM.redANOR (xwingRO M F g Key) false A)) := by
+  refine (xwing_anocca M F g Key A).trans ?_
+  calc _ ≤ (xwingIndAdvantage M F g
+            (xwingIndReduction M F g Key (AnoROM.redANOR (xwingRO M F g Key) true A))
+          + xwingIndSlack M F g Key (AnoROM.redANOR (xwingRO M F g Key) true A))
+        + openAnoAdvantage M.toScheme (redOpen M F g Key A)
+        + (xwingIndAdvantage M F g
+            (xwingIndReduction M F g Key (AnoROM.redANOR (xwingRO M F g Key) false A))
+          + xwingIndSlack M F g Key (AnoROM.redANOR (xwingRO M F g Key) false A)) :=
+        add_le_add (add_le_add (xwing_ind_cca M F g Key hM _) le_rfl)
+          (xwing_ind_cca M F g Key hM _)
+    _ = _ := by ring
+
 /-- X-Wing, suite `0x01`, as an `ERCSuite`: correct if `M` is, with its IND-CCA proved in the
-random oracle model from either half, and its ANO-CCA cited. The assumption's adversary is a
-triple, one for each problem (X25519's strong Diffie-Hellman, `M`'s C2PRI, `M`'s IND-CCA); its
-advantage is the smaller of the two routes'. -/
+random oracle model from either half, and its ANO-CCA from its IND-CCA and `M`'s open
+anonymity. The IND-CCA assumption's adversary is a triple, one for each problem (X25519's strong
+Diffie-Hellman, `M`'s C2PRI, `M`'s IND-CCA); its advantage is the smaller of the two routes'. The
+ANO-CCA assumption's adversary is two such triples and an open-anonymity adversary against
+`M`. -/
 noncomputable def xwingSuite (hM : M.Correct) : ERCSuite where
   kem := hybridFn M (dhKEM F g) Key H
   correct := hybridFn_correct M (dhKEM F g) Key H hM (dhKEM_correct F g)
   model := xwingModel M F g Key H
-  IndAssumption := (StrongDHAdversary G × C2PRIAdversary M) × M.toScheme.IND_CCA_Adversary
-  indAdvantage p := min (strongDHAdvantage F g p.1.1 + c2priAdvantage M p.1.2)
-    (M.toScheme.IND_CCA_Advantage ProbCompRuntime.probComp p.2)
-  indReduction A := ((redSDH M F g Key A, redC2PRIrom M F g Key A), redMLKEM M F g Key A)
-  indSlack A := max (preHit M F g Key A) (mlHit M F g Key A)
-  ind_cca A := (le_min ((xwing_indcca_of_x25519 M F g Key hM A).trans_eq (by ring))
-    (xwing_indcca_of_mlkem M F g Key hM A)).trans (min_add_le_add_max _ _ _ _)
-  AnoAssumption := (xwingRO M F g Key).ANO_CCA_Adversary
-  anoAdvantage := (xwingRO M F g Key).ANO_CCA_Advantage (ProbCompRuntime.rom (roSpec M (G := G) Key))
-  anoReduction := id
-  anoSlack _ := 0
-  ano_cca _ := le_of_eq (add_zero _).symm
+  IndAssumption := XWingIndAssumption M (G := G)
+  indAdvantage := xwingIndAdvantage M F g
+  indReduction := xwingIndReduction M F g Key
+  indSlack := xwingIndSlack M F g Key
+  ind_cca := xwing_ind_cca M F g Key hM
+  AnoAssumption := (XWingIndAssumption M (G := G) × XWingIndAssumption M (G := G))
+    × M.toScheme.ANO_CCA_Adversary
+  anoAdvantage p := xwingIndAdvantage M F g p.1.1 + openAnoAdvantage M.toScheme p.2
+    + xwingIndAdvantage M F g p.1.2
+  anoReduction A := ((xwingIndReduction M F g Key (AnoROM.redANOR (xwingRO M F g Key) true A),
+      xwingIndReduction M F g Key (AnoROM.redANOR (xwingRO M F g Key) false A)),
+    redOpen M F g Key A)
+  anoSlack A := xwingIndSlack M F g Key (AnoROM.redANOR (xwingRO M F g Key) true A)
+    + xwingIndSlack M F g Key (AnoROM.redANOR (xwingRO M F g Key) false A)
+  ano_cca := xwing_ano_cca M F g Key hM
   indCited := xwingIndCited
   anoCited := xwingAnoCited
 

@@ -44,15 +44,14 @@ ciphertext and the X25519 public key (draft-connolly-cfrg-xwing-kem). Here:
   for `q₁` and `q₂` oracle and decapsulation queries before and after the challenge
   (`XWingROM.mlHit_le`, `XWingROM.xwing_indcca_of_mlkem_bound`). The oracle is classical: a
   quantum adversary's queries to SHA3-256 in superposition are the QROM, not modelled here.
-* STATED, NOT PROVED:
-  - ANO-CCA from both halves (Bao and Pan's structure, ePrint 2026/396). Proved in part, in
-    `Privacy/HybridANOCCA.lean`: for any KEM, key-revealing ANO-CCA is at most twice IND-CCA plus
-    ciphertext-only anonymity (`ano_of_ind_wano`), and for the hybrid the IND-CCA terms come from
-    its first half (`hybrid_anocca_of_first`). What remains is the hybrid's ciphertext-only
-    anonymity from its halves': `Adv_wano(A) ≤ Adv_wano,1(C₁) + Adv_wano,2(C₂)` plus the
-    combiner's query term, by the hop that switches the first half's key, then the second's.
-  What remains: the reductions as VCVio programs, the decapsulation-oracle simulation on queries
-  that reuse one half of the challenge, and the game hops with the random oracle's bad event.
+* PROVED, in `Privacy/XWingANO.lean`, in the random oracle model: X-Wing's ANO-CCA,
+  `Adv(A) ≤ IND-CCA(redANOR true A) + openAnoAdvantage (redOpen A) + IND-CCA(redANOR false A)`
+  (`XWingROM.xwing_anocca`), from `Privacy/AnoROM.lean`'s split of key-revealing ANO-CCA into
+  IND-CCA and ciphertext-only anonymity. The ciphertext-only term is the first half's
+  anonymity with the challenge ciphertext also decapsulated under both keys
+  (`openAnoAdvantage`), which plain anonymity of the halves does not give: a first half that
+  rejects with a fixed secret makes X-Wing linkable. Nothing is assumed of X25519, whose
+  ciphertext does not depend on the key.
 * ML-KEM-768 and ML-KEM-1024 are KEMs of the core model taken as parameters, with their
   correctness as a hypothesis and their IND-CCA and anonymity as cited assumptions
   (`ERCSuite.ofCited`): Maram and Xagawa (ePrint 2022/1696) for round-3 Kyber's anonymity, and
@@ -64,7 +63,7 @@ ciphertext and the X25519 public key (draft-connolly-cfrg-xwing-kem). Here:
   `fn_decaps`). X-Wing's suite record, in `Privacy/XWingSuite.lean`, is `hybridFn` with its
   security in the random oracle model through these equations, and its IND-CCA field takes the
   better of `XWingROM.xwing_indcca_of_x25519` and `XWingROM.xwing_indcca_of_mlkem`, so it holds
-  if either half does. Its ANO-CCA is cited.
+  if either half does. Its ANO-CCA field is `XWingROM.xwing_anocca` with those IND-CCA bounds.
 -/
 import VCVio.CryptoFoundations.KeyEncapMech.ANO
 import VCVio.OracleComp.QueryTracking.RandomOracle.Simulation
@@ -253,8 +252,10 @@ X25519's strong Diffie-Hellman holds and ML-KEM-768 is C2PRI (random oracle); bo
 directions are machine-checked for this suite (XWingSuite.lean, from XWingMLKEM.lean and \
 XWingROM.lean), in the classical random oracle model, not the quantum one"
 def xwingAnoCited : String :=
-  "ANO-CCA of a hybrid from both halves' (Bao and Pan, ePrint 2026/396), with ML-KEM-768's \
-anonymity under the FIPS 203 conditions above and X25519's; machine-checked derivation open"
+  "ANO-CCA of a hybrid from both halves' (Bao and Pan, ePrint 2026/396). Machine-checked for this \
+suite in the classical random oracle model (XWingANO.lean): from X-Wing's IND-CCA and ML-KEM-768's \
+anonymity with the challenge ciphertext also decapsulated under both keys, which this repository \
+neither proves nor cites"
 
 /-- ML-KEM-1024, suite `0x03`, as an `ERCSuite`. -/
 noncomputable def mlkem1024Suite (M : KEM) [SampleableType M.Coins] [SampleableType M.SS]

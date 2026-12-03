@@ -20,17 +20,13 @@ PROVED, for the hybrid (`hybrid_anocca_of_first`): each IND-CCA term above is bo
 `hybrid_indcca_of_first`, so the hybrid's ANO-CCA reduces to its first half's IND-CCA, the
 combiner's PRF assumption, and the hybrid's own ciphertext-only anonymity.
 
-NOT PROVED HERE: the hybrid's ciphertext-only anonymity from its halves' (Bao and Pan's
-structure). Switching the first half's ciphertext from one key to the other needs a reduction
-against the first half's anonymity that still answers the hybrid's decapsulation queries
-`(c₁*, c₂')` under both keys. Under the challenge key that is `F` of the encapsulated secret.
-Under the other key it is `F` of the first half's decapsulation of `c₁*` under a key that did not
-encapsulate it, which the anonymity game hides from the reduction. Bao and Pan handle both with
-the combiner as a random oracle. In the standard model the second needs an extra property of the
-first half, that such a wrong-key decapsulation is pseudorandom (ML-KEM's implicit rejection
-gives it under a PRF assumption on its rejection hash). Without decapsulation queries, the
-passive case is a two-step hybrid argument; X25519's half of it costs nothing
-(`dhKEM_ano_experiment_ciphertextOnly`).
+NOT PROVED HERE, in the standard model: the hybrid's ciphertext-only anonymity from its halves'.
+Switching the first half's ciphertext from one key to the other needs a reduction against the
+first half's anonymity that still answers the hybrid's decapsulation queries `(c₁*, c₂')` under
+both keys. Under the other key that is `F` of the first half's decapsulation of `c₁*` under a key
+that did not encapsulate it, which the anonymity game hides. `XWingANO.lean` proves X-Wing's
+ANO-CCA in the random oracle model, with the first half's anonymity strengthened to answer
+exactly those decapsulations (`openAnoAdvantage`), and shows why the plain one is not enough.
 -/
 import Privacy.HybridINDCCASecond
 
