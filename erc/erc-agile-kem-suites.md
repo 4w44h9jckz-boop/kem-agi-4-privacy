@@ -17,17 +17,16 @@ Section numbers changed on 2026-12-03, when the draft split into a core and prof
 ## Abstract
 
 Privacy protocols carry a secret from a sender to a receiver in a ciphertext under the receiver's public key, through a key encapsulation mechanism (KEM) that each protocol fixes today: an [ERC-5564](./eip-5564.md) scheme, a shielded pool's note format, a circuit.
-If that KEM breaks, every ciphertext anyone stored shows who was paid, and moving to another KEM needs new standards, new contracts or new circuits.
+If that KEM breaks, every stored ciphertext shows who was paid, and moving to another KEM needs new standards, contracts or circuits.
 
-This ERC specifies a core that keeps the KEM out of contracts and circuits and puts the choice in wallets and in the receiver's published keys.
-A receiver lists several KEM suites in preference order.
-Every suite's KEM MUST come with published proofs of IND-CCA security and of anonymity under chosen-ciphertext attack, since a privacy protocol needs the receiver hidden as well as the content secret.
-Each payment carries one envelope, `suite_id || kem_ciphertext || view_tag || sealed_note`, whose secret is bound to the suite, the receiver's key and the ciphertext, and a protocol that needs to commit to the envelope commits to its hash.
+This ERC specifies a core that keeps the KEM out of contracts and circuits.
+A receiver lists several KEM suites in preference order, each with published proofs of IND-CCA security and of anonymity under chosen-ciphertext attack, since the receiver has to stay hidden as well as the content.
+Each payment carries one envelope, `suite_id || kem_ciphertext || view_tag || sealed_note`, whose secret is bound to the suite, the receiver's key and the ciphertext; a protocol that commits to the envelope commits to its hash.
 A sender picks the first listed suite it supports and has not denied, and wallets learn of a break from notices or from an onchain canary.
-Adding a suite changes this ERC's suite table and wallet code, while contracts, circuits and receivers' entries stay as they are.
+Adding a suite changes the suite table and wallet code, and no contract, circuit or receiver's entry.
 
-A profile binds the core to one protocol: where the receiver's list lives, what the envelope binds, how a scanner recognizes a payment, and what the sender pays.
-This ERC gives the profile for ERC-5564 stealth addresses, with [ERC-6538](./eip-6538.md) entries, and says what a profile for any other protocol has to state.
+A profile binds the core to one protocol.
+This ERC gives the profile for ERC-5564 stealth addresses, with [ERC-6538](./eip-6538.md) entries, and says what any other profile states.
 
 | | core |
 |---|---|
@@ -468,7 +467,7 @@ X-Wing is the hybrid default during the transition, with an anonymity analysis (
 Suite `0x03` is the larger ML-KEM parameter set, for receivers who want more margin than ML-KEM-768; it is also the key establishment of NSA's CNSA 2.0 at every classification level of national security systems (NSA advisory PP-26-4956, December 2026).
 Both meet Section 2.2 under the conditions on ML-KEM's anonymity given in Security Considerations.
 Confidentiality alone does not keep the receiver hidden, so a fallback has to keep both, and Section 2.2 admits no KEM whose anonymity is open.
-ML-KEM-768 with salted FrodoKEM-640 would hedge confidentiality against a break of module lattices that spares plain LWE, but only the unsalted round-3 FrodoKEM has an anonymity proof (Grubbs, Maram and Paterson, ePrint 2021/708), and its key pairs cannot be reused by strangers, so the hybrid stays a candidate (Section 2.1).
+ML-KEM-768 with salted FrodoKEM-640 would hedge confidentiality against a break of module lattices that spares plain LWE, and stays a candidate until the salted variant's anonymity is shown (Section 2.1).
 A code-based suite, with HQC as the candidate, would hedge every lattice assumption once it has a clean anonymity result.
 
 ### Cost
@@ -532,7 +531,7 @@ The repository's Railgun demonstration carries the envelope in Railgun's `memo` 
 
 A Lean 4 model in `spec/lean/`, generic in the KEM and the spending scheme, models the ordered suite and spending-scheme lists, the sender's choice with deny lists, the scanner and the pause rule. From each listed suite's KEM correctness alone it proves that every payment a sender makes under any deny lists is found, under the spending scheme it chose, and that its one-time key and note open; that a denied suite or scheme is never chosen; the two non-interference facts of Security Considerations, Adding a suite; and that under a commitment a sender pays only from delivered keys that match it. Adding a fourth toy suite took 19 added lines in one file and no other change (companion repository `75ec0de`). The model replaces the KDF binding with one type per suite and the meta-address encoding with an abstract decoder, and leaves out canaries, the flagged-implementation rule and every probabilistic property. `wallet/scripts/differential.py` compares the crate's generic code with the model's trace, on 364 inputs with toy suites.
 
-A second layer in `spec/vcvio/`, on VCVio, defines `ERCSuite`: a KEM, its correctness, and its IND-CCA and ANO-CCA (VCVio's games, the anonymity one key-revealing), each a named reduction to a stated assumption with its bound, so a suite cannot be built without naming them; a cited property is its own assumption and appears in every bound. The list theorems hold on lists of `ERCSuite`s. Proved there: X25519's ciphertext does not depend on the receiver's key (ciphertext-only anonymity, with no hardness assumption), X-Wing is correct if ML-KEM-768 is, and a hybrid in X-Wing's shape is IND-CCA if its first half is and the combiner is a PRF keyed by that half's shared secret (standard model). The other direction is proved in the standard model for a second half that is IND-CCA on its own, given the first half's ciphertext second-preimage resistance. X-Wing's raw X25519 is not IND-CCA on its own, so X-Wing's suite record takes its combiner as a random oracle, and its IND-CCA is proved from either half: from ML-KEM-768's IND-CCA alone, or from X25519's strong Diffie-Hellman and ML-KEM-768's ciphertext second-preimage resistance, each up to a guessing term proved at most `q / |SS|` or `q / |F|` for `q` queries. The oracle is classical: the quantum random oracle model is not modeled, and perfect correctness stands in for ML-KEM's decryption failures. For any KEM, and for the hybrid, key-revealing ANO-CCA is proved from IND-CCA and anonymity from the ciphertext alone; the hybrid's anonymity from the ciphertext alone, from its halves', and SAP unlinkability are stated, not proved. ML-KEM's IND-CCA and ANO-CCA and X-Wing's ANO-CCA are cited. Every theorem in both layers rests only on Lean's standard axioms (companion repository `bench/results/2026-12-03-lean-spec-check-5.json`).
+A second layer in `spec/vcvio/`, on VCVio, defines `ERCSuite`: a KEM with its correctness, and its IND-CCA and key-revealing ANO-CCA as named reductions to stated assumptions, so a suite cannot be built without naming them; a cited property is its own assumption and appears in every bound. The list theorems hold on lists of `ERCSuite`s. X-Wing's suite record has its IND-CCA proved from either half, with the combiner a classical random oracle: from ML-KEM-768's IND-CCA alone, or from X25519's strong Diffie-Hellman and ML-KEM-768's ciphertext second-preimage resistance. Key-revealing ANO-CCA is proved from IND-CCA and anonymity from the ciphertext alone, for any KEM. The quantum random oracle model is not modeled, and perfect correctness stands in for ML-KEM's decryption failures. The hybrid's anonymity from its halves and SAP unlinkability are stated, not proved; ML-KEM's IND-CCA and ANO-CCA and X-Wing's ANO-CCA are cited. The status table under Security Considerations, Adding a suite, lists each term. Every theorem in both layers rests only on Lean's standard axioms (companion repository `bench/results/2026-12-03-lean-spec-check-5.json`).
 
 The reference `SCHEME_ID` is `0x50514147`, experimental and unassigned.
 
@@ -560,7 +559,7 @@ X-Wing is weakly anonymous if both halves are, in the random oracle model, and X
 Round-3 Kyber is anonymous (Maram and Xagawa, ePrint 2022/1696).
 FIPS 203 does not claim anonymity; as ERC-8441 reports, CRYPTREC's evaluation (CRYPTREC-EX-3502-2025, Section 4) concludes that ML-KEM yields anonymity in the quantum random oracle model when used with a symmetric scheme, provided ML-KEM is strongly collision-free under chosen-ciphertext attack and its K-PKE is strongly disjoint-simulatable and correct.
 These are the conditions under which suites `0x01` and `0x03` meet Section 2.2.
-Round-3 FrodoKEM is anonymous (Grubbs, Maram and Paterson), and the salted variant is not yet shown to be, which keeps the candidate of Section 2.1 out.
+Round-3 FrodoKEM is anonymous (Grubbs, Maram and Paterson, ePrint 2021/708), but its key pairs cannot be reused by strangers, and the salted variant is not yet shown to be anonymous, which keeps the candidate of Section 2.1 out.
 A hybrid that sends its ciphertexts side by side keeps the content secret while either half holds, but loses the receiver if either half leaks it: in X-Wing only ML-KEM can, since X25519's ephemeral key fits every receiver.
 
 ### Structured lattices
@@ -568,8 +567,8 @@ A hybrid that sends its ciphertexts side by side keeps the content secret while 
 Both suites rest on Module-LWE over the power-of-two cyclotomic ring of degree 256.
 On 2026-11-30 the Cryptography Incident Review Group assessed a quantum, quasi-polynomial-time algorithm "for attacking certain module-lattice problems, including some versions of Ring- and Module-LWE", over power-of-two cyclotomic rings, as "galactic" at ML-KEM's sizes: even 2^1000 quantum operations would be "far below its cost" for ML-KEM-512 (cirg.org/statements/1).
 Its speedup grows with the ring degree, which ML-KEM keeps at 256 at every level, rather than with the rank, although the review group still recommends the highest level an application can support.
-It is not a break under Section 9, so no wallet needs to deny a suite for it.
-It does make a suite from another foundation the first to add, such as the candidate of Section 2.1 once its anonymity is shown, and the review group recommends hybrids of different foundations and agile systems, which this ERC provides for.
+It is not a break under Section 9, and no wallet needs to deny a suite for it.
+It argues for adding a suite from another foundation first, such as the candidate of Section 2.1 once its anonymity is shown; the review group recommends hybrids of different foundations, and agile systems.
 
 ### The suite id is visible
 
@@ -583,11 +582,11 @@ A rushed move to a new suite briefly leaves few receivers in it.
 A sender may pick any listed suite that it does not deny, so a receiver removes a suite as soon as it stops trusting it.
 Removal takes effect for senders that read the list at the latest state, and not for those that use stale copies (Section 5).
 After a break of the scheme that authorizes lists, forged lists are possible, including removals that single out one receiver; the pause rule of Section 5 bounds them to stopping payments, as long as the trusted list predates any forgery.
-SP 800-227 warns that composite schemes add choices that can lead to downgrade attacks. The deny list is the sender-side control.
+SP 800-227 warns that composite schemes add choices that can lead to downgrade attacks; the deny list is the sender's control.
 
 ### Canaries
 
-A canary claim shows that a canary's secret leaked, not by itself that the KEM fell.
+A canary claim shows only that a canary's secret leaked.
 The `N`-poster rule makes a false alarm require every poster to have kept its secret.
 A common flaw, such as one broken random number generator used by every poster, would also fire it.
 An attacker who can break a suite may stay quiet rather than claim.
@@ -634,7 +633,7 @@ A server that delivers the keys learns who intends to pay the receiver, and a ch
 ### Delivery
 
 On the ERC-5564 announcer the envelope is public, so delivery is the chain's.
-A protocol that carries the envelope elsewhere and commits only to its hash knows that the bytes are intact, but has to establish separately that they decrypt to a usable note.
+A protocol that carries the envelope elsewhere and commits only to its hash knows that the bytes are intact, and has to establish separately that they decrypt to a usable note.
 Such a protocol needs the encryption proved where a malicious payer must be held to a payment: with a fixed circuit that means a circuit per suite, while a proof that an approved encryption program ran keeps one verifier at a higher proving cost.
 Deleting the only copy of a pending envelope loses the payment.
 An envelope can also travel off the public channel; how it travels there is outside this ERC.
