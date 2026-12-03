@@ -1,6 +1,7 @@
-//! The suite list. Each line declares a suite's module and its suite type; the
-//! macro turns the list into the module declarations and the registry. Adding a
-//! suite is a new module with its `Kem`, its correctness test and one line here.
+//! The suite list: each suite is a module with its `Kem`, its correctness test and
+//! one line in `SUITES`. Adding a suite is a new module, its `mod` line and its line
+//! in `SUITES`; a suite for local experiments sits behind a feature, so a default
+//! build's table does not change.
 //!
 //! The ERC's suites (at `0bccfa2`) are `0x01` X-Wing and `0x03` ML-KEM-1024. The
 //! candidate of its section 2.1, ML-KEM-768 with the salted FrodoKEM-640, keeps its
@@ -11,26 +12,18 @@
 
 use crate::suite::{DynSuite, SuiteImpl};
 
-macro_rules! suite_list {
-    ($($module:ident :: $suite:ident),* $(,)?) => {
-        $(pub mod $module;)*
-        /// The suites this wallet knows.
-        #[cfg(not(feature = "candidate"))]
-        pub static SUITES: &[&dyn DynSuite] = &[$(&SuiteImpl::<$module::$suite>::NEW),*];
-        /// The suites this wallet knows, and the candidate.
-        #[cfg(feature = "candidate")]
-        pub static SUITES: &[&dyn DynSuite] =
-            &[$(&SuiteImpl::<$module::$suite>::NEW,)* &SuiteImpl::<mlkem768_frodo640::MlKem768Frodo640>::NEW];
-    };
-}
-
-/// The candidate of the ERC's section 2.1: outside the suite list.
+pub mod mlkem1024;
+pub mod xwing;
+/// The candidate of the ERC's section 2.1: in `SUITES` only with `candidate`.
 pub mod mlkem768_frodo640;
 
-suite_list! {
-    xwing::XWing,
-    mlkem1024::MlKem1024Suite,
-}
+/// The suites this wallet knows, in this order.
+pub static SUITES: &[&dyn DynSuite] = &[
+    &SuiteImpl::<xwing::XWing>::NEW,
+    &SuiteImpl::<mlkem1024::MlKem1024Suite>::NEW,
+    #[cfg(feature = "candidate")]
+    &SuiteImpl::<mlkem768_frodo640::MlKem768Frodo640>::NEW,
+];
 
 /// The suite with id `id`, if the wallet knows it.
 pub fn by_id(id: u8) -> Option<&'static dyn DynSuite> {

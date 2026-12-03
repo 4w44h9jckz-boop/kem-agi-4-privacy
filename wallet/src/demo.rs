@@ -45,6 +45,16 @@ fn topic_addr(t: &Value) -> Address {
     unhex(t.as_str().unwrap())[12..].try_into().unwrap()
 }
 
+/// The directory holding chain/devnode.py and chain/frametool.py: `PQSAP_CHAIN_DIR`
+/// if set, else the chain/ directory next to this crate's source. That is where a
+/// crate depending on this one through git finds them too, whatever repository it
+/// runs from (`record::repo_root` is the caller's).
+pub fn chain_dir() -> std::path::PathBuf {
+    std::env::var_os("PQSAP_CHAIN_DIR")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../chain"))
+}
+
 /// A devnode process for one run, killed on drop.
 pub struct Devnode {
     child: Child,
@@ -53,15 +63,14 @@ pub struct Devnode {
 }
 
 impl Devnode {
-    /// Starts chain/devnode.py on a free port with `fund` prefunded. The Python
-    /// interpreter is `DEVNODE_PYTHON` (default /root/deps/venv/bin/python, the
+    /// Starts devnode.py (in `chain_dir()`) on a free port with `fund` prefunded. The
+    /// Python interpreter is `DEVNODE_PYTHON` (default /root/deps/venv/bin/python, the
     /// venv chain/setup.sh makes).
     pub fn start(fund: &[(Address, u128)], alloc: &[(Address, Vec<u8>)]) -> Self {
         let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
         let python = std::env::var("DEVNODE_PYTHON").unwrap_or_else(|_| "/root/deps/venv/bin/python".into());
-        let root = crate::record::repo_root();
         let mut cmd = Command::new(python);
-        cmd.arg(root.join("chain/devnode.py")).arg("--port").arg(port.to_string());
+        cmd.arg(chain_dir().join("devnode.py")).arg("--port").arg(port.to_string());
         for (addr, wei) in fund {
             cmd.arg("--fund").arg(format!("{}={wei}", chain::hex0x(addr)));
         }
