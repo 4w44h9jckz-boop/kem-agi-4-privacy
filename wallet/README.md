@@ -50,6 +50,11 @@ is a candidate, and `0x02` is held for it, not assigned.
 - The candidate's module is kept: `kemtool` and Railgun's experimental `0xf2` use its FrodoKEM.
   Built with `--features candidate`, the wallet adds it to the registry under `0x02`, for
   experiments on local chains only.
+- Built with `--features drill`, the wallet adds `0xf3`, a Diffie-Hellman KEM over secp256k1
+  in the experimental range, for the
+  [KEM swap drill](https://github.com/4w44h9jckz-boop/kohaku-rs/tree/experiment/kem-swap-drill/crates/kem-swap-drill)
+  in kohaku-rs: local chains only. Commit `bee85d7` adds it, and is what the drill counts as
+  the cost of adding a suite.
 
 FrodoKEM-640-AES is the salted FrodoKEM of draft-longa-cfrg-frodokem, with a 9,752-byte
 ciphertext. ISO/IEC 18033-2 Amd 2:2026 standardizes FrodoKEM but not its 640 parameter set. It
