@@ -1,11 +1,13 @@
-//! X-Wing (draft-connolly-cfrg-xwing-kem-06) from the Jazzline artifact (ACM CCS 2025,
+//! X-Wing from the Jazzline artifact (ACM CCS 2025,
 //! "Jazzline: Composable CryptoLine functional correctness proofs for Jasmin programs", Zenodo
 //! 10.5281/zenodo.16604164): the x86-64 AVX2 assembly `jkem.s` that the artifact's Jasmin
 //! compiler makes of `xwing/src/crypto_kem/xwing/amd64/avx2/jkem.jazz`, and whose EasyCrypt
 //! extraction the artifact proves equal to its X-Wing specification (`XWing_Spec.ec`).
 //! `wallet/scripts/jazzline_proofs.py` re-checks that the assembly is what the compiler makes
 //! of the Jasmin, and the artifact's proofs; `bench/results/2026-12-03-jazzline-xwing*.json`
-//! record what those proofs leave unproved.
+//! record what those proofs leave unproved. The artifact's files name no X-Wing draft; its
+//! code gives the same bytes as libcrux-kem's draft-06 X-Wing on draft-06's and
+//! draft-11's test vectors (the same three in both) and on random inputs (src/suites/xwing.rs).
 //!
 //! The artifact gives no license for its X-Wing, ML-KEM and Keccak code, so nothing of it is in
 //! this repository: `scripts/fetch-jazzline.sh` fetches it outside, and `build.rs` checks
@@ -17,7 +19,10 @@
 //!   [`available`] is false and suite 0x01 uses libcrux-kem (src/suites/xwing.rs).
 //! - it issues `emms` after each call. The assembly keeps pointers in MMX registers
 //!   (`#spill_to_mmx`) and returns without `emms`, leaving the x87 unit in MMX state, where
-//!   the next x87 instruction finds its register stack full. Rust's floating point does not
+//!   the next x87 instruction finds its register stack full. The x86-64 System V psABI
+//!   ("Registers", under "Function Calling Sequence") asks that "The CPU shall be in x87 mode
+//!   upon entry to a function", so that a function using the MMX registers must issue `emms`
+//!   or `femms` "before returning or calling another function". Rust's floating point does not
 //!   use the x87 unit on x86-64, but C code linked into the same process can (`long double`);
 //!   `tests::x87_state_after_a_call` shows the state and that `emms` clears it.
 //!
@@ -64,7 +69,7 @@ fn emms() {
     unsafe { core::arch::asm!("emms", options(nomem, nostack, preserves_flags)) }
 }
 
-/// `GenerateKeyPairDerand(seed)`: the public key and the secret key, which is the seed.
+/// X-Wing's key generation from `seed`: the public key and the secret key, which is the seed.
 pub fn keypair_derand(seed: &[u8; SK_LEN]) -> Option<([u8; PK_LEN], [u8; SK_LEN])> {
     if !available() {
         return None;
@@ -82,7 +87,8 @@ pub fn keypair_derand(seed: &[u8; SK_LEN]) -> Option<([u8; PK_LEN], [u8; SK_LEN]
     None
 }
 
-/// `EncapsulateDerand(pk, eseed)`: the ciphertext and the shared secret. It does not check `pk`:
+/// X-Wing's encapsulation to `pk` with randomness `eseed`: the ciphertext and the shared secret.
+/// It does not check `pk`:
 /// neither FIPS 203's modulus check nor a low-order X25519 key (src/suites/xwing.rs does both).
 pub fn enc_derand(pk: &[u8; PK_LEN], eseed: &[u8; 64]) -> Option<([u8; CT_LEN], [u8; 32])> {
     if !available() {
@@ -101,9 +107,9 @@ pub fn enc_derand(pk: &[u8; PK_LEN], eseed: &[u8; 64]) -> Option<([u8; CT_LEN], 
     None
 }
 
-/// `Decapsulate(sk, ct)`, as draft-06 states it: no check on the X25519 part of `ct`, so a
-/// low-order point gives the combiner an all-zero X25519 secret (src/suites/xwing.rs refuses
-/// those ciphertexts first).
+/// X-Wing's decapsulation, with no check on the X25519 part of `ct` (draft-06's `Decapsulate`
+/// has none either), so a low-order point gives the combiner an all-zero X25519 secret
+/// (src/suites/xwing.rs refuses those ciphertexts first).
 pub fn dec(sk: &[u8; SK_LEN], ct: &[u8; CT_LEN]) -> Option<[u8; 32]> {
     if !available() {
         return None;

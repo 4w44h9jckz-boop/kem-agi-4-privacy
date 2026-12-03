@@ -94,7 +94,7 @@ fn main() {
         "inputs": { "cases": cases, "seconds_per_timing": secs, "note_bytes": NOTE_LEN, "suites": SUITES.iter().map(|s| s.name()).collect::<Vec<_>>() },
         "machine": record::machine(),
         "libraries": { "x-wing": match pqsap_wallet::suites::xwing::implementation() {
-                           "Jazzline" => format!("Jazzline's jkem.s, SHA-256 {} (ACM CCS 2025 artifact, Zenodo 10.5281/zenodo.16604164; draft-connolly-cfrg-xwing-kem-06), with suite 0x01's input checks from libcrux-ml-kem 0.0.12",
+                           "Jazzline" => format!("Jazzline's jkem.s, SHA-256 {} (ACM CCS 2025 artifact, Zenodo 10.5281/zenodo.16604164), which gives libcrux-kem's draft-connolly-cfrg-xwing-kem-06 bytes (src/suites/xwing.rs), with suite 0x01's input checks from libcrux-ml-kem 0.0.12",
                                                  pqsap_wallet::suites::jazzline::JKEM_S_SHA256),
                            _ => "libcrux-kem 0.0.11 (draft-connolly-cfrg-xwing-kem-06), on libcrux-ml-kem 0.0.12".to_string(),
                        },

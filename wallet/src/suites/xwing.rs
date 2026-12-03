@@ -17,8 +17,8 @@
 //!   second.
 //! - a ciphertext whose X25519 part is a low-order point decapsulates to the all-zero secret,
 //!   which then fails the scan. libcrux returns an error there (its X25519 refuses an all-zero
-//!   result); Jazzline's code follows draft-06's `Decapsulate`, which has no such check, and
-//!   would return the combiner's output on an all-zero X25519 secret.
+//!   result); Jazzline's code has no such check, nor has draft-06's `Decapsulate`, and would
+//!   return the combiner's output on an all-zero X25519 secret.
 
 use crate::kem::{expand, sub_seed, Kem, KemBytes};
 use crate::suite::Named;
