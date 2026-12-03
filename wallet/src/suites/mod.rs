@@ -16,6 +16,8 @@ pub mod mlkem1024;
 pub mod xwing;
 /// The candidate of the ERC's section 2.1: in `SUITES` only with `candidate`.
 pub mod mlkem768_frodo640;
+#[cfg(feature = "drill")]
+pub mod drill_secp256k1;
 
 /// The suites this wallet knows, in this order.
 pub static SUITES: &[&dyn DynSuite] = &[
@@ -23,6 +25,8 @@ pub static SUITES: &[&dyn DynSuite] = &[
     &SuiteImpl::<mlkem1024::MlKem1024Suite>::NEW,
     #[cfg(feature = "candidate")]
     &SuiteImpl::<mlkem768_frodo640::MlKem768Frodo640>::NEW,
+    #[cfg(feature = "drill")]
+    &SuiteImpl::<drill_secp256k1::DrillSuite>::NEW,
 ];
 
 /// The suite with id `id`, if the wallet knows it.
