@@ -68,8 +68,10 @@ slides. The current record is `bench/results/2026-12-03-lean-spec-check-6.json`,
   (ML-KEM-1024's, the toys'), with the derivations a random oracle and the tweak acting
   transitively on spending keys. It is not machine-checked for X-Wing's suite, the default, so
   "unlinkability is machine-checked" without that scope would be wrong.
-- `POST.md` says Bao and Pan prove X-Wing "as anonymous as ML-KEM-768". The owner decides whether
-  the post needs the condition above; the post mirrors HackMD and is not edited here.
+- `POST.md` now follows Bao and Pan's abstract (read again on 2026-12-03; the eprint PDF refuses
+  automated downloads): X-Wing is anonymous if ML-KEM-768 is "weakly anonymous", X25519 needing no
+  assumption. This edit and the paragraph on RFC 7696, NIST CSWP 39-upd1 and NIST IR 8547 after the
+  six steps were made in `POST.md` on 2026-12-03 and wait for the owner to copy them to HackMD.
 
 ## Stated, not proved
 

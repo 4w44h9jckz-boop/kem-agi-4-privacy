@@ -1,4 +1,4 @@
-<!-- Draft of the post, not yet published. Copied from the authors' working copy on 2026-12-03; changes are made there and copied here. -->
+<!-- Draft of the post, not yet published. Copied from the authors' working copy on 2026-12-03, plus two edits made here the same day and not yet in that copy: the paragraph on the IETF and NIST guidance after the six steps, and the Bao and Pan line. Other changes are made there and copied here. -->
 
 # KEM Agility and Ciphertext Storage for Privacy Protocols
 
@@ -94,6 +94,10 @@ Before being concrete about the KEM, let us conceptualize the swap. Any primitiv
 - migrate: re-key under a surviving option and upgrade whatever hard-codes the primitive, through an upgrade and deploy path that is agile TOO: every authorization on it (releases, admin keys, registry updates, notices) has to survive the break, e.g. through a hash-based companion committed in advance
 - retire: delete what is no longer needed, e.g. a pending ciphertext once the receiver has verified its payment or it is refunded, since deleting the only copy of a pending payment loses it
 
+These steps follow the practice that the IETF ([RFC 7696](https://www.rfc-editor.org/rfc/rfc7696), BCP 201) and NIST ([CSWP 39](https://doi.org/10.6028/NIST.CSWP.39-upd1)) set out for algorithm agility: name each algorithm by an identifier from a registry, make strong options mandatory to implement, ideally two independent sets so that the second "is widely deployed if a flaw is found in the primary one", let each installation pick its own date to stop using an algorithm, and keep an old algorithm only to recover stored data. Two things a privacy protocol needs are not in it:
+- the guidance counts an extra option as code to get wrong and attack surface, but here it also splits users into smaller anonymity sets, so the options should be few
+- a standards body or an operator dates the transition, e.g. [NIST IR 8547](https://doi.org/10.6028/NIST.IR.8547) deprecates quantum-vulnerable public-key algorithms after 2030 and disallows them after 2035, while a break nobody announces has to be detected, hence the canary
+
 What a swap can save depends on the primitive:
 - after a quantum break of ECDSA, a hard fork can still save most users' funds, by reverting the blocks after large-scale theft starts, disabling EOA transactions and letting users prove with a STARK that they know the still-secret seed behind their key, as long as the hash and the proof system hold ([Vitalik's proposal](https://ethresear.ch/t/how-to-hard-fork-to-save-most-users-funds-in-a-quantum-emergency/18901))
 - a KEM break can be retroactive instead: one that recovers keys or shared secrets offline exposes who was paid and what for every ciphertext anyone stored (a break of anonymity alone exposes who), and no fork can restore privacy once a ciphertext has been read
@@ -142,7 +146,7 @@ We propose to require a published proof of both, for the version used, before a 
 For a hybrid that sends both ciphertexts, IND-CCA holds if either half holds, given a combiner proven for that pair. X-Wing's combiner leaves out ML-KEM's ciphertext, and its draft says it "cannot be assumed to be secure, when used with different KEMs"; other pairs need a combiner such as the generic one of [NIST SP 800-227](https://doi.org/10.6028/NIST.SP.800-227), which hashes both ciphertexts and both public keys. Anonymity needs both halves, since either ciphertext can reveal the receiver.
 
 Examples of hybrids:
-- X-Wing (X25519 + ML-KEM-768), the default: [Bao and Pan](https://eprint.iacr.org/2026/396) prove, in the random oracle model, that it is as anonymous as ML-KEM-768
+- X-Wing (X25519 + ML-KEM-768), the default: [Bao and Pan](https://eprint.iacr.org/2026/396) prove, in the random oracle model, that it is anonymous if ML-KEM-768 is "weakly anonymous", X25519 being so without any hardness assumption
 - ML-KEM-768 + FrodoKEM-640, a confidentiality hedge against a break of structured lattices, whose receiver stays hidden only while both halves stay anonymous; the salted FrodoKEM that a reused key needs still lacks an anonymity proof
 - ML-KEM-768 + HQC-1 (5,521 bytes), once HQC has a clean anonymity result
 
