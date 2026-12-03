@@ -60,6 +60,9 @@ is the code that produced it.
 - **Commitment:** a public commitment to C, salted from the seed, does not match C without the
   salt; on a challenge, an honest sender's opening (the salt, its encapsulation randomness and the
   note) verifies, and a sender that committed to garbage cannot open it.
+- **Malformed pointers:** a body that opens but has a wrong version, mode, placement, threshold,
+  length or `len(C')` is skipped, as is one whose `n` exceeds the epoch's set or whose published
+  C' has the wrong length; well-formed bodies in both modes and placements open.
 - **Sizes and odds:** storage with C' on the servers or published, against splitting C itself, and
   pointer sizes, for a 1,190-byte X-Wing envelope at 3-of-5, 5-of-9 and 17-of-32; binomial odds of one party holding `t` (collusion) or `n - t + 1` (withholding) of
   a payment's servers; and a Monte Carlo of the shuffle over 1,000 servers against the exact
