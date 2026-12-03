@@ -147,9 +147,9 @@ pub trait DynSuite: Sync {
     fn send(&self, view_pk: &[u8], spend: &ProjectivePoint, note: &[u8], seed: &[u8; 32]) -> Option<(Address, Envelope)> {
         self.send_under(view_pk, SPEND_EOA, spend, note, seed)
     }
-    /// `sap::send` under spending scheme `scheme` (ERC section 2.3): that scheme's
+    /// `sap::send` under spending scheme `scheme` (ERC section 10.2): that scheme's
     /// one-time address, and the envelope. The note is bound to the stealth key's
-    /// own address whatever the scheme (ERC section 6).
+    /// own address whatever the scheme (ERC section 10.6).
     fn send_under(&self, view_pk: &[u8], scheme: u8, spend: &ProjectivePoint, note: &[u8], seed: &[u8; 32]) -> Option<(Address, Envelope)>;
     /// `sap::scan` of an envelope announced with `stealth`, under spending scheme
     /// `0x01`, then the note opened. A matched address is reported even if the note
@@ -157,7 +157,7 @@ pub trait DynSuite: Sync {
     fn scan(&self, view_sk: &[u8], spend: &ProjectivePoint, stealth: &Address, env: &Envelope) -> Option<Received> {
         self.scan_under(view_sk, &[(SPEND_EOA, *spend)], stealth, env).map(|(_, r)| r)
     }
-    /// The scan of ERC section 7 for a receiver listing several spending schemes,
+    /// The scan of ERC sections 7 and 10.7 for a receiver listing several spending schemes,
     /// each with its key: one decapsulation, then each scheme's one-time address
     /// compared with `stealth`. Returns the index of the first that matches.
     fn scan_under(&self, view_sk: &[u8], spends: &[(u8, ProjectivePoint)], stealth: &Address, env: &Envelope) -> Option<(usize, Received)>;
@@ -217,7 +217,7 @@ impl<B: SuiteDef + Sync> DynSuite for SuiteImpl<B> {
             return None;
         }
         let m: MetaAddress<B, Secp256k1> = MetaAddress { spend: EthPub::spending(scheme, *spend), view: B::pk_from_bytes(view_pk)? };
-        // If H(ss) fails its range check, draw fresh randomness (ERC section 3); the
+        // If H(ss) fails its range check, draw fresh randomness (ERC section 10.4); the
         // chance is about 2^-128 per draw, so the bound is never reached in practice.
         let mut seed = *seed;
         for _ in 0..8 {

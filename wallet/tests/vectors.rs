@@ -4,6 +4,8 @@
 //! derivation of section 3, each spending scheme's one-time address (section 2.3),
 //! the wire mapping, the range check, meta-address decoding (versions 1 and 2), the
 //! sender's choice of suite and spending scheme, and every row of section 7.1.
+//! Section numbers are the draft's before `362d162`, as in the vectors' headers
+//! (see src/bin/vectors.rs for the map to the current ones).
 
 use chacha20poly1305::aead::{Aead as _, KeyInit, Payload};
 use chacha20poly1305::ChaCha20Poly1305;

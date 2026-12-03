@@ -3,7 +3,7 @@
 //! * `Secp256k1`: ERC-5564 scheme 1's spending keys, `P_stealth = P_spend + t*G`,
 //!   `p_stealth = p_spend + t`. ERC-5564 announces the stealth *address*, not the
 //!   point, so a public key here is compared by its address under its spending
-//!   scheme (ERC section 2.3): `0x01` pays the key's own address, `0x02` the
+//!   scheme (ERC section 10.2): `0x01` pays the key's own address, `0x02` the
 //!   counterfactual frame account whose initial signer that address is. Both share
 //!   the tweak, so a key carries its scheme through it.
 //! * `Kdf`: the tweak, the view tag and the note key, each derived apart from the
@@ -55,7 +55,7 @@ pub fn frame_account_address(signer: &Address) -> Address {
     Keccak256::digest(&pre)[12..].try_into().unwrap()
 }
 
-/// Spending scheme `0x01` (ERC section 2.3): the one-time key's own address, an
+/// Spending scheme `0x01` (ERC section 10.2): the one-time key's own address, an
 /// externally owned account, as in ERC-5564 `schemeId` 1.
 pub const SPEND_EOA: u8 = 0x01;
 /// Spending scheme `0x02`: the counterfactual frame account whose initial signer is
@@ -63,7 +63,7 @@ pub const SPEND_EOA: u8 = 0x01;
 pub const SPEND_ACCOUNT: u8 = 0x02;
 /// The spending schemes this crate implements.
 pub const SPEND_SCHEMES: [u8; 2] = [SPEND_EOA, SPEND_ACCOUNT];
-/// Spending scheme ids no meta-address may list (ERC section 2.3).
+/// Spending scheme ids no meta-address may list (ERC section 10.2).
 pub const RESERVED_SPEND: [u8; 2] = [0x00, 0xff];
 /// The length of `spend_pk` for both schemes: a compressed secp256k1 point.
 pub const SPEND_PK_LEN: usize = 33;
@@ -128,7 +128,7 @@ impl PartialEq for EthPub {
 
 pub struct Secp256k1;
 
-/// The tweak is `H(ss)`, which can fail (ERC section 3): `None` is a failed tweak.
+/// The tweak is `H(ss)`, which can fail (ERC section 10.4): `None` is a failed tweak.
 impl SpendScheme for Secp256k1 {
     type Pub = EthPub;
     type Priv = Scalar;
@@ -170,7 +170,7 @@ pub fn tweak_base(ss: &[u8; 32]) -> [u8; 32] {
 }
 
 /// `H(ss)` from its base: the integer `u256be(base)` if `0 < u256be(base) < n`, and a
-/// failure otherwise. As ERC section 3 (and ERC-8441) require, it is never reduced
+/// failure otherwise. As ERC section 10.4 (and ERC-8441) require, it is never reduced
 /// mod `n` and no other candidate is derived.
 pub fn tweak_from_base(base: &[u8; 32]) -> Option<Scalar> {
     use k256::elliptic_curve::PrimeField;

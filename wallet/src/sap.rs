@@ -94,7 +94,7 @@ pub fn scan_with_secret<K: Kem, S: SpendScheme, D: Derive<K::Ss, S::Tweak>>(
 }
 
 /// `scan_with_secret` for a receiver with several spending keys sharing one viewing
-/// key (one per spending scheme it lists, ERC section 7): one decapsulation and one
+/// key (one per spending scheme it lists, ERC section 10.7): one decapsulation and one
 /// view-tag check, then the stealth address of each key in order. The result, the
 /// first key that matches and the secret, is what `scan_with_secret` gives for that
 /// key, since decapsulation is deterministic.

@@ -247,7 +247,7 @@ pub fn scenario6(seed: &[u8; 32]) -> Value {
     let rpc = Rpc::new(&node.url);
     let c = deploy_all(&rpc, &account(seed, "deployer"), &mut r.txs);
     // The receiver lists spending scheme 0x02 (the frame account) before 0x01, with
-    // one spending key: a version 2 meta-address (ERC section 4).
+    // one spending key: a version 2 meta-address (ERC section 10.5).
     let receiver = Receiver::from_seed(&sub_seed(seed, b"receiver keys"), &[0x01, 0x03]).listing_spends(&[SPEND_ACCOUNT, SPEND_EOA]);
     let recv = Wallet { receiver: Some(receiver), ..Default::default() };
     let registrant = account(seed, "receiver");

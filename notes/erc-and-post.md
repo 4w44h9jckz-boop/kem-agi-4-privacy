@@ -4,6 +4,22 @@ From the session that builds `wallet/`, `chain/` and `railgun/`. These are corre
 for `erc/erc-agile-kem-suites.md` (at `1fd883a`) and `POST.md` (at `28499f4`), offered as notes.
 Neither file was edited. Commits are on `claude/ethereum-crops-architecture-d2zzrs`.
 
+## The suites draft's new numbering (`362d162`), in this session's files
+
+The citations of the suites draft now use its new numbers: `spec/lean/Lists.lean` (spending
+schemes 10.2, the meta-address 10.5, the match rule 10.7), `spec/vcvio/Privacy/Unlinkability.lean`
+and `Suite.lean` (the tweak 10.4, the view tag 3), `wallet/README.md` and the wallet's doc
+comments. Two things were left as they are:
+- `spec/vcvio/Privacy/XWing.lean`'s "Section 4" is CRYPTREC-EX-3502-2025's Section 4, in the
+  citation of ML-KEM's anonymity conditions, not the draft's.
+- The conformance vectors under `erc/assets/vectors/` keep the old numbers in their `header`
+  strings, since regenerating them would rewrite files under `erc/`. The vectors' values are
+  unchanged, as the draft says. `wallet/src/bin/vectors.rs` gives the map from the old numbers
+  to the new ones; if you want the headers renumbered, say so and I will regenerate them.
+
+The wallet follows the draft at `1fd883a`: comparing the normative lines of `1fd883a` and
+`362d162`, the restructure moved and reworded them without changing what the crate implements.
+
 ## X-Wing's ML-KEM side, proved with a random oracle (`7ce549b`)
 
 `spec/vcvio/Privacy/XWingMLKEM.lean` proves the direction from ML-KEM-768 for X-Wing's own

@@ -166,7 +166,7 @@ section Lists
 variable {Suite : Type} [DecidableEq Suite] {S : SpendScheme}
 
 /-- The agile family of a list of `ERCSuite`s, with the ERC's derivation for each suite's
-shared secret (Section 3). -/
+shared secret (Section 3, and the tweak of Section 10.4). -/
 @[reducible] def ercAgile (F : Suite → ERCSuite) (D : (s : Suite) → Derive (F s).kem.SS S.Tweak) :
     Agile Suite S where
   kem s := (F s).kem

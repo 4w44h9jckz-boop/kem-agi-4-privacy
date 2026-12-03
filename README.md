@@ -15,7 +15,8 @@ The plan for this repository lives on the `PLAN` branch, which is never merged.
 | Part | Where | Status |
 |---|---|---|
 | The post | `POST.md` | draft, not yet published |
-| An ERC for agile KEM suites in stealth addresses | `erc/erc-agile-kem-suites.md` | draft, not filed |
+| An ERC for agile KEM suites in privacy protocols: a core for any protocol and a profile for ERC-5564 stealth addresses | `erc/erc-agile-kem-suites.md` | draft, not filed; split into the core (Sections 1 to 9) and the ERC-5564 profile (Section 10) at `362d162` |
+| An ERC for threshold delivery of payment ciphertexts, for any privacy protocol | `erc/erc-threshold-envelope-delivery.md`, `delivery/` | draft, not filed; the ciphertext split t-of-n with blinded shares, servers drawn by the beacon chain's shuffle under the sender's seed, in epochs; simulated in memory, all 31 checks pass (`bench/results/2026-12-03-delivery-sim-3.json`, at `dad54b7`) |
 | KEM benchmarks (liboqs 0.16.0, X25519, secp256k1 ECDH) | `bench/data/bench_kems.py`, `bench/data/ecdh_speed.c` | measured 2026-11-26 |
 | Ciphertexts already on mainnet (ERC-5564, Umbra, Railgun) | `bench/data/fetch_erc5564_announcements.py`, `bench/data/fetch_privacy_ciphertext_census.py` | collected 2026-11-26 |
 | Per-KEM costs, best and worst | `bench/analysis/kem_privacy_costs.py`, `bench/analysis/kem_best_worst_excluding.py` | derived here |

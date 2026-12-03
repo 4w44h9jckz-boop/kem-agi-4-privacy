@@ -1,7 +1,8 @@
 /-
 Privacy/Unlinkability.lean -- the generic privacy statement: a payment under an `ERCSuite`
 does not reveal which of two receivers it is for (receiver unlinkability, one payment), with
-the ERC's derivations (Section 3: the tweak and the view tag) as a random oracle.
+the ERC's derivations (the view tag of Section 3 and the tweak of Section 10.4) as a random
+oracle.
 
 DEFINED: the game (`unlinkGame`), its advantage under VCVio's random-oracle runtime
 (`unlinkAdvantage`), and the bound the theorem asserts (`UnlinkabilityBound`).
@@ -49,7 +50,7 @@ section Unlinkability
 variable (s : ERCSuite) (S : SpendScheme) (Tag : Type)
 
 /-- The derivations as one random oracle on the suite's shared secret: the tweak and the view
-tag (Section 3). -/
+tag (Sections 10.4 and 3). -/
 abbrev deriveSpec : OracleSpec s.kem.SS := s.kem.SS →ₒ (S.Tweak × Tag)
 
 /-- An unlinkability adversary: it sees both receivers' meta-addresses (viewing key and

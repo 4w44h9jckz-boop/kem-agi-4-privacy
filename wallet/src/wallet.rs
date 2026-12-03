@@ -1,8 +1,10 @@
 //! Wallet state over the suite registry, following erc/erc-agile-kem-suites.md: a
 //! receiver's keys and its registry entry (a meta address listing spending schemes
-//! and suites, each in preference order, section 4), the sender's choice and its
-//! cached entries (section 5), scanning (section 7), and deny lists, canaries and
-//! flagged implementations (sections 8 and 9). Nothing here names a suite.
+//! and suites, each in preference order, sections 4 and 10.5), the sender's choice and
+//! its cached entries (sections 5 and 10.5), scanning (sections 7 and 10.7), and deny
+//! lists, canaries and flagged implementations (sections 8 and 9). Nothing here names a
+//! suite. Section numbers are the draft's from `362d162`, where it split into a core
+//! (sections 1 to 9) and an ERC-5564 profile (section 10).
 
 use crate::spend::{one_time_address, scalar_from_seed, Address, RESERVED_SPEND, SPEND_EOA, SPEND_PK_LEN, SPEND_SCHEMES};
 use crate::suite::{spend_pub, DynSuite, Envelope, Note};
@@ -15,7 +17,7 @@ use std::collections::{BTreeMap, BTreeSet};
 /// envelopes. Experimental and unassigned.
 pub const SCHEME_ID: u64 = 0x5051_4147; // "PQAG"
 
-/// The registry entry's format versions (ERC section 4): version 1 lists one
+/// The registry entry's format versions (ERC section 10.5): version 1 lists one
 /// spending key, for spending scheme `0x01`; version 2 lists spending schemes;
 /// version 3 is a commitment to a version 1 or 2 meta-address delivered off chain
 /// (section 4.1).
@@ -27,11 +29,11 @@ pub const META_V3: u8 = 0x03;
 /// ERC-6538's `bytes` entry fits one storage slot with its length.
 pub const COMMITMENT_LEN: usize = 31;
 
-/// The commitment's domain label (ERC section 4).
+/// The commitment's domain label (ERC section 10.5).
 pub const COMMITMENT_LABEL: &[u8] = b"pqsap/meta/v1";
 
 /// `0x03 || SHA3-256("pqsap/meta/v1" || meta)[0..30]`: the version 3 commitment to the
-/// encoded meta-address `meta` (ERC section 4).
+/// encoded meta-address `meta` (ERC section 10.5).
 pub fn commitment(meta: &[u8]) -> [u8; COMMITMENT_LEN] {
     use sha3::{Digest, Sha3_256};
     let h = Sha3_256::new().chain_update(COMMITMENT_LABEL).chain_update(meta).finalize();
@@ -42,7 +44,7 @@ pub fn commitment(meta: &[u8]) -> [u8; COMMITMENT_LEN] {
 }
 
 /// Parses a meta-address delivered off chain in ERC-5564's text form,
-/// `st:<shortName>:0x<meta hex>` (ERC section 4.1).
+/// `st:<shortName>:0x<meta hex>` (ERC sections 4.1 and 10.5).
 pub fn parse_st(text: &str) -> Option<Vec<u8>> {
     let rest = text.trim().strip_prefix("st:")?;
     let (short, hex) = rest.split_once(':')?;
@@ -80,7 +82,8 @@ pub struct MetaAddress {
     pub suites: Vec<(u8, Vec<u8>)>,
 }
 
-/// Why a meta-address does not decode (ERC section 4, and the errors of section 7.1).
+/// Why a meta-address does not decode (ERC sections 4 and 10.5, and the errors of
+/// sections 7.1 and 10.7).
 #[derive(Clone, Debug, PartialEq)]
 pub enum MetaError {
     /// An empty entry: the receiver is not registered (or left the scheme).
@@ -115,7 +118,7 @@ pub enum Entry {
 }
 
 impl Entry {
-    /// Decodes a registry entry (ERC section 4): a version 3 value must be 31 bytes;
+    /// Decodes a registry entry (ERC section 10.5): a version 3 value must be 31 bytes;
     /// anything else decodes as a meta-address.
     pub fn decode(b: &[u8]) -> Result<Entry, MetaError> {
         match b.first() {
@@ -209,7 +212,7 @@ impl MetaAddress {
         v
     }
 
-    /// Decodes as ERC section 4 requires: the version; for version 1 a valid
+    /// Decodes as ERC sections 4 and 10.5 require: the version; for version 1 a valid
     /// compressed spending key; for version 2 at least one spending entry, distinct
     /// and unreserved `spend_id`s, and for every known scheme a `spend_pk` of the
     /// table's length that is a valid point; then at least one KEM entry, distinct and
@@ -299,7 +302,7 @@ pub struct SuiteKeys {
 /// the one advertised), and the spending schemes and suites it lists now, in order.
 #[derive(Clone)]
 pub struct Receiver {
-    /// `(spend_id, spending_sk)` for every spending scheme it has listed (section 7).
+    /// `(spend_id, spending_sk)` for every spending scheme it has listed (section 10.7).
     pub spends: Vec<(u8, Scalar)>,
     /// The spending schemes it lists, in order.
     pub spend_advertised: Vec<u8>,
@@ -309,7 +312,7 @@ pub struct Receiver {
 
 impl Receiver {
     /// Keys from a seed, one viewing key pair per listed suite, each from its own
-    /// pseudorandom output, independent of the spending key (ERC section 4). It lists
+    /// pseudorandom output, independent of the spending key (ERC sections 4 and 10.5). It lists
     /// spending scheme `0x01` alone, so its entry is a version 1 meta-address.
     pub fn from_seed(seed: &[u8; 32], suite_ids: &[u8]) -> Self {
         let spend_sk = scalar_from_seed(&crate::kem::sub_seed(seed, b"wallet/spend"));
@@ -358,7 +361,7 @@ impl Receiver {
     }
     /// Stops advertising a suite. Its secret key is kept, so old payments are
     /// still found.
-    /// The version 3 commitment to this receiver's meta-address (section 4).
+    /// The version 3 commitment to this receiver's meta-address (section 10.5).
     pub fn commitment(&self) -> [u8; COMMITMENT_LEN] {
         commitment(&self.meta_address().to_bytes())
     }
@@ -372,7 +375,7 @@ impl Receiver {
 #[derive(Clone, Debug)]
 pub struct Payment {
     pub suite: u8,
-    /// The spending scheme whose one-time address was paid (ERC section 2.3).
+    /// The spending scheme whose one-time address was paid (ERC section 10.2).
     pub spend: u8,
     pub stealth: Address,
     /// The sealed note: opened, absent, or invalid (the payment is reported anyway).
@@ -450,7 +453,7 @@ impl Wallet {
     }
 
     /// The spending scheme a sender pays `meta` under: the first in the receiver's
-    /// order that this wallet implements and has not denied (section 5), with its key.
+    /// order that this wallet implements and has not denied (section 10.5), with its key.
     pub fn choose_spend(&self, meta: &MetaAddress) -> Option<(u8, ProjectivePoint)> {
         meta.spends.iter().copied().find(|(id, _)| SPEND_SCHEMES.contains(id) && !self.deny_spend.contains(id))
     }
@@ -539,7 +542,7 @@ impl Wallet {
         // Every viewing key the receiver holds for this suite (newest first).
         let (i, got) = r.keys.iter().filter(|k| k.id == env.suite).find_map(|k| s.scan_under(&k.sk, &spends, stealth, &env))?;
         // The recipient's key, checked against the matched address under the matched
-        // spending scheme (section 7).
+        // spending scheme (section 10.7).
         let (spend, spend_sk) = r.spends[i];
         let stealth_sk = spend_sk + got.tweak;
         if one_time_address(spend, &(ProjectivePoint::GENERATOR * stealth_sk)) != Some(*stealth) {

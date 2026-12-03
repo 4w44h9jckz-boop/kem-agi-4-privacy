@@ -4,6 +4,11 @@
 //! meta-address encoding of section 4 (versions 1 and 2), the sender's choice of
 //! suite and spending scheme of section 5, the wire mapping of section 6, and every
 //! row of section 7.1.
+//!
+//! Section numbers here, in comments and in the vectors' headers, are the draft's before
+//! `362d162`. Since then: section 2.3 is 10.2, the tweak of section 3 is 10.4, the
+//! meta-address of section 4 is 10.5, the wire mapping of section 6 is 10.6, and section
+//! 7.1's address rows are in 10.7. The vectors themselves are unchanged.
 //! Writes erc/assets/vectors/*.json.
 //!
 //! Usage (from wallet/): cargo run --release --bin vectors

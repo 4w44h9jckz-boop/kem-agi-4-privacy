@@ -27,7 +27,7 @@ The tweak, the view tag and the note key are three separate hashes of that bound
 (`spend::Kdf`), so the view tag reveals nothing about the tweak.
 
 The spend scheme is ERC-5564 scheme 1 over secp256k1, under one of the ERC's two spending
-schemes (Section 2.3). Under `0x01` a stealth key receives at its own address. Under `0x02` it
+schemes (Section 10.2). Under `0x01` a stealth key receives at its own address. Under `0x02` it
 receives at the EIP-8141 frame account whose initial signer it is
 (`spend::frame_account_address`). A key carries its scheme through the tweak (`spend::EthPub`),
 so the SAP code is the same for both.
@@ -70,23 +70,26 @@ cannot keep to. Results from then are kept, labelled round-3.
 
 ## Following the ERC draft
 
-The crate follows `erc/erc-agile-kem-suites.md` as of `1fd883a`:
+The crate follows `erc/erc-agile-kem-suites.md` as of `1fd883a`. At `362d162` the draft split
+into a core for any privacy protocol (Sections 1 to 9) and an ERC-5564 profile (Section 10),
+moving text without changing what the crate implements; the section numbers below are the new
+ones. The conformance vectors keep the old numbers in their headers.
 
 - **Section 2, suites.** `0x01` X-Wing and `0x03` ML-KEM-1024, with `0x02` held for the
   candidate and skipped as unknown (above); only `0x00` and `0xff` are reserved. Until `ced7eea`
   the crate listed the candidate as suite `0x02`, and until `8a02e89` it rejected `0x02` as
   reserved.
-- **Section 2.3, spending schemes.** `0x01` pays `address(stealth_pk)`, and `0x02` pays the frame
+- **Section 10.2, spending schemes.** `0x01` pays `address(stealth_pk)`, and `0x02` pays the frame
   account whose initial signer that address is: CREATE2 from the devnode's factory at
   `0x…8141f0` with the init code of `contracts/FrameAccountProxy.yul` (`spend::one_time_address`).
   Both use the same tweak. The sealed note binds `address(stealth_pk)` under both.
 
-- **Section 3, the tweak.** `H(ss)` is `u256be(SHA3-256("pqsap/tweak/v1" || ss))` if it is
+- **Section 10.4, the tweak.** `H(ss)` is `u256be(SHA3-256("pqsap/tweak/v1" || ss))` if it is
   strictly between 0 and `n`, and a failure otherwise; it is never reduced mod `n`
   (`spend::tweak_from_base`). The spend scheme's tweak is an `Option`. A failed tweak gives a key
   with no address, which matches no announcement, so the scanner skips it; the sender draws fresh
   randomness. The generic SAP code is unchanged.
-- **Section 4, the meta-address.** Version 1 lists one spending key, for `0x01`. Version 2 lists
+- **Sections 4 and 10.5, the suite list and the meta-address.** Version 1 lists one spending key, for `0x01`. Version 2 lists
   spending schemes, each with its key, then the suites. A receiver listing `0x01` alone is
   written as version 1, which means the same. `MetaAddress::decode` rejects:
   - a version other than 1 or 2, and an invalid or uncompressed spending key;
@@ -107,7 +110,7 @@ The crate follows `erc/erc-agile-kem-suites.md` as of `1fd883a`:
   trusted entry. `Wallet::entry` pays from it only while it still matches, so once the registered
   commitment changes, a meta that matches the old one is not used. The pause rule of section 5
   runs on the entry's bytes, so it applies to a commitment unchanged.
-- **Section 5, the sender's choice.** The sender takes the first listed suite that it knows, has
+- **Sections 5 and 10.5, the sender's choice.** The sender takes the first listed suite that it knows, has
   not denied, and whose key passes the suite's check (FIPS 203's encapsulation key check for
   ML-KEM). It takes the first listed spending scheme that it implements and has not denied
   (`Wallet::choose_spend`, `deny_spend`). With neither, it does not pay.
@@ -120,7 +123,7 @@ The crate follows `erc/erc-agile-kem-suites.md` as of `1fd883a`:
     registrant's authorization survives the break is taken.
   - With no entry trusted before the notice, the sender does not pay.
   - The crate followed `ade613c`'s earlier rule, which accepted removals, until `4807c8e`.
-- **Section 7, scanning.** After the view tag, the scanner compares one address per spending
+- **Sections 7 and 10.7, scanning.** After the view tag, the scanner compares one address per spending
   scheme the receiver has ever listed, each with that scheme's key, from one decapsulation
   (`DynSuite::scan_under`). A matched address is reported whatever the note says. The note is
   `Opened`, `Absent` or `Invalid` (`suite::Note`), and `Payment::spend` says which scheme was

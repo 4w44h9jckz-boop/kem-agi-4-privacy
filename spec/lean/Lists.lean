@@ -1,21 +1,23 @@
 /-
 Lists.lean -- the ERC's lists over the agile SAP of PQSAP.lean
-(erc/erc-agile-kem-suites.md, Sections 2.3, 4, 5 and 7).
+(erc/erc-agile-kem-suites.md, Sections 4, 5 and 7 of its core, 10.2, 10.5 and 10.7 of its
+ERC-5564 profile).
 
 STATUS: CHECKED with PQSAP.lean by `python3 spec/check_spec.py` (Lean 4 v4.36.0, core Lean
 only); every theorem rests only on Lean's standard axioms (Axioms.lean).
 
 What is modelled:
   * A spending scheme maps a stealth public key to the one-time address a sender pays
-    (Section 2.3): `0x01` the key's own address, `0x02` the account whose initial signer
+    (Section 10.2): `0x01` the key's own address, `0x02` the account whose initial signer
     that address is (`ercSpending`).
   * A meta-address is an ordered list of (spending scheme, spending key) entries and an
-    ordered list of (suite, view_pk) entries (Section 4).
+    ordered list of (suite, view_pk) entries (Sections 10.5 and 4).
   * The sender takes, in each list, the first entry it supports, does not deny and whose
-    key passes its check; with none, it does not pay, and there is no fallback (Section 5).
+    key passes its check; with none, it does not pay, and there is no fallback (Sections 5
+    and 10.5).
     It pays the chosen scheme's address and seals a note under a key from the shared secret.
   * The scanner holds viewing keys for every suite it has listed (the advertised key first)
-    and the keys of every spending scheme it has listed (Section 7).
+    and the keys of every spending scheme it has listed (Sections 7 and 10.7).
   * After a signature-break notice, the sender pays under the entry it trusted, or an
     authenticated change, and otherwise pauses (Section 5).
   * A registry entry may be a commitment to the meta-address, which the receiver delivers
@@ -57,7 +59,7 @@ import PQSAP
 
 namespace PQSAP
 
-/-! ## 8. Spending schemes (ERC Section 2.3) -/
+/-! ## 8. Spending schemes (ERC Section 10.2) -/
 
 /-- Spending schemes over one key structure `S`: each maps a stealth public key to the
 one-time address a sender pays. -/
@@ -106,9 +108,9 @@ theorem ercSpending_separated (S : SpendScheme) (Addr : Type) [DecidableEq Addr]
   · exact absurd hij.symm (h q p)
   · rfl
 
-/-! ## 9. Meta-addresses, the sender and the scanner (ERC Sections 4, 5 and 7) -/
+/-! ## 9. Meta-addresses, the sender and the scanner (ERC Sections 4, 5, 7, 10.5 and 10.7) -/
 
-/-- A meta-address (Section 4): the spending schemes with their spending keys, and the
+/-- A meta-address (Sections 10.5 and 4): the spending schemes with their spending keys, and the
 suites with their viewing keys, each in the receiver's order of preference. -/
 structure Meta {Suite : Type} {S : SpendScheme} (A : Agile Suite S) (P : Spending S) where
   spends : List (Prod P.Id S.Pub)
@@ -163,7 +165,7 @@ def chooseSuite (w : Sender A P) (l : List (Sigma fun s => (A.kem s).PK)) :
     Option (Sigma fun s => (A.kem s).PK) :=
   l.find? (Sender.acceptsEntry A P w)
 
-/-- Section 5: the first spending scheme the sender accepts. -/
+/-- Section 10.5: the first spending scheme the sender accepts. -/
 def chooseSpend (w : Sender A P) (l : List (Prod P.Id S.Pub)) : Option (Prod P.Id S.Pub) :=
   l.find? (fun e => Sender.acceptsSpend A P w e.1)
 
@@ -178,7 +180,7 @@ def payUnder (s : Suite) (pk : (A.kem s).PK) (i : P.Id) (spendPub : S.Pub) (note
     stealth := P.addr i (send (A.kem s) S (A.derive s) { spend := spendPub, view := pk } c).stealth
     sealed := N.enc (noteKey s ((A.kem s).encaps pk c).1) note }
 
-/-- The sender (Section 5): the first accepted suite and spending scheme, or no payment.
+/-- The sender (Sections 5 and 10.5): the first accepted suite and spending scheme, or no payment.
 `coins s` is the fresh randomness it would use under suite `s`. -/
 def pay (w : Sender A P) (m : Meta A P) (coins : (s : Suite) -> (A.kem s).Coins)
     (note : N.PT) : Option (Payment A P N) :=
@@ -186,7 +188,7 @@ def pay (w : Sender A P) (m : Meta A P) (coins : (s : Suite) -> (A.kem s).Coins)
   | some e, some sp => some (payUnder A P N noteKey e.1 e.2 sp.1 sp.2 note (coins e.1))
   | _, _ => none
 
-/-- One viewing key's attempt at a payment (Section 7): decapsulate, check the view tag,
+/-- One viewing key's attempt at a payment (Sections 7 and 10.7): decapsulate, check the view tag,
 then each spending scheme's address in turn; on a match, the one-time key and the note. -/
 def scanKey (r : Receiver A P) (p : Payment A P N) (vsk : (A.kem p.suite).SK) :
     Option (Found P N) :=
@@ -460,7 +462,7 @@ variable {Suite : Type} [DecidableEq Suite] {S : SpendScheme}
   (commit : E -> C)
 
 /-- A registry entry: an encoded meta-address `E` (versions 1 and 2), or a commitment `C` to
-one, whose meta-address the receiver delivers off chain (Section 4, version 3). -/
+one, whose meta-address the receiver delivers off chain (Section 10.5, version 3). -/
 inductive Registered (E C : Type) where
   | plain (e : E)
   | commitment (c : C)

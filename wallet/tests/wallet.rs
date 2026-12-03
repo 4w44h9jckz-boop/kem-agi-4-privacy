@@ -78,7 +78,7 @@ fn retired_suite_payments_are_still_found_as_public() {
     assert_eq!(p.note.bytes(), b"old");
 }
 
-// ---- ERC sections 4, 5, 8 and 9, off chain.
+// ---- ERC sections 4, 5, 8, 9 and 10.5, off chain.
 
 use pqsap_wallet::suites::by_id;
 use pqsap_wallet::wallet::{EntryUpdate, MetaError};
@@ -292,7 +292,7 @@ fn the_candidate_id_is_skipped_as_unknown() {
     assert!(Wallet::default().choose(&d.meta).is_none(), "an entry listing only 0x02 gets no payment");
 }
 
-/// Version 3 (ERC sections 4 and 4.1): a 31-byte commitment registered in place of the
+/// Version 3 (ERC sections 4.1 and 10.5): a 31-byte commitment registered in place of the
 /// meta-address, which the receiver delivers off chain. The sender uses a delivered
 /// `meta` only while its commitment equals the trusted entry, and the pause rule of
 /// section 5 applies to the commitment unchanged.
