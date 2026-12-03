@@ -51,7 +51,11 @@ JASMIN = f"{DEPS}/jazzline-build/jasmin"
 # The Dockerfile's EASYCRYPT_COMMIT is 0df85113 (May 2024), but it builds EasyCrypt from an
 # easycrypt.tar.gz the artifact does not ship, and 0df85113 cannot parse the `bind` command of
 # specs/common/bindings.ec (bench/results/2026-12-03-jazzline-xwing-2.json). r2026.07 is EasyCrypt's
-# first release with `bind`; it is built in its own opam switch (setup-easycrypt-2026.sh).
+# first release with `bind`; it is built in its own opam switch (setup-easycrypt-2026.sh). It parses
+# `bind bitstring` but not the file's `bind circuit OP "NAME".`: every public EasyCrypt commit with
+# circuits writes `bind circuit OP <- "NAME"` (bada5a02, the first), and the releases add
+# `from "FILE"`. Set JAZZLINE_EASYCRYPT_SWITCH=jazzline JAZZLINE_EASYCRYPT_REF=0df85113... for the
+# Dockerfile's.
 EASYCRYPT_SWITCH = os.environ.get("JAZZLINE_EASYCRYPT_SWITCH", "easycrypt-r2026.07")
 EASYCRYPT_REF = os.environ.get("JAZZLINE_EASYCRYPT_REF", "r2026.07")
 CRYPTOLINE_COMMIT = "9c8f696901156700bade9358a566840ac0424a9f"
@@ -322,8 +326,11 @@ def main():
         w_code, _, w_out = run(["easycrypt", "why3config"], xw, e, f"{logdir}/why3config.log")
         code, secs, out = run(["easycrypt", "runtest", "-jobs", "2", "tests.config", "xwing"], xw, e,
                               f"{logdir}/easycrypt.log")
-        results["easycrypt"] = {"why3config_exit": w_code, "exit": code, "seconds": secs,
-                                "summary": [l for l in out.splitlines() if re.search(r"(?i)\b(ok|fail|error|success)", l)][-40:],
+        files = {}
+        for mark, f in re.findall(r"(?m)^\[(.)\] \[\d+/\d+\] \[[^\]]*\] (\S+)$", out):
+            files[f] = {"✓": "checked", "✗": "failed"}.get(mark, mark)
+        results["easycrypt"] = {"why3config_exit": w_code, "exit": code, "seconds": secs, "files": files,
+                                "messages": [l[:600] for l in out.splitlines() if re.match(r"\[[✗ϟ]\] proof/\S+: ", l)],
                                 "log": {"file": "wallet/target/jazzline-proofs/easycrypt.log",
                                         "sha3_256": sha3(out.encode()), "lines": out.count("\n")}}
 
