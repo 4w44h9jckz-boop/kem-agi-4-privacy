@@ -1,0 +1,314 @@
+{
+ "retrieved": "2026-12-03T15:43:14Z",
+ "commit": "1e16ffb3e85094c7694ebd90aebd62f1a9b9c55e",
+ "worktree_dirty": false,
+ "command": "python3 wallet/scripts/libcrux_admits.py",
+ "inputs": {
+  "run_record": "bench/results/2026-12-03-libcrux-mlkem-fstar.json",
+  "run_record_sha3_256": "8ccb143c51bb47cc33e4de1d5c36503f6011bacbd53041a9f0199103e5da3c66",
+  "extraction_sha3_256": "f9a3ac84509438e6ec510002a5399bac04519d925022f9802752c4c1d1e78b48",
+  "log_sha3_256": "dacf8ffca8dcb68a71cc8f5c7f5246497ef67df08db3ef77c011fca0138a71e4",
+  "libcrux_commit": "24330863b3d1d4179e4bcea8cef6bf6fa313057e"
+ },
+ "results": {
+  "failed_with_errors": {
+   "BitVec.Utils.fst": {
+    "errors": 1,
+    "error_codes": [
+     19
+    ],
+    "functions": [
+     "rw_get_bit_cast"
+    ]
+   },
+   "Libcrux_ml_kem.Polynomial.fst": {
+    "errors": 1,
+    "error_codes": [
+     19
+    ],
+    "functions": [
+     "add_to_ring_element"
+    ]
+   },
+   "Libcrux_ml_kem.Vector.Portable.Arithmetic.fst": {
+    "errors": 1,
+    "error_codes": [
+     19
+    ],
+    "functions": [
+     "barrett_reduce_element"
+    ]
+   },
+   "Libcrux_ml_kem.Vector.Portable.Compress.fst": {
+    "errors": 1,
+    "error_codes": [
+     19
+    ],
+    "functions": [
+     "compress_message_coefficient"
+    ]
+   },
+   "Libcrux_ml_kem.Vector.Portable.Ntt.fst": {
+    "errors": 26,
+    "error_codes": [
+     19
+    ],
+    "functions": [
+     "ntt_multiply_binomials"
+    ]
+   },
+   "Libcrux_ml_kem.Vector.Portable.Serialize.fst": {
+    "errors": 1,
+    "error_codes": [
+     19
+    ],
+    "functions": [
+     "lemma_get_bit_bounded'"
+    ]
+   },
+   "Libcrux_ml_kem.Vector.Portable.Vector_type.fst": {
+    "errors": 1,
+    "error_codes": [
+     19
+    ],
+    "functions": [
+     "from_bytes"
+    ]
+   }
+  },
+  "not_checked_because_a_dependency_failed": [
+   "Libcrux_ml_kem.Ind_cca.Instantiations.Avx2.Unpacked.fst",
+   "Libcrux_ml_kem.Ind_cca.Instantiations.Avx2.Unpacked.fsti",
+   "Libcrux_ml_kem.Ind_cca.Instantiations.Avx2.fst",
+   "Libcrux_ml_kem.Ind_cca.Instantiations.Avx2.fsti",
+   "Libcrux_ml_kem.Ind_cca.Multiplexing.fst",
+   "Libcrux_ml_kem.Mlkem1024.Avx2.Unpacked.fst",
+   "Libcrux_ml_kem.Mlkem1024.Avx2.Unpacked.fsti",
+   "Libcrux_ml_kem.Mlkem1024.Avx2.fst",
+   "Libcrux_ml_kem.Mlkem512.Avx2.Unpacked.fst",
+   "Libcrux_ml_kem.Mlkem512.Avx2.Unpacked.fsti",
+   "Libcrux_ml_kem.Mlkem512.Avx2.fst",
+   "Libcrux_ml_kem.Mlkem768.Avx2.Unpacked.fst",
+   "Libcrux_ml_kem.Mlkem768.Avx2.Unpacked.fsti",
+   "Libcrux_ml_kem.Mlkem768.Avx2.fst",
+   "Libcrux_ml_kem.Vector.Avx2.Arithmetic.fst",
+   "Libcrux_ml_kem.Vector.Avx2.Arithmetic.fsti",
+   "Libcrux_ml_kem.Vector.Avx2.Compress.fst",
+   "Libcrux_ml_kem.Vector.Avx2.Compress.fsti",
+   "Libcrux_ml_kem.Vector.Avx2.Ntt.fst",
+   "Libcrux_ml_kem.Vector.Avx2.Ntt.fsti",
+   "Libcrux_ml_kem.Vector.Avx2.Sampling.fst",
+   "Libcrux_ml_kem.Vector.Avx2.Serialize.fst",
+   "Libcrux_ml_kem.Vector.Avx2.Serialize.fsti",
+   "Libcrux_ml_kem.Vector.Avx2.fst",
+   "Libcrux_ml_kem.Vector.Avx2.fsti"
+  ],
+  "postcondition_admitted_after_panic_freedom_check": {
+   "Libcrux_ml_kem.Ind_cca.fst": [
+    "decapsulate"
+   ],
+   "Libcrux_ml_kem.Matrix.fst": [
+    "sample_matrix_A"
+   ],
+   "Libcrux_ml_kem.Mlkem1024.fst": [
+    "generate_key_pair",
+    "encapsulate",
+    "decapsulate"
+   ],
+   "Libcrux_ml_kem.Mlkem512.fst": [
+    "generate_key_pair",
+    "encapsulate",
+    "decapsulate"
+   ],
+   "Libcrux_ml_kem.Polynomial.fst": [
+    "zeta"
+   ],
+   "Libcrux_ml_kem.Sampling.fst": [
+    "sample_from_binomial_distribution"
+   ],
+   "Libcrux_ml_kem.Serialize.fst": [
+    "to_unsigned_field_modulus",
+    "compress_then_serialize_message",
+    "deserialize_then_decompress_message",
+    "serialize_uncompressed_ring_element",
+    "deserialize_to_uncompressed_ring_element",
+    "deserialize_to_reduced_ring_element",
+    "deserialize_ring_elements_reduced",
+    "deserialize_ring_elements_reduced_out",
+    "compress_then_serialize_10_",
+    "compress_then_serialize_ring_element_u",
+    "compress_then_serialize_4_",
+    "compress_then_serialize_ring_element_v",
+    "deserialize_then_decompress_ring_element_u",
+    "deserialize_then_decompress_ring_element_v"
+   ],
+   "Libcrux_ml_kem.Vector.Avx2.Arithmetic.fst": [
+    "montgomery_reduce_i32s"
+   ],
+   "Libcrux_ml_kem.Vector.Avx2.fst": [
+    "vec_zero",
+    "vec_to_i16_array",
+    "vec_from_i16_array"
+   ]
+  },
+  "checked_with_smt_queries_admitted": {
+   "Libcrux_ml_kem.Ind_cca.Unpacked.fst": [
+    "generate_keypair"
+   ],
+   "Libcrux_ml_kem.Invert_ntt.fst": [
+    "invert_ntt_at_layer_4_plus",
+    "invert_ntt_montgomery"
+   ],
+   "Libcrux_ml_kem.Matrix.fst": [
+    "compute_message",
+    "compute_ring_element_v",
+    "compute_vector_u",
+    "compute_As_plus_e"
+   ],
+   "Libcrux_ml_kem.Mlkem1024.Rand.fst": [
+    "generate_key_pair",
+    "encapsulate"
+   ],
+   "Libcrux_ml_kem.Mlkem512.Rand.fst": [
+    "generate_key_pair",
+    "encapsulate"
+   ],
+   "Libcrux_ml_kem.Mlkem768.Rand.fst": [
+    "generate_key_pair",
+    "encapsulate"
+   ],
+   "Libcrux_ml_kem.Ntt.fst": [
+    "ntt_at_layer_4_plus",
+    "ntt_at_layer_7_",
+    "ntt_binomially_sampled_ring_element",
+    "ntt_vector_u"
+   ],
+   "Libcrux_ml_kem.Polynomial.fst": [
+    "subtract_reduce"
+   ],
+   "Libcrux_ml_kem.Sampling.fst": [
+    "sample_from_xof"
+   ],
+   "Libcrux_ml_kem.Serialize.fst": [
+    "compress_then_serialize_11_",
+    "compress_then_serialize_5_",
+    "deserialize_then_decompress_11_",
+    "deserialize_then_decompress_5_"
+   ],
+   "Libcrux_ml_kem.Vector.Avx2.Arithmetic.fst": [
+    "to_unsigned_representative"
+   ],
+   "Libcrux_ml_kem.Vector.Avx2.Ntt.fst": [
+    "inv_ntt_layer_1_step",
+    "ntt_multiply"
+   ],
+   "Libcrux_ml_kem.Vector.Avx2.Serialize.fst": [
+    "serialize_1_",
+    "serialize_11_",
+    "deserialize_11_"
+   ],
+   "Libcrux_ml_kem.Vector.Avx2.fst": [
+    "cond_subtract_3329_",
+    "compress_1_",
+    "compress",
+    "ntt_layer_1_step",
+    "ntt_layer_2_step",
+    "ntt_layer_3_step",
+    "inv_ntt_layer_1_step",
+    "inv_ntt_layer_2_step",
+    "inv_ntt_layer_3_step",
+    "ntt_multiply",
+    "serialize_1_",
+    "deserialize_1_",
+    "serialize_4_",
+    "deserialize_4_",
+    "serialize_10_",
+    "deserialize_10_",
+    "serialize_12_",
+    "deserialize_12_",
+    "to_bytes"
+   ],
+   "Libcrux_ml_kem.Vector.Portable.Vector_type.fst": [
+    "from_i16_array"
+   ]
+  },
+  "counts": {
+   "panic_freedom_admits": 28,
+   "lax_functions": 49
+  },
+  "admit_modules": [
+   "Libcrux_ml_kem.Sampling.fst",
+   "Libcrux_ml_kem.Ind_cpa.fst",
+   "Libcrux_ml_kem.Vector.Neon.Arithmetic.fst",
+   "Libcrux_ml_kem.Vector.Neon.Compress.fst",
+   "Libcrux_ml_kem.Vector.Neon.fsti",
+   "Libcrux_ml_kem.Vector.Neon.fst",
+   "Libcrux_ml_kem.Vector.Neon.Ntt.fst",
+   "Libcrux_ml_kem.Vector.Neon.Serialize.fst",
+   "Libcrux_ml_kem.Vector.Neon.Vector_type.fst"
+  ],
+  "slow_modules": [
+   "Libcrux_ml_kem.Vector.Rej_sample_table.fsti"
+  ],
+  "spec_hash_functions_assumed": {
+   "file": "libcrux-ml-kem/proofs/fstar/spec/Spec.Utils.fst",
+   "names": [
+    "v_G",
+    "v_H",
+    "v_PRF",
+    "v_PRFxN",
+    "v_J",
+    "v_XOF"
+   ]
+  },
+  "public_api_postconditions": {
+   "mlkem512": {
+    "generate_key_pair": {
+     "postcondition": "states the FIPS 203 specification (Spec.MLKEM)",
+     "admitted_after_panic_freedom_check": true
+    },
+    "encapsulate": {
+     "postcondition": "states the FIPS 203 specification (Spec.MLKEM)",
+     "admitted_after_panic_freedom_check": true
+    },
+    "decapsulate": {
+     "postcondition": "states the FIPS 203 specification (Spec.MLKEM)",
+     "admitted_after_panic_freedom_check": true
+    }
+   },
+   "mlkem768": {
+    "generate_key_pair": {
+     "postcondition": "True",
+     "admitted_after_panic_freedom_check": false
+    },
+    "encapsulate": {
+     "postcondition": "True",
+     "admitted_after_panic_freedom_check": false
+    },
+    "decapsulate": {
+     "postcondition": "True",
+     "admitted_after_panic_freedom_check": false
+    }
+   },
+   "mlkem1024": {
+    "generate_key_pair": {
+     "postcondition": "states the FIPS 203 specification (Spec.MLKEM)",
+     "admitted_after_panic_freedom_check": true
+    },
+    "encapsulate": {
+     "postcondition": "states the FIPS 203 specification (Spec.MLKEM)",
+     "admitted_after_panic_freedom_check": true
+    },
+    "decapsulate": {
+     "postcondition": "states the FIPS 203 specification (Spec.MLKEM)",
+     "admitted_after_panic_freedom_check": true
+    }
+   }
+  },
+  "multiplexing_postconditions": {
+   "generate_keypair": "True",
+   "encapsulate": "True",
+   "decapsulate": "True"
+  }
+ }
+}

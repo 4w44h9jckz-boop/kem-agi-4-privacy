@@ -34,7 +34,7 @@ its scheme through the tweak (`spend::EthPub`), so the SAP code is the same for 
 
 | Id | Suite | Implementation | Envelope bytes, 52-byte note |
 |---|---|---|---|
-| `0x01` | X-Wing (X25519 + ML-KEM-768, draft-06) | libcrux-kem 0.0.11 over libcrux-ml-kem 0.0.12 (formally verified ML-KEM) | 1,190 |
+| `0x01` | X-Wing (X25519 + ML-KEM-768, draft-06) | libcrux-kem 0.0.11 over libcrux-ml-kem 0.0.12 (on libcrux's proofs, see Results) | 1,190 |
 | `0x03` | ML-KEM-1024 (added in scenario 3) | libcrux-ml-kem 0.0.12 | 1,638 |
 | `0x02`, only with the `candidate` feature | the ERC's candidate (Section 2.1): ML-KEM-768 + FrodoKEM-640-AES (salted), combined by the specification's `hybrid` | libcrux-ml-kem 0.0.12; FrodoKEM from liboqs 0.16.0 at `5a1a854` | 10,910 |
 | `0xf3`, only with the `drill` feature | a Diffie-Hellman KEM over secp256k1, for the [KEM swap dry run](https://github.com/4w44h9jckz-boop/kohaku-rs/tree/experiment/kem-swap-drill/crates/kem-swap-drill) in kohaku-rs, local chains only | k256 | |
@@ -114,6 +114,8 @@ cd wallet && cargo run --release --bin e2e              # bench/results/<date>-e
 python3 wallet/scripts/differential.py /root/.elan/bin/lake
 wallet/scripts/fetch-boringssl.sh                       # BoringSSL at c22d9ea, outside the repository
 cd wallet && cargo run --release --bin kemdiff -- run 1000   # bench/results/<date>-kem-differential.json
+python3 wallet/scripts/libcrux_proofs.py                # bench/results/<date>-libcrux-mlkem-fstar.json; tools in /root/deps (the script lists them)
+python3 wallet/scripts/libcrux_admits.py                # bench/results/<date>-libcrux-mlkem-fstar-inventory.json
 ```
 
 `scenarios` starts a fresh `chain/devnode.py` per scenario, and scenario numbers given as
@@ -134,6 +136,8 @@ The numbers come from these records in `bench/results/`, on one shared 2.1 GHz X
 | `2026-11-30-differential-trace.json` | `ddee102` | the crate against Lean's trace |
 | `2026-12-03-kem-differential-2.json` | `1f34e1e` | libcrux against Go's crypto/mlkem, BoringSSL and noble-post-quantum |
 | `2026-12-03-kem-differential.json` | `2cbeccd` | the same without noble-post-quantum |
+| `2026-12-03-libcrux-mlkem-fstar.json` | `1d8593d` | libcrux's ML-KEM proofs, run in full |
+| `2026-12-03-libcrux-mlkem-fstar-inventory.json` | `1e16ffb` | what that run leaves unproved |
 
 The other records are clean, and each is for its own commit:
 
@@ -173,6 +177,32 @@ own randomness. Every check agrees, 3,002 cases in all.
   stability. noble takes a seed and fixed randomness in its regular API, but says it has not been
   independently audited and does not claim constant-time execution. None is a drop-in replacement
   for libcrux in the wallet
+
+libcrux's ML-KEM proofs (`scripts/libcrux_proofs.py`, `2026-12-03-libcrux-mlkem-fstar.json`) were
+run in full at libcrux `2433086`, the commit libcrux-ml-kem 0.0.12 was published from, with the
+tools its CI names: hax 0.4.1, F* v2026.03.24 and Z3 4.13.3. That CI checks them only with every
+SMT query admitted, and its job for the full check is commented out. In full, 101 of the 142
+extracted modules verify, the Makefile admits 10, and 31 fail. Six of those report errors, in
+`Polynomial` and the portable vector code (`ntt_multiply_binomials`, `barrett_reduce_element`,
+`compress_message_coefficient`, `from_bytes` and two lemmas), as does the helper `BitVec.Utils`;
+the other 25, every AVX2 module and the multiplexing layer, depend on one that failed. The failure
+is the same when `BitVec.Utils` is checked alone. The wallet builds libcrux-ml-kem without its
+SIMD features, so it runs the portable code, where the errors are.
+
+Even where the check passes, the proofs do not connect the public API to FIPS 203
+(`scripts/libcrux_admits.py`, `2026-12-03-libcrux-mlkem-fstar-inventory.json`):
+- the Makefile admits `Ind_cpa` (K-PKE) and `Sampling` whole, besides the Neon code
+- ML-KEM-512's and ML-KEM-1024's public functions state libcrux's FIPS 203 specification as their
+  postcondition, and admit it after checking only freedom from panics; ML-KEM-768's, and the
+  multiplexing layer's under all three, state none. 28 functions have their postcondition
+  admitted this way, and 49 are checked with every SMT query admitted
+- the specification leaves G, H, J, PRF and XOF (SHA3-512, SHA3-256, SHAKE128 and SHAKE256) as
+  assumed definitions, and libcrux's own SHA-3 proofs state freedom from panics, not that the code
+  computes SHA-3
+- the specification is libcrux's, written by hand in F*, and was not compared with FIPS 203 here
+
+The wallet's ML-KEM is therefore tested, by the conformance vectors and the differential test,
+and not verified end to end.
 
 Scan time per announcement entry (median; parse, decapsulate, bind, derive the view tag, and on a
 match derive the stealth address and open the note):
