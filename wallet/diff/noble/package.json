@@ -1,0 +1,9 @@
+{
+  "name": "kemdiff-noble",
+  "private": true,
+  "type": "module",
+  "description": "The noble-post-quantum side of the KEM differential test (wallet/src/bin/kemdiff.rs)",
+  "dependencies": {
+    "@noble/post-quantum": "0.7.1"
+  }
+}

@@ -1,6 +1,7 @@
-//! Differential test of the suites' KEMs, which come from libcrux, against two other
-//! implementations: Go's crypto/mlkem (ML-KEM-768 and ML-KEM-1024) and BoringSSL
-//! (X-Wing, ML-KEM-768 and ML-KEM-1024).
+//! Differential test of the suites' KEMs, which come from libcrux, against three other
+//! implementations: Go's crypto/mlkem (ML-KEM-768 and ML-KEM-1024), BoringSSL (X-Wing,
+//! ML-KEM-768 and ML-KEM-1024) and noble-post-quantum, in JavaScript (X-Wing, ML-KEM-768
+//! and ML-KEM-1024).
 //!
 //! libcrux computes the cases. Each has keygen and encapsulation inputs in the KEM's own
 //! format (FIPS 203's `d || z` and `m`, X-Wing's 32-byte seed and 64-byte `eseed`), the
@@ -16,7 +17,8 @@
 //! with its own randomness; libcrux decapsulates those.
 //!
 //! Usage, from wallet/, after `scripts/fetch-boringssl.sh` (Go 1.26 or later comes
-//! through GOTOOLCHAIN, default go1.26.11):
+//! through GOTOOLCHAIN, default go1.26.11; noble-post-quantum is installed from
+//! `diff/noble/package-lock.json` with `npm ci`):
 //!
 //!     cargo run --release --bin kemdiff -- run [N]
 //!
@@ -285,8 +287,18 @@ fn main() {
     .unwrap();
     let bssl: Value = serde_json::from_str(&run(Command::new(&exe).arg(&case_path).arg(n.to_string())).unwrap()).unwrap();
 
+    // noble-post-quantum, pinned by diff/noble/package-lock.json.
+    let noble_dir = wallet.join("diff/noble");
+    if !noble_dir.join("node_modules/@noble/post-quantum").exists() {
+        run(Command::new("npm").args(["ci", "--ignore-scripts", "--no-audit", "--no-fund"]).current_dir(&noble_dir)).unwrap();
+    }
+    let node_version = run(Command::new("node").arg("--version")).unwrap().trim().to_string();
+    let noble_lock = std::fs::read(noble_dir.join("package-lock.json")).unwrap();
+    let noble: Value =
+        serde_json::from_str(&run(Command::new("node").arg("kemdiff.mjs").arg(&case_path).arg(n.to_string()).current_dir(&noble_dir)).unwrap()).unwrap();
+
     let mut by_impl = serde_json::Map::new();
-    for report in [&go, &bssl] {
+    for report in [&go, &bssl, &noble] {
         let (counts, bad) = check_encaps(report);
         mismatches.extend(report["mismatches"].as_array().unwrap().iter().map(|m| m.as_str().unwrap().to_string()));
         mismatches.extend(bad);
@@ -308,12 +320,14 @@ fn main() {
                 "libcrux": lock_versions(&root),
                 "go": go_version,
                 "boringssl": { "commit": bssl_commit, "source": "https://boringssl.googlesource.com/boringssl", "fetch": "wallet/scripts/fetch-boringssl.sh" },
+                "noble_post_quantum": { "impl": noble["impl"], "node": node_version, "package_lock_sha3_256": sha3_hex(&noble_lock),
+                                        "source": "https://github.com/paulmillr/noble-post-quantum, from npm" },
             },
             "checks": {
                 "keygen": "the public key from the same keygen input",
                 "decaps": "the shared secret of libcrux's ciphertext",
                 "rejection": "the shared secrets of two tampered ciphertexts (implicit rejection for ML-KEM; for X-Wing one byte flipped in each half)",
-                "encaps_det": "ciphertext and shared secret from the same encapsulation input, through the implementation's test-only deterministic entry point",
+                "encaps_det": "ciphertext and shared secret from the same encapsulation input, through the implementation's entry point for fixed randomness (test-only in Go and BoringSSL; the optional argument of encapsulate in noble)",
                 "bad_pk": "a public key whose first ML-KEM coefficient is 4095 (FIPS 203's modulus check) is refused, at import or at encapsulation, as libcrux (with the wallet's check for X-Wing) refuses it",
                 "low_order_pk": "X-Wing with the X25519 public key set to the all-zero point: refused or accepted for encapsulation as libcrux, with the wallet's check, does",
                 "low_order": "X-Wing with the X25519 ciphertext set to the all-zero point: the same outcome as libcrux (both fail, or the same secret)",
