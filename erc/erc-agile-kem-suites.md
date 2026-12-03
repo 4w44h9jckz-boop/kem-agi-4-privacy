@@ -137,7 +137,7 @@ entry  = suite_id(1) || u16be(len(view_pk)) || view_pk
 - `count` MUST be at least 1, and the `suite_id`s MUST be distinct and not reserved.
 - The entries are in the receiver's order of preference, first preferred.
 - For a `suite_id` the decoder knows, `len(view_pk)` MUST equal the table's length, and the decoder MUST reject the list otherwise.
-- An entry whose `suite_id` the decoder does not know is skipped, not an error, so that a receiver can list a suite before every sender supports it.
+- A decoder skips an entry whose `suite_id` it does not know, without an error, so that a receiver can list a suite before every sender supports it.
 - A decoder MUST reject trailing bytes.
 
 The profile says where `suites` is published, inside which encoding, and what authorizes a change to it.
@@ -145,8 +145,7 @@ To change its suites or their order, the receiver publishes a new list.
 
 Every viewing key MUST be generated independently, from a cryptographically secure random number generator or from a master secret by a pseudorandom function with independent outputs, and independently of any key the profile defines.
 A receiver SHOULD list suites whose security rests on different hard problems, so that a break of one family leaves a listed suite standing.
-With the suites of this ERC, that is X-Wing against a break of ML-KEM alone, since its X25519 half then still holds against classical adversaries.
-Both suites rest on module LWE, so no suite in this ERC hedges a break of it by a quantum adversary.
+Of this ERC's suites, X-Wing hedges a break of ML-KEM alone, since its X25519 half still holds against classical adversaries; both rest on module LWE, so neither hedges a quantum break of it.
 
 #### 4.1 A commitment instead of the keys
 
@@ -171,7 +170,7 @@ After the sender learns that the scheme authorizing a receiver's list is broken 
 
 A sender that held no trusted list for a receiver before forgery became possible MUST NOT pay that receiver under this ERC until it can authenticate one.
 A forged removal can move one receiver onto a suite others do not use and single them out, or remove a preferred suite before senders deny the remaining one.
-With the pause, a forged list can at worst stop payments, under the assumption that the trusted list predates any forgery, which a forgery made before a public notice would break.
+With the pause, a forged list can at worst stop payments, provided the trusted list predates any forgery; a forgery made before a public notice breaks that assumption.
 
 ### 6. Envelope
 
@@ -240,7 +239,7 @@ interface ISuiteCanary {
 
 To post a canary, a poster generates a key pair for the suite, encapsulates to it, and posts the public key, the ciphertext and `keccak256(ss_kem)`.
 The poster MUST then erase the decapsulation key, the encapsulation randomness and `ss_kem`.
-The encapsulator knows `ss_kem`, so erasing the decapsulation key alone is not enough.
+The encapsulator knows `ss_kem`, so erasing the decapsulation key alone does not suffice.
 
 A wallet configures, per suite, a set of `N` posters it trusts not to have all kept their secrets.
 It SHOULD add the suite to its deny list once the canaries of all `N` posters for that suite have been claimed.
@@ -276,7 +275,7 @@ Breaks of what a profile adds, such as a spending scheme, are the profile's (Sec
 | `0x01` | `address(stealth_pk)`, an externally owned account | `stealth_sk` | 33-byte compressed secp256k1 point |
 | `0x02` | `account(address(stealth_pk))`, a counterfactual smart account | `stealth_sk` until the account rotates its validator, then that validator's key | 33-byte compressed secp256k1 point |
 
-Both schemes use `stealth_pk = spending_pk + H(ss)*G` (Section 10.4), with the scheme's `spend_pk` as `spending_pk`, and differ only in the address the sender pays.
+Both schemes use `stealth_pk = spending_pk + H(ss)*G` (Section 10.4), with the scheme's `spend_pk` as `spending_pk`; they differ only in the address the sender pays.
 `0x00` and `0xff` are reserved, and `0xf0` to `0xfe` are for experiments, as for suites.
 
 For `0x02`:
@@ -337,7 +336,7 @@ commitment  = 0x03 || SHA3-256("pqsap/meta/v1" || meta)[0..30]                  
 - The first byte is the format version, `0x01`, `0x02` or `0x03`. A decoder MUST reject any other version.
 - Version 3 is the commitment of Section 4.1: its 30 bytes are the first 30 bytes of the hash of a version 1 or 2 `meta`, which the receiver delivers off chain, as bytes or in the text form of ERC-5564's stealth meta-address, `st:<shortName>:0x` followed by `meta` in hex. A decoder MUST reject a version 3 value of any other length, and a `meta` that is itself version 3.
 - Version 1 lists one spending scheme, `0x01`, with `spending_pk`.
-- In version 2, `spend_count` MUST be at least 1, the `spend_id`s MUST be distinct and not reserved, and the spending entries are in the receiver's order of preference. `0x01` and `0x02` MAY carry the same key. An entry whose `spend_id` the decoder does not know is skipped; a known scheme's `spend_pk` of the wrong length or not a valid point makes the decoder reject the meta-address. An entry whose spending entries are all unknown decodes with no spending scheme, and a sender does not pay under it. A receiver that lists `0x01` alone MAY use either version.
+- In version 2, `spend_count` MUST be at least 1, the `spend_id`s MUST be distinct and not reserved, and the spending entries are in the receiver's order of preference. `0x01` and `0x02` MAY carry the same key. An entry whose `spend_id` the decoder does not know is skipped; a known scheme's `spend_pk` of the wrong length or not a valid point makes the decoder reject the meta-address. A meta-address whose spending entries are all unknown decodes with no spending scheme, and a sender does not pay under it. A receiver that lists `0x01` alone MAY use either version.
 - A decoder MUST reject trailing bytes and an invalid `spending_pk`.
 
 A receiver MUST register `meta`, or its version 3 commitment, with ERC-6538 `registerKeys(SCHEME_ID, value)`, or `registerKeysOnBehalf`.
@@ -348,7 +347,7 @@ The spending key MUST be generated independently of every viewing key, and a wal
 
 A receiver whose entry has to stay authentic after a break of ECDSA SHOULD register from a contract account whose own validation survives that break, through `registerKeys` or through ERC-6538's EIP-1271 path.
 The account's recovery and upgrade authorities have to survive it too, and an account whose EIP-1271 check is itself ECDSA is as forgeable as an externally owned account.
-A CRQC also forges the ECDSA signatures that `registerKeysOnBehalf` accepts (EIP-712), which is the break the pause rule of Section 5 is for.
+A quantum computer that breaks ECDSA also forges the signatures that `registerKeysOnBehalf` accepts (EIP-712), which is the break the pause rule of Section 5 is for.
 
 A sender, besides Section 5, picks the first spending entry whose scheme it implements and does not deny, and MUST NOT pay under `SCHEME_ID` if none qualifies.
 
