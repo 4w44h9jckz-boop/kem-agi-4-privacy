@@ -13,6 +13,7 @@
 use crate::suite::{DynSuite, SuiteImpl};
 
 pub mod mlkem1024;
+pub mod symcrypt;
 pub mod xwing;
 /// The candidate of the ERC's section 2.1: in `SUITES` only with `candidate`.
 pub mod mlkem768_frodo640;

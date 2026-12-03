@@ -1,0 +1,5 @@
+# symcrust's build script (the wallet's SymCrypt ML-KEM, wallet/src/suites/symcrypt.rs) links two
+# static libraries of SymCrypt's C build from SYMCRYPT_LIB_PATH. The wallet defines every symbol
+# they would provide, so this points at two empty archives.
+[env]
+SYMCRYPT_LIB_PATH = { value = "wallet/symcrypt-env", relative = true }

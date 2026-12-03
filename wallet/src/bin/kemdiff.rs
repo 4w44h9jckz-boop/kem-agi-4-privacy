@@ -1,20 +1,22 @@
-//! Differential test of the suites' KEMs, which come from libcrux, against three other
-//! implementations: Go's crypto/mlkem (ML-KEM-768 and ML-KEM-1024), BoringSSL (X-Wing,
-//! ML-KEM-768 and ML-KEM-1024) and noble-post-quantum, in JavaScript (X-Wing, ML-KEM-768
-//! and ML-KEM-1024).
+//! Differential test of the wallet's KEMs against three other implementations: Go's
+//! crypto/mlkem (ML-KEM-768 and ML-KEM-1024), BoringSSL (X-Wing, ML-KEM-768 and
+//! ML-KEM-1024) and noble-post-quantum, in JavaScript (X-Wing, ML-KEM-768 and ML-KEM-1024).
+//! The wallet's KEMs (the subjects) are libcrux's X-Wing and ML-KEM-768, and SymCrypt's
+//! ML-KEM-1024 (suite 0x03, src/suites/symcrypt.rs); libcrux's ML-KEM-1024, which suite
+//! 0x03 used before, recomputes every ML-KEM-1024 case in process as a fourth implementation.
 //!
-//! libcrux computes the cases. Each has keygen and encapsulation inputs in the KEM's own
+//! The subject computes the cases. Each has keygen and encapsulation inputs in the KEM's own
 //! format (FIPS 203's `d || z` and `m`, X-Wing's 32-byte seed and 64-byte `eseed`), the
 //! public key, the ciphertext and the shared secret, two tampered ciphertexts with the
-//! secrets libcrux decapsulates them to, and a public key that fails FIPS 203's modulus
+//! secrets the subject decapsulates them to, and a public key that fails FIPS 203's modulus
 //! check. An X-Wing case also has a ciphertext whose X25519 part is the all-zero
 //! (low-order) point. The inputs are the two receivers of
-//! `erc/assets/vectors/derivations.json`, whose values libcrux must reproduce, and `N`
+//! `erc/assets/vectors/derivations.json`, whose values the subject must reproduce, and `N`
 //! cases per KEM from public labels, `SHAKE256("pqsap-wallet/kemdiff/v1/" || label)`.
 //!
 //! Each other implementation recomputes every value from the inputs, with the
 //! deterministic encapsulation it offers for tests, and encapsulates `N` times per KEM
-//! with its own randomness; libcrux decapsulates those.
+//! with its own randomness; the subject decapsulates those.
 //!
 //! Usage, from wallet/, after `scripts/fetch-boringssl.sh` (Go 1.26 or later comes
 //! through GOTOOLCHAIN, default go1.26.11; noble-post-quantum is installed from
@@ -53,9 +55,11 @@ fn unhex(v: &Value) -> Vec<u8> {
     hex::decode(v.as_str().expect("hex string").trim_start_matches("0x")).expect("hex")
 }
 
-/// One KEM as libcrux runs it, on the KEM's own input formats.
+/// One KEM as an implementation runs it, on the KEM's own input formats.
 struct Lib {
     name: &'static str,
+    /// The implementation.
+    imp: &'static str,
     seed_len: usize,
     eseed_len: usize,
     ct_len: usize,
@@ -63,9 +67,9 @@ struct Lib {
     mlkem_pk: std::ops::Range<usize>,
     keygen: fn(&[u8]) -> (Vec<u8>, Vec<u8>),
     encaps: fn(&[u8], &[u8]) -> Option<(Vec<u8>, [u8; 32])>,
-    /// `None` when libcrux returns an error.
+    /// `None` when the implementation returns an error.
     decaps: fn(&[u8], &[u8]) -> Option<[u8; 32]>,
-    /// Whether libcrux accepts the public key for encapsulation.
+    /// Whether the implementation accepts the public key for encapsulation.
     accepts_pk: fn(&[u8]) -> bool,
 }
 
@@ -115,14 +119,35 @@ fn xwing_accepts_pk(pk: &[u8]) -> bool {
     pqsap_wallet::suites::xwing::XWingKem::pk_from_bytes(pk).is_some()
 }
 
+use pqsap_wallet::suites::symcrypt::{self as sc, Set};
+const SYMCRYPT: &str = "SymCrypt c2e575a (symcrust, Rust)";
+fn sc_keygen(seed: &[u8]) -> (Vec<u8>, Vec<u8>) {
+    sc::keygen(Set::MlKem1024, seed.try_into().unwrap())
+}
+fn sc_encaps(pk: &[u8], e: &[u8]) -> Option<(Vec<u8>, [u8; 32])> {
+    sc::encaps(Set::MlKem1024, pk, e.try_into().unwrap())
+}
+fn sc_decaps(sk: &[u8], ct: &[u8]) -> Option<[u8; 32]> {
+    sc::decaps(Set::MlKem1024, sk, ct)
+}
+fn sc_accepts_pk(pk: &[u8]) -> bool {
+    sc::ek_valid(Set::MlKem1024, pk)
+}
+
+/// The subjects: the wallet's KEMs.
 fn libs() -> Vec<Lib> {
     let (k7, e7, d7, a7) = mlkem!(mlkem768, MlKem768PublicKey, MlKem768PrivateKey, MlKem768Ciphertext, 1184, 2400, 1088);
-    let (k10, e10, d10, a10) = mlkem!(mlkem1024, MlKem1024PublicKey, MlKem1024PrivateKey, MlKem1024Ciphertext, 1568, 3168, 1568);
     vec![
-        Lib { name: "mlkem768", seed_len: 64, eseed_len: 32, ct_len: 1088, mlkem_pk: 0..1184, keygen: k7, encaps: e7, decaps: d7, accepts_pk: a7 },
-        Lib { name: "mlkem1024", seed_len: 64, eseed_len: 32, ct_len: 1568, mlkem_pk: 0..1568, keygen: k10, encaps: e10, decaps: d10, accepts_pk: a10 },
-        Lib { name: "xwing", seed_len: 32, eseed_len: 64, ct_len: 1120, mlkem_pk: 0..1184, keygen: xwing_keygen, encaps: xwing_encaps, decaps: xwing_decaps, accepts_pk: xwing_accepts_pk },
+        Lib { name: "mlkem768", imp: "libcrux-ml-kem", seed_len: 64, eseed_len: 32, ct_len: 1088, mlkem_pk: 0..1184, keygen: k7, encaps: e7, decaps: d7, accepts_pk: a7 },
+        Lib { name: "mlkem1024", imp: SYMCRYPT, seed_len: 64, eseed_len: 32, ct_len: 1568, mlkem_pk: 0..1568, keygen: sc_keygen, encaps: sc_encaps, decaps: sc_decaps, accepts_pk: sc_accepts_pk },
+        Lib { name: "xwing", imp: "libcrux-kem", seed_len: 32, eseed_len: 64, ct_len: 1120, mlkem_pk: 0..1184, keygen: xwing_keygen, encaps: xwing_encaps, decaps: xwing_decaps, accepts_pk: xwing_accepts_pk },
     ]
+}
+
+/// libcrux's ML-KEM-1024, which suite 0x03 used before SymCrypt's.
+fn libcrux_mlkem1024() -> Lib {
+    let (k10, e10, d10, a10) = mlkem!(mlkem1024, MlKem1024PublicKey, MlKem1024PrivateKey, MlKem1024Ciphertext, 1568, 3168, 1568);
+    Lib { name: "mlkem1024", imp: "libcrux-ml-kem", seed_len: 64, eseed_len: 32, ct_len: 1568, mlkem_pk: 0..1568, keygen: k10, encaps: e10, decaps: d10, accepts_pk: a10 }
 }
 
 fn lib(name: &str) -> Lib {
@@ -138,8 +163,8 @@ fn opt(s: Option<[u8; 32]>) -> String {
 }
 
 /// One case as a line: kem source seed pk eseed ct ss ct_t1 ss_t1 ct_t2 ss_t2 pk_bad
-/// libcrux_on_pk_bad ct_low ss_low pk_low libcrux_on_pk_low (hex; `-` where a field does
-/// not apply, `err` where libcrux returns an error). `pk_low` is an X-Wing public key whose
+/// subject_on_pk_bad ct_low ss_low pk_low subject_on_pk_low (hex; `-` where a field does
+/// not apply, `err` where the subject returns an error). `pk_low` is an X-Wing public key whose
 /// X25519 part is the all-zero point.
 fn case_line(l: &Lib, source: &str, i: usize, seed: &[u8], eseed: &[u8], expect: Option<(&[u8], &[u8], &[u8])>) -> (String, bool) {
     let (pk, sk) = (l.keygen)(seed);
@@ -177,9 +202,22 @@ fn case_line(l: &Lib, source: &str, i: usize, seed: &[u8], eseed: &[u8], expect:
     (line, ok)
 }
 
-fn cases(n: usize, root: &Path) -> (String, Vec<String>) {
+/// The cases, the mismatches, and how many ML-KEM-1024 lines libcrux computes identically.
+fn cases(n: usize, root: &Path) -> (String, Vec<String>, [usize; 2]) {
     let mut out = String::new();
     let mut bad = Vec::new();
+    let other = libcrux_mlkem1024();
+    let mut same = [0usize; 2];
+    let mut cross = |l: &Lib, line: &str, source: &str, i: usize, seed: &[u8], eseed: &[u8], bad: &mut Vec<String>| {
+        if l.name == "mlkem1024" {
+            let ok = case_line(&other, source, i, seed, eseed, None).0 == line;
+            same[0] += ok as usize;
+            same[1] += 1;
+            if !ok {
+                bad.push(format!("libcrux-ml-kem: mlkem1024 {source} differs from {}", l.imp));
+            }
+        }
+    };
     let vectors: Value = serde_json::from_str(&std::fs::read_to_string(root.join("erc/assets/vectors/derivations.json")).unwrap()).unwrap();
     for v in vectors["vectors"].as_array().unwrap() {
         let id = v["suite_id"].as_str().unwrap();
@@ -189,10 +227,12 @@ fn cases(n: usize, root: &Path) -> (String, Vec<String>) {
             _ => continue,
         };
         let (epk, ect, ess) = (unhex(&v["receiver"]["view_pk"]), unhex(&v["encapsulation"]["ct"]), unhex(&v["encapsulation"]["ss_kem"]));
-        let (line, ok) = case_line(&l, &format!("derivations.json/{id}"), 0, &seed, &eseed, Some((&epk, &ect, &ess)));
+        let source = format!("derivations.json/{id}");
+        let (line, ok) = case_line(&l, &source, 0, &seed, &eseed, Some((&epk, &ect, &ess)));
         if !ok {
-            bad.push(format!("libcrux does not reproduce derivations.json/{id}"));
+            bad.push(format!("{} does not reproduce derivations.json/{id}", l.imp));
         }
+        cross(&l, &line, &source, 0, &seed, &eseed, &mut bad);
         out += &line;
         out.push('\n');
     }
@@ -200,14 +240,17 @@ fn cases(n: usize, root: &Path) -> (String, Vec<String>) {
         for i in 0..n {
             let seed = shake(&format!("{}/{i}/keygen", l.name), l.seed_len);
             let eseed = shake(&format!("{}/{i}/encaps", l.name), l.eseed_len);
-            out += &case_line(&l, &format!("label/{i}"), i, &seed, &eseed, None).0;
+            let source = format!("label/{i}");
+            let line = case_line(&l, &source, i, &seed, &eseed, None).0;
+            cross(&l, &line, &source, i, &seed, &eseed, &mut bad);
+            out += &line;
             out.push('\n');
         }
     }
-    (out, bad)
+    (out, bad, same)
 }
 
-/// libcrux decapsulates what another implementation encapsulated with its own randomness.
+/// The subject decapsulates what another implementation encapsulated with its own randomness.
 fn check_encaps(report: &Value) -> (BTreeMap<String, [usize; 2]>, Vec<String>) {
     let mut counts: BTreeMap<String, [usize; 2]> = BTreeMap::new();
     let mut bad = Vec::new();
@@ -220,7 +263,7 @@ fn check_encaps(report: &Value) -> (BTreeMap<String, [usize; 2]>, Vec<String>) {
         c[0] += ok as usize;
         c[1] += 1;
         if !ok {
-            bad.push(format!("{kem}: libcrux does not decapsulate {}'s ciphertext for seed {}", report["impl"], e["seed"]));
+            bad.push(format!("{kem}: {} does not decapsulate {}'s ciphertext for seed {}", l.imp, report["impl"], e["seed"]));
         }
     }
     (counts, bad)
@@ -260,7 +303,7 @@ fn main() {
     let work = wallet.join("target/kemdiff");
     std::fs::create_dir_all(&work).unwrap();
 
-    let (text, mut mismatches) = cases(n, &root);
+    let (text, mut mismatches, same) = cases(n, &root);
     let case_path = work.join("cases.txt");
     std::fs::write(&case_path, &text).unwrap();
 
@@ -305,7 +348,7 @@ fn main() {
         by_impl.insert(
             report["impl"].as_str().unwrap().to_string(),
             json!({ "checks": report["checks"], "observed": report["observed"],
-                    "libcrux_decapsulates_their_encapsulations": counts }),
+                    "subject_decapsulates_their_encapsulations": counts }),
         );
     }
 
@@ -317,7 +360,10 @@ fn main() {
                 "n_per_kem": n,
                 "cases": { "file": "wallet/target/kemdiff/cases.txt", "lines": lines, "sha3_256": sha3_hex(text.as_bytes()),
                            "labels": "SHAKE256(\"pqsap-wallet/kemdiff/v1/\" || kem/i/keygen or kem/i/encaps), plus the two receivers of erc/assets/vectors/derivations.json" },
+                "subjects": { "xwing": "libcrux-kem", "mlkem768": "libcrux-ml-kem", "mlkem1024": SYMCRYPT },
                 "libcrux": lock_versions(&root),
+                "symcrypt": { "commit": "c2e575ace0ea4b6b7a4184c1f19b81d1d5b2b5be", "branch": "feature/verifiedcrypto",
+                              "source": "https://github.com/microsoft/SymCrypt", "crate": "symcrust (SymCRust/), pinned in wallet/Cargo.toml" },
                 "go": go_version,
                 "boringssl": { "commit": bssl_commit, "source": "https://boringssl.googlesource.com/boringssl", "fetch": "wallet/scripts/fetch-boringssl.sh" },
                 "noble_post_quantum": { "impl": noble["impl"], "node": node_version, "package_lock_sha3_256": sha3_hex(&noble_lock),
@@ -325,15 +371,17 @@ fn main() {
             },
             "checks": {
                 "keygen": "the public key from the same keygen input",
-                "decaps": "the shared secret of libcrux's ciphertext",
+                "decaps": "the shared secret of the subject's ciphertext",
                 "rejection": "the shared secrets of two tampered ciphertexts (implicit rejection for ML-KEM; for X-Wing one byte flipped in each half)",
                 "encaps_det": "ciphertext and shared secret from the same encapsulation input, through the implementation's entry point for fixed randomness (test-only in Go and BoringSSL; the optional argument of encapsulate in noble)",
-                "bad_pk": "a public key whose first ML-KEM coefficient is 4095 (FIPS 203's modulus check) is refused, at import or at encapsulation, as libcrux (with the wallet's check for X-Wing) refuses it",
+                "bad_pk": "a public key whose first ML-KEM coefficient is 4095 (FIPS 203's modulus check) is refused, at import or at encapsulation, as the subject (with the wallet's check for X-Wing) refuses it",
                 "low_order_pk": "X-Wing with the X25519 public key set to the all-zero point: refused or accepted for encapsulation as libcrux, with the wallet's check, does",
                 "low_order": "X-Wing with the X25519 ciphertext set to the all-zero point: the same outcome as libcrux (both fail, or the same secret)",
-                "libcrux_decapsulates_their_encapsulations": "libcrux decapsulates N ciphertexts per KEM that the other implementation made with its own randomness",
+                "subject_decapsulates_their_encapsulations": "the subject decapsulates N ciphertexts per KEM that the other implementation made with its own randomness",
+                "libcrux_mlkem1024_same_lines": "libcrux-ml-kem recomputes every field of every ML-KEM-1024 case, in process, and gets the same line as SymCrypt",
             },
             "implementations": by_impl,
+            "libcrux_mlkem1024_same_lines": same,
             "machine": record::machine(),
             "mismatches": mismatches,
             "pass": mismatches.is_empty(),

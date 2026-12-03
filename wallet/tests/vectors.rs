@@ -12,7 +12,7 @@ use chacha20poly1305::ChaCha20Poly1305;
 use k256::elliptic_curve::sec1::ToEncodedPoint;
 use k256::elliptic_curve::PrimeField;
 use k256::{ProjectivePoint, Scalar};
-use libcrux_ml_kem::mlkem1024;
+use pqsap_wallet::suites::symcrypt::{self as sc, Set};
 use libcrux_traits::kem::arrayref::Kem as _;
 use pqsap_wallet::kem::{bind, digest};
 use pqsap_wallet::sap::Derive;
@@ -53,10 +53,10 @@ fn rebuild_keys(id: u8, r: &Value) -> Vec<u8> {
             dk.to_vec()
         }
         0x03 => {
-            let kp = mlkem1024::generate_key_pair(h(&k["d||z"]).try_into().unwrap());
-            assert_eq!(kp.public_key().as_slice().to_vec(), view_pk);
-            assert_eq!(kp.private_key().as_slice().to_vec(), h(&r["view_sk"]["mlkem1024_dk"]));
-            kp.private_key().as_slice().to_vec()
+            let (ek, dk) = sc::keygen(Set::MlKem1024, h(&k["d||z"])[..].try_into().unwrap());
+            assert_eq!(ek, view_pk);
+            assert_eq!(dk, h(&r["view_sk"]["mlkem1024_dk"]));
+            dk
         }
         _ => unreachable!(),
     };
@@ -73,9 +73,8 @@ fn re_encaps(id: u8, view_pk: &[u8], e: &Value) -> (Vec<u8>, Vec<u8>) {
             (ct.to_vec(), ss.to_vec())
         }
         0x03 => {
-            let ek = mlkem1024::MlKem1024PublicKey::from(<[u8; 1568]>::try_from(view_pk).unwrap());
-            let (ct, ss) = mlkem1024::encapsulate(&ek, h(&r["m"]).try_into().unwrap());
-            (ct.as_slice().to_vec(), ss.to_vec())
+            let (ct, ss) = sc::encaps(Set::MlKem1024, view_pk, h(&r["m"])[..].try_into().unwrap()).unwrap();
+            (ct, ss.to_vec())
         }
         _ => unreachable!(),
     }
