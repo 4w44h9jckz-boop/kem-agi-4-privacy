@@ -118,6 +118,7 @@ python3 wallet/scripts/libcrux_proofs.py                # bench/results/<date>-l
 python3 wallet/scripts/libcrux_admits.py                # bench/results/<date>-libcrux-mlkem-fstar-inventory.json
 python3 wallet/scripts/symcrypt_proofs.py               # bench/results/<date>-symcrypt-mlkem-lean.json; SymCrypt, Aeneas and Lean in /root/deps (the script lists them)
 python3 wallet/scripts/symcrypt_wallet_proof.py         # bench/results/<date>-symcrypt-wallet-lean.json, after symcrypt_proofs.py
+python3 wallet/scripts/jazzline_proofs.py              # bench/results/<date>-jazzline-xwing.json; the Jazzline artifact and its tools in /root/deps
 ```
 
 `scenarios` starts a fresh `chain/devnode.py` per scenario, and scenario numbers given as
@@ -144,6 +145,7 @@ The numbers come from these records in `bench/results/`, on one shared 2.1 GHz X
 | `2026-12-03-libcrux-mlkem-fstar-inventory.json` | `1e16ffb` | what that run leaves unproved |
 | `2026-12-03-symcrypt-mlkem-lean.json` | `ad82ed2` | SymCrypt's Lean proofs of ML-KEM and SHA-3, re-checked from an empty build |
 | `2026-12-03-symcrypt-wallet-lean.json` | `9b1dd68` | the wallet's three calls into SymCrypt, proved in Lean |
+| `2026-12-03-jazzline-xwing.json` | `c767a42` | what the Jazzline artifact's X-Wing proofs load unproved (inventory only) |
 
 The other records are clean, and each is for its own commit:
 

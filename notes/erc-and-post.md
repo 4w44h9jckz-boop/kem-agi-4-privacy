@@ -78,6 +78,23 @@ slides. The current record is `bench/results/2026-12-03-lean-spec-check-6.json`,
   `src/kem.rs`, Go 1.26.11's `crypto/hpke` and `crypto/mlkem/mlkemtest`, BoringSSL's README at
   `c22d9ea`, liboqs 0.16.0's README, tink-go v2.7.0 from the Go module proxy, noble-post-quantum's
   README and its 0.7.1 package, and ethers 6.17.0's and viem 2.58.8's dependencies on npm.
+- The section was corrected on 2026-12-03 and waits for the owner to copy it to HackMD. It no longer
+  says libcrux's ML-KEM is verified without qualification, nor that no X-Wing is verified. Sources:
+  libcrux at `2433086` (the commit of libcrux-ml-kem 0.0.12): `verification_status.md` (`ind_cpa`
+  0/21, `sampling` 0/5), the extraction Makefile's `ADMIT_MODULES` (lines 3-4) and
+  `mlkem-hax.yml` line 73 (`./hax.py prove --admit`), all unchanged on main at `1d6a3dd`;
+  SymCrypt's `README-VERIFIEDCRYPTO.md` at `c2e575a` ("functional correctness but not leakage
+  resistance") and its release v103.13.0 at `286762b`, whose `SymCRust/src/mlkem` differs; the
+  Jazzline artifact on Zenodo (10.5281/zenodo.16604164, md5 checked against Zenodo's): its abstract
+  ("the first formally verified implementation"), X-Wing's `jkem.jazz` (AVX2,
+  `keypair_derand` and `enc_derand`), its licenses (Apache-2.0 for `x25519/`, CC0 for `specs/`,
+  none for the X-Wing, ML-KEM and Keccak code), and the inventory of
+  `wallet/scripts/jazzline_proofs.py` (`bench/results/2026-12-03-jazzline-xwing.json`): the theories `X-Wing-Correction-Proof.ec` loads leave 59
+  lemmas unproved, all in the Keccak and ML-KEM Keccak proofs, and state SHA-3 calls' correctness
+  as axioms (`MLKEM_keccak_avx2.ec`, `MLKEM_keccak_ref.ec`); 20 more are marked "Proven by
+  Cryptoline". That inventory reads the files; which of them the theorem uses waits for an
+  EasyCrypt run. The post does not give the full libcrux run's 31 failing modules
+  (`wallet/README.md`), since it cannot cite this repository; the owner decides whether to add it.
 
 ## Stated, not proved
 
