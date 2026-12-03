@@ -76,7 +76,8 @@ slides. The current record is `bench/results/2026-12-03-lean-spec-check-6.json`,
   2026-11-25, CMVP certificates #5595 and #5581, mlkem-native's README, the READMEs of
   libcrux-ml-kem 0.0.12 and libcrux-kem 0.0.11, OpenSSH's `mlkem_mldsa.sh`, aws-lc-rs's
   `src/kem.rs`, Go 1.26.11's `crypto/hpke` and `crypto/mlkem/mlkemtest`, BoringSSL's README at
-  `c22d9ea`, liboqs 0.16.0's README, and tink-go v2.7.0 from the Go module proxy.
+  `c22d9ea`, liboqs 0.16.0's README, tink-go v2.7.0 from the Go module proxy, noble-post-quantum's
+  README and its 0.7.1 package, and ethers 6.17.0's and viem 2.58.8's dependencies on npm.
 
 ## Stated, not proved
 

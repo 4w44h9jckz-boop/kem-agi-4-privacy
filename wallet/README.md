@@ -132,7 +132,8 @@ The numbers come from these records in `bench/results/`, on one shared 2.1 GHz X
 | `2026-11-30-erc-behaviour-tests-5.json` | `1f12ffc` | adds test F, keys off chain; written from a dirty worktree (its `worktree_dirty` field) |
 | `2026-12-01-e2e.json` | `4decb07` | Railgun's suite list checked against its commitment |
 | `2026-11-30-differential-trace.json` | `ddee102` | the crate against Lean's trace |
-| `2026-12-03-kem-differential.json` | `2cbeccd` | libcrux against Go's crypto/mlkem and BoringSSL |
+| `2026-12-03-kem-differential-2.json` | `1f34e1e` | libcrux against Go's crypto/mlkem, BoringSSL and noble-post-quantum |
+| `2026-12-03-kem-differential.json` | `2cbeccd` | the same without noble-post-quantum |
 
 The other records are clean, and each is for its own commit:
 
@@ -152,23 +153,26 @@ The differential trace runs the specification's toy suites through the crate's g
 pool code on 364 fixed inputs, and prints what Lean's `#eval` prints for the same inputs
 (`tests/differential.rs`, and live in `scripts/differential.py`).
 
-The KEM differential test (`src/bin/kemdiff.rs`, `2026-12-03-kem-differential.json`) checks
-libcrux's X-Wing, ML-KEM-768 and ML-KEM-1024 against two other implementations, on 1,000 labeled
+The KEM differential test (`src/bin/kemdiff.rs`, `2026-12-03-kem-differential-2.json`) checks
+libcrux's X-Wing, ML-KEM-768 and ML-KEM-1024 against three other implementations, on 1,000 labeled
 cases per KEM and the two receivers of the conformance vectors: Go 1.26.11's `crypto/mlkem`
-(`diff/go/`) and BoringSSL at `c22d9ea` through its EVP KEM API (`diff/boringssl/`). Each
+(`diff/go/`), BoringSSL at `c22d9ea` through its EVP KEM API (`diff/boringssl/`), and
+noble-post-quantum 0.7.1 in JavaScript, pinned by `diff/noble/package-lock.json`. Each
 recomputes the public key from the same keygen input, the shared secret, the secrets of two
 tampered ciphertexts (implicit rejection), and the ciphertext and secret from the same
 encapsulation input, and libcrux decapsulates 1,000 encapsulations per KEM that each made with its
 own randomness. Every check agrees, 3,002 cases in all.
-- both refuse an ML-KEM key that fails FIPS 203's modulus check, as libcrux does. BoringSSL
-  imports such an X-Wing key and refuses it when it encapsulates
-- for X-Wing, BoringSSL fails on a ciphertext whose X25519 part is the all-zero point and refuses
-  to encapsulate to a key whose X25519 part is, as libcrux, with the wallet's check, does
+- each refuses an ML-KEM key that fails FIPS 203's modulus check, as libcrux does. BoringSSL
+  imports such an X-Wing key and refuses it when it encapsulates; noble refuses at encapsulation
+- for X-Wing, BoringSSL and noble fail on a ciphertext whose X25519 part is the all-zero point and
+  refuse to encapsulate to a key whose X25519 part is, as libcrux, with the wallet's check, does
 - Go has X-Wing only inside `crypto/hpke`, which does not export the shared secret, so X-Wing is
-  checked against BoringSSL alone
-- the deterministic encapsulation both use is for tests only (`crypto/mlkem/mlkemtest`,
+  checked against BoringSSL and noble
+- Go's and BoringSSL's deterministic encapsulation is for tests only (`crypto/mlkem/mlkemtest`,
   `EVP_KEM_encap_external_entropy_for_testing`), and BoringSSL makes no promise of API
-  stability, so neither is a drop-in replacement for libcrux in the wallet
+  stability. noble takes a seed and fixed randomness in its regular API, but says it has not been
+  independently audited and does not claim constant-time execution. None is a drop-in replacement
+  for libcrux in the wallet
 
 Scan time per announcement entry (median; parse, decapsulate, bind, derive the view tag, and on a
 match derive the stealth address and open the note):
