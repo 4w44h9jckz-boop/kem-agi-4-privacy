@@ -1,0 +1,148 @@
+{
+  "command": "./target/release/measure",
+  "commit": "002d843f15c16227e633dab097b2f673b965f4e8",
+  "inputs": {
+    "cases": 10000,
+    "note_bytes": 52,
+    "seconds_per_timing": 3,
+    "suites": [
+      "X-Wing",
+      "ML-KEM-1024"
+    ]
+  },
+  "libraries": {
+    "liboqs": "0.16.0",
+    "liboqs_frodo": "FrodoKEM-640-AES",
+    "ml-kem-1024": "symcrust, microsoft/SymCrypt c2e575ace0ea4b6b7a4184c1f19b81d1d5b2b5be (branch feature/verifiedcrypto)",
+    "x-wing": "Jazzline's jkem.s, SHA-256 98562963a233c29bf8a824ebc193a534c85b0fba8c6c8c2f6a80ab4a3eeda558 (ACM CCS 2025 artifact, Zenodo 10.5281/zenodo.16604164), which gives libcrux-kem's draft-connolly-cfrg-xwing-kem-06 bytes (src/suites/xwing.rs), with suite 0x01's input checks from libcrux-ml-kem 0.0.12"
+  },
+  "machine": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "nproc": 4,
+    "os": "Linux 6.18.44-fc-v1157",
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)"
+  },
+  "registry_entry_bytes_all_suites": 2825,
+  "retrieved": "2026-12-03T18:56:01Z",
+  "rows": [
+    {
+      "bytes": {
+        "envelope": 1190,
+        "ephemeral_pub_key_field": 1121,
+        "kem_ct": 1120,
+        "metadata_field": 69,
+        "note": 52,
+        "sealed_note": 68,
+        "view_pk": 1216,
+        "view_sk": 64
+      },
+      "correctness": {
+        "cases": 10000,
+        "failures": 0,
+        "seconds": 2.43,
+        "statement": "decaps(keygen(kc).sk, encaps(keygen(kc).pk, ec).ct) == encaps(keygen(kc).pk, ec).ss, on random coins, the suite's KEM before the KDF binding"
+      },
+      "decaps_only": {
+        "mean_us": 103.214,
+        "median_us": 101.639,
+        "n": 29035,
+        "p10_us": 92.559,
+        "p90_us": 112.469
+      },
+      "scan_entry_mine": {
+        "mean_us": 221.716,
+        "median_us": 203.304,
+        "n": 13525,
+        "p10_us": 191.539,
+        "p90_us": 227.187
+      },
+      "scan_entry_mine_found_all": true,
+      "scan_entry_not_mine": {
+        "mean_us": 107.237,
+        "median_us": 101.594,
+        "n": 27931,
+        "p10_us": 92.884,
+        "p90_us": 110.267
+      },
+      "scan_entry_not_mine_found": 0,
+      "suite": "X-Wing",
+      "suite_id": 1,
+      "view_sk_parse": {
+        "mean_us": 0.029,
+        "median_us": 0.028,
+        "n": 28425053,
+        "p10_us": 0.025,
+        "p90_us": 0.029
+      }
+    },
+    {
+      "bytes": {
+        "envelope": 1638,
+        "ephemeral_pub_key_field": 1569,
+        "kem_ct": 1568,
+        "metadata_field": 69,
+        "note": 52,
+        "sealed_note": 68,
+        "view_pk": 1568,
+        "view_sk": 3200
+      },
+      "correctness": {
+        "cases": 10000,
+        "failures": 0,
+        "seconds": 1.85,
+        "statement": "decaps(keygen(kc).sk, encaps(keygen(kc).pk, ec).ct) == encaps(keygen(kc).pk, ec).ss, on random coins, the suite's KEM before the KDF binding"
+      },
+      "decaps_only": {
+        "mean_us": 115.031,
+        "median_us": 105.413,
+        "n": 26060,
+        "p10_us": 100.692,
+        "p90_us": 120.653
+      },
+      "scan_entry_mine": {
+        "mean_us": 223.265,
+        "median_us": 220.76,
+        "n": 13431,
+        "p10_us": 201.415,
+        "p90_us": 239.341
+      },
+      "scan_entry_mine_found_all": true,
+      "scan_entry_not_mine": {
+        "mean_us": 123.501,
+        "median_us": 112.563,
+        "n": 24272,
+        "p10_us": 101.861,
+        "p90_us": 126.384
+      },
+      "scan_entry_not_mine_found": 0,
+      "suite": "ML-KEM-1024",
+      "suite_id": 3,
+      "view_sk_parse": {
+        "mean_us": 36.11,
+        "median_us": 33.038,
+        "n": 82883,
+        "p10_us": 31.63,
+        "p90_us": 37.172
+      }
+    }
+  ],
+  "scan_entry_definition": "one ERC-5564 announcement entry: parse the envelope, decapsulate, KDF-bind, derive the view tag and, if it matches, the stealth address and open the sealed note",
+  "worktree_dirty": false,
+  "xwing_decaps_by_implementation": {
+    "jazzline": {
+      "mean_us": 100.319,
+      "median_us": 97.61,
+      "n": 29874,
+      "p10_us": 89.423,
+      "p90_us": 106.035
+    },
+    "libcrux-kem": {
+      "mean_us": 121.86,
+      "median_us": 118.073,
+      "n": 24600,
+      "p10_us": 114.204,
+      "p90_us": 131.199
+    },
+    "statement": "Decapsulate(sk, ct) with sk the 32-byte seed, so each call derives the ML-KEM-768 and X25519 keys again; the same 64 ciphertexts for both"
+  }
+}
