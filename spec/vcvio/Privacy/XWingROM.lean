@@ -62,9 +62,10 @@ NOT PROVED HERE:
   `F` with generator `g`, and SHA3-256 is the random oracle. Perfect correctness of the first
   half stands in for ML-KEM's decryption-failure bound.
 
-The suite record `xwingSuite` (`XWingSuite.lean`) takes its IND-CCA field from this theorem: its
-model is this file's random oracle model, and its KEM is `hybridFn`, which `xwingRO` is when the
-oracle answers with a function.
+The suite record `xwingSuite` (`XWingSuite.lean`) takes its IND-CCA field from this theorem and
+from `xwing_indcca_of_mlkem` (`XWingMLKEM.lean`), the direction from ML-KEM-768 alone, whichever
+gives the smaller bound: its model is this file's random oracle model, and its KEM is `hybridFn`,
+which `xwingRO` is when the oracle answers with a function.
 -/
 import VCVio.OracleComp.QueryTracking.RandomOracle.Programming
 import Privacy.XWing

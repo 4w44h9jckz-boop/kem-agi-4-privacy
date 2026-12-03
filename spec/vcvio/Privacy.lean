@@ -3,6 +3,7 @@ import Privacy.XWing
 import Privacy.HybridINDCCA
 import Privacy.HybridINDCCASecond
 import Privacy.XWingROM
+import Privacy.XWingMLKEM
 import Privacy.XWingSuite
 import Privacy.HybridANOCCA
 import Privacy.Unlinkability
