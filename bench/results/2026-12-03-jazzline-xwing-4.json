@@ -1,0 +1,76 @@
+{
+ "retrieved": "2026-12-03T18:51:15Z",
+ "commit": "6c8ebbf149e1f6297c845527827f328da5019852",
+ "worktree_dirty": false,
+ "command": "python3 wallet/scripts/jazzline_proofs.py --only easycrypt",
+ "inputs": {
+  "artifact": {
+   "doi": "10.5281/zenodo.16604164",
+   "file": "ccs25-jazzline.tar.bz2",
+   "sha256": "797d8257cf43070c5cc14edf68383a293eb437df217b95506376258f5de067cf",
+   "md5": "5a9e572bc79d6c78df185fda47b6d8b6",
+   "paper": "Jazzline: Composable CryptoLine functional correctness proofs for Jasmin programs, ACM CCS 2025"
+  },
+  "steps": [
+   "easycrypt"
+  ],
+  "tools": {
+   "easycrypt_switch": "jazzline",
+   "easycrypt_pin": "easycrypt.~dev                  git    git+file:///root/deps/jazzline-tools/easycrypt#HEAD",
+   "easycrypt_commit": "0df85113c4a399990f3f8ed93db5047a8844f8a9",
+   "easycrypt": "git-hash: r2024.01-43-g0df8511\nload-path:\n  <system>@/root/deps/opam-jazzline/jazzline/lib/easycrypt/theories\n  <system>@/root/deps/opam-jazzline/jazzline/lib/easycrypt/theories/tactics\n  <system>@/root/deps/opam-jazzline/jazzline/lib/easycrypt/theories/structure\n  <system>@/root/deps/opam-jazzline/jazzline/lib/easycrypt/theories/query_counting\n  <system>@/root/deps/opam-jazzline/jazzline/lib/easycrypt/theories/newth\n  <system>@/root/deps/opam-jazzline/jazzline/lib/easycrypt/theories/modules\n  <system>@/root/deps/opam-jazzline/jazzline/lib/easycrypt/theories/looping\n  <system>@/root/deps/opam-jazzline/jazzline/lib/easycrypt/theories/encryption\n  <system>@/root/deps/opam-jazzline/jazzline/lib/easycrypt/theories/distributions\n  <system>@/root/deps/opam-jazzline/jazzline/lib/easycrypt/theories/datatypes",
+   "why3": "Why3 platform, version 1.7.2",
+   "provers": {
+    "alt-ergo-2.4.2": "2.4.2",
+    "alt-ergo-2.5.2": "v2.5.2",
+    "cvc4-1.8": "This is CVC4 version 1.8 [git HEAD 52479010]",
+    "cvc5-1.0.6": "This is cvc5 version 1.0.6 [git tag 1.0.6 branch HEAD]",
+    "z3-4.8.17": "Z3 version 4.8.17 - 64 bit",
+    "z3-4.12.6": "Z3 version 4.12.6 - 64 bit"
+   }
+  }
+ },
+ "trusted": {
+  "specification": "the artifact's EasyCrypt specifications of X-Wing, ML-KEM, FIPS 202 and X25519 (specs/, CC0)",
+  "unproved": "the lemmas under results.inventory.<proof>.unproved_by_file, closed by admit or admitted, and the axioms the files loaded state; the inventory reads the files, it does not ask EasyCrypt which of them each theorem uses",
+  "cryptoline": "for the lemmas marked 'Proven by Cryptoline': cv's verdict on the shipped models, and that the EasyCrypt files stating their semantics are what Jazzline's certified translation yields",
+  "tools": "the Jasmin compiler (whose translation to assembly is proved in Coq), its extraction to EasyCrypt, EasyCrypt and its SMT provers, CryptoLine and its solvers"
+ },
+ "results": {
+  "easycrypt": {
+   "why3config_exit": 0,
+   "exit": 2,
+   "seconds": 11.3,
+   "files": {
+    "proof/ML-KEM-CCR.ec": "failed",
+    "proof/KEM_ROM.ec": "checked",
+    "proof/NomGroup.eca": "checked",
+    "proof/PKE_ROM.ec": "failed",
+    "proof/X-Wing-Correction-Proof.ec": "failed",
+    "proof/X-Wing-Classical.ec": "failed",
+    "proof/X-Wing-PQ.ec": "failed",
+    "proof/XWing_keccak_avx2.ec": "failed",
+    "proof/xkem_avx2_clean.ec": "checked"
+   },
+   "messages": [
+    "[\u2717] proof/ML-KEM-CCR.ec: : line 1 (0-54) cannot locate theory `FMap'",
+    "[\u2717] proof/PKE_ROM.ec: : line 1 (0-63) cannot locate theory `FMap'",
+    "[\u2717] proof/X-Wing-Correction-Proof.ec: : line 1 (0) to line 5 (41) In external theory Bindings [/root/deps/jazzline-work/xwing/specs/common/bindings.ec: line 41 (0-4)]:\\n\\nparse error",
+    "[\u2717] proof/X-Wing-Classical.ec: : line 1 (0-61) cannot locate theory `FMap'",
+    "[\u2717] proof/X-Wing-PQ.ec: : line 1 (0-61) cannot locate theory `FMap'",
+    "[\u2717] proof/XWing_keccak_avx2.ec: : line 1 (0) to line 3 (49) In external theory XWing_Spec [: line 1 (0) to line 4 (38)]:\\nIn external theory MLKEM [: line 1 (0) to line 11 (25)]:\\nIn external theory Symmetric [: line 1 (0) to line 8 (31)]:\\nIn external theory Keccak1600_Spec [: line 1 (0) to line 15 (45)]:\\nIn external theory Keccakf1600_Spec [: line 1 (0) to line 11 (35)]:\\nIn external theory Bindings [/root/deps/jazzline-work/xwing/specs/common/bindings.ec: line 41 (0-4)]:\\n\\nparse error",
+    "[\u03df] proof/xkem_avx2_clean.ec: proof/xkem_avx2_clean.ec:11 these procedures may use uninitialized local variables:\\n  - Top.Xkem_avx2.M._poly_invntt -> [r0, r2, r4, r6]",
+    "[\u03df] proof/xkem_avx2_clean.ec: proof/xkem_avx2_clean.ec:13 these procedures may use uninitialized local variables:\\n  - Top.Jkem_avx2_stack.M._poly_invntt -> [r0, r2, r4, r6]"
+   ],
+   "log": {
+    "file": "wallet/target/jazzline-proofs/easycrypt.log",
+    "sha3_256": "67c21d233ff84612332bb109957bd8e35346cb22bbc5446f868af35a75efd558",
+    "lines": 19
+   }
+  }
+ },
+ "machine": {
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "nproc": 4
+ }
+}

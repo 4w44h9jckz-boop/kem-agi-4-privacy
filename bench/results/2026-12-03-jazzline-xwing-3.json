@@ -1,0 +1,2171 @@
+{
+ "retrieved": "2026-12-03T18:51:02Z",
+ "commit": "6c8ebbf149e1f6297c845527827f328da5019852",
+ "worktree_dirty": false,
+ "command": "python3 wallet/scripts/jazzline_proofs.py",
+ "inputs": {
+  "artifact": {
+   "doi": "10.5281/zenodo.16604164",
+   "file": "ccs25-jazzline.tar.bz2",
+   "sha256": "797d8257cf43070c5cc14edf68383a293eb437df217b95506376258f5de067cf",
+   "md5": "5a9e572bc79d6c78df185fda47b6d8b6",
+   "paper": "Jazzline: Composable CryptoLine functional correctness proofs for Jasmin programs, ACM CCS 2025"
+  },
+  "steps": [
+   "inventory",
+   "jasmin",
+   "test",
+   "cryptoline",
+   "easycrypt"
+  ],
+  "tools": {
+   "jasminc": "Jasmin Compiler @VERSION@",
+   "cc": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+   "cryptoline_commit": "9c8f696901156700bade9358a566840ac0424a9f",
+   "boolector": "3.2.4",
+   "singular": "Singular for x86_64-Linux version 4.4.0 (44007, 64 bit) Dec  3 2026 17:40:47",
+   "easycrypt_switch": "easycrypt-r2026.07",
+   "easycrypt_pin": "easycrypt.~dev    git  git+file:///root/deps/jazzline-tools/easycrypt#r2026.07",
+   "easycrypt_commit": "ad94f3fcbec39332c5c531f91ad64f8d4c7365fb",
+   "easycrypt": "git-hash: r2026.07\nload-path:\n  <system>@/root/deps/opam-jazzline/easycrypt-r2026.07/lib/easycrypt/theories\n  <system>@/root/deps/opam-jazzline/easycrypt-r2026.07/lib/easycrypt/theories/tactics\n  <system>@/root/deps/opam-jazzline/easycrypt-r2026.07/lib/easycrypt/theories/structure\n  <system>@/root/deps/opam-jazzline/easycrypt-r2026.07/lib/easycrypt/theories/query_counting\n  <system>@/root/deps/opam-jazzline/easycrypt-r2026.07/lib/easycrypt/theories/modules\n  <system>@/root/deps/opam-jazzline/easycrypt-r2026.07/lib/easycrypt/theories/looping\n  <system>@/root/deps/opam-jazzline/easycrypt-r2026.07/lib/easycrypt/theories/encryption\n  <system>@/root/deps/opam-jazzline/easycrypt-r2026.07/lib/easycrypt/theories/distributions\n  <system>@/root/deps/opam-jazzline/easycrypt-r2026.07/lib/easycrypt/theories/datatypes\n  <system>@/root/deps/opam-jazzline/easycrypt-r2026.07/lib/easycrypt/theories/crypto",
+   "why3": "Why3 platform, version 1.8.2",
+   "provers": {
+    "alt-ergo-2.4.2": "2.4.2",
+    "alt-ergo-2.5.2": "v2.5.2",
+    "cvc4-1.8": "This is CVC4 version 1.8 [git HEAD 52479010]",
+    "cvc5-1.0.6": "This is cvc5 version 1.0.6 [git tag 1.0.6 branch HEAD]",
+    "z3-4.8.17": "Z3 version 4.8.17 - 64 bit",
+    "z3-4.12.6": "Z3 version 4.12.6 - 64 bit"
+   }
+  }
+ },
+ "trusted": {
+  "specification": "the artifact's EasyCrypt specifications of X-Wing, ML-KEM, FIPS 202 and X25519 (specs/, CC0)",
+  "unproved": "the lemmas under results.inventory.<proof>.unproved_by_file, closed by admit or admitted, and the axioms the files loaded state; the inventory reads the files, it does not ask EasyCrypt which of them each theorem uses",
+  "cryptoline": "for the lemmas marked 'Proven by Cryptoline': cv's verdict on the shipped models, and that the EasyCrypt files stating their semantics are what Jazzline's certified translation yields",
+  "tools": "the Jasmin compiler (whose translation to assembly is proved in Coq), its extraction to EasyCrypt, EasyCrypt and its SMT provers, CryptoLine and its solvers"
+ },
+ "results": {
+  "inventory": {
+   "proof/X-Wing-Correction-Proof.ec": {
+    "files_loaded": 178,
+    "standard_library_theories": [
+     "AllCore",
+     "Barrett_mlkem_general",
+     "Bigalg",
+     "Bindings",
+     "Binomial",
+     "BitEncoding",
+     "Bool",
+     "Core",
+     "CoreInt",
+     "CoreMap",
+     "DBool",
+     "DInterval",
+     "DList",
+     "DMap",
+     "DProd",
+     "Dexcepted",
+     "Distr",
+     "FinType",
+     "FloorCeil",
+     "Int",
+     "IntDiv",
+     "IntMin",
+     "Jkem",
+     "Jkem_avx2",
+     "Jkem_avx2_stack",
+     "List",
+     "Matrix",
+     "Mlkem_filter48_bindings",
+     "Mlkem_filters_bridge",
+     "Mulx_scalarmult_s",
+     "Number",
+     "PolyReduce",
+     "Real",
+     "RealExp",
+     "Ring",
+     "SmtMap",
+     "StdBigop",
+     "StdOrder",
+     "Xkem_avx2",
+     "Xkem_avx2_clean",
+     "ZModP"
+    ],
+    "admit_steps": {
+     "admitted": 37,
+     "admit": 32,
+     "cryptoline": 20
+    },
+    "lemmas_unproved": 59,
+    "lemmas_discharged_by_cryptoline": 20,
+    "axioms": 94,
+    "unproved_by_file": {
+     "keccak/proof/amd64/avx2/Keccak1600_array_avx2.ec": [
+      "absorb_array_avx2_h",
+      "addstate_array_avx2_h",
+      "aread_subu128_h",
+      "aread_subu256_h",
+      "aread_subu64_h",
+      "awrite_subu128_h",
+      "awrite_subu256_h",
+      "awrite_subu64_h",
+      "dumpstate_array_avx2_h",
+      "pabsorb_array_avx2_h",
+      "pabsorb_array_avx2_ll",
+      "pstate_array_avx2_h",
+      "pstate_array_avx2_ll",
+      "squeeze_array_avx2_h"
+     ],
+     "keccak/proof/amd64/avx2/Keccak1600_array_avx2x4.ec": [
+      "absorb_array_avx2x4_h",
+      "absorb_array_avx2x4_ll",
+      "absorb_bcast_array_avx2x4_h",
+      "absorb_bcast_array_avx2x4_ll",
+      "addstate_array_avx2x4_ll",
+      "addstate_bcast_array_avx2x4_ll",
+      "aread_subu128_h",
+      "aread_subu256_h",
+      "aread_subu64_h",
+      "awrite_subu128_h",
+      "awrite_subu256_h",
+      "awrite_subu64_h",
+      "dumpstate_array_avx2x4_ll",
+      "squeeze_array_avx2x4_h",
+      "squeeze_array_avx2x4_ll"
+     ],
+     "keccak/proof/amd64/avx2/Keccak1600_avx2.ec": [
+      "addpst01_avx2_h",
+      "addpst23456_avx2_h",
+      "addpstate_avx2_h",
+      "addratebit_avx2_h",
+      "pstate_init_avx2_h",
+      "state_from_pstate_avx2_h"
+     ],
+     "keccak/proof/amd64/avx2/Keccak1600_avx2x4.ec": [
+      "avx2x4_st0P",
+      "pabsorb_spec_avx2x4_nil"
+     ],
+     "keccak/proof/amd64/avx2/Keccak1600_imem_avx2.ec": [
+      "absorb_imem_avx2_h",
+      "addstate_imem_avx2_h",
+      "dumpstate_imem_avx2_h",
+      "pabsorb_imem_avx2_h",
+      "pabsorb_imem_avx2_ll",
+      "pstate_imem_avx2_h",
+      "pstate_imem_avx2_ll",
+      "squeeze_imem_avx2_h"
+     ],
+     "keccak/proof/amd64/avx2/Keccak1600_imem_avx2x4.ec": [
+      "addstate_bcast_imem_avx2x4_ll",
+      "addstate_imem_avx2x4_ll",
+      "dumpstate_imem_avx2x4_ll",
+      "squeeze_imem_avx2x4_ll"
+     ],
+     "keccak/proof/amd64/avx2/Keccakf1600_avx2x4.ec": [
+      "keccakf1600_avx2x4_h",
+      "keccakf1600_avx2x4_ll",
+      "theta_rol_4x_eq"
+     ],
+     "ml-kem/proof/correctness/avx2/MLKEM_keccak_avx2.ec": [
+      "shake128_next_state_h'",
+      "shake128_squeeze3blocks_h'",
+      "shake128x4_absorb_A32_A2_h'",
+      "shake128x4_squeeze3blocks_h'",
+      "shake128x4_squeeze3blocks_ll",
+      "shake256x4_A128__A32_A1_h'",
+      "state_init_avx2x4_h"
+     ]
+    },
+    "files": {
+     "eclib/AES.ec": {
+      "admits": [],
+      "axioms": [
+       {
+        "line": 7,
+        "name": "InvSboxK"
+       },
+       {
+        "line": 107,
+        "name": "InvMixColumnsK"
+       },
+       {
+        "line": 109,
+        "name": "InvMixColumnsD"
+       }
+      ]
+     },
+     "eclib/JArray.ec": {
+      "admits": [],
+      "axioms": [
+       {
+        "line": 14,
+        "name": "ge0_size"
+       },
+       {
+        "line": 22,
+        "name": "get_out"
+       },
+       {
+        "line": 24,
+        "name": "initE"
+       },
+       {
+        "line": 27,
+        "name": "ext_eq"
+       },
+       {
+        "line": 276,
+        "name": "ge0_size"
+       },
+       {
+        "line": 284,
+        "name": "get_out"
+       },
+       {
+        "line": 286,
+        "name": "initE"
+       },
+       {
+        "line": 289,
+        "name": "ext_eq"
+       }
+      ]
+     },
+     "eclib/JMemory.ec": {
+      "admits": [],
+      "axioms": [
+       {
+        "line": 19,
+        "name": "mem_eq_ext"
+       },
+       {
+        "line": 21,
+        "name": "get_setE"
+       },
+       {
+        "line": 36,
+        "name": "allocated8_setE"
+       }
+      ]
+     },
+     "eclib/JModel_x86.ec": {
+      "admits": [],
+      "axioms": [
+       {
+        "line": 822,
+        "name": "hadd_nil"
+       },
+       {
+        "line": 824,
+        "name": "hadd_cons2"
+       }
+      ]
+     },
+     "eclib/JWord.ec": {
+      "admits": [],
+      "axioms": [
+       {
+        "line": 1867,
+        "name": "gt0_size"
+       },
+       {
+        "line": 1897,
+        "name": "initiE"
+       },
+       {
+        "line": 1899,
+        "name": "andwE"
+       },
+       {
+        "line": 1901,
+        "name": "orwE"
+       },
+       {
+        "line": 1902,
+        "name": "xorwE"
+       },
+       {
+        "line": 1903,
+        "name": "invwE"
+       },
+       {
+        "line": 1904,
+        "name": "wordP"
+       },
+       {
+        "line": 1907,
+        "name": "to_uint_cmp"
+       },
+       {
+        "line": 1911,
+        "name": "of_intwE"
+       },
+       {
+        "line": 1914,
+        "name": "get_to_uint"
+       },
+       {
+        "line": 1916,
+        "name": "bitsE"
+       },
+       {
+        "line": 1918,
+        "name": "bits_divmod"
+       },
+       {
+        "line": 1921,
+        "name": "to_uintRL"
+       },
+       {
+        "line": 1923,
+        "name": "to_uint_bits"
+       },
+       {
+        "line": 1925,
+        "name": "of_uintK"
+       },
+       {
+        "line": 1927,
+        "name": "to_uintK"
+       },
+       {
+        "line": 1929,
+        "name": "of_int_mod"
+       },
+       {
+        "line": 1931,
+        "name": "and_mod"
+       },
+       {
+        "line": 1935,
+        "name": "rol_xor_shft"
+       },
+       {
+        "line": 1943,
+        "name": "size_le_256"
+       },
+       {
+        "line": 2157,
+        "name": "gt0_r"
+       },
+       {
+        "line": 2158,
+        "name": "sizeBrS"
+       }
+      ]
+     },
+     "keccak/proof/amd64/avx2/Keccak1600_array_avx2.ec": {
+      "admits": [
+       {
+        "line": 870,
+        "in": "aread_subu64_h",
+        "kind": "admitted"
+       },
+       {
+        "line": 894,
+        "in": "aread_subu128_h",
+        "kind": "admitted"
+       },
+       {
+        "line": 918,
+        "in": "aread_subu256_h",
+        "kind": "admitted"
+       },
+       {
+        "line": 943,
+        "in": "awrite_subu64_h",
+        "kind": "admitted"
+       },
+       {
+        "line": 966,
+        "in": "awrite_subu128_h",
+        "kind": "admitted"
+       },
+       {
+        "line": 989,
+        "in": "awrite_subu256_h",
+        "kind": "admitted"
+       },
+       {
+        "line": 1023,
+        "in": "addstate_array_avx2_h",
+        "kind": "admit"
+       },
+       {
+        "line": 1080,
+        "in": "absorb_array_avx2_h",
+        "kind": "admit"
+       },
+       {
+        "line": 1128,
+        "in": "pstate_array_avx2_ll",
+        "kind": "admit"
+       },
+       {
+        "line": 1135,
+        "in": "pstate_array_avx2_ll",
+        "kind": "admit"
+       },
+       {
+        "line": 1149,
+        "in": "pstate_array_avx2_h",
+        "kind": "admitted"
+       },
+       {
+        "line": 1176,
+        "in": "pabsorb_array_avx2_ll",
+        "kind": "admitted"
+       },
+       {
+        "line": 1189,
+        "in": "pabsorb_array_avx2_h",
+        "kind": "admitted"
+       },
+       {
+        "line": 1223,
+        "in": "dumpstate_array_avx2_h",
+        "kind": "admitted"
+       },
+       {
+        "line": 1265,
+        "in": "squeeze_array_avx2_h",
+        "kind": "admitted"
+       }
+      ],
+      "axioms": [
+       {
+        "line": 40,
+        "name": "aSIZE_ge0"
+       },
+       {
+        "line": 41,
+        "name": "aSIZE_u64"
+       }
+      ]
+     },
+     "keccak/proof/amd64/avx2/Keccak1600_array_avx2x4.ec": {
+      "admits": [
+       {
+        "line": 1082,
+        "in": "aread_subu64_h",
+        "kind": "admitted"
+       },
+       {
+        "line": 1106,
+        "in": "aread_subu128_h",
+        "kind": "admitted"
+       },
+       {
+        "line": 1130,
+        "in": "aread_subu256_h",
+        "kind": "admitted"
+       },
+       {
+        "line": 1155,
+        "in": "awrite_subu64_h",
+        "kind": "admitted"
+       },
+       {
+        "line": 1178,
+        "in": "awrite_subu128_h",
+        "kind": "admitted"
+       },
+       {
+        "line": 1201,
+        "in": "awrite_subu256_h",
+        "kind": "admitted"
+       },
+       {
+        "line": 1220,
+        "in": "addstate_array_avx2x4_ll",
+        "kind": "admitted"
+       },
+       {
+        "line": 1223,
+        "in": "addstate_bcast_array_avx2x4_ll",
+        "kind": "admitted"
+       },
+       {
+        "line": 1234,
+        "in": "absorb_array_avx2x4_ll",
+        "kind": "admitted"
+       },
+       {
+        "line": 1258,
+        "in": "absorb_array_avx2x4_h",
+        "kind": "admitted"
+       },
+       {
+        "line": 1287,
+        "in": "absorb_bcast_array_avx2x4_ll",
+        "kind": "admitted"
+       },
+       {
+        "line": 1311,
+        "in": "absorb_bcast_array_avx2x4_h",
+        "kind": "admitted"
+       },
+       {
+        "line": 1326,
+        "in": "dumpstate_array_avx2x4_ll",
+        "kind": "admit"
+       },
+       {
+        "line": 1372,
+        "in": "squeeze_array_avx2x4_ll",
+        "kind": "admitted"
+       },
+       {
+        "line": 1395,
+        "in": "squeeze_array_avx2x4_h",
+        "kind": "admitted"
+       }
+      ],
+      "axioms": [
+       {
+        "line": 32,
+        "name": "aSIZE_ge0"
+       },
+       {
+        "line": 33,
+        "name": "aSIZE_u64"
+       }
+      ]
+     },
+     "keccak/proof/amd64/avx2/Keccak1600_avx2.ec": {
+      "admits": [
+       {
+        "line": 281,
+        "in": "pstate_init_avx2_h",
+        "kind": "admit"
+       },
+       {
+        "line": 312,
+        "in": "state_from_pstate_avx2_h",
+        "kind": "admit"
+       },
+       {
+        "line": 343,
+        "in": "addpst01_avx2_h",
+        "kind": "admit"
+       },
+       {
+        "line": 376,
+        "in": "addpst23456_avx2_h",
+        "kind": "admit"
+       },
+       {
+        "line": 403,
+        "in": "addpstate_avx2_h",
+        "kind": "admit"
+       },
+       {
+        "line": 428,
+        "in": "addratebit_avx2_h",
+        "kind": "admit"
+       }
+      ],
+      "axioms": []
+     },
+     "keccak/proof/amd64/avx2/Keccak1600_avx2x4.ec": {
+      "admits": [
+       {
+        "line": 206,
+        "in": "avx2x4_st0P",
+        "kind": "admitted"
+       },
+       {
+        "line": 230,
+        "in": "pabsorb_spec_avx2x4_nil",
+        "kind": "admitted"
+       }
+      ],
+      "axioms": []
+     },
+     "keccak/proof/amd64/avx2/Keccak1600_imem_avx2.ec": {
+      "admits": [
+       {
+        "line": 200,
+        "in": "addstate_imem_avx2_h",
+        "kind": "admit"
+       },
+       {
+        "line": 248,
+        "in": "absorb_imem_avx2_h",
+        "kind": "admit"
+       },
+       {
+        "line": 280,
+        "in": "pstate_imem_avx2_ll",
+        "kind": "admit"
+       },
+       {
+        "line": 282,
+        "in": "pstate_imem_avx2_ll",
+        "kind": "admit"
+       },
+       {
+        "line": 297,
+        "in": "pstate_imem_avx2_h",
+        "kind": "admitted"
+       },
+       {
+        "line": 326,
+        "in": "pabsorb_imem_avx2_ll",
+        "kind": "admit"
+       },
+       {
+        "line": 328,
+        "in": "pabsorb_imem_avx2_ll",
+        "kind": "admit"
+       },
+       {
+        "line": 329,
+        "in": "pabsorb_imem_avx2_ll",
+        "kind": "admit"
+       },
+       {
+        "line": 345,
+        "in": "pabsorb_imem_avx2_h",
+        "kind": "admitted"
+       },
+       {
+        "line": 384,
+        "in": "dumpstate_imem_avx2_h",
+        "kind": "admitted"
+       },
+       {
+        "line": 430,
+        "in": "squeeze_imem_avx2_h",
+        "kind": "admitted"
+       }
+      ],
+      "axioms": []
+     },
+     "keccak/proof/amd64/avx2/Keccak1600_imem_avx2x4.ec": {
+      "admits": [
+       {
+        "line": 198,
+        "in": "addstate_imem_avx2x4_ll",
+        "kind": "admitted"
+       },
+       {
+        "line": 209,
+        "in": "addstate_bcast_imem_avx2x4_ll",
+        "kind": "admitted"
+       },
+       {
+        "line": 307,
+        "in": "dumpstate_imem_avx2x4_ll",
+        "kind": "admit"
+       },
+       {
+        "line": 314,
+        "in": "dumpstate_imem_avx2x4_ll",
+        "kind": "admit"
+       },
+       {
+        "line": 328,
+        "in": "squeeze_imem_avx2x4_ll",
+        "kind": "admit"
+       },
+       {
+        "line": 329,
+        "in": "squeeze_imem_avx2x4_ll",
+        "kind": "admit"
+       },
+       {
+        "line": 334,
+        "in": "squeeze_imem_avx2x4_ll",
+        "kind": "admit"
+       }
+      ],
+      "axioms": []
+     },
+     "keccak/proof/amd64/avx2/Keccakf1600_avx2x4.ec": {
+      "admits": [
+       {
+        "line": 195,
+        "in": "theta_rol_4x_eq",
+        "kind": "admit"
+       },
+       {
+        "line": 342,
+        "in": "keccakf1600_avx2x4_ll",
+        "kind": "admitted"
+       },
+       {
+        "line": 393,
+        "in": "keccakf1600_avx2x4_h",
+        "kind": "admit"
+       }
+      ],
+      "axioms": []
+     },
+     "ml-kem/proof/correctness/MLKEM_keccak_ref.ec": {
+      "admits": [],
+      "axioms": [
+       {
+        "line": 17,
+        "name": "sha3_512_33_64"
+       },
+       {
+        "line": 23,
+        "name": "shake_absorb"
+       },
+       {
+        "line": 29,
+        "name": "shake_squeeze"
+       },
+       {
+        "line": 34,
+        "name": "shake256_33_128"
+       },
+       {
+        "line": 39,
+        "name": "shake256_33_128_ll"
+       },
+       {
+        "line": 42,
+        "name": "pkH_sha"
+       },
+       {
+        "line": 56,
+        "name": "j_shake"
+       },
+       {
+        "line": 69,
+        "name": "sha_g"
+       }
+      ]
+     },
+     "ml-kem/proof/correctness/Montgomery.ec": {
+      "admits": [],
+      "axioms": [
+       {
+        "line": 73,
+        "name": "q_bnd"
+       },
+       {
+        "line": 74,
+        "name": "q_odd1"
+       },
+       {
+        "line": 78,
+        "name": "qqinv"
+       },
+       {
+        "line": 79,
+        "name": "qinv_bnd"
+       },
+       {
+        "line": 82,
+        "name": "Rinv_gt0"
+       },
+       {
+        "line": 83,
+        "name": "RRinv"
+       },
+       {
+        "line": 339,
+        "name": "k_pos"
+       },
+       {
+        "line": 347,
+        "name": "N_bnd"
+       },
+       {
+        "line": 350,
+        "name": "NN'"
+       },
+       {
+        "line": 352,
+        "name": "RRinv"
+       },
+       {
+        "line": 431,
+        "name": "r_ge0"
+       },
+       {
+        "line": 435,
+        "name": "w_ge0"
+       },
+       {
+        "line": 446,
+        "name": "REDCk0"
+       },
+       {
+        "line": 448,
+        "name": "REDCkS"
+       }
+      ]
+     },
+     "ml-kem/proof/correctness/avx2/MLKEM_keccak_avx2.ec": {
+      "admits": [
+       {
+        "line": 912,
+        "in": "shake128_squeeze3blocks_h'",
+        "kind": "admit"
+       },
+       {
+        "line": 913,
+        "in": "shake128_squeeze3blocks_h'",
+        "kind": "admit"
+       },
+       {
+        "line": 914,
+        "in": "shake128_squeeze3blocks_h'",
+        "kind": "admit"
+       },
+       {
+        "line": 915,
+        "in": "shake128_squeeze3blocks_h'",
+        "kind": "admit"
+       },
+       {
+        "line": 973,
+        "in": "shake128_next_state_h'",
+        "kind": "admit"
+       },
+       {
+        "line": 1017,
+        "in": "state_init_avx2x4_h",
+        "kind": "admitted"
+       },
+       {
+        "line": 1050,
+        "in": "shake256x4_A128__A32_A1_h'",
+        "kind": "admit"
+       },
+       {
+        "line": 1131,
+        "in": "shake128x4_absorb_A32_A2_h'",
+        "kind": "admit"
+       },
+       {
+        "line": 1203,
+        "in": "shake128x4_squeeze3blocks_h'",
+        "kind": "admitted"
+       },
+       {
+        "line": 1209,
+        "in": "shake128x4_squeeze3blocks_ll",
+        "kind": "admitted"
+       }
+      ],
+      "axioms": [
+       {
+        "line": 1244,
+        "name": "sha3_256A_M1184_ph_stack"
+       },
+       {
+        "line": 1260,
+        "name": "sha3_512A_512A_A64_stack"
+       },
+       {
+        "line": 1272,
+        "name": "shake256_A32_A1120_ph_stack"
+       }
+      ]
+     },
+     "ml-kem/proof/eclib/For.ec": {
+      "admits": [],
+      "axioms": [
+       {
+        "line": 43,
+        "name": "outP"
+       },
+       {
+        "line": 186,
+        "name": "eq_out"
+       },
+       {
+        "line": 551,
+        "name": "_eq_out"
+       },
+       {
+        "line": 594,
+        "name": "_eq_out"
+       },
+       {
+        "line": 638,
+        "name": "_eq_out"
+       },
+       {
+        "line": 682,
+        "name": "_eq_out"
+       },
+       {
+        "line": 726,
+        "name": "_eq_out"
+       },
+       {
+        "line": 770,
+        "name": "_eq_out"
+       },
+       {
+        "line": 814,
+        "name": "_eq_out"
+       }
+      ]
+     },
+     "specs/common/JWordList.ec": {
+      "admits": [],
+      "axioms": [
+       {
+        "line": 469,
+        "name": "n_gt0"
+       },
+       {
+        "line": 472,
+        "name": "size_SSS_to_TTTs"
+       },
+       {
+        "line": 473,
+        "name": "SSS_to_TTTs_inj"
+       },
+       {
+        "line": 474,
+        "name": "SSS_to_TTTsK"
+       },
+       {
+        "line": 475,
+        "name": "SSS_to_TTTs_nil"
+       },
+       {
+        "line": 476,
+        "name": "SSS_from_TTTsK"
+       },
+       {
+        "line": 479,
+        "name": "SSS_from_TTTs_nil"
+       }
+      ]
+     },
+     "specs/ml-kem/GFq.ec": {
+      "admits": [],
+      "axioms": [
+       {
+        "line": 6,
+        "name": "prime_q"
+       }
+      ]
+     },
+     "specs/ml-kem/properties/Correctness.ec": {
+      "admits": [],
+      "axioms": [
+       {
+        "line": 617,
+        "name": "getvE"
+       },
+       {
+        "line": 620,
+        "name": "setvE"
+       },
+       {
+        "line": 621,
+        "name": "mapvE"
+       },
+       {
+        "line": 622,
+        "name": "zerovE"
+       },
+       {
+        "line": 623,
+        "name": "polyvecD"
+       },
+       {
+        "line": 624,
+        "name": "getmE"
+       },
+       {
+        "line": 626,
+        "name": "setmE"
+       },
+       {
+        "line": 627,
+        "name": "mapmE"
+       },
+       {
+        "line": 628,
+        "name": "zeromE"
+       },
+       {
+        "line": 1024,
+        "name": "kyber_terminates"
+       }
+      ]
+     },
+     "x25519/proof/crypto_scalarmult/curve25519/amd64/cryptoline_extraction/Add4Extracted.ec": {
+      "admits": [
+       {
+        "line": 172,
+        "in": "__add4_rrs_assert",
+        "kind": "cryptoline"
+       }
+      ],
+      "axioms": []
+     },
+     "x25519/proof/crypto_scalarmult/curve25519/amd64/cryptoline_extraction/CommonToBytes_0p.ec": {
+      "admits": [
+       {
+        "line": 210,
+        "in": "__tobytes4_assert",
+        "kind": "cryptoline"
+       }
+      ],
+      "axioms": []
+     },
+     "x25519/proof/crypto_scalarmult/curve25519/amd64/cryptoline_extraction/CommonToBytes_2_2552p.ec": {
+      "admits": [
+       {
+        "line": 239,
+        "in": "__tobytes4_assert",
+        "kind": "cryptoline"
+       }
+      ],
+      "axioms": []
+     },
+     "x25519/proof/crypto_scalarmult/curve25519/amd64/cryptoline_extraction/CommonToBytes_2p2_256.ec": {
+      "admits": [
+       {
+        "line": 262,
+        "in": "__tobytes4_assert",
+        "kind": "cryptoline"
+       }
+      ],
+      "axioms": []
+     },
+     "x25519/proof/crypto_scalarmult/curve25519/amd64/cryptoline_extraction/CommonToBytes_p2_255.ec": {
+      "admits": [
+       {
+        "line": 256,
+        "in": "__tobytes4_assert",
+        "kind": "cryptoline"
+       }
+      ],
+      "axioms": []
+     },
+     "x25519/proof/crypto_scalarmult/curve25519/amd64/cryptoline_extraction/Mul4MulxExtracted.ec": {
+      "admits": [
+       {
+        "line": 747,
+        "in": "__reduce4_assert",
+        "kind": "cryptoline"
+       },
+       {
+        "line": 754,
+        "in": "__mul4_c0_assert",
+        "kind": "cryptoline"
+       },
+       {
+        "line": 763,
+        "in": "__mul4_c1_assert",
+        "kind": "cryptoline"
+       },
+       {
+        "line": 772,
+        "in": "__mul4_c2_assert",
+        "kind": "cryptoline"
+       },
+       {
+        "line": 781,
+        "in": "__mul4_c3_assert",
+        "kind": "cryptoline"
+       },
+       {
+        "line": 787,
+        "in": "__mul4_rsr_assert",
+        "kind": "cryptoline"
+       }
+      ],
+      "axioms": []
+     },
+     "x25519/proof/crypto_scalarmult/curve25519/amd64/cryptoline_extraction/Mul4RefExtracted.ec": {
+      "admits": [
+       {
+        "line": 380,
+        "in": "__reduce4_assert",
+        "kind": "cryptoline"
+       },
+       {
+        "line": 386,
+        "in": "__mul4_rss_assert",
+        "kind": "cryptoline"
+       }
+      ],
+      "axioms": []
+     },
+     "x25519/proof/crypto_scalarmult/curve25519/amd64/cryptoline_extraction/Mul4_a24MulxExtracted.ec": {
+      "admits": [
+       {
+        "line": 167,
+        "in": "__mul4_a24_rs_assert",
+        "kind": "cryptoline"
+       }
+      ],
+      "axioms": []
+     },
+     "x25519/proof/crypto_scalarmult/curve25519/amd64/cryptoline_extraction/Mul4_a24RefExtracted.ec": {
+      "admits": [
+       {
+        "line": 165,
+        "in": "__mul4_a24_rs_assert",
+        "kind": "cryptoline"
+       }
+      ],
+      "axioms": []
+     },
+     "x25519/proof/crypto_scalarmult/curve25519/amd64/cryptoline_extraction/Sqr4MulxExtracted.ec": {
+      "admits": [
+       {
+        "line": 421,
+        "in": "__reduce4_assert",
+        "kind": "cryptoline"
+       },
+       {
+        "line": 427,
+        "in": "__sqr4_rr_assert",
+        "kind": "cryptoline"
+       }
+      ],
+      "axioms": []
+     },
+     "x25519/proof/crypto_scalarmult/curve25519/amd64/cryptoline_extraction/Sqr4RefExtracted.ec": {
+      "admits": [
+       {
+        "line": 421,
+        "in": "__reduce4_assert",
+        "kind": "cryptoline"
+       },
+       {
+        "line": 427,
+        "in": "__sqr4_rs_assert",
+        "kind": "cryptoline"
+       }
+      ],
+      "axioms": []
+     },
+     "x25519/proof/crypto_scalarmult/curve25519/amd64/cryptoline_extraction/Sub4Extracted.ec": {
+      "admits": [
+       {
+        "line": 172,
+        "in": "__sub4_rrs_assert",
+        "kind": "cryptoline"
+       }
+      ],
+      "axioms": []
+     }
+    }
+   },
+   "proof/XWing_keccak_avx2.ec": {
+    "files_loaded": 66,
+    "standard_library_theories": [
+     "AllCore",
+     "Bigalg",
+     "Bindings",
+     "BitEncoding",
+     "Bool",
+     "Core",
+     "CoreInt",
+     "CoreMap",
+     "DList",
+     "Distr",
+     "FinType",
+     "Int",
+     "IntDiv",
+     "List",
+     "Real",
+     "Ring",
+     "SmtMap",
+     "StdBigop",
+     "StdOrder",
+     "Xkem_avx2",
+     "ZModP"
+    ],
+    "admit_steps": {
+     "admitted": 15,
+     "admit": 17
+    },
+    "lemmas_unproved": 28,
+    "lemmas_discharged_by_cryptoline": 0,
+    "axioms": 48,
+    "unproved_by_file": {
+     "keccak/proof/amd64/avx2/Keccak1600_array_avx2.ec": [
+      "absorb_array_avx2_h",
+      "addstate_array_avx2_h",
+      "aread_subu128_h",
+      "aread_subu256_h",
+      "aread_subu64_h",
+      "awrite_subu128_h",
+      "awrite_subu256_h",
+      "awrite_subu64_h",
+      "dumpstate_array_avx2_h",
+      "pabsorb_array_avx2_h",
+      "pabsorb_array_avx2_ll",
+      "pstate_array_avx2_h",
+      "pstate_array_avx2_ll",
+      "squeeze_array_avx2_h"
+     ],
+     "keccak/proof/amd64/avx2/Keccak1600_avx2.ec": [
+      "addpst01_avx2_h",
+      "addpst23456_avx2_h",
+      "addpstate_avx2_h",
+      "addratebit_avx2_h",
+      "pstate_init_avx2_h",
+      "state_from_pstate_avx2_h"
+     ],
+     "keccak/proof/amd64/avx2/Keccak1600_imem_avx2.ec": [
+      "absorb_imem_avx2_h",
+      "addstate_imem_avx2_h",
+      "dumpstate_imem_avx2_h",
+      "pabsorb_imem_avx2_h",
+      "pabsorb_imem_avx2_ll",
+      "pstate_imem_avx2_h",
+      "pstate_imem_avx2_ll",
+      "squeeze_imem_avx2_h"
+     ]
+    },
+    "files": {
+     "eclib/AES.ec": {
+      "admits": [],
+      "axioms": [
+       {
+        "line": 7,
+        "name": "InvSboxK"
+       },
+       {
+        "line": 107,
+        "name": "InvMixColumnsK"
+       },
+       {
+        "line": 109,
+        "name": "InvMixColumnsD"
+       }
+      ]
+     },
+     "eclib/JArray.ec": {
+      "admits": [],
+      "axioms": [
+       {
+        "line": 14,
+        "name": "ge0_size"
+       },
+       {
+        "line": 22,
+        "name": "get_out"
+       },
+       {
+        "line": 24,
+        "name": "initE"
+       },
+       {
+        "line": 27,
+        "name": "ext_eq"
+       },
+       {
+        "line": 276,
+        "name": "ge0_size"
+       },
+       {
+        "line": 284,
+        "name": "get_out"
+       },
+       {
+        "line": 286,
+        "name": "initE"
+       },
+       {
+        "line": 289,
+        "name": "ext_eq"
+       }
+      ]
+     },
+     "eclib/JMemory.ec": {
+      "admits": [],
+      "axioms": [
+       {
+        "line": 19,
+        "name": "mem_eq_ext"
+       },
+       {
+        "line": 21,
+        "name": "get_setE"
+       },
+       {
+        "line": 36,
+        "name": "allocated8_setE"
+       }
+      ]
+     },
+     "eclib/JModel_x86.ec": {
+      "admits": [],
+      "axioms": [
+       {
+        "line": 822,
+        "name": "hadd_nil"
+       },
+       {
+        "line": 824,
+        "name": "hadd_cons2"
+       }
+      ]
+     },
+     "eclib/JWord.ec": {
+      "admits": [],
+      "axioms": [
+       {
+        "line": 1867,
+        "name": "gt0_size"
+       },
+       {
+        "line": 1897,
+        "name": "initiE"
+       },
+       {
+        "line": 1899,
+        "name": "andwE"
+       },
+       {
+        "line": 1901,
+        "name": "orwE"
+       },
+       {
+        "line": 1902,
+        "name": "xorwE"
+       },
+       {
+        "line": 1903,
+        "name": "invwE"
+       },
+       {
+        "line": 1904,
+        "name": "wordP"
+       },
+       {
+        "line": 1907,
+        "name": "to_uint_cmp"
+       },
+       {
+        "line": 1911,
+        "name": "of_intwE"
+       },
+       {
+        "line": 1914,
+        "name": "get_to_uint"
+       },
+       {
+        "line": 1916,
+        "name": "bitsE"
+       },
+       {
+        "line": 1918,
+        "name": "bits_divmod"
+       },
+       {
+        "line": 1921,
+        "name": "to_uintRL"
+       },
+       {
+        "line": 1923,
+        "name": "to_uint_bits"
+       },
+       {
+        "line": 1925,
+        "name": "of_uintK"
+       },
+       {
+        "line": 1927,
+        "name": "to_uintK"
+       },
+       {
+        "line": 1929,
+        "name": "of_int_mod"
+       },
+       {
+        "line": 1931,
+        "name": "and_mod"
+       },
+       {
+        "line": 1935,
+        "name": "rol_xor_shft"
+       },
+       {
+        "line": 1943,
+        "name": "size_le_256"
+       },
+       {
+        "line": 2157,
+        "name": "gt0_r"
+       },
+       {
+        "line": 2158,
+        "name": "sizeBrS"
+       }
+      ]
+     },
+     "keccak/proof/amd64/avx2/Keccak1600_array_avx2.ec": {
+      "admits": [
+       {
+        "line": 870,
+        "in": "aread_subu64_h",
+        "kind": "admitted"
+       },
+       {
+        "line": 894,
+        "in": "aread_subu128_h",
+        "kind": "admitted"
+       },
+       {
+        "line": 918,
+        "in": "aread_subu256_h",
+        "kind": "admitted"
+       },
+       {
+        "line": 943,
+        "in": "awrite_subu64_h",
+        "kind": "admitted"
+       },
+       {
+        "line": 966,
+        "in": "awrite_subu128_h",
+        "kind": "admitted"
+       },
+       {
+        "line": 989,
+        "in": "awrite_subu256_h",
+        "kind": "admitted"
+       },
+       {
+        "line": 1023,
+        "in": "addstate_array_avx2_h",
+        "kind": "admit"
+       },
+       {
+        "line": 1080,
+        "in": "absorb_array_avx2_h",
+        "kind": "admit"
+       },
+       {
+        "line": 1128,
+        "in": "pstate_array_avx2_ll",
+        "kind": "admit"
+       },
+       {
+        "line": 1135,
+        "in": "pstate_array_avx2_ll",
+        "kind": "admit"
+       },
+       {
+        "line": 1149,
+        "in": "pstate_array_avx2_h",
+        "kind": "admitted"
+       },
+       {
+        "line": 1176,
+        "in": "pabsorb_array_avx2_ll",
+        "kind": "admitted"
+       },
+       {
+        "line": 1189,
+        "in": "pabsorb_array_avx2_h",
+        "kind": "admitted"
+       },
+       {
+        "line": 1223,
+        "in": "dumpstate_array_avx2_h",
+        "kind": "admitted"
+       },
+       {
+        "line": 1265,
+        "in": "squeeze_array_avx2_h",
+        "kind": "admitted"
+       }
+      ],
+      "axioms": [
+       {
+        "line": 40,
+        "name": "aSIZE_ge0"
+       },
+       {
+        "line": 41,
+        "name": "aSIZE_u64"
+       }
+      ]
+     },
+     "keccak/proof/amd64/avx2/Keccak1600_avx2.ec": {
+      "admits": [
+       {
+        "line": 281,
+        "in": "pstate_init_avx2_h",
+        "kind": "admit"
+       },
+       {
+        "line": 312,
+        "in": "state_from_pstate_avx2_h",
+        "kind": "admit"
+       },
+       {
+        "line": 343,
+        "in": "addpst01_avx2_h",
+        "kind": "admit"
+       },
+       {
+        "line": 376,
+        "in": "addpst23456_avx2_h",
+        "kind": "admit"
+       },
+       {
+        "line": 403,
+        "in": "addpstate_avx2_h",
+        "kind": "admit"
+       },
+       {
+        "line": 428,
+        "in": "addratebit_avx2_h",
+        "kind": "admit"
+       }
+      ],
+      "axioms": []
+     },
+     "keccak/proof/amd64/avx2/Keccak1600_imem_avx2.ec": {
+      "admits": [
+       {
+        "line": 200,
+        "in": "addstate_imem_avx2_h",
+        "kind": "admit"
+       },
+       {
+        "line": 248,
+        "in": "absorb_imem_avx2_h",
+        "kind": "admit"
+       },
+       {
+        "line": 280,
+        "in": "pstate_imem_avx2_ll",
+        "kind": "admit"
+       },
+       {
+        "line": 282,
+        "in": "pstate_imem_avx2_ll",
+        "kind": "admit"
+       },
+       {
+        "line": 297,
+        "in": "pstate_imem_avx2_h",
+        "kind": "admitted"
+       },
+       {
+        "line": 326,
+        "in": "pabsorb_imem_avx2_ll",
+        "kind": "admit"
+       },
+       {
+        "line": 328,
+        "in": "pabsorb_imem_avx2_ll",
+        "kind": "admit"
+       },
+       {
+        "line": 329,
+        "in": "pabsorb_imem_avx2_ll",
+        "kind": "admit"
+       },
+       {
+        "line": 345,
+        "in": "pabsorb_imem_avx2_h",
+        "kind": "admitted"
+       },
+       {
+        "line": 384,
+        "in": "dumpstate_imem_avx2_h",
+        "kind": "admitted"
+       },
+       {
+        "line": 430,
+        "in": "squeeze_imem_avx2_h",
+        "kind": "admitted"
+       }
+      ],
+      "axioms": []
+     },
+     "specs/common/JWordList.ec": {
+      "admits": [],
+      "axioms": [
+       {
+        "line": 469,
+        "name": "n_gt0"
+       },
+       {
+        "line": 472,
+        "name": "size_SSS_to_TTTs"
+       },
+       {
+        "line": 473,
+        "name": "SSS_to_TTTs_inj"
+       },
+       {
+        "line": 474,
+        "name": "SSS_to_TTTsK"
+       },
+       {
+        "line": 475,
+        "name": "SSS_to_TTTs_nil"
+       },
+       {
+        "line": 476,
+        "name": "SSS_from_TTTsK"
+       },
+       {
+        "line": 479,
+        "name": "SSS_from_TTTs_nil"
+       }
+      ]
+     },
+     "specs/ml-kem/GFq.ec": {
+      "admits": [],
+      "axioms": [
+       {
+        "line": 6,
+        "name": "prime_q"
+       }
+      ]
+     }
+    }
+   },
+   "proof/X-Wing-Classical.ec": {
+    "files_loaded": 3,
+    "standard_library_theories": [
+     "AllCore",
+     "DBool",
+     "Distr",
+     "FMap",
+     "IntDiv",
+     "List",
+     "LorR",
+     "PROM",
+     "SDist",
+     "StdOrder",
+     "Subtype",
+     "ZModP"
+    ],
+    "admit_steps": {},
+    "lemmas_unproved": 0,
+    "lemmas_discharged_by_cryptoline": 0,
+    "axioms": 30,
+    "unproved_by_file": {},
+    "files": {
+     "proof/NomGroup.eca": {
+      "admits": [],
+      "axioms": [
+       {
+        "line": 9,
+        "name": "prime_p"
+       },
+       {
+        "line": 26,
+        "name": "ng_commute"
+       },
+       {
+        "line": 30,
+        "name": "ng_bijection"
+       }
+      ]
+     },
+     "proof/X-Wing-Classical.ec": {
+      "admits": [],
+      "axioms": [
+       {
+        "line": 206,
+        "name": "RO_initll"
+       },
+       {
+        "line": 208,
+        "name": "RO_getll"
+       },
+       {
+        "line": 209,
+        "name": "KEMS_kgll"
+       },
+       {
+        "line": 210,
+        "name": "KEMS_encll"
+       },
+       {
+        "line": 211,
+        "name": "KEMS_decll"
+       },
+       {
+        "line": 212,
+        "name": "All"
+       },
+       {
+        "line": 512,
+        "name": "KEMS_kgll"
+       },
+       {
+        "line": 514,
+        "name": "KEMS_encll"
+       },
+       {
+        "line": 515,
+        "name": "KEMS_decll"
+       },
+       {
+        "line": 516,
+        "name": "All"
+       },
+       {
+        "line": 789,
+        "name": "KEMS_kgll"
+       },
+       {
+        "line": 791,
+        "name": "KEMS_encll"
+       },
+       {
+        "line": 792,
+        "name": "KEMS_decdet"
+       },
+       {
+        "line": 793,
+        "name": "All"
+       },
+       {
+        "line": 935,
+        "name": "KEMS_kgll"
+       },
+       {
+        "line": 937,
+        "name": "KEMS_encll"
+       },
+       {
+        "line": 938,
+        "name": "KEMS_decdet"
+       },
+       {
+        "line": 939,
+        "name": "All"
+       },
+       {
+        "line": 1004,
+        "name": "KEMS_kgll"
+       },
+       {
+        "line": 1006,
+        "name": "KEMS_encll"
+       },
+       {
+        "line": 1007,
+        "name": "KEMS_decll"
+       },
+       {
+        "line": 1008,
+        "name": "All"
+       },
+       {
+        "line": 1045,
+        "name": "KEMS_kgll"
+       },
+       {
+        "line": 1047,
+        "name": "KEMS_encll"
+       },
+       {
+        "line": 1048,
+        "name": "KEMS_decll"
+       },
+       {
+        "line": 1049,
+        "name": "KEMS_decdet"
+       },
+       {
+        "line": 1050,
+        "name": "All"
+       }
+      ]
+     }
+    }
+   },
+   "proof/X-Wing-PQ.ec": {
+    "files_loaded": 3,
+    "standard_library_theories": [
+     "AllCore",
+     "DBool",
+     "Distr",
+     "FMap",
+     "IntDiv",
+     "List",
+     "LorR",
+     "PRF",
+     "PROM",
+     "SDist",
+     "StdOrder",
+     "Subtype",
+     "ZModP"
+    ],
+    "admit_steps": {},
+    "lemmas_unproved": 0,
+    "lemmas_discharged_by_cryptoline": 0,
+    "axioms": 3,
+    "unproved_by_file": {},
+    "files": {
+     "proof/NomGroup.eca": {
+      "admits": [],
+      "axioms": [
+       {
+        "line": 9,
+        "name": "prime_p"
+       },
+       {
+        "line": 26,
+        "name": "ng_commute"
+       },
+       {
+        "line": 30,
+        "name": "ng_bijection"
+       }
+      ]
+     }
+    }
+   }
+  },
+  "cryptoline_extractions_match_examples": {
+   "Mul4MulxExtracted.ec": true,
+   "Sqr4MulxExtracted.ec": true,
+   "Mul4_a24MulxExtracted.ec": true,
+   "Add4Extracted.ec": true,
+   "Sub4Extracted.ec": true,
+   "Mul4RefExtracted.ec": true,
+   "Sqr4RefExtracted.ec": true,
+   "Mul4_a24RefExtracted.ec": true,
+   "CommonToBytes_0p.ec": true,
+   "CommonToBytes_p2_255.ec": true,
+   "CommonToBytes_2_2552p.ec": true,
+   "CommonToBytes_2p2_256.ec": true
+  },
+  "jasmin": {
+   "exit": 0,
+   "seconds": 38.1,
+   "same_as_shipped_jkem_s": true,
+   "jkem_s": {
+    "shipped_sha3_256": "e85222343d49f8391160ddeaef6dc0321505497fdc08f87d2c6127bed3f8b3c7",
+    "built_sha3_256": "e85222343d49f8391160ddeaef6dc0321505497fdc08f87d2c6127bed3f8b3c7"
+   },
+   "extraction": {
+    "exit": 0,
+    "seconds": 0.4,
+    "same_as_shipped_xkem_avx2_ec": false,
+    "shipped_sha3_256": "e8fa8626f7a43a12b789a9aefb2d8a7b0c42ffd9295c537561c2e10d9450f62e",
+    "built_sha3_256": "7aee6e96474f452b5ea65b44249921cb6047256795c75715a649dc5400c4d03d"
+   }
+  },
+  "test": {
+   "build_exit": 0,
+   "exit": 0,
+   "checks_ok": [
+    "pk",
+    "ct",
+    "ss (decaps)",
+    "ss decaps = ss encaps"
+   ],
+   "passed": true,
+   "output": [
+    "pk ok!",
+    "ct ok!",
+    "ss (decaps) ok!",
+    "ss decaps = ss encaps ok!"
+   ]
+  },
+  "cryptoline": [
+   {
+    "dir": "x25519_ref",
+    "model": "add_x25519.cl",
+    "function": "__add4_rrs",
+    "shipped": {
+     "cv_exit": 0,
+     "cv_seconds": 0.2,
+     "cv_verified": true,
+     "cv_result": [
+      "Verification result:\t\t\t\t[OK]\t\t0.1000 seconds"
+     ]
+    },
+    "jazz2cl_exit": 0,
+    "regenerated_same_as_shipped": false,
+    "regenerated": {
+     "cv_exit": 0,
+     "cv_seconds": 0.0,
+     "cv_verified": true,
+     "lines": 81,
+     "shipped_lines": 52
+    }
+   },
+   {
+    "dir": "x25519_ref",
+    "model": "sub_x25519.cl",
+    "function": "__sub4_rrs",
+    "shipped": {
+     "cv_exit": 0,
+     "cv_seconds": 0.1,
+     "cv_verified": true,
+     "cv_result": [
+      "Verification result:\t\t\t\t[OK]\t\t0.0452 seconds"
+     ]
+    },
+    "jazz2cl_exit": 0,
+    "regenerated_same_as_shipped": false,
+    "regenerated": {
+     "cv_exit": 0,
+     "cv_seconds": 0.1,
+     "cv_verified": true,
+     "lines": 81,
+     "shipped_lines": 52
+    }
+   },
+   {
+    "dir": "x25519_ref",
+    "model": "mula24_x25519.cl",
+    "function": "__mul4_a24_rs",
+    "shipped": {
+     "cv_exit": 0,
+     "cv_seconds": 0.1,
+     "cv_verified": true,
+     "cv_result": [
+      "Verification result:\t\t\t\t[OK]\t\t0.0529 seconds"
+     ]
+    },
+    "jazz2cl_exit": 0,
+    "regenerated_same_as_shipped": false,
+    "regenerated": {
+     "cv_exit": 0,
+     "cv_seconds": 0.1,
+     "cv_verified": true,
+     "lines": 87,
+     "shipped_lines": 49
+    }
+   },
+   {
+    "dir": "x25519_ref",
+    "model": "mul_x25519.cl",
+    "function": "__mul4_rss",
+    "shipped": {
+     "cv_exit": 0,
+     "cv_seconds": 2.9,
+     "cv_verified": true,
+     "cv_result": [
+      "Verification result:\t\t\t\t[OK]\t\t2.8896 seconds"
+     ]
+    },
+    "jazz2cl_exit": 0,
+    "regenerated_same_as_shipped": false,
+    "regenerated": {
+     "cv_exit": 0,
+     "cv_seconds": 2.7,
+     "cv_verified": true,
+     "lines": 312,
+     "shipped_lines": 166
+    }
+   },
+   {
+    "dir": "x25519_ref",
+    "model": "sqr_x25519.cl",
+    "function": "__sqr4_rs",
+    "shipped": {
+     "cv_exit": 0,
+     "cv_seconds": 3.2,
+     "cv_verified": true,
+     "cv_result": [
+      "Verification result:\t\t\t\t[OK]\t\t3.1991 seconds"
+     ]
+    },
+    "jazz2cl_exit": 0,
+    "regenerated_same_as_shipped": false,
+    "regenerated": {
+     "cv_exit": 0,
+     "cv_seconds": 3.0,
+     "cv_verified": true,
+     "lines": 173,
+     "shipped_lines": 86
+    }
+   },
+   {
+    "dir": "x25519_ref",
+    "model": "tobytes_0_p.cl",
+    "function": "__tobytes4",
+    "shipped": {
+     "cv_exit": 0,
+     "cv_seconds": 0.1,
+     "cv_verified": true,
+     "cv_result": [
+      "Verification result:\t\t\t\t[OK]\t\t0.0711 seconds"
+     ]
+    },
+    "jazz2cl_exit": 1,
+    "regenerated_same_as_shipped": false,
+    "jazz2cl_error": [
+     "\"tobytes_0_p.jazz\", line 29 (9-13):",
+     "Translation option: Translation \"smt2\" not found among valid translations: [smt; default; cas_two]"
+    ]
+   },
+   {
+    "dir": "x25519_ref",
+    "model": "tobytes_p_2_255.cl",
+    "function": "__tobytes4",
+    "shipped": {
+     "cv_exit": 0,
+     "cv_seconds": 0.1,
+     "cv_verified": true,
+     "cv_result": [
+      "Verification result:\t\t\t\t[OK]\t\t0.0818 seconds"
+     ]
+    },
+    "jazz2cl_exit": 1,
+    "regenerated_same_as_shipped": false,
+    "jazz2cl_error": [
+     "\"tobytes_p_2_255.jazz\", line 29 (9-13):",
+     "Translation option: Translation \"smt2\" not found among valid translations: [smt; default; cas_two]"
+    ]
+   },
+   {
+    "dir": "x25519_ref",
+    "model": "tobytes_2_255_2p.cl",
+    "function": "__tobytes4",
+    "shipped": {
+     "cv_exit": 0,
+     "cv_seconds": 0.1,
+     "cv_verified": true,
+     "cv_result": [
+      "Verification result:\t\t\t\t[OK]\t\t0.0817 seconds"
+     ]
+    },
+    "jazz2cl_exit": 1,
+    "regenerated_same_as_shipped": false,
+    "jazz2cl_error": [
+     "\"tobytes_2_255_2p.jazz\", line 29 (9-13):",
+     "Translation option: Translation \"smt2\" not found among valid translations: [smt; default; cas_two]"
+    ]
+   },
+   {
+    "dir": "x25519_ref",
+    "model": "tobytes_2p_2_256.cl",
+    "function": "__tobytes4",
+    "shipped": {
+     "cv_exit": 0,
+     "cv_seconds": 0.1,
+     "cv_verified": true,
+     "cv_result": [
+      "Verification result:\t\t\t\t[OK]\t\t0.0833 seconds"
+     ]
+    },
+    "jazz2cl_exit": 1,
+    "regenerated_same_as_shipped": false,
+    "jazz2cl_error": [
+     "\"tobytes_2p_2_256.jazz\", line 29 (9-13):",
+     "Translation option: Translation \"smt2\" not found among valid translations: [smt; default; cas_two]"
+    ]
+   },
+   {
+    "dir": "x25519_mulx",
+    "model": "mula24_x25519.cl",
+    "function": "__mul4_a24_rs",
+    "shipped": {
+     "cv_exit": 0,
+     "cv_seconds": 0.1,
+     "cv_verified": true,
+     "cv_result": [
+      "Verification result:\t\t\t\t[OK]\t\t0.0880 seconds"
+     ]
+    },
+    "jazz2cl_exit": 0,
+    "regenerated_same_as_shipped": false,
+    "regenerated": {
+     "cv_exit": 0,
+     "cv_seconds": 0.1,
+     "cv_verified": true,
+     "lines": 72,
+     "shipped_lines": 43
+    }
+   },
+   {
+    "dir": "x25519_mulx",
+    "model": "mul_x25519.cl",
+    "function": "__mul4_rsr",
+    "shipped": {
+     "cv_exit": 0,
+     "cv_seconds": 1.8,
+     "cv_verified": true,
+     "cv_result": [
+      "Verification result:\t\t\t\t[OK]\t\t1.8275 seconds"
+     ]
+    },
+    "jazz2cl_exit": 0,
+    "regenerated_same_as_shipped": false,
+    "regenerated": {
+     "cv_exit": 0,
+     "cv_seconds": 2.0,
+     "cv_verified": true,
+     "lines": 121,
+     "shipped_lines": 90
+    }
+   },
+   {
+    "dir": "x25519_mulx",
+    "model": "sqr_x25519.cl",
+    "function": "__sqr4_rr",
+    "shipped": {
+     "cv_exit": 0,
+     "cv_seconds": 0.9,
+     "cv_verified": true,
+     "cv_result": [
+      "Verification result:\t\t\t\t[OK]\t\t0.9146 seconds"
+     ]
+    },
+    "jazz2cl_exit": 0,
+    "regenerated_same_as_shipped": false,
+    "regenerated": {
+     "cv_exit": 0,
+     "cv_seconds": 0.9,
+     "cv_verified": true,
+     "lines": 87,
+     "shipped_lines": 65
+    }
+   }
+  ],
+  "easycrypt": {
+   "why3config_exit": 0,
+   "exit": 2,
+   "seconds": 28.8,
+   "files": {
+    "proof/KEM_ROM.ec": "checked",
+    "proof/NomGroup.eca": "checked",
+    "proof/ML-KEM-CCR.ec": "checked",
+    "proof/PKE_ROM.ec": "checked",
+    "proof/X-Wing-Correction-Proof.ec": "failed",
+    "proof/X-Wing-PQ.ec": "failed",
+    "proof/XWing_keccak_avx2.ec": "failed",
+    "proof/X-Wing-Classical.ec": "failed",
+    "proof/xkem_avx2_clean.ec": "checked"
+   },
+   "messages": [
+    "[\u2717] proof/X-Wing-Correction-Proof.ec: proof/X-Wing-Correction-Proof.ec: line 4 (0) to line 5 (41) In external theory Bindings [/root/deps/jazzline-work/xwing/specs/common/bindings.ec: line 1194 (49-50)]:\\n\\nparse error",
+    "[\u03df] proof/X-Wing-Classical.ec: proof/X-Wing-Classical.ec:280 prover CVC5@1.0 exited with High failure (unrecognized prover answer)",
+    "[\u03df] proof/X-Wing-Classical.ec: proof/X-Wing-Classical.ec:286 prover CVC5@1.0 exited with High failure (unrecognized prover answer)",
+    "[\u03df] proof/X-Wing-Classical.ec: proof/X-Wing-Classical.ec:286 prover CVC5@1.0 exited with High failure (unrecognized prover answer)",
+    "[\u2717] proof/X-Wing-PQ.ec: proof/X-Wing-PQ.ec:241 anomaly: EcLib.EcCoreGoal.InvalidGoalShape",
+    "[\u2717] proof/XWing_keccak_avx2.ec: proof/XWing_keccak_avx2.ec: line 2 (0) to line 3 (49) In external theory XWing_Spec [/root/deps/jazzline-work/xwing/specs/x-wing/XWing_Spec.ec: line 3 (0) to line 4 (38)]:\\nIn external theory MLKEM [/root/deps/jazzline-work/xwing/specs/ml-kem/MLKEM.ec: line 11 (0-25)]:\\nIn external theory Symmetric [/root/deps/jazzline-work/xwing/specs/ml-kem/Symmetric.ec: line 7 (0) to line 8 (31)]:\\nIn external theory Keccak1600_Spec [/root/deps/jazzline-work/xwing/specs/fips202/properties/Keccak1600_Spec.ec: line 14 (0) to line 15 (45)]:\\nIn external theory Keccakf1600_Spec [",
+    "[\u2717] proof/X-Wing-Classical.ec: proof/X-Wing-Classical.ec:805 anomaly: EcLib.EcCoreGoal.InvalidGoalShape",
+    "[\u03df] proof/xkem_avx2_clean.ec: proof/xkem_avx2_clean.ec:11 these procedures may use uninitialized local variables:\\n  - Top.Xkem_avx2.M._poly_invntt -> [r0, r2, r4, r6]",
+    "[\u03df] proof/xkem_avx2_clean.ec: proof/xkem_avx2_clean.ec:13 these procedures may use uninitialized local variables:\\n  - Top.Jkem_avx2_stack.M._poly_invntt -> [r0, r2, r4, r6]"
+   ],
+   "log": {
+    "file": "wallet/target/jazzline-proofs/easycrypt.log",
+    "sha3_256": "77bf59d5ae3bc08ecb0c3d82d61634726d1b265be36f37dd074d8d1a9bdae20f",
+    "lines": 26
+   }
+  }
+ },
+ "machine": {
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "nproc": 4
+ }
+}
