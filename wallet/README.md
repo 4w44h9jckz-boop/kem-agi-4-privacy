@@ -117,6 +117,7 @@ python3 wallet/scripts/differential.py /root/.elan/bin/lake
 wallet/scripts/fetch-boringssl.sh                       # BoringSSL at c22d9ea, outside the repository
 cd wallet && cargo run --release --bin kemdiff -- run 1000   # bench/results/<date>-kem-differential.json
 python3 wallet/scripts/libcrux_proofs.py                # bench/results/<date>-libcrux-mlkem-fstar.json; tools in /root/deps (the script lists them)
+python3 wallet/scripts/libcrux_proofs.py --jobs 2 --check Libcrux_ml_kem.Ind_cpa.fst Libcrux_ml_kem.Sampling.fst   # ...-checked-admits.json
 python3 wallet/scripts/libcrux_admits.py                # bench/results/<date>-libcrux-mlkem-fstar-inventory.json
 python3 wallet/scripts/symcrypt_proofs.py               # bench/results/<date>-symcrypt-mlkem-lean.json; SymCrypt, Aeneas and Lean in /root/deps (the script lists them)
 python3 wallet/scripts/symcrypt_wallet_proof.py         # bench/results/<date>-symcrypt-wallet-lean.json, after symcrypt_proofs.py
@@ -147,6 +148,7 @@ The numbers come from these records in `bench/results/`, on one shared 2.1 GHz X
 | `2026-12-03-kem-differential.json` | `2cbeccd` | the same without noble-post-quantum |
 | `2026-12-03-libcrux-mlkem-fstar.json` | `1d8593d` | libcrux's ML-KEM proofs, run in full |
 | `2026-12-03-libcrux-mlkem-fstar-inventory.json` | `1e16ffb` | what that run leaves unproved |
+| `2026-12-03-libcrux-mlkem-fstar-checked-admits.json` | `10eda44` | the same proofs with `Ind_cpa` and `Sampling` checked, not admitted; two processes killed |
 | `2026-12-03-symcrypt-mlkem-lean.json` | `ad82ed2` | SymCrypt's Lean proofs of ML-KEM and SHA-3, re-checked from an empty build |
 | `2026-12-03-symcrypt-wallet-lean.json` | `9b1dd68` | the wallet's three calls into SymCrypt, proved in Lean |
 | `2026-12-03-jazzline-xwing-3.json` | `6c8ebbf` | the Jazzline artifact's X-Wing rebuilt and tested, its CryptoLine models and EasyCrypt proofs re-run under EasyCrypt r2026.07, and what its X-Wing proofs load unproved |
@@ -212,7 +214,12 @@ SIMD features, so it runs the portable code, where the errors are.
 
 Even where the check passes, the proofs do not connect the public API to FIPS 203
 (`scripts/libcrux_admits.py`, `2026-12-03-libcrux-mlkem-fstar-inventory.json`):
-- the Makefile admits `Ind_cpa` (K-PKE) and `Sampling` whole, besides the Neon code
+- the Makefile admits `Ind_cpa` (K-PKE) and `Sampling` whole, besides the Neon code. Checked
+  instead (`--check`, `2026-12-03-libcrux-mlkem-fstar-checked-admits.json`, two make jobs),
+  `Sampling` verifies and `Ind_cpa` does not: in its first function, `serialize_vector`, three
+  subtyping checks (lines 38 and 39) exhaust their resource limit, and a Z3 process F* then
+  started was killed, which ended F* before the rest of the module. The F* checking
+  `Rej_sample_table.fsti`, admitted in either run, was killed too
 - ML-KEM-512's and ML-KEM-1024's public functions state libcrux's FIPS 203 specification as their
   postcondition, and admit it after checking only freedom from panics; ML-KEM-768's, and the
   multiplexing layer's under all three, state none. 28 functions have their postcondition
