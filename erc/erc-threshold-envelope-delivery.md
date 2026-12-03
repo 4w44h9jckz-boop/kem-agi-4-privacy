@@ -231,6 +231,7 @@ With selection weighted by stake, an adversary holding a fraction `f` of the wei
 
 A large `n` costs a few kilobytes per payment, which a set of validators can absorb, and with weights drawn from stake, raising `f` costs stake.
 The beacon chain had 837,405 active validators at epoch 482,120 (read from public beacon APIs on 2026-10-14); one node often runs many of them, so `Select` skips a second entry at an endpoint it has already picked.
+A simulation of `Select` over a registry of 300 entries of mixed weight agrees at `(3, 5)` (0.0587 against 0.0578 for `f = 0.2`) and gives less than the binomial at `(17, 32)` (0.0033 against 0.0164 for `f = 1/3`), since drawing without replacement from a small registry runs the adversary's entries out.
 Raising `t` toward `n` trades liveness for secrecy.
 Stake gives a Sybil cost, not accountability: withholding and retention cannot be proved on chain, so this ERC defines no slashing.
 
@@ -270,7 +271,7 @@ Behaviour, as the simulation of the Reference Implementation section checks it:
 ## Reference Implementation
 
 The companion repository's `delivery/sim.py` simulates this ERC in memory: Shamir sharing and a systematic Reed-Solomon code over GF(2^8), `Select` over a stake-weighted registry, the locator, transport suites with a deny list, retrieval, deletion and expiry, and an adversary that later breaks the receiver's KEM.
-Its record is in `bench/results/` under `delivery-sim`.
+Its record at `9bcf241` is `bench/results/2026-12-03-delivery-sim-2.json`, with all 17 checks passing.
 Its ChaCha20-Poly1305 and X25519 are written from RFC 8439 and RFC 7748 and checked against their test vectors; its KEM is a Diffie-Hellman stand-in under an experimental suite id, and its payment address is a hash, so it checks the delivery layer, not the suites.
 A wallet implementation, a registry contract and test vectors are not written yet.
 
