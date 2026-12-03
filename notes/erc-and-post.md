@@ -70,8 +70,13 @@ slides. The current record is `bench/results/2026-12-03-lean-spec-check-6.json`,
   "unlinkability is machine-checked" without that scope would be wrong.
 - `POST.md` now follows Bao and Pan's abstract (read again on 2026-12-03; the eprint PDF refuses
   automated downloads): X-Wing is anonymous if ML-KEM-768 is "weakly anonymous", X25519 needing no
-  assumption. This edit and the paragraph on RFC 7696, NIST CSWP 39-upd1 and NIST IR 8547 after the
-  six steps were made in `POST.md` on 2026-12-03 and wait for the owner to copy them to HackMD.
+  assumption. This edit, the paragraph on RFC 7696, NIST CSWP 39-upd1 and NIST IR 8547 after the
+  six steps, and the section "Implementations today" were made in `POST.md` on 2026-12-03 and wait
+  for the owner to copy them to HackMD. The section's sources, read that day: AWS's AWS-LC blog of
+  2026-11-25, CMVP certificates #5595 and #5581, mlkem-native's README, the READMEs of
+  libcrux-ml-kem 0.0.12 and libcrux-kem 0.0.11, OpenSSH's `mlkem_mldsa.sh`, aws-lc-rs's
+  `src/kem.rs`, Go 1.26.11's `crypto/hpke` and `crypto/mlkem/mlkemtest`, BoringSSL's README at
+  `c22d9ea`, liboqs 0.16.0's README, and tink-go v2.7.0 from the Go module proxy.
 
 ## Stated, not proved
 

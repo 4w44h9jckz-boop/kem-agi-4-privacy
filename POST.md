@@ -1,4 +1,4 @@
-<!-- Draft of the post, not yet published. Copied from the authors' working copy on 2026-12-03, plus two edits made here the same day and not yet in that copy: the paragraph on the IETF and NIST guidance after the six steps, and the Bao and Pan line. Other changes are made there and copied here. -->
+<!-- Draft of the post, not yet published. Copied from the authors' working copy on 2026-12-03, plus three edits made here the same day and not yet in that copy: the paragraph on the IETF and NIST guidance after the six steps, the Bao and Pan line, and the section on implementations. Other changes are made there and copied here. -->
 
 # KEM Agility and Ciphertext Storage for Privacy Protocols
 
@@ -149,6 +149,15 @@ Examples of hybrids:
 - X-Wing (X25519 + ML-KEM-768), the default: [Bao and Pan](https://eprint.iacr.org/2026/396) prove, in the random oracle model, that it is anonymous if ML-KEM-768 is "weakly anonymous", X25519 being so without any hardness assumption
 - ML-KEM-768 + FrodoKEM-640, a confidentiality hedge against a break of structured lattices, whose receiver stays hidden only while both halves stay anonymous; the salted FrodoKEM that a reused key needs still lacks an anonymity proof
 - ML-KEM-768 + HQC-1 (5,521 bytes), once HQC has a clean anonymity result
+
+## Implementations today
+
+A suite also needs a verified implementation, and a wallet needs two things most libraries do not offer: key generation from a seed, so that keys can be recovered, and a way to fix the encapsulation randomness for test vectors. As of December 2026:
+- ML-KEM is production-ready. AWS-LC takes it from [mlkem-native](https://github.com/pq-code-package/mlkem-native), "without changing it" ([AWS](https://aws.amazon.com/blogs/security/make-post-quantum-cryptography-updates-routine-with-aws-lc/)), whose C code is proved memory- and type-safe with CBMC and whose AArch64 and x86_64 assembly is proved correct and constant-time in HOL Light, and AWS-LC's FIPS 140-3 certificate ([#5595](https://csrc.nist.gov/projects/cryptographic-module-validation-program/certificate/5595)) includes ML-KEM. Go's standard library ([#5581](https://csrc.nist.gov/projects/cryptographic-module-validation-program/certificate/5581)) and BoringSSL have it too, and [libcrux](https://github.com/cryspen/libcrux), which OpenSSH imports, says its portable and AVX2 code is verified in F*. However, AWS-LC's Rust bindings take neither a seed nor randomness, Go fixes the randomness only in its testing package, and BoringSSL says "We don't recommend that third parties depend upon it"
+- X-Wing is available, not verified. BoringSSL offers it as a KEM, Go and Tink's Go library only inside HPKE, which keeps the KEM's shared secret to itself, and libcrux marks its X-Wing (draft-06) as pre-verification. None of them claims a verified X-Wing, and its specification is still an Internet-Draft
+- FrodoKEM and HQC, the hedges against a break of structured lattices, are in neither BoringSSL nor Go. [liboqs](https://github.com/open-quantum-safe/liboqs) has both and says "WE DO NOT CURRENTLY RECOMMEND RELYING ON THIS LIBRARY IN A PRODUCTION ENVIRONMENT"
+
+Thus only ML-KEM alone meets the bar today. The default hybrid needs a verified combination, and a fallback off lattices needs a production implementation, before day 0 and not on it.
 
 ## When a KEM is broken
 
