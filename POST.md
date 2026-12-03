@@ -13,7 +13,7 @@ We:
 - require two properties of every KEM a privacy protocol plugs in (IND-CCA and ANO-CCA), and rank KEMs by the assumptions they rely on
 - walk through a KEM break, including day 0 and a world with no PKE left
 - benchmark candidate KEMs natively, with the best and the worst case
-- argue that, as a hedge for broken KEMs, ciphertexts should stay out of centralized and permanent storage. Mainnet already holds at most 316,091 Railgun note ciphertexts, 25,556 Umbra and 296 ERC-5564 announcements, all on elliptic curves except one announcement of unknown scheme
+- argue that, as a hedge for broken KEMs, ciphertexts should stay out of centralized and permanent storage, for example split among randomly chosen servers. Mainnet already holds at most 316,091 Railgun note ciphertexts, 25,556 Umbra and 296 ERC-5564 announcements, all on elliptic curves except one announcement of unknown scheme
 
 ## Recalling KEM and private payments
 
@@ -291,12 +291,13 @@ This stock cannot be removed, anyone who copied it keeps it, and Railgun alone a
 | a mailbox or indexer service | the operator's policy | the operator, and whoever it lets read | the operator | trust in one operator, who also sees who fetches what |
 | a mailbox or scanner in a trusted execution environment (TEE) | the enclave's policy, but the host can keep sealed copies, so expiry rests on the enclave's key lifecycle and on protection against restoring older state | whoever breaks the enclave or records what is sent to it, and, from a scanner, the viewing keys, which open ciphertexts archived elsewhere | the operator | trust in the hardware vendor, whose attestation is classical today (Intel's SGX attestation uses ECDSA) |
 | out of band (an invoice, pairwise tags) | until delivered, unless the transport keeps copies | the transport | the transport | delivery can fail |
+| out of band, split among $n$ servers chosen at random, any $t$ of which rebuild it | until the receiver fetches it or it expires | $t$ servers that kept their shares, or whoever recorded the traffic to $t$ of them at the time | more than $n - t$ servers | about $n/t$ times the entry stored (1.8 times at 3 of 5, simulated), and a locator on the public channel as large as the ciphertext it replaces |
 
 Each option is only as good as its policy on who can read a ciphertext, how long it stays readable, and who sees which receiver fetches it, so an L2 that posts its data to blobs is as readable as blobs. None of these is good yet:
 - leaving permanent storage moves a duty to the receiver: today a wallet recovers from its seed by rescanning the chain, while with expiring or delivered ciphertexts it has to back up what it received, and a receiver offline longer than the window depends on an archiver
 - blobs remove the permanence, at a price set in their own market: an X-Wing entry takes at least 76,864 gas as calldata under the EIP-7976 floor, or about 1,248 blob gas, 1/105 of a blob shared with other senders
 - a mailbox or indexer service, and to a lesser degree an L2 or a DA layer with few operators, trades permanent storage for centralized storage, where a few parties hold every ciphertext, can harvest them, can withhold them, and can see who fetches which one, which may reveal the receiver even if the KEM holds
-- out of band delivery hides ciphertexts from everyone but the transport, but a lost ciphertext is a lost payment, unless the protocol lets the sender reclaim an unclaimed note after a timeout, with a rule for a reclaim that races the receiver's spend
+- out of band delivery hides ciphertexts from everyone but the transport, but a lost ciphertext is a lost payment, unless the protocol lets the sender reclaim an unclaimed note after a timeout, with a rule for a reclaim that races the receiver's spend. Splitting the entry among random servers makes the transport a threshold: the public channel keeps only a locator encrypted to the receiver, so a later break of the receiver's KEM finds server names whose shares are gone. A simulation in the companion repository checks this, and shows that a locator announced in the paying transaction gives the link back
 
 The receiver's keys can leave permanent storage too: a registry entry can hold only a hash of the meta-address, with the keys delivered to senders privately. The hash keeps the entry authentic and the same for every sender, at a fraction of a full entry's cost (on our local chain, 129,605 gas against 9,996,732 for an entry listing X-Wing and ML-KEM-1024), and whoever never sees the keys can neither recover a decapsulation key from them nor test archived ciphertexts against a public list. Every sender who paid still holds them, so this helps a receiver paid by a few, and a single leak exposes the past again.
 
@@ -314,7 +315,7 @@ Thus, for now the hedge is mostly agility itself, i.e. switching to a hybrid PQ 
 
 ## Open questions
 
-- where to keep ciphertexts so that they are neither permanent nor centralized, and who keeps them after the blob window for a late receiver
+- where to keep ciphertexts so that they are neither permanent nor centralized, and who keeps them for a late receiver: random servers holding shares are one answer, if registering many servers can be made costly
 - how a receiver delivers its keys privately to senders, and updates them, without a server that learns who intends to pay whom
 - whether a mailbox or scanner in a TEE, once its attestation is PQ, does better than the other storage options, given that its hardware vendor becomes a point of capture
 - an anonymity result for the salted FrodoKEM, which would give a backup outside module lattices, and for the versions actually standardized (FIPS 203, the 2025 HQC)
