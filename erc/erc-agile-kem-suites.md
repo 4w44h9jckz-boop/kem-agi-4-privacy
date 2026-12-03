@@ -12,7 +12,7 @@ requires: 5564, 6538
 ---
 
 <!-- Draft, not filed. The number, authors, discussion link and copyright waiver are set at filing.
-Section numbers changed on 2026-12-03, when the draft split into a core and profiles. Sections 1, 2, 2.1, 2.2, 4.1, 5, 7, 7.1, 8 and 9 keep their numbers for the core. Moved to the ERC-5564 profile: the spending schemes of old Sections 2.3 and 2.4, now 10.2 and 10.3; the stealth keys of old Section 3, now 10.4; the meta-address versions and registration of old Section 4, now 10.5 (the suite list stays Section 4); the announcement mapping of old Section 6, now 10.6; the address match and recipient of old Section 7, now 10.7; the secp256k1 row of old Section 9, now 10.8. -->
+Section numbers changed on 2026-12-03, when the draft split into a core and profiles. The core keeps Sections 1, 2, 2.1, 2.2, 4.1, 5, 7, 7.1, 8 and 9. Old Sections 2.3, 2.4, 3 (stealth keys), 4 (meta-address versions and registration; the suite list stays Section 4), 6 (announcement), 7 (match and recipient) and 9's secp256k1 row are now 10.2, 10.3, 10.4, 10.5, 10.6, 10.7 and 10.8. -->
 
 ## Abstract
 
@@ -35,7 +35,7 @@ This ERC gives the profile for ERC-5564 stealth addresses, with [ERC-6538](./eip
 | envelope | `suite_id \|\| kem_ciphertext \|\| view_tag \|\| sealed_note` |
 | receiver's list | KEM suites with one key each, in preference order, or a 31-byte commitment to it with the keys delivered off chain |
 | suites in this ERC | `0x01` X-Wing, `0x03` ML-KEM-1024; `0x02` held for a candidate (Section 2.1) |
-| **ERC-5564 profile** | one `schemeId`; the list and spending keys in one ERC-6538 entry; spending schemes `0x01`, the secp256k1 one-time key as an externally owned account, and `0x02`, the same key as the initial signer of a counterfactual smart account that can rotate its validator |
+| ERC-5564 profile | one `schemeId`; the list and spending keys in one ERC-6538 entry; spending schemes `0x01`, the secp256k1 one-time key as an externally owned account, and `0x02`, the same key as the initial signer of a counterfactual smart account that can rotate its validator |
 
 ## Motivation
 
@@ -44,19 +44,13 @@ That ciphertext is usually public and permanent: an ERC-5564 announcement, a shi
 Whoever can break the KEM can test every stored ciphertext against every published key and learn who was paid, and the loss is retroactive: a swap protects only payments made after it.
 So the KEM has to be swappable quickly, ideally before a break is public.
 
-KEMs do break.
 SIKE reached the fourth round of NIST's post-quantum process before a classical key recovery attack broke it.
-ML-KEM is standardized but young, and its implementations are younger.
+ML-KEM is standardized, but it and its implementations are recent.
 A post-quantum scheme such as [ERC-8441](./eip-8441.md) protects against a quantum adversary, but fixes one KEM.
 
-Today the KEM sits where it is hardest to change.
-ERC-5564 names schemes by `schemeId`, each with its own ERC and wallet release, and ERC-6538 keeps one entry per `schemeId` with no order across them.
+Today the KEM is fixed where it is hardest to change: ERC-5564 names schemes by `schemeId`, each with its own ERC and wallet release, and ERC-6538 keeps one entry per `schemeId` with no order across them.
 A shielded pool fixes its note ciphertext's layout in contract structs or proves the encryption in a circuit.
-This ERC keeps the KEM out of contracts and circuits, which see only a hash of the envelope, and puts the choice where it can change fastest.
-A receiver who lists suites on different hardness assumptions ahead of time needs no transaction when one of them breaks: senders skip the broken suite.
-
-The requirements on a suite, the envelope, the derivations, the sender's choice, deny lists and canaries do not depend on the protocol.
-Putting them in one core lets every privacy protocol share one suite table, one set of proofs and one set of implementations, while each binds them to its own registry and payment.
+Under this ERC, contracts and circuits see only a hash of the envelope, and a receiver who lists suites on different hardness assumptions ahead of time needs no transaction when one of them breaks: senders skip the broken suite.
 
 ## Specification
 
@@ -177,7 +171,7 @@ After the sender learns that the scheme authorizing a receiver's list is broken 
 - MUST pause payments to that receiver under this ERC when the published list shows a change it cannot authenticate, removals and reorderings included, rather than choose again from the changed list.
 
 A sender that held no trusted list for a receiver before forgery became possible MUST NOT pay that receiver under this ERC until it can authenticate one.
-A forged removal is not harmless: it can move one receiver onto a suite others do not use and single them out, or remove a preferred suite before senders deny the remaining one.
+A forged removal can move one receiver onto a suite others do not use and single them out, or remove a preferred suite before senders deny the remaining one.
 With the pause, a forged list can at worst stop payments, under the assumption that the trusted list predates any forgery, which a forgery made before a public notice would break.
 
 ### 6. Envelope
@@ -192,7 +186,7 @@ sealed_note = ChaCha20-Poly1305(key = note_key, nonce = 12 zero bytes, aad = ad,
 - The note is opaque to this ERC; the profile says what it carries.
 - The nonce is fixed because `note_key` is used once.
 - `sealed_note` is `len(note) + 16` bytes, and MAY be empty when the profile carries no note, with the envelope ending at the view tag.
-- A contract or circuit that has to commit to the envelope SHOULD commit to `keccak256(envelope)` or another hash of it, and not to its layout, so that adding a suite changes no contract or circuit. Such a commitment shows that the bytes are intact, not that they decrypt to a usable note (Security Considerations, Delivery).
+- A contract or circuit that has to commit to the envelope SHOULD commit to `keccak256(envelope)` or another hash of it, and not to its layout, so that adding a suite changes no contract or circuit. Such a commitment shows that the bytes are intact, and says nothing of whether they decrypt to a usable note (Security Considerations, Delivery).
 
 ### 7. Scanner and recipient
 
@@ -200,17 +194,16 @@ Given an envelope, a scanner:
 
 1. reads `suite_id`, `ct` and `view_tag`, and skips the envelope if it holds no key for that suite or if `len(ct)` differs from the suite's length;
 2. for each viewing key it holds for that suite, newest first, computes `ss_kem = Decaps(view_sk, ct)`, then `ss`, and compares `view_tag(ss)` with the envelope's view tag;
-3. on a tag match, applies the profile's match rule, which decides whether the payment is the receiver's;
+3. on a tag match, applies the profile's match rule, which tells whether the payment is the receiver's;
 4. on a match, records the payment, and opens `sealed_note` if present.
 
-The profile's match rule decides the match.
 A decapsulation never fails, so a scanner MUST NOT treat a successful decapsulation as a match.
 If the match succeeds but `sealed_note` fails to open, the scanner MUST still report the payment and mark the note invalid.
 A receiver MUST keep scanning with the keys of every suite it has ever listed, since payments made before a change still arrive under them.
 
 #### 7.1 Errors and skips
 
-| condition | behaviour |
+| condition | behavior |
 |---|---|
 | envelope shorter than a suite id, a view tag and the suite's `ct` | skip |
 | `suite_id` unknown, or no key held for it | skip |
@@ -387,7 +380,7 @@ As in ERC-8441, a one-time key and its `ss` together give the spending key, so a
 
 Rows this profile adds to Section 7.1:
 
-| condition | behaviour |
+| condition | behavior |
 |---|---|
 | `ephemeralPubKey` empty, or `metadata` empty | skip |
 | `H(ss)` fails its range check | skip |
@@ -421,7 +414,7 @@ The companion repository's Railgun demonstration does this with suite ids `0xf1`
 ### Why a core and profiles
 
 The requirements on a suite, the derivations, the envelope, the sender's choice, deny lists and canaries are the same for any protocol that carries a KEM ciphertext to a receiver.
-One core lets every protocol share one suite table, one set of proofs and implementations, and one canary per suite, so that a suite added once is available everywhere and a break is denied everywhere at once.
+With one core, protocols share the suite table, its proofs and implementations, and one canary per suite, so a suite added or denied once applies to all of them.
 What differs is where keys live and what a payment is, which a profile states.
 The ERC-5564 profile is normative because it has a deployed registry and announcer, test vectors and a working wallet; other profiles need their protocols' adoption.
 
@@ -443,8 +436,8 @@ So the account's first transaction can deploy it and rotate to a surviving valid
 ### Why the suite id is bound into `ss`
 
 `suite_id` is public and unauthenticated.
-Without the binding, a ciphertext relabelled with another suite's id could be decapsulated under that suite's key when two suites share a key format.
-Hashing `suite_id`, the receiver's key and the ciphertext into `ss` makes a relabelled envelope decapsulate to an unrelated secret.
+Without the binding, a ciphertext relabeled with another suite's id could be decapsulated under that suite's key when two suites share a key format.
+Hashing `suite_id`, the receiver's key and the ciphertext into `ss` makes a relabeled envelope decapsulate to an unrelated secret.
 
 ### Why the view tag and the other values come from `ss`
 
@@ -515,13 +508,13 @@ A protocol that adopts another profile changes where it carries its ciphertext o
 Conformance vectors are in the companion repository's `erc/assets/vectors/`: the derivations, the range check, the meta-address encoding, the sender's choice and the errors and skips of Sections 7.1 and 10.7, with the command, the commit and each file's SHA3-256 in its README. The reference implementation recomputes them in its tests.
 The range check's failure cannot be reached from an announcement without a SHA3-256 preimage, so its vectors test the function directly.
 
-Behaviour tests, each with the outcome a conforming wallet MUST reach:
+Behavior tests, each with the outcome a conforming wallet MUST reach:
 
 | test | outcome |
 |---|---|
 | a sender denies the first listed suite | it pays under the next one, and the receiver finds both payments with no transaction |
 | a new suite is added | only the suite's implementation and the suite table change |
-| an envelope is relabelled with another suite's id | not found |
+| an envelope is relabeled with another suite's id | not found |
 | a receiver's list is changed after a notice that its authorization broke, by a removal or a new key, without surviving authentication | the sender pauses payments to that receiver |
 | one of `N` canaries is claimed by its poster | the suite is not denied |
 | all `N` canaries are claimed | the suite is denied, and nothing else changes |
@@ -531,15 +524,15 @@ Behaviour tests, each with the outcome a conforming wallet MUST reach:
 
 ## Reference Implementation
 
-The `wallet/` crate of the [companion repository](https://github.com/4w44h9jckz-boop/kem-agi-4-privacy) implements the ERC-5564 profile: both suites, the candidate of Section 2.1, both spending schemes, the meta-address in versions 1 and 2, the sender's choice with deny lists and the pause rule, scanning, the sealed note and the canary contract with the `N`-poster rule, and runs all nine behaviour tests above on a local chain, with `N` = 3 posters.
+The `wallet/` crate of the [companion repository](https://github.com/4w44h9jckz-boop/kem-agi-4-privacy) implements the ERC-5564 profile: both suites, both spending schemes, the meta-address in versions 1 and 2, the sender's choice with deny lists and the pause rule, scanning, the sealed note and the canary contract with the `N`-poster rule, and runs all nine behavior tests above on a local chain, with `N` = 3 posters.
 It also derives `0x02` account addresses and runs the account's first transaction (deploy, verify, rotate, re-register) on a local chain with EIP-8141 frame transactions, with its devnode's factory at `0x00000000000000000000000000000000008141f0`.
 It differs from this ERC in one way: its X-Wing is draft-connolly-cfrg-xwing-kem-06, whose three test vectors equal draft-11's byte for byte, while the version to pin is chosen at filing.
 It implements the candidate of Section 2.1 only behind a build feature, for local experiments; a default build skips `0x02` as an unknown suite, and the conformance vectors do not include the candidate.
 The repository's Railgun demonstration carries the envelope in Railgun's `memo` field, an instance of Section 11's example.
 
-A Lean 4 model in `spec/lean/`, generic in the KEM and the spending scheme, models the ordered suite and spending-scheme lists, the sender's choice with deny lists, the scanner and the pause rule. From each listed suite's KEM correctness alone it proves that every payment a sender makes under any deny lists is found, under the spending scheme it chose, and that its one-time key and note open; that a denied suite or scheme is never chosen; the two non-interference facts of Security Considerations, Adding a suite; and that under a commitment a sender pays only from delivered keys that match it, with `pay_found` unchanged. Every theorem rests only on Lean's standard axioms. Adding a fourth toy suite took 19 added lines in one file and no other change (companion repository `75ec0de`). The model replaces the KDF binding with one type per suite and the meta-address encoding with an abstract decoder, and leaves out canaries, the flagged-implementation rule and every probabilistic property. `wallet/scripts/differential.py` compares the crate's generic code with the model's trace, on 364 inputs with toy suites.
+A Lean 4 model in `spec/lean/`, generic in the KEM and the spending scheme, models the ordered suite and spending-scheme lists, the sender's choice with deny lists, the scanner and the pause rule. From each listed suite's KEM correctness alone it proves that every payment a sender makes under any deny lists is found, under the spending scheme it chose, and that its one-time key and note open; that a denied suite or scheme is never chosen; the two non-interference facts of Security Considerations, Adding a suite; and that under a commitment a sender pays only from delivered keys that match it. Adding a fourth toy suite took 19 added lines in one file and no other change (companion repository `75ec0de`). The model replaces the KDF binding with one type per suite and the meta-address encoding with an abstract decoder, and leaves out canaries, the flagged-implementation rule and every probabilistic property. `wallet/scripts/differential.py` compares the crate's generic code with the model's trace, on 364 inputs with toy suites.
 
-A second layer in `spec/vcvio/`, on VCVio, defines `ERCSuite`: a KEM, its correctness, and its IND-CCA and ANO-CCA (VCVio's games, the anonymity one key-revealing), each a named reduction to a stated assumption with its bound, so a suite cannot be built without naming them; a cited property is its own assumption and appears in every bound. The list theorems hold on lists of `ERCSuite`s. Proved there: X25519's ciphertext does not depend on the receiver's key (ciphertext-only anonymity, with no hardness assumption), X-Wing is correct if ML-KEM-768 is, and a hybrid in X-Wing's shape is IND-CCA if its first half is and the combiner is a PRF keyed by that half's shared secret (standard model). The other direction is proved in the standard model for a second half that is IND-CCA on its own, given the first half's ciphertext second-preimage resistance. X-Wing's raw X25519 is not IND-CCA on its own, so X-Wing's suite record takes its combiner as a random oracle, and its IND-CCA is proved from either half: from ML-KEM-768's IND-CCA alone, or from X25519's strong Diffie-Hellman and ML-KEM-768's ciphertext second-preimage resistance, each up to a guessing term proved at most `q / |SS|` or `q / |F|` for `q` queries. The oracle is classical: the quantum random oracle model is not modelled, and perfect correctness stands in for ML-KEM's decryption failures. For any KEM, and for the hybrid, key-revealing ANO-CCA is proved from IND-CCA and anonymity from the ciphertext alone; the hybrid's anonymity from the ciphertext alone, from its halves', and SAP unlinkability are stated, not proved. ML-KEM's IND-CCA and ANO-CCA and X-Wing's ANO-CCA are cited. Every theorem in both layers rests only on Lean's standard axioms (companion repository `bench/results/2026-12-03-lean-spec-check-5.json`).
+A second layer in `spec/vcvio/`, on VCVio, defines `ERCSuite`: a KEM, its correctness, and its IND-CCA and ANO-CCA (VCVio's games, the anonymity one key-revealing), each a named reduction to a stated assumption with its bound, so a suite cannot be built without naming them; a cited property is its own assumption and appears in every bound. The list theorems hold on lists of `ERCSuite`s. Proved there: X25519's ciphertext does not depend on the receiver's key (ciphertext-only anonymity, with no hardness assumption), X-Wing is correct if ML-KEM-768 is, and a hybrid in X-Wing's shape is IND-CCA if its first half is and the combiner is a PRF keyed by that half's shared secret (standard model). The other direction is proved in the standard model for a second half that is IND-CCA on its own, given the first half's ciphertext second-preimage resistance. X-Wing's raw X25519 is not IND-CCA on its own, so X-Wing's suite record takes its combiner as a random oracle, and its IND-CCA is proved from either half: from ML-KEM-768's IND-CCA alone, or from X25519's strong Diffie-Hellman and ML-KEM-768's ciphertext second-preimage resistance, each up to a guessing term proved at most `q / |SS|` or `q / |F|` for `q` queries. The oracle is classical: the quantum random oracle model is not modeled, and perfect correctness stands in for ML-KEM's decryption failures. For any KEM, and for the hybrid, key-revealing ANO-CCA is proved from IND-CCA and anonymity from the ciphertext alone; the hybrid's anonymity from the ciphertext alone, from its halves', and SAP unlinkability are stated, not proved. ML-KEM's IND-CCA and ANO-CCA and X-Wing's ANO-CCA are cited. Every theorem in both layers rests only on Lean's standard axioms (companion repository `bench/results/2026-12-03-lean-spec-check-5.json`).
 
 The reference `SCHEME_ID` is `0x50514147`, experimental and unassigned.
 
@@ -602,14 +595,14 @@ An attacker who can break a suite may stay quiet rather than claim.
 
 ### Implementations
 
-IND-CCA and anonymity are properties of the KEM, not of an implementation.
+IND-CCA and anonymity are properties of the KEM, and say nothing of an implementation.
 A scanner decapsulates attacker-chosen ciphertexts by design, so a timing or decryption-failure leak in an implementation can expose the viewing key through scanning.
 Section 9 therefore stops decapsulation, not only encapsulation, when an implementation is in doubt.
 
 ### Adding a suite
 
 Once suite `s` is chosen, a payment is a function of `s`'s `view_pk`, what the profile adds (under the ERC-5564 profile, the chosen spending scheme and its `spend_pk`), the note and the sender's randomness under `s` alone (Sections 3, 5 and 10).
-A scanner's answer to an envelope labelled with another suite needs only that suite's viewing keys and the profile's keys (Section 7), and since `ss` binds `suite_id` and `view_pk`, relabelling an envelope does not move it to another suite's key.
+A scanner's answer to an envelope labeled with another suite needs only that suite's viewing keys and the profile's keys (Section 7), and since `ss` binds `suite_id` and `view_pk`, relabeling an envelope does not move it to another suite's key.
 Every viewing key is generated independently (Section 4), so a reduction against `s` can generate every other suite's key pair itself, answer the scanner's queries for them, and even give their secret keys to the adversary.
 Listing or adding a suite therefore does not weaken payments under the others, even if the added suite is later broken: a break exposes the payments made under that suite.
 The order still matters, since a sender pays under the first suite it accepts, so a broken suite listed first takes payments until senders deny it (Section 8).
@@ -627,7 +620,7 @@ The reference implementation's status:
 | the implementation matches its KEM, is memory safe and constant time | nothing | the implementation | ML-KEM from libcrux-ml-kem, verified by its authors; X-Wing's X25519, from libcrux-kem, not recorded here |
 | the wallet code around the KEM matches the model | written once over a KEM interface | the suite's encoding | differential test only |
 
-Formal verification proves reductions, not hardness: a broken assumption stays broken, so a receiver still lists suites whose assumptions differ.
+Formal verification proves reductions to assumptions and cannot show that an assumption holds, so a receiver still lists suites whose assumptions differ.
 
 ### Keys off chain
 
@@ -635,13 +628,13 @@ A commitment keeps the list authentic and the same for every sender, so whoever 
 Whoever never obtains the keys cannot recover a decapsulation key from a public key, cannot test envelopes against a public list of keys, and, for X25519, holds only `r*G` from each envelope.
 It does not protect against anyone who holds the keys: every sender who has paid the receiver may keep or disclose them, and so may whoever serves them.
 One leak exposes every past envelope to that receiver again, and the commitment lets anyone confirm that leaked keys are genuine.
-It suits a receiver paid by a few senders; a receiver whose keys are effectively public gains authenticity and a smaller entry, not secrecy.
+It suits a receiver paid by a few senders; a receiver whose keys are effectively public gains only authenticity and a smaller entry.
 A server that delivers the keys learns who intends to pay the receiver, and a channel without surviving authentication is no better than the registry after a break of ECDSA: the commitment's own authorization has to survive the break, as Section 10.5 requires of an entry.
 
 ### Delivery
 
 On the ERC-5564 announcer the envelope is public, so delivery is the chain's.
-A protocol that carries the envelope elsewhere and commits only to its hash knows the bytes are intact, not that they decrypt to a usable note.
+A protocol that carries the envelope elsewhere and commits only to its hash knows that the bytes are intact, but has to establish separately that they decrypt to a usable note.
 Such a protocol needs the encryption proved where a malicious payer must be held to a payment: with a fixed circuit that means a circuit per suite, while a proof that an approved encryption program ran keeps one verifier at a higher proving cost.
 Deleting the only copy of a pending envelope loses the payment.
 An envelope can also travel off the public channel; how it travels there is outside this ERC.

@@ -18,8 +18,8 @@ JSON record to `bench/results/` with its commit, command and inputs, and never o
 The four records of 2026-11-26 were collected by the same scripts before this repository existed,
 so their `commit` names that workspace (`8ae98b7`, and `abc5932` for Umbra). The post's tables
 round the derived records, e.g. ML-KEM-768's scan is 12.568 microseconds, and its download at a
-million entries a day 1,114.85 MiB. The timings come from one shared cloud machine, so they are a
-scale, not a benchmark of record.
+million entries a day 1,114.85 MiB. The timings come from one shared cloud machine, so read them
+as a scale.
 
 ```bash
 python3 bench/data/bench_kems.py <liboqs-build-dir> 5a1a854
