@@ -7,7 +7,13 @@
       "Bash(/root/elan-dl/elan-init -y --no-modify-path --default-toolchain leanprover/lean4:v4.36.0)",
       "Bash(/root/.elan/bin/elan *)",
       "Bash(/root/.elan/bin/lean *)",
-      "Bash(/root/.elan/bin/lake *)"
+      "Bash(/root/.elan/bin/lake *)",
+      "mcp__Claude_Docs__batch",
+      "mcp__Claude_Docs__update",
+      "mcp__Claude_Docs__guide",
+      "mcp__Claude_Docs__read",
+      "mcp__Claude_Docs__query",
+      "mcp__Claude_Docs__create"
     ]
   }
 }
