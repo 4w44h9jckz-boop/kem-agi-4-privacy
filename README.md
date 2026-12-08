@@ -9,6 +9,8 @@ keeping its ciphertexts out of centralized and permanent storage as a hedge for 
 - `APPENDIX.md`: the draft of an appendix post on the KEM swap dry runs
 - `erc/erc-agile-kem-suites.md`: an ERC draft for agile KEM suites, not filed
 - `spec/TUTORIAL.md`: the Lean specification and its proofs, for a reader new to Lean
+- `background/`: notes on stealth addresses, KEMs, the earlier post-quantum proposals and the
+  tools used here, so the rest can be read without other sources open; start at its README
 
 Each directory's README walks through its part. The plan lives on the `PLAN` branch, which is
 never merged.
@@ -29,7 +31,7 @@ never merged.
 | a local chain with EIP-8141 frame transactions | `chain/` | the execution specs at `21f50fe`, behind JSON-RPC |
 | a KEM swap in Railgun, scenarios 1 to 7 | `railgun/` | all pass, on Railgun's contracts at `36bcf5e`, fetched and never copied |
 | the end-to-end run, prepare to retire | `wallet/src/bin/e2e.rs`, `railgun/e2e-leg.mjs` | all pass, SAP and Railgun on one chain |
-| a dry run: 100 receivers leave a broken suite | [`kohaku-rs`, `experiment/kem-swap-drill`](https://github.com/4w44h9jckz-boop/kohaku-rs/tree/experiment/kem-swap-drill/crates/kem-swap-drill) | all 17 checks pass: no transaction from the 90 prepared receivers, one each from the 10 others, and the attacker reads the 100 payments made before the deny and none after (`bench/results/2026-12-03-kem-swap-drill.json` there, `4ad502e`). Upstream is MIT; no pull request opened |
+| a dry run: 100 receivers leave a broken suite | [`kohaku-rs`, `experiment/kem-swap-drill`](https://github.com/4w44h9jckz-boop/kohaku-rs/tree/experiment/kem-swap-drill/crates/kem-swap-drill) | all 17 checks pass: no transaction from the 90 prepared receivers, one each from the 10 others, and the attacker reads the 100 payments made before the deny and none after (`bench/results/2026-12-03-kem-swap-drill.json`, copied from the fork, run at its `4ad502e`; `background/kohaku-drill.md`). Upstream is MIT; no pull request opened |
 
 ## Reproduce
 
@@ -73,6 +75,8 @@ inputs, and never overwrites an earlier one.
 - the execution specs (CC0) are installed by commit into a venv. The ERC-5564 announcer and
   ERC-6538 registry in `wallet/contracts/` are the ERCs' CC0 reference implementations, with only
   their pragma widened.
+- `erc/eip-5564.md`, `erc/eip-6538.md` and `erc/eip-8441.md` are copies of the ERCs (CC0) from
+  ethereum/ERCs at `b336f7b`.
 - Railgun's contracts carry `UNLICENSED` and are not included: the demonstrations fetch them at
   commit `36bcf5e` for a local deployment. Railgun's engine is MIT.
 - VCVio and Mathlib (Apache-2.0) are pinned by commit in `spec/vcvio/lake-manifest.json` (VCVio

@@ -26,3 +26,9 @@ python3 bench/data/bench_kems.py <liboqs-build-dir> 5a1a854
 python3 bench/data/fetch_privacy_ciphertext_census.py umbra     # or railgun-state; and fetch_erc5564_announcements.py
 python3 bench/analysis/kem_privacy_costs.py
 ```
+
+`2026-12-03-kem-swap-drill.json` is a byte-for-byte copy of the dry run's record, kept here so the
+appendix's third table has its source in this repository. The drill ran in the `kohaku-rs` fork,
+branch `experiment/kem-swap-drill`, where the record was committed at `b5ba40a`. Its `commit`
+field, `4ad502e`, is that repository's commit, which pins this repository's wallet at `bee85d7`.
+`background/kohaku-drill.md` describes the run.
