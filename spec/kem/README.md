@@ -47,10 +47,15 @@ axiom, which `#print axioms` lists.
 
 ### What the model does not cover
 
-- **The program as it runs on a CPU.** The theorem is about this language. Translating it to C,
-  Rust or assembly could add branches or table lookups, and the compiler could too. A printer
-  to C plus a binary-level check (for example valgrind with secrets marked undefined) would
-  close part of this gap. It is not built yet.
+- **The program as it runs on a CPU.** The theorem is about this language. `CT/EmitC.lean`
+  prints programs as C, statement for statement, but the printer is not verified, and the C
+  compiler can add branches or table lookups (or remove them). `ctc/run.sh` covers part of this
+  gap by testing. It compiles the printed C with gcc and clang at -O2 and -O3 and compares the
+  output with the interpreter's. It then runs the binary under valgrind's memcheck with the
+  secret inputs marked undefined, so memcheck reports any branch or memory address in the binary
+  that depends on them. Two negative controls (a secret table index and a secret branch) must be
+  flagged. That is a test of one binary on one input, not a proof. Memcheck does not see
+  variable-time instructions such as division.
 - **Microarchitectural effects outside the leakage model:** speculative execution, cache-line
   versus exact-index leakage (the model leaks the exact index, which is stricter), and
   frequency scaling.
@@ -89,6 +94,12 @@ lake build check-keccak && .lake/build/bin/check-keccak vectors/keccak.json
 
 Each family has an executable `check-<family>` that takes the vector directory and prints a
 PASS or FAIL line for each check.
+
+```bash
+lake build emit-c && .lake/build/bin/emit-c <dir> && ./ctc/run.sh <dir>
+```
+
+prints the registered programs as C and runs the compiler and memcheck checks above.
 
 ## Status
 
