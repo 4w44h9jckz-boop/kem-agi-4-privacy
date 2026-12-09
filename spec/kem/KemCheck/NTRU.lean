@@ -1,7 +1,9 @@
 import KemSpec.SHA512
+import KemSpec.NTRU
+import KemSpec.NTRUPrime
 import KemImpl.SHA512
 
-/-! Check SHA-512, NTRU and Streamlined NTRU Prime. -/
+/-! Check SHA-512, NTRU and Streamlined NTRU Prime against their vectors. -/
 
 open KemSpec Lean
 
@@ -24,9 +26,62 @@ def checkSha512 (path : System.FilePath) : IO Bool := do
     ok := (← report s!"sha512 impl vector {i} (len {m.size})" (impl == e)) && ok
   return ok
 
+/-- One KEM vector. -/
+structure Vec where
+  keygenRand : Array Bytes
+  encapsRand : Array Bytes
+  pk : Bytes
+  sk : Bytes
+  ct : Bytes
+  ss : Bytes
+  ctBad : Bytes
+  ssBad : Bytes
+
+def loadVecs (path : System.FilePath) : IO (Array Vec) := do
+  let j ← loadJson path
+  let vs ← IO.ofExcept (j.getObjValAs? (Array Json) "vectors")
+  vs.mapM fun vj => IO.ofExcept do
+    pure {
+      keygenRand := ← Json.hexList vj "keygen_rand", encapsRand := ← Json.hexList vj "encaps_rand",
+      pk := ← Json.hexField vj "pk", sk := ← Json.hexField vj "sk", ct := ← Json.hexField vj "ct",
+      ss := ← Json.hexField vj "ss", ctBad := ← Json.hexField vj "ct_bad",
+      ssBad := ← Json.hexField vj "ss_bad" }
+
+/-- The four checks for one vector, given keygen, encaps and decaps. -/
+def checkKem (label : String) (v : Vec) (keygen : Option (Bytes × Bytes))
+    (encaps : Bytes × Bytes) (decaps : Bytes → Bytes) : IO Bool := do
+  let mut ok := true
+  ok := (← report s!"{label} keygen" (keygen == some (v.pk, v.sk))) && ok
+  ok := (← report s!"{label} encaps" (encaps == (v.ct, v.ss))) && ok
+  ok := (← report s!"{label} decaps" (decaps v.ct == v.ss)) && ok
+  ok := (← report s!"{label} decaps (implicit rejection)" (decaps v.ctBad == v.ssBad)) && ok
+  return ok
+
+def checkNtruSpec (dir : System.FilePath) (P : NTRU.Params) : IO Bool := do
+  let vs ← loadVecs (dir / s!"{P.name}.json")
+  let mut ok := true
+  for (v, i) in vs.zipIdx do
+    let kg := match v.keygenRand.toList with
+      | [fg, prf] => some (NTRU.keyPair P fg prf)
+      | _ => none
+    ok := (← checkKem s!"{P.name} spec vector {i}" v kg (NTRU.encapsulate P v.pk v.encapsRand[0]!)
+      (NTRU.decapsulate P v.sk)) && ok
+  return ok
+
+def checkNtruPrimeSpec (dir : System.FilePath) (P : NTRUPrime.Params) : IO Bool := do
+  let vs ← loadVecs (dir / s!"{P.name}.json")
+  let mut ok := true
+  for (v, i) in vs.zipIdx do
+    ok := (← checkKem s!"{P.name} spec vector {i}" v (NTRUPrime.keyGen P v.keygenRand.toList)
+      (NTRUPrime.encap P v.pk v.encapsRand[0]!) (NTRUPrime.decap P v.sk)) && ok
+  return ok
+
 def main (args : List String) : IO UInt32 := do
   let dir : System.FilePath := args.headD defaultDir
   let mut ok := true
   ok := (← checkSha512 (dir / ".." / "sha512.json")) && ok
+  ok := (← checkNtruPrimeSpec dir NTRUPrime.sntrup761) && ok
+  for P in [NTRU.hps2048509, NTRU.hps2048677, NTRU.hps4096821, NTRU.hrss701] do
+    ok := (← checkNtruSpec dir P) && ok
   IO.println (if ok then "ALL PASS" else "SOME FAILED")
   return if ok then 0 else 1
