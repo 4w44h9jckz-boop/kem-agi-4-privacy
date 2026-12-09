@@ -16,6 +16,7 @@ structure Vec where
   ss : Bytes
   ctBad : Bytes
   ssBad : Bytes
+  deriving Inhabited
 
 def Vec.ofJson (j : Json) : Except String Vec := do
   return { keygenRand := ← Json.hexList j "keygen_rand", encapsRand := ← Json.hexList j "encaps_rand",
@@ -76,10 +77,37 @@ def checkSpec (p : Params) (vs : Array Vec) : IO Bool := do
     ok := (← report s!"{p.name} spec decaps (bad ct) vector {i}" (ssBad == vec.ssBad)) && ok
   return ok
 
+open KemImpl.McEliece CT in
+/-- Time the stages of one key-generation attempt and of the control bits (`--profile`). -/
+def profileKeyGen (p : Params) (seed : Bytes) : IO Unit := do
+  let n8 := p.n / 8
+  let stages : List (String × Stmt) := [
+    ("seed", block [st "sb" 0 64, forR "i" 0 32 (block [ld "ta" "seed" (v "i"), st "sb" (v "i" + 1) (v "ta")])]),
+    ("shake", KemImpl.Keccak.shake256 "k_" "sb" 0 33 "E" 0 p.eBytes),
+    ("fieldOrdering", fieldOrderingS p n8),
+    ("irreducible", irreducibleS p (n8 + 4 * p.q)),
+    ("fillMatrix", fillMatrix p),
+    ("matGen", matGenS p),
+    ("controlBits", controlBits p)]
+  let mut σ := CT.State.ofInputs [] [("seed", seed.toWords)]
+  for (name, s) in stages do
+    let t0 ← IO.monoMsNow
+    let σ' := CT.run s σ
+    let σ' ← IO.lazyPure fun _ => σ'
+    σ := σ'
+    let t1 ← IO.monoMsNow
+    IO.println s!"{name}: {t1 - t0} ms (okF {σ.get "okF"} okI {σ.get "okI"} okM {σ.get "okM"})"
+
 def main (args : List String) : IO UInt32 := do
   let dir : System.FilePath := (args.filter (!·.startsWith "--")).headD
     "/tmp/claude-0/-home-user-kem-agi-4-privacy/58897219-6f24-5d93-b3da-d72f63eeeb22/scratchpad/kemvec/out"
   let mut ok := true
+  if args.contains "--profile" then
+    let j ← loadJson (dir / "Classic-McEliece-348864f.json")
+    let vjs ← IO.ofExcept (j.getObjValAs? (Array Json) "vectors")
+    let vs ← IO.ofExcept (vjs.mapM Vec.ofJson)
+    profileKeyGen mceliece348864f (vs[0]?.map (·.keygenRand[0]!)).get!
+    return 0
   let only := args.filterMap (·.dropPrefix? "--only=") |>.map (·.toString)
   for p in [mceliece348864, mceliece348864f, mceliece460896] do
     if !only.isEmpty && !only.contains p.name then continue

@@ -1,6 +1,7 @@
 import KemImpl.McEliece.GF
 import KemImpl.McEliece.Decap
 import KemImpl.McEliece.Encap
+import KemImpl.McEliece.KeyGen
 
 /-!
 # Classic McEliece in the constant-time language: theorems
@@ -37,5 +38,20 @@ theorem mceliece348864f_encaps_ct (σ₁ σ₂ : State) (h : LowEq encapPolicy �
 theorem mceliece460896_encaps_ct (σ₁ σ₂ : State) (h : LowEq encapPolicy σ₁ σ₂) :
     Related encapPolicy (exec .std (encap mceliece460896) σ₁) (exec .std (encap mceliece460896) σ₂) :=
   ct_sound .std encapPolicy _ (by decide +kernel) σ₁ σ₂ h
+
+/-! Key generation declassifies the success bit of each attempt (see `KemImpl.McEliece.KeyGen`);
+nothing else of the seed reaches the trace. -/
+
+theorem mceliece348864_keygen_ct (σ₁ σ₂ : State) (h : LowEq keyGenPolicy σ₁ σ₂) :
+    Related keyGenPolicy (exec .std (keyGen mceliece348864) σ₁) (exec .std (keyGen mceliece348864) σ₂) :=
+  ct_sound .std keyGenPolicy _ (by decide +kernel) σ₁ σ₂ h
+
+theorem mceliece348864f_keygen_ct (σ₁ σ₂ : State) (h : LowEq keyGenPolicy σ₁ σ₂) :
+    Related keyGenPolicy (exec .std (keyGen mceliece348864f) σ₁) (exec .std (keyGen mceliece348864f) σ₂) :=
+  ct_sound .std keyGenPolicy _ (by decide +kernel) σ₁ σ₂ h
+
+theorem mceliece460896_keygen_ct (σ₁ σ₂ : State) (h : LowEq keyGenPolicy σ₁ σ₂) :
+    Related keyGenPolicy (exec .std (keyGen mceliece460896) σ₁) (exec .std (keyGen mceliece460896) σ₂) :=
+  ct_sound .std keyGenPolicy _ (by decide +kernel) σ₁ σ₂ h
 
 end KemImpl.McEliece

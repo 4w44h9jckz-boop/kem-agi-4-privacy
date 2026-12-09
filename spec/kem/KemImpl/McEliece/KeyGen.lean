@@ -150,10 +150,12 @@ def geRow (P : Params) : Stmt :=
       ld "ta" "Mat" (v "rb" + v "w"),
       ld "tb" "Mat" (v "kb" + v "w"),
       "mk" ::= (0 : Exp) - ((((v "ta" >>> v "bt") &&& 1) ^^^ 1) &&& ((v "tb" >>> v "bt") &&& 1)),
-      forR "cc" (v "w") (cN W) (block [
-        ld "ta" "Mat" (v "kb" + v "cc"),
-        ld "tb" "Mat" (v "rb" + v "cc"),
-        st "Mat" (v "rb" + v "cc") (v "tb" ^^^ (v "ta" &&& v "mk"))])]),
+      -- row r += row k under the mask, words w, …, W − 1 (`ia` runs over row r's cells)
+      "dk" ::= v "kb" - v "rb",
+      forR "ia" (v "rb" + v "w") (v "rb" + cN W) (block [
+        ld "ta" "Mat" (v "ia" + v "dk"),
+        ld "tb" "Mat" (v "ia"),
+        st "Mat" (v "ia") (v "tb" ^^^ (v "ta" &&& v "mk"))])]),
     ld "ta" "Mat" (v "rb" + v "w"),
     "okM" ::= v "okM" &&& ((v "ta" >>> v "bt") &&& 1),
     -- clear column r in every other row
@@ -161,10 +163,12 @@ def geRow (P : Params) : Stmt :=
       "kb" ::= v "k" * cN W,
       ld "tb" "Mat" (v "kb" + v "w"),
       "mk" ::= (0 : Exp) - ((v "tb" >>> v "bt") &&& 1),
-      forR "cc" (v "w") (cN W) (block [
-        ld "ta" "Mat" (v "rb" + v "cc"),
-        ld "tb" "Mat" (v "kb" + v "cc"),
-        st "Mat" (v "kb" + v "cc") (v "tb" ^^^ (v "ta" &&& v "mk"))])]) .skip)]
+      -- row k += row r under the mask (`ia` runs over row k's cells)
+      "dk" ::= v "rb" - v "kb",
+      forR "ia" (v "kb" + v "w") (v "kb" + cN W) (block [
+        ld "ta" "Mat" (v "ia" + v "dk"),
+        ld "tb" "Mat" (v "ia"),
+        st "Mat" (v "ia") (v "tb" ^^^ (v "ta" &&& v "mk"))])]) .skip)]
 
 /-- The 64 bits of row `kb/W` starting at column `mt − µ` into `dst`. -/
 def windowLoad (P : Params) (dst : Var) : Stmt :=
@@ -290,7 +294,7 @@ def keyGen (P : Params) (fuel : Nat := 1000) : Stmt :=
 /-- Key generation: nothing is public but loop counters, values computed from them, and the
 declassified success bit of each attempt (`okp`, `go`). -/
 def keyGenPolicy : Policy :=
-  ⟨["i", "j", "k", "b", "cc", "r", "dg", "wj", "bj", "ix", "w", "bt", "rb", "kb", "pb", "go", "okp",
+  ⟨["i", "j", "k", "b", "cc", "r", "dg", "wj", "bj", "ix", "w", "bt", "rb", "kb", "dk", "ia", "pb", "go", "okp",
     "vk"] ++ cbCounters ++ KemImpl.Keccak.counters "k_", []⟩
 
 end KemImpl.McEliece

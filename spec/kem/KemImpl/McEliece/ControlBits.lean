@@ -36,12 +36,12 @@ def sortSegs (A : Arr) (N : Nat) : Stmt := block [
       forR "bk" 0 (cN N >>> (v "lj" + 1)) (block [
         "base" ::= v "bk" <<< (v "lj" + 1),
         "dir" ::= ((v "base" &&& v "nd1") >>> v "s") &&& 1,
-        forR "o" 0 (v "jg") (block [
-          ld "ta" A (v "base" + v "o"),
-          ld "tb" A (v "base" + v "o" + v "jg"),
+        forR "o" (v "base") (v "base" + v "jg") (block [
+          ld "ta" A (v "o"),
+          ld "tb" A (v "o" + v "jg"),
           "dd" ::= (v "ta" ^^^ v "tb") &&& ((0 : Exp) - (ltBit (v "tb") (v "ta") ^^^ v "dir")),
-          st A (v "base" + v "o") (v "ta" ^^^ v "dd"),
-          st A (v "base" + v "o" + v "jg") (v "tb" ^^^ v "dd")])])])])]
+          st A (v "o") (v "ta" ^^^ v "dd"),
+          st A (v "o" + v "jg") (v "tb" ^^^ v "dd")])])])])]
 
 def lo32 : Exp := .const 0xFFFFFFFF
 
