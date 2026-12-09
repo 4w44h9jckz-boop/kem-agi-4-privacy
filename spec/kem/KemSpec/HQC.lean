@@ -23,6 +23,9 @@ known-answer vectors decide. Where the vectors and the document differ:
 * `SampleVect` reads `⌈n/8⌉` bytes as a little-endian integer and drops the bits from `n` up.
 * The domain separators (Table 1) are single bytes appended to the input: XOF 1, G 0, H 1, I 2, J 3.
 * `C.Decode` never reports `⊥`; a wrong message is rejected by the re-encryption check.
+* `u` and `s` are read from `⌈n/8⌉` bytes with the bits from `n` up dropped. (liboqs keeps such
+  bits of a malformed key or ciphertext and folds them only once modulo `X^n − 1`; for a
+  ciphertext the result is the same, since re-encryption then never matches.)
 * `σ` has `k/8` bytes, as Section 4.2's `|dk_KEM|` says (Section 3.6 writes `|k|`).
 
 Vectors in `R` are naturals below `2^n` (bit `i` the coefficient of `X^i`); byte strings encode
@@ -167,7 +170,7 @@ def pkeKeygen (P : Params) (seedPke : Bytes) : Bytes × Bytes :=
 def pkeEncrypt (P : Params) (ek : Bytes) (m : Bytes) (theta : Bytes) : Nat × Nat :=
   -- 1–4
   let (h, _) := sampleVect P (Xof.init (ek.slice 0 32))
-  let s := natOfBytes (ek.slice 32 P.nBytes)
+  let s := natOfBytes (ek.slice 32 P.nBytes) % 2 ^ P.n
   -- 5–8
   let ctx := Xof.init theta
   let (r2, ctx) := sampleFixedWeight P ctx P.omegaR
