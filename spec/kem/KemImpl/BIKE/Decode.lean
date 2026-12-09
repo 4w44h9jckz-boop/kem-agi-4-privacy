@@ -9,7 +9,7 @@ vector.
 
 * **Counters.** For block `b`, `ctr(j) = Σ_{k ∈ supp h_b} s_{(j+k) mod r}`: the syndrome rotated
   by each of the `d` secret positions (`rotate`) is added into bit-sliced counters (slice `l`
-  holds bit `l` of every counter), as in Chou's QcBits. The `k`-th addition touches only the
+  holds bit `l` of every counter). The `k`-th addition touches only the
   slices a counter `≤ k + 1` can reach; that number depends on the loop counter only.
 * **Threshold.** `⌊(a·S + b) / 10^8⌋` is `mulhi(a·S + b, M) >> 26` with
   `M = ⌈2^90 / 10^8⌉`, exact for every 64-bit argument; `max` with the minimum is a masked
@@ -50,6 +50,12 @@ def popcount (pfx : String) (x dst : Var) : Stmt := block [
   (pfx ++ "p") ::= v (pfx ++ "p") + (v (pfx ++ "p") >>> 32),
   dst ::= v (pfx ++ "p") &&& (.const 0x7F : Exp)]
 
+/-- `thr := max(⌊(thrA·wt + thrB) / 10^8⌋, thrMin)` (§2.6), for the weight in `wt`
+(`thresholdOf_eq` proves it equals the specification's `threshold`). -/
+def thresholdOf (p : Params) (wt thr : Var) : Stmt := block [
+  thr ::= mulhi (c p.thrA * v wt + c p.thrB) (.const thrMul) >>> 26,
+  thr ::= select ((0 : Exp) - ltBit (v thr) (c p.thrMin)) (c p.thrMin) (v thr)]
+
 /-- `thr := threshold(|S|)` (§2.6). -/
 def threshold (pfx : String) (p : Params) (S : Arr) (thr : Var) : Stmt :=
   let wt := pfx ++ "wt"
@@ -59,8 +65,7 @@ def threshold (pfx : String) (p : Params) (S : Arr) (thr : Var) : Stmt :=
       ld (pfx ++ "x") S (v (pfx ++ "w")),
       popcount pfx (pfx ++ "x") (pfx ++ "cnt"),
       wt ::= v wt + v (pfx ++ "cnt")]),
-    thr ::= mulhi (c p.thrA * v wt + c p.thrB) (.const thrMul) >>> 26,
-    thr ::= select ((0 : Exp) - ltBit (v thr) (c p.thrMin)) (c p.thrMin) (v thr)]
+    thresholdOf p wt thr]
 
 /-- `S := s + eHᵀ = (c0 + e0)·h0 + e1·h1`. -/
 def syndrome (pfx : String) (p : Params) (a : DecArrs) (S : Arr) : Stmt :=

@@ -16,7 +16,7 @@ least significant first.
 
 ## Where the document leaves a choice, or differs from the test vectors
 
-The vectors (liboqs 0.16.0, which matches the Round 4 KATs) decide:
+The test vectors (which match the Round 4 known-answer tests) decide:
 
 1. **Hash function of K and L.** §2.5 says "SHA384"; §4.3.8 says SHA3-384. The vectors use
    SHA3-384 (FIPS 202), truncated to its first 32 bytes ("the 256 least significant bits").
@@ -30,15 +30,17 @@ The vectors (liboqs 0.16.0, which matches the Round 4 KATs) decide:
    computes it with the extended Euclidean algorithm in `F2[X]`, so the constant-time
    implementation's exponentiation chain is checked against an independent method.
 5. **Decoder failure.** Algorithm 1 returns ⊥ when `s ≠ eHᵀ` after `NbIter` iterations, and
-   Decaps (Table 3) replaces ⊥ by `(0, 0)`. liboqs returns the decoder's last `e` instead; the
-   two differ only when decoding fails and that `e` nevertheless equals `H(c1 ⊕ L(e))`.
+   Decaps (Table 3) replaces ⊥ by `(0, 0)`. The reference code returns the decoder's last
+   `e`; the two differ only when decoding fails and that `e` nevertheless equals
+   `H(c1 ⊕ L(e))`.
    This specification follows the document.
 6. **Encodings** (not fixed by the document, taken from the reference implementation):
    `pk = h` (`⌈r/8⌉` bytes); `ct = c0 ‖ c1`; `sk = wlist(h0) ‖ wlist(h1) ‖ h0 ‖ h1 ‖ h ‖ σ`,
    where `wlist` lists the `d` positions of Algorithm 3 as 32-bit integers, position `i`
    being the one chosen at loop step `i`. Decapsulation reads `(h0, h1)` from the two lists
    and `σ`; it ignores the dense copies and `h`. Bits of `c0` beyond `r` are ignored when
-   decoding (liboqs does not specify them), and K hashes the ciphertext bytes as received.
+   decoding (the reference code does not specify them), and K hashes the ciphertext bytes as
+   received.
 7. **Randomness.** Key generation reads 64 bytes: the seed of Algorithm 3, then `σ`.
    Encapsulation reads 64 bytes and uses the first 32 as `m`.
 8. **Threshold.** §2.6 gives `threshold(S) = max(⌊a·S + b⌋, m)` with decimal `a, b`; they are

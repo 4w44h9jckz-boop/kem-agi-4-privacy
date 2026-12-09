@@ -1,7 +1,7 @@
 import KemSpec.BIKE
 import KemImpl.BIKE
 
-/-! Check the BIKE specification (and the constant-time implementation) on the liboqs vectors. -/
+/-! Check the BIKE specification (and the constant-time implementation) on the test vectors. -/
 
 open KemSpec Lean
 

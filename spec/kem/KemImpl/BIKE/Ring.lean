@@ -15,10 +15,11 @@ Secret data never decides a branch, a loop bound or an index:
   mask, then a shift by the bit offset (shifts take secret amounts; they are constant time).
 * `a · b` for `a` given by its `w` secret positions (`sparseMul`) is the sum of `w` such
   rotations. Decapsulation and the decoder use only this form: `h0` and `h1` are sparse.
-* `a · b` for two dense operands (`denseMul`, key generation only) is schoolbook over 64-bit
-  words. The 64×64 carry-less product uses integer multiplications on operands masked to every
-  fifth bit: a column of such a product sums at most 13 terms, which fits below the next used
-  bit, so bit `p` of the integer product is the parity of its column (see `clmulLo`).
+* `a · b` for two dense operands (`denseMul`, key generation only) is Karatsuba down to
+  schoolbook products over 64-bit words. The 64×64 carry-less product uses integer
+  multiplications on operands masked to every fifth bit: a column of such a product sums at
+  most 13 terms, which fits below the next used bit, so bit `p` of the integer product is the
+  parity of its column (see `clmulLo`).
 * `a^(2^k)` (`kSquare`) is a public permutation of coefficients: coefficient `p` of the result
   is coefficient `p · 2^-k mod r` of `a`.
 
@@ -183,31 +184,100 @@ def clmulHi (as : Nat → Exp) (b : Exp) : Exp :=
       e ^^^ mulhi (as m) (b &&& .const (mask5 ((cc + 5 - m) % 5)))) (0 : Exp)
     acc ||| (col &&& .const (mask5 ((cc + 1) % 5)))) (0 : Exp)
 
-/-- `OUT := A · B mod (X^r - 1)` for clean `A`, `B` (`n` words each). `P` is scratch (`2n`). -/
-def denseMul (pfx : String) (p : Params) (OUT A B P : Arr) : Stmt :=
+/-! ### Karatsuba, level by level
+
+The operands are padded with zeros to `nPad = leaf · 2^depth` words. Level `ℓ` holds `3^ℓ`
+products of length `L_ℓ = leaf · 2^(depth - ℓ)`; node `j` of level `ℓ` has the children
+`3j` (low halves), `3j + 1` (high halves) and `3j + 2` (sums of the halves) at level `ℓ + 1`.
+Operands of level `ℓ` are in arrays `A_ℓ`, `B_ℓ` (node `j` at `j · L_ℓ`), products in `P_ℓ`
+(node `j` at `j · 2L_ℓ`). Every offset is a public expression of the loop counters. The
+leaves are schoolbook products; going up, a node's product is
+`L + X^(64·L_ℓ/2)·(M + L + H) + X^(64·L_ℓ)·H`. -/
+
+/-- Recursion depth and leaf length (words): the least depth giving leaves of at most 24 words. -/
+def karaShape (p : Params) : Nat × Nat :=
+  let n := nW p
+  let depth := (List.range 8).foldl
+    (fun acc dd => if acc = 0 ∧ (n + 2 ^ dd - 1) / 2 ^ dd ≤ 24 then dd else acc) 0
+  (depth, (n + 2 ^ depth - 1) / 2 ^ depth)
+
+/-- `OUT := A · B mod (X^r - 1)` for clean `A`, `B` (`n` words each). Scratch arrays are named
+from `pfx`. -/
+def denseMul (pfx : String) (p : Params) (OUT A B : Arr) : Stmt :=
   let n := nW p
   let s := sR p
-  let i := pfx ++ "i"
+  let (depth, leaf) := karaShape p
+  let nPad := leaf * 2 ^ depth
+  let Aℓ := fun (l : Nat) => pfx ++ "A" ++ toString l
+  let Bℓ := fun (l : Nat) => pfx ++ "B" ++ toString l
+  let Pℓ := fun (l : Nat) => pfx ++ "P" ++ toString l
+  let len := fun (l : Nat) => leaf * 2 ^ (depth - l)
   let j := pfx ++ "j"
+  let k := pfx ++ "k"
+  let i := pfx ++ "i"
+  let i' := pfx ++ "i2"
   let am := fun m => pfx ++ "a" ++ toString m
-  block [
-    zeroArr pfx P (2 * n),
-    forR i 0 (c n) (block <|
-      [ld (pfx ++ "a") A (v i)] ++
-      (List.range 5).map (fun m => am m ::= v (pfx ++ "a") &&& .const (mask5 m)) ++
-      [forR j 0 (c n) (block [
-        ld (pfx ++ "b") B (v j),
-        (pfx ++ "lo") ::= clmulLo (fun m => v (am m)) (v (pfx ++ "b")),
-        (pfx ++ "hi") ::= clmulHi (fun m => v (am m)) (v (pfx ++ "b")),
-        ld (pfx ++ "p0") P (v i + v j),
-        st P (v i + v j) (v (pfx ++ "p0") ^^^ v (pfx ++ "lo")),
-        ld (pfx ++ "p1") P (v i + v j + 1),
-        st P (v i + v j + 1) (v (pfx ++ "p1") ^^^ v (pfx ++ "hi"))])]),
+  -- level ℓ → ℓ + 1: halves and their sum
+  let prep := fun (l : Nat) =>
+    let L := len l
+    let H := L / 2
+    forR j 0 (c (3 ^ l)) (forR k 0 (c H) (block [
+      ld (pfx ++ "x") (Aℓ l) (v j * c L + v k),
+      ld (pfx ++ "y") (Aℓ l) (v j * c L + c H + v k),
+      st (Aℓ (l + 1)) (v j * c (3 * H) + v k) (v (pfx ++ "x")),
+      st (Aℓ (l + 1)) (v j * c (3 * H) + c H + v k) (v (pfx ++ "y")),
+      st (Aℓ (l + 1)) (v j * c (3 * H) + c (2 * H) + v k) (v (pfx ++ "x") ^^^ v (pfx ++ "y")),
+      ld (pfx ++ "x") (Bℓ l) (v j * c L + v k),
+      ld (pfx ++ "y") (Bℓ l) (v j * c L + c H + v k),
+      st (Bℓ (l + 1)) (v j * c (3 * H) + v k) (v (pfx ++ "x")),
+      st (Bℓ (l + 1)) (v j * c (3 * H) + c H + v k) (v (pfx ++ "y")),
+      st (Bℓ (l + 1)) (v j * c (3 * H) + c (2 * H) + v k) (v (pfx ++ "x") ^^^ v (pfx ++ "y"))]))
+  -- level ℓ + 1 → ℓ: L + X^H (M + L + H) + X^L H, children's products have 2·(L/2) = L words
+  let combine := fun (l : Nat) =>
+    let L := len l
+    let H := L / 2
+    let child := fun (t : Nat) (e : Exp) => v j * c (3 * L) + c (t * L) + e
+    forR j 0 (c (3 ^ l)) (block [
+      forR k 0 (c L) (block [
+        ld (pfx ++ "x") (Pℓ (l + 1)) (child 0 (v k)),
+        ld (pfx ++ "y") (Pℓ (l + 1)) (child 1 (v k)),
+        st (Pℓ l) (v j * c (2 * L) + v k) (v (pfx ++ "x")),
+        st (Pℓ l) (v j * c (2 * L) + c L + v k) (v (pfx ++ "y"))]),
+      forR k 0 (c L) (block [
+        ld (pfx ++ "x") (Pℓ (l + 1)) (child 0 (v k)),
+        ld (pfx ++ "y") (Pℓ (l + 1)) (child 1 (v k)),
+        ld (pfx ++ "z") (Pℓ (l + 1)) (child 2 (v k)),
+        ld (pfx ++ "t") (Pℓ l) (v j * c (2 * L) + c H + v k),
+        st (Pℓ l) (v j * c (2 * L) + c H + v k)
+          (v (pfx ++ "t") ^^^ v (pfx ++ "x") ^^^ v (pfx ++ "y") ^^^ v (pfx ++ "z"))])])
+  -- the 3^depth schoolbook products of `leaf` words
+  let leaves :=
+    forR j 0 (c (3 ^ depth)) (block [
+      zeroArr (pfx ++ "z") (Pℓ depth) (2 * leaf) (v j * c (2 * leaf)),
+      forR i 0 (c leaf) (block <|
+        [ld (pfx ++ "a") (Aℓ depth) (v j * c leaf + v i)] ++
+        (List.range 5).map (fun m => am m ::= v (pfx ++ "a") &&& .const (mask5 m)) ++
+        [forR i' 0 (c leaf) (block [
+          ld (pfx ++ "b") (Bℓ depth) (v j * c leaf + v i'),
+          (pfx ++ "lo") ::= clmulLo (fun m => v (am m)) (v (pfx ++ "b")),
+          (pfx ++ "hi") ::= clmulHi (fun m => v (am m)) (v (pfx ++ "b")),
+          ld (pfx ++ "p0") (Pℓ depth) (v j * c (2 * leaf) + v i + v i'),
+          st (Pℓ depth) (v j * c (2 * leaf) + v i + v i') (v (pfx ++ "p0") ^^^ v (pfx ++ "lo")),
+          ld (pfx ++ "p1") (Pℓ depth) (v j * c (2 * leaf) + v i + v i' + 1),
+          st (Pℓ depth) (v j * c (2 * leaf) + v i + v i' + 1) (v (pfx ++ "p1") ^^^ v (pfx ++ "hi"))])])])
+  block <| [
+    copyW (pfx ++ "ca") (Aℓ 0) 0 A 0 n,
+    zeroArr (pfx ++ "za") (Aℓ 0) (nPad - n) (c n),
+    copyW (pfx ++ "cb") (Bℓ 0) 0 B 0 n,
+    zeroArr (pfx ++ "zb") (Bℓ 0) (nPad - n) (c n)] ++
+    (List.range depth).map prep ++
+    [leaves] ++
+    (List.range depth).reverse.map combine ++ [
     -- reduce: bit r + i of the product goes to bit i
     forR (pfx ++ "w") 0 (c n) (block [
-      ld (pfx ++ "x") P (v (pfx ++ "w")),
-      ld (pfx ++ "y") P (v (pfx ++ "w") + c (n - 1)),
-      ld (pfx ++ "z") P (v (pfx ++ "w") + c n),
+      ld (pfx ++ "x") (Pℓ 0) (v (pfx ++ "w")),
+      ld (pfx ++ "y") (Pℓ 0) (v (pfx ++ "w") + c (n - 1)),
+      ld (pfx ++ "z") (Pℓ 0) (v (pfx ++ "w") + c n),
       st OUT (v (pfx ++ "w"))
         (v (pfx ++ "x") ^^^ ((v (pfx ++ "y") >>> c s) ||| (v (pfx ++ "z") <<< c (64 - s))))]),
     maskLast pfx p OUT]
@@ -269,7 +339,6 @@ def invert (pfx : String) (p : Params) (OUT A : Arr) : Stmt :=
   let X := pfx ++ "X"
   let G := pfx ++ "G"
   let Y := pfx ++ "Y"
-  let P := pfx ++ "P"
   let st' := pfx ++ "st"
   let l := pub (pfx ++ "l")
   let toT := pub (pfx ++ "toT")
@@ -283,7 +352,7 @@ def invert (pfx : String) (p : Params) (OUT A : Arr) : Stmt :=
       ld toT tab (v st' + c sched.length),
       kSquare (pfx ++ "q") p G F l,
       ifNZ (v toT) (copyW (pfx ++ "c") Y 0 Tt 0 n) (copyW (pfx ++ "d") Y 0 F 0 n),
-      denseMul (pfx ++ "m") p X Y G P,
+      denseMul (pfx ++ "m") p X Y G,
       ifNZ (v toT) (copyW (pfx ++ "e") Tt 0 X 0 n) (copyW (pfx ++ "f") F 0 X 0 n)]),
     -- a^-1 = t^2
     l ::= c (invPow2 p.r 1),
