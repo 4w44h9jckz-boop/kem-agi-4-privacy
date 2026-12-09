@@ -9,8 +9,9 @@ keeping its ciphertexts out of centralized and permanent storage as a hedge for 
 - `APPENDIX.md`: the draft of an appendix post on the KEM swap dry runs
 - `erc/erc-agile-kem-suites.md`: an ERC draft for agile KEM suites, not filed
 - `spec/TUTORIAL.md`: the Lean specification and its proofs, for a reader new to Lean
-- `background/`: notes on stealth addresses, KEMs, the earlier post-quantum proposals and the
-  tools used here, so the rest can be read without other sources open; start at its README
+- `background/`: notes on stealth addresses, KEMs, the earlier post-quantum proposals, what
+  others have deployed and the tools used here, so the rest can be read without other sources
+  open; start at its README
 
 Each directory's README walks through its part. The plan lives on the `PLAN` branch, which is
 never merged.

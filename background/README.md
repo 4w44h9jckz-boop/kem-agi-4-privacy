@@ -20,7 +20,10 @@ read without the earlier work open next to it. They summarize public sources and
    repository.
 7. `formal-verification.md`: the terms and tools behind the proof re-runs in `wallet/README.md`
    and the proofs in `spec/`.
-8. `glossary.md`: the terms of all of the above and of the draft, in one list.
+8. `pq-deployments.md`: what browsers, clouds, messengers, SSH, VPNs and OpenPGP deployed, what
+   governments ask for, what blockchain and privacy projects published, and how the KEM changes
+   made so far went.
+9. `glossary.md`: the terms of all of the above and of the draft, in one list.
 
 ## What was copied in, and from where
 
