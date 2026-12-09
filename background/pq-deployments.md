@@ -25,6 +25,7 @@ group, X25519MLKEM768, carries nearly all of it.
 | iMessage PQ3 | Kyber-1024 for initial keys, Kyber-768 for rekeying, with P-256 | yes | Feb 2024 | [Apple, 21 Feb 2024](https://security.apple.com/blog/imessage-pq3/) |
 | Mullvad | Classic McEliece and ML-KEM, for WireGuard's pre-shared key | yes, on desktop | 9 Jan 2025, when it also moved from Kyber to ML-KEM | [Mullvad](https://mullvad.net/en/blog/2025/1/9/quantum-resistant-tunnels-are-now-the-default-on-desktop) |
 | OpenPGP | ML-KEM-768+X25519 (algorithm 35, MUST), ML-KEM-1024+X448 (36, SHOULD) | n/a | RFC 9980, June 2026 | [RFC 9980](https://www.rfc-editor.org/rfc/rfc9980.txt) |
+| XMTP | X-Wing draft-06 with ML-KEM-768 for the outer wrapper of MLS Welcome messages, which carry the group secrets; messages inside a group stay on X25519 | not stated | live; date not checked | [XMTP security](https://xmtp.org/protocol/security) |
 
 Two patterns matter here. Interactive protocols chose ML-KEM-768, the web because one key share
 has to fit in the first handshake message. Systems that encrypt to keys published for a long
@@ -65,21 +66,27 @@ end-2031.
 
 ## 3. Blockchains and privacy protocols
 
-Among the projects checked, none has shipped post-quantum encryption of notes or stealth
-payments on a mainnet. What exists is drafts, proofs of concept and plans.
+Among the projects checked, one privacy chain runs a post-quantum KEM on its mainnet: Abelian,
+since 2022, with the pre-standard Kyber768 and no elliptic-curve half. Everything else is drafts,
+proofs of concept, pre-mainnet networks and plans.
 
 | Project | What is published | Status | Source |
 |---|---|---|---|
 | Ethereum | the Ethereum Foundation "aims to help Ethereum reach post-quantum security before the end of 2027" (statement of 2 Dec 2026); its roadmap page is about signatures and consensus | goal | [pq.ethereum.org](https://pq.ethereum.org/) |
 | ERC-8441 | ERC-5564 scheme 3, ML-KEM-768 with secp256k1: a 1,250-byte meta-address, 69,330 gas per announcement, 964,737 gas to register | draft | `erc/eip-8441.md` |
 | ZKNOX, PQP Railgun | ML-KEM-768 with Railgun's ECDH, on unchanged contracts; one fixed format | proof of concept on Sepolia (blog post of 5 Nov 2026) | [ZKNOX blog](https://github.com/ZKNoxHQ/blog), branch `zknox/dev-pq` of [ZKNoxHQ/kohaku-rs](https://github.com/ZKNoxHQ/kohaku-rs) |
-| Zcash | ZIP 2005 (Final) makes funds quantum-recoverable and states that note encryption in every pool "is subject to 'Harvest Now, Decrypt Later' attacks"; a forum post (9 Nov 2026) plans ML-KEM ciphertexts in the proposed Tachyon pool | ZIP final; Tachyon a proposal | [ZIP 2005](https://zips.z.cash/zip-2005), [forum](https://forum.zcashcommunity.com/t/vision-for-january-2027/59124) |
-| Monero | the Jamtis draft uses CSIDH-1024 for post-quantum public-key encryption | research draft | [Jamtis draft](https://gist.github.com/tevador/639d083c994c1ef9401832c08e2b7832) |
+| Abelian | a lattice-based privacy chain; both of its transaction libraries, pqringct and pqringctx, set the KEM to liboqs "Kyber768" behind a 4-byte KEM version; a planned "Blanc Fork" adds a choice of signature schemes | mainnet since 2022 | [pqabelian.io](https://pqabelian.io/), [pqringct param.go](https://github.com/pqabelian/pqringct/blob/main/param.go), [pqringctx kem config](https://github.com/pqabelian/pqringctx/blob/main/pqringctxkem/config.go) |
+| Logos | private-account contents "encrypted with ML-KEM-768 and ChaCha20 and stored on-chain", with no elliptic-curve half; chat uses X-Wing | before mainnet (forum post of 26 Oct 2026) | [Logos forum](https://forum.research.logos.co/t/logos-readiness-for-security-threats/736) |
+| Zcash | ZIP 2005 (Final) makes funds quantum-recoverable and states that note encryption in every pool "is subject to 'Harvest Now, Decrypt Later' attacks". ZODL's statement of 4 Dec 2026, which names the other Zcash teams as contributors, plans post-quantum encryption "within the existing shielded protocol", then a new pool. Two designs are drafted: hybrid note encryption with Xiphos, a diversifiable variant of the Kopis KEM (draft ZIPs "Full Post-Quantum Privacy" and "Xiphos", owner Jack Grigg), and, for the proposed Tachyon pool, a payment protocol with fresh ML-KEM keys per sender, sketched in the Tachyon book; Tachyon's own draft ZIP leaves note encryption to such protocols | ZIP 2005 final; the rest drafts, "specifications and activation schedules are still being finalized" | [ZIP 2005](https://zips.z.cash/zip-2005), [statement](https://forum.zcashcommunity.com/t/zcash-s-transition-to-post-quantum-security/59915), [Xiphos draft](https://github.com/zcash/zips/pull/1499), [Tachyon book](https://github.com/tachyon-zcash/tachyon/blob/main/book/src/revisit.md), [Kopis, ePrint 2026/2268](https://eprint.iacr.org/2026/2268) |
+| Monero | the Jamtis draft uses CSIDH-1024. Not re-checked (GitHub refused our fetch): research-lab issue #167 (5 Dec 2026) proposes X448 with the MIKE isogeny key exchange, and #171 (6 Dec 2026) proposes letting each address choose its KEM from a fixed list | research drafts | [Jamtis draft](https://gist.github.com/tevador/639d083c994c1ef9401832c08e2b7832), [#167](https://github.com/monero-project/research-lab/issues/167), [#171](https://github.com/monero-project/research-lab/issues/171) |
+| Firo | its project steward lists "attaching a post-quantum KEM sidecar to current encryption paths" among interim options; a later post in the thread says Spark "is not yet PQ secure" | forum discussion | [Firo forum](https://forum.firo.org/t/firo-s-future-private-digital-money-in-a-post-quantum-world/4260) |
 | Aztec | "full PQ security by the end of 2027" (3 Dec 2026) | goal | [Aztec](https://aztec.network/blog/accelerating-post-quantum-aztec) |
 
-Signatures are further along than encryption in every project checked. Where a project names a
-KEM for encryption, it is ML-KEM-768 with an elliptic curve, except Monero's draft, which
-chose an isogeny-based scheme that allows Diffie-Hellman-like non-interactive use.
+Signatures are further along than encryption in every project checked. The KEMs named for
+encryption differ more than on the web: ML-KEM-768 with an elliptic curve (ERC-8441, ZKNOX),
+ML-KEM-768 alone (Logos, the Tachyon sketch), pre-standard Kyber768 alone (Abelian), a hybrid
+with the Kopis-based Xiphos (the Zcash draft, which keeps diversified addresses), and isogenies in
+Monero's drafts, chosen for Diffie-Hellman-like non-interactive use.
 
 ## 4. How KEM changes actually went
 
