@@ -12,7 +12,7 @@ namespace KemCheck.MLKEM
 open KemSpec.MLKEM
 
 def defaultDir : String :=
-  "/tmp/claude-0/-home-user-kem-agi-4-privacy/58897219-6f24-5d93-b3da-d72f63eeeb22/scratchpad/kemvec/out"
+  "vectors/data/out"
 
 /-- One liboqs vector: `keygen_rand` is the single 64-byte request `d ‖ z`, `encaps_rand` the
 single 32-byte request `m`. -/

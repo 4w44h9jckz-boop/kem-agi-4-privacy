@@ -31,7 +31,7 @@ open KemSpec Lean
 open KemSpec.Kopis
 
 def defaultDir : String :=
-  "/tmp/claude-0/-home-user-kem-agi-4-privacy/58897219-6f24-5d93-b3da-d72f63eeeb22/scratchpad/kemvec/kopis"
+  "vectors/data/kopis"
 
 /-- One line of a CCTV-format file. -/
 structure KVec where

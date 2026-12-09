@@ -16,7 +16,7 @@ several minutes in the interpreter.
 open KemSpec Lean KemImpl.CSIDH
 
 def vecDir : String :=
-  "/tmp/claude-0/-home-user-kem-agi-4-privacy/58897219-6f24-5d93-b3da-d72f63eeeb22/scratchpad/kemvec/csidh/out"
+  "vectors/data/csidh/out"
 
 def checkSpec (P : CSIDH.Params) (path : System.FilePath) : IO Bool := do
   let j ← loadJson path

@@ -1,11 +1,26 @@
 """Build spec/kem, run every vector check, the C emission with memcheck, and the theorem
 inventory, and write one record to bench/results.
 
-Usage (from spec/kem): python3 record.py LAKE OUT.json
+Usage (from spec/kem): python3 record.py LAKE OUT.json VECTORS
+
+VECTORS is the vector root: `out/` from vectors/gen_kem.sh, `acvp/` (NIST ACVP-Server ML-KEM
+internalProjection files), `kopis/` (CCTV kopis vectors and vectors/gen_kopis.py output),
+`x25519.json`, `xwing-draft06.json` and `sha512.json` (vectors/gen_*.py). Each check is given
+its directory explicitly, and the record lists the SHA3-256 of every vector file under VECTORS.
 """
-import datetime, hashlib, json, os, pathlib, platform, re, subprocess, sys, tempfile
+import datetime, hashlib, json, os, pathlib, platform, re, subprocess, sys, tempfile, time
 
 lake, out_path = sys.argv[1], pathlib.Path(sys.argv[2]).resolve()
+vec = pathlib.Path(sys.argv[3]).resolve()
+# arguments each check takes; a check not listed gets the vector root
+EXE_ARGS = {
+    "check-keccak": [],
+    "check-mlkem": [str(vec / "out"), "--acvp", str(vec / "acvp")],
+    "check-ntru": [str(vec / "out")],
+    "check-kopis": [str(vec / "kopis")],
+    "check-xwing": [str(vec)],
+    "check-isogeny": [str(vec / "csidh" / "out")],
+}
 here = pathlib.Path(__file__).resolve().parent
 repo = here.parent.parent
 
@@ -42,12 +57,17 @@ for exe in exes:
     if code != 0:
         checks.append({"check": exe, "pass": False, "detail": "build failed: " + (so + se)[-400:]})
         continue
-    code, so, se = run([str(here / ".lake/build/bin" / exe)])
+    args = EXE_ARGS.get(exe, [str(vec)])
+    t0 = time.monotonic()
+    code, so, se = run([str(here / ".lake/build/bin" / exe)] + args)
+    wall = round(time.monotonic() - t0, 1)
     lines = so.splitlines()
     n_pass = sum(1 for l in lines if l.startswith("PASS"))
     n_fail = sum(1 for l in lines if l.startswith("FAIL"))
     checks.append({"check": exe, "pass": code == 0 and n_fail == 0 and n_pass > 0,
-                   "detail": {"pass_lines": n_pass, "fail_lines": n_fail,
+                   "detail": {"args": [os.path.relpath(a, vec) if a.startswith(str(vec)) else a
+                                       for a in args],
+                              "wall_seconds": wall, "pass_lines": n_pass, "fail_lines": n_fail,
                               "fails": [l for l in lines if l.startswith("FAIL")][:20]}})
 
 code, so, se = run([lake, "build", "emit-c"])
@@ -72,10 +92,13 @@ checks.append({"check": "theorem inventory: no theorem depends on sorryAx", "pas
 rec = {
     "retrieved": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     "commit": run(["git", "rev-parse", "HEAD"])[1].strip(),
-    "command": f"cd spec/kem && python3 record.py {lake} {os.path.relpath(out_path, here)}",
+    "command": f"cd spec/kem && python3 record.py {lake} {os.path.relpath(out_path, here)} VECTORS",
     "inputs": {
         "lean_toolchain": (here / "lean-toolchain").read_text().strip(),
-        "vectors": {str(p.relative_to(repo)): sha3(p) for p in sorted((here / "vectors").glob("*.json"))},
+        "vectors_in_repo": {str(p.relative_to(repo)): sha3(p) for p in sorted((here / "vectors").glob("*.json"))},
+        "vectors": {str(p.relative_to(vec)): sha3(p) for p in sorted(vec.rglob("*"))
+                    if p.is_file() and "build" not in p.relative_to(vec).parts
+                    and (p.suffix in (".json", ".jsonl", ".rsp") or p.name == "SHA3-256SUMS")},
         "gcc": first_line(["gcc", "--version"]),
         "clang": first_line(["clang", "--version"]),
         "valgrind": first_line(["valgrind", "--version"]),
