@@ -1,8 +1,17 @@
 import KemSpec.Isogeny
 import KemImpl.Isogeny
 
-/-! Check the CSIDH specification against the reference implementation's vectors, and the
-constant-time implementation against the specification. -/
+/-!
+Check the CSIDH specification against the reference implementation's vectors (CSIDH-512 and
+CSIDH-1024, written by `vectors/gen_csidh.sh`), and the constant-time implementation against the
+specification: the field operations on random and edge inputs (CSIDH-512, CSIDH-1024, the toy
+prime and two primes just below `2^64` and `2^128`), private-key sampling on the recorded and on
+random requests, and key generation and the group action on the toy prime.
+
+Usage: `check-isogeny [DIR] [--fp-only | --impl-only] [--full512]`. `--full512` also runs the
+constant-time key generation and shared-secret action on the first CSIDH-512 vector, which takes
+several minutes in the interpreter.
+-/
 
 open KemSpec Lean KemImpl.CSIDH
 
@@ -129,6 +138,66 @@ def randKey (P : CSIDH.Params) (s : UInt64) : List Int × UInt64 := Id.run do
     s := s'
   return (e.toList, s)
 
+/-- Random requests concatenated and padded with zero bytes to `keyBufs` requests. -/
+def padRequests (a : ActCfg) (reqs : List Bytes) : Array UInt64 :=
+  let b := reqs.foldl (· ++ ·) ByteArray.empty
+  (Array.range (64 * a.keyBufs)).map fun i => (b[i]?.getD 0).toUInt64
+
+def intOfWord (w : UInt64) : Int := if w.toNat ≥ 2 ^ 63 then (w.toNat : Int) - 2 ^ 64 else w.toNat
+
+/-- Run the constant-time private-key sampling; `none` if it kept fewer than `n` values. -/
+def runSample (a : ActCfg) (reqs : List Bytes) : Option (List Int) :=
+  let σ := CT.run (sampleKey a) (CT.State.ofInputs [] [("kr", padRequests a reqs)])
+  if σ.get "kfull" = 1 then some ((σ.take "e" a.np).toList.map intOfWord) else none
+
+def randBytes (len : Nat) (s : UInt64) : Bytes × UInt64 := Id.run do
+  let mut b := ByteArray.emptyWithCapacity len
+  let mut s := s
+  for _ in [0:len] do
+    let (w, s') := splitmix s
+    b := b.push w.toUInt8
+    s := s'
+  return (b, s)
+
+/-- Private-key sampling against the specification: on the reference's recorded requests (if a
+vector file is given) and on `count` random byte strings. -/
+def checkSample (a : ActCfg) (path : Option System.FilePath) (count : Nat) : IO Bool := do
+  let P := a.params
+  let mut ok := true
+  if let some path := path then
+    let j ← loadJson path
+    let vs ← IO.ofExcept (j.getObjValAs? (Array Json) "vectors")
+    let mut allOk := true
+    for vj in vs do
+      for (rk, sk) in [("keygen_rand_a", "sk_a"), ("keygen_rand_b", "sk_b")] do
+        let r ← IO.ofExcept (Json.hexList vj rk)
+        let e ← IO.ofExcept (vj.getObjValAs? (Array Int) sk)
+        allOk := allOk && runSample a r.toList == some e.toList &&
+          CSIDH.privateOfRandom P r.toList == some e.toList
+    ok := (← report s!"{P.name} impl private-key sampling = reference on {2 * vs.size} recorded requests" allOk) && ok
+  let mut s : UInt64 := 0x5A3
+  let mut allOk := true
+  for _ in [0:count] do
+    let (b, s') := randBytes (64 * a.keyBufs) s
+    s := s'
+    let reqs := (List.range a.keyBufs).map fun i => b.extract (64 * i) (64 * i + 64)
+    allOk := allOk && runSample a reqs == CSIDH.privateOfRandom P reqs
+  ok := (← report s!"{P.name} impl private-key sampling = spec on {count} random inputs" allOk) && ok
+  return ok
+
+/-- Run the constant-time key generation on random requests: private key, public `A`, rounds. -/
+def runKeygen (a : ActCfg) (reqs : List Bytes) (seed : UInt64) : List Int × Nat × Nat := Id.run do
+  let mut rnd : Array UInt64 := #[]
+  let mut t := seed
+  for _ in [0:a.rounds * a.n] do
+    let (w, t') := splitmix t
+    rnd := rnd.push w
+    t := t'
+  let σ := CT.run (keygen a) (CT.State.ofInputs []
+    [("inA", wordsOf a.n 0), ("kr", padRequests a reqs), ("rnd", rnd)])
+  ((σ.take "sk" a.np).toList.map intOfWord, natOfWords (σ.take "out" a.n),
+    (σ.get "roff").toNat / a.n)
+
 /-- The configuration's literals agree with its parameter set. -/
 def cfgOk (a : ActCfg) : Bool :=
   a.n == a.params.limbs && a.np == a.params.n && a.m == a.params.m
@@ -169,10 +238,20 @@ def checkAction (a : ActCfg) (count : Nat) : IO Bool := do
     ok := (← report s!"{P.name} impl action = spec: 2 key pairs, 2 shared secrets (rounds {r1} {r2} {r3} {r4}; {t2 - t1} ms)"
       (ia == pkA && ib == pkB && sa == ss && sb == ss)) && ok
   IO.println s!"  (at most {maxRounds} of {a.rounds} rounds used)"
+  -- key generation end to end: random requests → (e, [a]E₀)
+  for i in [0:2] do
+    let (b, s') := randBytes (64 * a.keyBufs) s
+    s := s'
+    let reqs := (List.range a.keyBufs).map fun k => b.extract (64 * k) (64 * k + 64)
+    let (sk, A, _) := runKeygen a reqs (900 + i.toUInt64)
+    let got := (sk, A)
+    let want := CSIDH.keygen P reqs
+    ok := (← report s!"{P.name} impl keygen (sampling + action) = spec keygen, random requests {i}"
+      (want == some (got.1, CSIDH.leOfNat P.byteLen got.2))) && ok
   return ok
 
-/-- The constant-time action on the reference vectors: Alice's public key from her private key,
-and the shared secret from Bob's public key (`count` vectors; slow in the interpreter). -/
+/-- The constant-time key generation and action on the reference vectors: Alice's key pair from
+her recorded random requests, and the shared secret from Bob's public key (`count` vectors; slow in the interpreter). -/
 def checkActionVectors (a : ActCfg) (path : System.FilePath) (count : Nat) : IO Bool := do
   let P := a.params
   let mut ok ← report s!"{P.name} impl configuration matches the parameters" (cfgOk a)
@@ -183,11 +262,12 @@ def checkActionVectors (a : ActCfg) (path : System.FilePath) (count : Nat) : IO 
     let pka ← IO.ofExcept (Json.hexField vj "pk_a")
     let pkb ← IO.ofExcept (Json.hexField vj "pk_b")
     let ss ← IO.ofExcept (Json.hexField vj "ss")
+    let ra ← IO.ofExcept (Json.hexList vj "keygen_rand_a")
     let t0 ← IO.monoMsNow
-    let (A, r1) := runAction a 0 ska.toList (1000 + i.toUInt64)
-    let okA := CSIDH.leOfNat P.byteLen A == pka
+    let (sk, A, r1) := runKeygen a ra.toList (1000 + i.toUInt64)
+    let okA := sk == ska.toList && CSIDH.leOfNat P.byteLen A == pka
     let t1 ← IO.monoMsNow
-    ok := (← report s!"{P.name} impl keygen action vector {i} ({r1} rounds, {t1 - t0} ms)" okA) && ok
+    ok := (← report s!"{P.name} impl keygen (sampling + action) vector {i} ({r1} rounds, {t1 - t0} ms)" okA) && ok
     let (S, r2) := runAction a (CSIDH.natOfLE pkb) ska.toList (2000 + i.toUInt64)
     let okS := CSIDH.leOfNat P.byteLen S == ss
     let t2 ← IO.monoMsNow
@@ -202,12 +282,17 @@ def main (args : List String) : IO UInt32 := do
   ok := (← checkFp "toy" ⟨2, CSIDH.toy.p⟩ 2000) && ok
   ok := (← checkFp "p = 2^64 - 59" ⟨1, 2 ^ 64 - 59⟩ 2000) && ok
   ok := (← checkFp "p = 2^128 - 159" ⟨2, 2 ^ 128 - 159⟩ 2000) && ok
-  if args.contains "--fp-only" then return if ok then 0 else 1
+  let done (ok : Bool) : IO UInt32 := do
+    IO.println (if ok then "ALL PASS" else "SOME FAILED")
+    return if ok then 0 else 1
+  if args.contains "--fp-only" then return (← done ok)
+  ok := (← checkSample csidh512Cfg (some (dir / "CSIDH-512.json")) 200) && ok
+  ok := (← checkSample csidh1024Cfg (some (dir / "CSIDH-1024.json")) 50) && ok
+  ok := (← checkSample toyCfg none 200) && ok
   ok := (← checkAction toyCfg 4) && ok
   if args.contains "--full512" then
     ok := (← checkActionVectors csidh512Cfg (dir / "CSIDH-512.json") 1) && ok
-  if args.contains "--impl-only" then return if ok then 0 else 1
+  if args.contains "--impl-only" then return (← done ok)
   ok := (← checkSpec CSIDH.csidh512 (dir / "CSIDH-512.json")) && ok
   ok := (← checkSpec CSIDH.csidh1024 (dir / "CSIDH-1024.json")) && ok
-  IO.println (if ok then "ALL PASS" else "SOME FAILED")
-  return if ok then 0 else 1
+  done ok

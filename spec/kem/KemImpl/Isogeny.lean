@@ -18,19 +18,22 @@ implementation of CSIDH", PQCrypto 2019, ePrint 2018/1198):
 
 The algorithm's one data-dependent decision is whether `K` is the point at infinity: then no
 isogeny of degree `ℓᵢ` can be built from this round's point, and the step is retried in a later
-round. This bit is published with `declassify` (variable `kz`), as in the published constant-time
-CSIDH algorithms. Publishing it is harmless: `K = ∞` exactly when the random point's order is not
-divisible by `ℓᵢ`. `P₀` is uniform on a cyclic group of order divisible by `ℓᵢ` whichever direction
-the secret sign selects, so the bit is 1 with probability `1/ℓᵢ` independently of the private
-key and of the current curve; the number of rounds and the remaining step counts (`bud`, `rem`)
-are functions of these bits only. (The random `u` is reduced from `bits(p)` random bits by one
-conditional subtraction, so it is not exactly uniform; this changes the bit's distribution by a
-negligible amount and does not involve the key.)
+round. This bit is published with `declassify` (variable `kz`), as the published constant-time
+CSIDH algorithms above do. Why that is harmless (their argument): `K = ∞` exactly when the order
+of the round's random point is not divisible by `ℓᵢ`. Whichever direction the secret sign
+selects, the `ℓᵢ`-part of that point lies in a cyclic group of order `ℓᵢ` (on the curve or on
+the twist, both of order `p + 1`), and for a random point it is trivial with probability about
+`1/ℓᵢ`, whatever the private key and the current curve. The number of rounds and the remaining
+step counts (`bud`, `rem`) are functions of these bits only. Elligator 2 does not give exactly
+uniformly distributed points, and `u` is reduced from `bits(p)` random bits by one conditional
+subtraction, so "independent of the key" is the same heuristic the papers rely on, not a proof.
 
 Inputs: `inA` (public, the curve coefficient `A < p` in normal form, as words), `e` (secret,
 one two's-complement word per prime), `rnd` (secret, `n` words per round). Output: `out`, the
-resulting coefficient in normal form. Public-key validation (supersingularity) works on public
-data only and is left to the specification.
+resulting coefficient in normal form. `sampleKey` draws `e` from random bytes as the reference
+implementation does, and `keygen` is `sampleKey` followed by the action on `E₀`. The shared
+secret is the action on the peer's public key; its validation (supersingularity, §5 Algorithm 1)
+works on public data only and is left to the specification.
 -/
 
 namespace KemImpl.CSIDH
@@ -45,6 +48,8 @@ structure ActCfg where
   np : Nat
   m : Nat
   rounds : Nat
+  /-- 64-byte random requests that private-key sampling always consumes (`sampleKey`). -/
+  keyBufs : Nat
 
 namespace ActCfg
 def fp (a : ActCfg) : FpCfg := ⟨a.n, a.params.p⟩
@@ -186,6 +191,40 @@ def action : Stmt := block [
   fmul c "nA" "cA" "nI",
   fmul c "out" "nA" "cUnit"]
 
+/-- Private exponents from random bytes, as the reference implementation draws them (see
+`KemSpec.CSIDH.privateOfRandom`), without branching on them. The reference reads 64-byte
+requests until it has kept `n` of the signed 4-bit values in `{−m, …, m}`; how many it reads
+depends on the secret bytes. This program always reads `keyBufs` requests (`kr`, one byte per
+word): every value is tested, and value number `t` is written to slot `cnt` (the number kept
+before it) with a mask over all slots, if it is kept and `cnt < n`. When the reference needs at
+most `keyBufs` requests the result is the same (later bytes are ignored); `kfull` is 1 if `n`
+values were kept. With `keyBufs` = 2 for CSIDH-512 (256 values, 74 needed, each kept with
+probability 11/16) or 8 for CSIDH-1024 (1024 values, 130 needed, probability 5/16), falling
+short is far less likely than `2⁻¹²⁸`. -/
+def sampleKey : Stmt := block [
+  forR "ki" 0 (.const a.np.toUInt64) (st "e" (v "ki") 0),
+  "kcnt" ::= 0,
+  forR "kt" 0 (.const (128 * a.keyBufs).toUInt64) (block [
+    ld "kb" "kr" (v "kt" >>> 1),
+    "kv" ::= (v "kb" >>> ((v "kt" &&& 1) <<< 2)) &&& 15,
+    "ks" ::= (v "kv" ^^^ 8) - 8,                          -- sign-extended
+    "ku" ::= v "ks" + .const a.m.toUInt64,                -- kept iff ku ≤ 2m (unsigned)
+    "kacc" ::= borrowE (v "ku") (.const (2 * a.m + 1).toUInt64) (v "ku" - .const (2 * a.m + 1).toUInt64) &&&
+      borrowE (v "kcnt") (.const a.np.toUInt64) (v "kcnt" - .const a.np.toUInt64),
+    forR "ki" 0 (.const a.np.toUInt64) (block [
+      ld "kx" "e" (v "ki"),
+      "km" ::= (0 : Exp) - (v "kacc" &&& eqBit (v "kcnt") (v "ki")),
+      st "e" (v "ki") (select (v "km") (v "ks") (v "kx"))]),
+    "kcnt" ::= v "kcnt" + v "kacc"]),
+  "kfull" ::= eqBit (v "kcnt") (.const a.np.toUInt64)]
+
+/-- Key generation: the private key `sk` (a copy of `e`, which the action consumes) from the
+random requests `kr`, then `out := [a] E₀` (with `inA = 0`). -/
+def keygen : Stmt := block [
+  sampleKey a,
+  forR "ki" 0 (.const a.np.toUInt64) (block [ld "kx" "e" (v "ki"), st "sk" (v "ki") (v "kx")]),
+  action a]
+
 end
 
 /-! ## Constant time -/
@@ -216,9 +255,12 @@ def isogenyPolicy : Policy := ⟨["fi", "fj", "gd", "gk"], ["cP", "cOne", "cZero
 
 /-! ### Parameter sets -/
 
-def csidh512Cfg : ActCfg := ⟨KemSpec.CSIDH.csidh512, 8, 74, 5, 60⟩
-def csidh1024Cfg : ActCfg := ⟨KemSpec.CSIDH.csidh1024, 16, 130, 2, 60⟩
-def toyCfg : ActCfg := ⟨KemSpec.CSIDH.toy, 2, 19, 2, 40⟩
+def csidh512Cfg : ActCfg := ⟨KemSpec.CSIDH.csidh512, 8, 74, 5, 60, 2⟩
+def csidh1024Cfg : ActCfg := ⟨KemSpec.CSIDH.csidh1024, 16, 130, 2, 60, 8⟩
+def toyCfg : ActCfg := ⟨KemSpec.CSIDH.toy, 2, 19, 2, 40, 2⟩
+
+/-- Private-key sampling: the random bytes `kr`, the exponents and every temporary are secret. -/
+def samplePolicy : Policy := ⟨["ki", "kt"], []⟩
 
 /-! ### Theorems
 
@@ -251,6 +293,25 @@ theorem csidh512_isogeny_ct :
     ConstantTime .std isogenyPolicy
       (isogeny csidh512Cfg.fp (pt "k") [pt "p0", pt "p1"] [pt "g0", pt "g1"]) :=
   .of_check (by decide +kernel) (by decide +kernel)
+
+theorem csidh512_sampleKey_ct : ConstantTime .std samplePolicy (sampleKey csidh512Cfg) :=
+  .of_check (by decide +kernel) (by decide +kernel)
+theorem csidh1024_sampleKey_ct : ConstantTime .std samplePolicy (sampleKey csidh1024Cfg) :=
+  .of_check (by decide +kernel) (by decide +kernel)
+
+/-- Key generation (sampling, then the action on `E₀`), with `actPolicy` plus the sampling
+counters public. -/
+def keygenPolicy : Policy := ⟨actPolicy.pubVars ++ samplePolicy.pubVars, actPolicy.pubArrs⟩
+
+theorem toy_keygen_ct : ∀ σ₁ σ₂, LowEq keygenPolicy σ₁ σ₂ →
+    Related keygenPolicy (exec .std (keygen toyCfg) σ₁) (exec .std (keygen toyCfg) σ₂) :=
+  ct_sound .std keygenPolicy _ (by decide +kernel)
+theorem csidh512_keygen_ct : ∀ σ₁ σ₂, LowEq keygenPolicy σ₁ σ₂ →
+    Related keygenPolicy (exec .std (keygen csidh512Cfg) σ₁) (exec .std (keygen csidh512Cfg) σ₂) :=
+  ct_sound .std keygenPolicy _ (by decide +kernel)
+theorem csidh1024_keygen_ct : ∀ σ₁ σ₂, LowEq keygenPolicy σ₁ σ₂ →
+    Related keygenPolicy (exec .std (keygen csidh1024Cfg) σ₁) (exec .std (keygen csidh1024Cfg) σ₂) :=
+  ct_sound .std keygenPolicy _ (by decide +kernel)
 
 theorem toy_action_ct : ∀ σ₁ σ₂, LowEq actPolicy σ₁ σ₂ →
     Related actPolicy (exec .std (action toyCfg) σ₁) (exec .std (action toyCfg) σ₂) :=
