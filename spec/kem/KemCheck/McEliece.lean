@@ -1,5 +1,6 @@
 import KemSpec.McEliece
 import KemImpl.McEliece.Encap
+import KemImpl.McEliece.KeyGen
 
 /-! Check the Classic McEliece specification on the liboqs vectors. -/
 
@@ -38,9 +39,17 @@ def runEncap (p : Params) (pk : Bytes) (rands : Array Bytes) : Bytes × Bytes :=
   let σ' := CT.run (KemImpl.McEliece.encap p) σ
   (Bytes.ofWords (σ'.take "ct" p.ctBytes), Bytes.ofWords (σ'.take "ss" 32))
 
-def checkImpl (p : Params) (vs : Array Vec) : IO Bool := do
+def runKeyGen (p : Params) (seed : Bytes) : Bytes × Bytes :=
+  let σ := CT.State.ofInputs [] [("seed", seed.toWords)]
+  let σ' := CT.run (KemImpl.McEliece.keyGen p) σ
+  (Bytes.ofWords (σ'.take "pk" p.pkBytes), Bytes.ofWords (σ'.take "sk" p.skBytes))
+
+def checkImpl (p : Params) (vs : Array Vec) (keygen : Bool) : IO Bool := do
   let mut ok := true
   for (vec, i) in vs.zipIdx do
+    if keygen then
+      let ((pk, sk), tk) ← timed fun _ => runKeyGen p vec.keygenRand[0]!
+      ok := (← report s!"{p.name} impl keygen vector {i} ({tk} ms)" (pk == vec.pk && sk == vec.sk)) && ok
     let ((ct, ss), te) ← timed fun _ => runEncap p vec.pk vec.encapsRand
     ok := (← report s!"{p.name} impl encaps vector {i} ({te} ms)" (ct == vec.ct && ss == vec.ss)) && ok
     let (ss, td) ← timed fun _ => runDecap p vec.ct vec.sk
@@ -71,12 +80,14 @@ def main (args : List String) : IO UInt32 := do
   let dir : System.FilePath := (args.filter (!·.startsWith "--")).headD
     "/tmp/claude-0/-home-user-kem-agi-4-privacy/58897219-6f24-5d93-b3da-d72f63eeeb22/scratchpad/kemvec/out"
   let mut ok := true
+  let only := args.filterMap (·.dropPrefix? "--only=") |>.map (·.toString)
   for p in [mceliece348864, mceliece348864f, mceliece460896] do
+    if !only.isEmpty && !only.contains p.name then continue
     let j ← loadJson (dir / s!"{p.name}.json")
     let vjs ← IO.ofExcept (j.getObjValAs? (Array Json) "vectors")
     let vs ← IO.ofExcept (vjs.mapM Vec.ofJson)
     if !args.contains "--impl-only" then
       ok := (← checkSpec p vs) && ok
-    ok := (← checkImpl p vs) && ok
+    ok := (← checkImpl p vs (!args.contains "--no-keygen")) && ok
   IO.println (if ok then "ALL PASS" else "SOME FAILED")
   return if ok then 0 else 1
