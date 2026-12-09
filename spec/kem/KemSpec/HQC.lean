@@ -11,8 +11,8 @@ multiplication in `R = F_2[X]/(X^n − 1)` (Section 3.3) and the concatenated co
 `KemSpec.HQC.Code`).
 
 The document leaves byte-level details to its reference implementation; where they matter they
-come from the implementation liboqs 0.16.0 ships (which matches the NIST KAT digests), and the
-known-answer vectors decide. Where the vectors and the document differ:
+come from the reference implementation the known-answer vectors were produced with (see
+`vectors/` and the README), and the vectors decide. Where the vectors and the document differ:
 
 * `SampleFixedWeightVect` draws `rand(n − i)` as `⌊x (n − i) / 2^32⌋` from a 32-bit little-endian
   `x`, not `x mod (n − i)` as Section 3.2 writes, and the `i`-th 4-byte draw goes to position `i`
@@ -23,9 +23,10 @@ known-answer vectors decide. Where the vectors and the document differ:
 * `SampleVect` reads `⌈n/8⌉` bytes as a little-endian integer and drops the bits from `n` up.
 * The domain separators (Table 1) are single bytes appended to the input: XOF 1, G 0, H 1, I 2, J 3.
 * `C.Decode` never reports `⊥`; a wrong message is rejected by the re-encryption check.
-* `u` and `s` are read from `⌈n/8⌉` bytes with the bits from `n` up dropped. (liboqs keeps such
-  bits of a malformed key or ciphertext and folds them only once modulo `X^n − 1`; for a
-  ciphertext the result is the same, since re-encryption then never matches.)
+* `u` and `s` are read from `⌈n/8⌉` bytes with the bits from `n` up dropped. (The reference
+  implementation keeps such bits of a malformed key or ciphertext and folds them only once
+  modulo `X^n − 1`; for a ciphertext the result is the same, since re-encryption then never
+  matches.)
 * `σ` has `k/8` bytes, as Section 4.2's `|dk_KEM|` says (Section 3.6 writes `|k|`).
 
 Vectors in `R` are naturals below `2^n` (bit `i` the coefficient of `X^i`); byte strings encode

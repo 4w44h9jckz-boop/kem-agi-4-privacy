@@ -1,7 +1,7 @@
 import KemSpec.HQC
 import KemImpl.HQC
 
-/-! Check the HQC specification and its constant-time implementation on the liboqs vectors.
+/-! Check the HQC specification and its constant-time implementation on the known-answer vectors.
 
 Usage: `check-hqc [vector dir] [parameter sets]`, e.g. `check-hqc dir HQC-1,HQC-3`. -/
 
