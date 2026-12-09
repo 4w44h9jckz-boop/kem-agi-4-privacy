@@ -94,31 +94,37 @@ def sqTerms (a : String) (k : Nat) : Exp :=
 def sqLimb (a : String) (k : Nat) : Exp :=
   if k + 1 < nLimbs then sqTerms pfx a k + 38 * sqTerms pfx a (k + nLimbs) else sqTerms pfx a k
 
-/-- `dst := a · b`: schoolbook product folded mod `2^256 - 38` into `t`, then two carry passes,
-the second writing `dst`. -/
+/-- `dst := a · b`: schoolbook product folded mod `2^256 - 38` into `t`, two carry passes on `t`
+(`carry2_correct` in `KemImpl.X25519.Proofs` gives the resulting limb bounds), then a copy. -/
 def fmul (dst a b : String) : Stmt := block [
   block (limbs.map fun k => L pfx "t" k ::= mulLimb pfx a b k),
   carry pfx "t" "t",
-  carry pfx "t" dst]
+  carry pfx "t" "t",
+  fcopy pfx dst "t"]
 
 /-- `dst := a²` -/
 def fsq (dst a : String) : Stmt := block [
   block (limbs.map fun k => L pfx "t" k ::= sqLimb pfx a k),
   carry pfx "t" "t",
-  carry pfx "t" dst]
+  carry pfx "t" "t",
+  fcopy pfx dst "t"]
 
 /-- `dst := n · a` for a constant `n < 2^18`. -/
 def fmulSmall (dst a : String) (n : Word) : Stmt := block [
   block (limbs.map fun k => L pfx "t" k ::= v (L pfx a k) * .const n),
   carry pfx "t" "t",
-  carry pfx "t" dst]
+  carry pfx "t" "t",
+  fcopy pfx dst "t"]
 
-/-- Section 5's `cswap` on elements `a` and `b` with the mask held in variable `m` (all ones or
-zero): `c := m & (a_i ^ b_i); a_i ^= c; b_i ^= c` for every limb. -/
-def cswap (m a b : String) : Stmt := block (limbs.flatMap fun i => [
+/-- Limb `i` of `cswap`: `c := m & (a_i ^ b_i); a_i ^= c; b_i ^= c`. -/
+def cswapLimb (m a b : String) (i : Nat) : List Stmt := [
   V pfx "c" ::= v (V pfx m) &&& (v (L pfx a i) ^^^ v (L pfx b i)),
   L pfx a i ::= v (L pfx a i) ^^^ v (V pfx "c"),
-  L pfx b i ::= v (L pfx b i) ^^^ v (V pfx "c")])
+  L pfx b i ::= v (L pfx b i) ^^^ v (V pfx "c")]
+
+/-- Section 5's `cswap` on elements `a` and `b` with the mask held in variable `m` (all ones or
+zero), limb by limb. -/
+def cswap (m a b : String) : Stmt := block (limbs.flatMap (cswapLimb pfx m a b))
 
 /-! ## Canonical form -/
 
