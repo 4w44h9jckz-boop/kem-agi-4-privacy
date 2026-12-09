@@ -6,6 +6,7 @@
 # With --report, memcheck errors in the other programs are listed as REPORT lines instead of
 # failing the run (for the plain printing, where the compiler is free to add such code).
 # Programs run in parallel (JOBS, default nproc); the output lists them in name order.
+# Binaries are deleted after their run unless KEEP=1; memcheck logs (*.vg) are kept.
 # Usage: ctc/run.sh DIR [--report]
 #   after: lake build emit-c && .lake/build/bin/emit-c OUT   (DIR is OUT/barrier or OUT/plain)
 set -uo pipefail
@@ -32,6 +33,7 @@ one() {
           elif [ "$MODE" = "--report" ]; then echo "REPORT memcheck $n $cc $opt: $kinds"
           else echo "FAIL memcheck $n $cc $opt: $kinds (see $b.vg)"; fi;;
       esac
+      [ "${KEEP:-0}" = 1 ] || rm -f "$b"
     done
   done > "$D/$n.result"
 }
