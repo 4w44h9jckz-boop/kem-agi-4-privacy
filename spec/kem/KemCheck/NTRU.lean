@@ -3,6 +3,7 @@ import KemSpec.NTRU
 import KemSpec.NTRUPrime
 import KemImpl.SHA512
 import KemImpl.NTRUPrime
+import KemImpl.NTRU
 
 /-! Check SHA-512, NTRU and Streamlined NTRU Prime against their vectors. -/
 
@@ -111,13 +112,30 @@ def checkNtruPrimeImpl (dir : System.FilePath) (P : NTRUPrime.Params) : IO Bool 
     ok := (← checkKem s!"{P.name} impl vector {i}" v kg en de) && ok
   return ok
 
+def checkNtruImpl (dir : System.FilePath) (P : NTRU.Params) : IO Bool := do
+  let vs ← loadVecs (dir / s!"{P.name}.json")
+  let mut ok := true
+  for (v, i) in vs.zipIdx do
+    let kg ← timed "keygen" fun _ => pure <|
+      pair (runBytes (KemImpl.NTRU.keygen P) [("rand", concatAll v.keygenRand)]
+        [("pk", P.kemPublicKeyBytes), ("sk", P.kemPrivateKeyBytes)])
+    let en ← timed "encaps" fun _ => pure <|
+      (pair (runBytes (KemImpl.NTRU.encaps P) [("pk", v.pk), ("rand", v.encapsRand[0]!)]
+        [("ct", P.kemCiphertextBytes), ("ss", 32)])).getD (.empty, .empty)
+    let de := fun ct =>
+      (runBytes (KemImpl.NTRU.decaps P) [("sk", v.sk), ("ct", ct)] [("ss", 32)]).headD .empty
+    ok := (← checkKem s!"{P.name} impl vector {i}" v kg en de) && ok
+  return ok
+
 def main (args : List String) : IO UInt32 := do
-  let dir : System.FilePath := args.headD defaultDir
+  let dir : System.FilePath := (args.filter (!·.startsWith "--")).headD defaultDir
   let mut ok := true
   ok := (← checkSha512 (dir / ".." / "sha512.json")) && ok
   ok := (← checkNtruPrimeSpec dir NTRUPrime.sntrup761) && ok
-  ok := (← checkNtruPrimeImpl dir NTRUPrime.sntrup761) && ok
+  if !args.contains "--skip-sntrup" then
+    ok := (← checkNtruPrimeImpl dir NTRUPrime.sntrup761) && ok
   for P in [NTRU.hps2048509, NTRU.hps2048677, NTRU.hps4096821, NTRU.hrss701] do
     ok := (← checkNtruSpec dir P) && ok
+    ok := (← checkNtruImpl dir P) && ok
   IO.println (if ok then "ALL PASS" else "SOME FAILED")
   return if ok then 0 else 1
