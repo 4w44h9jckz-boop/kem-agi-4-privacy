@@ -64,7 +64,7 @@ def smallOddPrimes (k bound : Nat) : List Nat :=
   ((List.range bound).filter fun q => q % 2 = 1 && isPrime q).take k
 
 /-- CSIDH-512 (§8.1): `ℓ₁, …, ℓ₇₃` are the smallest 73 odd primes and `ℓ₇₄ = 587`; `m = 5`
-(§7.1 and Table 2: `11⁷⁴ ≈ 2²⁵⁶`). -/
+(§1 "Why supersingular?": `log₂ 11⁷⁴ ≈ 256`). -/
 def csidh512 : Params := ⟨"CSIDH-512", smallOddPrimes 73 400 ++ [587], 5⟩
 
 /-- CSIDH-1024 as the reference implementation defines it (directory `p1024/`, `params.h`:
