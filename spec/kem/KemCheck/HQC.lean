@@ -8,7 +8,7 @@ Usage: `check-hqc [vector dir] [parameter sets]`, e.g. `check-hqc dir HQC-1,HQC-
 open KemSpec Lean
 
 def defaultDir : String :=
-  "/tmp/claude-0/-home-user-kem-agi-4-privacy/58897219-6f24-5d93-b3da-d72f63eeeb22/scratchpad/kemvec/out"
+  "vectors/data/out"
 
 structure Vec where
   seedKem : Bytes
