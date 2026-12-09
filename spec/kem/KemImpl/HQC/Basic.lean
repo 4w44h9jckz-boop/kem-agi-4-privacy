@@ -184,7 +184,21 @@ def xorSupport (n w : Nat) (S O : Arr) : Stmt :=
       ld "mx" O (v "mi"),
       st O (v "mi") (v "mx" ^^^ (v "mb" &&& eqMask (v "mi") (v "mq")))])])
 
-/-! ## Fixed-weight sampling -/
+/-! ## Fixed-weight sampling
+
+The samplers multiply secret values by public ones. They do it with shifts and additions,
+so that the programs are constant time also under `LeakModel.mulVar` (cores whose multiplier
+takes data-dependent time). -/
+
+/-- `x · c` for a constant `c`: the sum of `x << i` over the set bits `i` of `c`. -/
+def mulConst (x : Exp) (c : Nat) : Exp :=
+  (List.range (Nat.log2 c + 1)).foldl (fun (acc : Exp) (i : Nat) =>
+    if c.testBit i then acc + (x <<< nat i) else acc) 0
+
+/-- `x · y` for a public `y < 2^bits`: the sum of `x << i` masked by bit `i` of `y`. -/
+def mulPub (x y : Exp) (bits : Nat) : Exp :=
+  (List.range bits).foldl (fun (acc : Exp) (i : Nat) =>
+    acc + (((0 : Exp) - ((y >>> nat i) &&& (1 : Exp))) &&& (x <<< nat i))) 0
 
 /-- `SampleFixedWeightVect` (no rejection) from `4w` bytes of `buf` at `off`: `S[i] := i + ⌊x_i (n − i) / 2^32⌋`,
 then from `i = w − 2` down, `S[i] := i` if it equals a later position. -/
@@ -195,7 +209,7 @@ def sampleFixedWeight (n w : Nat) (buf : Arr) (off : Nat) (S : Arr) : Stmt := bl
     ld "f2" buf ((v "fi" <<< 2) + nat (off + 2)),
     ld "f3" buf ((v "fi" <<< 2) + nat (off + 3)),
     "fx" ::= v "f0" ||| (v "f1" <<< 8) ||| (v "f2" <<< 16) ||| (v "f3" <<< 24),
-    st S (v "fi") (v "fi" + ((v "fx" * (nat n - v "fi")) >>> 32))]),
+    st S (v "fi") (v "fi" + (mulPub (v "fx") (nat n - v "fi") (Nat.log2 n + 1) >>> 32))]),
   forR "fi" 0 (nat (w - 1)) (block [
     -- i = w − 2 − fi
     ld "fp" S (nat (w - 2) - v "fi"),
@@ -208,9 +222,11 @@ def sampleFixedWeight (n w : Nat) (buf : Arr) (off : Nat) (S : Arr) : Stmt := bl
 /-- `⌊2^32 / n⌋`, the Barrett constant for reducing 24-bit candidates. -/
 def barrettMu (n : Nat) : Nat := 2 ^ 32 / n
 
-/-- `x mod n` for `x < 2^24` without division: one Barrett step and one conditional subtraction. -/
+/-- `x mod n` for `x < 2^24` without division: one Barrett step and one conditional subtraction.
+Uses the temporary `rq`; `x` must not mention `rq`. -/
 def barrettE (n : Nat) (x : Exp) (r : Var) : Stmt := block [
-  r ::= x - ((x * nat (barrettMu n)) >>> 32) * nat n,
+  "rq" ::= mulConst x (barrettMu n) >>> 32,
+  r ::= x - mulConst (v "rq") n,
   r ::= v r - (nat n &&& ((0 : Exp) - ((1 : Exp) - ltBit (v r) (nat n))))]
 
 /-- Process one 24-bit candidate (in `rc`, valid flag in `rk`) for the support `S` holding `cnt`
