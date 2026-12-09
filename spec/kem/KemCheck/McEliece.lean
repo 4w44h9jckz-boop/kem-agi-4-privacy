@@ -107,7 +107,7 @@ def profileKeyGen (p : Params) (seed : Bytes) : IO Unit := do
 
 def main (args : List String) : IO UInt32 := do
   let dir : System.FilePath := (args.filter (!·.startsWith "--")).headD
-    "/tmp/claude-0/-home-user-kem-agi-4-privacy/58897219-6f24-5d93-b3da-d72f63eeeb22/scratchpad/kemvec/out"
+    "vectors/data/out"
   let mut ok := true
   if args.contains "--profile" then
     let j ← loadJson (dir / "Classic-McEliece-348864f.json")

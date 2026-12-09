@@ -22,6 +22,8 @@ EXE_ARGS = {
     "check-isogeny": [str(vec / "csidh" / "out")],
     "check-frodo": [str(vec / "out")],
     "check-hqc": [str(vec / "out")],
+    "check-mceliece": [str(vec / "out")],
+    "check-bike": [str(vec / "out")],
 }
 here = pathlib.Path(__file__).resolve().parent
 repo = here.parent.parent
