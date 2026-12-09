@@ -2,6 +2,7 @@ import KemSpec.SHA512
 import KemSpec.NTRU
 import KemSpec.NTRUPrime
 import KemImpl.SHA512
+import KemImpl.NTRUPrime
 
 /-! Check SHA-512, NTRU and Streamlined NTRU Prime against their vectors. -/
 
@@ -76,11 +77,46 @@ def checkNtruPrimeSpec (dir : System.FilePath) (P : NTRUPrime.Params) : IO Bool 
       (NTRUPrime.encap P v.pk v.encapsRand[0]!) (NTRUPrime.decap P v.sk)) && ok
   return ok
 
+/-- Run a program on byte-array inputs and read byte-array outputs. -/
+def runBytes (prog : CT.Stmt) (ins : List (String × Bytes)) (outs : List (String × Nat)) :
+    List Bytes :=
+  let σ := CT.run prog (CT.State.ofInputs [] (ins.map fun (a, b) => (a, b.toWords)))
+  outs.map fun (a, n) => Bytes.ofWords (σ.take a n)
+
+def pair : List Bytes → Option (Bytes × Bytes)
+  | [a, b] => some (a, b)
+  | _ => none
+
+def concatAll (bs : Array Bytes) : Bytes := bs.foldl (· ++ ·) ByteArray.empty
+
+def timed {α} (label : String) (x : Unit → IO α) : IO α := do
+  let t0 ← IO.monoMsNow
+  let r ← x ()
+  let t1 ← IO.monoMsNow
+  IO.println s!"  [{label}: {t1 - t0} ms]"
+  return r
+
+def checkNtruPrimeImpl (dir : System.FilePath) (P : NTRUPrime.Params) : IO Bool := do
+  let vs ← loadVecs (dir / s!"{P.name}.json")
+  let mut ok := true
+  for (v, i) in vs.zipIdx do
+    let kg ← timed "keygen" fun _ => pure <|
+      pair (runBytes (KemImpl.NTRUPrime.keygen P) [("rand", concatAll v.keygenRand)]
+        [("pk", KemImpl.NTRUPrime.pkBytes), ("sk", v.sk.size)])
+    let en ← timed "encaps" fun _ => pure <|
+      (pair (runBytes (KemImpl.NTRUPrime.encaps P) [("pk", v.pk), ("rand", v.encapsRand[0]!)]
+        [("ct", KemImpl.NTRUPrime.ctBytes), ("ss", 32)])).getD (.empty, .empty)
+    let de := fun ct =>
+      (runBytes (KemImpl.NTRUPrime.decaps P) [("sk", v.sk), ("ct", ct)] [("ss", 32)]).headD .empty
+    ok := (← checkKem s!"{P.name} impl vector {i}" v kg en de) && ok
+  return ok
+
 def main (args : List String) : IO UInt32 := do
   let dir : System.FilePath := args.headD defaultDir
   let mut ok := true
   ok := (← checkSha512 (dir / ".." / "sha512.json")) && ok
   ok := (← checkNtruPrimeSpec dir NTRUPrime.sntrup761) && ok
+  ok := (← checkNtruPrimeImpl dir NTRUPrime.sntrup761) && ok
   for P in [NTRU.hps2048509, NTRU.hps2048677, NTRU.hps4096821, NTRU.hrss701] do
     ok := (← checkNtruSpec dir P) && ok
   IO.println (if ok then "ALL PASS" else "SOME FAILED")
