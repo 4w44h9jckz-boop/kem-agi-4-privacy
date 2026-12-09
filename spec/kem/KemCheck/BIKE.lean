@@ -1,4 +1,5 @@
 import KemSpec.BIKE
+import KemImpl.BIKE
 
 /-! Check the BIKE specification (and the constant-time implementation) on the liboqs vectors. -/
 
@@ -37,14 +38,42 @@ def checkSpec (p : BIKE.Params) (i : Nat) (v : Vec) : IO Bool := do
   IO.println s!"  ({t1 - t0} ms)"
   return ok1 && ok2 && ok3 && ok4
 
+/-- Run a program on byte inputs and read byte outputs. -/
+def runImpl (prog : CT.Stmt) (ins : List (String × Bytes)) (outs : List (String × Nat)) : List Bytes :=
+  let σ := CT.State.ofInputs [] (ins.map fun (a, b) => (a, b.toWords))
+  let σ' := CT.run prog σ
+  outs.map fun (a, n) => Bytes.ofWords (σ'.take a n)
+
+def timed (label : String) (f : Unit → Bool) : IO Bool := do
+  let t0 ← IO.monoMsNow
+  let ok ← report label (f ())
+  let t1 ← IO.monoMsNow
+  IO.println s!"  ({t1 - t0} ms)"
+  (← IO.getStdout).flush
+  return ok
+
+def checkImpl (p : BIKE.Params) (i : Nat) (v : Vec) : IO Bool := do
+  let ok1 ← timed s!"{p.name} impl keygen vector {i}" fun _ =>
+    runImpl (KemImpl.BIKE.keygen p) [("rand", v.kr)] [("pk", p.pkBytes), ("sk", p.skBytes)] == [v.pk, v.sk]
+  let ok2 ← timed s!"{p.name} impl encaps vector {i}" fun _ =>
+    runImpl (KemImpl.BIKE.encaps p) [("pk", v.pk), ("rand", v.er)] [("ct", p.ctBytes), ("ss", 32)] == [v.ct, v.ss]
+  let ok3 ← timed s!"{p.name} impl decaps vector {i}" fun _ =>
+    runImpl (KemImpl.BIKE.decaps p) [("ct", v.ct), ("sk", v.sk)] [("ss", 32)] == [v.ss]
+  let ok4 ← timed s!"{p.name} impl decaps (bad ct) vector {i}" fun _ =>
+    runImpl (KemImpl.BIKE.decaps p) [("ct", v.ctBad), ("sk", v.sk)] [("ss", 32)] == [v.ssBad]
+  return ok1 && ok2 && ok3 && ok4
+
 def main (args : List String) : IO UInt32 := do
+  -- arguments: [vector directory] [parameter set names...]
   let dir := args.headD defaultDir
+  let names := args.drop 1
   let mut ok := true
-  for p in BIKE.all do
+  for p in BIKE.all.filter (fun p => names.isEmpty || names.contains p.name) do
     let j ← loadJson (System.FilePath.mk dir / s!"{p.name}.json")
     let vs ← IO.ofExcept (j.getObjValAs? (Array Json) "vectors")
     for (vj, i) in vs.zipIdx do
       let v ← IO.ofExcept (Vec.ofJson vj)
       ok := (← checkSpec p i v) && ok
+      ok := (← checkImpl p i v) && ok
   IO.println (if ok then "ALL PASS" else "SOME FAILED")
   return if ok then 0 else 1

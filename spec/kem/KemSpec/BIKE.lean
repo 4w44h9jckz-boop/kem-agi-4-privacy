@@ -293,7 +293,7 @@ def keygen (p : Params) (rand : Bytes) : Bytes × Bytes :=
   let h0 := Poly.ofSupport p.r w0.toList
   let h1 := Poly.ofSupport p.r w1.toList
   -- line 2: h ← h1 h0^{-1}
-  let h := Poly.mulSupp w1.toList h0.inv
+  let h := h1.mul h0.inv
   -- line 3: σ ← M
   (h.toBytes, SecretKey.toBytes p ⟨w0, w1, h, sigma⟩)
 
