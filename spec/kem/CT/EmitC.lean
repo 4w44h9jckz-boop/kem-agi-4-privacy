@@ -31,10 +31,13 @@ def cArr (a : Arr) : String := ident "a" a
 /-- With `vb`, `s` is passed through the value barrier `ct_vb` (see `prelude`). -/
 def barrier (vb : Bool) (s : String) : String := if vb then s!"ct_vb({s})" else s
 
-/-- An expression. With `vb`, the result of every operation goes through `ct_vb`. -/
+/-- An expression. With `vb`, every variable read and the result of every operation go
+through `ct_vb`, so the compiler cannot combine operations across them (without the barrier on
+reads, gcc rewrites a loop counter `i` as `(i - s) + s` when the body computes `i - s`; the
+addresses are unchanged, but memcheck then sees them computed from `s`). -/
 def exp (vb : Bool) : Exp → String
   | .const w => s!"UINT64_C({w.toNat})"
-  | .var x => cVar x
+  | .var x => barrier vb (cVar x)
   | .un .not a => barrier vb s!"(~{exp vb a})"
   | .un .neg a => barrier vb s!"(UINT64_C(0) - {exp vb a})"
   | .bin op a b =>
@@ -102,7 +105,7 @@ memcheck should not report later uses of it.
 `ct_vb` is a value barrier: an empty assembly statement that the compiler must assume changes
 its operand. Passing a value through it stops the compiler from using what it could otherwise
 infer, for example that a mask is either 0 or all ones, which is what lets it turn
-`x ^ (m & (y ^ x))` into a branch, a conditional move of a pointer, or a vectorised loop. -/
+`x ^ (m & (y ^ x))` into a branch or a conditional move of a pointer, or vectorise a loop. -/
 def prelude : String :=
   "#include <stdint.h>\n#include <string.h>\n#include <valgrind/memcheck.h>\n" ++
   "static inline uint64_t ct_vb(uint64_t x) { __asm__(\"\" : \"+r\"(x)); return x; }\n" ++

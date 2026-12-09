@@ -96,10 +96,13 @@ Each family has an executable `check-<family>` that takes the vector directory a
 PASS or FAIL line for each check.
 
 ```bash
-lake build emit-c && .lake/build/bin/emit-c <dir> && ./ctc/run.sh <dir>
+lake build emit-c && .lake/build/bin/emit-c <dir>
+./ctc/run.sh <dir>/barrier
+./ctc/run.sh <dir>/plain --report
 ```
 
-prints the registered programs as C and runs the compiler and memcheck checks above.
+prints the registered programs as C, twice (see "C and memcheck" below), and runs the compiler
+and memcheck checks above.
 
 ## Status
 
@@ -161,6 +164,34 @@ encapsulation takes the public key that key generation printed, and decapsulatio
 that encapsulation printed. `emit-c` checks that decapsulation returns the encapsulated key.
 An input array is marked secret for memcheck unless the program's policy declares it public. A
 `declassify` is printed as the assignment followed by a request that marks the variable defined.
+
+Each program is printed twice:
+
+- `plain/`: statement for statement, as above.
+- `barrier/`: the same, with every variable read and every computed value passed through an
+  empty assembly statement that the compiler must assume changes the value (`ct_vb`). The
+  compiler then cannot use what it would otherwise infer about a value, such as that a mask is 0
+  or all ones.
+
+The plain printing is not safe to compile. Under memcheck, with secrets undefined, the plain
+builds of eight of the nine KEMs are reported with clang, and BIKE and HQC also with gcc;
+FrodoKEM, X25519 and CSIDH are not. In the cases whose machine code was read:
+
+- ML-KEM-768 decapsulation, clang -O2: the final copy `ss ^ (m & (K ^ ss))`, which picks the
+  real or the rejection key, becomes a `cmove` that picks one of the two buffers' addresses, and
+  a load from it. The address read depends on whether the ciphertext was valid. This is the
+  compiler behaviour reported for the Kyber reference implementation in 2024 ("Clangover").
+  X-Wing, NTRU and Kopis decapsulation get the same kind of report under clang -O2.
+- sntrup761 decapsulation, clang: the same pointer `cmove`, and conditional jumps on secret
+  signs.
+- Classic McEliece decapsulation, clang: conditional jumps on secret bits.
+- BIKE, clang: the same pointer `cmove`.
+- HQC with gcc, and BIKE with gcc -O3: loops vectorised into shifts by a secret amount
+  (`psllq %xmm, %xmm`). Memcheck reports a vector shift by an undefined amount; the model, like
+  x86, treats shifts as constant time, so these reports are not leaks.
+
+The record lists every report (`memcheck_reports`), with the kind and count of memcheck errors.
+The barrier printing must pass: the record's check fails on any memcheck report there.
 
 ### Gaps
 
