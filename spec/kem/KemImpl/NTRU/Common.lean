@@ -65,7 +65,7 @@ def freeze (pfx : String) (dst : Var) (m : Nat) (x : Exp) : Stmt :=
 
 /-! ## Sorting -/
 
-/-- Compare-exchange of `a[lo]` and `a[hi]` (values below `2^62`): ascending when `dir = 0`,
+/-- Compare-exchange of `a[lo]` and `a[hi]` (values below `2^63`): ascending when `dir = 0`,
 descending when `dir` is all ones. Only data moves; the indices are public. -/
 def cswap (pfx : String) (a : Arr) (lo hi dir : Exp) : Stmt :=
   let x := pfx ++ "x"; let y := pfx ++ "y"; let d := pfx ++ "d"
