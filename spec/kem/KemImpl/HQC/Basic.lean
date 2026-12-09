@@ -113,9 +113,12 @@ def maskTop (n : Nat) (A : Arr) : Stmt := block [
   ld "wx" A (nat (words n - 1)),
   st A (nat (words n - 1)) (v "wx" &&& nat (2 ^ (n % 64) - 1))]
 
-/-- The number of barrel-shifter stages: the least `K` with `2^K ≥ words n` (a word shift is below
-`words n`). -/
-def stages (n : Nat) : Nat := Nat.log2 (words n - 1) + 1
+/-- The number of bits of `n < 2^64` (structural, so that the kernel evaluates it directly). -/
+def bitLen (n : Nat) : Nat :=
+  (List.range 64).foldl (fun acc i => if n.testBit i then i + 1 else acc) 0
+
+/-- The number of barrel-shifter stages: the bits of the largest word shift, `words n - 1`. -/
+def stages (n : Nat) : Nat := bitLen (words n - 1)
 
 /-- `O[0, W) := Σ_{t<w} X^{S[t]} · D mod (X^n − 1)` where `D` holds `W = ⌈n/64⌉` words with the bits
 from `n` up zero and `S` holds `w` positions below `n`. Temporaries: arrays `mT`, `mA` of `2W`
@@ -192,7 +195,7 @@ takes data-dependent time). -/
 
 /-- `x · c` for a constant `c`: the sum of `x << i` over the set bits `i` of `c`. -/
 def mulConst (x : Exp) (c : Nat) : Exp :=
-  (List.range (Nat.log2 c + 1)).foldl (fun (acc : Exp) (i : Nat) =>
+  (List.range (bitLen c)).foldl (fun (acc : Exp) (i : Nat) =>
     if c.testBit i then acc + (x <<< nat i) else acc) 0
 
 /-- `x · y` for a public `y < 2^bits`: the sum of `x << i` masked by bit `i` of `y`. -/
@@ -209,7 +212,7 @@ def sampleFixedWeight (n w : Nat) (buf : Arr) (off : Nat) (S : Arr) : Stmt := bl
     ld "f2" buf ((v "fi" <<< 2) + nat (off + 2)),
     ld "f3" buf ((v "fi" <<< 2) + nat (off + 3)),
     "fx" ::= v "f0" ||| (v "f1" <<< 8) ||| (v "f2" <<< 16) ||| (v "f3" <<< 24),
-    st S (v "fi") (v "fi" + (mulPub (v "fx") (nat n - v "fi") (Nat.log2 n + 1) >>> 32))]),
+    st S (v "fi") (v "fi" + (mulPub (v "fx") (nat n - v "fi") (bitLen n) >>> 32))]),
   forR "fi" 0 (nat (w - 1)) (block [
     -- i = w − 2 − fi
     ld "fp" S (nat (w - 2) - v "fi"),

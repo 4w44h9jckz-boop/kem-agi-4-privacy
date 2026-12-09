@@ -26,6 +26,9 @@ Publishing `dn` is harmless: rejections (a candidate above `⌊2^24/n⌋·n`, or
 step `i` happens with probability `i/n` whatever the earlier positions) are independent of the
 positions accepted, so the number of batches is independent of `x` and `y` when the XOF output is
 uniform. The statement is `ct_sound`: equal traces up to the first `dn` that differs.
+
+No program multiplies secret values (the samplers multiply by shifts and additions), so all of
+them also pass `check` under `LeakModel.mulVar`. The theorems are in `KemImpl.HQC.Theorems`.
 -/
 
 namespace KemImpl.HQC
