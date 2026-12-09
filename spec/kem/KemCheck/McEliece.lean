@@ -1,5 +1,5 @@
 import KemSpec.McEliece
-import KemImpl.McEliece.Decap
+import KemImpl.McEliece.Encap
 
 /-! Check the Classic McEliece specification on the liboqs vectors. -/
 
@@ -32,9 +32,17 @@ def runDecap (p : Params) (ct sk : Bytes) : Bytes :=
   let σ := CT.State.ofInputs [] [("sk", sk.toWords), ("ct", ct.toWords)]
   Bytes.ofWords ((CT.run (KemImpl.McEliece.decap p) σ).take "ss" 32)
 
+def runEncap (p : Params) (pk : Bytes) (rands : Array Bytes) : Bytes × Bytes :=
+  let rnd : Bytes := rands.foldl (· ++ ·) ByteArray.empty
+  let σ := CT.State.ofInputs [] [("pk", pk.toWords), ("rnd", rnd.toWords)]
+  let σ' := CT.run (KemImpl.McEliece.encap p) σ
+  (Bytes.ofWords (σ'.take "ct" p.ctBytes), Bytes.ofWords (σ'.take "ss" 32))
+
 def checkImpl (p : Params) (vs : Array Vec) : IO Bool := do
   let mut ok := true
   for (vec, i) in vs.zipIdx do
+    let ((ct, ss), te) ← timed fun _ => runEncap p vec.pk vec.encapsRand
+    ok := (← report s!"{p.name} impl encaps vector {i} ({te} ms)" (ct == vec.ct && ss == vec.ss)) && ok
     let (ss, td) ← timed fun _ => runDecap p vec.ct vec.sk
     ok := (← report s!"{p.name} impl decaps vector {i} ({td} ms)" (ss == vec.ss)) && ok
     let (ssBad, tb) ← timed fun _ => runDecap p vec.ctBad vec.sk

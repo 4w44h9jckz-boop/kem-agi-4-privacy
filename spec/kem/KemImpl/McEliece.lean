@@ -1,5 +1,6 @@
 import KemImpl.McEliece.GF
 import KemImpl.McEliece.Decap
+import KemImpl.McEliece.Encap
 
 /-!
 # Classic McEliece in the constant-time language: theorems
@@ -20,5 +21,21 @@ theorem mceliece348864f_decaps_ct : ConstantTime .std decapPolicy (decap mceliec
 
 theorem mceliece460896_decaps_ct : ConstantTime .std decapPolicy (decap mceliece460896) :=
   .of_check (by decide +kernel) (by decide +kernel)
+
+/-! Encapsulation declassifies the success bit of each FixedWeight attempt (see
+`KemImpl.McEliece.Encap`), so its theorem is `ct_sound`'s: from states that agree on the public
+key, the traces are equal or differ first at a published success bit. -/
+
+theorem mceliece348864_encaps_ct (σ₁ σ₂ : State) (h : LowEq encapPolicy σ₁ σ₂) :
+    Related encapPolicy (exec .std (encap mceliece348864) σ₁) (exec .std (encap mceliece348864) σ₂) :=
+  ct_sound .std encapPolicy _ (by decide +kernel) σ₁ σ₂ h
+
+theorem mceliece348864f_encaps_ct (σ₁ σ₂ : State) (h : LowEq encapPolicy σ₁ σ₂) :
+    Related encapPolicy (exec .std (encap mceliece348864f) σ₁) (exec .std (encap mceliece348864f) σ₂) :=
+  ct_sound .std encapPolicy _ (by decide +kernel) σ₁ σ₂ h
+
+theorem mceliece460896_encaps_ct (σ₁ σ₂ : State) (h : LowEq encapPolicy σ₁ σ₂) :
+    Related encapPolicy (exec .std (encap mceliece460896) σ₁) (exec .std (encap mceliece460896) σ₂) :=
+  ct_sound .std encapPolicy _ (by decide +kernel) σ₁ σ₂ h
 
 end KemImpl.McEliece
