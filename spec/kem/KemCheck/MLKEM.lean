@@ -1,7 +1,8 @@
 import KemSpec.MLKEM
+import KemImpl.MLKEM
 
-/-! Check the ML-KEM specification against the liboqs vectors and, when given, the NIST ACVP
-vectors. -/
+/-! Check the ML-KEM specification and the constant-time implementation against the liboqs
+vectors and, when given, the specification against the NIST ACVP vectors. -/
 
 open KemSpec Lean
 
@@ -37,12 +38,71 @@ def checkSpecVector (p : Params) (vj : Json) (i : Nat) : IO Bool := do
     (decaps p sk ctBad == some ssBad)) && ok
   return ok
 
+/-! ## The constant-time programs, run with `CT.run` -/
+
+/-- The three programs of a parameter set, built once. -/
+structure Progs where
+  keyGen : CT.Stmt
+  encaps : CT.Stmt
+  decaps : CT.Stmt
+
+def Progs.of (p : Params) : Progs :=
+  ⟨KemImpl.MLKEM.keyGenProg p, KemImpl.MLKEM.encapsProg p, KemImpl.MLKEM.decapsProg p⟩
+
+def implKeyGen (pr : Progs) (p : Params) (d z : Bytes) : Bytes × Bytes :=
+  let σ := CT.run pr.keyGen (CT.State.ofInputs [] [("d", (Bytes.toWords d)), ("z", (Bytes.toWords z))])
+  (Bytes.ofWords (σ.take "ek" p.ekLen), Bytes.ofWords (σ.take "dk" p.dkLen))
+
+/-- Returns `(K, c)`, as `encapsInternal` does. -/
+def implEncaps (pr : Progs) (p : Params) (ek m : Bytes) : Bytes × Bytes :=
+  let σ := CT.run pr.encaps (CT.State.ofInputs [] [("ek", (Bytes.toWords ek)), ("m", (Bytes.toWords m))])
+  (Bytes.ofWords (σ.take "ss" 32), Bytes.ofWords (σ.take "ct" p.ctLen))
+
+/-- `ek` is passed as its own (public) array, a copy of `dk[384k : 768k + 32]`. -/
+def implDecaps (pr : Progs) (p : Params) (dk c : Bytes) : Bytes :=
+  let ek := dk.extract (384 * p.k) (768 * p.k + 32)
+  let σ := CT.run pr.decaps
+    (CT.State.ofInputs [] [("dk", (Bytes.toWords dk)), ("ek", (Bytes.toWords ek)), ("ct", (Bytes.toWords c))])
+  Bytes.ofWords (σ.take "ss" 32)
+
+/-- Run `f ()` and measure it in milliseconds. -/
+@[noinline] def timed (f : Unit → α) : IO (α × Nat) := do
+  let t0 ← IO.monoMsNow
+  let r ← IO.lazyPure f
+  let t1 ← IO.monoMsNow
+  return (r, t1 - t0)
+
+def checkImplVector (pr : Progs) (p : Params) (vj : Json) (i : Nat) : IO Bool := do
+  let kr ← IO.ofExcept (Json.hexList vj "keygen_rand")
+  let er ← IO.ofExcept (Json.hexList vj "encaps_rand")
+  let pk ← IO.ofExcept (Json.hexField vj "pk")
+  let sk ← IO.ofExcept (Json.hexField vj "sk")
+  let ct ← IO.ofExcept (Json.hexField vj "ct")
+  let ss ← IO.ofExcept (Json.hexField vj "ss")
+  let ctBad ← IO.ofExcept (Json.hexField vj "ct_bad")
+  let ssBad ← IO.ofExcept (Json.hexField vj "ss_bad")
+  let rnd := kr[0]!
+  let m := er[0]!
+  let mut ok := true
+  let (kg, t) ← timed (fun _ => (implKeyGen pr p (rnd.extract 0 32) (rnd.extract 32 64)))
+  ok := (← report s!"{p.name} impl vector {i}: keygen ({t} ms)" (kg == (pk, sk))) && ok
+  let (en, t) ← timed (fun _ => (implEncaps pr p pk m))
+  ok := (← report s!"{p.name} impl vector {i}: encaps ({t} ms)" (en == (ss, ct))) && ok
+  let (de, t) ← timed (fun _ => (implDecaps pr p sk ct))
+  ok := (← report s!"{p.name} impl vector {i}: decaps ({t} ms)" (de == ss)) && ok
+  let (de, t) ← timed (fun _ => (implDecaps pr p sk ctBad))
+  ok := (← report s!"{p.name} impl vector {i}: decaps, implicit rejection ({t} ms)" (de == ssBad)) && ok
+  return ok
+
 def checkFile (p : Params) (dir : String) : IO Bool := do
   let j ← loadJson s!"{dir}/{p.name}.json"
   let vs ← IO.ofExcept (j.getObjValAs? (Array Json) "vectors")
+  let pr := Progs.of p
   let mut ok := true
   for (vj, i) in vs.zipIdx do
     ok := (← checkSpecVector p vj i) && ok
+  for (vj, i) in vs.zipIdx do
+    ok := (← checkImplVector pr p vj i) && ok
   return ok
 
 /-! ## NIST ACVP vectors (`internalProjection.json` of ML-KEM-keyGen-FIPS203 and
