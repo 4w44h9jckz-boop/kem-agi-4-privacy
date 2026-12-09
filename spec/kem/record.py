@@ -20,6 +20,7 @@ EXE_ARGS = {
     "check-kopis": [str(vec / "kopis")],
     "check-xwing": [str(vec)],
     "check-isogeny": [str(vec / "csidh" / "out")],
+    "check-frodo": [str(vec / "out")],
 }
 here = pathlib.Path(__file__).resolve().parent
 repo = here.parent.parent
