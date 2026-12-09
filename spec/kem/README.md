@@ -5,6 +5,9 @@ specification written from the standard and an implementation in a small languag
 leakage Lean models. Each implementation comes with a theorem that it is constant time. It
 uses core Lean only (no Mathlib), `leanprover/lean4:v4.36.0`.
 
+[`REVIEW.md`](REVIEW.md) is written for a reviewer: it separates what the machine checks from
+what needs a person, and lists each program's public inputs and declassified values.
+
 ## The constant-time model (`CT/`)
 
 `CT/Lang.lean` defines the language: 64-bit words in named variables and named arrays,
@@ -152,7 +155,9 @@ Under `LeakModel.mulVar`, which treats multiplication as variable time, it accep
 SHA-512, ML-KEM's two input checks, and all of HQC and Classic McEliece. It rejects ML-KEM key
 generation, encapsulation and decapsulation, X25519, X-Wing, NTRU, sntrup761, Kopis, Xiphos,
 CSIDH, FrodoKEM and BIKE: they multiply secret values. On a core whose multiplier exits early,
-those programs are not covered by any theorem here.
+those programs are not covered by any theorem here. `check-mulvar --review` prints, for the
+same programs, the arrays each takes as public input and the variables it declassifies (the
+table in `REVIEW.md`).
 
 ### C and memcheck
 
@@ -189,6 +194,12 @@ FrodoKEM, X25519 and CSIDH are not. In the cases whose machine code was read:
 - HQC with gcc, and BIKE with gcc -O3: loops vectorised into shifts by a secret amount
   (`psllq %xmm, %xmm`). Memcheck reports a vector shift by an undefined amount; the model, like
   x86, treats shifts as constant time, so these reports are not leaks.
+- HQC key generation and decapsulation with gcc: the fixed-weight sampler's inner loop over
+  `rt` in `[0, 66)`, which compares `rt` with the secret count `ny`. gcc counts it with
+  `rt - ny`, from `-ny` to `66 - ny`, and addresses `sy` from `sy + 8·ny`. The addresses read
+  and the number of iterations are those of the C, but memcheck sees them computed from `ny`
+  and reports one address and one loop test. Not a leak; the barrier printing stops gcc from
+  doing this.
 
 The record lists every report (`memcheck_reports`), with the kind and count of memcheck errors.
 The barrier printing must pass: the record's check fails on any memcheck report there.
