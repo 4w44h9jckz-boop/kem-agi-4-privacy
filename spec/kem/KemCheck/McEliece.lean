@@ -2,7 +2,8 @@ import KemSpec.McEliece
 import KemImpl.McEliece.Encap
 import KemImpl.McEliece.KeyGen
 
-/-! Check the Classic McEliece specification on the liboqs vectors. -/
+/-! Check the Classic McEliece specification and the constant-time implementation on the test
+vectors. -/
 
 open KemSpec Lean
 open KemSpec.McEliece
@@ -30,6 +31,12 @@ def timed {α : Type} (x : Unit → α) : IO (α × Nat) := do
   let t1 ← IO.monoMsNow
   return (r, t1 - t0)
 
+/-- `report`, then flush standard output so that progress is visible during long runs. -/
+def report' (msg : String) (ok : Bool) : IO Bool := do
+  let r ← report msg ok
+  (← IO.getStdout).flush
+  return r
+
 def runDecap (p : Params) (ct sk : Bytes) : Bytes :=
   let σ := CT.State.ofInputs [] [("sk", sk.toWords), ("ct", ct.toWords)]
   Bytes.ofWords ((CT.run (KemImpl.McEliece.decap p) σ).take "ss" 32)
@@ -50,13 +57,13 @@ def checkImpl (p : Params) (vs : Array Vec) (keygen : Bool) : IO Bool := do
   for (vec, i) in vs.zipIdx do
     if keygen then
       let ((pk, sk), tk) ← timed fun _ => runKeyGen p vec.keygenRand[0]!
-      ok := (← report s!"{p.name} impl keygen vector {i} ({tk} ms)" (pk == vec.pk && sk == vec.sk)) && ok
+      ok := (← report' s!"{p.name} impl keygen vector {i} ({tk} ms)" (pk == vec.pk && sk == vec.sk)) && ok
     let ((ct, ss), te) ← timed fun _ => runEncap p vec.pk vec.encapsRand
-    ok := (← report s!"{p.name} impl encaps vector {i} ({te} ms)" (ct == vec.ct && ss == vec.ss)) && ok
+    ok := (← report' s!"{p.name} impl encaps vector {i} ({te} ms)" (ct == vec.ct && ss == vec.ss)) && ok
     let (ss, td) ← timed fun _ => runDecap p vec.ct vec.sk
-    ok := (← report s!"{p.name} impl decaps vector {i} ({td} ms)" (ss == vec.ss)) && ok
+    ok := (← report' s!"{p.name} impl decaps vector {i} ({td} ms)" (ss == vec.ss)) && ok
     let (ssBad, tb) ← timed fun _ => runDecap p vec.ctBad vec.sk
-    ok := (← report s!"{p.name} impl decaps (bad ct) vector {i} ({tb} ms)" (ssBad == vec.ssBad)) && ok
+    ok := (← report' s!"{p.name} impl decaps (bad ct) vector {i} ({tb} ms)" (ssBad == vec.ssBad)) && ok
   return ok
 
 def checkSpec (p : Params) (vs : Array Vec) : IO Bool := do
@@ -67,14 +74,14 @@ def checkSpec (p : Params) (vs : Array Vec) : IO Bool := do
       | some (pk, sk, _) => pk == vec.pk && sk == vec.sk
       | none => false
     let passes := match kg with | some (_, _, n) => n | none => 0
-    ok := (← report s!"{p.name} spec keygen vector {i} ({passes} passes, {tk} ms)" kgOk) && ok
+    ok := (← report' s!"{p.name} spec keygen vector {i} ({passes} passes, {tk} ms)" kgOk) && ok
     let (en, te) ← timed fun _ => encap p vec.pk vec.encapsRand.toList
     let enOk := en == some (vec.ct, vec.ss)
-    ok := (← report s!"{p.name} spec encaps vector {i} ({te} ms)" enOk) && ok
+    ok := (← report' s!"{p.name} spec encaps vector {i} ({te} ms)" enOk) && ok
     let (ss, td) ← timed fun _ => decap p vec.ct vec.sk
-    ok := (← report s!"{p.name} spec decaps vector {i} ({td} ms)" (ss == vec.ss)) && ok
+    ok := (← report' s!"{p.name} spec decaps vector {i} ({td} ms)" (ss == vec.ss)) && ok
     let ssBad := decap p vec.ctBad vec.sk
-    ok := (← report s!"{p.name} spec decaps (bad ct) vector {i}" (ssBad == vec.ssBad)) && ok
+    ok := (← report' s!"{p.name} spec decaps (bad ct) vector {i}" (ssBad == vec.ssBad)) && ok
   return ok
 
 open KemImpl.McEliece CT in

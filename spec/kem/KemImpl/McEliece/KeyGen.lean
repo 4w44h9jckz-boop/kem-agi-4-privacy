@@ -135,40 +135,99 @@ def fillMatrix (P : Params) : Stmt :=
           st "Mat" (v "ix") (v "tb" ||| (((v "h" >>> v "b") &&& 1) <<< v "bj"))]),
         gfMulS P "m" "h" (v "h") (v "ta")])])]
 
-/-- Elimination step for row `r` (a public variable): make column `r` a unit vector. Words
-before the pivot's word are zero in the rows involved whenever all previous pivots were found,
-so only words `⌊r/64⌋, …` are touched. -/
-def geRow (P : Params) : Stmt :=
-  let W := (rowWords P)
+/-! ### Gauss–Jordan elimination
+
+Column `r` is made a unit vector for `r = 0, 1, …, mt − 1` ([spec] Section 4.2, step 3; for
+the f variants `movColumns` runs between pivots `mt − µ − 1` and `mt − µ`), eight pivots at a
+time; `okM` records whether every pivot was found. Words before the pivot's word are zero in
+all rows involved whenever all previous pivots were found, so only words `⌊r/64⌋, …` are
+touched. For the block of rows
+`r, …, r + 7` (in one word, as `r` is a multiple of 8):
+
+- Step A, for `i = 0, …, 7` and pivot `p = r + i`: repair row `p` if it has a 0 in column `p`
+  by adding the first later row with a 1 there, reduce row `p` by the block's earlier pivot
+  rows, and clear column `p` in the other rows of the block. Rows below the block have not
+  been reduced by the block's earlier pivots yet; their bit in column `p` after that reduction
+  is computed on their pivot word alone (the block's pivot rows are an identity on columns
+  `r, …, p − 1`), and the repair adds the unreduced row, which the reduction by the earlier
+  pivot rows then corrects. The repair is one-hot: the masks are computed first on pivot words,
+  then row `p` accumulates the masked rows word by word.
+- Step B: every row outside the block adds the block rows selected by its bits in columns
+  `r, …, r + 7` (read before any change), word by word, with the eight block words in
+  variables. -/
+
+/-- `x` with the block's earlier pivot rows `0..i` (pivot words in `pw0`, …) added where `x`
+has a 1 in their pivot column. -/
+def trueWord (x : Exp) (i : Nat) : Exp :=
+  (List.range i).foldl (fun acc j =>
+    acc ^^^ (v ("pw" ++ toString j) &&& ((0 : Exp) - ((x >>> (v "bt" + cN j)) &&& 1)))) x
+
+/-- `row dst += row src` under mask `mk`, words `w, …` (`dstB`, `srcB` the rows' first cells). -/
+def rowAdd (P : Params) (dstB srcB : Exp) : Stmt := block [
+  "dk" ::= srcB - dstB,
+  forR "ia" (dstB + v "w") (dstB + cN (rowWords P)) (block [
+    ld "ta" "Mat" (v "ia" + v "dk"),
+    ld "tb" "Mat" (v "ia"),
+    st "Mat" (v "ia") (v "tb" ^^^ (v "ta" &&& v "mk"))])]
+
+/-- Step A for pivot `r + i`. -/
+def pivotStep (P : Params) (i : Nat) : Stmt :=
+  let W := rowWords P
   block [
+    "p" ::= v "r" + cN i,
+    "pb" ::= v "p" * cN W,
+    block ((List.range i).map fun j => ld ("pw" ++ toString j) "Mat" ((v "r" + cN j) * cN W + v "w")),
+    ld "tb" "Mat" (v "pb" + v "w"),
+    "lack" ::= ((trueWord (v "tb") i >>> (v "bt" + cN i)) &&& 1) ^^^ 1,
+    -- one-hot masks: the first later row with a 1 in column p, if row p has a 0 there
+    "fnd" ::= 0,
+    forR "k" (v "p" + 1) (cN P.mt) (block [
+      ld "ta" "Mat" (v "k" * cN W + v "w"),
+      "tk" ::= (trueWord (v "ta") i >>> (v "bt" + cN i)) &&& 1,
+      st "msk" (v "k") ((0 : Exp) - (v "lack" &&& v "tk" &&& (v "fnd" ^^^ 1))),
+      "fnd" ::= v "fnd" ||| v "tk"]),
+    forR "cc" (v "w") (cN W) (block [
+      ld "acc" "Mat" (v "pb" + v "cc"),
+      forR "k" (v "p" + 1) (cN P.mt) (block [
+        ld "ta" "Mat" (v "k" * cN W + v "cc"),
+        ld "mk" "msk" (v "k"),
+        "acc" ::= v "acc" ^^^ (v "ta" &&& v "mk")]),
+      st "Mat" (v "pb" + v "cc") (v "acc")]),
+    -- reduce row p by the earlier pivot rows of the block
+    block ((List.range i).map fun j => block [
+      ld "tb" "Mat" (v "pb" + v "w"),
+      "mk" ::= (0 : Exp) - ((v "tb" >>> (v "bt" + cN j)) &&& 1),
+      rowAdd P (v "pb") ((v "r" + cN j) * cN W)]),
+    ld "tb" "Mat" (v "pb" + v "w"),
+    "okM" ::= v "okM" &&& ((v "tb" >>> (v "bt" + cN i)) &&& 1),
+    -- clear column p in the other rows of the block
+    block (((List.range 8).filter (· ≠ i)).map fun q => block [
+      "qb" ::= (v "r" + cN q) * cN W,
+      ld "tb" "Mat" (v "qb" + v "w"),
+      "mk" ::= (0 : Exp) - ((v "tb" >>> (v "bt" + cN i)) &&& 1),
+      rowAdd P (v "qb") (v "pb")])]
+
+/-- Gauss–Jordan elimination of the pivots `r0, …, r1 − 1` (multiples of 8), in blocks. -/
+def geBlocks (P : Params) (r0 r1 : Nat) : Stmt :=
+  let W := rowWords P
+  forR "blk" (cN (r0 / 8)) (cN (r1 / 8)) (block [
+    "r" ::= v "blk" <<< 3,
     "w" ::= v "r" >>> 6,
     "bt" ::= v "r" &&& 63,
-    "rb" ::= v "r" * cN W,
-    -- a later row with a 1 in column r is added if row r has a 0 there
-    forR "k" (v "r" + 1) (cN P.mt) (block [
-      "kb" ::= v "k" * cN W,
-      ld "ta" "Mat" (v "rb" + v "w"),
-      ld "tb" "Mat" (v "kb" + v "w"),
-      "mk" ::= (0 : Exp) - ((((v "ta" >>> v "bt") &&& 1) ^^^ 1) &&& ((v "tb" >>> v "bt") &&& 1)),
-      -- row r += row k under the mask, words w, …, W − 1 (`ia` runs over row r's cells)
-      "dk" ::= v "kb" - v "rb",
-      forR "ia" (v "rb" + v "w") (v "rb" + cN W) (block [
-        ld "ta" "Mat" (v "ia" + v "dk"),
-        ld "tb" "Mat" (v "ia"),
-        st "Mat" (v "ia") (v "tb" ^^^ (v "ta" &&& v "mk"))])]),
-    ld "ta" "Mat" (v "rb" + v "w"),
-    "okM" ::= v "okM" &&& ((v "ta" >>> v "bt") &&& 1),
-    -- clear column r in every other row
-    forR "k" 0 (cN P.mt) (ifNZ ((1 : Exp) - eqBit (v "k") (v "r")) (block [
-      "kb" ::= v "k" * cN W,
-      ld "tb" "Mat" (v "kb" + v "w"),
-      "mk" ::= (0 : Exp) - ((v "tb" >>> v "bt") &&& 1),
-      -- row k += row r under the mask (`ia` runs over row k's cells)
-      "dk" ::= v "rb" - v "kb",
-      forR "ia" (v "kb" + v "w") (v "kb" + cN W) (block [
-        ld "ta" "Mat" (v "ia" + v "dk"),
-        ld "tb" "Mat" (v "ia"),
-        st "Mat" (v "ia") (v "tb" ^^^ (v "ta" &&& v "mk"))])]) .skip)]
+    block ((List.range 8).map (pivotStep P)),
+    -- step B
+    forR "k" 0 (cN P.mt) (block [
+      ld "ta" "Mat" (v "k" * cN W + v "w"),
+      st "bits" (v "k") ((v "ta" >>> v "bt") &&& 0xFF)]),
+    forR "k" (v "r") (v "r" + 8) (st "bits" (v "k") 0),
+    forR "cc" (v "w") (cN W) (block [
+      block ((List.range 8).map fun q => ld ("q" ++ toString q) "Mat" ((v "r" + cN q) * cN W + v "cc")),
+      forR "k" 0 (cN P.mt) (block [
+        "ix" ::= v "k" * cN W + v "cc",
+        ld "ta" "Mat" (v "ix"),
+        ld "tb" "bits" (v "k"),
+        st "Mat" (v "ix") ((List.range 8).foldl (fun acc q =>
+          acc ^^^ (v ("q" ++ toString q) &&& ((0 : Exp) - ((v "tb" >>> cN q) &&& 1)))) (v "ta"))])])])
 
 /-- The 64 bits of row `kb/W` starting at column `mt − µ` into `dst`. -/
 def windowLoad (P : Params) (dst : Var) : Stmt :=
@@ -239,9 +298,8 @@ def movColumns (P : Params) : Stmt :=
 /-- MatGen ([spec] Section 4.2) after `fillMatrix`: the bit `okM`, `Mat` in systematic form. -/
 def matGenS (P : Params) : Stmt := block [
   "okM" ::= 1,
-  if P.mu = 0 then forR "r" 0 (cN P.mt) (geRow P)
-  else block [forR "r" 0 (cN (P.mt - P.mu)) (geRow P), movColumns P,
-    forR "r" (cN (P.mt - P.mu)) (cN P.mt) (geRow P)]]
+  if P.mu = 0 then geBlocks P 0 P.mt
+  else block [geBlocks P 0 (P.mt - P.mu), movColumns P, geBlocks P (P.mt - P.mu) P.mt]]
 
 /-- `KeyGen` with the seed in `seed` ([spec] Section 5.3). -/
 def keyGen (P : Params) (fuel : Nat := 1000) : Stmt :=
@@ -294,7 +352,7 @@ def keyGen (P : Params) (fuel : Nat := 1000) : Stmt :=
 /-- Key generation: nothing is public but loop counters, values computed from them, and the
 declassified success bit of each attempt (`okp`, `go`). -/
 def keyGenPolicy : Policy :=
-  ⟨["i", "j", "k", "b", "cc", "r", "dg", "wj", "bj", "ix", "w", "bt", "rb", "kb", "dk", "ia", "pb", "go", "okp",
+  ⟨["i", "j", "k", "b", "cc", "r", "dg", "wj", "bj", "ix", "w", "bt", "kb", "dk", "ia", "pb", "go", "okp", "blk", "p", "qb",
     "vk"] ++ cbCounters ++ KemImpl.Keccak.counters "k_", []⟩
 
 end KemImpl.McEliece
