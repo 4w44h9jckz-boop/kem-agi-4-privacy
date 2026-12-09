@@ -24,6 +24,7 @@ EXE_ARGS = {
     "check-hqc": [str(vec / "out")],
     "check-mceliece": [str(vec / "out")],
     "check-bike": [str(vec / "out")],
+    "check-mulvar": [],
 }
 here = pathlib.Path(__file__).resolve().parent
 repo = here.parent.parent
@@ -72,20 +73,37 @@ for exe in exes:
                    "detail": {"args": [os.path.relpath(a, vec) if a.startswith(str(vec)) else a
                                        for a in args],
                               "wall_seconds": wall, "pass_lines": n_pass, "fail_lines": n_fail,
-                              "fails": [l for l in lines if l.startswith("FAIL")][:20]}})
+                              "fails": [l for l in lines if l.startswith("FAIL")][:20],
+                              "notes": [l for l in lines if l.startswith("NOTE")]}})
 
 code, so, se = run([lake, "build", "emit-c"])
 with tempfile.TemporaryDirectory() as d:
+    t0 = time.monotonic()
     code_e, so_e, se_e = run([str(here / ".lake/build/bin/emit-c"), d])
-    code_c, so_c, se_c = run(["bash", str(here / "ctc/run.sh"), d])
-    progs = sorted(p.stem for p in pathlib.Path(d).glob("*.c"))
-lines = so_c.splitlines()
-checks.append({"check": "emitted C: gcc and clang at -O2 and -O3, output equals the interpreter's, "
-                        "memcheck with secrets undefined; neg_* controls must be flagged",
-               "pass": code == 0 and code_e == 0 and code_c == 0,
-               "detail": {"programs": progs,
-                          "pass_lines": sum(1 for l in lines if l.startswith("PASS")),
-                          "fail_lines": [l for l in lines if l.startswith("FAIL")]}})
+    t1 = time.monotonic()
+    code_b, so_b, se_b = run(["bash", str(here / "ctc/run.sh"), str(pathlib.Path(d) / "barrier")])
+    t2 = time.monotonic()
+    code_p, so_p, se_p = run(["bash", str(here / "ctc/run.sh"), str(pathlib.Path(d) / "plain"), "--report"])
+    t3 = time.monotonic()
+    progs = sorted(p.stem for p in (pathlib.Path(d) / "barrier").glob("*.c"))
+emit = {"programs": progs, "emit_wall_seconds": round(t1 - t0, 1),
+        "interpreter_ms": [l for l in so_e.splitlines() if l.startswith("wrote")],
+        "round_trips": [l for l in so_e.splitlines() if l.startswith(("PASS", "FAIL"))]}
+lb, lp = so_b.splitlines(), so_p.splitlines()
+checks.append({"check": "emitted C with value barriers: gcc and clang at -O2 and -O3, output equals the "
+                        "interpreter's, memcheck with secrets undefined reports nothing; neg_* controls "
+                        "must be reported; each family's decapsulation returns the encapsulated key",
+               "pass": code == 0 and code_e == 0 and code_b == 0,
+               "detail": dict(emit, run_wall_seconds=round(t2 - t1, 1),
+                              pass_lines=sum(1 for l in lb if l.startswith("PASS")),
+                              fail_lines=[l for l in lb if l.startswith("FAIL")])})
+checks.append({"check": "emitted C as printed (no barriers): output equals the interpreter's and neg_* "
+                        "controls are reported; memcheck reports in other programs are listed, not failed",
+               "pass": code == 0 and code_e == 0 and code_p == 0,
+               "detail": {"run_wall_seconds": round(t3 - t2, 1),
+                          "pass_lines": sum(1 for l in lp if l.startswith("PASS")),
+                          "fail_lines": [l for l in lp if l.startswith("FAIL")],
+                          "memcheck_reports": [l for l in lp if l.startswith("REPORT")]}})
 
 code, so, se = run([sys.executable, str(here / "inventory.py"), lake])
 inv = [json.loads(l) for l in so.splitlines() if l.strip()]

@@ -28,14 +28,18 @@ def ident (kind : String) (s : String) : String :=
 def cVar (x : Var) : String := ident "v" x
 def cArr (a : Arr) : String := ident "a" a
 
-def exp : Exp → String
+/-- With `vb`, `s` is passed through the value barrier `ct_vb` (see `prelude`). -/
+def barrier (vb : Bool) (s : String) : String := if vb then s!"ct_vb({s})" else s
+
+/-- An expression. With `vb`, the result of every operation goes through `ct_vb`. -/
+def exp (vb : Bool) : Exp → String
   | .const w => s!"UINT64_C({w.toNat})"
   | .var x => cVar x
-  | .un .not a => s!"(~{exp a})"
-  | .un .neg a => s!"(UINT64_C(0) - {exp a})"
+  | .un .not a => barrier vb s!"(~{exp vb a})"
+  | .un .neg a => barrier vb s!"(UINT64_C(0) - {exp vb a})"
   | .bin op a b =>
-    let x := exp a; let y := exp b
-    match op with
+    let x := exp vb a; let y := exp vb b
+    barrier vb <| match op with
     | .add => s!"({x} + {y})"
     | .sub => s!"({x} - {y})"
     | .mul => s!"({x} * {y})"
@@ -51,23 +55,24 @@ def exp : Exp → String
 
 def pad (n : Nat) : String := "".pushn ' ' (2 * n)
 
-def stmt (d : Nat) : Stmt → String
+def stmt (vb : Bool) (d : Nat) : Stmt → String
   | .skip => ""
-  | .assign x e => s!"{pad d}{cVar x} = {exp e};\n"
-  | .load x a i => s!"{pad d}{cVar x} = {cArr a}[{exp i}];\n"
-  | .store a i e => s!"{pad d}{cArr a}[{exp i}] = {exp e};\n"
-  | .seq s t => stmt d s ++ stmt d t
+  | .assign x e => s!"{pad d}{cVar x} = {exp vb e};\n"
+  | .load x a i => s!"{pad d}{cVar x} = {barrier vb s!"{cArr a}[{exp vb i}]"};\n"
+  | .store a i e => s!"{pad d}{cArr a}[{exp vb i}] = {exp vb e};\n"
+  | .seq s t => stmt vb d s ++ stmt vb d t
   | .ite c s t =>
-    s!"{pad d}if ({exp c} != 0) \{\n" ++ stmt (d + 1) s ++ s!"{pad d}} else \{\n" ++
-      stmt (d + 1) t ++ s!"{pad d}}\n"
+    s!"{pad d}if ({exp vb c} != 0) \{\n" ++ stmt vb (d + 1) s ++ s!"{pad d}} else \{\n" ++
+      stmt vb (d + 1) t ++ s!"{pad d}}\n"
   | .loop i lo hi b =>
-    s!"{pad d}\{ uint64_t lo_{d} = {exp lo}, hi_{d} = {exp hi};\n" ++
+    s!"{pad d}\{ uint64_t lo_{d} = {exp vb lo}, hi_{d} = {exp vb hi};\n" ++
     s!"{pad d}  for (uint64_t k_{d} = 0; k_{d} < (hi_{d} > lo_{d} ? hi_{d} - lo_{d} : 0); k_{d}++) \{\n" ++
-    s!"{pad (d + 2)}{cVar i} = lo_{d} + k_{d};\n" ++ stmt (d + 2) b ++ s!"{pad d}  }\n{pad d}}\n"
+    s!"{pad (d + 2)}{cVar i} = lo_{d} + k_{d};\n" ++ stmt vb (d + 2) b ++ s!"{pad d}  }\n{pad d}}\n"
   | .whl c fuel b =>
     s!"{pad d}for (uint64_t f_{d} = 0; f_{d} < UINT64_C({fuel}); f_{d}++) \{\n" ++
-    s!"{pad (d + 1)}if ({exp c} == 0) break;\n" ++ stmt (d + 1) b ++ s!"{pad d}}\n"
-  | .declassify x e => s!"{pad d}{cVar x} = {exp e}; /* declassified */\n"
+    s!"{pad (d + 1)}if ({exp vb c} == 0) break;\n" ++ stmt vb (d + 1) b ++ s!"{pad d}}\n"
+  | .declassify x e =>
+    s!"{pad d}{cVar x} = {exp vb e};\n{pad d}VALGRIND_MAKE_MEM_DEFINED(&{cVar x}, sizeof {cVar x}); /* declassified */\n"
 
 def varsE : Exp → List Var
   | .const _ => []
@@ -90,19 +95,29 @@ def dedup (l : List String) : List String :=
   (l.foldl (fun (seen : Std.HashSet String × Array String) x =>
     if seen.1.contains x then seen else (seen.1.insert x, seen.2.push x)) ({}, #[])).2.toList
 
+/-- Headers and helpers. A `declassify` is printed as the assignment followed by a memcheck
+request that marks the variable defined: the program publishes that value on purpose, so
+memcheck should not report later uses of it.
+
+`ct_vb` is a value barrier: an empty assembly statement that the compiler must assume changes
+its operand. Passing a value through it stops the compiler from using what it could otherwise
+infer, for example that a mask is either 0 or all ones, which is what lets it turn
+`x ^ (m & (y ^ x))` into a branch, a conditional move of a pointer, or a vectorised loop. -/
 def prelude : String :=
-  "#include <stdint.h>\n#include <string.h>\n" ++
+  "#include <stdint.h>\n#include <string.h>\n#include <valgrind/memcheck.h>\n" ++
+  "static inline uint64_t ct_vb(uint64_t x) { __asm__(\"\" : \"+r\"(x)); return x; }\n" ++
   "static inline uint64_t ct_div(uint64_t a, uint64_t b) { return b ? a / b : 0; }\n" ++
   "static inline uint64_t ct_mod(uint64_t a, uint64_t b) { return b ? a % b : a; }\n"
 
 /-- A C function `void name(uint64_t *io₁, ...)`. `io` arrays are parameters; `tmp` arrays are
-static, zeroed on entry (the interpreter starts from an empty state). -/
-def function (name : String) (s : Stmt) (io tmp : List (Arr × Nat)) : String :=
+static, zeroed on entry (the interpreter starts from an empty state). With `vb`, every
+computed value goes through the value barrier `ct_vb`. -/
+def function (name : String) (s : Stmt) (io tmp : List (Arr × Nat)) (vb : Bool := false) : String :=
   let params := ", ".intercalate (io.map fun (a, _) => s!"uint64_t *{cArr a}")
   let decls := (dedup (vars s)).foldl (fun acc x => acc ++ s!"  uint64_t {cVar x} = 0;\n") ""
   let tmps := tmp.foldl (fun acc (a, n) =>
     acc ++ s!"  static uint64_t {cArr a}[{max n 1}];\n  memset({cArr a}, 0, sizeof {cArr a});\n") ""
-  s!"void {name}({params}) \{\n" ++ decls ++ tmps ++ stmt 1 s ++ "}\n"
+  s!"void {name}({params}) \{\n" ++ decls ++ tmps ++ stmt vb 1 s ++ "}\n"
 
 /-- A test driver. It reads each `io` array from stdin as a count followed by hex words, marks
 the `secret` arrays as undefined for valgrind's memcheck, runs `name`, marks the `out` arrays
@@ -118,7 +133,7 @@ def driver (name : String) (io : List (Arr × Nat)) (secret out : List Arr) : St
   let pr := out.foldl (fun acc a =>
     acc ++ s!"  VALGRIND_MAKE_MEM_DEFINED({cArr a}, sizeof {cArr a});\n" ++
       s!"  print_arr(\"{a}\", {cArr a}, sizeof {cArr a} / 8);\n") ""
-  "#include <stdio.h>\n#include <valgrind/memcheck.h>\n" ++
+  "#include <stdio.h>\n" ++
   "static int read_arr(uint64_t *a, size_t cap) {\n" ++
   "  size_t n; if (scanf(\"%zu\", &n) != 1 || n > cap) return 1;\n" ++
   "  for (size_t i = 0; i < n; i++) { unsigned long long w; if (scanf(\"%llx\", &w) != 1) return 1; a[i] = w; }\n" ++

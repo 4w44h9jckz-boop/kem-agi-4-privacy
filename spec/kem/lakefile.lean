@@ -32,3 +32,4 @@ lean_exe «check-ntru» where root := `KemCheck.NTRU
 lean_exe «check-kopis» where root := `KemCheck.Kopis
 lean_exe «check-isogeny» where root := `KemCheck.Isogeny
 lean_exe «emit-c» where root := `KemCheck.EmitC
+lean_exe «check-mulvar» where root := `KemCheck.MulVar

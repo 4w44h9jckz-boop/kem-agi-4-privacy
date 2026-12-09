@@ -103,4 +103,83 @@ prints the registered programs as C and runs the compiler and memcheck checks ab
 
 ## Status
 
-The record in `bench/results` lists what each family's check covers and which theorems are proved.
+Ten families, each with a specification, a constant-time implementation, a vector check and
+constant-time theorems for every parameter set listed. `check-<family>` runs the specification
+and the constant-time program on the vectors, so a PASS line means both reproduce them. The
+record in `bench/results` has the counts, the commit, the inputs and the hash of every vector
+file.
+
+| Family | Written from | Parameter sets | Vectors |
+|---|---|---|---|
+| ML-KEM | FIPS 203 | 512, 768, 1024 | liboqs 0.16.0; NIST ACVP-Server ML-KEM keyGen and encapDecap |
+| X25519 | RFC 7748 | | Python `cryptography` (OpenSSL), including high-bit and non-canonical u-coordinates |
+| X-Wing | draft-connolly-cfrg-xwing-kem-06 | | the three vectors of draft-06 Appendix C |
+| NTRU | NTRU round 3 specification (2020) | HPS-2048-509, HPS-2048-677, HPS-4096-821, HRSS-701 | liboqs 0.16.0 |
+| sntrup761 | NTRU Prime round 3 (2020) | sntrup761 | liboqs 0.16.0 |
+| Kopis | C2SP kopis v1.0.0 | 512, 768, 1024 | C2SP CCTV kopis vectors, and more from CCTV's `kopis.py` |
+| Xiphos | draft ZIP "Xiphos: Diversifiable Kopis" (Zcash ZIPs PR 1499) | 512, 768, 1024 | made here from the draft's pseudocode over `kopis.py`; no reference implementation exists |
+| CSIDH | Castryck et al., Asiacrypt 2018 | CSIDH-512, CSIDH-1024 | the authors' reference implementation, version 20261201 |
+| FrodoKEM | draft-longa-cfrg-frodokem, revision 04 | 640, 976, 1344 with AES and SHAKE; eFrodoKEM-640 | liboqs 0.16.0 |
+| HQC | HQC specification of 22/08/2025 | HQC-1, HQC-3, HQC-5 | liboqs 0.16.0 |
+| Classic McEliece | round-4 specification (2022) | 348864, 348864f, 460896 | liboqs 0.16.0 |
+| BIKE | round 4, version 5.1 | L1, L3, L5 | liboqs 0.16.0 |
+
+SHA-512 (FIPS 180-4, for sntrup761) is checked against Python's `hashlib`.
+
+### What each program publishes
+
+Most programs have no `declassify`, and their theorem is `ConstantTime`: the trace depends on
+the public inputs only. The others publish a value on purpose. Their theorem is `ct_sound`'s
+weaker form, and the argument that the published value is harmless is in the file, not in Lean.
+
+| Program | Published | Why it is harmless |
+|---|---|---|
+| ML-KEM key generation | `ρ`, 32 bytes | it is part of the public key |
+| X-Wing key generation, decapsulation | `ρ`; `ρ` and the ML-KEM public key | both are public-key bytes |
+| sntrup761 key generation | one bit per candidate `g`: whether it was invertible in R/3 | a rejected candidate is discarded; the reference publishes the same bit |
+| FrodoKEM-AES key generation | `seedA`, 16 bytes | it is part of the public key |
+| HQC key generation, decapsulation | `dn`, a batch flag of the fixed-weight sampler | see `KemImpl/HQC/Theorems.lean` |
+| Classic McEliece key generation, encapsulation | the success bit of each attempt | failed attempts are discarded and the next one uses fresh bytes |
+| CSIDH action | `kz`: whether this round's kernel point is the point at infinity | a heuristic argument from the constant-time CSIDH papers, not a proof |
+
+### Variable-time multipliers
+
+`check-mulvar` runs the checker on one parameter set of each family under both leakage models.
+Under `LeakModel.mulVar`, which treats multiplication as variable time, it accepts SHAKE256,
+SHA-512, ML-KEM's two input checks, and all of HQC and Classic McEliece. It rejects ML-KEM key
+generation, encapsulation and decapsulation, X25519, X-Wing, NTRU, sntrup761, Kopis, Xiphos,
+CSIDH, FrodoKEM and BIKE: they multiply secret values. On a core whose multiplier exits early,
+those programs are not covered by any theorem here.
+
+### C and memcheck
+
+`emit-c` prints, besides the Keccak programs and the two negative controls, key generation,
+encapsulation and decapsulation for one parameter set of each KEM (ML-KEM-768, X-Wing,
+NTRU-HPS-2048-509, sntrup761, Kopis-768, FrodoKEM-640-SHAKE, HQC-1, Classic-McEliece-348864,
+BIKE-L1), X25519, and CSIDH-512 key generation. Inputs are fixed pseudorandom bytes;
+encapsulation takes the public key that key generation printed, and decapsulation the ciphertext
+that encapsulation printed. `emit-c` checks that decapsulation returns the encapsulated key.
+An input array is marked secret for memcheck unless the program's policy declares it public. A
+`declassify` is printed as the assignment followed by a request that marks the variable defined.
+
+### Gaps
+
+- **Functional correctness** is tested on vectors, not proved. What is proved is arithmetic:
+  the word-level operations each family builds on agree with the integer operations of the
+  specification (modular reduction, compression, field multiplication, carries, masks). These
+  lemmas are in `KemImpl/MLKEM/Arith.lean`, `KemImpl/NTRU/Lemmas.lean`, `KemImpl/Kopis/Proofs.lean`,
+  `KemImpl/X25519/{Proofs,MulProof,SqProof}.lean`, `KemImpl/Isogeny/Fp.lean`,
+  `KemImpl/Frodo/Proofs.lean`, `KemImpl/HQC/Theorems.lean`, `KemImpl/McEliece/GF.lean` and
+  `KemImpl/BIKE/Proofs.lean`. No family's key generation, encapsulation or decapsulation is
+  proved equal to its specification; for X25519, the field multiplication and squaring are,
+  the ladder is not.
+- **Axioms.** Several of those lemma files use `bv_decide`, which adds a native-computation
+  axiom to the lemmas that call it. `inventory.py` lists each theorem's axioms, and the record
+  keeps the list.
+- **Classic McEliece** covers three of the parameter sets; the larger ones are not
+  implemented.
+- **Xiphos** has only vectors made here, so its check compares two transcriptions of one draft.
+- **CSIDH** is a group action for key exchange, not a KEM. The MIKE KEM built on it is not
+  implemented.
+- **One binary, one input.** The C and memcheck check covers one parameter set per family on
+  one input, compiled on one machine.
