@@ -99,6 +99,25 @@ def decapsS (p : Params) (pfx : String) (dkPke ek h z : Loc) (ct ss : Arr) : Stm
     copyS (pfx ++ "c") ⟨ss, 0⟩ ⟨Go, 0⟩ 32,
     cmovArr (pfx ++ "v") ((1 : Exp) - v eq) ss Kb 32]                         -- 10: if not, K' ← K̄
 
+/-- §7.2 modulus check: `ok := 1` if `ByteEncode_12(ByteDecode_12(ek[0 : 384k])) = ek[0 : 384k]`,
+else `0`. (The type check, on the length, is the caller's: lengths are fixed in a program.) -/
+def ekCheckS (p : Params) (pfx : String) (ek : Arr) (ok : Var) : Stmt :=
+  let T := pfx ++ "T"; let B := pfx ++ "B"; let i := pfx ++ "i"
+  block [
+    forR i 0 (cst p.k) (block [
+      decodeS (pfx ++ "d") 12 ⟨ek, v i * 384⟩ (polyAt T (v i)),
+      encodeS (pfx ++ "e") 12 (polyAt T (v i)) ⟨B, v i * 384⟩]),
+    memEq (pfx ++ "q") ok ek B (384 * p.k)]
+
+/-- §7.3 hash check: `ok := 1` if `H(dk[384k : 768k + 32]) = dk[768k + 32 : 768k + 64]`,
+else `0`. -/
+def dkCheckS (p : Params) (pfx : String) (dk : Arr) (ok : Var) : Stmt :=
+  let k := p.k
+  block [
+    sha3_256S (pfx ++ "H") (pfx ++ "HS") dk (cst (384 * k)) (384 * k + 32) (pfx ++ "h") 0,
+    copyS (pfx ++ "c") ⟨pfx ++ "g", 0⟩ ⟨dk, cst (768 * k + 32)⟩ 32,
+    memEq (pfx ++ "q") ok (pfx ++ "h") (pfx ++ "g") 32]
+
 def keyGenProg (p : Params) : Stmt := keyGenS p "M" ⟨"d", 0⟩ ⟨"z", 0⟩ ⟨"ek", 0⟩ ⟨"dk", 0⟩
 
 def encapsProg (p : Params) : Stmt := encapsS p "M" ⟨"ek", 0⟩ ⟨"m", 0⟩ ⟨"ct", 0⟩ ⟨"ss", 0⟩
@@ -107,9 +126,14 @@ def decapsProg (p : Params) : Stmt :=
   decapsS p "M" ⟨"dk", 0⟩ ⟨"ek", 0⟩ ⟨"dk", cst (768 * p.k + 32)⟩ ⟨"dk", cst (768 * p.k + 64)⟩
     "ct" "ss"
 
+/-- Input `ek`, result in variable `Mok`. -/
+def ekCheckProg (p : Params) : Stmt := ekCheckS p "M" "ek" "Mok"
+/-- Input `dk`, result in variable `Mok`. -/
+def dkCheckProg (p : Params) : Stmt := dkCheckS p "M" "dk" "Mok"
+
 /-! ## Policies -/
 
-/-- The loop counters of a program, each once. -/
+/-- The loop counters of a program. -/
 def loopVars : Stmt → List Var
   | .loop i _ _ b => i :: loopVars b
   | .seq s t => loopVars s ++ loopVars t
@@ -117,6 +141,7 @@ def loopVars : Stmt → List Var
   | .whl _ _ b => loopVars b
   | _ => []
 
+/-- Each name once. -/
 def dedup : List Var → List Var
   | [] => []
   | x :: xs => let r := dedup xs; if r.contains x then r else x :: r
@@ -124,17 +149,73 @@ def dedup : List Var → List Var
 /-- Key generation: `d` and `z` secret; public are the loop counters, the published `ρ` (`My`,
 array `MR`) and what K-PKE.KeyGen computes from it. -/
 def keyGenPolicy (p : Params) : Policy :=
-  ⟨dedup (loopVars (keyGenProg p)) ++ ["My"] ++ kpkePub "MK", "MR" :: kpkePubArrs "MK"⟩
+  ⟨dedup (loopVars (keyGenProg p) ++ ["My"] ++ kpkePub "MK"), "MR" :: kpkePubArrs "MK"⟩
 
 /-- Encapsulation: `m` secret; public are `ek`, the loop counters and what K-PKE.Encrypt
 computes from `ρ`. -/
 def encapsPolicy (p : Params) : Policy :=
-  ⟨dedup (loopVars (encapsProg p)) ++ kpkePub "ME", "ek" :: kpkePubArrs "ME"⟩
+  ⟨dedup (loopVars (encapsProg p) ++ kpkePub "ME"), "ek" :: kpkePubArrs "ME"⟩
 
 /-- Decapsulation: `dk` secret; public are `ek`, `ct`, the loop counters and what the
 re-encryption computes from `ρ`. -/
 def decapsPolicy (p : Params) : Policy :=
-  ⟨dedup (loopVars (decapsProg p)) ++ nttExtraPub "MD" ++ kpkePub "ME",
+  ⟨dedup (loopVars (decapsProg p) ++ nttExtraPub "MD" ++ kpkePub "ME"),
     ["ek", "ct"] ++ kpkePubArrs "ME"⟩
+
+/-- The encapsulation key check: `ek` and the loop counters public. The result is computed
+without a branch; it is left secret, which only makes the theorem stronger. -/
+def ekCheckPolicy (p : Params) : Policy := ⟨dedup (loopVars (ekCheckProg p)), ["ek"]⟩
+
+/-- The decapsulation key check: only the loop counters public. -/
+def dkCheckPolicy (p : Params) : Policy := ⟨dedup (loopVars (dkCheckProg p)), []⟩
+
+/-! ## Constant-time theorems
+
+Each `check` runs in the kernel (`decide +kernel`). Encapsulation and decapsulation have no
+`declassify`: their traces depend only on the public variables and arrays. Key generation
+declassifies `ρ` (see above), so its theorem is `ct_sound`'s: two runs from states that agree
+on the public inputs give equal traces, or traces equal up to a `declassify` whose values
+differ — that is, up to the value of `ρ`. -/
+
+theorem mlkem512_decaps_ct : ConstantTime .std (decapsPolicy mlkem512) (decapsProg mlkem512) :=
+  .of_check (by decide +kernel) (by decide +kernel)
+theorem mlkem768_decaps_ct : ConstantTime .std (decapsPolicy mlkem768) (decapsProg mlkem768) :=
+  .of_check (by decide +kernel) (by decide +kernel)
+theorem mlkem1024_decaps_ct : ConstantTime .std (decapsPolicy mlkem1024) (decapsProg mlkem1024) :=
+  .of_check (by decide +kernel) (by decide +kernel)
+
+theorem mlkem512_encaps_ct : ConstantTime .std (encapsPolicy mlkem512) (encapsProg mlkem512) :=
+  .of_check (by decide +kernel) (by decide +kernel)
+theorem mlkem768_encaps_ct : ConstantTime .std (encapsPolicy mlkem768) (encapsProg mlkem768) :=
+  .of_check (by decide +kernel) (by decide +kernel)
+theorem mlkem1024_encaps_ct : ConstantTime .std (encapsPolicy mlkem1024) (encapsProg mlkem1024) :=
+  .of_check (by decide +kernel) (by decide +kernel)
+
+theorem mlkem512_keygen_ct : ∀ σ₁ σ₂, LowEq (keyGenPolicy mlkem512) σ₁ σ₂ →
+    Related (keyGenPolicy mlkem512) (exec .std (keyGenProg mlkem512) σ₁)
+      (exec .std (keyGenProg mlkem512) σ₂) :=
+  ct_sound .std _ _ (by decide +kernel)
+theorem mlkem768_keygen_ct : ∀ σ₁ σ₂, LowEq (keyGenPolicy mlkem768) σ₁ σ₂ →
+    Related (keyGenPolicy mlkem768) (exec .std (keyGenProg mlkem768) σ₁)
+      (exec .std (keyGenProg mlkem768) σ₂) :=
+  ct_sound .std _ _ (by decide +kernel)
+theorem mlkem1024_keygen_ct : ∀ σ₁ σ₂, LowEq (keyGenPolicy mlkem1024) σ₁ σ₂ →
+    Related (keyGenPolicy mlkem1024) (exec .std (keyGenProg mlkem1024) σ₁)
+      (exec .std (keyGenProg mlkem1024) σ₂) :=
+  ct_sound .std _ _ (by decide +kernel)
+
+theorem mlkem512_ekcheck_ct : ConstantTime .std (ekCheckPolicy mlkem512) (ekCheckProg mlkem512) :=
+  .of_check (by decide +kernel) (by decide +kernel)
+theorem mlkem768_ekcheck_ct : ConstantTime .std (ekCheckPolicy mlkem768) (ekCheckProg mlkem768) :=
+  .of_check (by decide +kernel) (by decide +kernel)
+theorem mlkem1024_ekcheck_ct : ConstantTime .std (ekCheckPolicy mlkem1024) (ekCheckProg mlkem1024) :=
+  .of_check (by decide +kernel) (by decide +kernel)
+
+theorem mlkem512_dkcheck_ct : ConstantTime .std (dkCheckPolicy mlkem512) (dkCheckProg mlkem512) :=
+  .of_check (by decide +kernel) (by decide +kernel)
+theorem mlkem768_dkcheck_ct : ConstantTime .std (dkCheckPolicy mlkem768) (dkCheckProg mlkem768) :=
+  .of_check (by decide +kernel) (by decide +kernel)
+theorem mlkem1024_dkcheck_ct : ConstantTime .std (dkCheckPolicy mlkem1024) (dkCheckProg mlkem1024) :=
+  .of_check (by decide +kernel) (by decide +kernel)
 
 end KemImpl.MLKEM

@@ -18,20 +18,6 @@ compares both on the test vectors through the ML-KEM programs.
 namespace KemImpl.MLKEM
 open CT
 
-/-- Every variable `spongeS pfx` and `xofS pfx` use: their own and those of Keccak-f with
-prefix `pfx ++ "f"`. -/
-def spongeVars (pfx : String) : List Var :=
-  let f := pfx ++ "f"
-  ["b", "j", "x", "l", "z"].map (pfx ++ ·) ++
-  (List.range 25).map (fun i => f ++ "a" ++ toString i) ++
-  (List.range 5).map (fun i => f ++ "c" ++ toString i) ++
-  (List.range 5).map (fun i => f ++ "d" ++ toString i) ++
-  (List.range 25).map (fun i => f ++ "b" ++ toString i) ++
-  [f ++ "rc", f ++ "ir"]
-
-/-- The array of round constants of `spongeS pfx`. -/
-def spongeRC (pfx : String) : Arr := pfx ++ "fRC"
-
 /-- `S[j/8] ^= byte << 8 (j mod 8)` for `j < n`, bytes from `inA[off ..]`. -/
 def xorBytesS (pfx : String) (S : Arr) (inA : Arr) (off : Exp) (n : Nat) : Stmt :=
   forR (pfx ++ "j") 0 (cst n) (block [

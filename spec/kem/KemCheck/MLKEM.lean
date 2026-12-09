@@ -2,7 +2,9 @@ import KemSpec.MLKEM
 import KemImpl.MLKEM
 
 /-! Check the ML-KEM specification and the constant-time implementation against the liboqs
-vectors and, when given, the specification against the NIST ACVP vectors. -/
+vectors and, when given (`--acvp DIR`), the NIST ACVP vectors: `DIR/keyGen.internalProjection.json`
+and `DIR/encapDecap.internalProjection.json`, from `gen-val/json-files/ML-KEM-keyGen-FIPS203`
+and `ML-KEM-encapDecap-FIPS203` of NIST's ACVP-Server repository. -/
 
 open KemSpec Lean
 
@@ -45,9 +47,22 @@ structure Progs where
   keyGen : CT.Stmt
   encaps : CT.Stmt
   decaps : CT.Stmt
+  ekCheck : CT.Stmt
+  dkCheck : CT.Stmt
 
 def Progs.of (p : Params) : Progs :=
-  ⟨KemImpl.MLKEM.keyGenProg p, KemImpl.MLKEM.encapsProg p, KemImpl.MLKEM.decapsProg p⟩
+  ⟨KemImpl.MLKEM.keyGenProg p, KemImpl.MLKEM.encapsProg p, KemImpl.MLKEM.decapsProg p,
+    KemImpl.MLKEM.ekCheckProg p, KemImpl.MLKEM.dkCheckProg p⟩
+
+/-- §7.2: the type check on the length, then the modulus check in the language. -/
+def implCheckEk (pr : Progs) (p : Params) (ek : Bytes) : Bool :=
+  ek.size == p.ekLen &&
+    (CT.run pr.ekCheck (CT.State.ofInputs [] [("ek", Bytes.toWords ek)])).get "Mok" == 1
+
+/-- §7.3: the type checks on the lengths, then the hash check in the language. -/
+def implCheckDk (pr : Progs) (p : Params) (dk c : Bytes) : Bool :=
+  c.size == p.ctLen && dk.size == p.dkLen &&
+    (CT.run pr.dkCheck (CT.State.ofInputs [] [("dk", Bytes.toWords dk)])).get "Mok" == 1
 
 def implKeyGen (pr : Progs) (p : Params) (d z : Bytes) : Bytes × Bytes :=
   let σ := CT.run pr.keyGen (CT.State.ofInputs [] [("d", (Bytes.toWords d)), ("z", (Bytes.toWords z))])
@@ -92,6 +107,8 @@ def checkImplVector (pr : Progs) (p : Params) (vj : Json) (i : Nat) : IO Bool :=
   ok := (← report s!"{p.name} impl vector {i}: decaps ({t} ms)" (de == ss)) && ok
   let (de, t) ← timed (fun _ => (implDecaps pr p sk ctBad))
   ok := (← report s!"{p.name} impl vector {i}: decaps, implicit rejection ({t} ms)" (de == ssBad)) && ok
+  ok := (← report s!"{p.name} impl vector {i}: input checks accept pk, sk and ct"
+    (implCheckEk pr p pk && implCheckDk pr p sk ct)) && ok
   return ok
 
 def checkFile (p : Params) (dir : String) : IO Bool := do
@@ -117,15 +134,20 @@ def checkAcvpKeyGen (path : String) : IO Bool := do
   for g in groups do
     let ps ← IO.ofExcept (g.getObjValAs? String "parameterSet")
     let some p := paramsByName ps | throw (IO.userError s!"unknown parameter set {ps}")
+    let pr := Progs.of p
     let tests ← IO.ofExcept (g.getObjValAs? (Array Json) "tests")
     let mut pass := 0
+    let mut passImpl := 0
     for t in tests do
       let d ← IO.ofExcept (Json.hexField t "d")
       let z ← IO.ofExcept (Json.hexField t "z")
       let ek ← IO.ofExcept (Json.hexField t "ek")
       let dk ← IO.ofExcept (Json.hexField t "dk")
       if keyGenInternal p d z == (ek, dk) then pass := pass + 1
+      if implKeyGen pr p d z == (ek, dk) then passImpl := passImpl + 1
     ok := (← report s!"{p.name} spec ACVP keyGen: {pass}/{tests.size}" (pass == tests.size)) && ok
+    ok := (← report s!"{p.name} impl ACVP keyGen: {passImpl}/{tests.size}"
+      (passImpl == tests.size)) && ok
   return ok
 
 def checkAcvpEncapDecap (path : String) : IO Bool := do
@@ -137,31 +159,38 @@ def checkAcvpEncapDecap (path : String) : IO Bool := do
     let fn ← IO.ofExcept (g.getObjValAs? String "function")
     let some p := paramsByName ps | throw (IO.userError s!"unknown parameter set {ps}")
     let tests ← IO.ofExcept (g.getObjValAs? (Array Json) "tests")
+    let pr := Progs.of p
     let mut pass := 0
+    let mut passImpl := 0
     for t in tests do
-      let good ← match fn with
+      let (good, goodImpl) ← match fn with
         | "encapsulation" => do
           let ek ← IO.ofExcept (Json.hexField t "ek")
           let m ← IO.ofExcept (Json.hexField t "m")
           let c ← IO.ofExcept (Json.hexField t "c")
           let k ← IO.ofExcept (Json.hexField t "k")
-          pure (encapsInternal p ek m == (k, c) && encaps p ek m == some (k, c))
+          pure (encapsInternal p ek m == (k, c) && encaps p ek m == some (k, c),
+            implEncaps pr p ek m == (k, c))
         | "decapsulation" => do
           let dk ← IO.ofExcept (Json.hexField t "dk")
           let c ← IO.ofExcept (Json.hexField t "c")
           let k ← IO.ofExcept (Json.hexField t "k")
-          pure (decapsInternal p dk c == k && decaps p dk c == some k)
+          pure (decapsInternal p dk c == k && decaps p dk c == some k, implDecaps pr p dk c == k)
         | "encapsulationKeyCheck" => do
           let ek ← IO.ofExcept (Json.hexField t "ek")
           let exp ← IO.ofExcept (t.getObjValAs? Bool "testPassed")
-          pure (checkEncapsKey p ek == exp)
+          pure (checkEncapsKey p ek == exp, implCheckEk pr p ek == exp)
         | "decapsulationKeyCheck" => do
           let dk ← IO.ofExcept (Json.hexField t "dk")
           let exp ← IO.ofExcept (t.getObjValAs? Bool "testPassed")
-          pure (checkDecapsInput p dk (ByteArray.mk (Array.replicate p.ctLen 0)) == exp)
+          let c := ByteArray.mk (Array.replicate p.ctLen 0)
+          pure (checkDecapsInput p dk c == exp, implCheckDk pr p dk c == exp)
         | _ => throw (IO.userError s!"unknown function {fn}")
       if good then pass := pass + 1
+      if goodImpl then passImpl := passImpl + 1
     ok := (← report s!"{p.name} spec ACVP {fn}: {pass}/{tests.size}" (pass == tests.size)) && ok
+    ok := (← report s!"{p.name} impl ACVP {fn}: {passImpl}/{tests.size}"
+      (passImpl == tests.size)) && ok
   return ok
 
 end KemCheck.MLKEM
