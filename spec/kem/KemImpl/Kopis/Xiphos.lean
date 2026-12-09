@@ -61,7 +61,6 @@ def encaps (P : Params) : Stmt := block [
 
 def decaps1 (P : Params) : Stmt :=
   let ell := P.ell
-  let h2 := 2 ^ 8 - 2 ^ (10 - P.t - 1) + 4
   block [
     expandPart P,
     -- XiphosPkeDecrypt(sk, ct)
@@ -71,7 +70,7 @@ def decaps1 (P : Params) : Stmt :=
     forR "ek" 0 256 (block [
       ld "xv" "V" (v "ek"),
       ld "xw" "cm" (v "ek"),
-      st "mb" (v "ek") ((((v "xv" - (v "xw" <<< c (10 - P.t))) + c h2) &&& 0x3FF) >>> 9)]),
+      st "mb" (v "ek") (decodeE P (v "xv") (v "xw"))]),
     pack 1 "mb" 0 "rnd" 0 256,
     -- cth, k = TurboSHAKE256(randomness || cth, ...), dummy = TurboSHAKE256(z || cth, ...)
     TS.turboShake256 0x52 "ct" 0 P.CT_SIZE "cth" 0 32,

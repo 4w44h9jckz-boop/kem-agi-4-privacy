@@ -33,6 +33,19 @@ open KemSpec.Kopis (Params kopis512 kopis768 kopis1024)
 def cp (src : Arr) (srcOff : Exp) (dst : Arr) (dstOff : Exp) (n : Nat) : Stmt :=
   Poly.copy src srcOff dst dstOff n
 
+/-- One coefficient of `GenSecret`: `x` holds `μ` bits, two slices of `μ/2`; the coefficient is
+`hamming(low) − hamming(high)` mod `2¹³`. -/
+def secretCoeff (P : Params) (x : Exp) : Exp :=
+  let h := P.mu / 2
+  (popcount h (x &&& c (2 ^ h - 1)) - popcount h (x >>> c h)) &&& 0x1FFF
+
+/-- One coefficient of `DecodeMsg(v − (cm << (10 − t)))`, with `h2 = 2⁸ − 2^(10−t−1) + 4`. -/
+def decodeE (P : Params) (x w : Exp) : Exp :=
+  (((x - (w <<< c (10 - P.t))) + c (2 ^ 8 - 2 ^ (10 - P.t - 1) + 4)) &&& 0x3FF) >>> 9
+
+/-- One coefficient of `CompressToRt(v' − (m << 9))`. -/
+def cmE (P : Params) (x w : Exp) : Exp := (((x - (w <<< 9)) + 4) &&& 0x3FF) >>> c (10 - P.t)
+
 /-- `GenMat(seed)` with `seed = seedA[seedOff … +32]`: entry `(i, j)` to `A[(iℓ + j)·256 …]`. -/
 def genMat (P : Params) (seedA : Arr) (seedOff : Exp) (A : Arr) : Stmt := block [
   cp seedA seedOff "gmin" 0 32,
@@ -46,14 +59,12 @@ def genMat (P : Params) (seedA : Arr) (seedOff : Exp) (A : Arr) : Stmt := block 
 of `μ` bits holds two slices of `μ/2` bits; the coefficient is the difference of their weights,
 mod `2¹³`. -/
 def genSecret (P : Params) (seedA : Arr) (seedOff : Exp) (S : Arr) : Stmt :=
-  let h := P.mu / 2
   block [
     cp seedA seedOff "gsin" 0 32,
     forR "gi" 0 (c P.ell) (block [
       st "gsin" 32 (v "gi"),
       TS.turboShake256 0x03 "gsin" 0 33 "gsbuf" 0 (P.mu * 256 / 8),
-      unpack P.mu "gsbuf" 0 S (v "gi" * 256) 256 fun x =>
-        (popcount h (x &&& c (2 ^ h - 1)) - popcount h (x >>> c h)) &&& 0x1FFF])]
+      unpack P.mu "gsbuf" 0 S (v "gi" * 256) 256 (secretCoeff P)])]
 
 /-- `ExpandSecretKey(sk)` up to the public key. Leaves `exp` (`mat_seed || secret_seed || z`),
 the matrix `A`, the secret `S` and its extension `E`, the 10-bit vector `Bv`, and `pk`. -/
@@ -90,7 +101,7 @@ def encryptPart (P : Params) (rA : Arr) (rOff : Exp) (mbA : Arr) (outA : Arr) : 
     forR "ek" 0 256 (block [
       ld "xv" "Vp" (v "ek"),
       ld "xw" mbA (v "ek"),
-      st "cmp" (v "ek") ((((v "xv" - (v "xw" <<< 9)) + 4) &&& 0x3FF) >>> c (10 - P.t))]),
+      st "cmp" (v "ek") (cmE P (v "xv") (v "xw"))]),
     pack P.t "cmp" 0 outA (c P.vecBytes) 256]
 
 /-! ## The three operations -/
@@ -113,7 +124,6 @@ def encaps (P : Params) : Stmt :=
 
 def decaps (P : Params) : Stmt :=
   let ell := P.ell
-  let h2 := 2 ^ 8 - 2 ^ (10 - P.t - 1) + 4
   block [
     keyPart P,
     TS.turboShake256 0x04 "pk" 0 P.PK_SIZE "fo" 32 32,
@@ -124,7 +134,7 @@ def decaps (P : Params) : Stmt :=
     forR "ek" 0 256 (block [
       ld "xv" "V" (v "ek"),
       ld "xw" "cm" (v "ek"),
-      st "mb" (v "ek") ((((v "xv" - (v "xw" <<< c (10 - P.t))) + c h2) &&& 0x3FF) >>> 9)]),
+      st "mb" (v "ek") (decodeE P (v "xv") (v "xw"))]),
     pack 1 "mb" 0 "fo" 0 256,
     -- b = TurboSHAKE256(m' || pkh, 64, DOMSEP_FO); c' = PkeEncrypt(b[32..64], pk, m')
     TS.turboShake256 0x05 "fo" 0 64 "fob" 0 64,
