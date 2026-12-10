@@ -1,0 +1,129 @@
+{
+ "retrieved": "2026-12-10T03:56:49Z",
+ "commit": "f51fedde2c436549c7d7a883d51c26dbe36eb194",
+ "command": "python3 bench/data/count_rnd_archive.py ARCHIVE 2026-11-01 bench/results/2026-12-10-rnd-archive-pq-count.json",
+ "inputs": {
+  "archive": "https://github.com/ethereum/eth-rnd-archive",
+  "archive_commit": "920606d06409c351e33eb9ecba17394b180d8b2e",
+  "archive_commit_date": "2026-12-10T00:49:55+00:00",
+  "since": "2026-11-01",
+  "pq_channels": [
+   "post-quantum",
+   "pq-cl",
+   "pq-el",
+   "pq-general",
+   "pq-networking"
+  ],
+  "other_channels": [
+   "privacy"
+  ],
+  "patterns": {
+   "encrypt": "encrypt",
+   "stealth": "stealth",
+   "shielded": "shielded",
+   "privacy pool or private payment": "privacy pool|private (payment|transfer|transaction)s?",
+   "note": "\\bnotes? (encryption|ciphertext)",
+   "harvest now": "harvest[- ]now|\\bhndl\\b",
+   "KEM": "\\bkem\\b|ml-?kem|kyber|x-?wing",
+   "pqai": "pqai|pq-ai|pq ai"
+  },
+  "hits_listed": "messages in the post-quantum channels matching any pattern, and messages in the other channels matching 'pqai'"
+ },
+ "results": {
+  "messages_since": {
+   "post-quantum": 0,
+   "pq-cl": 4218,
+   "pq-el": 1090,
+   "pq-general": 101,
+   "pq-networking": 446,
+   "privacy": 20
+  },
+  "pq_channels_total": 5855,
+  "latest_message": "2026-12-10T00:04:57.099000+00:00",
+  "hits_by_pattern_pq_channels": {
+   "encrypt": 1,
+   "stealth": 0,
+   "shielded": 0,
+   "privacy pool or private payment": 0,
+   "note": 0,
+   "harvest now": 0,
+   "KEM": 0,
+   "pqai": 6
+  },
+  "hits": [
+   {
+    "channel": "pq-general",
+    "file": "pq-general/2026-11-12.json",
+    "created_at": "2026-11-12T08:12:13.521000+00:00",
+    "patterns": [
+     "pqai"
+    ],
+    "text": "For this tool, our biggest lift will be generating PQ keys. Once the CL teams know what the signature scheme will be. Reading ethlabs’ post, the proposed pqai27 timeline (which ACD have *not* committed to, understood, that’s the big discuss"
+   },
+   {
+    "channel": "pq-cl",
+    "file": "pq-cl/2026-11-12.json",
+    "created_at": "2026-11-12T15:39:40.445000+00:00",
+    "patterns": [
+     "pqai"
+    ],
+    "text": "Initial ideas on staged PQ rollout https://ethereum-magicians.org/t/eip-draft-run-leanvm-aggregation-in-shadow-mode-alongside-bls-until-pq-ai-day/30367"
+   },
+   {
+    "channel": "pq-general",
+    "file": "pq-general/2026-11-18.json",
+    "created_at": "2026-11-18T21:12:41.841000+00:00",
+    "patterns": [
+     "pqai"
+    ],
+    "text": "Following up on our series about Ethereum’s post-quantum transition, we wrote about how to prepare Ethereum for Q-Day, or for an earlier AI-assisted breakthrough. We cover what it means for the protocol, users, applications, validators, and"
+   },
+   {
+    "channel": "pq-general",
+    "file": "pq-general/2026-11-27.json",
+    "created_at": "2026-11-27T10:23:43.464000+00:00",
+    "patterns": [
+     "encrypt"
+    ],
+    "text": "I would phrase it like this: We need not just a single hash function but a family of symmetric constructions (hash, duplex, PRNG, encryption) originating from one trusted component. We have selected the Keccak-1600 permutation (denote it P)"
+   },
+   {
+    "channel": "pq-cl",
+    "file": "pq-cl/_threads/single layer XMSS and DVT support/2026-12-01.json",
+    "created_at": "2026-12-01T18:16:28.273000+00:00",
+    "patterns": [
+     "pqai"
+    ],
+    "text": "Finally; In 2018 I wrote [the staking problem](https://web.archive.org/web/20220603152639/https://blog.goodaudience.com/the-staking-problem-9b1e344b24ab), as a warning that Ethereum's proof of stake won't fail via balancing attacks, but via"
+   },
+   {
+    "channel": "pq-el",
+    "file": "pq-el/2026-12-03.json",
+    "created_at": "2026-12-03T17:52:04.816000+00:00",
+    "patterns": [
+     "pqai"
+    ],
+    "text": "Or be serious about the PQAI meme, and whey you say \"almost ready, only some param tuning left\" have a spec \"almost ready, only some param tuning left\"."
+   },
+   {
+    "channel": "pq-general",
+    "file": "pq-general/2026-12-04.json",
+    "created_at": "2026-12-04T19:26:18.755000+00:00",
+    "patterns": [
+     "pqai"
+    ],
+    "text": "I want to suggest that Ethereum implement SLH-DSA now (128s, shake256 variant). leanSphincs is a great effort, but as things are, it has a great chance of delaying the transition to pqai for everyone -- including Ethereum. \n\nSLH-DSA is a st"
+   },
+   {
+    "channel": "privacy",
+    "file": "privacy/2026-12-06.json",
+    "created_at": "2026-12-06T18:45:59.965000+00:00",
+    "patterns": [
+     "privacy pool or private payment",
+     "pqai"
+    ],
+    "text": "Time for an enshrined pqai privacy pool at the L1 to be on the roadmap or remove the P from CROPS.\nhttps://x.com/pcaversaccio/status/2129580532292002217"
+   }
+  ]
+ }
+}
