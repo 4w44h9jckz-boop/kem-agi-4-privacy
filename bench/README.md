@@ -9,6 +9,10 @@ JSON record to `bench/results/` with its commit, command and inputs, and never o
   by `eth_call`: `2026-11-26-erc5564-announcements.json` (296 announcements),
   `2026-11-26-privacy-ciphertext-census-umbra.json` (25,556) and
   `2026-11-26-railgun-commitment-tree-size.json` (at most 316,091 Railgun leaves)
+- `count_rnd_archive.py` counts the messages in a checkout of ethereum/eth-rnd-archive since a
+  date, per channel, and lists the messages in the post-quantum channels that match encryption,
+  stealth-address, shielded-pool, KEM or "pqai" patterns, without author names:
+  `2026-12-10-rnd-archive-pq-count.json` (archive commit `920606d`, since 2026-11-01)
 - `kem_privacy_costs.py` derives each KEM's download, scan time, calldata, blob share and registry
   gas into `2026-11-30-kem-privacy-costs.json` (commit `40a0570`), and
   `kem_best_worst_excluding.py` the best and worst cases without Classic McEliece, which has no
@@ -25,6 +29,7 @@ as a scale.
 python3 bench/data/bench_kems.py <liboqs-build-dir> 5a1a854
 python3 bench/data/fetch_privacy_ciphertext_census.py umbra     # or railgun-state; and fetch_erc5564_announcements.py
 python3 bench/analysis/kem_privacy_costs.py
+python3 bench/data/count_rnd_archive.py <eth-rnd-archive checkout> 2026-11-01 bench/results/<date>-rnd-archive-pq-count.json
 ```
 
 `2026-12-03-kem-swap-drill.json` is a byte-for-byte copy of the dry run's record, kept here so the
