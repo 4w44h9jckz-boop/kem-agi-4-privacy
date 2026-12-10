@@ -5,8 +5,18 @@ specification written from the standard and an implementation in a small languag
 leakage Lean models. Each implementation comes with a theorem that it is constant time. It
 uses core Lean only (no Mathlib), `leanprover/lean4:v4.36.0`.
 
+Nobody outside this repository has reviewed it. Do not use the programs, or the C printed from
+them, with real keys.
+
 [`REVIEW.md`](REVIEW.md) is written for a reviewer: it separates what the machine checks from
 what needs a person, and lists each program's public inputs and declassified values.
+
+| To | Read or run |
+|---|---|
+| see what is claimed | `REVIEW.md`, then `Checks/Statements.lean`: the leakage model and every theorem statement, as Lean prints them |
+| check the proofs | `lake build`, which also fails on an axiom outside the allowed set, a changed statement, or the kernel's checking turned off |
+| check that generated files and records are current | `python3 check.py lake`, after `lake build` |
+| run everything and write a record | `python3 record.py ...` (`REVIEW.md`, "How to check it again") |
 
 ## The constant-time model (`CT/`)
 
@@ -77,6 +87,33 @@ define them, plus SHA3-256, SHA3-512, SHAKE128 and SHAKE256. Each family adds `K
 `KemImpl/Keccak.lean` is Keccak-f[1600] and the sponge in the constant-time language. Its
 theorems `keccakF_ct` and `shake256_ct` prove it constant time with every input secret. Each
 family adds `KemImpl/<Family>.lean`.
+
+## What the build enforces (`Checks/`, `check.py`)
+
+`lake build` builds two check modules besides the libraries. They add no declaration; the build
+fails if one fails.
+
+- `Checks/Axioms.lean` goes through every declaration of every module under `CT/`, `KemSpec/`
+  and `KemImpl/` (`Kem.lean` imports them all) and fails if one depends on an axiom other than
+  `propext`, `Classical.choice` and `Quot.sound`. The exception is `bv_decide`, whose proofs
+  each add an axiom stating that a compiled certificate checker accepted them: 15 lemmas listed
+  by name may use their own, and 13 listed theorems built on them may use those. The list must
+  be exact. The module also fails if the kernel's checking is turned off (`debug.skipKernelTC`).
+- `Checks/Statements.lean` prints the definitions of the leakage model, the definitions the
+  statements use, `ct_sound`, and the statement of every constant-time theorem and every
+  recipient-key theorem, and `#guard_msgs` compares each with the text in the file. A change to
+  any of them fails the build until the file is regenerated, so it shows in the diff.
+
+The package turns `autoImplicit` off, so a misspelt name in a statement is an error rather than
+a new variable the statement quantifies over.
+
+`python3 check.py lake` checks what the build cannot: that `Kem.lean` imports every module and
+`Checks/Statements.lean` pins every constant-time theorem (`--write` regenerates both), that the
+policy lists in `KemImpl/RecipientKey.lean` and the table at the end of `REVIEW.md` are what the
+code computes, that no Lean source uses `skipKernelTC`, `implemented_by`, `extern` or `unsafe`
+(the vector checks run compiled code, and these would let it differ from the definitions the
+theorems are about), and that the latest records in `bench/results` ran on the current sources.
+The layout of these checks follows the `formal/` directory of leanSPHINCS.
 
 ## Checks (`KemCheck/`, `vectors/`)
 

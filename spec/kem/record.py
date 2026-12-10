@@ -53,7 +53,8 @@ def sha3(path):
 
 checks = []
 code, so, se = run([lake, "build"])
-checks.append({"check": "lake build (CT, KemSpec, KemImpl)", "pass": code == 0,
+checks.append({"check": "lake build (CT, KemSpec, KemImpl, and Checks: axiom scan, statements, kernel on)",
+               "pass": code == 0,
                "detail": (so + se).strip().splitlines()[-1:] })
 
 exes = sorted(f"check-{p.stem.lower()}" for p in (here / "KemCheck").glob("*.lean")
@@ -122,6 +123,10 @@ inv = [json.loads(l) for l in so.splitlines() if l.strip()]
 bad = [t["theorem"] for t in inv if any("sorry" in a for a in t.get("axioms", []))]
 checks.append({"check": "theorem inventory: no theorem depends on sorryAx", "pass": code == 0 and not bad,
                "detail": {"theorems": len(inv), "with_sorry": bad}})
+
+code, so, se = run([sys.executable, str(here / "check.py"), lake, "--no-records"])
+checks.append({"check": "check.py: generated files current, kernel checking not turned off", "pass": code == 0,
+               "detail": (so + se).strip().splitlines()})
 
 rec = {
     "retrieved": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),

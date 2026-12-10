@@ -7,9 +7,10 @@ import Std.Tactic.BVDecide
 Branch-free comparisons and selection, written as `Exp` and `Stmt` builders, with proofs of
 what they compute. Programs use these instead of branching on secrets.
 
-Proofs about 64-bit bit tricks use `bv_decide`, whose certificate check runs compiled code: those
-theorems depend on `Lean.ofReduceBool` (listed by `#print axioms`). The checker's soundness
-(`ct_sound`) does not.
+Proofs about 64-bit bit tricks use `bv_decide`, whose certificate check runs compiled code: each
+such proof adds an axiom, `<lemma>._native.bv_decide.ax_…`, stating that the compiled checker
+accepted its certificate (listed by `#print axioms`; `Checks/Axioms.lean` allows these lemmas and
+no others). The checker's soundness (`ct_sound`) does not use them.
 -/
 
 namespace CT

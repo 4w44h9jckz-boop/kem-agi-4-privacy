@@ -2,10 +2,11 @@
 
 Usage: python3 spec/check_spec.py [path-to-lake] [--swap COMMIT] [--privacy] [--erc-swap COMMIT]
 
-Runs `lake build` in spec/lean (PQSAP.lean and Lists.lean), then
-`lake env lean Axioms.lean`, and checks that the build succeeds with no warnings, that
-the #eval lines print what they should, and that every theorem in Axioms.lean rests
-only on Lean's standard axioms.
+Runs `lake build` in spec/lean (PQSAP.lean and Lists.lean, then Checks/Axioms.lean, which
+fails the build if any declaration rests on an axiom outside the standard three or the
+kernel's checking is off), then `lake env lean Axioms.lean`, and checks that the build succeeds
+with no warnings, that the #eval lines print what they should, and that every theorem in
+Axioms.lean rests only on Lean's standard axioms.
 
 With `--swap COMMIT`, it also records the diff of that commit, the swap of a new suite
 into the specification (files and lines, from `git diff --numstat`), checks that it
@@ -14,7 +15,8 @@ use the new suite through the list-level definitions of Lists.lean.
 
 With `--privacy`, it also builds the privacy layer in spec/vcvio (VCVio and Mathlib at the
 commits its lake-manifest.json pins), runs its `Axioms.lean`, and records which terms are
-proved, which are assumed (cited), and which are stated and open (`TERMS`). With
+proved, which are assumed (cited), and which are stated and open (`TERMS`). Its build
+includes PrivacyChecks/Axioms.lean, the same check for every declaration under Privacy/. With
 `--erc-swap COMMIT`, it records that commit's diff, the swap of a toy suite into the family of
 `ERCSuite`s, checks that it changed only spec/vcvio/Privacy/Toy.lean, and runs
 `SwapERC.lean`.
@@ -188,9 +190,10 @@ def main():
         "evals_as_expected": evals == EXPECTED_EVALS,
         "required_theorems_printed": all(t in axioms for t in REQUIRED),
         "only_standard_axioms": ax_rc == 0 and all(set(a) <= STANDARD for a in axioms.values()),
+        "every_declaration_standard_axioms": build_rc == 0 and not any("Checks/Axioms.lean" in l for l in errors),
     }
     inputs = ["spec/lean/PQSAP.lean", "spec/lean/Lists.lean", "spec/lean/Axioms.lean",
-              "spec/lean/lakefile.lean", "spec/lean/lean-toolchain"]
+              "spec/lean/Checks/Axioms.lean", "spec/lean/lakefile.lean", "spec/lean/lean-toolchain"]
     commands = ["lake build", "lake env lean Axioms.lean"]
     swap = None
     if SWAP:
@@ -241,8 +244,10 @@ def main():
         checks["privacy_no_warnings"] = not p_warnings
         checks["privacy_named_terms_printed"] = all(n in p_axioms for n in named)
         checks["privacy_only_standard_axioms"] = pa_rc == 0 and all(set(a) <= STANDARD for a in p_axioms.values())
+        checks["privacy_every_declaration_standard_axioms"] = (
+            pb_rc == 0 and not any("PrivacyChecks/Axioms.lean" in l for l in p_errors))
         inputs += ["spec/vcvio/lakefile.lean", "spec/vcvio/lake-manifest.json", "spec/vcvio/Privacy.lean",
-                   "spec/vcvio/Privacy/*.lean", "spec/vcvio/Axioms.lean"]
+                   "spec/vcvio/Privacy/*.lean", "spec/vcvio/Axioms.lean", "spec/vcvio/PrivacyChecks/Axioms.lean"]
     erc_swap = None
     if ERC_SWAP:
         full, subject, files = diff_numstat(ERC_SWAP)

@@ -1,7 +1,9 @@
 import Lake
 open Lake DSL
 
-package kem
+package kem where
+  -- An unknown name is an error, not a new implicit argument.
+  leanOptions := #[⟨`autoImplicit, false⟩, ⟨`relaxedAutoImplicit, false⟩]
 
 /-- The constant-time model: the language, its leakage semantics, the checker and its proof. -/
 @[default_target]
@@ -17,6 +19,18 @@ lean_lib KemSpec where
 @[default_target]
 lean_lib KemImpl where
   globs := #[.submodules `KemImpl]
+
+/-- One module that imports every module of the three libraries above. -/
+@[default_target]
+lean_lib Kem where
+  roots := #[`Kem]
+
+/-- Checks that fail the build: the axioms of every declaration, and the headline statements as
+they stand. They add no declaration. -/
+@[default_target]
+lean_lib Checks where
+  globs := #[.submodules `Checks]
+  leanOptions := #[⟨`warningAsError, true⟩]
 
 lean_lib KemCheck where
   globs := #[.submodules `KemCheck]

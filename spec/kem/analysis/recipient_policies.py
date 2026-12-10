@@ -5,11 +5,13 @@ names the program. This script runs `CT.Infer.infer` on each (POLICY without KEY
 then dropped), checks that `check .std` accepts the result in compiled code, and rewrites the
 lists in place. The lists are only witnesses: the `_trace` theorems do not mention them.
 
-Usage (from spec/kem, after `lake build`): python3 analysis/recipient_policies.py LAKE
+Usage (from spec/kem, after `lake build`): python3 analysis/recipient_policies.py LAKE [--check]
+With --check it writes nothing and exits 1 if a list differs.
 """
 import os, re, subprocess, sys, tempfile, textwrap
 
-lake = sys.argv[1] if len(sys.argv) > 1 else "lake"
+args = [a for a in sys.argv[1:] if a != "--check"]
+lake = args[0] if args else "lake"
 path = "KemImpl/RecipientKey.lean"
 src = open(path).read()
 
@@ -49,5 +51,10 @@ for e in sorted(entries, key=lambda e: -e["span"][0]):  # from the end, so spans
     body = textwrap.fill(", ".join(f'"{v}"' for v in lists[e["id"]]), width=96,
                          initial_indent="    ", subsequent_indent="    ", break_on_hyphens=False)
     src = src[:e["span"][0]] + body + src[e["span"][1]:]
-open(path, "w").write(src)
-print(f"{len(entries)} lists written")
+if "--check" in sys.argv:
+    if src != open(path).read():
+        sys.exit(f"{path}: a list differs from the inferred one; run without --check")
+    print(f"{len(entries)} lists as inferred")
+else:
+    open(path, "w").write(src)
+    print(f"{len(entries)} lists written")

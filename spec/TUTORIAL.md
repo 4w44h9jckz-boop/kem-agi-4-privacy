@@ -762,8 +762,15 @@ That axiom is false: section 8 proves `Not toyC'.Correct`, so
 `toyC'_not_correct (everything_is_correct toyC')` proves `False`, and from it anything. The
 specification has no `sorry` and no `axiom`.
 
+`Axioms.lean` covers the theorems it names. `Checks/Axioms.lean`, which `lake build` builds,
+covers every declaration: it goes through each declaration of `PQSAP.lean` and `Lists.lean` and
+fails the build if one rests on any other axiom, or if the kernel's checking is turned off
+(`debug.skipKernelTC`). `spec/vcvio/PrivacyChecks/Axioms.lean` does the same for the privacy
+layer. The package also turns `autoImplicit` off: with it on, a misspelt name in a statement
+becomes a new variable the statement quantifies over, rather than an error.
+
 `spec/check_spec.py` deletes `spec/lean/.lake/build` so the `#eval` output prints again, runs
-`lake build` and `lake env lean Axioms.lean`, checks that the build has no warnings, that every
+`lake build` (with `Checks/Axioms.lean`) and `lake env lean Axioms.lean`, checks that the build has no warnings, that every
 `#eval` prints what it should and that every required theorem rests only on the standard axioms,
 and writes `bench/results/<date>-lean-spec-check.json`. It cannot check that the definitions model
 the ERC, or the modelling choices: perfect correctness, no bytes, encodings or curves, toy KEMs.

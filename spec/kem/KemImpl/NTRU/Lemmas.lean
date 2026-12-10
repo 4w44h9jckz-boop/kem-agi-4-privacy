@@ -8,7 +8,8 @@ Proofs, against `CT.run`, that `modC` and `divmodC` reduce by a constant, that `
 a representative of the right class, and that `cswap` (the comparator of the sorting network)
 orders two cells. The Barrett bound is proved for every modulus `2 ≤ m < 2^31` in `Nat`; the
 masked correction steps and the comparator are 64-bit facts proved by `bv_decide`, so the
-theorems that use them depend on `Lean.ofReduceBool`.
+theorems that use them depend on its axioms (one per proof, stating that the compiled certificate
+checker accepted it).
 -/
 
 namespace KemImpl.NTRUCommon

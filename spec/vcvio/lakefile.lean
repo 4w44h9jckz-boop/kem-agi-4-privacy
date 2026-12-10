@@ -16,3 +16,10 @@ require pqsap from ".." / "lean"
 @[default_target]
 lean_lib Privacy where
   roots := #[`Privacy]
+
+/-- Fails the build if a declaration depends on an axiom outside the standard three, or if the
+kernel's checking is turned off. Adds no declaration. -/
+@[default_target]
+lean_lib PrivacyChecks where
+  globs := #[.submodules `PrivacyChecks]
+  leanOptions := #[⟨`warningAsError, true⟩]

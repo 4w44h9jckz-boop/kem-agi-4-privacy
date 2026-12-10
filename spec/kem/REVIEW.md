@@ -42,6 +42,7 @@ Ten families: ML-KEM, X25519 and X-Wing, NTRU, sntrup761, Kopis and Xiphos, CSID
 - `ct_sound` (`CT/Check.lean:186`) is proved once, for every program: if `check` passes, two runs from states that agree on what the policy calls public give equal traces, or traces equal up to a `declassify` whose values differ.
 - For each program and parameter set, `check` is evaluated by Lean's kernel (`by decide +kernel`), so the program's theorem rests on the three standard axioms (`propext`, `Classical.choice`, `Quot.sound`) and nothing else. `inventory.py` prints each theorem's axioms, and the record keeps the list.
 - `check` also enforces that a variable or array the policy calls public only ever receives public data: assigning to a public variable needs a public right-hand side, loading into one needs a public array and index, and storing into a public array needs a public value. So the long public lists in the policies (loop counters, positions in a sampler, the matrix expanded from a public seed) need no review: had one of them received a secret, the theorem would not have been proved. What `check` cannot know is whether the inputs it is told are public are public in the protocol (item 3).
+- `lake build` also builds `Checks/`. `Checks/Axioms.lean` fails if any declaration depends on an axiom other than those three, except the `bv_decide` lemmas of item 7, listed by name, or if the kernel's checking is turned off. `Checks/Statements.lean` holds the model of item 1 and the statements of item 2 as Lean prints them, and fails if one changes; `check.py` checks that it holds every constant-time theorem.
 - `check-<family>` runs the specification and the implementation on the vectors, `emit-c` checks that each decapsulation returns the encapsulated key, and `check-mulvar` runs the checker under the stricter leakage model.
 
 ## What needs a person
@@ -72,6 +73,8 @@ Things to decide:
 def ConstantTime (lk : LeakModel) (p : Policy) (s : Stmt) : Prop :=
   ∀ σ₁ σ₂, LowEq p σ₁ σ₂ → (exec lk s σ₁).2 = (exec lk s σ₂).2
 ```
+
+`Checks/Statements.lean` has each definition of the model and each theorem statement as Lean prints them, in the order of items 1 and 2; the build fails if one changes, so a change shows in that file's diff.
 
 `LowEq p σ₁ σ₂` says the two states agree on every variable and array `p` calls public. A program with no `declassify` gets `ConstantTime`. A program with one gets `ct_sound`'s form, `Related`: equal traces (and states that still agree on the public part), or traces whose first difference is a declassified value. That form says nothing about the traces after that first difference, so for those programs the claim rests on item 4.
 
@@ -140,7 +143,7 @@ What this does not show: it is one input on one machine, and memcheck does not s
 
 ### 7. Axioms in the arithmetic lemmas
 
-Besides the constant-time theorems, some files prove that word-level arithmetic agrees with the specification's integer arithmetic (modular reduction, compression, field multiplication). Several use `bv_decide`, which adds a native-computation axiom to the lemmas that call it. `inventory.py` lists them. No family's key generation, encapsulation or decapsulation is proved equal to its specification; that is tested on vectors.
+Besides the constant-time theorems, some files prove that word-level arithmetic agrees with the specification's integer arithmetic (modular reduction, compression, field multiplication). Several use `bv_decide`, which adds an axiom to each proof stating that a compiled certificate checker accepted it. `Checks/Axioms.lean` lists them: 15 lemmas call `bv_decide` and 13 theorems use those lemmas, and the build fails if any other declaration depends on such an axiom or if a listed one no longer does. No family's key generation, encapsulation or decapsulation is proved equal to its specification; that is tested on vectors.
 
 ## Does encapsulation time depend on whom the sender pays?
 
@@ -229,6 +232,12 @@ Suggestions that carry a number are recomputed rather than taken on trust, wheth
 ```bash
 cd spec/kem
 ```
+
+```bash
+lake build && python3 check.py "$(command -v lake)"
+```
+
+`lake build` checks the proofs, the axioms and the pinned statements; `check.py` then checks that the generated files and the records are current.
 
 ```bash
 ./vectors/gen_kem.sh <liboqs-0.16.0 source> <work dir>

@@ -280,7 +280,7 @@ theorem run_eq (lk : LeakModel) (s : Stmt) (σ : State) : (exec lk s σ).1 = run
 
 /-! ## Writing programs -/
 
-instance : OfNat Exp n := ⟨.const (OfNat.ofNat n)⟩
+instance {n : Nat} : OfNat Exp n := ⟨.const (OfNat.ofNat n)⟩
 instance : Coe Word Exp := ⟨.const⟩
 /-- A variable. -/
 def v (x : Var) : Exp := .var x
