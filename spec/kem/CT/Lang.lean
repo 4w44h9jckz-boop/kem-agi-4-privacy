@@ -55,7 +55,8 @@ structure LeakModel where
   leaks : BinOp → Bool
 
 /-- The default: division and remainder are variable-time (as on most CPUs, the cause of
-KyberSlash); multiplication and shifts are not (true of current x86-64 and AArch64 cores). -/
+KyberSlash); multiplication and shifts are not. That is the usual assumption for current x86-64
+and 64-bit Arm cores; it is an assumption about the target, not something checked here. -/
 def LeakModel.std : LeakModel := ⟨fun | .div => true | .mod => true | _ => false⟩
 
 /-- A stricter model for cores whose multiplier exits early (for example ARM Cortex-M3). -/

@@ -6,7 +6,9 @@ import KemImpl.MLKEM.Hash
 `genMatrixS` expands the public seed `ρ` into the matrix `Â` (SampleNTT, Algorithm 7). Its
 rejection loop branches on the XOF output, which is computed from `ρ` alone: `ρ` is part of
 the encapsulation key, so the XOF state, the candidate values and the counter are all public,
-and the policies list them as such (`genMatrixPub`).
+and the policies list them as such (`genMatrixPub`). The trace therefore depends on `ρ`: where
+the encapsulation key is not meant to be public, as for a stealth-address receiver, the timing of
+encapsulation and decapsulation can identify it (`check-recipient`, `REVIEW.md`).
 
 `prfCbdS` samples noise polynomials, `SamplePolyCBD_η(PRF_η(s, N))` (Algorithm 8, (4.3)), from a
 secret seed with no branch and no secret-dependent index.

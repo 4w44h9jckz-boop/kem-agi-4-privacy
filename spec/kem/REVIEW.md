@@ -8,6 +8,7 @@ We TL;DR:
 - the checker, its soundness proof, the run of the checker on each program, and the agreement of specification and implementation with the test vectors need no review
 - a reviewer needs to check seven things: the leakage model, the theorem statements, the inputs each program takes as public, the seven values programs publish on purpose, that each specification says what its standard says, the step from the language to machine code, and the axioms the arithmetic lemmas add
 - the step to machine code is tested, not proved: printed as plain C, eight of the nine KEMs get memcheck reports under clang, and in ML-KEM-768 decapsulation the machine code reads an address that depends on whether the ciphertext was valid; printed with value barriers, memcheck reports nothing
+- a second pass, looking for what those checks miss, found that ML-KEM, X-Wing and FrodoKEM-AES encapsulation take time that depends on the recipient's public key, which matters when the key is known only to the recipient's senders (for the other families a theorem shows it does not); that five programs read past an array in the printed C, without effect on any output (fixed); and that CSIDH's round bound left the action unfinished with probability 2^-72 (raised)
 
 Paths below are relative to `spec/kem`. The record of the last full run is `bench/results/2026-12-09-kem-ct-families.json`.
 
@@ -29,7 +30,8 @@ Paths below are relative to `spec/kem`. The record of the last full run is `benc
         |      = theorem: the trace depends only on the public inputs
         |        (and on the values the program declassifies)
         |
-        +--> CT/EmitC.lean (not verified) --> C --> gcc, clang --> valgrind memcheck
+        +--> CT/EmitC.lean (not verified) --> C --> gcc, clang --> valgrind memcheck,
+                                                                  AddressSanitizer, UBSan
 ```
 
 Ten families: ML-KEM, X25519 and X-Wing, NTRU, sntrup761, Kopis and Xiphos, CSIDH, FrodoKEM, HQC, Classic McEliece, BIKE. The README's status table lists the documents, parameter sets and vector sources.
@@ -85,7 +87,7 @@ From the code (`check-mulvar --review`, table at the end), these are the only ar
 | `pk`, `pkh` | FrodoKEM decapsulation | the copy of the public key and its hash that the secret key holds |
 | `inA` | CSIDH | the curve the action starts from: `E₀` for key generation, the peer's public key for a shared secret |
 
-Some programs take less: HQC declares nothing public, not even its keys and ciphertexts, and X-Wing decapsulation takes only the ciphertext and re-derives the public key from the seed (item 4). Every other array in the policies is written by the program, and `check` verified what goes into it.
+Some programs take less: HQC declares nothing public, not even its keys and ciphertexts, and X-Wing decapsulation takes only the ciphertext and re-derives the public key from the seed (item 4). Every other array in the policies is written by the program, and `check` verified what goes into it. Whether the receiver's public key should count as public depends on the protocol; the section on the recipient's key below asks what happens when it does not.
 
 ### 4. The values programs publish on purpose
 
@@ -139,6 +141,57 @@ What this does not show: it is one input on one machine, and memcheck does not s
 
 Besides the constant-time theorems, some files prove that word-level arithmetic agrees with the specification's integer arithmetic (modular reduction, compression, field multiplication). Several use `bv_decide`, which adds a native-computation axiom to the lemmas that call it. `inventory.py` lists them. No family's key generation, encapsulation or decapsulation is proved equal to its specification; that is tested on vectors.
 
+## Does encapsulation time depend on whom the sender pays?
+
+The encapsulation theorems take the receiver's public key as public, as the standards do. In a stealth-address payment the key is known to the receiver's senders, not to everyone, and someone who can time the sender's machine should not learn whom it pays. Likewise, a receiver's decapsulation that reads the receiver's own public key would mark the device as that key's owner to someone timing the scanning.
+
+`check-recipient` runs `check` with the key arrays made secret. Its policy is inferred (`CT/Infer.lean`): start from the program's own policy, drop the key, and drop every public variable or array that then receives non-public data, until nothing changes. The inference is not proved; it only proposes a policy for `check`. Results:
+
+| Program | With the receiver's key secret |
+|---|---|
+| encapsulation of NTRU, sntrup761, Kopis, Xiphos, FrodoKEM-SHAKE, HQC, Classic McEliece, BIKE | trace independent of the key |
+| FrodoKEM-SHAKE decapsulation (`pk`, `pkh` from the secret key) | independent of them |
+| CSIDH action (`inA`) | independent of it; the program's constant tables stay public |
+| ML-KEM and X-Wing encapsulation, ML-KEM decapsulation | depends on `ρ`: SampleNTT tests each candidate with a branch |
+| X-Wing decapsulation | publishes the ML-KEM public key it re-derives (item 4), then the same |
+| FrodoKEM-AES encapsulation and decapsulation | depends on `seedA`: this AES reads its S-box at key-dependent indices |
+
+For the programs that depend on the key, `check-recipient` does not rely on the inference: it runs each one on two inputs that differ only in `ρ` (or `seedA`) and prints where the traces first differ. In ML-KEM-768 encapsulation both traces have 317,836 observations, and at observation 16,719, right after reading the three bytes of a candidate group, one run keeps the candidate and the other rejects it. In FrodoKEM-640-AES the first difference is an S-box read, `aesS[135]` against `aesS[118]`.
+
+For the first group there is a theorem per parameter set: `KemImpl/RecipientKey.lean` proves, for 24 parameter sets, that two runs on any inputs give the same trace (for Classic McEliece, the same up to the published success bit of the fixed-weight retry, which depends on the sender's randomness only). The `_trace` statements mention no policy, and they rest on the three standard axioms. `analysis/recipient_policies.py` regenerates the policies used as witnesses.
+
+How much ML-KEM tells depends on what the observer sees (`analysis/bounds.py`, with XOF output taken as uniform; the value is fixed per receiver, so it repeats on every payment to them):
+- the number of SHAKE128 blocks squeezed for `Â`: an ML-KEM-768 key needs 27 with probability 0.927 and 28 or more with probability 0.073 (0.39 bits); ML-KEM-512 and -1024 need an extra block with probability 0.033 and 0.125
+- the number of 3-byte groups read per entry, where the loop count shows: 37 bits for ML-KEM-768
+- the accept and reject decisions, as a branch per candidate (Algorithm 7 written as printed) seen through a microarchitectural channel: about 219 bits per entry, which determines `ρ`
+
+FIPS 203 treats `ρ` as public, which it is in FIPS 203's setting; this is not a flaw in ML-KEM. A sender that must not reveal the receiver can squeeze a fixed five blocks per entry (the chance that five are not enough for one of the k² entries is below 2^-257 at every level) and keep the accepted candidates without branching on them or indexing by them. FrodoKEM-AES needs an AES without tables.
+
+## Loops with a bound
+
+The language has no unbounded loop: `whl` takes a bound, and at the bound the loop stops without a signal (`CT/Lang.lean`, `execWhile`). Every while loop in the programs (`analysis/bounds.py`; "heuristic" means a matrix or point is taken to behave like a uniformly random one):
+
+| Loop | Bound | P(bound reached) | Output then |
+|---|---|---|---|
+| ML-KEM SampleNTT, per entry | 1024 SHAKE128 blocks (57,344 iterations) | 2^-274,042 | an entry of `Â` with the missing coefficients left at 0 |
+| sntrup761 key generation | 16 draws of `g` | 2^-482 | a key whose `g` is not invertible |
+| Classic McEliece key generation | 1000 attempts | 2^-491 (348864), 2^-487 (460896), heuristic | the key of the last failed attempt |
+| Classic McEliece FixedWeight | 256 attempts | 2^-302 (348864), 2^-163 (460896) | an error vector of the wrong weight |
+| HQC fixed-weight sampler | 10,000 batches of 136 | below 2^-10,000,000 (Chernoff bound) | a vector of lower weight |
+| CSIDH action | 100 rounds (was 60) | 2^-133 (512), 2^-151 (1024), heuristic; at 60 rounds 2^-72 and 2^-88 | a wrong curve |
+
+FIPS 203 Appendix B allows SampleNTT a bound of at least 280 iterations and gives 2^-261 for reaching it; the script computes 2^-261.24, a check on its method. When the bound is reached, Appendix B asks for intermediate results to be destroyed and a fixed return value; the program does neither, at a probability of 2^-274,042. The sntrup761 figure is exact: x^761 − x − 1 has irreducible factors of degrees 19, 60 and 682 modulo 3, so a uniform `g` fails to be invertible with probability 8.6·10^-10. CSIDH private-key sampling reads a fixed number of random requests and falls short with probability 2^-129.7 (512) and 2^-145.1 (1024); the comment in `KemImpl/Isogeny.lean` had called this far less likely than 2^-128, and now gives the numbers.
+
+## Memory in the printed C
+
+In the language, a load from outside an array returns 0 and a store outside it grows the array (`CT/Lang.lean`). The printed C sizes each array from one interpreter run, so a load the interpreter answered with 0 from outside an array is out of bounds in C. `ctc/sanitize.sh` compiles every program with AddressSanitizer and UndefinedBehaviorSanitizer (gcc and clang, -O1) and runs it on its test input. The first runs found five programs reading past an array, from four causes:
+- NTRU-HPS encapsulation and decapsulation: the fixed-type sampler read five bytes for each 30-bit word, and for the last word the fifth byte lies past the random input
+- NTRU-HPS again: unpacking 11-bit fields read three bytes for each, and for the last field of the public key the third byte lies past its 699 bytes
+- BIKE encapsulation: the public key was read as 193 words of 8 bytes, 1544 bytes, from a 1541-byte key
+- BIKE key generation and decapsulation: the barrel shifter's first pass reads the doubled polynomial up to word n + 255 (448 for BIKE-L1), which was written up to word 2n (386)
+
+The bytes read were masked off, or reached only scratch words the result never uses, so no output, vector or theorem changed; in C each read was undefined behaviour. The programs now stay in range: NTRU reads the last byte of a field only when the field reaches it (a branch on the public bit offset), BIKE reads only the key's bytes into its last word, and the doubled polynomial is zero-filled up to the last word read. All 32 programs then pass under both compilers. This covers the test inputs; the language still allows a read outside an array, and only the sanitizers catch one.
+
 ## How to check it again
 
 ```bash
@@ -167,6 +220,18 @@ KEEP=1 ./ctc/run.sh /tmp/ctc/plain --report
 
 ```bash
 objdump -d --no-show-raw-insn /tmp/ctc/plain/mlkem768_decaps.clang-O2 | less
+```
+
+```bash
+./ctc/sanitize.sh /tmp/ctc/plain
+```
+
+```bash
+lake build check-recipient && .lake/build/bin/check-recipient
+```
+
+```bash
+python3 analysis/bounds.py
 ```
 
 ## The public inputs and declassified variables of each program

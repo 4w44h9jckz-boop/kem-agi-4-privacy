@@ -65,16 +65,20 @@ def maskLast (pfx : String) (p : Params) (A : Arr) (off : Exp := 0) : Stmt := bl
 
 /-! ## Bytes and polynomials -/
 
-/-- `dst[0..n)` := the first `r` bits of the bytes `src[srcOff ..]` (bytes after the first
-`⌈r/8⌉` only reach bits that the final mask clears). -/
-def bytesToPoly (pfx : String) (p : Params) (dst : Arr) (src : Arr) (srcOff : Exp) : Stmt := block [
-  forR (pfx ++ "w") 0 (c (nW p)) (block [
+/-- `dst[0..n)` := the first `r` bits of the bytes `src[srcOff ..]`. Only the `⌈r/8⌉` bytes are
+read: the last word takes `⌈r/8⌉ − 8 (n − 1)` of them. -/
+def bytesToPoly (pfx : String) (p : Params) (dst : Arr) (src : Arr) (srcOff : Exp) : Stmt :=
+  let word (cnt : Nat) : Stmt := block [
     (pfx ++ "acc") ::= 0,
-    forR (pfx ++ "b") 0 8 (block [
+    forR (pfx ++ "b") 0 (c cnt) (block [
       ld (pfx ++ "x") src (srcOff + (v (pfx ++ "w") <<< 3) + v (pfx ++ "b")),
       (pfx ++ "acc") ::= v (pfx ++ "acc") ||| (v (pfx ++ "x") <<< (v (pfx ++ "b") <<< 3))]),
-    st dst (v (pfx ++ "w")) (v (pfx ++ "acc"))]),
-  maskLast pfx p dst]
+    st dst (v (pfx ++ "w")) (v (pfx ++ "acc"))]
+  block [
+    forR (pfx ++ "w") 0 (c (nW p - 1)) (word 8),
+    (pfx ++ "w") ::= c (nW p - 1),
+    word (p.rBytes - 8 * (nW p - 1)),
+    maskLast pfx p dst]
 
 /-- `dst[dstOff + k]`, `k < ⌈r/8⌉`: the bytes of the polynomial `src[srcOff ..]`. -/
 def polyToBytes (pfx : String) (p : Params) (dst : Arr) (dstOff : Exp) (src : Arr)
@@ -85,7 +89,7 @@ def polyToBytes (pfx : String) (p : Params) (dst : Arr) (dstOff : Exp) (src : Ar
 
 /-! ## Rotation by a secret amount -/
 
-/-- `D[0..2n]` := the `2r` bits `a ‖ a` (then a zero word), for clean `a = A[aOff ..]`. Bit `r + j`
+/-- `D[0..2n]` := the `2r` bits `a ‖ a` (then zero words up to `n + 2^J`), for clean `a = A[aOff ..]`. Bit `r + j`
 of `D` is bit `j` of `a`: word `n + u` of `D` is `(A[u] >> (64 - s)) | (A[u + 1] << s)`. -/
 def dup (pfx : String) (p : Params) (D : Arr) (A : Arr) (aOff : Exp := 0) : Stmt :=
   let n := nW p
@@ -101,7 +105,10 @@ def dup (pfx : String) (p : Params) (D : Arr) (A : Arr) (aOff : Exp := 0) : Stmt
       st D (c n + v (pfx ++ "u")) ((v (pfx ++ "x") >>> c (64 - s)) ||| (v (pfx ++ "y") <<< c s))]),
     ld (pfx ++ "x") A (aOff + c (n - 1)),
     st D (c (2 * n - 1)) (v (pfx ++ "x") >>> c (64 - s)),
-    st D (c (2 * n)) 0]
+    st D (c (2 * n)) 0,
+    -- `rotate`'s first pass reads up to word `n + 2^J − 1`; those words reach only scratch
+    -- entries that are never used, but they must exist.
+    forR (pfx ++ "z") (c (2 * n + 1)) (c (n + 2 ^ barrelSteps p)) (st D (v (pfx ++ "z")) 0)]
 
 /-- Barrel shifter. For a secret `q ≤ r` held in variable `q`, consume the `n` words of bits
 `[q, q + r)` of `D` (as `dup` lays it out): for each public `w < n`, `body w x` runs with `x` the

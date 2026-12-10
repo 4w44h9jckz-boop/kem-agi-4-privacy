@@ -25,6 +25,7 @@ EXE_ARGS = {
     "check-mceliece": [str(vec / "out")],
     "check-bike": [str(vec / "out")],
     "check-mulvar": [],
+    "check-recipient": [],
 }
 here = pathlib.Path(__file__).resolve().parent
 repo = here.parent.parent
@@ -56,7 +57,7 @@ checks.append({"check": "lake build (CT, KemSpec, KemImpl)", "pass": code == 0,
                "detail": (so + se).strip().splitlines()[-1:] })
 
 exes = sorted(f"check-{p.stem.lower()}" for p in (here / "KemCheck").glob("*.lean")
-              if p.stem != "EmitC")
+              if p.stem not in ("EmitC", "Progs"))  # Progs.lean is the shared program list
 for exe in exes:
     code, so, se = run([lake, "build", exe])
     if code != 0:
@@ -85,6 +86,8 @@ with tempfile.TemporaryDirectory() as d:
     t2 = time.monotonic()
     code_p, so_p, se_p = run(["bash", str(here / "ctc/run.sh"), str(pathlib.Path(d) / "plain"), "--report"])
     t3 = time.monotonic()
+    code_s, so_s, se_s = run(["bash", str(here / "ctc/sanitize.sh"), str(pathlib.Path(d) / "plain")])
+    t4 = time.monotonic()
     progs = sorted(p.stem for p in (pathlib.Path(d) / "barrier").glob("*.c"))
 emit = {"programs": progs, "emit_wall_seconds": round(t1 - t0, 1),
         "interpreter_ms": [l for l in so_e.splitlines() if l.startswith("wrote")],
@@ -104,6 +107,15 @@ checks.append({"check": "emitted C as printed (no barriers): output equals the i
                           "pass_lines": sum(1 for l in lp if l.startswith("PASS")),
                           "fail_lines": [l for l in lp if l.startswith("FAIL")],
                           "memcheck_reports": [l for l in lp if l.startswith("REPORT")]}})
+
+ls_ = so_s.splitlines()
+checks.append({"check": "emitted C as printed, under AddressSanitizer and UndefinedBehaviorSanitizer (gcc and "
+                        "clang, -O1): no out-of-bounds access or undefined behaviour on the test inputs, output "
+                        "equals the interpreter's",
+               "pass": code == 0 and code_e == 0 and code_s == 0,
+               "detail": {"run_wall_seconds": round(t4 - t3, 1),
+                          "pass_lines": sum(1 for l in ls_ if l.startswith("PASS")),
+                          "fail_lines": [l for l in ls_ if l.startswith("FAIL")]}})
 
 code, so, se = run([sys.executable, str(here / "inventory.py"), lake])
 inv = [json.loads(l) for l in so.splitlines() if l.strip()]

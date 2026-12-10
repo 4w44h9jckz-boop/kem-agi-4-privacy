@@ -35,14 +35,18 @@ def qm1 : Exp := cn (P.q - 1)
 
 /-! ## Encodings (§1.8) -/
 
-/-- `dst[i] := ` the `log q`-bit field `i` of `src[off ..]`, for `i < cnt`. -/
+/-- `dst[i] := ` the `log q`-bit field `i` of `src[off ..]`, for `i < cnt`. A field spans two
+bytes, or three when it starts after bit `16 − log q` of its first byte; the third byte is read
+only then (under a branch on the public bit offset), so the last field reads nothing past the
+packed bytes. -/
 def unpackQ (pfx : String) (dst src : Arr) (off : Exp) (cnt : Nat) : Stmt :=
   let i := pfx ++ "i"; let x := pfx ++ "x"; let w := pfx ++ "w"; let bp := pfx ++ "bp"
+  let byte (k : Nat) : Stmt := block [
+    ld x src (off + (v bp >>> 3) + cn k), w ::= v w ||| (v x <<< cn (8 * k))]
   forR i 0 (cn cnt) (block <|
-    [bp ::= v i * cn P.logq, w ::= 0] ++
-    (List.range 3).map (fun k => block [
-      ld x src (off + (v bp >>> 3) + cn k), w ::= v w ||| (v x <<< cn (8 * k))]) ++
-    [st dst (v i) ((v w >>> (v bp &&& 7)) &&& qm1 P)])
+    [bp ::= v i * cn P.logq, w ::= 0, byte 0, byte 1,
+     ifNZ (ltBit (cn (16 - P.logq)) (v bp &&& 7)) (byte 2) .skip,
+     st dst (v i) ((v w >>> (v bp &&& 7)) &&& qm1 P)])
 
 /-- §1.8.4 unpack_Rq0: the first `n - 1` coefficients, then `a_{n-1} := -Σ a_i`. -/
 def unpackRq0 (pfx : String) (dst src : Arr) (off : Exp) : Stmt :=
@@ -266,11 +270,15 @@ def ternaryPlus (pfx : String) (dst src : Arr) (off : Exp) : Stmt :=
 def fixedType (pfx : String) (dst src : Arr) (off : Exp) (L : Arr) : Stmt :=
   let i := pfx ++ "i"; let x := pfx ++ "x"; let w := pfx ++ "w"; let bp := pfx ++ "bp"
   let half := P.q / 16 - 1
+  let byte (k : Nat) : Stmt := block [
+    ld x src (off + (v bp >>> 3) + cn k), w ::= v w ||| (v x <<< cn (8 * k))]
+  -- The fifth byte is read only when the word starts at bit 3 or later of its first byte
+  -- (`bp mod 8` is 4 or 6): otherwise all 30 bits are in four bytes, and for the last word
+  -- the fifth byte would lie past the end of `src`. `bp` is public.
   let word (tag : Nat) : Stmt := block <|
-    [bp ::= v i * 30, w ::= 0] ++
-    (List.range 5).map (fun k => block [
-      ld x src (off + (v bp >>> 3) + cn k), w ::= v w ||| (v x <<< cn (8 * k))]) ++
-    [st L (v i) (((((v w >>> (v bp &&& 7)) &&& 0x3FFFFFFF) <<< 2) ||| cn tag) ^^^ 0x80000000)]
+    [bp ::= v i * 30, w ::= 0] ++ (List.range 4).map byte ++
+    [ifNZ (ltBit 2 (v bp &&& 7)) (byte 4) .skip,
+     st L (v i) (((((v w >>> (v bp &&& 7)) &&& 0x3FFFFFFF) <<< 2) ||| cn tag) ^^^ 0x80000000)]
   block [
     forR i 0 (cn half) (word 1),
     forR i (cn half) (cn (2 * half)) (word 2),

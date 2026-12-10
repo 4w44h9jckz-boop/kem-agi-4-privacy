@@ -47,6 +47,10 @@ structure ActCfg where
   n : Nat
   np : Nat
   m : Nat
+  /-- Bound on the rounds of the action. A prime `ℓ` needs `m` rounds in which the point's
+  `ℓ`-part is non-trivial (probability `1 − 1/ℓ` each, heuristically): for CSIDH-512 the action
+  is left unfinished with probability `2⁻⁷²` after 60 rounds and below `2⁻¹²⁸` from 98
+  (CSIDH-1024: `2⁻⁸⁸`, and 86), by `analysis/bounds.py`. Unfinished, it returns a wrong curve. -/
   rounds : Nat
   /-- 64-byte random requests that private-key sampling always consumes (`sampleKey`). -/
   keyBufs : Nat
@@ -200,7 +204,7 @@ before it) with a mask over all slots, if it is kept and `cnt < n`. When the ref
 most `keyBufs` requests the result is the same (later bytes are ignored); `kfull` is 1 if `n`
 values were kept. With `keyBufs` = 2 for CSIDH-512 (256 values, 74 needed, each kept with
 probability 11/16) or 8 for CSIDH-1024 (1024 values, 130 needed, probability 5/16), falling
-short is far less likely than `2⁻¹²⁸`. -/
+short has probability `2⁻¹²⁹·⁷` and `2⁻¹⁴⁵·¹` (`analysis/bounds.py`). -/
 def sampleKey : Stmt := block [
   forR "ki" 0 (.const a.np.toUInt64) (st "e" (v "ki") 0),
   "kcnt" ::= 0,
@@ -255,8 +259,8 @@ def isogenyPolicy : Policy := ⟨["fi", "fj", "gd", "gk"], ["cP", "cOne", "cZero
 
 /-! ### Parameter sets -/
 
-def csidh512Cfg : ActCfg := ⟨KemSpec.CSIDH.csidh512, 8, 74, 5, 60, 2⟩
-def csidh1024Cfg : ActCfg := ⟨KemSpec.CSIDH.csidh1024, 16, 130, 2, 60, 8⟩
+def csidh512Cfg : ActCfg := ⟨KemSpec.CSIDH.csidh512, 8, 74, 5, 100, 2⟩
+def csidh1024Cfg : ActCfg := ⟨KemSpec.CSIDH.csidh1024, 16, 130, 2, 100, 8⟩
 def toyCfg : ActCfg := ⟨KemSpec.CSIDH.toy, 2, 19, 2, 40, 2⟩
 
 /-- Private-key sampling: the random bytes `kr`, the exponents and every temporary are secret. -/

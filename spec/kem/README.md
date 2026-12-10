@@ -102,10 +102,18 @@ PASS or FAIL line for each check.
 lake build emit-c && .lake/build/bin/emit-c <dir>
 ./ctc/run.sh <dir>/barrier
 ./ctc/run.sh <dir>/plain --report
+./ctc/sanitize.sh <dir>/plain
 ```
 
-prints the registered programs as C, twice (see "C and memcheck" below), and runs the compiler
-and memcheck checks above.
+prints the registered programs as C, twice (see "C and memcheck" below), runs the compiler
+and memcheck checks above, and runs the plain printing under AddressSanitizer and
+UndefinedBehaviorSanitizer (clang needs its runtime, `libclang-rt-18-dev` on Ubuntu).
+
+`check-recipient` asks whether each encapsulation's trace would still pass `check` with the
+receiver's public key secret (`REVIEW.md`, "Does encapsulation time depend on whom the sender
+pays?"); `KemImpl/RecipientKey.lean` has the theorems for the families where it does.
+`analysis/bounds.py` computes the probability that each bounded loop reaches its bound, and how
+much ML-KEM's matrix expansion tells about `ρ`.
 
 ## Status
 
@@ -224,4 +232,8 @@ The barrier printing must pass: the record's check fails on any memcheck report 
 - **CSIDH** is a group action for key exchange, not a KEM. The MIKE KEM built on it is not
   implemented.
 - **One binary, one input.** The C and memcheck check covers one parameter set per family on
-  one input, compiled on one machine.
+  one input, compiled on one machine. So does the sanitizer check: the language returns 0 for a
+  load outside an array, and only the sanitizers see such a load in the C, on those inputs.
+- **The receiver's key.** Encapsulation policies take the receiver's public key as public.
+  ML-KEM, X-Wing and FrodoKEM-AES encapsulation depend on it (`check-recipient`), the others
+  provably do not (`KemImpl/RecipientKey.lean`).
