@@ -11,7 +11,7 @@ We TL;DR:
 - a second pass, looking for what those checks miss, found that ML-KEM, X-Wing and FrodoKEM-AES encapsulation take time that depends on the recipient's public key, which matters when the key is known only to the recipient's senders (for the other families a theorem shows it does not); that five programs read past an array in the printed C, without effect on any output (fixed); and that CSIDH's round bound left the action unfinished with probability 2^-72 (raised)
 - the constants the specifications take from their documents were recomputed or checked against the property their construction needs, with a control for each check; all hold, FrodoKEM's noise tables included. What is still taken on trust is listed
 
-Paths below are relative to `spec/kem`. The record of the last full run is `bench/results/2026-12-10-kem-ct-families.json`: 417 theorems, none with `sorryAx`; the 151 constant-time theorems (124 strict, 27 relaxed) use only `propext`, `Classical.choice` and `Quot.sound`. The loop-bound figures are in `bench/results/2026-12-10-kem-loop-bounds.json`.
+Paths below are relative to `spec/kem`. The record of the last full run is `bench/results/2026-12-10-kem-ct-families.json`: 417 theorems, none with `sorryAx`; the 151 constant-time theorems (124 strict, 27 relaxed) use only `propext`, `Classical.choice` and `Quot.sound`. The loop-bound figures are in `bench/results/2026-12-10-kem-loop-bounds.json`, the constants checks in `bench/results/2026-12-10-kem-constants.json`.
 
 ## What is built
 

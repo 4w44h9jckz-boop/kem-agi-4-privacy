@@ -1,0 +1,422 @@
+{
+ "retrieved": "2026-12-10T02:09:08Z",
+ "commit": "b538f3b083653832f912a4dc211868ff54685354",
+ "command": "cd spec/kem && python3 analysis/constants.py LAKE",
+ "inputs": {
+  "script_sha3_256": "abdaadbf6996ec33ea7e25fad5eb1c8626ad1ccee77d67928cd2e7545b0fd8b9",
+  "python": "3.13.18",
+  "numpy": "2.5.3",
+  "lean": "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+  "values": "read from the Lean specifications under spec/kem/KemSpec at this commit",
+  "frodo_sigma_and_table4": "sigma 2.8, 2.3, 1.4; Renyi order 200, 500, 1000; divergence 0.324, 0.140, 0.264 x 10^-4: draft-longa-cfrg-frodokem-04, Table 4, as printed at https://www.ietf.org/archive/id/draft-longa-cfrg-frodokem-04.txt (read 2026-12-10)"
+ },
+ "wall_seconds": 4.9,
+ "check_against_source": {
+  "claim": "draft-longa-cfrg-frodokem-04 Table 4: Renyi divergence of each T_X distribution",
+  "computed_R_minus_1": {
+   "FrodoKEM-1344 T_X": 2.63593970584175e-05,
+   "FrodoKEM-640 T_X": 3.23700825128892e-05,
+   "FrodoKEM-976 T_X": 1.3952869209132857e-05
+  },
+  "printed": {
+   "FrodoKEM-1344 T_X": 2.64e-05,
+   "FrodoKEM-640 T_X": 3.24e-05,
+   "FrodoKEM-976 T_X": 1.4e-05
+  }
+ },
+ "pass": true,
+ "results": {
+  "wall_seconds": 4.8,
+  "checks": [
+   {
+    "item": "ML-KEM q",
+    "claim": "q = 3329 is prime and 256 divides q - 1",
+    "ok": true,
+    "detail": 3329
+   },
+   {
+    "item": "ML-KEM zeta",
+    "claim": "17 is a primitive 256-th root of unity mod q",
+    "ok": true,
+    "detail": 256
+   },
+   {
+    "item": "ML-KEM zeta",
+    "claim": "17 is the smallest primitive 256-th root of unity mod q (not required)",
+    "ok": true,
+    "detail": 17
+   },
+   {
+    "item": "NTRU-HPS-2048-509",
+    "claim": "n prime, and 2 and 3 have order n - 1 mod n (Phi_n irreducible mod 2 and 3)",
+    "ok": true,
+    "detail": {
+     "order2": 508,
+     "order3": 508
+    }
+   },
+   {
+    "item": "NTRU-HPS-2048-677",
+    "claim": "n prime, and 2 and 3 have order n - 1 mod n (Phi_n irreducible mod 2 and 3)",
+    "ok": true,
+    "detail": {
+     "order2": 676,
+     "order3": 676
+    }
+   },
+   {
+    "item": "NTRU-HPS-4096-821",
+    "claim": "n prime, and 2 and 3 have order n - 1 mod n (Phi_n irreducible mod 2 and 3)",
+    "ok": true,
+    "detail": {
+     "order2": 820,
+     "order3": 820
+    }
+   },
+   {
+    "item": "NTRU-HRSS-701",
+    "claim": "n prime, and 2 and 3 have order n - 1 mod n (Phi_n irreducible mod 2 and 3)",
+    "ok": true,
+    "detail": {
+     "order2": 700,
+     "order3": 700
+    }
+   },
+   {
+    "item": "sntrup761",
+    "claim": "p and q prime, 2p >= 3w, q >= 16w + 1",
+    "ok": true,
+    "detail": {
+     "p": 761,
+     "q": 4591,
+     "w": 286,
+     "16w+1": 4577
+    }
+   },
+   {
+    "item": "sntrup761",
+    "claim": "x^p - x - 1 irreducible in (Z/q)[x] (Rabin: x^(q^p) = x and no root)",
+    "ok": true,
+    "detail": {
+     "frobenius": true,
+     "roots": [],
+     "seconds": 3.8
+    }
+   },
+   {
+    "item": "HQC-1",
+    "claim": "n is the smallest prime above n1 n2 modulo which 2 is primitive",
+    "ok": true,
+    "detail": {
+     "n1n2": 17664,
+     "n": 17669,
+     "smallest": 17669
+    }
+   },
+   {
+    "item": "HQC-3",
+    "claim": "n is the smallest prime above n1 n2 modulo which 2 is primitive",
+    "ok": true,
+    "detail": {
+     "n1n2": 35840,
+     "n": 35851,
+     "smallest": 35851
+    }
+   },
+   {
+    "item": "HQC-5",
+    "claim": "n is the smallest prime above n1 n2 modulo which 2 is primitive",
+    "ok": true,
+    "detail": {
+     "n1n2": 57600,
+     "n": 57637,
+     "smallest": 57637
+    }
+   },
+   {
+    "item": "HQC GF(2^8)",
+    "claim": "x^8 + x^4 + x^3 + x^2 + 1 is primitive (alpha = x has order 255)",
+    "ok": true,
+    "detail": "0x11d"
+   },
+   {
+    "item": "BIKE-L1",
+    "claim": "r prime and 2 primitive mod r",
+    "ok": true,
+    "detail": 12323
+   },
+   {
+    "item": "BIKE-L3",
+    "claim": "r prime and 2 primitive mod r",
+    "ok": true,
+    "detail": 24659
+   },
+   {
+    "item": "BIKE-L5",
+    "claim": "r prime and 2 primitive mod r",
+    "ok": true,
+    "detail": 40973
+   },
+   {
+    "item": "Classic-McEliece-348864",
+    "claim": "f(z) irreducible over GF(2) of degree m",
+    "ok": true,
+    "detail": "0x1009"
+   },
+   {
+    "item": "Classic-McEliece-348864",
+    "claim": "F(y) irreducible over GF(2^m) of degree t (Rabin)",
+    "ok": true,
+    "detail": {
+     "F": [
+      [
+       3,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      [
+       0,
+       2
+      ]
+     ],
+     "seconds": 0.1
+    }
+   },
+   {
+    "item": "Classic-McEliece-348864",
+    "claim": "n <= 2^m",
+    "ok": true,
+    "detail": {
+     "n": 3488,
+     "2^m": 4096
+    }
+   },
+   {
+    "item": "Classic-McEliece-460896",
+    "claim": "f(z) irreducible over GF(2) of degree m",
+    "ok": true,
+    "detail": "0x201b"
+   },
+   {
+    "item": "Classic-McEliece-460896",
+    "claim": "F(y) irreducible over GF(2^m) of degree t (Rabin)",
+    "ok": true,
+    "detail": {
+     "F": [
+      [
+       10,
+       1
+      ],
+      [
+       9,
+       1
+      ],
+      [
+       6,
+       1
+      ],
+      [
+       0,
+       1
+      ]
+     ],
+     "seconds": 0.1
+    }
+   },
+   {
+    "item": "Classic-McEliece-460896",
+    "claim": "n <= 2^m",
+    "ok": true,
+    "detail": {
+     "n": 4608,
+     "2^m": 8192
+    }
+   },
+   {
+    "item": "CSIDH-512",
+    "claim": "p = 4 prod(l_i) - 1 is prime and p = 3 mod 8; the l_i are distinct odd primes",
+    "ok": true,
+    "detail": {
+     "bits": 511,
+     "p": "0x65b48e8f740f89bffc8ab0d15e3e4c4ab42d083aedc88c425afbfcc69322c9cda7aac6c567f35507516730cc1f0b4f25c2721bf457aca8351b81b90533c6c87b"
+    }
+   },
+   {
+    "item": "CSIDH-512",
+    "claim": "the first n-1 primes are the smallest odd primes",
+    "ok": true,
+    "detail": {
+     "count": 73,
+     "largest": 373
+    }
+   },
+   {
+    "item": "CSIDH-512",
+    "claim": "the last prime is the smallest above them that makes p prime (not stated as a rule; a rigidity check)",
+    "ok": true,
+    "detail": {
+     "last": 587,
+     "smallest": 587
+    }
+   },
+   {
+    "item": "CSIDH-1024",
+    "claim": "p = 4 prod(l_i) - 1 is prime and p = 3 mod 8; the l_i are distinct odd primes",
+    "ok": true,
+    "detail": {
+     "bits": 1020,
+     "p": "0xece55ed427012a9d89dec879007ebd7216c22bc86f21a080683cf25db31ad5bf06de2471cf9386e4d6c594a8ad82d2df811d9c419ec83297611ad4f90441c800978dbeed90a2b58b97c56d1de81ede56b317c5431541f40642aca4d5a313709c2cab6a0e287f1bd514ba72cb8d89fd3a1d81eebbc3d344ddbe34c5460e36453"
+    }
+   },
+   {
+    "item": "CSIDH-1024",
+    "claim": "the first n-1 primes are the smallest odd primes",
+    "ok": true,
+    "detail": {
+     "count": 129,
+     "largest": 733
+    }
+   },
+   {
+    "item": "CSIDH-1024",
+    "claim": "the last prime is the smallest above them that makes p prime (not stated as a rule; a rigidity check)",
+    "ok": true,
+    "detail": {
+     "last": 983,
+     "smallest": 983
+    }
+   },
+   {
+    "item": "X25519 p",
+    "claim": "2^255 - 19 is prime",
+    "ok": true,
+    "detail": null
+   },
+   {
+    "item": "X25519 p",
+    "claim": "2^255 - 19 is the largest prime below 2^255",
+    "ok": true,
+    "detail": 19
+   },
+   {
+    "item": "X25519 a24",
+    "claim": "a24 = (486662 - 2) / 4",
+    "ok": true,
+    "detail": 121665
+   },
+   {
+    "item": "X-Wing label",
+    "claim": "the label is the six ASCII bytes \\.//^\\",
+    "ok": true,
+    "detail": "5c2e2f2f5e5c"
+   },
+   {
+    "item": "FrodoKEM-1344 T_X",
+    "claim": "increasing, ends at 2^15 - 1, and its Renyi divergence from the rounded Gaussian of the stated sigma, minus 1, matches Table 4 to the printed digits",
+    "ok": true,
+    "detail": {
+     "sigma": 1.4,
+     "order": 1000,
+     "R_minus_1": 2.63593970584175e-05,
+     "table4": 2.64e-05,
+     "stat_distance": 2.9193932802270566e-05
+    }
+   },
+   {
+    "item": "FrodoKEM-640 T_X",
+    "claim": "increasing, ends at 2^15 - 1, and its Renyi divergence from the rounded Gaussian of the stated sigma, minus 1, matches Table 4 to the printed digits",
+    "ok": true,
+    "detail": {
+     "sigma": 2.8,
+     "order": 200,
+     "R_minus_1": 3.23700825128892e-05,
+     "table4": 3.24e-05,
+     "stat_distance": 4.383755996575105e-05
+    }
+   },
+   {
+    "item": "FrodoKEM-976 T_X",
+    "claim": "increasing, ends at 2^15 - 1, and its Renyi divergence from the rounded Gaussian of the stated sigma, minus 1, matches Table 4 to the printed digits",
+    "ok": true,
+    "detail": {
+     "sigma": 2.3,
+     "order": 500,
+     "R_minus_1": 1.3952869209132857e-05,
+     "table4": 1.4e-05,
+     "stat_distance": 3.904910546593034e-05
+    }
+   }
+  ],
+  "controls": [
+   {
+    "control": "strong Lucas test alone accepts the strong Lucas pseudoprimes (5459, 5777, 10877, 16109, 18971)",
+    "as_expected": true
+   },
+   {
+    "control": "the base-2 test rejects them",
+    "as_expected": true
+   },
+   {
+    "control": "BPSW agrees with a sieve below 20000",
+    "as_expected": true
+   },
+   {
+    "control": "3825123056546413051 (strong pseudoprime to bases 2 to 23) is rejected by is_prime and by BPSW",
+    "as_expected": true
+   },
+   {
+    "control": "(2^127 - 1)(2^89 - 1) is rejected",
+    "as_expected": true
+   },
+   {
+    "control": "ML-KEM: 3 is not a primitive 256-th root of unity mod 3329",
+    "as_expected": true
+   },
+   {
+    "control": "NTRU: n = 503 is rejected (2 has order 251)",
+    "as_expected": true
+   },
+   {
+    "control": "NTRU Prime test: x^5 + x + 1 over GF(2) = (x^2 + x + 1)(x^3 + x^2 + 1), no root, is rejected",
+    "as_expected": true
+   },
+   {
+    "control": "NTRU Prime: q = 4567 < 16w + 1 is rejected",
+    "as_expected": true
+   },
+   {
+    "control": "HQC-1: the second primitive prime above n1 n2, 17747, would fail the smallest-prime check",
+    "as_expected": true
+   },
+   {
+    "control": "GF(2^8): x^8 + x^4 + x^3 + x + 1 (AES's) is irreducible but not primitive, so it is rejected",
+    "as_expected": true
+   },
+   {
+    "control": "McEliece: y^64 + y^3 + y + 1 (root y = 1) is rejected",
+    "as_expected": true
+   },
+   {
+    "control": "McEliece: z^12 + z^3 + z + 1 (root z = 1) is rejected",
+    "as_expected": true
+   },
+   {
+    "control": "BIKE: r = 12329 is rejected",
+    "as_expected": true
+   },
+   {
+    "control": "CSIDH-512: with 593 in place of 587, p is not prime or 587 is found first",
+    "as_expected": true
+   },
+   {
+    "control": "FrodoKEM-640: moving T_X(3) by 40 changes the divergence beyond the printed digits",
+    "as_expected": true
+   }
+  ],
+  "all_ok": true,
+  "controls_ok": true
+ }
+}
