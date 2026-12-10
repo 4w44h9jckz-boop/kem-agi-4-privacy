@@ -114,6 +114,9 @@ receiver's public key secret (`REVIEW.md`, "Does encapsulation time depend on wh
 pays?"); `KemImpl/RecipientKey.lean` has the theorems for the families where it does.
 `analysis/bounds.py` computes the probability that each bounded loop reaches its bound, and how
 much ML-KEM's matrix expansion tells about `ρ`.
+`analysis/constants.py` checks each constant the specifications take from a document against its
+derivation or the property its construction needs (`REVIEW.md`, "Constants and choices taken from
+the documents").
 
 ## Status
 

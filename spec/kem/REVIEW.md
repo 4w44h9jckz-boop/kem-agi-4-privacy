@@ -9,6 +9,7 @@ We TL;DR:
 - a reviewer needs to check seven things: the leakage model, the theorem statements, the inputs each program takes as public, the seven values programs publish on purpose, that each specification says what its standard says, the step from the language to machine code, and the axioms the arithmetic lemmas add
 - the step to machine code is tested, not proved: printed as plain C, eight of the nine KEMs get memcheck reports under clang, and in ML-KEM-768 decapsulation the machine code reads an address that depends on whether the ciphertext was valid; printed with value barriers, memcheck reports nothing
 - a second pass, looking for what those checks miss, found that ML-KEM, X-Wing and FrodoKEM-AES encapsulation take time that depends on the recipient's public key, which matters when the key is known only to the recipient's senders (for the other families a theorem shows it does not); that five programs read past an array in the printed C, without effect on any output (fixed); and that CSIDH's round bound left the action unfinished with probability 2^-72 (raised)
+- the constants the specifications take from their documents were recomputed or checked against the property their construction needs, with a control for each check; all hold, FrodoKEM's noise tables included. What is still taken on trust is listed
 
 Paths below are relative to `spec/kem`. The record of the last full run is `bench/results/2026-12-10-kem-ct-families.json`: 417 theorems, none with `sorryAx`; the 151 constant-time theorems (124 strict, 27 relaxed) use only `propext`, `Classical.choice` and `Quot.sound`. The loop-bound figures are in `bench/results/2026-12-10-kem-loop-bounds.json`.
 
@@ -192,6 +193,37 @@ In the language, a load from outside an array returns 0 and a store outside it g
 
 The bytes read were masked off, or reached only scratch words the result never uses, so no output, vector or theorem changed; in C each read was undefined behaviour. The programs now stay in range: NTRU reads the last byte of a field only when the field reaches it (a branch on the public bit offset), BIKE reads only the key's bytes into its last word, and the doubled polynomial is zero-filled up to the last word read. All 32 programs then pass under both compilers. This covers the test inputs; the language still allows a read outside an array, and only the sanitizers catch one.
 
+## Constants and choices taken from the documents
+
+A constant copied from a standard could be wrong by mistake, or chosen to weaken the scheme. `analysis/constants.py` reads the constants from the Lean specifications, so it checks the values the code uses, and for each one either recomputes it or checks the property its construction needs. Where a value looks like a choice, it also checks that no smaller value would do. Each check has a control: the same check run on a wrong value, which must reject it. All 35 checks pass and all 16 controls behave as expected.
+
+| Constant | Check |
+|---|---|
+| Keccak round constants and rotation offsets, SHA-512's initial value and round constants, the AES S-box | not copied: the specifications compute them from the definitions in FIPS 202, FIPS 180-4 and FIPS 197 |
+| ML-KEM `q = 3329`, `ζ = 17` | `q` prime, 256 divides `q − 1`; 17 has order 256, and no smaller number does |
+| NTRU `n` (509, 677, 821, 701) | prime, and 2 and 3 have order `n − 1`, so `Φₙ` is irreducible modulo 2 and 3 |
+| sntrup761 `p = 761, q = 4591, w = 286` | `p` and `q` prime, `2p ≥ 3w`, `q ≥ 16w + 1`, and `x⁷⁶¹ − x − 1` irreducible modulo 4591 (Rabin's test) |
+| HQC `n` (17669, 35851, 57637) | the smallest prime above `n1·n2` modulo which 2 is primitive, as the parameter's definition says |
+| HQC's field polynomial and Reed–Solomon generators | `x⁸ + x⁴ + x³ + x² + 1` primitive; the generators are proved equal to `(x + α)⋯(x + α^2δ)` (`KemImpl/HQC/Theorems.lean`) |
+| BIKE `r` (12323, 24659, 40973) | prime, with 2 primitive |
+| Classic McEliece `f(z)`, `F(y)` | irreducible over GF(2) and over GF(2^m) |
+| CSIDH-512 and CSIDH-1024 `p` | prime, 3 modulo 8; the small primes are the smallest odd primes, and the last one (587, 983) is the smallest that makes `p` prime |
+| X25519 | `2²⁵⁵ − 19` is prime and the largest prime below `2²⁵⁵`; `a24 = (486662 − 2)/4` |
+| X-Wing's label | the ASCII bytes `\.//^\` |
+| FrodoKEM's tables `T_X` | the Rényi divergence of each table's distribution from the rounded Gaussian of the draft's `σ` (2.8, 2.3, 1.4), minus 1, is 3.237, 1.395 and 2.636 × 10^-5, which the draft's Table 4 prints as 3.24, 1.40 and 2.64 |
+
+Taken on trust here:
+- Curve25519's `A = 486662`. RFC 7748 gives a procedure that regenerates it; running it needs point counting, which this repository does not do.
+- The security level of every parameter set: lattice estimates, information-set decoding costs, CSIDH's quantum cost. Nothing here re-runs them.
+- BIKE's threshold constants (0.0069722, 13.530 and 36 for BIKE-L1) and its decryption-failure rate, on which its IND-CCA claim depends. Nothing here derives the constants or measures the rate.
+- Kopis and Xiphos: their parameters have no derivation to check, the specification is from November 2026, and Xiphos's only vectors come from a second transcription of the same draft.
+- CSIDH-1024's prime list, taken from an implementation's `constants.c`; the checks above confirm its structure, not its provenance.
+- X-Wing's combiner hashes neither the ML-KEM ciphertext nor its public key. That is sound if ML-KEM is C2PRI, which the X-Wing authors argue; the proofs in `spec/lean` carry it as an assumption.
+- FIPS 203's treatment of `ρ` as public, and the leakage model (see above).
+- The liboqs vectors come from implementations; what they show is that an independent transcription of the document agrees with them. ML-KEM is also checked against NIST's ACVP sets.
+
+Suggestions that carry a number are recomputed rather than taken on trust, whether they come from a document or from this repository: FIPS 203 Appendix B's minimum of 280 iterations (2^-261, reproduced), and this repository's fixed five SHAKE128 blocks per matrix entry (short with probability below 2^-257) and CSIDH's 100 rounds (2^-133), all in `analysis/bounds.py`. The suites draft fixes the ChaCha20-Poly1305 nonce on the grounds that `note_key` is used once; that holds only while sender randomness never repeats to the same receiver, and the draft's Security Considerations now say what happens when it does.
+
 ## How to check it again
 
 ```bash
@@ -232,6 +264,10 @@ lake build check-recipient && .lake/build/bin/check-recipient
 
 ```bash
 python3 analysis/bounds.py
+```
+
+```bash
+python3 analysis/constants.py lake   # five seconds
 ```
 
 ## The public inputs and declassified variables of each program
