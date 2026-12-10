@@ -18,7 +18,7 @@ What it checks:
 - no Lean source turns off the kernel's checking (`debug.skipKernelTC`) or gives a definition
   other code to run (`implemented_by`, `extern`, `unsafe`): the vector checks run compiled code,
   and these would let it differ from the definitions the theorems are about.
-- the latest record of each kind in `bench/results` ran on the current sources.
+- the latest record of each kind in `bench/results` passed and ran on the current sources.
 """
 import json, os, pathlib, re, subprocess, sys, tempfile
 
@@ -215,7 +215,11 @@ for kind, paths in ({} if "--no-records" in sys.argv else RECORDS).items():
         report(False, f"no record {kind}")
         continue
     recs = [p for _, p in recs]
-    commit = json.loads(recs[-1].read_text())["commit"]
+    rec = json.loads(recs[-1].read_text())
+    commit = rec["commit"]
+    if not rec.get("pass", True):
+        report(False, f"{recs[-1].name} passed",
+               "failed: " + ", ".join(c["check"] for c in rec.get("checks", []) if not c.get("pass")))
     changed = run(["git", "diff", "--relative", "--name-only", commit, "--", *paths]).stdout.split()
     changed += run(["git", "ls-files", "--others", "--exclude-standard", "--", *paths]).stdout.split()
     report(not changed, f"{recs[-1].name} ran on the current sources (commit {commit[:7]})",

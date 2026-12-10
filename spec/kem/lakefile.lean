@@ -32,6 +32,9 @@ lean_lib Checks where
   globs := #[.submodules `Checks]
   leanOptions := #[⟨`warningAsError, true⟩]
 
+/-- The check programs' code. A default target so that `lake build` compiles every Lean file of
+the package, not only the ones the theorems are in. -/
+@[default_target]
 lean_lib KemCheck where
   globs := #[.submodules `KemCheck]
 

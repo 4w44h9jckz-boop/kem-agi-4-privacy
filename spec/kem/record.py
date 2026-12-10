@@ -53,7 +53,7 @@ def sha3(path):
 
 checks = []
 code, so, se = run([lake, "build"])
-checks.append({"check": "lake build (CT, KemSpec, KemImpl, and Checks: axiom scan, statements, kernel on)",
+checks.append({"check": "lake build (CT, KemSpec, KemImpl, KemCheck, and Checks: axiom scan, statements, kernel on)",
                "pass": code == 0,
                "detail": (so + se).strip().splitlines()[-1:] })
 

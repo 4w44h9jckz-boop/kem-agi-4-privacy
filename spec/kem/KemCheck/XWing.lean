@@ -64,7 +64,7 @@ def iterateWith (f : Bytes → Bytes → Bytes) (n : Nat) : Bytes := Id.run do
     k := k'
   return k
 
-def timed (act : IO α) : IO (α × Nat) := do
+def timed {α : Type} (act : IO α) : IO (α × Nat) := do
   let t0 ← IO.monoMsNow
   let r ← act
   let t1 ← IO.monoMsNow

@@ -112,7 +112,8 @@ a new variable the statement quantifies over.
 policy lists in `KemImpl/RecipientKey.lean` and the table at the end of `REVIEW.md` are what the
 code computes, that no Lean source uses `skipKernelTC`, `implemented_by`, `extern` or `unsafe`
 (the vector checks run compiled code, and these would let it differ from the definitions the
-theorems are about), and that the latest records in `bench/results` ran on the current sources.
+theorems are about), and that the latest records in `bench/results` passed and ran on the current
+sources.
 The layout of these checks follows the `formal/` directory of leanSPHINCS.
 
 ## Checks (`KemCheck/`, `vectors/`)

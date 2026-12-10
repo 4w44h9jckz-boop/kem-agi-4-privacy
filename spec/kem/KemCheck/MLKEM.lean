@@ -81,7 +81,7 @@ def implDecaps (pr : Progs) (p : Params) (dk c : Bytes) : Bytes :=
   Bytes.ofWords (σ.take "ss" 32)
 
 /-- Run `f ()` and measure it in milliseconds. -/
-@[noinline] def timed (f : Unit → α) : IO (α × Nat) := do
+@[noinline] def timed {α : Type} (f : Unit → α) : IO (α × Nat) := do
   let t0 ← IO.monoMsNow
   let r ← IO.lazyPure f
   let t1 ← IO.monoMsNow
