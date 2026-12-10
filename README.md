@@ -27,7 +27,7 @@ never merged.
 | ciphertexts already on mainnet: ERC-5564, Umbra, Railgun | `bench/data/` | collected 2026-11-26 |
 | per-KEM costs, best and worst | `bench/analysis/` | derived |
 | the SAP specification, generic in the KEM, with the ERC's lists | `spec/lean/` | Lean 4.36.0, standard axioms only: every payment found and spendable under any deny list, the pause rule, non-interference, both spending schemes, the commitment check; a fourth suite added with 19 lines in one file |
-| the suites' privacy terms, on VCVio | `spec/vcvio/` | X-Wing's IND-CCA proved from either half and its ANO-CCA from its IND-CCA and a strong form of ML-KEM-768's anonymity, in the classical random oracle model; SAP unlinkability of one payment proved for suites in the standard model, not yet for X-Wing's; ML-KEM's terms cited (`bench/results/2026-12-03-lean-spec-check-6.json`, `6421a1a`) |
+| the suites' privacy terms, on VCVio | `spec/vcvio/` | X-Wing's IND-CCA proved from either half and its ANO-CCA from its IND-CCA and a strong form of ML-KEM-768's anonymity, in the classical random oracle model; SAP unlinkability of one payment proved for suites in the standard model, not yet for X-Wing's; ML-KEM's terms cited (`bench/results/2026-12-10-lean-spec-check.json`, `5b1117b`) |
 | KEM swaps in a wallet, scenarios 1 to 8 | `wallet/`, `chain/` | all pass |
 | a local chain with EIP-8141 frame transactions | `chain/` | the execution specs at `21f50fe`, behind JSON-RPC |
 | a KEM swap in Railgun, scenarios 1 to 7 | `railgun/` | all pass, on Railgun's contracts at `36bcf5e`, fetched and never copied |
