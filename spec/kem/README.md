@@ -235,5 +235,6 @@ The barrier printing must pass: the record's check fails on any memcheck report 
   one input, compiled on one machine. So does the sanitizer check: the language returns 0 for a
   load outside an array, and only the sanitizers see such a load in the C, on those inputs.
 - **The receiver's key.** Encapsulation policies take the receiver's public key as public.
-  ML-KEM, X-Wing and FrodoKEM-AES encapsulation depend on it (`check-recipient`), the others
-  provably do not (`KemImpl/RecipientKey.lean`).
+  ML-KEM, X-Wing and FrodoKEM-AES encapsulation depend on it (`check-recipient`, run on
+  ML-KEM-768, X-Wing and FrodoKEM-640-AES; the other parameter sets share their code). The
+  other 24 encapsulation programs provably do not (`KemImpl/RecipientKey.lean`).

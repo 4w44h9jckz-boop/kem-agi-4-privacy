@@ -623,9 +623,9 @@ IND-CCA and anonymity are properties of the KEM, and say nothing of an implement
 A scanner decapsulates attacker-chosen ciphertexts by design, so a timing or decryption-failure leak in an implementation can expose the viewing key through scanning.
 Section 9 therefore stops decapsulation, not only encapsulation, when an implementation is in doubt.
 
-A sender's encapsulation uses the receiver's public key, and so does a scanner's decapsulation under ML-KEM and X-Wing, which re-encrypt.
+A sender's encapsulation uses the receiver's public key, and so does a scanner's decapsulation when the KEM re-encrypts, as ML-KEM, X-Wing, FrodoKEM and HQC do.
 Where the running time depends on that key, someone who can time a sender can compare it with the registered keys, or with keys learned otherwise, and learn whom the sender pays; someone who can time a scanner learns which key it holds.
-ML-KEM expands its matrix from `ρ`, part of the key, by rejection sampling: for ML-KEM-768 about one key in 14 needs a 28th SHAKE128 block where the others need 27, and the keep-or-reject decisions determine `ρ` (companion repository, `spec/kem/REVIEW.md`).
+ML-KEM expands its matrix from `ρ`, part of the key, by rejection sampling: for ML-KEM-768 about one key in 14 needs a 28th SHAKE128 block where the others need 27, and the keep-or-reject decisions tell any two keys apart (companion repository, `spec/kem/REVIEW.md`).
 FIPS 203 treats `ρ` as public, which it is in FIPS 203's setting.
 An implementation used here can squeeze a fixed five blocks per matrix entry, which fall short with probability below 2^-257, and keep the accepted values without branching on them or indexing by them.
 FrodoKEM-AES, as in the candidate of Section 2.1, expands its matrix with AES under `seedA`, also part of the key, so it needs an AES without key-dependent table lookups.
@@ -679,6 +679,7 @@ Under the ERC-5564 profile `announce` is permissionless, so anyone can add annou
 ### Sender randomness, one-time keys and `ss`
 
 As in ERC-8441: reused randomness links envelopes, and under the ERC-5564 profile a one-time key together with its `ss` gives the spending key.
+Reused randomness to the same receiver also repeats `ss` and so `note_key`, under the fixed nonce of Section 6: two notes sealed that way give away the XOR of the notes and the one-time Poly1305 key, so notes under that key can be forged.
 
 ## Copyright
 

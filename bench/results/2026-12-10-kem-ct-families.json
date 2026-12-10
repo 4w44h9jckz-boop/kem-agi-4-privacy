@@ -1,0 +1,4487 @@
+{
+ "retrieved": "2026-12-10T02:07:40Z",
+ "commit": "dd8b8e1f72bb88b3f16defc3ff514f7b4bf5740b",
+ "command": "cd spec/kem && python3 record.py /root/.elan/bin/lake ../../bench/results/2026-12-10-kem-ct-families.json VECTORS",
+ "inputs": {
+  "lean_toolchain": "leanprover/lean4:v4.36.0",
+  "vectors_in_repo": {
+   "spec/kem/vectors/keccak.json": "1ab4de02a183f34db2040629858f2937ad1c091916cb9c4aa1668a8d399e453f"
+  },
+  "vectors": {
+   "acvp/encapDecap.internalProjection.json": "858ee96d0ae6ae320995ad776bd8f3f9bdaceaa84fbbc4558cdbe199460569f4",
+   "acvp/keyGen.internalProjection.json": "17590953e438c7c6c029b1469d76b92cdb30081a7d5deaed8d90e6bb828db387",
+   "csidh/out/CSIDH-1024.json": "4deb873702ff289e36cc5dbc6c6d4281e1fa98b39b1af4e787e84b69f5cf8367",
+   "csidh/out/CSIDH-512.json": "c887d4ca6effe3cc484ac9817a84847ddf290e84c5215644f8d7515faed00b4b",
+   "kopis/extra_kopis1024.jsonl": "2aa6a4f576e482c834a958b7ff6257a253713d72270da8e7d31f328b3518ae18",
+   "kopis/extra_kopis512.jsonl": "b917cc452d2cb04ba9735f0ea43e0bd5f775dcd7005baff24e094e7aaddb70d3",
+   "kopis/extra_kopis768.jsonl": "cbed081bd3bf29ef575b5d7727d21ee9aaf74e9b8d929346e6d5cafd28b9980d",
+   "kopis/test_vectors_kopis1024.jsonl": "ea595f13b1f1752b5a5aecfe32b3c63575c4d71f98135a90a65543b9a7775854",
+   "kopis/test_vectors_kopis512.jsonl": "a83579b08e39bde2a5611d43a2d616a0f5d2ddd67aeb3c7d4525a052f009feda",
+   "kopis/test_vectors_kopis768.jsonl": "fad8af33a37ee00f4d8178b0ccee587a414e67a8a95f338144c4aa9ec842f501",
+   "kopis/turboshake.json": "979606fd133558380a6ef3be258627da795c32e2b637f175b2c8f14ac073a2fd",
+   "kopis/xiphos1024.jsonl": "be10d23071e9231f804f90f756fb7ecb9a2efabd562c4b57e7191426a6ff01d3",
+   "kopis/xiphos512.jsonl": "50941ebb811c713d5578992fcab4040acfb3b80f89b7374499766a115f1ca69e",
+   "kopis/xiphos768.jsonl": "b53d05f90059a74ea92cd83dd6a5a7f56e4d3d511dafa26a3bf4bab7f0c95bb4",
+   "out/BIKE-L1.json": "991b73104703aefb57bb2fd2c094338e5142d3a23218d9d68ead94d41bf90387",
+   "out/BIKE-L3.json": "8ed275132103c716486e2c66a5f5e2ad42b85dee7d4f4bcab9df520d7fb1278f",
+   "out/BIKE-L5.json": "f73078ee13cf62187d5ec1e2ad5910d301aee75cbba6ba0a4c6670ee50d7e2e2",
+   "out/Classic-McEliece-348864.json": "52297cc5fca30f92b7f9a11a03748973be42bf87a543be152480ba66f5b6b657",
+   "out/Classic-McEliece-348864f.json": "292ee2f6eabdc752254db4fcfbaf23f1606916c8fae9da9bb51b05a62b5b9f27",
+   "out/Classic-McEliece-460896.json": "af498acc4728c8c0b14d2a7e6d11df791817a797a5e0b6d0a98aa3cd5e3f85f6",
+   "out/FrodoKEM-1344-AES.json": "480c8901df7eea30e45f61a8087333c1bc43dfd8bc41cf9b60d2d764cf43f173",
+   "out/FrodoKEM-1344-SHAKE.json": "5df49517bdb3bfdea963fdc397a514d63e1610789ebd19113e8fcb627d09f274",
+   "out/FrodoKEM-640-AES.json": "46843f3d8ee5fed84ce24b643bde01e4181da81a625b105db0c5dba42502d2b7",
+   "out/FrodoKEM-640-SHAKE.json": "13396b86804e291a3814e5e132e40d41063eeab82f3807969ec70d9292cacc77",
+   "out/FrodoKEM-976-AES.json": "3f8719afe8b71c9bc5ee2d1c9f80a348ab54f211a26819547051480daa3f9ed4",
+   "out/FrodoKEM-976-SHAKE.json": "e3aab95acdc329eabcbd6d0609a57d2059399a6eed6e6fe0e6475fafa151911f",
+   "out/HQC-1.json": "0efb414350a02f3fc9cbb58f5114942d4ea4d7e130b7222543711997685157f0",
+   "out/HQC-3.json": "2c472dff76f587d4accb341bf38078c34cadcd4d6a116d96948a18773762a9bc",
+   "out/HQC-5.json": "7209d7c0cd9feac1fb19e29538b0b7436c69fed2e61bf8f2fa04e278eae4e556",
+   "out/ML-KEM-1024.json": "970f6c9b403ef556efd235d4f5c4052014483746290d5268e427a23dafaf3e55",
+   "out/ML-KEM-512.json": "1060e072cb5933cc18a70479c9ee9cd222f27e38039a7abc52fd21859bb06775",
+   "out/ML-KEM-768.json": "3725bd8255b60ce572dc06a76d76aa6b25febccb40a6da966c62c4ec4a3a0399",
+   "out/NTRU-HPS-2048-509.json": "ed84af7259202dcb0567edbfff43817d8c9b52790c16053803f5e72292bfeb2c",
+   "out/NTRU-HPS-2048-677.json": "5582b831031f71636393e9f413bc928f505bac5cdc242223f62181f8eb81ee38",
+   "out/NTRU-HPS-4096-821.json": "6c304a1266c88bcce7c499c76c09305f17c7955a60e5de16a2beaa5a3f8d67d7",
+   "out/NTRU-HRSS-701.json": "1ccb4ebe2ea0f077a96a16f3fa19bf16f7358a44b7a74ef3f7e5636bc6ff3093",
+   "out/SHA3-256SUMS": "d895c716653bd382c883d85cc98f34c99541ce455620ddab0cc0d258bae470b0",
+   "out/eFrodoKEM-640-AES.json": "58e279f8b12ccc9d95d42bb2d2cfb1366eced2c2e7ae3f57a9dcde3bb856efea",
+   "out/eFrodoKEM-640-SHAKE.json": "f0f3e7dca97fe8eead5a76f17fca223846610bbf9f72a8ffdac33e877411cb9d",
+   "out/liboqs-kat-check.json": "bb39131b2397b68efef33c80d438cecb34cf2185442c2d53de4f0580086d69e7",
+   "out/sntrup761.json": "f3a6e9bbe71d0464a555b4cea30dfc866739c98707923b6fa9419e74b2e438b9",
+   "sha512.json": "92d933b559245d683546129c7bdcf24af6851a06db6f8727910dbaf990a3da37",
+   "x25519.json": "bfc0016a423752c3549bf4c01765ec1e7644d9049acb3f9139e988a67224d703",
+   "xwing-draft06.json": "7b118aaa6d36ef3599665286ca8c49db5fe1c0c967349abeca19e78999bc5c48"
+  },
+  "gcc": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+  "clang": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+  "valgrind": "valgrind-3.22.0"
+ },
+ "machine": {
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+  "nproc": 4,
+  "os": "Linux 6.18.44-fc-v1478"
+ },
+ "checks": [
+  {
+   "check": "lake build (CT, KemSpec, KemImpl)",
+   "pass": true,
+   "detail": [
+    "Build completed successfully (152 jobs)."
+   ]
+  },
+  {
+   "check": "check-bike",
+   "pass": true,
+   "detail": {
+    "args": [
+     "out"
+    ],
+    "wall_seconds": 167.2,
+    "pass_lines": 72,
+    "fail_lines": 0,
+    "fails": [],
+    "notes": []
+   }
+  },
+  {
+   "check": "check-frodo",
+   "pass": true,
+   "detail": {
+    "args": [
+     "out"
+    ],
+    "wall_seconds": 404.5,
+    "pass_lines": 194,
+    "fail_lines": 0,
+    "fails": [],
+    "notes": []
+   }
+  },
+  {
+   "check": "check-hqc",
+   "pass": true,
+   "detail": {
+    "args": [
+     "out"
+    ],
+    "wall_seconds": 27.9,
+    "pass_lines": 93,
+    "fail_lines": 0,
+    "fails": [],
+    "notes": []
+   }
+  },
+  {
+   "check": "check-isogeny",
+   "pass": true,
+   "detail": {
+    "args": [
+     "csidh/out"
+    ],
+    "wall_seconds": 85.5,
+    "pass_lines": 107,
+    "fail_lines": 0,
+    "fails": [],
+    "notes": []
+   }
+  },
+  {
+   "check": "check-keccak",
+   "pass": true,
+   "detail": {
+    "args": [],
+    "wall_seconds": 3.6,
+    "pass_lines": 30,
+    "fail_lines": 0,
+    "fails": [],
+    "notes": []
+   }
+  },
+  {
+   "check": "check-kopis",
+   "pass": true,
+   "detail": {
+    "args": [
+     "kopis"
+    ],
+    "wall_seconds": 87.5,
+    "pass_lines": 227,
+    "fail_lines": 0,
+    "fails": [],
+    "notes": []
+   }
+  },
+  {
+   "check": "check-mceliece",
+   "pass": true,
+   "detail": {
+    "args": [
+     "out"
+    ],
+    "wall_seconds": 206.1,
+    "pass_lines": 40,
+    "fail_lines": 0,
+    "fails": [],
+    "notes": []
+   }
+  },
+  {
+   "check": "check-mlkem",
+   "pass": true,
+   "detail": {
+    "args": [
+     "out",
+     "--acvp",
+     "acvp"
+    ],
+    "wall_seconds": 14.6,
+    "pass_lines": 120,
+    "fail_lines": 0,
+    "fails": [],
+    "notes": []
+   }
+  },
+  {
+   "check": "check-mulvar",
+   "pass": true,
+   "detail": {
+    "args": [],
+    "wall_seconds": 0.1,
+    "pass_lines": 39,
+    "fail_lines": 0,
+    "fails": [],
+    "notes": [
+     "NOTE SHAKE256 (100 to 200 bytes): check .mulVar accepts",
+     "NOTE SHA-512 (200 bytes): check .mulVar accepts",
+     "NOTE ML-KEM-768 keygen: check .mulVar rejects",
+     "NOTE ML-KEM-768 encaps: check .mulVar rejects",
+     "NOTE ML-KEM-768 decaps: check .mulVar rejects",
+     "NOTE ML-KEM-768 ek check: check .mulVar accepts",
+     "NOTE ML-KEM-768 dk check: check .mulVar accepts",
+     "NOTE X25519: check .mulVar rejects",
+     "NOTE X-Wing keygen: check .mulVar rejects",
+     "NOTE X-Wing encaps: check .mulVar rejects",
+     "NOTE X-Wing decaps: check .mulVar rejects",
+     "NOTE NTRU-HPS-2048-509 keygen: check .mulVar rejects",
+     "NOTE NTRU-HPS-2048-509 encaps: check .mulVar rejects",
+     "NOTE NTRU-HPS-2048-509 decaps: check .mulVar rejects",
+     "NOTE sntrup761 keygen: check .mulVar rejects",
+     "NOTE sntrup761 encaps: check .mulVar rejects",
+     "NOTE sntrup761 decaps: check .mulVar rejects",
+     "NOTE Kopis-768 keygen: check .mulVar rejects",
+     "NOTE Kopis-768 encaps: check .mulVar rejects",
+     "NOTE Kopis-768 decaps: check .mulVar rejects",
+     "NOTE Xiphos-768 keygen: check .mulVar rejects",
+     "NOTE Xiphos-768 encaps: check .mulVar rejects",
+     "NOTE Xiphos-768 decaps phase 1: check .mulVar rejects",
+     "NOTE Xiphos-768 decaps phase 2: check .mulVar rejects",
+     "NOTE CSIDH-512 keygen: check .mulVar rejects",
+     "NOTE CSIDH-512 action: check .mulVar rejects",
+     "NOTE FrodoKEM-640-SHAKE keygen: check .mulVar rejects",
+     "NOTE FrodoKEM-640-SHAKE encaps: check .mulVar rejects",
+     "NOTE FrodoKEM-640-SHAKE decaps: check .mulVar rejects",
+     "NOTE FrodoKEM-640-AES keygen: check .mulVar rejects",
+     "NOTE HQC-1 keygen: check .mulVar accepts",
+     "NOTE HQC-1 encaps: check .mulVar accepts",
+     "NOTE HQC-1 decaps: check .mulVar accepts",
+     "NOTE Classic-McEliece-348864 keygen: check .mulVar accepts",
+     "NOTE Classic-McEliece-348864 encaps: check .mulVar accepts",
+     "NOTE Classic-McEliece-348864 decaps: check .mulVar accepts",
+     "NOTE BIKE-L1 keygen: check .mulVar rejects",
+     "NOTE BIKE-L1 encaps: check .mulVar rejects",
+     "NOTE BIKE-L1 decaps: check .mulVar rejects"
+    ]
+   }
+  },
+  {
+   "check": "check-ntru",
+   "pass": true,
+   "detail": {
+    "args": [
+     "out"
+    ],
+    "wall_seconds": 115.5,
+    "pass_lines": 160,
+    "fail_lines": 0,
+    "fails": [],
+    "notes": []
+   }
+  },
+  {
+   "check": "check-recipient",
+   "pass": true,
+   "detail": {
+    "args": [],
+    "wall_seconds": 30.7,
+    "pass_lines": 10,
+    "fail_lines": 0,
+    "fails": [],
+    "notes": [
+     "NOTE ML-KEM-768 encaps: depends on ek, as expected: store to MEahfB at an index computed from MEahfw",
+     "NOTE ML-KEM-768 encaps: two inputs that differ only in ek[1152..1184) give traces of 317836 and 317836 observations, first different at 16719: CT.Obs.branch true vs CT.Obs.branch false, after CT.Obs.addr \"MEA\" 1, CT.Obs.addr \"MEaC\" 3, CT.Obs.addr \"MEaC\" 4, CT.Obs.addr \"MEaC\" 5",
+     "NOTE ML-KEM-768 decaps: depends on ek, as expected: store to MEahfB at an index computed from MEahfw",
+     "NOTE ML-KEM-768 decaps: two inputs that differ only in ek[1152..1184) give traces of 347771 and 347771 observations, first different at 44380: CT.Obs.branch true vs CT.Obs.branch false, after CT.Obs.addr \"MEA\" 1, CT.Obs.addr \"MEaC\" 3, CT.Obs.addr \"MEaC\" 4, CT.Obs.addr \"MEaC\" 5",
+     "NOTE X-Wing encaps: depends on pk, as expected: store to MeEahfB at an index computed from MeEahfw",
+     "NOTE X-Wing encaps: two inputs that differ only in pk[1152..1184) give traces of 319729 and 319729 observations, first different at 17679: CT.Obs.branch true vs CT.Obs.branch false, after CT.Obs.addr \"MeEA\" 1, CT.Obs.addr \"MeEaC\" 3, CT.Obs.addr \"MeEaC\" 4, CT.Obs.addr \"MeEaC\" 5",
+     "NOTE FrodoKEM-640-AES encaps: depends on pk, as expected: load from aesS at an index computed from ae_x",
+     "NOTE FrodoKEM-640-AES encaps: two inputs that differ only in pk[0..16) give traces of 18137852 and 18137852 observations, first different at 121420: CT.Obs.addr \"aesS\" 135 vs CT.Obs.addr \"aesS\" 118, after CT.Obs.addr \"pk\" 15, CT.Obs.addr \"aesRK\" 3, CT.Obs.bounds 1 11, CT.Obs.addr \"aesRK\" 3",
+     "NOTE FrodoKEM-640-AES decaps: depends on pk, pkh, as expected: load from aesS at an index computed from ae_x",
+     "NOTE FrodoKEM-640-AES decaps: two inputs that differ only in pk[0..16) give traces of 18175219 and 18175219 observations, first different at 163273: CT.Obs.addr \"aesS\" 135 vs CT.Obs.addr \"aesS\" 118, after CT.Obs.addr \"pk\" 15, CT.Obs.addr \"aesRK\" 3, CT.Obs.bounds 1 11, CT.Obs.addr \"aesRK\" 3"
+    ]
+   }
+  },
+  {
+   "check": "check-xwing",
+   "pass": true,
+   "detail": {
+    "args": [
+     "."
+    ],
+    "wall_seconds": 72.8,
+    "pass_lines": 80,
+    "fail_lines": 0,
+    "fails": [],
+    "notes": []
+   }
+  },
+  {
+   "check": "emitted C with value barriers: gcc and clang at -O2 and -O3, output equals the interpreter's, memcheck with secrets undefined reports nothing; neg_* controls must be reported; each family's decapsulation returns the encapsulated key",
+   "pass": true,
+   "detail": {
+    "programs": [
+     "bike_l1_decaps",
+     "bike_l1_encaps",
+     "bike_l1_keygen",
+     "csidh512_keygen",
+     "frodo640shake_decaps",
+     "frodo640shake_encaps",
+     "frodo640shake_keygen",
+     "hqc1_decaps",
+     "hqc1_encaps",
+     "hqc1_keygen",
+     "kopis768_decaps",
+     "kopis768_encaps",
+     "kopis768_keygen",
+     "mceliece348864_decaps",
+     "mceliece348864_encaps",
+     "mceliece348864_keygen",
+     "mlkem768_decaps",
+     "mlkem768_encaps",
+     "mlkem768_keygen",
+     "neg_secret_branch",
+     "neg_secret_index",
+     "ntru_hps2048509_decaps",
+     "ntru_hps2048509_encaps",
+     "ntru_hps2048509_keygen",
+     "sha3_512_200",
+     "shake128_34_840",
+     "shake256_100_200",
+     "sntrup761_decaps",
+     "sntrup761_encaps",
+     "sntrup761_keygen",
+     "x25519",
+     "xwing_decaps",
+     "xwing_encaps",
+     "xwing_keygen"
+    ],
+    "emit_wall_seconds": 282.7,
+    "interpreter_ms": [
+     "wrote shake256_100_200 (interpreter 1 ms)",
+     "wrote sha3_512_200 (interpreter 1 ms)",
+     "wrote shake128_34_840 (interpreter 1 ms)",
+     "wrote neg_secret_index (interpreter 0 ms)",
+     "wrote neg_secret_branch (interpreter 0 ms)",
+     "wrote mlkem768_keygen (interpreter 27 ms)",
+     "wrote mlkem768_encaps (interpreter 46 ms)",
+     "wrote mlkem768_decaps (interpreter 47 ms)",
+     "wrote x25519 (interpreter 95 ms)",
+     "wrote xwing_keygen (interpreter 91 ms)",
+     "wrote xwing_encaps (interpreter 154 ms)",
+     "wrote xwing_decaps (interpreter 189 ms)",
+     "wrote ntru_hps2048509_keygen (interpreter 2499 ms)",
+     "wrote ntru_hps2048509_encaps (interpreter 58 ms)",
+     "wrote ntru_hps2048509_decaps (interpreter 139 ms)",
+     "wrote sntrup761_keygen (interpreter 6673 ms)",
+     "wrote sntrup761_encaps (interpreter 132 ms)",
+     "wrote sntrup761_decaps (interpreter 323 ms)",
+     "wrote kopis768_keygen (interpreter 119 ms)",
+     "wrote kopis768_encaps (interpreter 149 ms)",
+     "wrote kopis768_decaps (interpreter 304 ms)",
+     "wrote csidh512_keygen (interpreter 202430 ms)",
+     "wrote frodo640shake_keygen (interpreter 1273 ms)",
+     "wrote frodo640shake_encaps (interpreter 1376 ms)",
+     "wrote frodo640shake_decaps (interpreter 1339 ms)",
+     "wrote hqc1_keygen (interpreter 61 ms)",
+     "wrote hqc1_encaps (interpreter 124 ms)",
+     "wrote hqc1_decaps (interpreter 237 ms)",
+     "wrote mceliece348864_keygen (interpreter 61088 ms)",
+     "wrote mceliece348864_encaps (interpreter 49 ms)",
+     "wrote mceliece348864_decaps (interpreter 822 ms)",
+     "wrote bike_l1_keygen (interpreter 1374 ms)",
+     "wrote bike_l1_encaps (interpreter 69 ms)",
+     "wrote bike_l1_decaps (interpreter 1109 ms)"
+    ],
+    "round_trips": [
+     "PASS ML-KEM-768: decapsulation returns the encapsulated key",
+     "PASS X-Wing: decapsulation returns the encapsulated key",
+     "PASS NTRU-HPS-2048-509: decapsulation returns the encapsulated key",
+     "PASS sntrup761: decapsulation returns the encapsulated key",
+     "PASS Kopis-768: decapsulation returns the encapsulated key",
+     "PASS FrodoKEM-640-SHAKE: decapsulation returns the encapsulated key",
+     "PASS HQC-1: decapsulation returns the encapsulated key",
+     "PASS Classic-McEliece-348864: decapsulation returns the encapsulated key",
+     "PASS BIKE-L1: decapsulation returns the encapsulated key"
+    ],
+    "run_wall_seconds": 226.2,
+    "pass_lines": 272,
+    "fail_lines": []
+   }
+  },
+  {
+   "check": "emitted C as printed (no barriers): output equals the interpreter's and neg_* controls are reported; memcheck reports in other programs are listed, not failed",
+   "pass": true,
+   "detail": {
+    "run_wall_seconds": 151.5,
+    "pass_lines": 241,
+    "fail_lines": [],
+    "memcheck_reports": [
+     "REPORT memcheck bike_l1_decaps gcc -O3: 2 x use of size 1",
+     "REPORT memcheck bike_l1_decaps clang -O2: 44 x branch or cmov,4 x use of size 1,56 x use of size 8",
+     "REPORT memcheck bike_l1_decaps clang -O3: 44 x branch or cmov,4 x use of size 1,54 x use of size 8",
+     "REPORT memcheck bike_l1_encaps gcc -O3: 1 x use of size 1",
+     "REPORT memcheck bike_l1_encaps clang -O2: 14 x branch or cmov,3 x use of size 1,19 x use of size 8",
+     "REPORT memcheck bike_l1_encaps clang -O3: 14 x branch or cmov,3 x use of size 1,19 x use of size 8",
+     "REPORT memcheck bike_l1_keygen gcc -O3: 1 x use of size 1",
+     "REPORT memcheck bike_l1_keygen clang -O2: 14 x branch or cmov,3 x use of size 1,19 x use of size 8",
+     "REPORT memcheck bike_l1_keygen clang -O3: 14 x branch or cmov,3 x use of size 1,19 x use of size 8",
+     "REPORT memcheck hqc1_decaps gcc -O2: 1 x branch or cmov,3 x use of size 1,1 x use of size 8",
+     "REPORT memcheck hqc1_decaps gcc -O3: 1 x branch or cmov,3 x use of size 1,1 x use of size 8",
+     "REPORT memcheck hqc1_decaps clang -O2: 66 x branch or cmov,3 x use of size 1,11 x use of size 8",
+     "REPORT memcheck hqc1_decaps clang -O3: 202 x branch or cmov,3 x use of size 1",
+     "REPORT memcheck hqc1_encaps gcc -O2: 2 x use of size 1",
+     "REPORT memcheck hqc1_encaps gcc -O3: 2 x use of size 1",
+     "REPORT memcheck hqc1_encaps clang -O2: 44 x branch or cmov,2 x use of size 1",
+     "REPORT memcheck hqc1_encaps clang -O3: 134 x branch or cmov,2 x use of size 1",
+     "REPORT memcheck hqc1_keygen gcc -O2: 2 x branch or cmov,1 x use of size 1,2 x use of size 8",
+     "REPORT memcheck hqc1_keygen gcc -O3: 2 x branch or cmov,1 x use of size 1,2 x use of size 8",
+     "REPORT memcheck hqc1_keygen clang -O2: 22 x branch or cmov,1 x use of size 1",
+     "REPORT memcheck hqc1_keygen clang -O3: 67 x branch or cmov,1 x use of size 1",
+     "REPORT memcheck kopis768_decaps clang -O2: 11 x use of size 8",
+     "REPORT memcheck mceliece348864_decaps clang -O2: 13 x branch or cmov,2 x use of size 8",
+     "REPORT memcheck mceliece348864_decaps clang -O3: 24 x branch or cmov,2 x use of size 8",
+     "REPORT memcheck mceliece348864_keygen clang -O2: 171 x branch or cmov",
+     "REPORT memcheck mceliece348864_keygen clang -O3: 169 x branch or cmov",
+     "REPORT memcheck mlkem768_decaps clang -O2: 11 x use of size 8",
+     "REPORT memcheck ntru_hps2048509_decaps clang -O2: 11 x use of size 8",
+     "REPORT memcheck sntrup761_decaps clang -O2: 2 x branch or cmov,5 x use of size 8",
+     "REPORT memcheck sntrup761_decaps clang -O3: 2 x branch or cmov,5 x use of size 8",
+     "REPORT memcheck xwing_decaps clang -O2: 2 x branch or cmov,2 x use of size 8"
+    ]
+   }
+  },
+  {
+   "check": "emitted C as printed, under AddressSanitizer and UndefinedBehaviorSanitizer (gcc and clang, -O1): no out-of-bounds access or undefined behaviour on the test inputs, output equals the interpreter's",
+   "pass": true,
+   "detail": {
+    "run_wall_seconds": 91.8,
+    "pass_lines": 64,
+    "fail_lines": []
+   }
+  },
+  {
+   "check": "theorem inventory: no theorem depends on sorryAx",
+   "pass": true,
+   "detail": {
+    "theorems": 417,
+    "with_sorry": []
+   }
+  }
+ ],
+ "theorems": [
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "CT.Check",
+   "theorem": "CT.ConstantTime.of_check"
+  },
+  {
+   "axioms": [
+    "propext"
+   ],
+   "kind": "other",
+   "module": "CT.Check",
+   "theorem": "CT.Diverge.append"
+  },
+  {
+   "axioms": [
+    "propext"
+   ],
+   "kind": "other",
+   "module": "CT.Check",
+   "theorem": "CT.Diverge.prepend"
+  },
+  {
+   "axioms": [],
+   "kind": "other",
+   "module": "CT.Lang",
+   "theorem": "CT.Exp.add_def"
+  },
+  {
+   "axioms": [],
+   "kind": "other",
+   "module": "CT.Lang",
+   "theorem": "CT.Exp.and_def"
+  },
+  {
+   "axioms": [],
+   "kind": "other",
+   "module": "CT.Lang",
+   "theorem": "CT.Exp.div_def"
+  },
+  {
+   "axioms": [],
+   "kind": "other",
+   "module": "CT.Lang",
+   "theorem": "CT.Exp.mod_def"
+  },
+  {
+   "axioms": [],
+   "kind": "other",
+   "module": "CT.Lang",
+   "theorem": "CT.Exp.mul_def"
+  },
+  {
+   "axioms": [],
+   "kind": "other",
+   "module": "CT.Lang",
+   "theorem": "CT.Exp.neg_def"
+  },
+  {
+   "axioms": [],
+   "kind": "other",
+   "module": "CT.Lang",
+   "theorem": "CT.Exp.not_def"
+  },
+  {
+   "axioms": [],
+   "kind": "other",
+   "module": "CT.Lang",
+   "theorem": "CT.Exp.ofNat_def"
+  },
+  {
+   "axioms": [],
+   "kind": "other",
+   "module": "CT.Lang",
+   "theorem": "CT.Exp.or_def"
+  },
+  {
+   "axioms": [],
+   "kind": "other",
+   "module": "CT.Lang",
+   "theorem": "CT.Exp.shl_def"
+  },
+  {
+   "axioms": [],
+   "kind": "other",
+   "module": "CT.Lang",
+   "theorem": "CT.Exp.shr_def"
+  },
+  {
+   "axioms": [],
+   "kind": "other",
+   "module": "CT.Lang",
+   "theorem": "CT.Exp.sub_def"
+  },
+  {
+   "axioms": [],
+   "kind": "other",
+   "module": "CT.Lang",
+   "theorem": "CT.Exp.xor_def"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "CT.Check",
+   "theorem": "CT.LowEq.set"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "CT.Check",
+   "theorem": "CT.LowEq.store"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "relaxed",
+   "module": "CT.Check",
+   "theorem": "CT.Related.bind"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "relaxed",
+   "module": "CT.Check",
+   "theorem": "CT.Related.prepend"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "CT.Lang",
+   "theorem": "CT.State.arr_set"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "CT.Lang",
+   "theorem": "CT.State.arr_store"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "CT.Lang",
+   "theorem": "CT.State.get_set"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "CT.Lang",
+   "theorem": "CT.State.get_store"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "relaxed",
+   "module": "CT.Check",
+   "theorem": "CT.ct_sound"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "CT.Check",
+   "theorem": "CT.ct_sound_noDeclass"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "CT.Lang",
+   "theorem": "CT.evalE_fst"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "CT.Check",
+   "theorem": "CT.evalE_leak"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "CT.Check",
+   "theorem": "CT.evalE_noDeclass"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "CT.Check",
+   "theorem": "CT.evalE_pub"
+  },
+  {
+   "axioms": [
+    "CT.eval_isZero._native.bv_decide.ax_1_18",
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "CT.Lib",
+   "theorem": "CT.eval_isZero"
+  },
+  {
+   "axioms": [
+    "CT.eval_select_ones._native.bv_decide.ax_1_18",
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "CT.Lib",
+   "theorem": "CT.eval_select_ones"
+  },
+  {
+   "axioms": [
+    "CT.eval_select_zero._native.bv_decide.ax_1_18",
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "CT.Lib",
+   "theorem": "CT.eval_select_zero"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "CT.Lang",
+   "theorem": "CT.execLoop_fst"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "CT.Check",
+   "theorem": "CT.execLoop_noDeclass"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "relaxed",
+   "module": "CT.Check",
+   "theorem": "CT.execLoop_related"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "CT.Lang",
+   "theorem": "CT.execWhile_fst"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "CT.Check",
+   "theorem": "CT.execWhile_noDeclass"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "relaxed",
+   "module": "CT.Check",
+   "theorem": "CT.execWhile_related"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "CT.Check",
+   "theorem": "CT.exec_noDeclass"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "CT.Lib",
+   "theorem": "CT.kyberslashMul_ct"
+  },
+  {
+   "axioms": [
+    "CT.kyberslash_fix_correct._native.bv_decide.ax_1_17",
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "CT.Lib",
+   "theorem": "CT.kyberslash_fix_correct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "CT.Lang",
+   "theorem": "CT.run_eq"
+  },
+  {
+   "axioms": [],
+   "kind": "other",
+   "module": "CT.Lang",
+   "theorem": "CT.v_def"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.BIKE",
+   "theorem": "KemImpl.BIKE.bike_l1_decaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.BIKE",
+   "theorem": "KemImpl.BIKE.bike_l1_encaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.BIKE",
+   "theorem": "KemImpl.BIKE.bike_l1_keygen_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.BIKE",
+   "theorem": "KemImpl.BIKE.bike_l3_decaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.BIKE",
+   "theorem": "KemImpl.BIKE.bike_l3_encaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.BIKE",
+   "theorem": "KemImpl.BIKE.bike_l3_keygen_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.BIKE",
+   "theorem": "KemImpl.BIKE.bike_l5_decaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.BIKE",
+   "theorem": "KemImpl.BIKE.bike_l5_encaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.BIKE",
+   "theorem": "KemImpl.BIKE.bike_l5_keygen_ct"
+  },
+  {
+   "axioms": [
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.BIKE.Proofs",
+   "theorem": "KemImpl.BIKE.div1e8"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "KemImpl.BIKE.swar_eq._native.bv_decide.ax_1_9",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.BIKE.Proofs",
+   "theorem": "KemImpl.BIKE.popcount_eq"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.BIKE.Proofs",
+   "theorem": "KemImpl.BIKE.sel_max"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "KemImpl.BIKE.swar_eq._native.bv_decide.ax_1_9",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.BIKE.Proofs",
+   "theorem": "KemImpl.BIKE.swar_eq"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.BIKE.Proofs",
+   "theorem": "KemImpl.BIKE.thresholdOf_eq"
+  },
+  {
+   "axioms": [],
+   "kind": "other",
+   "module": "KemImpl.BIKE.Proofs",
+   "theorem": "KemImpl.BIKE.thresholdOf_params_ok"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.Isogeny.Fp",
+   "theorem": "KemImpl.CSIDH.add_lt_iff"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "KemImpl.CSIDH.borrowW_bv._native.bv_decide.ax_1_5",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.Isogeny.Fp",
+   "theorem": "KemImpl.CSIDH.borrowW_bv"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "KemImpl.CSIDH.borrowW_bv._native.bv_decide.ax_1_5",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.Isogeny.Fp",
+   "theorem": "KemImpl.CSIDH.borrowW_spec"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "KemImpl.CSIDH.carryW_bv._native.bv_decide.ax_1_5",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.Isogeny.Fp",
+   "theorem": "KemImpl.CSIDH.carryW_bv"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "KemImpl.CSIDH.carryW_bv._native.bv_decide.ax_1_5",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.Isogeny.Fp",
+   "theorem": "KemImpl.CSIDH.carryW_spec"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "relaxed",
+   "module": "KemImpl.Isogeny",
+   "theorem": "KemImpl.CSIDH.csidh1024_action_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Isogeny",
+   "theorem": "KemImpl.CSIDH.csidh1024_fadd_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Isogeny",
+   "theorem": "KemImpl.CSIDH.csidh1024_fmul_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Isogeny",
+   "theorem": "KemImpl.CSIDH.csidh1024_fsub_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "relaxed",
+   "module": "KemImpl.Isogeny",
+   "theorem": "KemImpl.CSIDH.csidh1024_keygen_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Isogeny",
+   "theorem": "KemImpl.CSIDH.csidh1024_sampleKey_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "relaxed",
+   "module": "KemImpl.Isogeny",
+   "theorem": "KemImpl.CSIDH.csidh512_action_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Isogeny",
+   "theorem": "KemImpl.CSIDH.csidh512_fadd_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Isogeny",
+   "theorem": "KemImpl.CSIDH.csidh512_finv_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Isogeny",
+   "theorem": "KemImpl.CSIDH.csidh512_fmul_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Isogeny",
+   "theorem": "KemImpl.CSIDH.csidh512_fsub_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Isogeny",
+   "theorem": "KemImpl.CSIDH.csidh512_isogeny_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "relaxed",
+   "module": "KemImpl.Isogeny",
+   "theorem": "KemImpl.CSIDH.csidh512_keygen_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Isogeny",
+   "theorem": "KemImpl.CSIDH.csidh512_ladder_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Isogeny",
+   "theorem": "KemImpl.CSIDH.csidh512_sampleKey_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.Isogeny.Fp",
+   "theorem": "KemImpl.CSIDH.eval_borrowE"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.Isogeny.Fp",
+   "theorem": "KemImpl.CSIDH.eval_carryE"
+  },
+  {
+   "axioms": [
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.Isogeny.Fp",
+   "theorem": "KemImpl.CSIDH.mul_mulhi"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "relaxed",
+   "module": "KemImpl.Isogeny",
+   "theorem": "KemImpl.CSIDH.toy_action_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "relaxed",
+   "module": "KemImpl.Isogeny",
+   "theorem": "KemImpl.CSIDH.toy_keygen_ct"
+  },
+  {
+   "axioms": [
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.Frodo.Proofs",
+   "theorem": "KemImpl.Frodo.Proofs.cmp_bit"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.Frodo.Proofs",
+   "theorem": "KemImpl.Frodo.Proofs.dcE_frodo1344"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.Frodo.Proofs",
+   "theorem": "KemImpl.Frodo.Proofs.dcE_frodo640"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.Frodo.Proofs",
+   "theorem": "KemImpl.Frodo.Proofs.dcE_frodo976"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.Frodo.Proofs",
+   "theorem": "KemImpl.Frodo.Proofs.dcE_toNat"
+  },
+  {
+   "axioms": [
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.Frodo.Proofs",
+   "theorem": "KemImpl.Frodo.Proofs.dc_ec_frodo1344"
+  },
+  {
+   "axioms": [
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.Frodo.Proofs",
+   "theorem": "KemImpl.Frodo.Proofs.dc_ec_frodo640"
+  },
+  {
+   "axioms": [
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.Frodo.Proofs",
+   "theorem": "KemImpl.Frodo.Proofs.dc_ec_frodo976"
+  },
+  {
+   "axioms": [
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.Frodo.Proofs",
+   "theorem": "KemImpl.Frodo.Proofs.dot_mod"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.Frodo.Proofs",
+   "theorem": "KemImpl.Frodo.Proofs.ecE_frodo1344"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.Frodo.Proofs",
+   "theorem": "KemImpl.Frodo.Proofs.ecE_frodo640"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.Frodo.Proofs",
+   "theorem": "KemImpl.Frodo.Proofs.ecE_frodo976"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.Frodo.Proofs",
+   "theorem": "KemImpl.Frodo.Proofs.ecE_toNat"
+  },
+  {
+   "axioms": [
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.Frodo.Proofs",
+   "theorem": "KemImpl.Frodo.Proofs.entry_sub_dot"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.Frodo.Proofs",
+   "theorem": "KemImpl.Frodo.Proofs.eval_mask"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.Frodo.Proofs",
+   "theorem": "KemImpl.Frodo.Proofs.pow_lt64"
+  },
+  {
+   "axioms": [
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.Frodo.Proofs",
+   "theorem": "KemImpl.Frodo.Proofs.sub_mod"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.Frodo.Proofs",
+   "theorem": "KemImpl.Frodo.Proofs.toNat_cN"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Frodo.ConstantTime",
+   "theorem": "KemImpl.Frodo.efrodo640aes_decaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Frodo.ConstantTime",
+   "theorem": "KemImpl.Frodo.efrodo640aes_encaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "relaxed",
+   "module": "KemImpl.Frodo.ConstantTime",
+   "theorem": "KemImpl.Frodo.efrodo640aes_keygen_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Frodo.ConstantTime",
+   "theorem": "KemImpl.Frodo.efrodo640shake_decaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Frodo.ConstantTime",
+   "theorem": "KemImpl.Frodo.efrodo640shake_encaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Frodo.ConstantTime",
+   "theorem": "KemImpl.Frodo.efrodo640shake_keygen_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Frodo.ConstantTime",
+   "theorem": "KemImpl.Frodo.frodo1344aes_decaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Frodo.ConstantTime",
+   "theorem": "KemImpl.Frodo.frodo1344aes_encaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "relaxed",
+   "module": "KemImpl.Frodo.ConstantTime",
+   "theorem": "KemImpl.Frodo.frodo1344aes_keygen_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Frodo.ConstantTime",
+   "theorem": "KemImpl.Frodo.frodo1344shake_decaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Frodo.ConstantTime",
+   "theorem": "KemImpl.Frodo.frodo1344shake_encaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Frodo.ConstantTime",
+   "theorem": "KemImpl.Frodo.frodo1344shake_keygen_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Frodo.ConstantTime",
+   "theorem": "KemImpl.Frodo.frodo640aes_decaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Frodo.ConstantTime",
+   "theorem": "KemImpl.Frodo.frodo640aes_encaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "relaxed",
+   "module": "KemImpl.Frodo.ConstantTime",
+   "theorem": "KemImpl.Frodo.frodo640aes_keygen_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Frodo.ConstantTime",
+   "theorem": "KemImpl.Frodo.frodo640shake_decaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Frodo.ConstantTime",
+   "theorem": "KemImpl.Frodo.frodo640shake_encaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Frodo.ConstantTime",
+   "theorem": "KemImpl.Frodo.frodo640shake_keygen_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Frodo.ConstantTime",
+   "theorem": "KemImpl.Frodo.frodo976aes_decaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Frodo.ConstantTime",
+   "theorem": "KemImpl.Frodo.frodo976aes_encaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "relaxed",
+   "module": "KemImpl.Frodo.ConstantTime",
+   "theorem": "KemImpl.Frodo.frodo976aes_keygen_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Frodo.ConstantTime",
+   "theorem": "KemImpl.Frodo.frodo976shake_decaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Frodo.ConstantTime",
+   "theorem": "KemImpl.Frodo.frodo976shake_encaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Frodo.ConstantTime",
+   "theorem": "KemImpl.Frodo.frodo976shake_keygen_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "KemImpl.HQC.barrett_hqc1_bv._native.bv_decide.ax_1_8",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.HQC.Theorems",
+   "theorem": "KemImpl.HQC.barrett_hqc1_bv"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "KemImpl.HQC.barrett_hqc3_bv._native.bv_decide.ax_1_8",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.HQC.Theorems",
+   "theorem": "KemImpl.HQC.barrett_hqc3_bv"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "KemImpl.HQC.barrett_hqc5_bv._native.bv_decide.ax_1_8",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.HQC.Theorems",
+   "theorem": "KemImpl.HQC.barrett_hqc5_bv"
+  },
+  {
+   "axioms": [
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.HQC.Theorems",
+   "theorem": "KemImpl.HQC.barrett_of_bv"
+  },
+  {
+   "axioms": [
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.HQC.Theorems",
+   "theorem": "KemImpl.HQC.clmulB_toNat"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.HQC.Theorems",
+   "theorem": "KemImpl.HQC.eval_mulConst"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "KemImpl.HQC.gfMulW_bv._native.bv_decide.ax_1_12",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.HQC.Theorems",
+   "theorem": "KemImpl.HQC.exec_gfMulS"
+  },
+  {
+   "axioms": [],
+   "kind": "other",
+   "module": "KemImpl.HQC.Theorems",
+   "theorem": "KemImpl.HQC.foldl_rel"
+  },
+  {
+   "axioms": [
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.HQC.Theorems",
+   "theorem": "KemImpl.HQC.gfMulB_toNat"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "KemImpl.HQC.gfMulW_bv._native.bv_decide.ax_1_12",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.HQC.Theorems",
+   "theorem": "KemImpl.HQC.gfMulW_bv"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "KemImpl.HQC.gfMulW_bv._native.bv_decide.ax_1_12",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.HQC.Theorems",
+   "theorem": "KemImpl.HQC.gfMulW_eq"
+  },
+  {
+   "axioms": [
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.HQC.Theorems",
+   "theorem": "KemImpl.HQC.gfReduceB_toNat"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.HQC.Theorems",
+   "theorem": "KemImpl.HQC.hqc1_decaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.HQC.Theorems",
+   "theorem": "KemImpl.HQC.hqc1_decaps_ct_mulVar"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.HQC.Theorems",
+   "theorem": "KemImpl.HQC.hqc1_encaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.HQC.Theorems",
+   "theorem": "KemImpl.HQC.hqc1_encaps_ct_mulVar"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.HQC.Theorems",
+   "theorem": "KemImpl.HQC.hqc1_keygen_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.HQC.Theorems",
+   "theorem": "KemImpl.HQC.hqc1_keygen_ct_mulVar"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.HQC.Theorems",
+   "theorem": "KemImpl.HQC.hqc3_decaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.HQC.Theorems",
+   "theorem": "KemImpl.HQC.hqc3_decaps_ct_mulVar"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.HQC.Theorems",
+   "theorem": "KemImpl.HQC.hqc3_encaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.HQC.Theorems",
+   "theorem": "KemImpl.HQC.hqc3_encaps_ct_mulVar"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.HQC.Theorems",
+   "theorem": "KemImpl.HQC.hqc3_keygen_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.HQC.Theorems",
+   "theorem": "KemImpl.HQC.hqc3_keygen_ct_mulVar"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.HQC.Theorems",
+   "theorem": "KemImpl.HQC.hqc5_decaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.HQC.Theorems",
+   "theorem": "KemImpl.HQC.hqc5_decaps_ct_mulVar"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.HQC.Theorems",
+   "theorem": "KemImpl.HQC.hqc5_encaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.HQC.Theorems",
+   "theorem": "KemImpl.HQC.hqc5_encaps_ct_mulVar"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.HQC.Theorems",
+   "theorem": "KemImpl.HQC.hqc5_keygen_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.HQC.Theorems",
+   "theorem": "KemImpl.HQC.hqc5_keygen_ct_mulVar"
+  },
+  {
+   "axioms": [
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.HQC.Theorems",
+   "theorem": "KemImpl.HQC.rsGenerator_hqc1"
+  },
+  {
+   "axioms": [
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.HQC.Theorems",
+   "theorem": "KemImpl.HQC.rsGenerator_hqc3"
+  },
+  {
+   "axioms": [
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.HQC.Theorems",
+   "theorem": "KemImpl.HQC.rsGenerator_hqc5"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.HQC.Theorems",
+   "theorem": "KemImpl.HQC.run_barrettE"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "KemImpl.HQC.barrett_hqc1_bv._native.bv_decide.ax_1_8",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.HQC.Theorems",
+   "theorem": "KemImpl.HQC.run_barrettE_hqc1"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "KemImpl.HQC.barrett_hqc3_bv._native.bv_decide.ax_1_8",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.HQC.Theorems",
+   "theorem": "KemImpl.HQC.run_barrettE_hqc3"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "KemImpl.HQC.barrett_hqc5_bv._native.bv_decide.ax_1_8",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.HQC.Theorems",
+   "theorem": "KemImpl.HQC.run_barrettE_hqc5"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.HQC.Theorems",
+   "theorem": "KemImpl.HQC.run_gfMulS"
+  },
+  {
+   "axioms": [
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.HQC.Theorems",
+   "theorem": "KemImpl.HQC.shl_lt"
+  },
+  {
+   "axioms": [],
+   "kind": "other",
+   "module": "KemImpl.HQC.Theorems",
+   "theorem": "KemImpl.HQC.u64_ofNat"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Keccak",
+   "theorem": "KemImpl.Keccak.keccakF_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Keccak",
+   "theorem": "KemImpl.Keccak.shake256_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.Kopis.Proofs",
+   "theorem": "KemImpl.Kopis.Proofs.and_mask10"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.Kopis.Proofs",
+   "theorem": "KemImpl.Kopis.Proofs.and_mask13"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.Kopis.Proofs",
+   "theorem": "KemImpl.Kopis.Proofs.cmE_correct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.Kopis.Proofs",
+   "theorem": "KemImpl.Kopis.Proofs.compress10_correct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.Kopis.Proofs",
+   "theorem": "KemImpl.Kopis.Proofs.compressToR10_coeff"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.Kopis.Proofs",
+   "theorem": "KemImpl.Kopis.Proofs.compressToRt_coeff"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.Kopis.Proofs",
+   "theorem": "KemImpl.Kopis.Proofs.decodeE_correct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.Kopis.Proofs",
+   "theorem": "KemImpl.Kopis.Proofs.decodeMsg_coeff"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.Kopis.Proofs",
+   "theorem": "KemImpl.Kopis.Proofs.secretCoeff_correct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.Kopis.Proofs",
+   "theorem": "KemImpl.Kopis.Proofs.secretCoeff_eval"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.Kopis.Proofs",
+   "theorem": "KemImpl.Kopis.Proofs.secretCoeff_table"
+  },
+  {
+   "axioms": [
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.Kopis.Proofs",
+   "theorem": "KemImpl.Kopis.Proofs.toNat_toUInt64'"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Kopis.Xiphos",
+   "theorem": "KemImpl.Kopis.Xiphos.xiphos1024_decaps1_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Kopis.Xiphos",
+   "theorem": "KemImpl.Kopis.Xiphos.xiphos1024_decaps2_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Kopis.Xiphos",
+   "theorem": "KemImpl.Kopis.Xiphos.xiphos1024_encaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Kopis.Xiphos",
+   "theorem": "KemImpl.Kopis.Xiphos.xiphos1024_keygen_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Kopis.Xiphos",
+   "theorem": "KemImpl.Kopis.Xiphos.xiphos512_decaps1_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Kopis.Xiphos",
+   "theorem": "KemImpl.Kopis.Xiphos.xiphos512_decaps2_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Kopis.Xiphos",
+   "theorem": "KemImpl.Kopis.Xiphos.xiphos512_encaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Kopis.Xiphos",
+   "theorem": "KemImpl.Kopis.Xiphos.xiphos512_keygen_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Kopis.Xiphos",
+   "theorem": "KemImpl.Kopis.Xiphos.xiphos768_decaps1_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Kopis.Xiphos",
+   "theorem": "KemImpl.Kopis.Xiphos.xiphos768_decaps2_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Kopis.Xiphos",
+   "theorem": "KemImpl.Kopis.Xiphos.xiphos768_encaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Kopis.Xiphos",
+   "theorem": "KemImpl.Kopis.Xiphos.xiphos768_keygen_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Kopis",
+   "theorem": "KemImpl.Kopis.kopis1024_decaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Kopis",
+   "theorem": "KemImpl.Kopis.kopis1024_encaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Kopis",
+   "theorem": "KemImpl.Kopis.kopis1024_keygen_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Kopis",
+   "theorem": "KemImpl.Kopis.kopis512_decaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Kopis",
+   "theorem": "KemImpl.Kopis.kopis512_encaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Kopis",
+   "theorem": "KemImpl.Kopis.kopis512_keygen_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Kopis",
+   "theorem": "KemImpl.Kopis.kopis768_decaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Kopis",
+   "theorem": "KemImpl.Kopis.kopis768_encaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.Kopis",
+   "theorem": "KemImpl.Kopis.kopis768_keygen_ct"
+  },
+  {
+   "axioms": [],
+   "kind": "other",
+   "module": "KemImpl.MLKEM.Arith",
+   "theorem": "KemImpl.MLKEM.barrettM_def"
+  },
+  {
+   "axioms": [
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.MLKEM.Arith",
+   "theorem": "KemImpl.MLKEM.checkRange_spec"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.MLKEM.Arith",
+   "theorem": "KemImpl.MLKEM.compressW_spec"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.MLKEM.Arith",
+   "theorem": "KemImpl.MLKEM.compressW_spec_of_check"
+  },
+  {
+   "axioms": [
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.MLKEM.Arith",
+   "theorem": "KemImpl.MLKEM.csubqW_check"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.MLKEM.Arith",
+   "theorem": "KemImpl.MLKEM.csubqW_spec"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.MLKEM.Arith",
+   "theorem": "KemImpl.MLKEM.decompressW_spec"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.MLKEM.Arith",
+   "theorem": "KemImpl.MLKEM.decompressW_spec_of_check"
+  },
+  {
+   "axioms": [
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.MLKEM.Arith",
+   "theorem": "KemImpl.MLKEM.divq_word"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.MLKEM.Arith",
+   "theorem": "KemImpl.MLKEM.eval_compressE"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.MLKEM.Arith",
+   "theorem": "KemImpl.MLKEM.eval_compressE_spec"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.MLKEM.Arith",
+   "theorem": "KemImpl.MLKEM.eval_csubqE"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.MLKEM.Arith",
+   "theorem": "KemImpl.MLKEM.eval_csubqE_spec"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.MLKEM.Arith",
+   "theorem": "KemImpl.MLKEM.eval_decompressE"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.MLKEM.Arith",
+   "theorem": "KemImpl.MLKEM.eval_decompressE_spec"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.MLKEM.Arith",
+   "theorem": "KemImpl.MLKEM.eval_modqE"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.MLKEM.Arith",
+   "theorem": "KemImpl.MLKEM.eval_modqE_spec"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.MLKEM",
+   "theorem": "KemImpl.MLKEM.mlkem1024_decaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.MLKEM",
+   "theorem": "KemImpl.MLKEM.mlkem1024_dkcheck_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.MLKEM",
+   "theorem": "KemImpl.MLKEM.mlkem1024_ekcheck_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.MLKEM",
+   "theorem": "KemImpl.MLKEM.mlkem1024_encaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "relaxed",
+   "module": "KemImpl.MLKEM",
+   "theorem": "KemImpl.MLKEM.mlkem1024_keygen_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.MLKEM",
+   "theorem": "KemImpl.MLKEM.mlkem512_decaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.MLKEM",
+   "theorem": "KemImpl.MLKEM.mlkem512_dkcheck_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.MLKEM",
+   "theorem": "KemImpl.MLKEM.mlkem512_ekcheck_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.MLKEM",
+   "theorem": "KemImpl.MLKEM.mlkem512_encaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "relaxed",
+   "module": "KemImpl.MLKEM",
+   "theorem": "KemImpl.MLKEM.mlkem512_keygen_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.MLKEM",
+   "theorem": "KemImpl.MLKEM.mlkem768_decaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.MLKEM",
+   "theorem": "KemImpl.MLKEM.mlkem768_dkcheck_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.MLKEM",
+   "theorem": "KemImpl.MLKEM.mlkem768_ekcheck_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.MLKEM",
+   "theorem": "KemImpl.MLKEM.mlkem768_encaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "relaxed",
+   "module": "KemImpl.MLKEM",
+   "theorem": "KemImpl.MLKEM.mlkem768_keygen_ct"
+  },
+  {
+   "axioms": [
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.MLKEM.Arith",
+   "theorem": "KemImpl.MLKEM.modqW_spec"
+  },
+  {
+   "axioms": [],
+   "kind": "other",
+   "module": "KemImpl.McEliece.GF",
+   "theorem": "KemImpl.McEliece.fields"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "KemImpl.McEliece.gfMul13_correct._native.bv_decide.ax_1_14",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.McEliece.GF",
+   "theorem": "KemImpl.McEliece.gfMul13_correct"
+  },
+  {
+   "axioms": [
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.McEliece.GF",
+   "theorem": "KemImpl.McEliece.gfMul13_unfold"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "KemImpl.McEliece.gfMul_correct._native.bv_decide.ax_1_14",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.McEliece.GF",
+   "theorem": "KemImpl.McEliece.gfMul_correct"
+  },
+  {
+   "axioms": [
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.McEliece.GF",
+   "theorem": "KemImpl.McEliece.gfMul_unfold"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.McEliece.GF",
+   "theorem": "KemImpl.McEliece.lowTerms_P12"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.McEliece.GF",
+   "theorem": "KemImpl.McEliece.lowTerms_P13"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.McEliece",
+   "theorem": "KemImpl.McEliece.mceliece348864_decaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "relaxed",
+   "module": "KemImpl.McEliece",
+   "theorem": "KemImpl.McEliece.mceliece348864_encaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "relaxed",
+   "module": "KemImpl.McEliece",
+   "theorem": "KemImpl.McEliece.mceliece348864_keygen_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.McEliece",
+   "theorem": "KemImpl.McEliece.mceliece348864f_decaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "relaxed",
+   "module": "KemImpl.McEliece",
+   "theorem": "KemImpl.McEliece.mceliece348864f_encaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "relaxed",
+   "module": "KemImpl.McEliece",
+   "theorem": "KemImpl.McEliece.mceliece348864f_keygen_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.McEliece",
+   "theorem": "KemImpl.McEliece.mceliece460896_decaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "relaxed",
+   "module": "KemImpl.McEliece",
+   "theorem": "KemImpl.McEliece.mceliece460896_encaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "relaxed",
+   "module": "KemImpl.McEliece",
+   "theorem": "KemImpl.McEliece.mceliece460896_keygen_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.McEliece.GF",
+   "theorem": "KemImpl.McEliece.nFolds_P12"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.McEliece.GF",
+   "theorem": "KemImpl.McEliece.nFolds_P13"
+  },
+  {
+   "axioms": [],
+   "kind": "other",
+   "module": "KemImpl.McEliece.GF",
+   "theorem": "KemImpl.McEliece.range12"
+  },
+  {
+   "axioms": [],
+   "kind": "other",
+   "module": "KemImpl.McEliece.GF",
+   "theorem": "KemImpl.McEliece.range13"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.NTRU",
+   "theorem": "KemImpl.NTRU.ntruhps2048509_decaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.NTRU",
+   "theorem": "KemImpl.NTRU.ntruhps2048509_encaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.NTRU",
+   "theorem": "KemImpl.NTRU.ntruhps2048509_keygen_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.NTRU",
+   "theorem": "KemImpl.NTRU.ntruhps2048677_decaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.NTRU",
+   "theorem": "KemImpl.NTRU.ntruhps2048677_encaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.NTRU",
+   "theorem": "KemImpl.NTRU.ntruhps2048677_keygen_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.NTRU",
+   "theorem": "KemImpl.NTRU.ntruhps4096821_decaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.NTRU",
+   "theorem": "KemImpl.NTRU.ntruhps4096821_encaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.NTRU",
+   "theorem": "KemImpl.NTRU.ntruhps4096821_keygen_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.NTRU",
+   "theorem": "KemImpl.NTRU.ntruhrss701_decaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.NTRU",
+   "theorem": "KemImpl.NTRU.ntruhrss701_encaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.NTRU",
+   "theorem": "KemImpl.NTRU.ntruhrss701_keygen_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "KemImpl.NTRUCommon.barrett_fix._native.bv_decide.ax_1_11",
+    "KemImpl.NTRUCommon.barrett_fix._native.bv_decide.ax_1_16",
+    "KemImpl.NTRUCommon.barrett_fix._native.bv_decide.ax_1_21",
+    "KemImpl.NTRUCommon.barrett_fix._native.bv_decide.ax_1_6",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.NTRU.Lemmas",
+   "theorem": "KemImpl.NTRUCommon.barrett_fix"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.NTRU.Lemmas",
+   "theorem": "KemImpl.NTRUCommon.barrett_nat"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "KemImpl.NTRUCommon.barrett_fix._native.bv_decide.ax_1_11",
+    "KemImpl.NTRUCommon.barrett_fix._native.bv_decide.ax_1_16",
+    "KemImpl.NTRUCommon.barrett_fix._native.bv_decide.ax_1_21",
+    "KemImpl.NTRUCommon.barrett_fix._native.bv_decide.ax_1_6",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.NTRU.Lemmas",
+   "theorem": "KemImpl.NTRUCommon.barrett_word"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "KemImpl.NTRUCommon.cswap_word._native.bv_decide.ax_1_11",
+    "KemImpl.NTRUCommon.cswap_word._native.bv_decide.ax_1_16",
+    "KemImpl.NTRUCommon.cswap_word._native.bv_decide.ax_1_21",
+    "KemImpl.NTRUCommon.cswap_word._native.bv_decide.ax_1_6",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.NTRU.Lemmas",
+   "theorem": "KemImpl.NTRUCommon.cswap_word"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.NTRU.Lemmas",
+   "theorem": "KemImpl.NTRUCommon.eval_set_of_not_mem"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.NTRU.Lemmas",
+   "theorem": "KemImpl.NTRUCommon.eval_store"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.NTRU.Lemmas",
+   "theorem": "KemImpl.NTRUCommon.load_set"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.NTRU.Lemmas",
+   "theorem": "KemImpl.NTRUCommon.load_store"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "KemImpl.NTRUCommon.cswap_word._native.bv_decide.ax_1_11",
+    "KemImpl.NTRUCommon.cswap_word._native.bv_decide.ax_1_16",
+    "KemImpl.NTRUCommon.cswap_word._native.bv_decide.ax_1_21",
+    "KemImpl.NTRUCommon.cswap_word._native.bv_decide.ax_1_6",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.NTRU.Lemmas",
+   "theorem": "KemImpl.NTRUCommon.run_cswap"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "KemImpl.NTRUCommon.barrett_fix._native.bv_decide.ax_1_11",
+    "KemImpl.NTRUCommon.barrett_fix._native.bv_decide.ax_1_16",
+    "KemImpl.NTRUCommon.barrett_fix._native.bv_decide.ax_1_21",
+    "KemImpl.NTRUCommon.barrett_fix._native.bv_decide.ax_1_6",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.NTRU.Lemmas",
+   "theorem": "KemImpl.NTRUCommon.run_divmodC"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "KemImpl.NTRUCommon.barrett_fix._native.bv_decide.ax_1_11",
+    "KemImpl.NTRUCommon.barrett_fix._native.bv_decide.ax_1_16",
+    "KemImpl.NTRUCommon.barrett_fix._native.bv_decide.ax_1_21",
+    "KemImpl.NTRUCommon.barrett_fix._native.bv_decide.ax_1_6",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.NTRU.Lemmas",
+   "theorem": "KemImpl.NTRUCommon.run_freeze"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "KemImpl.NTRUCommon.barrett_fix._native.bv_decide.ax_1_11",
+    "KemImpl.NTRUCommon.barrett_fix._native.bv_decide.ax_1_16",
+    "KemImpl.NTRUCommon.barrett_fix._native.bv_decide.ax_1_21",
+    "KemImpl.NTRUCommon.barrett_fix._native.bv_decide.ax_1_6",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.NTRU.Lemmas",
+   "theorem": "KemImpl.NTRUCommon.run_modC"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.NTRU.Lemmas",
+   "theorem": "KemImpl.NTRUCommon.size_store"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.NTRUPrime",
+   "theorem": "KemImpl.NTRUPrime.sntrup761_decaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.NTRUPrime",
+   "theorem": "KemImpl.NTRUPrime.sntrup761_encaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "relaxed",
+   "module": "KemImpl.NTRUPrime",
+   "theorem": "KemImpl.NTRUPrime.sntrup761_keygen_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.bike_l1_encaps_keySecret"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.bike_l1_encaps_trace"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.bike_l3_encaps_keySecret"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.bike_l3_encaps_trace"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.bike_l5_encaps_keySecret"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.bike_l5_encaps_trace"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.efrodo640shake_encaps_keySecret"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.efrodo640shake_encaps_trace"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.frodo1344shake_encaps_keySecret"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.frodo1344shake_encaps_trace"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.frodo640shake_encaps_keySecret"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.frodo640shake_encaps_trace"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.frodo976shake_encaps_keySecret"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.frodo976shake_encaps_trace"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.get_foldl_setArr"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.get_ofInputs_nil"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.hqc1_encaps_keySecret"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.hqc1_encaps_trace"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.hqc3_encaps_keySecret"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.hqc3_encaps_trace"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.hqc5_encaps_keySecret"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.hqc5_encaps_trace"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.kopis1024_encaps_keySecret"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.kopis1024_encaps_trace"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.kopis512_encaps_keySecret"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.kopis512_encaps_trace"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.kopis768_encaps_keySecret"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.kopis768_encaps_trace"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.lowEq_inputs"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.mceliece348864_encaps_keySecret_check"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.mceliece348864_encaps_trace"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.mceliece348864f_encaps_keySecret_check"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.mceliece348864f_encaps_trace"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.mceliece460896_encaps_keySecret_check"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.mceliece460896_encaps_trace"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.ntru_hps2048509_encaps_keySecret"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.ntru_hps2048509_encaps_trace"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.ntru_hps2048677_encaps_keySecret"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.ntru_hps2048677_encaps_trace"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.ntru_hps4096821_encaps_keySecret"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.ntru_hps4096821_encaps_trace"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.ntru_hrss701_encaps_keySecret"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.ntru_hrss701_encaps_trace"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.sntrup761_encaps_keySecret"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.sntrup761_encaps_trace"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.trace_of_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.trace_of_sound"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.xiphos1024_encaps_keySecret"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.xiphos1024_encaps_trace"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.xiphos512_encaps_keySecret"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.xiphos512_encaps_trace"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.xiphos768_encaps_keySecret"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.RecipientKey",
+   "theorem": "KemImpl.RecipientKey.xiphos768_encaps_trace"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.SHA512",
+   "theorem": "KemImpl.SHA512.sha512_ct"
+  },
+  {
+   "axioms": [
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.Proofs",
+   "theorem": "KemImpl.X25519.Proofs.CswapNames.aa"
+  },
+  {
+   "axioms": [
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.Proofs",
+   "theorem": "KemImpl.X25519.Proofs.CswapNames.ab"
+  },
+  {
+   "axioms": [
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.Proofs",
+   "theorem": "KemImpl.X25519.Proofs.CswapNames.ac"
+  },
+  {
+   "axioms": [
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.Proofs",
+   "theorem": "KemImpl.X25519.Proofs.CswapNames.am"
+  },
+  {
+   "axioms": [
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.Proofs",
+   "theorem": "KemImpl.X25519.Proofs.CswapNames.bb"
+  },
+  {
+   "axioms": [
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.Proofs",
+   "theorem": "KemImpl.X25519.Proofs.CswapNames.bc"
+  },
+  {
+   "axioms": [
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.Proofs",
+   "theorem": "KemImpl.X25519.Proofs.CswapNames.bm"
+  },
+  {
+   "axioms": [
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.Proofs",
+   "theorem": "KemImpl.X25519.Proofs.CswapNames.mc"
+  },
+  {
+   "axioms": [
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.Proofs",
+   "theorem": "KemImpl.X25519.Proofs.L_eq_L"
+  },
+  {
+   "axioms": [
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.Proofs",
+   "theorem": "KemImpl.X25519.Proofs.L_eq_V"
+  },
+  {
+   "axioms": [
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.Proofs",
+   "theorem": "KemImpl.X25519.Proofs.L_ne"
+  },
+  {
+   "axioms": [
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.MulProof",
+   "theorem": "KemImpl.X25519.Proofs.MulNames.dt"
+  },
+  {
+   "axioms": [
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.MulProof",
+   "theorem": "KemImpl.X25519.Proofs.MulNames.ta"
+  },
+  {
+   "axioms": [
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.MulProof",
+   "theorem": "KemImpl.X25519.Proofs.MulNames.tb"
+  },
+  {
+   "axioms": [
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.SqProof",
+   "theorem": "KemImpl.X25519.Proofs.SqNames.dt"
+  },
+  {
+   "axioms": [
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.SqProof",
+   "theorem": "KemImpl.X25519.Proofs.SqNames.ta"
+  },
+  {
+   "axioms": [
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.Proofs",
+   "theorem": "KemImpl.X25519.Proofs.V_eq_V"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.Proofs",
+   "theorem": "KemImpl.X25519.Proofs.carry2_correct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.Proofs",
+   "theorem": "KemImpl.X25519.Proofs.carryStep_last"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.Proofs",
+   "theorem": "KemImpl.X25519.Proofs.carryStep_lt"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.Proofs",
+   "theorem": "KemImpl.X25519.Proofs.carryUpTo_spec"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.Proofs",
+   "theorem": "KemImpl.X25519.Proofs.carry_correct"
+  },
+  {
+   "axioms": [
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.Proofs",
+   "theorem": "KemImpl.X25519.Proofs.cswapNames_x"
+  },
+  {
+   "axioms": [
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.Proofs",
+   "theorem": "KemImpl.X25519.Proofs.cswapNames_z"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.Proofs",
+   "theorem": "KemImpl.X25519.Proofs.cswapUpTo_spec"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.Proofs",
+   "theorem": "KemImpl.X25519.Proofs.cswap_correct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.Proofs",
+   "theorem": "KemImpl.X25519.Proofs.cswap_limb"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.Proofs",
+   "theorem": "KemImpl.X25519.Proofs.cswap_word"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.MulProof",
+   "theorem": "KemImpl.X25519.Proofs.eval_add"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.MulProof",
+   "theorem": "KemImpl.X25519.Proofs.eval_foldl_congr"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.MulProof",
+   "theorem": "KemImpl.X25519.Proofs.eval_mul"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.SqProof",
+   "theorem": "KemImpl.X25519.Proofs.eval_shl"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.SqProof",
+   "theorem": "KemImpl.X25519.Proofs.eval_sqTerms_congr"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.MulProof",
+   "theorem": "KemImpl.X25519.Proofs.eval_sumE_congr"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.MulProof",
+   "theorem": "KemImpl.X25519.Proofs.eval_v"
+  },
+  {
+   "axioms": [],
+   "kind": "other",
+   "module": "KemImpl.X25519.MulProof",
+   "theorem": "KemImpl.X25519.Proofs.filterMap_congr'"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.MulProof",
+   "theorem": "KemImpl.X25519.Proofs.fmul_correct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.MulProof",
+   "theorem": "KemImpl.X25519.Proofs.fmul_spec"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.SqProof",
+   "theorem": "KemImpl.X25519.Proofs.fsq_correct"
+  },
+  {
+   "axioms": [
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.MulProof",
+   "theorem": "KemImpl.X25519.Proofs.length_prods"
+  },
+  {
+   "axioms": [],
+   "kind": "other",
+   "module": "KemImpl.X25519.Proofs",
+   "theorem": "KemImpl.X25519.Proofs.mask_of_bit"
+  },
+  {
+   "axioms": [
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.SqProof",
+   "theorem": "KemImpl.X25519.Proofs.mem_cross"
+  },
+  {
+   "axioms": [
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.SqProof",
+   "theorem": "KemImpl.X25519.Proofs.mem_diag"
+  },
+  {
+   "axioms": [
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.MulProof",
+   "theorem": "KemImpl.X25519.Proofs.mem_prods"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.MulProof",
+   "theorem": "KemImpl.X25519.Proofs.mul_bound"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.MulProof",
+   "theorem": "KemImpl.X25519.Proofs.mul_identity"
+  },
+  {
+   "axioms": [],
+   "kind": "other",
+   "module": "KemImpl.X25519.MulProof",
+   "theorem": "KemImpl.X25519.Proofs.range16"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.Proofs",
+   "theorem": "KemImpl.X25519.Proofs.run_assign"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.MulProof",
+   "theorem": "KemImpl.X25519.Proofs.run_assigns"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.Proofs",
+   "theorem": "KemImpl.X25519.Proofs.run_block_append"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.Proofs",
+   "theorem": "KemImpl.X25519.Proofs.run_block_cons"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.Proofs",
+   "theorem": "KemImpl.X25519.Proofs.run_block_nil"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.MulProof",
+   "theorem": "KemImpl.X25519.Proofs.run_block_single"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.Proofs",
+   "theorem": "KemImpl.X25519.Proofs.run_flatMap_succ"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.MulProof",
+   "theorem": "KemImpl.X25519.Proofs.run_map_succ"
+  },
+  {
+   "axioms": [
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.SqProof",
+   "theorem": "KemImpl.X25519.Proofs.shl1_eq_add"
+  },
+  {
+   "axioms": [
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.SqProof",
+   "theorem": "KemImpl.X25519.Proofs.sqTerms_eq"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.SqProof",
+   "theorem": "KemImpl.X25519.Proofs.sq_identity"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.Proofs",
+   "theorem": "KemImpl.X25519.Proofs.sv_add"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.Proofs",
+   "theorem": "KemImpl.X25519.Proofs.sv_and_ffff"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.SqProof",
+   "theorem": "KemImpl.X25519.Proofs.sv_cross"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.SqProof",
+   "theorem": "KemImpl.X25519.Proofs.sv_diag"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.MulProof",
+   "theorem": "KemImpl.X25519.Proofs.sv_foldl"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.MulProof",
+   "theorem": "KemImpl.X25519.Proofs.sv_mul18"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.Proofs",
+   "theorem": "KemImpl.X25519.Proofs.sv_mul38"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.MulProof",
+   "theorem": "KemImpl.X25519.Proofs.sv_mulLimb"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.MulProof",
+   "theorem": "KemImpl.X25519.Proofs.sv_prods"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.Proofs",
+   "theorem": "KemImpl.X25519.Proofs.sv_sar16"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.SqProof",
+   "theorem": "KemImpl.X25519.Proofs.sv_shl1"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.SqProof",
+   "theorem": "KemImpl.X25519.Proofs.sv_sqLimb"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.SqProof",
+   "theorem": "KemImpl.X25519.Proofs.sv_sqTerms"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.MulProof",
+   "theorem": "KemImpl.X25519.Proofs.sv_sumE"
+  },
+  {
+   "axioms": [],
+   "kind": "other",
+   "module": "KemImpl.X25519.Proofs",
+   "theorem": "KemImpl.X25519.Proofs.toString_ne16"
+  },
+  {
+   "axioms": [
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.MulProof",
+   "theorem": "KemImpl.X25519.Proofs.wsum_congr"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.Proofs",
+   "theorem": "KemImpl.X25519.Proofs.wsum_range"
+  },
+  {
+   "axioms": [
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519.Proofs",
+   "theorem": "KemImpl.X25519.Proofs.wsum_update2"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.X25519",
+   "theorem": "KemImpl.X25519.x25519_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "other",
+   "module": "KemImpl.X25519",
+   "theorem": "KemImpl.X25519.x25519_not_mulVar"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "relaxed",
+   "module": "KemImpl.XWing",
+   "theorem": "KemImpl.XWing.xwing_decaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "constant_time",
+   "module": "KemImpl.XWing",
+   "theorem": "KemImpl.XWing.xwing_encaps_ct"
+  },
+  {
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "kind": "relaxed",
+   "module": "KemImpl.XWing",
+   "theorem": "KemImpl.XWing.xwing_keygen_ct"
+  }
+ ],
+ "pass": true
+}
