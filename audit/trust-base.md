@@ -44,7 +44,7 @@ A cited result becomes a named advantage term in Lean. No cited proof was checke
 | Maram and Xagawa, ePrint 2022/1696 | anonymity of round-3 Kyber | covers round 3, not FIPS 203 |
 | CRYPTREC-EX-3502-2025, Section 4 | anonymity of FIPS 203's ML-KEM, under conditions | the draft cites it as ERC-8441 reports it; its conditions are not proved here |
 | Grubbs, Maram and Paterson, ePrint 2021/708 | the definition of key-revealing ANO-CCA; anonymity of round-3 FrodoKEM | |
-| Bao and Pan, ePrint 2026/396 | X-Wing's anonymity on paper; weak anonymity with IND-CCA gives full anonymity | only the abstract was read; their conditions are not stated here |
+| Bao and Pan, ePrint 2026/396 (full version of their PKC 2026 paper) | X-Wing's anonymity on paper (Corollaries 1 and 2); weak anonymity with IND-CCA gives full anonymity (Lemma 1); ML-KEM-768's wANO-CCA* and WCPR-CCA, which are `openAnoAdvantage` and `rpAdvantage` (Theorems 4 and 6) | read in full from the Open Cryptology mirror's copy (PDF dated 2026-02-26; whether ePrint has a later version is not checked); classical random oracle model only; proofs read, not checked step by step (`claims.md` C6) |
 | draft-connolly-cfrg-xwing-kem-06 | X-Wing as implemented, and its Appendix C vectors | the draft ERC pins a version at filing; draft-06's three vectors equal draft-11's (`wallet/tests/xwing_drafts.rs`) |
 | RFC 7748, FIPS 202 | X25519, SHA3 and SHAKE | |
 
@@ -68,7 +68,10 @@ declassified value. Multiplication, the high half of a product and shifts by any
 taken to be constant time. That is an assumption about the target CPU, not something checked
 (`spec/kem/REVIEW.md`, item 1). Under `LeakModel.mulVar`, which adds multiplication, ML-KEM's and
 X-Wing's key generation, encapsulation and decapsulation do not pass; ML-KEM's two input checks do. Speculative execution, power, electromagnetic emission and cache
-effects finer than the exact index are outside the model.
+effects finer than the exact index are outside the model. Power analysis is a practical threat to
+unmasked ML-KEM: Nie et al. (ePrint 2026/3166) recover keys from one power trace of key
+generation on a Cortex-M4, targeting the forward NTT of `s` and `e` (`spec/kem/README.md`,
+"Power and electromagnetic side channels").
 
 ## Code that is trusted without a proof
 

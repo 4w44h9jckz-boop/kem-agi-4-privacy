@@ -17,7 +17,13 @@ a rejected ciphertext `c` decapsulates to `J(z, c)` for a secret `z`, the expect
 that `c*` is rejected under the second key (robustness), that `J(z, ·)` is pseudorandom at `c*`,
 and a guessing term for decapsulation queries at `c*` before the challenge. This file does not
 prove that: the core KEM here (`PQSAP.KEM`) does not model ML-KEM's structure, and
-`rpAdvantage` is a named term.
+`rpAdvantage` is a named term. Bao and Pan (ePrint 2026/396, full version, Theorem 6) prove it
+for ML-KEM-768 on paper as WCPR-CCA, with `G` a classical random oracle and `J` a PRF: at most a
+collision term for `H(pk)` on two honest keys, `J`'s PRF advantage, and `2^-γ` for a γ-spread
+K-PKE. Their game has one stage and gives the adversary the bit. `rpExp` has decapsulation
+queries before the challenge, so carrying their bound over adds a term for such a query that
+hits `c*`, and a factor 2 between the two advantage conventions. Their Theorem 4 bounds
+`openAnoAdvantage` itself (`XWingANO.lean`).
 
 PROVED (`openAno_le`): for every KEM `K` of the core model with perfect correctness and every
 adversary `A`,
@@ -46,7 +52,7 @@ PROVED (`xwing_anocca_std`, `xwingSuite_ano_bound`): with this bound in place of
 halves' terms, `XWingSuite.lean`), ML-KEM-768's IND-CCA and ANO-CCA in the standard model, and
 its rejection pseudorandomness.
 
-NOT PROVED HERE: rejection pseudorandomness for ML-KEM-768, which is a named term; the
+NOT PROVED HERE: rejection pseudorandomness for ML-KEM-768, which is a named term, cited above; the
 correctness error of ML-KEM (perfect correctness stands in for it, as elsewhere in the package).
 -/
 import Privacy.XWingSuite

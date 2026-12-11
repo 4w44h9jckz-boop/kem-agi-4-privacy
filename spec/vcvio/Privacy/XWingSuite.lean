@@ -39,7 +39,8 @@ NOT PROVED for this suite:
 * The quantum random oracle model: the oracle is classical (see `XWingMLKEM.lean`).
 * `M`'s open anonymity (`openAnoAdvantage`): an assumption in this file. `OpenAno.lean` bounds it
   by `M`'s IND-CCA, ANO-CCA and rejection pseudorandomness (`OpenAno.xwingSuite_ano_bound` states
-  this field with that bound); rejection pseudorandomness is neither proved nor cited.
+  this field with that bound); rejection pseudorandomness is cited, not proved (Bao and Pan's
+  Theorem 6, `OpenAno.lean`), and their Theorem 4 bounds `openAnoAdvantage` itself on paper.
 * The curve, SHA3-256 and ML-KEM's decryption failures, as in `XWingROM.lean`.
 -/
 import Privacy.XWingMLKEM

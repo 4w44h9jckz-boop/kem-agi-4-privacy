@@ -43,7 +43,7 @@ and `bench/analysis`, `railgun/`, `chain/` (a test chain), the swap drill, the c
 ## The layers
 
 ```text
- papers: FIPS 203, X-Wing draft-06, HHK17, Maram-Xagawa, CRYPTREC, Bao-Pan (abstract)
+ papers: FIPS 203, X-Wing draft-06, HHK17, Maram-Xagawa, CRYPTREC, Bao-Pan
     |  read by a person; cited terms become named assumptions        (seams.md S1)
     v
  spec/vcvio   suites as ERCSuite: IND-CCA, ANO-CCA, unlinkability       proved in Lean, ROM

@@ -68,11 +68,13 @@ slides. The current record is `bench/results/2026-12-11-lean-spec-check.json`, a
 - X-Wing's ANO-CCA is machine-checked in the classical random oracle model from its IND-CCA and
   ML-KEM-768's anonymity with the challenge ciphertext also decapsulated under both keys. That
   term is now bounded by ML-KEM-768's IND-CCA, its ANO-CCA and its rejection pseudorandomness
-  (`Privacy/OpenAno.lean`), and the last is assumed, neither proved nor cited. Plain anonymity of
-  the halves does not suffice: a first half that rejects with one fixed secret makes X-Wing
-  linkable. So "X-Wing's anonymity is machine-checked" needs the rejection-pseudorandomness
-  assumption next to it. Only Bao and Pan's abstract has been read, so no text may say
-  whether their theorem assumes the stronger form.
+  (`Privacy/OpenAno.lean`), and the last is assumed in Lean. Plain anonymity of the halves does
+  not suffice: a first half that rejects with one fixed secret makes X-Wing linkable. Bao and
+  Pan's full text (read 2026-12-11 from the Open Cryptology mirror's copy dated 2026-02-26)
+  proves on paper both ML-KEM-768's open anonymity (Theorem 4, wANO-CCA*) and its rejection
+  pseudorandomness (Theorem 6, WCPR-CCA), in the classical random oracle model with `J` a PRF.
+  So "X-Wing's anonymity is machine-checked" needs "with ML-KEM-768's open anonymity cited to
+  Bao and Pan" next to it (`audit/claims.md` C6).
 - SAP receiver unlinkability of one payment is machine-checked for suites in the standard model
   (ML-KEM-1024's, the toys'), with the derivations a random oracle and the tweak acting
   transitively on spending keys, and for X-Wing's suite in the classical random oracle model with
@@ -110,6 +112,18 @@ slides. The current record is `bench/results/2026-12-11-lean-spec-check.json`, a
   CryptoLine verifies all 12 shipped models, and `jkem.s` rebuilds byte for byte. The post gives
   neither this nor the full libcrux run's 31 failing modules (`wallet/README.md`), since it cannot
   cite this repository; the owner decides whether to add them.
+- Bao and Pan's full text against the texts' lines about it, for the owner to decide:
+  - `POST.md` line 149 says X-Wing is anonymous if ML-KEM-768 is "weakly anonymous". Their
+    Corollary 1 also needs ML-KEM-768's IND-CCA and WCPR-CCA (the second proved in their
+    Theorem 6); Corollary 2, without IND-CCA, needs its wANO-PCA and C2PRI and X25519's strong
+    Diffie-Hellman.
+  - the suites draft's line 581 says X-Wing is weakly anonymous "if both halves are". The halves'
+    condition in their Lemma 2 is wANO-PCA, which lets the adversary check a key against the
+    challenge ciphertext; that is not the weak anonymity (wANO-CCA) the line's next clause uses.
+  - the suites draft's line 582 says the machine-checked version needs ML-KEM-768's anonymity
+    with the challenge also decapsulated under both keys; their Theorem 4 proves that on paper,
+    which the line could say.
+  - the suites draft's lines 112 (Lemma 1) and 472 agree with the full text.
 - Two findings about Jazzline's code are the authors' to hear, and telling them is the owner's
   act: `jkem.s` uses the MMX registers and returns without `emms`, against the x86-64 psABI, so
   x87 floating point fails after a call (`wallet/src/suites/jazzline.rs`, test

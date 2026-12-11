@@ -18,8 +18,11 @@ for an `s` of its own and compares the answer with the oracle at `(ss₀, s • 
 which it can query, so it learns which key encapsulated `c₁*`. ML-KEM's implicit rejection makes
 a wrong-key decapsulation look random instead. `OpenAno.lean` bounds `openAnoAdvantage` by the
 first half's IND-CCA, its ANO-CCA and its rejection pseudorandomness (`OpenAno.openAno_le`); the
-last is a named term there. Whether a published proof covers `openAnoAdvantage` for ML-KEM-768
-is not checked here.
+last is a named term there. Bao and Pan (ePrint 2026/396, full version, Theorem 4) bound the same
+quantity for ML-KEM-768 on paper, as wANO-CCA*: decapsulation of the challenge under both keys
+is allowed. Their game has one stage, and with nothing refused a one-stage adversary runs both
+of `A`'s stages without loss; their advantage is half the distance used here. Their Lemma 3 asks
+less of the first half: wANO-PCA, a plaintext-checking oracle at `c₁*` in place of decapsulation.
 
 PROVED (`xwing_anocca`): for every ANO-CCA adversary `A` against `xwingRO`,
 

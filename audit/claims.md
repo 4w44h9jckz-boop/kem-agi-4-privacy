@@ -84,14 +84,30 @@ Status: proved in the classical random oracle model, the combiner the oracle.
 Draft: Section 2.2; Security Considerations, "Anonymity of each suite".
 
 Status: proved in the classical random oracle model from X-Wing's IND-CCA and ML-KEM-768's open
-anonymity; that is bounded by ML-KEM-768's IND-CCA, ANO-CCA and rejection pseudorandomness, the
-last assumed.
+anonymity. Open anonymity is bounded in Lean by ML-KEM-768's IND-CCA, ANO-CCA and rejection
+pseudorandomness, the last assumed; Bao and Pan prove both open anonymity and rejection
+pseudorandomness for ML-KEM-768 on paper.
 
 - Lean: `spec/vcvio/Privacy/XWingANO.lean` `xwing_anocca` `wano_eq` `openAnoAdvantage`; `spec/vcvio/Privacy/OpenAno.lean` `openAno_le` `xwing_anocca_std` `xwingSuite_ano_bound` `rpAdvantage`; `spec/vcvio/Privacy/AnoROM.lean` `ano_of_ind_wanoR`; `spec/vcvio/Privacy/HybridANOCCA.lean` `ano_of_ind_wano` `hybrid_anocca_of_first`
 - Records: `2026-12-11-lean-spec-check.json`
-- Missing: `rpAdvantage` (an encapsulation under one key, decapsulated under another, looks
-  uniform) is neither proved nor cited. Bao and Pan (ePrint 2026/396) prove X-Wing's anonymity on
-  paper; only their abstract was read here, so their conditions are not stated in this package.
+- Cited, not machine-checked: Bao and Pan (ePrint 2026/396, full version, read 2026-12-11 from
+  the Open Cryptology mirror's copy dated 2026-02-26) prove on paper, with `G` a classical random
+  oracle and `J` a PRF:
+  - Theorem 6: ML-KEM-768's WCPR-CCA, which is `rpAdvantage` up to two changes. Their game has
+    one stage and gives the adversary the bit, so carrying it over adds a term for decapsulation
+    queries at `c*` before the challenge; their advantage is half our distance.
+  - Theorem 4: ML-KEM-768's wANO-CCA*, which is `openAnoAdvantage` itself, from K-PKE's OW-CPA
+    and wANO-CPA, a collision term for `H(pk)`, `δ` and K-PKE's spread. With this, the X-Wing
+    chain does not need `openAno_le` or `rpAdvantage`.
+  - Corollary 1: X-Wing's ANO-CCA from ML-KEM-768's IND-CCA, WCPR-CCA and wANO-CCA, nothing on
+    X25519 (its ciphertext does not depend on the key, Lemma 4). Corollary 2 does without
+    ML-KEM-768's IND-CCA, using its wANO-PCA and C2PRI and X25519's strong Diffie-Hellman.
+- Missing: a machine-checked proof of either theorem; the proofs were read, not checked step by
+  step. The paper's X-Wing (its Figure 27) draws the two halves' keys independently and puts the
+  label first; draft-06 derives both from one seed with SHAKE256 (seam S2) and puts the label
+  last, which changes nothing with the combiner a random oracle. The quantum random oracle model
+  is open (the paper says so). Corollary 1's statement says "IND-CCA security of X-Wing" where its
+  bound is on ANO-CCA.
 
 ### C7. ML-KEM-1024 (suite `0x03`) is IND-CCA and anonymous
 

@@ -107,9 +107,14 @@ The draft's Security Considerations ("Anonymity of each suite") are the referenc
 - as ERC-8441 reports, CRYPTREC's evaluation of ML-KEM (CRYPTREC-EX-3502-2025, Section 4)
   concludes that ML-KEM yields anonymity in the QROM when used with a symmetric scheme, under
   stated conditions. This repository has not read the report.
-- X-Wing is weakly anonymous if both halves are, in the random oracle model, and X25519 is without
-  a hardness assumption (Bao and Pan); with IND-CCA, weak anonymity gives full anonymity. Only the
-  abstract of that paper has been read here.
+- X-Wing is anonymous in the classical random oracle model if ML-KEM-768 is IND-CCA, weakly
+  anonymous and WCPR-CCA, which they prove: decapsulating a ciphertext under the wrong key gives a
+  pseudorandom key. Without ML-KEM-768's IND-CCA, it is anonymous if ML-KEM-768 is weakly
+  anonymous under plaintext checking and C2PRI, and X25519's strong Diffie-Hellman holds (Bao and
+  Pan, ePrint 2026/396, Corollaries 1 and 2). X25519's ciphertext does not depend on the receiver's
+  key, so X-Wing's anonymity rests on ML-KEM-768's alone; the hybrid gives no fallback for it.
+  With IND-CCA, weak anonymity gives full anonymity (their Lemma 1). The quantum random oracle
+  model is open.
 - round-3 FrodoKEM is anonymous (Grubbs, Maram and Paterson, ePrint 2021/708); the salted variant
   is not yet shown to be.
 

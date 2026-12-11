@@ -59,7 +59,8 @@ document last. Each item names the claim (`claims.md`) and the seam (`seams.md`)
   X-Wing's main programs do not pass under `LeakModel.mulVar`. Check the target cores' multipliers
   and shifters.
 - [ ] The exact index is observed, which is stricter than a cache line; speculation and power are
-  outside the model.
+  outside the model. A device that decapsulates X-Wing from the seed runs ML-KEM key generation,
+  the computation Nie et al. (ePrint 2026/3166) attack, once per announcement it scans.
 
 ## 5. The specifications (C11, S3, S4)
 

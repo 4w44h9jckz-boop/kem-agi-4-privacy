@@ -77,6 +77,17 @@ axiom, which `#print axioms` lists.
   versus exact-index leakage (the model leaks the exact index, which is stricter), and
   frequency scaling.
 - **Power and electromagnetic side channels.** They need masking, which is a different model.
+  Nie et al. (ePrint 2026/3166) recover ML-KEM keys from one power trace of key generation on an
+  ARM Cortex-M4, attacking the forward NTT of `s` and `e`. They profile on the target device
+  itself, using the known-answer self-test that FIPS 140-3 requires at power-up, and report
+  93.8% of keys recovered across 15 wolfSSL 5.9.4 builds and 86.6% across 5 OpenSSL 4.0.3
+  builds (not re-run here). The crate is not masked, and its key generation runs the same
+  computation. It runs no self-test, so that profiling route needs a wallet to add one. X-Wing
+  decapsulation from the 32-byte seed runs ML-KEM-768 key generation again on every call (5.15M of
+  17.50M instructions, `bench/results/2026-12-11-kem-ct-profile.json`), so a device that scans
+  announcements computes the NTT of the same secret once per announcement. That last point is our
+  reading; the paper does not discuss X-Wing. A hardware wallet that scans needs a masked
+  implementation.
 - **Policies.** A policy that marks a secret as public makes the theorem say less. Each family's
   policy is listed next to its theorem; review those lists.
 
