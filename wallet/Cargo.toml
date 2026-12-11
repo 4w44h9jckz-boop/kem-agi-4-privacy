@@ -10,7 +10,11 @@ publish = false
 libcrux-ml-kem = { version = "0.0.12", default-features = false, features = ["mlkem768", "mlkem1024", "std"] }
 libcrux-kem = "0.0.11"
 libcrux-traits = "0.0.10"
-# Suite 0x03's ML-KEM-1024: SymCrypt's Rust code, proved in Lean (src/suites/symcrypt.rs).
+# Suites 0x01 and 0x03: ML-KEM-1024 and X-Wing printed as Rust from spec/kem's constant-time
+# programs (src/suites/mlkem1024.rs, xwing.rs).
+kem-ct = { path = "../spec/kem/rust" }
+# SymCrypt's Rust ML-KEM, proved in Lean (src/suites/symcrypt.rs): what suite 0x03 ran before,
+# and what its tests compare kem-ct with.
 symcrust = { git = "https://github.com/microsoft/SymCrypt", rev = "c2e575ace0ea4b6b7a4184c1f19b81d1d5b2b5be", features = ["std"] }
 sha3 = "0.10"
 k256 = { version = "0.13", features = ["arithmetic", "ecdsa"] }

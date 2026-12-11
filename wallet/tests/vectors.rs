@@ -12,7 +12,7 @@ use chacha20poly1305::ChaCha20Poly1305;
 use k256::elliptic_curve::sec1::ToEncodedPoint;
 use k256::elliptic_curve::PrimeField;
 use k256::{ProjectivePoint, Scalar};
-use pqsap_wallet::suites::symcrypt as sc;
+use kem_ct::mlkem1024 as k1024;
 use pqsap_wallet::suites::xwing as xw;
 use pqsap_wallet::kem::{bind, digest};
 use pqsap_wallet::sap::Derive;
@@ -52,7 +52,8 @@ fn rebuild_keys(id: u8, r: &Value) -> Vec<u8> {
             seed.to_vec()
         }
         0x03 => {
-            let (ek, dk) = sc::keygen(h(&k["d||z"])[..].try_into().unwrap()).unwrap();
+            let dz = h(&k["d||z"]);
+            let (ek, dk) = k1024::keygen_derand(dz[..32].try_into().unwrap(), dz[32..].try_into().unwrap());
             assert_eq!(ek.to_vec(), view_pk);
             assert_eq!(dk.to_vec(), h(&r["view_sk"]["mlkem1024_dk"]));
             dk.to_vec()
@@ -71,7 +72,7 @@ fn re_encaps(id: u8, view_pk: &[u8], e: &Value) -> (Vec<u8>, Vec<u8>) {
             (ct.to_vec(), ss.to_vec())
         }
         0x03 => {
-            let (ss, ct) = sc::encaps(view_pk.try_into().unwrap(), h(&r["m"])[..].try_into().unwrap()).unwrap();
+            let (ct, ss) = k1024::encaps_derand(view_pk, h(&r["m"])[..].try_into().unwrap()).unwrap();
             (ct.to_vec(), ss.to_vec())
         }
         _ => unreachable!(),

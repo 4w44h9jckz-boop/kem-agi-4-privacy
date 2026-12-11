@@ -32,7 +32,7 @@ use pqsap_wallet::sap::Derive;
 use pqsap_wallet::spend::{address_of, frame_account_address, frame_account_initcode, note_key, tweak_base, tweak_from_base, Kdf, FRAME_FACTORY, SPEND_ACCOUNT, SPEND_EOA};
 use pqsap_wallet::suite::Note;
 use pqsap_wallet::suites::by_id;
-use pqsap_wallet::suites::symcrypt as sc;
+use kem_ct::mlkem1024 as k1024;
 use pqsap_wallet::suites::xwing as xw;
 use pqsap_wallet::wallet::{commitment, to_st, Entry, MetaAddress, Receiver, SuiteKeys, Wallet, SCHEME_ID};
 use pqsap_wallet::record;
@@ -88,7 +88,7 @@ fn keys(id: u8, tag: &str) -> Keys {
         }
         0x03 => {
             let dz: [u8; 64] = bytes_of(&format!("{tag}/view/03/d||z"), 64).try_into().unwrap();
-            let (ek, dk) = sc::keygen(&dz).unwrap();
+            let (ek, dk) = k1024::keygen_derand(dz[..32].try_into().unwrap(), dz[32..].try_into().unwrap());
             let (ek, dk) = (ek.to_vec(), dk.to_vec());
             Keys { id, view_sk: json!({ "mlkem1024_dk": hx(&dk) }), keygen: json!({ "d||z": hx(&dz) }), crate_sk: crate_sk(&ek, dk), view_pk: ek }
         }
@@ -106,7 +106,7 @@ fn encaps(k: &Keys, label: &str) -> (Vec<u8>, Vec<u8>, Value) {
         }
         0x03 => {
             let m = b32(&format!("{label}/m"));
-            let (ss, ct) = sc::encaps(k.view_pk[..].try_into().unwrap(), &m).unwrap();
+            let (ct, ss) = k1024::encaps_derand(&k.view_pk, &m).unwrap();
             (ct.to_vec(), ss.to_vec(), json!({ "m": hx(&m) }))
         }
         _ => unreachable!(),

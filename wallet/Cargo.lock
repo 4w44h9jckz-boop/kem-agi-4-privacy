@@ -1770,6 +1770,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "kem-ct"
+version = "0.1.0"
+
+[[package]]
 name = "konst"
 version = "0.2.20"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2222,6 +2226,7 @@ dependencies = [
  "cmake",
  "hex",
  "k256",
+ "kem-ct",
  "libcrux-kem",
  "libcrux-ml-kem",
  "libcrux-traits",

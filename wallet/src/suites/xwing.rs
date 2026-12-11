@@ -1,20 +1,27 @@
 //! Suite 0x01: X-Wing (X25519 and ML-KEM-768, draft-connolly-cfrg-xwing-kem-06).
 //!
-//! On an x86-64 CPU with AVX2, BMI2, ADX and POPCNT, the KEM is Jazzline's Jasmin X-Wing
-//! (src/suites/jazzline.rs), whose EasyCrypt extraction the Jazzline artifact proves equal to its
-//! X-Wing specification. Elsewhere it is libcrux-kem 0.0.11 ([`by_libcrux`]). The tests below
-//! check that the two give the same bytes, and `kemdiff` checks the one that runs against
-//! BoringSSL and noble-post-quantum. [`implementation`] names the one that runs.
+//! The KEM is `kem-ct` (spec/kem/rust), the Rust printing of the constant-time programs of
+//! spec/kem, on every architecture. Lean proves those programs' traces independent of the secret
+//! inputs, and encapsulation's independent of the receiver's public key up to a bit set with
+//! probability below 2^-257 (spec/kem/KemImpl/RecipientKey.lean); that the printed Rust
+//! computes X-Wing is tested, not proved. [`implementation`] names it.
+//!
+//! The suite ran Jazzline's Jasmin X-Wing before (src/suites/jazzline.rs, on x86-64 with AVX2,
+//! BMI2, ADX and POPCNT), whose EasyCrypt extraction the Jazzline artifact proves equal to its
+//! X-Wing specification, and libcrux-kem 0.0.11 elsewhere ([`by_libcrux`]). The tests below
+//! check that `kem-ct` gives the same bytes as both, and `kemdiff` checks it against BoringSSL
+//! and noble-post-quantum.
 //!
 //! The secret key is X-Wing's 32-byte seed (draft-06 section 5.2), expanded at each
-//! decapsulation, as both implementations do.
+//! decapsulation, as all three implementations do.
 //!
-//! Around either, the suite checks its inputs, so that both behave alike:
-//! - a public key must pass FIPS 203's modulus check on its ML-KEM part (libcrux-ml-kem's
-//!   `validate_public_key`), and its X25519 part must not be a low-order point
-//!   ([`x25519_low_order`]). The sender skips a suite whose key fails. Jazzline's code checks
-//!   neither; libcrux encapsulates to a key that fails the first and returns an error on the
-//!   second.
+//! Around the KEM, the suite checks its inputs:
+//! - a public key must pass FIPS 203's modulus check on its ML-KEM part, which draft-06 section 4
+//!   requires of ML-KEM-768's encapsulation (`kem_ct::xwing::check_encapsulation_key`), and its
+//!   X25519 part must not be a low-order point ([`x25519_low_order`]). The sender skips a suite
+//!   whose key fails. `kem-ct` refuses to encapsulate to a key that fails the first and computes
+//!   a secret for the second; Jazzline's code checks neither; libcrux encapsulates to a key that
+//!   fails the first and returns an error on the second.
 //! - a ciphertext whose X25519 part is a low-order point decapsulates to the all-zero secret,
 //!   which then fails the scan. libcrux returns an error there (its X25519 refuses an all-zero
 //!   result); Jazzline's code has no such check, nor has draft-06's `Decapsulate`, and would
@@ -67,13 +74,13 @@ pub fn x25519_low_order(u: &[u8]) -> bool {
     LOW_ORDER.contains(&u)
 }
 
-/// The implementation that runs on this machine: "Jazzline" or "libcrux-kem".
+/// The implementation the suite runs.
 pub fn implementation() -> &'static str {
-    if jazzline::available() { "Jazzline" } else { "libcrux-kem" }
+    "kem-ct"
 }
 
-/// X-Wing from libcrux-kem 0.0.11, as draft-06 states it: what suite 0x01 runs where Jazzline's
-/// code cannot, and what the tests compare Jazzline's with.
+/// X-Wing from libcrux-kem 0.0.11, as draft-06 states it, which the tests compare `kem-ct` and
+/// Jazzline's code with.
 pub mod by_libcrux {
     use super::{CT, PK, SK};
     use libcrux_kem::{Algorithm, Ct, PrivateKey};
@@ -100,20 +107,13 @@ pub mod by_libcrux {
 
 /// `GenerateKeyPairDerand(seed)`'s public key; the secret key is `seed`.
 pub fn keypair(seed: &[u8; SK]) -> [u8; PK] {
-    if jazzline::available() {
-        jazzline::keypair_derand(seed).expect("Jazzline's keypair_derand returns 0").0
-    } else {
-        by_libcrux::keypair(seed)
-    }
+    kem_ct::xwing::public_key(seed)
 }
 
 /// Whether the suite accepts `pk`: 1,216 bytes, passing FIPS 203's modulus check, and with an
 /// X25519 part that is not a low-order point.
 pub fn pk_ok(pk: &[u8]) -> bool {
-    let Ok(m) = <[u8; MLKEM_PK]>::try_from(pk.get(..MLKEM_PK).unwrap_or_default()) else { return false };
-    pk.len() == PK
-        && !x25519_low_order(&pk[MLKEM_PK..])
-        && libcrux_ml_kem::mlkem768::validate_public_key(&libcrux_ml_kem::mlkem768::MlKem768PublicKey::from(m))
+    kem_ct::xwing::check_encapsulation_key(pk).is_ok() && !x25519_low_order(&pk[MLKEM_PK..])
 }
 
 /// `EncapsulateDerand(pk, eseed)`: the ciphertext and the shared secret, or `None` if the suite
@@ -122,12 +122,7 @@ pub fn encaps_derand(pk: &[u8], eseed: &[u8; 64]) -> Option<([u8; CT], [u8; 32])
     if !pk_ok(pk) {
         return None;
     }
-    let pk: &[u8; PK] = pk.try_into().ok()?;
-    if jazzline::available() {
-        Some(jazzline::enc_derand(pk, eseed).expect("Jazzline's enc_derand returns 0"))
-    } else {
-        by_libcrux::enc(pk, eseed)
-    }
+    kem_ct::xwing::encaps_derand(pk, eseed).ok()
 }
 
 /// `Decapsulate(sk, ct)`, or `None` if a length is wrong or the X25519 part of `ct` is a
@@ -137,11 +132,7 @@ pub fn decaps_checked(sk: &[u8], ct: &[u8]) -> Option<[u8; 32]> {
     if x25519_low_order(&ct[MLKEM_CT..]) {
         return None;
     }
-    if jazzline::available() {
-        Some(jazzline::dec(sk, ct).expect("Jazzline's dec returns 0"))
-    } else {
-        by_libcrux::dec(sk, ct)
-    }
+    kem_ct::xwing::decaps(sk, ct).ok()
 }
 
 pub struct XWingKem;
@@ -214,6 +205,37 @@ mod tests {
         assert_eq!(crate::suite::random_failures::<XWingKem>(10_000), 0);
     }
 
+    /// `kem-ct`, which the suite runs, gives the same public key, ciphertext and secret as
+    /// libcrux's X-Wing and, where it runs, Jazzline's, and decapsulates tampered ciphertexts
+    /// alike, on 2,000 random cases.
+    #[test]
+    fn kem_ct_agrees_with_libcrux_and_jazzline() {
+        for i in 0..2_000 {
+            let seed = random_seed();
+            let eseed: [u8; 64] = [random_seed(), random_seed()].concat().try_into().unwrap();
+            let pk = keypair(&seed);
+            assert_eq!(pk, by_libcrux::keypair(&seed));
+            let (ct, ss) = encaps_derand(&pk, &eseed).unwrap();
+            assert_eq!(Some((ct, ss)), by_libcrux::enc(&pk, &eseed));
+            assert_eq!(decaps_checked(&seed, &ct), Some(ss));
+            let mut t = ct;
+            t[(i * 97) % CT] ^= 1 << (i % 8);
+            if !x25519_low_order(&t[MLKEM_CT..]) {
+                assert_eq!(decaps_checked(&seed, &t), by_libcrux::dec(&seed, &t), "tampered at {}", (i * 97) % CT);
+            }
+            if jazzline::available() {
+                assert_eq!(jazzline::keypair_derand(&seed).unwrap().0, pk);
+                assert_eq!(jazzline::enc_derand(&pk, &eseed), Some((ct, ss)));
+                if !x25519_low_order(&t[MLKEM_CT..]) {
+                    assert_eq!(jazzline::dec(&seed, &t), decaps_checked(&seed, &t));
+                }
+            }
+        }
+        if !jazzline::available() {
+            eprintln!("Jazzline's X-Wing is not available here: compared with libcrux only");
+        }
+    }
+
     /// Jazzline's X-Wing and libcrux's give the same public key, ciphertext and secret, and
     /// decapsulate each other's ciphertexts and tampered ones alike, on 2,000 random cases.
     /// Jazzline's secret key is the seed.
@@ -275,8 +297,8 @@ mod tests {
         }
     }
 
-    /// The suite refuses an ML-KEM part that fails FIPS 203's modulus check; neither
-    /// implementation does when it encapsulates.
+    /// The suite refuses an ML-KEM part that fails FIPS 203's modulus check, and so does
+    /// `kem-ct`'s encapsulation; libcrux's does not.
     #[test]
     fn modulus_check() {
         let mut pk = keypair(&random_seed());
@@ -285,6 +307,7 @@ mod tests {
         pk[1] |= 0x0f; // first coefficient 4095 >= q
         assert!(!pk_ok(&pk) && XWingKem::pk_from_bytes(&pk).is_none());
         assert!(by_libcrux::enc(&pk, &[1u8; 64]).is_some());
+        assert_eq!(kem_ct::xwing::encaps_derand(&pk, &[1u8; 64]).unwrap_err(), kem_ct::Error::EncapsulationKey);
         assert!(!pk_ok(&pk[1..]));
     }
 }

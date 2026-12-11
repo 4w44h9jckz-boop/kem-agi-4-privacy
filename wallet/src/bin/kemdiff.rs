@@ -1,11 +1,14 @@
 //! Differential test of the wallet's KEMs against three other implementations: Go's
 //! crypto/mlkem (ML-KEM-768 and ML-KEM-1024), BoringSSL (X-Wing, ML-KEM-768 and
 //! ML-KEM-1024) and noble-post-quantum, in JavaScript (X-Wing, ML-KEM-768 and ML-KEM-1024).
-//! The wallet's KEMs (the subjects) are suite 0x01's X-Wing (src/suites/xwing.rs: Jazzline's
-//! Jasmin X-Wing where the CPU can run it, else libcrux-kem, with the suite's input checks),
-//! libcrux's ML-KEM-768, and SymCrypt's ML-KEM-1024 (suite 0x03, src/suites/symcrypt.rs).
-//! In process, libcrux's ML-KEM-1024, which suite 0x03 used before, recomputes every
-//! ML-KEM-1024 case, and libcrux-kem's X-Wing every X-Wing case, as a fourth implementation.
+//! The wallet's KEMs (the subjects) are suite 0x01's X-Wing (src/suites/xwing.rs: `kem-ct`,
+//! spec/kem/rust, with the suite's input checks), libcrux's ML-KEM-768, and suite 0x03's
+//! ML-KEM-1024 (src/suites/mlkem1024.rs: `kem-ct`).
+//! In process, other implementations recompute every case and must give the same line:
+//! `kem-ct`'s ML-KEM-768 for ML-KEM-768; SymCrypt's ML-KEM-1024 (src/suites/symcrypt.rs), which
+//! suite 0x03 ran before, and libcrux's for ML-KEM-1024; libcrux-kem's X-Wing and, where the
+//! CPU can run it, Jazzline's (src/suites/jazzline.rs), which suite 0x01 ran before, for X-Wing,
+//! both with the suite's input checks.
 //!
 //! The subject computes the cases. Each has keygen and encapsulation inputs in the KEM's own
 //! format (FIPS 203's `d || z` and `m`, X-Wing's 32-byte seed and 64-byte `eseed`), the
@@ -102,10 +105,8 @@ macro_rules! mlkem {
 use pqsap_wallet::suites::xwing as xw;
 /// Suite 0x01's X-Wing, with its input checks (src/suites/xwing.rs).
 fn xwing_imp() -> &'static str {
-    match xw::implementation() {
-        "Jazzline" => "Jazzline's jkem.s (CCS 2025 artifact, Zenodo 10.5281/zenodo.16604164; SHA-256 in inputs.jazzline), with suite 0x01's input checks",
-        _ => "libcrux-kem, with suite 0x01's input checks",
-    }
+    assert_eq!(xw::implementation(), "kem-ct");
+    "kem-ct (spec/kem/rust, printed from spec/kem's Lean programs), with suite 0x01's input checks"
 }
 fn xwing_keygen(seed: &[u8]) -> (Vec<u8>, Vec<u8>) {
     let seed: [u8; 32] = seed.try_into().unwrap();
@@ -138,6 +139,56 @@ fn lx_keygen(seed: &[u8]) -> (Vec<u8>, Vec<u8>) {
     let seed: [u8; 32] = seed.try_into().unwrap();
     (xw::by_libcrux::keypair(&seed).to_vec(), seed.to_vec())
 }
+/// Jazzline's X-Wing with suite 0x01's input checks, as the suite ran it before: libcrux's
+/// FIPS 203 modulus check and the low-order test before encapsulating, and the low-order test
+/// before decapsulating (Jazzline's code has neither).
+use pqsap_wallet::suites::jazzline as jz;
+fn jz_accepts_pk(pk: &[u8]) -> bool {
+    lx_accepts_pk(pk) && !xw::x25519_low_order(&pk[1184..])
+}
+fn jz_keygen(seed: &[u8]) -> (Vec<u8>, Vec<u8>) {
+    let (pk, sk) = jz::keypair_derand(seed.try_into().unwrap()).expect("Jazzline's keygen");
+    (pk.to_vec(), sk.to_vec())
+}
+fn jz_encaps(pk: &[u8], e: &[u8]) -> Option<(Vec<u8>, [u8; 32])> {
+    if !jz_accepts_pk(pk) {
+        return None;
+    }
+    let (ct, ss) = jz::enc_derand(pk.try_into().ok()?, e.try_into().unwrap())?;
+    Some((ct.to_vec(), ss))
+}
+fn jz_decaps(sk: &[u8], ct: &[u8]) -> Option<[u8; 32]> {
+    let ct: &[u8; jz::CT_LEN] = ct.try_into().ok()?;
+    if xw::x25519_low_order(&ct[1088..]) {
+        return None;
+    }
+    jz::dec(sk.try_into().ok()?, ct)
+}
+
+/// `kem-ct`'s ML-KEM (spec/kem/rust), on FIPS 203's `d || z` and `m`.
+macro_rules! kemct {
+    ($m:ident) => {{
+        use kem_ct::$m as m;
+        fn keygen(seed: &[u8]) -> (Vec<u8>, Vec<u8>) {
+            let (d, z) = seed.split_at(32);
+            let (ek, dk) = m::keygen_derand(d.try_into().unwrap(), z.try_into().unwrap());
+            (ek.to_vec(), dk.to_vec())
+        }
+        fn encaps(pk: &[u8], e: &[u8]) -> Option<(Vec<u8>, [u8; 32])> {
+            let (ct, ss) = m::encaps_derand(pk, e.try_into().unwrap()).ok()?;
+            Some((ct.to_vec(), ss))
+        }
+        fn decaps(sk: &[u8], ct: &[u8]) -> Option<[u8; 32]> {
+            m::decaps(sk, ct).ok()
+        }
+        fn accepts_pk(pk: &[u8]) -> bool {
+            m::check_encapsulation_key(pk).is_ok()
+        }
+        (keygen as fn(&[u8]) -> (Vec<u8>, Vec<u8>), encaps as fn(&[u8], &[u8]) -> Option<(Vec<u8>, [u8; 32])>,
+         decaps as fn(&[u8], &[u8]) -> Option<[u8; 32]>, accepts_pk as fn(&[u8]) -> bool)
+    }};
+}
+const KEM_CT: &str = "kem-ct (spec/kem/rust, printed from spec/kem's Lean programs)";
 
 use pqsap_wallet::suites::symcrypt as sc;
 const SYMCRYPT: &str = "SymCrypt c2e575a (symcrust, Rust)";
@@ -159,23 +210,33 @@ fn sc_accepts_pk(pk: &[u8]) -> bool {
 /// The subjects: the wallet's KEMs.
 fn libs() -> Vec<Lib> {
     let (k7, e7, d7, a7) = mlkem!(mlkem768, MlKem768PublicKey, MlKem768PrivateKey, MlKem768Ciphertext, 1184, 2400, 1088);
+    let (c10, f10, g10, b10) = kemct!(mlkem1024);
     vec![
         Lib { name: "mlkem768", imp: "libcrux-ml-kem", seed_len: 64, eseed_len: 32, ct_len: 1088, mlkem_pk: 0..1184, keygen: k7, encaps: e7, decaps: d7, accepts_pk: a7 },
-        Lib { name: "mlkem1024", imp: SYMCRYPT, seed_len: 64, eseed_len: 32, ct_len: 1568, mlkem_pk: 0..1568, keygen: sc_keygen, encaps: sc_encaps, decaps: sc_decaps, accepts_pk: sc_accepts_pk },
+        Lib { name: "mlkem1024", imp: KEM_CT, seed_len: 64, eseed_len: 32, ct_len: 1568, mlkem_pk: 0..1568, keygen: c10, encaps: f10, decaps: g10, accepts_pk: b10 },
         Lib { name: "xwing", imp: xwing_imp(), seed_len: 32, eseed_len: 64, ct_len: 1120, mlkem_pk: 0..1184, keygen: xwing_keygen, encaps: xwing_encaps, decaps: xwing_decaps, accepts_pk: xwing_accepts_pk },
     ]
 }
 
-/// libcrux's ML-KEM-1024, which suite 0x03 used before SymCrypt's.
-fn libcrux_mlkem1024() -> Lib {
+/// The implementations that recompute the subjects' cases in process: `kem-ct`'s ML-KEM-768;
+/// SymCrypt's ML-KEM-1024, which suite 0x03 ran before, and libcrux's, which it ran before
+/// that; libcrux-kem's X-Wing, and Jazzline's where this build has it and the CPU can run it,
+/// which suite 0x01 ran before.
+fn others() -> Vec<Lib> {
+    let (c7, f7, g7, b7) = kemct!(mlkem768);
     let (k10, e10, d10, a10) = mlkem!(mlkem1024, MlKem1024PublicKey, MlKem1024PrivateKey, MlKem1024Ciphertext, 1568, 3168, 1568);
-    Lib { name: "mlkem1024", imp: "libcrux-ml-kem", seed_len: 64, eseed_len: 32, ct_len: 1568, mlkem_pk: 0..1568, keygen: k10, encaps: e10, decaps: d10, accepts_pk: a10 }
+    let mut v = vec![
+        Lib { name: "mlkem768", imp: KEM_CT, seed_len: 64, eseed_len: 32, ct_len: 1088, mlkem_pk: 0..1184, keygen: c7, encaps: f7, decaps: g7, accepts_pk: b7 },
+        Lib { name: "mlkem1024", imp: SYMCRYPT, seed_len: 64, eseed_len: 32, ct_len: 1568, mlkem_pk: 0..1568, keygen: sc_keygen, encaps: sc_encaps, decaps: sc_decaps, accepts_pk: sc_accepts_pk },
+        Lib { name: "mlkem1024", imp: "libcrux-ml-kem", seed_len: 64, eseed_len: 32, ct_len: 1568, mlkem_pk: 0..1568, keygen: k10, encaps: e10, decaps: d10, accepts_pk: a10 },
+        Lib { name: "xwing", imp: "libcrux-kem", seed_len: 32, eseed_len: 64, ct_len: 1120, mlkem_pk: 0..1184, keygen: lx_keygen, encaps: lx_encaps, decaps: lx_decaps, accepts_pk: lx_accepts_pk },
+    ];
+    if jz::available() {
+        v.push(Lib { name: "xwing", imp: JAZZLINE, seed_len: 32, eseed_len: 64, ct_len: 1120, mlkem_pk: 0..1184, keygen: jz_keygen, encaps: jz_encaps, decaps: jz_decaps, accepts_pk: jz_accepts_pk });
+    }
+    v
 }
-
-/// libcrux-kem's X-Wing, which suite 0x01 runs where Jazzline's code cannot.
-fn libcrux_xwing() -> Lib {
-    Lib { name: "xwing", imp: "libcrux-kem", seed_len: 32, eseed_len: 64, ct_len: 1120, mlkem_pk: 0..1184, keygen: lx_keygen, encaps: lx_encaps, decaps: lx_decaps, accepts_pk: lx_accepts_pk }
-}
+const JAZZLINE: &str = "Jazzline's jkem.s (CCS 2025 artifact, Zenodo 10.5281/zenodo.16604164; SHA-256 in inputs.jazzline), with suite 0x01's input checks";
 
 fn lib(name: &str) -> Lib {
     libs().into_iter().find(|l| l.name == name).expect("known KEM")
@@ -229,17 +290,20 @@ fn case_line(l: &Lib, source: &str, i: usize, seed: &[u8], eseed: &[u8], expect:
     (line, ok)
 }
 
-/// The cases, the mismatches, and how many ML-KEM-1024 and X-Wing lines libcrux computes
-/// identically (same, of).
-fn cases(n: usize, root: &Path) -> (String, Vec<String>, BTreeMap<&'static str, [usize; 2]>) {
+/// For each KEM and each in-process implementation, how many lines it computes identically
+/// to the subject (same, of).
+type Same = BTreeMap<&'static str, BTreeMap<&'static str, [usize; 2]>>;
+
+/// The cases, the mismatches, and [`Same`].
+fn cases(n: usize, root: &Path) -> (String, Vec<String>, Same) {
     let mut out = String::new();
     let mut bad = Vec::new();
-    let others = [libcrux_mlkem1024(), libcrux_xwing()];
-    let mut same: BTreeMap<&'static str, [usize; 2]> = BTreeMap::new();
+    let others = others();
+    let mut same: Same = BTreeMap::new();
     let mut cross = |l: &Lib, line: &str, source: &str, i: usize, seed: &[u8], eseed: &[u8], bad: &mut Vec<String>| {
-        if let Some(other) = others.iter().find(|o| o.name == l.name) {
+        for other in others.iter().filter(|o| o.name == l.name) {
             let ok = case_line(other, source, i, seed, eseed, None).0 == line;
-            let c = same.entry(other.name).or_default();
+            let c = same.entry(other.name).or_default().entry(other.imp).or_default();
             c[0] += ok as usize;
             c[1] += 1;
             if !ok {
@@ -389,11 +453,12 @@ fn main() {
                 "n_per_kem": n,
                 "cases": { "file": "wallet/target/kemdiff/cases.txt", "lines": lines, "sha3_256": sha3_hex(text.as_bytes()),
                            "labels": "SHAKE256(\"pqsap-wallet/kemdiff/v1/\" || kem/i/keygen or kem/i/encaps), plus the two receivers of erc/assets/vectors/derivations.json" },
-                "subjects": { "xwing": xwing_imp(), "mlkem768": "libcrux-ml-kem", "mlkem1024": SYMCRYPT },
+                "subjects": { "xwing": xwing_imp(), "mlkem768": "libcrux-ml-kem", "mlkem1024": KEM_CT },
+                "kem_ct": { "source": "spec/kem/rust", "generated_from": "spec/kem's Lean programs by `lake exe emit-rust`; spec/kem/check.py checks the files are current" },
                 "libcrux": lock_versions(&root),
                 "symcrypt": { "commit": "c2e575ace0ea4b6b7a4184c1f19b81d1d5b2b5be", "branch": "feature/verifiedcrypto",
                               "source": "https://github.com/microsoft/SymCrypt", "crate": "symcrust (SymCRust/), pinned in wallet/Cargo.toml" },
-                "jazzline": { "jkem_s_sha256": pqsap_wallet::suites::jazzline::JKEM_S_SHA256, "ran": xw::implementation() == "Jazzline",
+                "jazzline": { "jkem_s_sha256": pqsap_wallet::suites::jazzline::JKEM_S_SHA256, "ran": jz::available(),
                               "fetch": "wallet/scripts/fetch-jazzline.sh" },
                 "go": go_version,
                 "boringssl": { "commit": bssl_commit, "source": "https://boringssl.googlesource.com/boringssl", "fetch": "wallet/scripts/fetch-boringssl.sh" },
@@ -409,10 +474,10 @@ fn main() {
                 "low_order_pk": "X-Wing with the X25519 public key set to the all-zero point: refused or accepted for encapsulation as the subject, with suite 0x01's checks, does",
                 "low_order": "X-Wing with the X25519 ciphertext set to the all-zero point: the same outcome as the subject, with suite 0x01's checks (both fail, or the same secret)",
                 "subject_decapsulates_their_encapsulations": "the subject decapsulates N ciphertexts per KEM that the other implementation made with its own randomness",
-                "libcrux_same_lines": "in process, libcrux-ml-kem recomputes every field of every ML-KEM-1024 case and gets the same line as SymCrypt, and libcrux-kem every field of every X-Wing case (with FIPS 203's modulus check before encapsulating, as the suite checks) and gets the same line as the subject",
+                "in_process_same_lines": "in process, kem-ct recomputes every field of every ML-KEM-768 case, SymCrypt and libcrux-ml-kem every field of every ML-KEM-1024 case, and libcrux-kem and (where it ran) Jazzline every field of every X-Wing case (with suite 0x01's input checks), and each gets the same line as the subject",
             },
             "implementations": by_impl,
-            "libcrux_same_lines": { "mlkem1024": same.get("mlkem1024"), "xwing": same.get("xwing") },
+            "in_process_same_lines": same,
             "machine": record::machine(),
             "mismatches": mismatches,
             "pass": mismatches.is_empty(),

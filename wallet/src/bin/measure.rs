@@ -1,6 +1,8 @@
 //! Measures each registered suite: the specification's hypothesis on 10^4 random
 //! cases, scan time per announcement entry, the decapsulation and viewing-key parse it
-//! starts with, envelope bytes, and suite 0x01's decapsulation on each X-Wing implementation.
+//! starts with, envelope bytes, and decapsulation of suites 0x01 and 0x03 on each X-Wing and
+//! ML-KEM-1024 implementation the wallet has (`kem-ct`, which the suites run, and the ones they
+//! ran before).
 //! Writes bench/results/<date>-wallet-suites.json.
 //!
 //! Usage: cargo run --release --bin measure [cases] [seconds-per-timing]
@@ -87,7 +89,7 @@ fn main() {
             "scan_entry_mine": record::stats(scan_mine), "scan_entry_mine_found_all": found_mine > 0,
         }));
     }
-    // Suite 0x01's decapsulation on each X-Wing implementation, with the same keys and ciphertexts.
+    // Decapsulation on each X-Wing implementation, with the same keys and ciphertexts.
     let xwing_decaps = {
         use pqsap_wallet::suites::{jazzline, xwing};
         let seed = random_seed();
@@ -105,6 +107,11 @@ fn main() {
             i += 1;
         });
         let mut i = 0;
+        let by_kem_ct = time(budget, 200, || {
+            std::hint::black_box(kem_ct::xwing::decaps(&seed, &cts[i % 64]).unwrap());
+            i += 1;
+        });
+        let mut i = 0;
         let by_jazzline = jazzline::available().then(|| {
             time(budget, 200, || {
                 std::hint::black_box(jazzline::dec(&seed, &cts[i % 64]));
@@ -112,9 +119,42 @@ fn main() {
             })
         });
         json!({
-            "statement": "Decapsulate(sk, ct) with sk the 32-byte seed, so each call derives the ML-KEM-768 and X25519 keys again; the same 64 ciphertexts for both",
+            "statement": "Decapsulate(sk, ct) with sk the 32-byte seed, so each call derives the ML-KEM-768 and X25519 keys again; the same 64 ciphertexts for each",
+            "kem-ct": record::stats(by_kem_ct),
             "libcrux-kem": record::stats(by_libcrux),
             "jazzline": by_jazzline.map(record::stats),
+        })
+    };
+    // Decapsulation on each ML-KEM-1024 implementation, with the same keys and ciphertexts.
+    let mlkem1024_decaps = {
+        use libcrux_ml_kem::mlkem1024 as lx;
+        use pqsap_wallet::suites::symcrypt as sc;
+        let dz: [u8; 64] = [random_seed(), random_seed()].concat().try_into().unwrap();
+        let (ek, dk) = kem_ct::mlkem1024::keygen_derand(dz[..32].try_into().unwrap(), dz[32..].try_into().unwrap());
+        let cts: Vec<_> = (0..64).map(|_| kem_ct::mlkem1024::encaps_derand(&ek, &random_seed()).unwrap().0).collect();
+        eprintln!("ML-KEM-1024: decapsulation by implementation");
+        let mut i = 0;
+        let by_kem_ct = time(budget, 200, || {
+            std::hint::black_box(kem_ct::mlkem1024::decaps(&dk, &cts[i % 64]).unwrap());
+            i += 1;
+        });
+        let mut i = 0;
+        let by_symcrypt = time(budget, 200, || {
+            std::hint::black_box(sc::decaps(&dk, &cts[i % 64]).unwrap());
+            i += 1;
+        });
+        let lsk = lx::MlKem1024PrivateKey::from(dk);
+        let lcts: Vec<_> = cts.iter().map(|c| lx::MlKem1024Ciphertext::from(*c)).collect();
+        let mut i = 0;
+        let by_libcrux = time(budget, 200, || {
+            std::hint::black_box(lx::decapsulate(&lsk, &lcts[i % 64]));
+            i += 1;
+        });
+        json!({
+            "statement": "ML-KEM.Decaps(dk, c) with the 3,168-byte dk, the same 64 ciphertexts for each; kem-ct and the SymCrypt wrapper (src/suites/symcrypt.rs, which imports dk each call) check dk's hash (FIPS 203 section 7.3) in the timed call; libcrux's decapsulate is timed without its separate validate_private_key",
+            "kem-ct": record::stats(by_kem_ct),
+            "symcrypt": record::stats(by_symcrypt),
+            "libcrux-ml-kem": record::stats(by_libcrux),
         })
     };
     let r = Receiver::from_seed(&random_seed(), &SUITES.iter().map(|s| s.id()).collect::<Vec<_>>());
@@ -123,18 +163,18 @@ fn main() {
     let path = record::write("wallet-suites", json!({
         "inputs": { "cases": cases, "seconds_per_timing": secs, "note_bytes": NOTE_LEN, "suites": SUITES.iter().map(|s| s.name()).collect::<Vec<_>>() },
         "machine": record::machine(),
-        "libraries": { "x-wing": match pqsap_wallet::suites::xwing::implementation() {
-                           "Jazzline" => format!("Jazzline's jkem.s, SHA-256 {} (ACM CCS 2025 artifact, Zenodo 10.5281/zenodo.16604164), which gives libcrux-kem's draft-connolly-cfrg-xwing-kem-06 bytes (src/suites/xwing.rs), with suite 0x01's input checks from libcrux-ml-kem 0.0.12",
-                                                 pqsap_wallet::suites::jazzline::JKEM_S_SHA256),
-                           _ => "libcrux-kem 0.0.11 (draft-connolly-cfrg-xwing-kem-06), on libcrux-ml-kem 0.0.12".to_string(),
-                       },
-                       "ml-kem-1024": format!("symcrust, microsoft/SymCrypt {} (branch feature/verifiedcrypto)",
-                                              pqsap_wallet::suites::symcrypt::SYMCRYPT_COMMIT),
+        "libraries": { "x-wing": format!("{} (spec/kem/rust, draft-connolly-cfrg-xwing-kem-06), with suite 0x01's input checks", pqsap_wallet::suites::xwing::implementation()),
+                       "ml-kem-1024": "kem-ct (spec/kem/rust)",
+                       "xwing_others": { "jazzline": format!("Jazzline's jkem.s, SHA-256 {} (ACM CCS 2025 artifact, Zenodo 10.5281/zenodo.16604164)", pqsap_wallet::suites::jazzline::JKEM_S_SHA256),
+                                         "libcrux": "libcrux-kem 0.0.11 (draft-connolly-cfrg-xwing-kem-06), on libcrux-ml-kem 0.0.12" },
+                       "ml-kem-1024_others": { "symcrypt": format!("symcrust, microsoft/SymCrypt {} (branch feature/verifiedcrypto)", pqsap_wallet::suites::symcrypt::SYMCRYPT_COMMIT),
+                                               "libcrux": "libcrux-ml-kem 0.0.12" },
                        "liboqs": pqsap_wallet::oqs::version(), "liboqs_frodo": pqsap_wallet::oqs::frodo640().name() },
         "scan_entry_definition": "one ERC-5564 announcement entry: parse the envelope, decapsulate, KDF-bind, derive the view tag and, if it matches, the stealth address and open the sealed note",
         "registry_entry_bytes_all_suites": meta.len(),
         "rows": rows,
         "xwing_decaps_by_implementation": xwing_decaps,
+        "mlkem1024_decaps_by_implementation": mlkem1024_decaps,
     }));
     println!("{}", path.display());
 }
