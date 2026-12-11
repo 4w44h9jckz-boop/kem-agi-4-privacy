@@ -1,0 +1,134 @@
+//! Runs each function under valgrind's memcheck with its secret inputs marked undefined, and
+//! the receiver's public key too, so that memcheck reports any branch, conditional move or
+//! memory address computed from them. Each function runs first on defined inputs; the outputs
+//! of the second run are then marked defined and must be equal.
+//!
+//! `cargo build --release --features memcheck --example memcheck`, then
+//! `valgrind --error-exitcode=1 target/release/examples/memcheck [all|control-branch|control-index]`.
+//! `all` must give no report; the two controls, a branch and a table index on a secret byte,
+//! must each be reported.
+
+use kem_ct::memcheck::{make_defined, make_undefined};
+use kem_ct::{mlkem1024, mlkem768, xwing};
+
+fn undef<T: ?Sized>(x: &T) {
+    make_undefined(x as *const T as *const u8, core::mem::size_of_val(x));
+}
+
+fn def<T: ?Sized>(x: &T) {
+    make_defined(x as *const T as *const u8, core::mem::size_of_val(x));
+}
+
+fn bytes<const N: usize>(seed: u8) -> [u8; N] {
+    core::array::from_fn(|i| (i as u8).wrapping_mul(131).wrapping_add(seed.wrapping_mul(29)))
+}
+
+macro_rules! mlkem {
+    ($m:ident) => {{
+        let (d, z, m) = (bytes::<32>(1), bytes::<32>(2), bytes::<32>(3));
+        let (ek, dk) = $m::keygen_derand(&d, &z);
+        let (ct, ss) = $m::encaps_derand(&ek, &m).unwrap();
+        let mut bad = ct;
+        bad[7] ^= 4;
+        let ss_bad = $m::decaps(&dk, &bad).unwrap();
+
+        // key generation: d and z secret
+        let (d2, z2) = (d, z);
+        undef(&d2);
+        undef(&z2);
+        let (ek2, dk2) = $m::keygen_derand(&d2, &z2);
+        def(&ek2);
+        def(&dk2);
+        assert!(ek2 == ek && dk2 == dk);
+
+        // encapsulation: m secret, and the receiver's key ek
+        let (ek3, m3) = (ek, m);
+        undef(&ek3);
+        undef(&m3);
+        let (ct3, ss3) = $m::encaps_derand(&ek3, &m3).unwrap();
+        def(&ct3);
+        def(&ss3);
+        assert!(ct3 == ct && ss3 == ss);
+
+        // decapsulation: dk secret, of the valid and the changed ciphertext
+        for (c, want) in [(ct, ss), (bad, ss_bad)] {
+            let dk4 = dk;
+            undef(&dk4);
+            let k = $m::decaps(&dk4, &c).unwrap();
+            def(&k);
+            assert!(k == want);
+        }
+        println!("{}: no report expected", stringify!($m));
+    }};
+}
+
+fn all() {
+    mlkem!(mlkem768);
+    mlkem!(mlkem1024);
+
+    let (sk, eseed) = (bytes::<32>(4), bytes::<64>(5));
+    let pk = xwing::public_key(&sk);
+    let (ct, ss) = xwing::encaps_derand(&pk, &eseed).unwrap();
+    let mut bad = ct;
+    bad[1100] ^= 1;
+    let ss_bad = xwing::decaps(&sk, &bad).unwrap();
+
+    let sk2 = sk;
+    undef(&sk2);
+    let pk2 = xwing::public_key(&sk2);
+    def(&pk2);
+    assert!(pk2 == pk);
+
+    let (pk3, e3) = (pk, eseed);
+    undef(&pk3);
+    undef(&e3);
+    let (ct3, ss3) = xwing::encaps_derand(&pk3, &e3).unwrap();
+    def(&ct3);
+    def(&ss3);
+    assert!(ct3 == ct && ss3 == ss);
+
+    for (c, want) in [(ct, ss), (bad, ss_bad)] {
+        let sk4 = sk;
+        undef(&sk4);
+        let k = xwing::decaps(&sk4, &c).unwrap();
+        def(&k);
+        assert!(k == want);
+    }
+    println!("xwing: no report expected");
+}
+
+#[inline(never)]
+fn odd() {
+    println!("control-branch: a report expected (odd)");
+}
+
+#[inline(never)]
+fn even() {
+    eprintln!("control-branch: a report expected (even)");
+}
+
+fn main() {
+    let mode = std::env::args().nth(1).unwrap_or_else(|| "all".into());
+    match mode.as_str() {
+        "all" => all(),
+        "control-branch" => {
+            let s = bytes::<32>(6);
+            undef(&s);
+            // a different function on each side, so that the compiler keeps the branch
+            if std::hint::black_box(s[0]) & 1 == 1 {
+                odd()
+            } else {
+                even()
+            }
+        }
+        "control-index" => {
+            let s = bytes::<32>(7);
+            let t = bytes::<256>(8);
+            undef(&s);
+            let x = std::hint::black_box(&t)[std::hint::black_box(s[0]) as usize];
+            def(&x);
+            println!("control-index: a report expected ({x})");
+        }
+        m => panic!("unknown mode {m}"),
+    }
+}

@@ -13,7 +13,20 @@ path = "src/lib.rs"
 # Mark declassified values as defined for valgrind's memcheck (x86-64 only).
 memcheck = []
 
+[[example]]
+name = "memcheck"
+required-features = ["memcheck"]
+
 [profile.release]
 debug = 1
+
+[dev-dependencies]
+# For tests only: vectors are JSON, and the differential tests compare with libcrux (the
+# versions the wallet uses).
+serde_json = "1"
+rand = "0.8"
+libcrux-ml-kem = { version = "0.0.12", default-features = false, features = ["mlkem768", "mlkem1024", "std"] }
+libcrux-kem = "0.0.11"
+libcrux-traits = "0.0.10"
 
 [workspace]

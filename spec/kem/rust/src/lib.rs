@@ -107,13 +107,17 @@ macro_rules! mlkem {
             }
 
             /// FIPS 203's input checks on an encapsulation key (§7.2): the length, and that
-            /// every coefficient is below `q`.
+            /// every coefficient is below `q`. Only the result depends on the key; it is
+            /// published on purpose (marked so for memcheck), so the check can run on a key
+            /// that is not public, such as a stealth-address receiver's.
             pub fn check_encapsulation_key(ek: &[u8]) -> Result<(), Error> {
                 if ek.len() != EK_LEN {
                     return Err(Error::Length);
                 }
                 let mut w = words(ek);
-                if g::ek_check(&mut w) == 1 {
+                let ok = g::ek_check(&mut w);
+                ct::declassified(&ok);
+                if ok == 1 {
                     Ok(())
                 } else {
                     Err(Error::EncapsulationKey)
@@ -196,7 +200,8 @@ pub mod xwing {
         to_bytes(&pk)
     }
 
-    /// FIPS 203's modulus check on the ML-KEM-768 part, and the length.
+    /// FIPS 203's modulus check on the ML-KEM-768 part, and the length. Draft-06 §4 requires
+    /// the check in ML-KEM-768's encapsulation; it states nothing about the X25519 part.
     pub fn check_encapsulation_key(pk: &[u8]) -> Result<(), Error> {
         if pk.len() != PK_LEN {
             return Err(Error::Length);
