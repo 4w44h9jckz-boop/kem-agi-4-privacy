@@ -62,7 +62,7 @@ What crosses: `spec/kem/KemImpl/MLKEM.lean` and `spec/kem/KemImpl/XWing.lean` ar
 written in the constant-time language, of what `KemSpec` computes.
 
 Bridged by: both reproduce the same vectors, and decapsulating a flipped ciphertext gives the
-implicit-rejection key (`check-mlkem`, `check-xwing`, in `2026-12-11-kem-ct-families.json`); the
+implicit-rejection key (`check-mlkem`, `check-xwing`, in `2026-12-11-kem-ct-families-2.json`); the
 Rust printed from the programs agrees with libcrux on 1,000 random rounds per KEM. There is no
 proof that a program computes its specification.
 

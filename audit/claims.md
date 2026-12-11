@@ -131,7 +131,7 @@ Status: proved for the programs in the constant-time language, under the leakage
 
 - Lean: `spec/kem/CT/Check.lean` `ct_sound` `ct_sound_noDeclass` `ct_sound_declassPub` `ConstantTime.of_checkPub`; `spec/kem/KemImpl/MLKEM.lean` `mlkem768_keygen_ct` `mlkem768_encaps_ct` `mlkem768_decaps_ct` `mlkem1024_keygen_ct` `mlkem1024_encaps_ct` `mlkem1024_decaps_ct` `mlkem1024_dkcheck_ct`; `spec/kem/KemImpl/XWing.lean` `xwing_keygen_ct` `xwing_encaps_ct` `xwing_decaps_ct`
 - Code: `spec/kem/rust/src/gen/mlkem768.rs` `spec/kem/rust/src/gen/mlkem1024.rs` `spec/kem/rust/src/gen/xwing.rs` `spec/kem/rust/src/ct.rs` `spec/kem/CT/EmitRust.lean`
-- Records: `2026-12-11-kem-ct-families.json` `2026-12-11-kem-ct-rust-4.json` `2026-12-11-kem-loop-bounds-2.json`
+- Records: `2026-12-11-kem-ct-families-2.json` `2026-12-11-kem-ct-rust-4.json` `2026-12-11-kem-loop-bounds-2.json`
 - Missing: the printer is not verified (`seams.md`, S5); rustc and the value barriers are tested
   with memcheck on one input per operation, not proved (S6); WebAssembly gets `black_box`, which
   Rust documents as best effort. ML-KEM's sampler publishes one bit per matrix entry, set with
@@ -147,7 +147,7 @@ covered for the wallet's own check on the X25519 part.
 
 - Lean: `spec/kem/KemImpl/RecipientKey.lean` `mlkem768_encaps_keySecret_check` `mlkem768_encaps_trace` `mlkem1024_encaps_keySecret_check` `mlkem1024_encaps_trace` `xwing_encaps_keySecret_check` `xwing_encaps_trace` `mlkem768_ekcheck_keySecret` `mlkem768_ekcheck_trace` `mlkem1024_ekcheck_keySecret` `mlkem1024_ekcheck_trace`
 - Code: `spec/kem/rust/src/lib.rs` `wallet/src/suites/xwing.rs:71` `wallet/src/suites/xwing.rs:115`
-- Records: `2026-12-11-kem-ct-families.json`
+- Records: `2026-12-11-kem-ct-families-2.json`
 - Missing: the wallet's suite `0x01` refuses a key whose X25519 part is one of seven low-order
   points with `LOW_ORDER.contains`, a byte comparison that stops at the first difference, so its
   time depends on the receiver's key (`focus.md`). The trace theorems hold up to the sampler's
@@ -160,7 +160,7 @@ Draft: Section 2 (FIPS 203; X-Wing draft-06 in the code, the version to pin chos
 Status: tested. No theorem says that the programs compute the standards.
 
 - Code: `spec/kem/KemSpec/MLKEM.lean` `spec/kem/KemSpec/XWing.lean` `spec/kem/KemImpl/MLKEM.lean` `spec/kem/KemImpl/XWing.lean` `spec/kem/rust/tests` `wallet/src/bin/kemdiff.rs`
-- Records: `2026-12-11-kem-ct-families.json` `2026-12-11-kem-ct-rust-4.json` `2026-12-11-kem-differential.json`
+- Records: `2026-12-11-kem-ct-families-2.json` `2026-12-11-kem-ct-rust-4.json` `2026-12-11-kem-differential.json`
 - Evidence: the Lean specifications and programs reproduce the vectors (liboqs, NIST ACVP, X-Wing
   draft-06 Appendix C); the Rust agrees with the Lean interpreter on 22 cases, with the same
   vectors, and with libcrux on 1,000 random rounds per KEM; the wallet's suites agree with Go's
@@ -190,7 +190,7 @@ Draft: Section 2.2 (SHOULD name an implementation verified for memory safety).
 Status: kem-ct: by construction and tested; the wallet: not addressed.
 
 - Code: `spec/kem/rust/src/ct.rs` `spec/kem/rust/src/lib.rs` `wallet/src/suites/xwing.rs` `wallet/src/suites/mlkem1024.rs` `wallet/src/demo.rs`
-- Records: `2026-12-11-kem-ct-rust-4.json` `2026-12-11-kem-ct-families.json`
+- Records: `2026-12-11-kem-ct-rust-4.json` `2026-12-11-kem-ct-families-2.json`
 - Evidence: the generated code has no `unsafe`; every index is bounds-checked, and the theorems
   make every index public, so a panic can come only from public data. `ct.rs` has three `unsafe`
   uses (the barrier and the volatile writes). Internal buffers are overwritten before each
