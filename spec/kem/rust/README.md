@@ -123,3 +123,113 @@ x86-64):
   The barriers double ML-KEM's time and add between a fifth and a half to X-Wing's. Without them the
   crate is still 6 to 9 times slower than libcrux, so most of the gap to libcrux is not the
   barriers.
+
+## Where the time goes
+
+`scripts/profile.py` runs `examples/profile.rs` under valgrind's callgrind and counts the
+instructions of each operation, on the inputs of `examples/speed.rs`, for the default build,
+the build without barriers and libcrux. For kem-ct it also splits the count by section of the
+Lean program, from the generated line each instruction was inlined into
+(`bench/results/2026-12-11-kem-ct-profile.json`, commit `66d5185`):
+
+```bash
+python3 spec/kem/rust/scripts/profile.py
+```
+
+Instruction counts do not depend on the machine's load, but they are not times. Millions of
+instructions per call:
+
+| | default | no barriers | libcrux | default / no barriers | no barriers / libcrux |
+|---|---:|---:|---:|---:|---:|
+| ML-KEM-768 keygen | 5.42 | 2.51 | 0.21 | 2.16 | 12.1 |
+| ML-KEM-768 encaps | 5.74 | 2.59 | 0.21 | 2.22 | 12.3 |
+| ML-KEM-768 decaps | 6.24 | 2.82 | 0.22 | 2.21 | 12.6 |
+| ML-KEM-1024 keygen | 9.27 | 4.20 | 0.29 | 2.21 | 14.6 |
+| ML-KEM-1024 encaps | 9.71 | 4.35 | 0.31 | 2.23 | 14.2 |
+| ML-KEM-1024 decaps | 10.37 | 4.67 | 0.33 | 2.22 | 14.1 |
+| X-Wing keygen | 8.45 | 4.89 | 0.74 | 1.73 | 6.6 |
+| X-Wing encaps | 11.87 | 7.51 | 1.27 | 1.58 | 5.9 |
+| X-Wing decaps | 17.50 | 10.25 | 1.50 | 1.71 | 6.8 |
+
+For ML-KEM the barriers cost about as much in instructions as in time (2.16 to 2.23, against
+2.02 to 2.10 in the table above); for X-Wing they cost more in instructions (1.58 to 1.73)
+than in time (1.22 to 1.44). Against libcrux, ML-KEM's instruction ratio is 1.7 to 2.1 times
+its time ratio: libcrux ran its AVX2 code (`generate_keypair_avx2` is among the functions
+callgrind saw), which works on vectors of 16 coefficients and computes four Keccak states at
+once. X-Wing's is below its time ratio (5.9 to 6.8, against 7.3 to 8.3). X-Wing's decapsulation key is the 32-byte seed, so its decapsulation includes a key
+generation, in both crates (libcrux-kem 0.0.11 calls `expand_decap_key` in `decapsulate`).
+
+By section, in millions of instructions per encapsulation:
+
+| | ML-KEM-768 default | no barriers | X-Wing default | no barriers |
+|---|---:|---:|---:|---:|
+| X25519 (two calls) | | | 6.01 | 4.93 |
+| `Â`: SHAKE128 | 2.33 | 0.38 | 2.33 | 0.39 |
+| `Â`: compaction of the accepted candidates | 1.87 | 1.31 | 1.92 | 1.31 |
+| `Â`: candidates from the SHAKE128 output | 0.21 | 0.10 | 0.21 | 0.10 |
+| NTT and inverse NTT | 0.36 | 0.17 | 0.37 | 0.17 |
+| G, H and J (SHA3-512, SHA3-256, SHAKE256) | 0.26 | 0.13 | 0.25 | 0.13 |
+| generated code with no line number | 0.24 | 0.27 | 0.27 | 0.24 |
+| the rest: products, noise, encoding, the key check, the C library | 0.47 | 0.22 | 0.50 | 0.24 |
+| total | 5.74 | 2.59 | 11.87 | 7.51 |
+
+Four things account for most of it.
+
+- **SampleNTT's compaction.** Without barriers it is half of ML-KEM's instructions (48 to 55
+  percent across the six operations). It is there so that the work and the memory accesses of
+  sampling `Â` do not depend on `ρ`, which is part of the receiver's key
+  (`KemImpl/MLKEM/Sample.lean`, `KemImpl/RecipientKey.lean`). Each entry of `Â` squeezes 5
+  SHAKE128 blocks (560 candidates) and runs 10 rounds over all 560 slots: 50,400 slot updates
+  for the 9 entries of ML-KEM-768, about 26 instructions each without barriers. libcrux-ml-kem
+  0.0.12 follows FIPS 203's loop instead (`src/sampling.rs`): it squeezes 3 blocks, then one
+  more at a time while an entry has fewer than 256 coefficients, and writes each batch of
+  accepted values at the count so far. Its work and its memory accesses depend on `ρ`, which is
+  harmless when the encapsulation key is public.
+- **Barriers on public values.** The default build puts a barrier on every value, including the
+  loop counters and the indices computed from them. SHAKE128 takes 5.9 to 6.2 times the
+  instructions it takes without barriers, against 1.4 to 1.5 for the compaction and 1.2 to 1.3
+  for X25519. Keccak's loops and its indices into the state (`x + 5y`, `(x + 4) mod 5`) are
+  all public. In ML-KEM-768's encapsulation, the array accesses and their bounds checks go from
+  0.28 to 0.98 million instructions. Nobody has yet read the machine code to see which
+  optimizations the barriers block.
+- **X25519.** A field element is 16 limbs of 16 bits (TweetNaCl's representation,
+  `KemImpl/X25519/Field.lean`), so a multiplication is 256 word products. One X25519 call is
+  2.4 to 2.6 million instructions without barriers. libcrux-kem's whole X-Wing encapsulation,
+  two X25519 calls and ML-KEM-768 included, is 1.27 million.
+- **Scalar code on heap arrays.** Every array is a `Vec<u64>`, every access is bounds-checked
+  and every loop steps a `u64` range. Without barriers the loop counters (`core::iter::range`)
+  are 10 to 13 percent of ML-KEM's instructions and the array accesses 10 to 14 percent.
+
+Ways to make it faster, from the cheapest change to the most expensive:
+
+1. **Barriers only on values that can be secret.** `check` rejects every flow from a secret
+   into a variable the policy lists as public, except through `declassify`, whose values the
+   program publishes anyway (`CT/Check.lean`). So an expression over public variables is
+   public wherever it occurs. The printer could leave those expressions without a barrier,
+   taking the policy of the program's strictest theorem (for encapsulation, the one with the
+   receiver's key secret). This is aimed at SHAKE128's sixfold growth, whose loop
+   counters and indices are all public; how much it recovers has not been measured. Only the
+   printer changes. The risk is a printer bug that drops the barrier from a secret value;
+   memcheck would catch it only if the compiler then branched on that value or used it as an
+   address.
+2. **Fixed-size arrays and constant loop bounds** in the printed Rust, so that rustc can drop
+   the bounds checks it can prove unnecessary. Only the printer changes. The Lean programs and
+   their theorems stay as they are, and rustc keeps every check it cannot remove.
+3. **Keccak on 25 scalar variables** instead of an array, as X25519 keeps its limbs. This
+   targets SHAKE128 and G, H and J. Most families share `KemImpl/Keccak.lean`, so this means
+   a new program, new constant-time theorems for every program that uses it, and
+   `check-keccak`'s vectors again.
+4. **A cheaper compaction.** It is the price of the recipient-key property, so only its
+   constants can move. Fewer squeezed blocks shorten every round but make the rare branch,
+   which publishes one bit, more likely. Packing two slots into a word halves the loads and
+   stores but complicates the moves. Either changes SampleNTT, its correctness checks and its
+   constant-time and recipient-key theorems.
+5. **X25519 with fewer limbs.** Ten limbs in radix 2^25.5 (ref10's representation) fit 64-bit
+   words and need 100 products per multiplication. A 64 × 64 → 128-bit product in the
+   language would allow 5 limbs of 51 bits and 25 products. Either needs new field arithmetic
+   and its proofs (`KemImpl/X25519/MulProof.lean`, `SqProof.lean`). The wide product would also
+   need a new operation, with its semantics, its leakage, both printers and its case in
+   `ct_sound`.
+6. **Vector instructions.** The language has 64-bit scalar words only, so this needs vector
+   types in the language, the checker, the printers and the soundness proof. It is the gap that
+   would remain to libcrux after the first five.

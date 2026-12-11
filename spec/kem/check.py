@@ -228,6 +228,7 @@ RECORDS = {  # record kind: what it ran on, relative to spec/kem
     "kem-ct-families": [".", ":(exclude)*.md", ":(exclude)analysis", ":(exclude)check.py",
                         ":(exclude)rust"],
     "kem-ct-rust": ["rust", ":(exclude)rust/*.md", "CT", "KemSpec", "KemImpl", "KemCheck/EmitRust.lean"],
+    "kem-ct-profile": ["rust", ":(exclude)rust/*.md", "CT", "KemSpec", "KemImpl", "KemCheck/EmitRust.lean"],
     "kem-loop-bounds": ["analysis/bounds.py", "KemImpl"],
     "kem-constants": ["analysis/constants.py", "KemSpec"],
 }
