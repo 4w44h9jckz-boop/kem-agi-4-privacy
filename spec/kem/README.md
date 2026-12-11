@@ -264,7 +264,9 @@ encapsulation and decapsulation) and the sampler as Rust in `rust/src/gen/`, alw
 barriers, and `check.py` fails if those files are stale. `rust/` is the crate around them, which
 the wallet's suites `0x01` and `0x03` run. `rust/record.py` runs its tests: against the
 interpreter, the vectors and libcrux, under memcheck with two controls, and built for
-WebAssembly (`rust/README.md`).
+WebAssembly (`rust/README.md`). `--features plain` compiles a copy without the barriers, to
+compare: memcheck then reports conditional jumps on ρ in SampleNTT's compaction step, and the
+barriers double ML-KEM's time.
 
 ### Gaps
 
