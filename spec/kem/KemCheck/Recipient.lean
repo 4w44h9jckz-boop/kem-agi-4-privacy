@@ -17,9 +17,10 @@ on no input at all, apart from declassified values (the program reads no other p
 If it rejects, the first statement that fails is printed. The inference does not follow the
 order of statements, so a rejection can be too strict; each one has to be read.
 
-A program expected to depend on the key is also run on two inputs that differ only in part of
-the key (`witnesses`), and the first observation where the two traces differ is printed; that
-part does not rely on the inference.
+A program with an entry in `witnesses` is also run on two inputs that differ only in part of
+the key, and the two traces are compared; that part does not rely on the inference. For a
+program expected to depend on the key, the first observation where they differ is printed; for
+one expected not to, the traces must be equal.
 
 This is a compiled check, not a theorem (`KemImpl.RecipientKey` has the theorems). Each target
 says whether its trace is expected to be independent of the key: `PASS` when it is and `check`
@@ -72,8 +73,8 @@ def extra : List (String × Policy × Stmt) :=
 /-- Program name, the arrays that hold the recipient's public key, and whether the trace is
 expected to be independent of them. -/
 def targets : List (String × List Arr × Bool) :=
-  [("ML-KEM-768 encaps", ["ek"], false), ("ML-KEM-768 decaps", ["ek"], false),
-   ("X-Wing encaps", ["pk"], false),
+  [("ML-KEM-768 encaps", ["ek"], true), ("ML-KEM-768 decaps", ["ek"], true),
+   ("X-Wing encaps", ["pk"], true),
    ("NTRU-HPS-2048-509 encaps", ["pk"], true), ("sntrup761 encaps", ["pk"], true),
    ("Kopis-768 encaps", ["pk"], true), ("Xiphos-768 encaps", ["pk"], true),
    ("CSIDH-512 action", ["inA"], true),
@@ -95,8 +96,9 @@ structure Witness where
   off : Nat
   len : Nat
 
-/-- For each program expected to depend on the key: the part that differs is ML-KEM's `ρ`
-(the last 32 bytes of `ek`, bytes 1152–1183 of X-Wing's `pk`) or FrodoKEM's `seedA`. -/
+/-- The part of the key that differs: ML-KEM's `ρ` (the last 32 bytes of `ek`, bytes
+1152–1183 of X-Wing's `pk`), on which SampleNTT's trace depended before it was made constant
+time, or FrodoKEM's `seedA`. -/
 def witnesses : List (String × Witness) :=
   let mk := KemSpec.MLKEM.mlkem768
   let fa := KemSpec.Frodo.frodo640 false .aes
@@ -144,6 +146,17 @@ def main : IO UInt32 := do
       let pass := check .std p s
       if pass && indep then
         IO.println s!"PASS {name}: with {names keys} secret, check .std accepts (public arrays left: {names left}{decl})"
+        match witnesses.find? (·.1 == name) with
+        | none => pure ()
+        | some (_, w) =>
+          let t₁ := (exec .std s (State.ofInputs [] (w.inputs 1))).2
+          let t₂ := (exec .std s (State.ofInputs [] (w.inputs 2))).2
+          match firstDiff t₁ t₂ 0 [] with
+          | none =>
+            IO.println s!"PASS {name}: two inputs that differ only in {w.key}[{w.off}..{w.off + w.len}) give the same trace of {t₁.length} observations"
+          | some (i, o₁, o₂, _) =>
+            IO.println s!"FAIL {name}: two inputs that differ only in {w.key}[{w.off}..{w.off + w.len}) give traces first different at {i}: {o₁} vs {o₂}"
+            ok := false
       else if !pass && !indep then
         IO.println s!"NOTE {name}: depends on {names keys}, as expected: {(why .std p s).getD "?"}"
         match witnesses.find? (·.1 == name) with

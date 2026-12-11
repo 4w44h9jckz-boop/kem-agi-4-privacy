@@ -16,19 +16,19 @@ uses. Arrays hold one byte per cell.
 
 ## Declassification
 
-Decapsulation re-derives the whole key pair from the 32-byte seed `sk`, as draft-06 does. ML-KEM
-decapsulation needs a public copy of the ML-KEM encapsulation key `pk_M` to expand `Â`, so the
-program publishes `pk_M` (1184 bytes) with `declassify` once ML-KEM key generation has computed
-it. `pk_M` is the first part of the X-Wing public key, so this reveals nothing the receiver does
-not publish. ML-KEM key generation also publishes `ρ`, which is part of `pk_M`. Key generation
-publishes only `ρ`; encapsulation publishes nothing.
+Decapsulation re-derives the whole key pair from the 32-byte seed `sk`, as draft-06 does, and
+keeps it secret, `pk_M` and `ρ` included. The only `declassify` is SampleNTT's: the bit that says
+560 candidates gave fewer than 256 coefficients for an entry of `Â` (probability `2^-261.2` per
+entry), and in that case the count and the further candidates (`KemImpl/MLKEM/Sample.lean`).
+In encapsulation these are computed from the public `pk`.
 
 ## Policies
 
-Public: `pk` and `ct`, the copies of them the programs make (`WctM`, `WctX`, `WpkX`, through the
-temporary `Wqx`), the published `pk_M` (`Wekp`, through `Wdy`), every loop counter, and what the
-ML-KEM builders compute from `ρ`. Secret: `sk`, `eseed` and everything else, including `pk_X` inside key generation and
-decapsulation (it is hashed, never branched on or used as an index).
+Encapsulation: public are `pk`, the copy `WpkX` (through the temporary `Wqx`), every loop
+counter, and what the ML-KEM builders compute from `ρ`. Key generation and decapsulation: public
+are `ct` and its copies `WctM` and `WctX`, every loop counter, and what SampleNTT needs public
+with `ρ` secret (`kpkePubKey`). Secret: `sk`, `eseed` and everything else, including `pk_M` and
+`pk_X` inside key generation and decapsulation.
 -/
 
 namespace KemImpl.XWing
@@ -81,11 +81,9 @@ def encapsProg : Stmt := block [
 /-- Section 5.5. -/
 def decapsProg : Stmt := block [
   expandS,
-  forR "Wdi" 0 1184 (block [ld "Wdx" "WekM" (v "Wdi"), .declassify "Wdy" (v "Wdx"),
-    st "Wekp" (v "Wdi") (v "Wdy")]),
   copyS "Wq" ⟨"WctM", 0⟩ ⟨"ct", 0⟩ 1088,                      -- public copies
   copyS "Wq" ⟨"WctX", 0⟩ ⟨"ct", 1088⟩ 32,
-  decapsS p "Md" ⟨"WdkM", 0⟩ ⟨"Wekp", 0⟩ ⟨"WdkM", cst (768 * 3 + 32)⟩
+  decapsS p "Md" ⟨"WdkM", 0⟩ ⟨"WekM", 0⟩ ⟨"WdkM", cst (768 * 3 + 32)⟩
     ⟨"WdkM", cst (768 * 3 + 64)⟩ "WctM" "WssM",
   KemImpl.X25519.x25519 "Xd_" "WskX" "WctX" "WssX",
   combinerS "WssM" "WssX" "WctX" "WpkXs" "ss"]
@@ -96,25 +94,25 @@ def decapsProg : Stmt := block [
 def xCounters (pfxs : List String) : List Var := pfxs.flatMap KemImpl.X25519.counters
 
 def keyGenPolicy : Policy :=
-  ⟨dedup (loopVars keyGenProg ++ xCounters ["Xk_"] ++ ["Mky"] ++ kpkePub "MkK"),
-    "MkR" :: kpkePubArrs "MkK"⟩
+  ⟨dedup (loopVars keyGenProg ++ xCounters ["Xk_"] ++ kpkePubKey "MkK"), []⟩
 
 def encapsPolicy : Policy :=
   ⟨dedup (loopVars encapsProg ++ xCounters ["Xe_", "Xs_"] ++ ["Wqx"] ++ kpkePub "MeE"), ["pk", "WpkX"] ++ kpkePubArrs "MeE"⟩
 
 def decapsPolicy : Policy :=
-  ⟨dedup (loopVars decapsProg ++ xCounters ["Xk_", "Xd_"] ++ ["Mky", "Wdy", "Wqx"] ++ kpkePub "MkK" ++ nttExtraPub "MdD" ++
-      kpkePub "MdE"),
-    ["ct", "WctM", "WctX", "Wekp", "MkR"] ++ kpkePubArrs "MkK" ++ kpkePubArrs "MdE"⟩
+  ⟨dedup (loopVars decapsProg ++ xCounters ["Xk_", "Xd_"] ++ ["Wqx"] ++ kpkePubKey "MkK" ++
+      nttExtraPub "MdD" ++ kpkePubKey "MdE"),
+    ["ct", "WctM", "WctX"]⟩
 
 /-! ## Constant-time theorems
 
-Encapsulation has no `declassify`, so its theorem is `ConstantTime`. Key generation and
-decapsulation declassify (`ρ`; `ρ` and `pk_M`), so theirs are `ct_sound`'s: traces from states
-that agree on the public inputs are equal, or equal up to a `declassify` whose values differ. -/
+Encapsulation declassifies only values computed from the public `pk`, so its theorem is
+`ConstantTime`. In key generation and decapsulation they are computed from the secret seed, so
+their theorems are `ct_sound`'s: traces from states that agree on the public inputs are equal,
+or equal up to a `declassify` whose values differ, which first happens at SampleNTT's bit. -/
 
 theorem xwing_encaps_ct : ConstantTime .std encapsPolicy encapsProg :=
-  .of_check (by decide +kernel) (by decide +kernel)
+  .of_checkPub (by decide +kernel) (by decide +kernel)
 
 theorem xwing_keygen_ct : ∀ σ₁ σ₂, LowEq keyGenPolicy σ₁ σ₂ →
     Related keyGenPolicy (exec .std keyGenProg σ₁) (exec .std keyGenProg σ₂) :=

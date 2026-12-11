@@ -20,24 +20,30 @@ bytes one per cell:
 | `decapsProg p` | `dk` (768k+96), `ek` (384k+32), `ct` | `ss` (32) |
 
 `decapsProg` reads `dk_PKE`, `h` and `z` from `dk`, and the encryption key from `ek`, which
-must hold the same bytes as `dk[384k : 768k+32]`: the encapsulation key is public, and the
-program needs a public copy of it to expand `Â` from `ρ`.
+must hold the same bytes as `dk[384k : 768k+32]`, so that its policy can make the encapsulation
+key public and leave `dk` secret.
 
 ## Policies
 
-Public: the encapsulation key (`ek`), the ciphertext (`ct`), every loop counter, the NTT's
-layer length and block start (functions of loop counters), and everything SampleNTT computes
-from `ρ` (its SHAKE128 state, its byte buffers, its candidates and counter, and `Â`). Secret:
-`d`, `z`, `m`, `dk` (all of it), and everything else. In key generation `ρ` comes out of
-`G(d ‖ k)`, so it is secret until the program publishes it with `declassify`; it is part of
-the encapsulation key the program outputs, so publishing it reveals nothing the output does
-not. That is the only `declassify` (32 bytes). Encapsulation and decapsulation have none.
+Encapsulation and decapsulation: public are the encapsulation key (`ek`), the ciphertext
+(`ct`), every loop counter, the NTT's layer length and block start (functions of loop counters),
+and everything SampleNTT computes from `ρ` (its SHAKE128 state, its byte buffers and slots, its
+candidates and counts, and `Â`). Secret: `m`, `dk` (all of it), and everything else.
+
+Key generation: `ρ` comes out of `G(d ‖ k)` and stays secret, and so does everything SampleNTT
+computes from it. Public are the loop counters, the NTT's layer length and block start, the
+offset of each entry of `Â`, and what SampleNTT declassifies in the rare case that 560
+candidates give fewer than 256 coefficients (`Sample.lean`): that bit, and in that case the
+count and the further candidates. No array is public. Secret: `d`, `z` and everything else.
+
+`KemImpl/RecipientKey.lean` proves the encapsulation trace independent of `ek` as well.
 
 ## Constant-time choices
 
 - Arithmetic modulo `q` by Barrett reduction and conditional subtraction (`Arith.lean`),
   Compress by multiply-and-shift: no division on secret data.
-- SampleNTT branches only on data computed from the public seed `ρ`.
+- SampleNTT squeezes a fixed number of blocks and compacts the accepted candidates with masks
+  (`Sample.lean`); it branches only in the rare case above, after declassifying it.
 - SamplePolyCBD, ByteEncode/ByteDecode: shifts and masks at indices fixed by loop counters.
 - Decapsulation re-encrypts, compares the ciphertexts with `CT.memEq` (reading both in full)
   and selects `K̄` with `CT.cmovArr`: the comparison result is never branched on.
@@ -53,16 +59,13 @@ def keyGenS (p : Params) (pfx : String) (d z ek dk : Loc) : Stmt :=
   let k := p.k
   let Z := pfx ++ "Z"; let Γ := pfx ++ "G"; let Gi := pfx ++ "gi"; let Go := pfx ++ "go"
   let H := pfx ++ "H"; let HS := pfx ++ "HS"
-  let R := pfx ++ "R"; let i := pfx ++ "i"; let x := pfx ++ "x"; let y := pfx ++ "y"
   block [
     tablesS Z Γ,
     copyS (pfx ++ "c") ⟨Gi, 0⟩ d 32,                                          -- 13.1: (ρ, σ) ← G(d ‖ k)
     st Gi 32 (cst k),
     sha3_512S H HS Gi 0 33 Go 0,
-    -- ρ is part of the encapsulation key this program outputs: publish it.
-    forR i 0 32 (block [ld x Go (v i), .declassify y (v x), st R (v i) (v y)]),
-    kpkeKeyGenS p (pfx ++ "K") H HS Z Γ ⟨R, 0⟩ ⟨Go, 32⟩ ek dk,                     -- 13.2–20
-    copyS (pfx ++ "c") (ek.plusN (384 * k)) ⟨R, 0⟩ 32,                        -- 13.19: ‖ ρ
+    kpkeKeyGenS p (pfx ++ "K") H HS Z Γ ⟨Go, 0⟩ ⟨Go, 32⟩ ek dk,                     -- 13.2–20
+    copyS (pfx ++ "c") (ek.plusN (384 * k)) ⟨Go, 0⟩ 32,                       -- 13.19: ‖ ρ
     copyS (pfx ++ "c") (dk.plusN (384 * k)) ek (384 * k + 32),                -- 16.3: dk_PKE ‖ ek
     sha3_256S H HS ek.arr ek.off (384 * k + 32) dk.arr (dk.at (cst (768 * k + 32))),  -- ‖ H(ek)
     copyS (pfx ++ "c") (dk.plusN (768 * k + 64)) z 32]                        --   ‖ z
@@ -146,10 +149,10 @@ def dedup : List Var → List Var
   | [] => []
   | x :: xs => let r := dedup xs; if r.contains x then r else x :: r
 
-/-- Key generation: `d` and `z` secret; public are the loop counters, the published `ρ` (`My`,
-array `MR`) and what K-PKE.KeyGen computes from it. -/
+/-- Key generation: `d`, `z` and `ρ` secret; public are the loop counters and what SampleNTT
+needs public with `ρ` secret (`kpkePubKey`). -/
 def keyGenPolicy (p : Params) : Policy :=
-  ⟨dedup (loopVars (keyGenProg p) ++ ["My"] ++ kpkePub "MK"), "MR" :: kpkePubArrs "MK"⟩
+  ⟨dedup (loopVars (keyGenProg p) ++ kpkePubKey "MK"), []⟩
 
 /-- Encapsulation: `m` secret; public are `ek`, the loop counters and what K-PKE.Encrypt
 computes from `ρ`. -/
@@ -171,25 +174,26 @@ def dkCheckPolicy (p : Params) : Policy := ⟨dedup (loopVars (dkCheckProg p)), 
 
 /-! ## Constant-time theorems
 
-Each `check` runs in the kernel (`decide +kernel`). Encapsulation and decapsulation have no
-`declassify`: their traces depend only on the public variables and arrays. Key generation
-declassifies `ρ` (see above), so its theorem is `ct_sound`'s: two runs from states that agree
-on the public inputs give equal traces, or traces equal up to a `declassify` whose values
-differ — that is, up to the value of `ρ`. -/
+Each `check` runs in the kernel (`decide +kernel`). Encapsulation and decapsulation declassify
+only values computed from the public `ρ` (`Stmt.declassPub`), so their traces depend only on the
+public variables and arrays (`ConstantTime.of_checkPub`). In key generation `ρ` is secret, so
+its theorem is `ct_sound`'s: two runs from states that agree on the public inputs give equal
+traces, or traces equal up to a `declassify` whose values differ — the bit that says 560
+candidates were not enough for an entry, which is 1 with probability `2^-261.2` per entry. -/
 
 theorem mlkem512_decaps_ct : ConstantTime .std (decapsPolicy mlkem512) (decapsProg mlkem512) :=
-  .of_check (by decide +kernel) (by decide +kernel)
+  .of_checkPub (by decide +kernel) (by decide +kernel)
 theorem mlkem768_decaps_ct : ConstantTime .std (decapsPolicy mlkem768) (decapsProg mlkem768) :=
-  .of_check (by decide +kernel) (by decide +kernel)
+  .of_checkPub (by decide +kernel) (by decide +kernel)
 theorem mlkem1024_decaps_ct : ConstantTime .std (decapsPolicy mlkem1024) (decapsProg mlkem1024) :=
-  .of_check (by decide +kernel) (by decide +kernel)
+  .of_checkPub (by decide +kernel) (by decide +kernel)
 
 theorem mlkem512_encaps_ct : ConstantTime .std (encapsPolicy mlkem512) (encapsProg mlkem512) :=
-  .of_check (by decide +kernel) (by decide +kernel)
+  .of_checkPub (by decide +kernel) (by decide +kernel)
 theorem mlkem768_encaps_ct : ConstantTime .std (encapsPolicy mlkem768) (encapsProg mlkem768) :=
-  .of_check (by decide +kernel) (by decide +kernel)
+  .of_checkPub (by decide +kernel) (by decide +kernel)
 theorem mlkem1024_encaps_ct : ConstantTime .std (encapsPolicy mlkem1024) (encapsProg mlkem1024) :=
-  .of_check (by decide +kernel) (by decide +kernel)
+  .of_checkPub (by decide +kernel) (by decide +kernel)
 
 theorem mlkem512_keygen_ct : ∀ σ₁ σ₂, LowEq (keyGenPolicy mlkem512) σ₁ σ₂ →
     Related (keyGenPolicy mlkem512) (exec .std (keyGenProg mlkem512) σ₁)

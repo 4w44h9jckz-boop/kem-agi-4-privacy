@@ -70,27 +70,26 @@ def shake256S (pfx : String) (S inA : Arr) (inOff : Exp) (inLen : Nat) (outA : A
 
 /-! ## The XOF of SampleNTT
 
-SampleNTT's XOF state is public (it is computed from `ρ`), so every variable its permutation
-uses is in the policies. `keccakLoopS` computes Keccak-f[1600] with loops over the state array
-and a few variables (the unrolled `KemImpl.Keccak.keccakF` uses 63), with the ρ offsets, π
-destinations and round constants in tables. -/
+`keccakLoopS` computes Keccak-f[1600] with loops over the state array and a few variables (the
+unrolled `KemImpl.Keccak.keccakF` uses 63), with the round constants in a table. The ρ and π
+step is written out for the 25 lanes, so its rotation amounts and destinations are constants.
+Every index is a constant or a function of loop counters, so the permutation is constant time
+whether the state is public or secret, and it needs no public array. -/
 
 /-- π destination of lane `i = x + 5y`: `B[y, 2x + 3y] = rot(A[x, y], r[x, y])`. -/
 def piDest (i : Nat) : Nat := KemSpec.Keccak.idx (i / 5) (2 * (i % 5) + 3 * (i / 5))
 
-/-- Write the tables `keccakLoopS pfx` reads. -/
+/-- Write the round-constant table `keccakLoopS pfx` reads. -/
 def keccakTablesS (pfx : String) : Stmt := block <|
-  (List.range 25).map (fun i => st (pfx ++ "R") (cst i) (cst KemSpec.Keccak.rhoOffsets[i]!)) ++
-  (List.range 25).map (fun i => st (pfx ++ "P") (cst i) (cst (piDest i))) ++
   (List.range 24).map (fun r => st (pfx ++ "K") (cst r) (.const (KemSpec.Keccak.roundConstant r)))
 
 /-- Keccak-f[1600] on the 25 lanes of `S` (lane `x + 5y` at index `x + 5y`), FIPS 202
-Algorithm 7: θ, ρ and π, χ, ι for 24 rounds. Indices are functions of loop counters. -/
+Algorithm 7: θ, ρ and π, χ, ι for 24 rounds. Indices are constants or functions of loop
+counters. -/
 def keccakLoopS (pfx : String) (S : Arr) : Stmt :=
-  let C := pfx ++ "C"; let B := pfx ++ "B"; let R := pfx ++ "R"; let P := pfx ++ "P"
-  let K := pfx ++ "K"
-  let r := pfx ++ "r"; let x := pfx ++ "x"; let y := pfx ++ "y"; let i := pfx ++ "i"
-  let t := pfx ++ "t"; let u := pfx ++ "u"; let w := pfx ++ "w"; let o := pfx ++ "o"
+  let C := pfx ++ "C"; let B := pfx ++ "B"; let K := pfx ++ "K"
+  let r := pfx ++ "r"; let x := pfx ++ "x"; let y := pfx ++ "y"
+  let t := pfx ++ "t"; let u := pfx ++ "u"; let w := pfx ++ "w"
   let lane := fun (xe ye : Exp) => xe + ye * 5
   forR r 0 24 (block [
     -- θ: C[x] = ⊕_y A[x, y]; A[x, y] ^= C[x − 1] ⊕ rot(C[x + 1], 1)
@@ -104,11 +103,11 @@ def keccakLoopS (pfx : String) (S : Arr) : Stmt :=
       t ::= v t ^^^ ((v u <<< 1) ||| (v u >>> 63)),
       forR y 0 5 (block [ld w S (lane (v x) (v y)), st S (lane (v x) (v y)) (v w ^^^ v t)])]),
     -- ρ and π: B[π(i)] = rot(A[i], ρ(i)); a rotation by 0 gives (t <<< 0) ||| (t >>> 0) = t
-    forR i 0 25 (block [
-      ld t S (v i),
-      ld o R (v i),
-      ld w P (v i),
-      st B (v w) ((v t <<< v o) ||| (v t >>> ((64 : Exp) - v o)))]),
+    block ((List.range 25).map fun i =>
+      let ro := KemSpec.Keccak.rhoOffsets[i]!
+      block [
+        ld t S (cst i),
+        st B (cst (piDest i)) ((v t <<< cst ro) ||| (v t >>> cst ((64 - ro) % 64)))]),
     -- χ: A[x, y] = B[x, y] ⊕ (¬B[x + 1, y] ∧ B[x + 2, y])
     forR y 0 5 (forR x 0 5 (block [
       ld t B (lane (v x) (v y)),
@@ -121,8 +120,8 @@ def keccakLoopS (pfx : String) (S : Arr) : Stmt :=
     st S 0 (v u ^^^ v t)])
 
 /-- The variables of `keccakLoopS pfx`, and its arrays. -/
-def keccakLoopVars (pfx : String) : List Var := ["r", "x", "y", "i", "t", "u", "w", "o"].map (pfx ++ ·)
-def keccakLoopArrs (pfx : String) : List Arr := ["C", "B", "R", "P", "K"].map (pfx ++ ·)
+def keccakLoopVars (pfx : String) : List Var := ["r", "x", "y", "t", "u", "w"].map (pfx ++ ·)
+def keccakLoopArrs (pfx : String) : List Arr := ["C", "B", "K"].map (pfx ++ ·)
 
 /-- XOF.Init and XOF.Absorb (§4.1) of `inLen < 168` bytes: zero the state, XOR in the input and
 the SHAKE128 padding. The first `XOF.Squeeze` block is then `keccakF` of the state. -/

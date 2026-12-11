@@ -107,7 +107,8 @@ MODEL = [
         ("print", "CT.LowEq"), ("print", "CT.Diverge"), ("print", "CT.Related"),
         ("print", "CT.ConstantTime"), ("eqn", "CT.Stmt.noDeclass")]),
     ("The checker is sound", [
-        ("check", "CT.ct_sound"), ("check", "CT.ConstantTime.of_check")]),
+        ("check", "CT.ct_sound"), ("check", "CT.ConstantTime.of_check"),
+        ("eqn", "CT.Stmt.declassPub"), ("check", "CT.ConstantTime.of_checkPub")]),
 ]
 
 inv = run([sys.executable, str(here / "inventory.py"), lake])

@@ -193,6 +193,49 @@ def checkAcvpEncapDecap (path : String) : IO Bool := do
       (passImpl == tests.size)) && ok
   return ok
 
+/-! ## SampleNTT with fewer blocks
+
+The constant-time SampleNTT squeezes `KemImpl.MLKEM.sampleBlocks = 5` blocks per entry and
+takes its rare branch (continuing as Algorithm 7 does) only when they give fewer than 256
+coefficients, with probability `2^-261.2`. The vectors never reach that branch, so here the
+program runs with 1 to 5 blocks first and is compared with the specification's `genMatrix`;
+with 1 or 2 blocks every entry takes the branch, with 3 about one in 140. -/
+
+/-- The number of three-byte groups Algorithm 7 reads for input `B`. -/
+def groupsRead (B : Bytes) : Nat := Id.run do
+  let mut ctx := XOF.absorb B
+  let mut j := 0
+  let mut t := 0
+  while j < 256 do
+    let (ctx', C) := ctx.squeeze 3
+    ctx := ctx'
+    t := t + 1
+    let d₁ := C[0]!.toNat + 256 * (C[1]!.toNat % 16)
+    let d₂ := C[1]!.toNat / 16 + 16 * C[2]!.toNat
+    if d₁ < q then j := j + 1
+    if d₂ < q ∧ j < 256 then j := j + 1
+  return t
+
+def checkSampler : IO Bool := do
+  let mut ok := true
+  for (k, nb, count) in [(2, 1, 3), (2, 2, 3), (3, 3, 60), (4, 4, 4), (2, 5, 6), (3, 5, 6), (4, 5, 6)] do
+    let mut good := 0
+    let mut rare := 0
+    for n in [0:count] do
+      let seed := 1000 * k + 100 * nb + n
+      let rho : Bytes := ⟨(Array.range 32).map fun i => ((i * 131 + seed * 7919 + i * i * 17) % 256).toUInt8⟩
+      let σ := CT.run (KemImpl.MLKEM.genMatrixS "Ta" k ⟨"rho", 0⟩ "A" nb)
+        (CT.State.ofInputs [] [("rho", rho.toWords)])
+      let want := ((genMatrix k rho).toList.flatMap fun row => row.toList.flatMap (·.toList)).toArray
+      if σ.take "A" (256 * k * k) == want.map (·.toUInt64) then good := good + 1
+      for i in [0:k] do
+        for j in [0:k] do
+          if groupsRead ((rho.push j.toUInt8).push i.toUInt8) > 56 * nb then rare := rare + 1
+    ok := (← report (s!"SampleNTT, k = {k}, {nb} blocks first: {good}/{count} seeds give the " ++
+      s!"specification's Â; the rare branch ran for {rare} of {count * k * k} entries") (good == count)) && ok
+    (← IO.getStdout).flush
+  return ok
+
 end KemCheck.MLKEM
 
 open KemCheck.MLKEM KemSpec.MLKEM in
@@ -207,6 +250,7 @@ def main (args : List String) : IO UInt32 := do
   let mut ok := true
   for p in allParams do
     ok := (← checkFile p dir) && ok
+  ok := (← checkSampler) && ok
   if let some d := acvp then
     ok := (← checkAcvpKeyGen s!"{d}/keyGen.internalProjection.json") && ok
     ok := (← checkAcvpEncapDecap s!"{d}/encapDecap.internalProjection.json") && ok

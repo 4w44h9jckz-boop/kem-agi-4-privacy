@@ -46,6 +46,8 @@ operations must be public, and a secret value can reach a public variable or arr
   differ.
 - `ct_sound_noDeclass` / `ConstantTime.of_check`: if there is no `declassify`, the traces are
   equal. `ConstantTime lk p s` is that statement.
+- `ct_sound_declassPub` / `ConstantTime.of_checkPub`: the same when every declassified
+  expression is public under the policy (ML-KEM's sampler where `ρ` is public).
 - `run_eq`: `run`, the interpreter the checks use, computes the same final state as `exec`.
 
 These rest on Lean's three standard axioms (`propext`, `Classical.choice`, `Quot.sound`).
@@ -150,8 +152,8 @@ UndefinedBehaviorSanitizer (clang needs its runtime, `libclang-rt-18-dev` on Ubu
 `check-recipient` asks whether each encapsulation's trace would still pass `check` with the
 receiver's public key secret (`REVIEW.md`, "Does encapsulation time depend on whom the sender
 pays?"); `KemImpl/RecipientKey.lean` has the theorems for the families where it does.
-`analysis/bounds.py` computes the probability that each bounded loop reaches its bound, and how
-much ML-KEM's matrix expansion tells about `ρ`.
+`analysis/bounds.py` computes the probability that each bounded loop reaches its bound, that
+ML-KEM's sampler takes its rare branch, and how much Algorithm 7 as printed tells about `ρ`.
 `analysis/constants.py` checks each constant the specifications take from a document against its
 derivation or the property its construction needs (`REVIEW.md`, "Constants and choices taken from
 the documents").
@@ -183,14 +185,14 @@ SHA-512 (FIPS 180-4, for sntrup761) is checked against Python's `hashlib`.
 
 ### What each program publishes
 
-Most programs have no `declassify`, and their theorem is `ConstantTime`: the trace depends on
-the public inputs only. The others publish a value on purpose. Their theorem is `ct_sound`'s
-weaker form, and the argument that the published value is harmless is in the file, not in Lean.
+Most programs have no `declassify`, or declassify only public values, and their theorem is
+`ConstantTime`: the trace depends on the public inputs only. The others publish a value on
+purpose. Their theorem is `ct_sound`'s weaker form, and the argument that the published value is
+harmless is in the file, not in Lean.
 
 | Program | Published | Why it is harmless |
 |---|---|---|
-| ML-KEM key generation | `ρ`, 32 bytes | it is part of the public key |
-| X-Wing key generation, decapsulation | `ρ`; `ρ` and the ML-KEM public key | both are public-key bytes |
+| ML-KEM key generation; X-Wing key generation, decapsulation | per entry of `Â`, whether five SHAKE128 blocks gave fewer than 256 coefficients; only then, the further candidates' accept bits | the bit is set with probability 2^-261.24 per entry |
 | sntrup761 key generation | one bit per candidate `g`: whether it was invertible in R/3 | a rejected candidate is discarded; the reference publishes the same bit |
 | FrodoKEM-AES key generation | `seedA`, 16 bytes | it is part of the public key |
 | HQC key generation, decapsulation | `dn`, a batch flag of the fixed-weight sampler | see `KemImpl/HQC/Theorems.lean` |
@@ -276,6 +278,6 @@ The barrier printing must pass: the record's check fails on any memcheck report 
   one input, compiled on one machine. So does the sanitizer check: the language returns 0 for a
   load outside an array, and only the sanitizers see such a load in the C, on those inputs.
 - **The receiver's key.** Encapsulation policies take the receiver's public key as public.
-  ML-KEM, X-Wing and FrodoKEM-AES encapsulation depend on it (`check-recipient`, run on
-  ML-KEM-768, X-Wing and FrodoKEM-640-AES; the other parameter sets share their code). The
-  other 24 encapsulation programs provably do not (`KemImpl/RecipientKey.lean`).
+  FrodoKEM-AES encapsulation depends on it (`check-recipient`, run on FrodoKEM-640-AES; the
+  other parameter sets share its code). The other 28 encapsulation programs provably do not, ML-KEM and
+  X-Wing up to a bit set with probability below 2^-257 (`KemImpl/RecipientKey.lean`).

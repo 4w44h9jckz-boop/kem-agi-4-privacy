@@ -13,8 +13,8 @@ open CT KemSpec.MLKEM
 /-- The polynomial with index `e` (an expression) in the vector at array `a`. -/
 def polyAt (a : Arr) (e : Exp) : Loc := ⟨a, e <<< 8⟩
 
-/-- Algorithm 13, K-PKE.KeyGen, from `G(d ‖ k) = ρ ‖ σ` already computed: the public copy of `ρ`
-is at `rho`, `σ` at `sigma`. Writes `ByteEncode_12(t̂)` (not `ρ`) to `ekT` and
+/-- Algorithm 13, K-PKE.KeyGen, from `G(d ‖ k) = ρ ‖ σ` already computed: `ρ` is at `rho`, `σ`
+at `sigma`. Writes `ByteEncode_12(t̂)` (not `ρ`) to `ekT` and
 `dk_PKE = ByteEncode_12(ŝ)` to `dkPke`. -/
 def kpkeKeyGenS (p : Params) (pfx hp : String) (hS Z Γ : Arr) (rho sigma ekT dkPke : Loc) : Stmt :=
   let k := p.k
@@ -82,9 +82,14 @@ def kpkeDecryptS (p : Params) (pfx : String) (Z Γ : Arr) (dkPke c m : Loc) : St
 NTT's layer length and block start. -/
 def nttExtraPub (pfx : String) : List Var := [pfx ++ "nlen", pfx ++ "ns"]
 
-/-- The same, plus everything `genMatrixS` computes from `ρ` (key generation, encryption). -/
+/-- The same, plus everything `genMatrixS` computes from `ρ`, where `ρ` is public (encryption
+under a public key). -/
 def kpkePub (pfx : String) : List Var := nttExtraPub pfx ++ genMatrixPub (pfx ++ "a")
 
 def kpkePubArrs (pfx : String) : List Arr := (pfx ++ "A") :: genMatrixPubArrs (pfx ++ "a")
+
+/-- The same where `ρ` is secret (key generation, or a key kept private): the matrix `Â` and
+the sampler's state are secret. -/
+def kpkePubKey (pfx : String) : List Var := nttExtraPub pfx ++ genMatrixPubKey (pfx ++ "a")
 
 end KemImpl.MLKEM

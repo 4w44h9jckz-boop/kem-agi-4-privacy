@@ -8,7 +8,7 @@ We TL;DR:
 - the checker, its soundness proof, the run of the checker on each program, and the agreement of specification and implementation with the test vectors need no review
 - a reviewer needs to check seven things: the leakage model, the theorem statements, the inputs each program takes as public, the seven values programs publish on purpose, that each specification says what its standard says, the step from the language to machine code, and the axioms the arithmetic lemmas add
 - the step to machine code is tested, not proved: printed as plain C, eight of the nine KEMs get memcheck reports under clang, and in ML-KEM-768 decapsulation the machine code reads an address that depends on whether the ciphertext was valid; printed with value barriers, memcheck reports nothing
-- a second pass, looking for what those checks miss, found that ML-KEM, X-Wing and FrodoKEM-AES encapsulation take time that depends on the recipient's public key, which matters when the key is known only to the recipient's senders (for the other families a theorem shows it does not); that five programs read past an array in the printed C, without effect on any output (fixed); and that CSIDH's round bound left the action unfinished with probability 2^-72 (raised)
+- a second pass, looking for what those checks miss, found that ML-KEM, X-Wing and FrodoKEM-AES encapsulation took time that depends on the recipient's public key, which matters when the key is known only to the recipient's senders. ML-KEM's sampler now squeezes a fixed five SHAKE128 blocks per matrix entry and keeps the accepted candidates without branching on them, and a theorem shows ML-KEM's and X-Wing's traces independent of the key except for a bit that is set with probability below 2^-257, as it does for the other families; FrodoKEM-AES still depends on it. The same pass found that five programs read past an array in the printed C, without effect on any output (fixed); and that CSIDH's round bound left the action unfinished with probability 2^-72 (raised)
 - the constants the specifications take from their documents were recomputed or checked against the property their construction needs, with a control for each check; all hold, FrodoKEM's noise tables included. What is still taken on trust is listed
 
 Paths below are relative to `spec/kem`. The record of the last full run is `bench/results/2026-12-10-kem-ct-families-3.json`: 417 theorems, none with `sorryAx`; the 151 constant-time theorems (124 strict, 27 relaxed) use only `propext`, `Classical.choice` and `Quot.sound`, and the build's own checks passed. The loop-bound figures are in `bench/results/2026-12-10-kem-loop-bounds-2.json`, the constants checks in `bench/results/2026-12-10-kem-constants.json`.
@@ -39,7 +39,7 @@ Ten families: ML-KEM, X25519 and X-Wing, NTRU, sntrup761, Kopis and Xiphos, CSID
 
 ## What the machine checks
 
-- `ct_sound` (`CT/Check.lean:186`) is proved once, for every program: if `check` passes, two runs from states that agree on what the policy calls public give equal traces, or traces equal up to a `declassify` whose values differ.
+- `ct_sound` (`CT/Check.lean:186`) is proved once, for every program: if `check` passes, two runs from states that agree on what the policy calls public give equal traces, or traces equal up to a `declassify` whose values differ. `ConstantTime.of_checkPub` (`CT/Check.lean:535`) adds that when `check` also finds every declassified expression public, the traces are equal.
 - For each program and parameter set, `check` is evaluated by Lean's kernel (`by decide +kernel`), so the program's theorem rests on the three standard axioms (`propext`, `Classical.choice`, `Quot.sound`) and nothing else. `inventory.py` prints each theorem's axioms, and the record keeps the list.
 - `check` also enforces that a variable or array the policy calls public only ever receives public data: assigning to a public variable needs a public right-hand side, loading into one needs a public array and index, and storing into a public array needs a public value. So the long public lists in the policies (loop counters, positions in a sampler, the matrix expanded from a public seed) need no review: had one of them received a secret, the theorem would not have been proved. What `check` cannot know is whether the inputs it is told are public are public in the protocol (item 3).
 - `lake build` also builds `Checks/`. `Checks/Axioms.lean` fails if any declaration depends on an axiom other than those three, except the `bv_decide` lemmas of item 7, listed by name, or if the kernel's checking is turned off. `Checks/Statements.lean` holds the model of item 1 and the statements of item 2 as Lean prints them, and fails if one changes; `check.py` checks that it holds every constant-time theorem.
@@ -76,7 +76,7 @@ def ConstantTime (lk : LeakModel) (p : Policy) (s : Stmt) : Prop :=
 
 `Checks/Statements.lean` has each definition of the model and each theorem statement as Lean prints them, in the order of items 1 and 2; the build fails if one changes, so a change shows in that file's diff.
 
-`LowEq p σ₁ σ₂` says the two states agree on every variable and array `p` calls public. A program with no `declassify` gets `ConstantTime`. A program with one gets `ct_sound`'s form, `Related`: equal traces (and states that still agree on the public part), or traces whose first difference is a declassified value. That form says nothing about the traces after that first difference, so for those programs the claim rests on item 4.
+`LowEq p σ₁ σ₂` says the two states agree on every variable and array `p` calls public. A program with no `declassify` gets `ConstantTime`, and so does a program whose declassified expressions are all public under its policy (`ConstantTime.of_checkPub`): ML-KEM encapsulation and decapsulation and X-Wing encapsulation declassify the sampler's values, which there come from the public `ρ`. A program that declassifies a secret gets `ct_sound`'s form, `Related`: equal traces (and states that still agree on the public part), or traces whose first difference is a declassified value. That form says nothing about the traces after that first difference, so for those programs the claim rests on item 4.
 
 Each theorem names a program definition, and the vector check runs the same definition: `mlkem768_decaps_ct` is about `KemImpl.MLKEM.decapsProg mlkem768`, and `check-mlkem` runs `KemImpl.MLKEM.decapsProg`. A reviewer can confirm this per family in `KemCheck/<Family>.lean`.
 
@@ -91,21 +91,20 @@ From the code (`check-mulvar --review`, table at the end), these are the only ar
 | `pk`, `pkh` | FrodoKEM decapsulation | the copy of the public key and its hash that the secret key holds |
 | `inA` | CSIDH | the curve the action starts from: `E₀` for key generation, the peer's public key for a shared secret |
 
-Some programs take less: HQC declares nothing public, not even its keys and ciphertexts, and X-Wing decapsulation takes only the ciphertext and re-derives the public key from the seed (item 4). Every other array in the policies is written by the program, and `check` verified what goes into it. Whether the receiver's public key should count as public depends on the protocol; the section on the recipient's key below asks what happens when it does not.
+Some programs take less: HQC declares nothing public, not even its keys and ciphertexts, and X-Wing decapsulation takes only the ciphertext and re-derives the ML-KEM public key from the seed, keeping it secret. Every other array in the policies is written by the program, and `check` verified what goes into it. Whether the receiver's public key should count as public depends on the protocol; the section on the recipient's key below asks what happens when it does not.
 
 ### 4. The values programs publish on purpose
 
 | Program | Published | Argument |
 |---|---|---|
-| ML-KEM key generation | `ρ`, 32 bytes | part of the public key it outputs (`KemImpl/MLKEM.lean`, module comment) |
-| X-Wing key generation, decapsulation | `ρ`; `ρ` and the ML-KEM public key, 1184 bytes | the first part of the X-Wing public key (`KemImpl/XWing.lean`, "Declassification") |
 | FrodoKEM key generation with AES | `seedA`, 16 bytes | the first 16 bytes of the public key (`KemImpl/Frodo/ConstantTime.lean`) |
+| ML-KEM key generation; X-Wing key generation and decapsulation | per entry of `Â`, whether five SHAKE128 blocks gave fewer than 256 coefficients (`f`); only if so, the count so far (`n`) and whether each further candidate is accepted (`d1`, `d2`) | `f` is set with probability 2^-261.24 per entry, below 2^-257 for some entry at every level (`KemImpl/MLKEM/Sample.lean`, module comment) |
 | sntrup761 key generation | per candidate `g`, whether it was invertible in R/3 | a rejected candidate is discarded and the next is drawn from fresh randomness; the reference publishes the same bit (`KemImpl/NTRUPrime.lean`, `sntrup761_keygen_ct`) |
 | Classic McEliece key generation, encapsulation | the success bit of each attempt | a failed attempt is discarded and the next uses fresh bytes (`KemImpl/McEliece/KeyGen.lean`, `Encap.lean`) |
 | HQC key generation, decapsulation | `dn`, whether a batch of 136 candidates filled the fixed-weight vector | rejections are independent of the positions accepted when the XOF output is uniform (`KemImpl/HQC.lean`, module comment) |
 | CSIDH action | `kz`, whether this round's kernel point is the point at infinity | the argument of the constant-time CSIDH papers, which is a heuristic: Elligator 2 points are not exactly uniform (`KemImpl/Isogeny.lean`) |
 
-For the first three, check that the program publishes exactly those bytes and nothing derived from other secrets. For the next three, check the independence argument. The last one is not a proof, and the file says so.
+For the first, check that the program publishes exactly those bytes and nothing derived from other secrets. For ML-KEM, check that `f` is the only value published outside the rare branch and the probability in `analysis/bounds.py`; ML-KEM encapsulation and decapsulation and X-Wing encapsulation declassify the same values, but there `check` shows them public. For the next three, check the independence argument. The last one is not a proof, and the file says so.
 
 ### 5. The specifications against the standards
 
@@ -156,20 +155,20 @@ The encapsulation theorems take the receiver's public key as public, as the stan
 | encapsulation of NTRU-HPS-2048-509, sntrup761, Kopis-768, Xiphos-768, FrodoKEM-640-SHAKE, HQC-1, Classic-McEliece-348864, BIKE-L1 | trace independent of the key |
 | FrodoKEM-640-SHAKE decapsulation (`pk`, `pkh` from the secret key) | independent of them |
 | CSIDH-512 action (`inA`) | independent of it; the program's constant tables stay public |
-| ML-KEM-768 and X-Wing encapsulation, ML-KEM-768 decapsulation | depends on `ρ`: SampleNTT tests each candidate with a branch |
-| X-Wing decapsulation (not run) | publishes the ML-KEM public key it re-derives (item 4), so the same holds |
+| ML-KEM-768 and X-Wing encapsulation, ML-KEM-768 decapsulation | independent of it up to the sampler's bit `f` (item 4) |
+| X-Wing decapsulation (not run) | reads no public key: it re-derives the ML-KEM key from the seed, and its own theorem already takes that key secret |
 | FrodoKEM-640-AES encapsulation and decapsulation | depends on `seedA`: this AES reads its S-box at key-dependent indices |
 
-For the programs that depend on the key, `check-recipient` does not rely on the inference: it runs each one on two inputs that differ only in `ρ` (or `seedA`) and prints where the traces first differ. In ML-KEM-768 encapsulation both traces have 317,836 observations, and at observation 16,719, right after reading the three bytes of a candidate group, one run keeps the candidate and the other rejects it. In FrodoKEM-640-AES the first difference is an S-box read, `aesS[135]` against `aesS[118]`.
+`check-recipient` also runs ML-KEM and X-Wing on two inputs that differ only in `ρ`, without relying on the inference: the traces are equal, 576,878 observations for ML-KEM-768 encapsulation, 606,813 for decapsulation and 578,771 for X-Wing encapsulation. FrodoKEM-640-AES on two inputs that differ in `seedA` first differs at an S-box read, `aesS[135]` against `aesS[118]`.
 
-For the first group there is a theorem per parameter set: `KemImpl/RecipientKey.lean` proves, for 24 parameter sets, that two runs on any inputs give the same trace (for Classic McEliece, the same up to the published success bit of the fixed-weight retry, which depends on the sender's randomness only). The `_trace` statements mention no policy, and they rest on the three standard axioms. `analysis/recipient_policies.py` regenerates the policies used as witnesses.
+There is a theorem per parameter set: `KemImpl/RecipientKey.lean` proves, for 28 parameter sets, that two runs on any inputs give the same trace, or traces whose first difference is a published bit: for Classic McEliece the success bit of the fixed-weight retry, which depends on the sender's randomness only; for ML-KEM and X-Wing the sampler's `f`. The `_trace` statements mention no policy, and they rest on the three standard axioms. `analysis/recipient_policies.py` regenerates the policies used as witnesses.
 
-How much ML-KEM tells depends on what the observer sees (`analysis/bounds.py`, with XOF output taken as uniform; the value is fixed per receiver, so it repeats on every payment to them):
+Before 2026-12-11 the ML-KEM programs ran SampleNTT as Algorithm 7 is printed, with a branch on each candidate and as many blocks as it took. In ML-KEM-768 encapsulation the two runs then had 317,836 observations each, and at observation 16,719, right after reading the three bytes of a candidate group, one run kept the candidate and the other rejected it. How much that sampler tells depends on what the observer sees (`analysis/bounds.py`, with XOF output taken as uniform; the value is fixed per receiver, so it repeats on every payment to them):
 - the number of SHAKE128 blocks squeezed for `Â`: an ML-KEM-768 key needs 27 with probability 0.927 and 28 or more with probability 0.073 (0.39 bits); ML-KEM-512 and -1024 need an extra block with probability 0.033 and 0.125
 - the number of 3-byte groups read per entry, where the loop count shows: 37 bits for ML-KEM-768
-- the accept and reject decisions, as a branch per candidate (Algorithm 7 written as printed) seen through a microarchitectural channel: about 219 bits per entry, enough to tell any two keys apart, though recovering `ρ` from it alone would still be a search over 2^256 values
+- the accept and reject decisions, as a branch per candidate seen through a microarchitectural channel: about 219 bits per entry, enough to tell any two keys apart, though recovering `ρ` from it alone would still be a search over 2^256 values
 
-FIPS 203 treats `ρ` as public, which it is in FIPS 203's setting; this is not a flaw in ML-KEM. A sender that must not reveal the receiver can squeeze a fixed five blocks per entry (the chance that five are not enough for one of the k² entries is below 2^-257 at every level) and keep the accepted candidates without branching on them or indexing by them. FrodoKEM-AES needs an AES without tables.
+FIPS 203 treats `ρ` as public, which it is in FIPS 203's setting; this is not a flaw in ML-KEM. The programs now squeeze five blocks per entry (560 candidates; the chance that they hold fewer than 256 accepted ones for some of the k² entries is below 2^-257 at every level), give each candidate a slot holding its value, an acceptance bit and the number of rejected candidates before it, and move the accepted ones down in ten rounds of masked moves at fixed addresses (`KemImpl/MLKEM/Sample.lean`). `check-mlkem` compares the result with the specification's `Â`, including runs with one to four blocks first, which take the rare branch. The cost is the trace length: 576,878 observations against 317,836 for ML-KEM-768 encapsulation. FrodoKEM-AES needs an AES without tables.
 
 ## Loops with a bound
 
@@ -177,14 +176,14 @@ The language has no unbounded loop: `whl` takes a bound, and at the bound the lo
 
 | Loop | Bound | P(bound reached) | Output then |
 |---|---|---|---|
-| ML-KEM SampleNTT, per entry | 1024 SHAKE128 blocks (57,344 iterations) | 2^-274,042 | an entry of `Â` with the missing coefficients left at 0 |
+| ML-KEM SampleNTT, per entry | 5 SHAKE128 blocks, then, in the rare branch, 1024 more (57,344 iterations) | 2^-275,394 | an entry of `Â` with the missing coefficients left at 0 |
 | sntrup761 key generation | 16 draws of `g` | 2^-482 | a key whose `g` is not invertible |
 | Classic McEliece key generation | 1000 attempts | 2^-491 (348864), 2^-487 (460896), heuristic | the key of the last failed attempt |
 | Classic McEliece FixedWeight | 256 attempts | 2^-302 (348864), 2^-163 (460896) | an error vector of the wrong weight |
 | HQC fixed-weight sampler | 10,000 batches of 136 | below 2^-10,000,000 (Chernoff bound) | a vector of lower weight |
 | CSIDH action | 100 rounds (was 60) | 2^-133 (512), 2^-151 (1024), heuristic; at 60 rounds 2^-72 and 2^-88 | a wrong curve |
 
-FIPS 203 Appendix B allows SampleNTT a bound of at least 280 iterations and gives 2^-261 for reaching it; the script computes 2^-261.24, a check on its method. When the bound is reached, Appendix B asks for intermediate results to be destroyed and a fixed return value; the program does neither, at a probability of 2^-274,042. The sntrup761 figure is exact: x^761 − x − 1 has irreducible factors of degrees 19, 60 and 682 modulo 3, so a uniform `g` fails to be invertible with probability 8.6·10^-10. CSIDH private-key sampling reads a fixed number of random requests and falls short with probability 2^-129.7 (512) and 2^-145.1 (1024); the comment in `KemImpl/Isogeny.lean` had called this far less likely than 2^-128, and now gives the numbers.
+FIPS 203 Appendix B allows SampleNTT a bound of at least 280 iterations and gives 2^-261 for reaching it; the script computes 2^-261.24, a check on its method. When the bound is reached, Appendix B asks for intermediate results to be destroyed and a fixed return value; the program does neither, at a probability of 2^-275,394. The sntrup761 figure is exact: x^761 − x − 1 has irreducible factors of degrees 19, 60 and 682 modulo 3, so a uniform `g` fails to be invertible with probability 8.6·10^-10. CSIDH private-key sampling reads a fixed number of random requests and falls short with probability 2^-129.7 (512) and 2^-145.1 (1024); the comment in `KemImpl/Isogeny.lean` had called this far less likely than 2^-128, and now gives the numbers.
 
 ## Memory in the printed C
 
@@ -222,10 +221,10 @@ Taken on trust here:
 - Kopis and Xiphos: their parameters have no derivation to check, the specification is from November 2026, and Xiphos's only vectors come from a second transcription of the same draft.
 - CSIDH-1024's prime list, taken from an implementation's `constants.c`; the checks above confirm its structure, not its provenance.
 - X-Wing's combiner hashes neither the ML-KEM ciphertext nor its public key. That is sound if ML-KEM is C2PRI, which the X-Wing authors argue; the proofs in `spec/lean` carry it as an assumption.
-- FIPS 203's treatment of `ρ` as public, and the leakage model (see above).
+- FIPS 203's treatment of the encapsulation key as public in the encapsulation theorems (the recipient theorems drop it), and the leakage model (see above).
 - The liboqs vectors come from implementations; what they show is that an independent transcription of the document agrees with them. ML-KEM is also checked against NIST's ACVP sets.
 
-Suggestions that carry a number are recomputed rather than taken on trust, whether they come from a document or from this repository: FIPS 203 Appendix B's minimum of 280 iterations (2^-261, reproduced), and this repository's fixed five SHAKE128 blocks per matrix entry (short with probability below 2^-257) and CSIDH's 100 rounds (2^-133), all in `analysis/bounds.py`. The suites draft fixes the ChaCha20-Poly1305 nonce on the grounds that `note_key` is used once; that holds only while sender randomness never repeats to the same receiver, and the draft's Security Considerations now say what happens when it does.
+Suggestions that carry a number are recomputed rather than taken on trust, whether they come from a document or from this repository: FIPS 203 Appendix B's minimum of 280 iterations (2^-261, reproduced), the five SHAKE128 blocks the ML-KEM programs squeeze per matrix entry (short for some entry with probability below 2^-257) and CSIDH's 100 rounds (2^-133), all in `analysis/bounds.py`. The suites draft fixes the ChaCha20-Poly1305 nonce on the grounds that `note_key` is used once; that holds only while sender randomness never repeats to the same receiver, and the draft's Security Considerations now say what happens when it does.
 
 ## How to check it again
 
@@ -287,15 +286,15 @@ Printed by `check-mulvar --review`, one parameter set per family. "Public inputs
 |---|---|---|---|
 | SHAKE256 (100 to 200 bytes) | none | none | none |
 | SHA-512 (200 bytes) | none | none | none |
-| ML-KEM-768 keygen | none | `MR`, `MKA`, `MKaB`, `MKaC`, `MKaS`, `MKahfC`, `MKahfB`, `MKahfR`, `MKahfP`, `MKahfK` | `My` |
-| ML-KEM-768 encaps | `ek` | `MEA`, `MEaB`, `MEaC`, `MEaS`, `MEahfC`, `MEahfB`, `MEahfR`, `MEahfP`, `MEahfK` | none |
-| ML-KEM-768 decaps | `ek`, `ct` | `MEA`, `MEaB`, `MEaC`, `MEaS`, `MEahfC`, `MEahfB`, `MEahfR`, `MEahfP`, `MEahfK` | none |
+| ML-KEM-768 keygen | none | none | `MKaf`, `MKan`, `MKad1`, `MKad2` |
+| ML-KEM-768 encaps | `ek` | `MEA`, `MEaB`, `MEaC`, `MEaS`, `MEaW`, `MEahfC`, `MEahfB`, `MEahfK` | `MEaf`, `MEan`, `MEad1`, `MEad2` |
+| ML-KEM-768 decaps | `ek`, `ct` | `MEA`, `MEaB`, `MEaC`, `MEaS`, `MEaW`, `MEahfC`, `MEahfB`, `MEahfK` | `MEaf`, `MEan`, `MEad1`, `MEad2` |
 | ML-KEM-768 ek check | `ek` | none | none |
 | ML-KEM-768 dk check | none | none | none |
 | X25519 | none | none | none |
-| X-Wing keygen | none | `MkR`, `MkKA`, `MkKaB`, `MkKaC`, `MkKaS`, `MkKahfC`, `MkKahfB`, `MkKahfR`, `MkKahfP`, `MkKahfK` | `Mky` |
-| X-Wing encaps | `pk` | `WpkX`, `MeEA`, `MeEaB`, `MeEaC`, `MeEaS`, `MeEahfC`, `MeEahfB`, `MeEahfR`, `MeEahfP`, `MeEahfK` | none |
-| X-Wing decaps | `ct` | `WctM`, `WctX`, `Wekp`, `MkR`, `MkKA`, `MkKaB`, `MkKaC`, `MkKaS`, `MkKahfC`, `MkKahfB`, `MkKahfR`, `MkKahfP`, `MkKahfK`, `MdEA`, `MdEaB`, `MdEaC`, `MdEaS`, `MdEahfC`, `MdEahfB`, `MdEahfR`, `MdEahfP`, `MdEahfK` | `Mky`, `Wdy` |
+| X-Wing keygen | none | none | `MkKaf`, `MkKan`, `MkKad1`, `MkKad2` |
+| X-Wing encaps | `pk` | `WpkX`, `MeEA`, `MeEaB`, `MeEaC`, `MeEaS`, `MeEaW`, `MeEahfC`, `MeEahfB`, `MeEahfK` | `MeEaf`, `MeEan`, `MeEad1`, `MeEad2` |
+| X-Wing decaps | `ct` | `WctM`, `WctX` | `MkKaf`, `MkKan`, `MkKad1`, `MkKad2`, `MdEaf`, `MdEan`, `MdEad1`, `MdEad2` |
 | NTRU-HPS-2048-509 keygen | none | none | none |
 | NTRU-HPS-2048-509 encaps | `pk` | none | none |
 | NTRU-HPS-2048-509 decaps | `ct` | none | none |

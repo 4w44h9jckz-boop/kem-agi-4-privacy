@@ -1,5 +1,6 @@
 import CT.Check
 import CT.EmitC
+import CT.EmitRust
 import CT.Infer
 import CT.Lang
 import CT.Lib

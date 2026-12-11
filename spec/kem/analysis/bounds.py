@@ -1,5 +1,8 @@
 """Probabilities behind the bounded loops of the implementations in KemImpl/, and how much an
-ML-KEM encapsulation's running time can say about the recipient's public key.
+ML-KEM encapsulation's running time could say about the recipient's public key with SampleNTT
+written as Algorithm 7 prints it, which is how KemImpl/MLKEM/Sample.lean wrote it until
+2026-12-11. It now squeezes a fixed 5 blocks per entry and takes a branch, after declassifying
+that it does, only when they give fewer than 256 coefficients.
 
 Usage (from spec/kem): python3 analysis/bounds.py > OUT.json
 
@@ -47,7 +50,10 @@ P_ACC = Fraction(3329, 4096)
 def mlkem():
     out = {"accept_probability": "3329/4096"}
     out["log2_P_iterations_over_280"] = lg(binom_lt(560, 256, P_ACC))  # FIPS 203 Table 4: 2^-261
-    out["log2_P_over_1024_blocks"] = lg(binom_lt(112 * 1024, 256, P_ACC))  # sampleFuel
+    # the sampler since 2026-12-11: 5 blocks, then the rare branch with sampleFuel = 1024 more
+    out["log2_P_rare_branch_per_entry"] = lg(binom_lt(112 * 5, 256, P_ACC))
+    out["log2_P_over_5_plus_1024_blocks"] = lg(binom_lt(112 * (5 + 1024), 256, P_ACC))
+    # Algorithm 7 as printed, the sampler before 2026-12-11 (from here on)
     # blocks per entry
     tail = {b: binom_lt(112 * b, 256, P_ACC) for b in range(2, 12)}
     pB = {b: tail[b - 1] - tail[b] for b in range(3, 12)}
@@ -86,6 +92,7 @@ def mlkem():
             "bits_accept_pattern_cap_256": min(256.0, e * pattern),
             "blocks_per_entry_for_2^-128": fixed,
             "log2_P_fixed_blocks_insufficient": lg(e * tail[fixed]),
+            "log2_P_rare_branch_some_entry_union_bound": lg(e * tail[5]),
         }
     out["expected_groups_per_entry"] = ET
     out["bits_accept_pattern_per_entry"] = pattern

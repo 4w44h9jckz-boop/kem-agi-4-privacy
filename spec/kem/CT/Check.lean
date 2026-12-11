@@ -402,4 +402,138 @@ theorem ConstantTime.of_check {lk : LeakModel} {p : Policy} {s : Stmt}
     (hs : check lk p s = true) (hd : s.noDeclass = true) : ConstantTime lk p s :=
   ct_sound_noDeclass lk p s hs hd
 
+/-! ## Programs that declassify only public values
+
+A `declassify` of an expression whose variables are all public publishes the same value in
+both runs, so it cannot make the traces differ. A program that passes `check` and declassifies
+only such expressions is constant time in the plain sense (`ConstantTime.of_checkPub`). The
+ML-KEM sampler uses this: it declassifies a bit computed from `ρ`, which is public wherever the
+encapsulation key is. -/
+
+/-- Every `declassify` in the program publishes an expression whose variables `p` makes
+public. -/
+def Stmt.declassPub (p : Policy) : Stmt → Bool
+  | .seq s t => s.declassPub p && t.declassPub p
+  | .ite _ s t => s.declassPub p && t.declassPub p
+  | .loop _ _ _ b => b.declassPub p
+  | .whl _ _ b => b.declassPub p
+  | .declassify _ e => expPub p e
+  | _ => true
+
+/-- Equal traces and low-equivalent final states. -/
+def EqRun (p : Policy) (r₁ r₂ : State × List Obs) : Prop := r₁.2 = r₂.2 ∧ LowEq p r₁.1 r₂.1
+
+theorem EqRun.prepend {p : Policy} {r₁ r₂ : State × List Obs} (h : EqRun p r₁ r₂)
+    (c : List Obs) : EqRun p (r₁.1, c ++ r₁.2) (r₂.1, c ++ r₂.2) :=
+  ⟨by simp [h.1], h.2⟩
+
+theorem EqRun.bind {p : Policy} {r₁ r₂ : State × List Obs} (h : EqRun p r₁ r₂)
+    (f : State → State × List Obs) (hf : ∀ σ₁ σ₂, LowEq p σ₁ σ₂ → EqRun p (f σ₁) (f σ₂)) :
+    EqRun p ((f r₁.1).1, r₁.2 ++ (f r₁.1).2) ((f r₂.1).1, r₂.2 ++ (f r₂.1).2) := by
+  have h' := hf _ _ h.2
+  exact ⟨by simp [h.1, h'.1], h'.2⟩
+
+theorem execLoop_eqRun (p : Policy) (f : State → State × List Obs)
+    (hf : ∀ σ₁ σ₂, LowEq p σ₁ σ₂ → EqRun p (f σ₁) (f σ₂)) (i : Var) (lo : Word) :
+    ∀ n k σ₁ σ₂, LowEq p σ₁ σ₂ → EqRun p (execLoop f i lo n k σ₁) (execLoop f i lo n k σ₂) := by
+  intro n
+  induction n with
+  | zero => intro k σ₁ σ₂ h; exact ⟨rfl, h⟩
+  | succ n ih =>
+    intro k σ₁ σ₂ h
+    have h' := h.set i (lo + k.toUInt64) (lo + k.toUInt64) (fun _ => rfl)
+    exact (hf _ _ h').bind (execLoop f i lo n (k + 1)) (ih (k + 1))
+
+theorem execWhile_eqRun (lk : LeakModel) (p : Policy) (c : Exp)
+    (hc : expOK lk p c = true) (hcp : expPub p c = true) (f : State → State × List Obs)
+    (hf : ∀ σ₁ σ₂, LowEq p σ₁ σ₂ → EqRun p (f σ₁) (f σ₂)) :
+    ∀ n σ₁ σ₂, LowEq p σ₁ σ₂ → EqRun p (execWhile lk c f n σ₁) (execWhile lk c f n σ₂) := by
+  intro n
+  induction n with
+  | zero => intro σ₁ σ₂ h; exact ⟨rfl, h⟩
+  | succ n ih =>
+    intro σ₁ σ₂ h
+    have hv := evalE_pub lk p h c hcp
+    have hl := evalE_leak lk p h c hc
+    simp only [execWhile]
+    rw [hv, hl]
+    split
+    · have hr := (hf _ _ h).bind (execWhile lk c f n) ih
+      have := hr.prepend ((evalE lk σ₂ c).2 ++ [.branch true])
+      simpa using this
+    · exact ⟨rfl, h⟩
+
+/-- A `Related` pair of runs of a statement with no `declassify` has equal traces. -/
+theorem Related.eqRun_of_noDeclass {lk : LeakModel} {p : Policy} {s : Stmt}
+    (hd : s.noDeclass = true) {σ₁ σ₂ : State} (h : Related p (exec lk s σ₁) (exec lk s σ₂)) :
+    EqRun p (exec lk s σ₁) (exec lk s σ₂) := by
+  rcases h with h | ⟨pre, a, b, r₁, r₂, _, h₁, _⟩
+  · exact h
+  · have := exec_noDeclass lk s hd σ₁ (.declass a) (by rw [h₁]; simp)
+    simp [Obs.isDeclass] at this
+
+/-- A program that passes `check` and declassifies only public expressions leaks only its
+public inputs: from low-equivalent states, the traces are equal. -/
+theorem ct_sound_declassPub (lk : LeakModel) (p : Policy) (s : Stmt) (hs : check lk p s = true)
+    (hd : s.declassPub p = true) :
+    ∀ σ₁ σ₂, LowEq p σ₁ σ₂ → EqRun p (exec lk s σ₁) (exec lk s σ₂) := by
+  induction s with
+  | skip => intro σ₁ σ₂ h; exact ⟨rfl, h⟩
+  | assign x e =>
+    intro σ₁ σ₂ h; exact (ct_sound lk p _ hs σ₁ σ₂ h).eqRun_of_noDeclass rfl
+  | load x a i =>
+    intro σ₁ σ₂ h; exact (ct_sound lk p _ hs σ₁ σ₂ h).eqRun_of_noDeclass rfl
+  | store a i e =>
+    intro σ₁ σ₂ h; exact (ct_sound lk p _ hs σ₁ σ₂ h).eqRun_of_noDeclass rfl
+  | seq s t ihs iht =>
+    intro σ₁ σ₂ h
+    simp only [check, Bool.and_eq_true] at hs
+    simp only [Stmt.declassPub, Bool.and_eq_true] at hd
+    exact (ihs hs.1 hd.1 _ _ h).bind (exec lk t) (iht hs.2 hd.2)
+  | ite c s t ihs iht =>
+    intro σ₁ σ₂ h
+    simp only [check, Bool.and_eq_true] at hs
+    simp only [Stmt.declassPub, Bool.and_eq_true] at hd
+    obtain ⟨⟨⟨hc, hcp⟩, hs'⟩, ht'⟩ := hs
+    have hv := evalE_pub lk p h c hcp
+    have hl := evalE_leak lk p h c hc
+    simp only [exec]
+    rw [hv, hl]
+    split
+    · have := (ihs hs' hd.1 _ _ h).prepend ((evalE lk σ₂ c).2 ++ [.branch true])
+      simpa using this
+    · have := (iht ht' hd.2 _ _ h).prepend ((evalE lk σ₂ c).2 ++ [.branch false])
+      simpa using this
+  | loop i lo hi b ih =>
+    intro σ₁ σ₂ h
+    simp only [check, Bool.and_eq_true] at hs
+    simp only [Stmt.declassPub] at hd
+    obtain ⟨⟨⟨⟨⟨_, hlo⟩, hlop⟩, hhi⟩, hhip⟩, hb⟩ := hs
+    have hvl := evalE_pub lk p h lo hlop
+    have hvh := evalE_pub lk p h hi hhip
+    simp only [exec]
+    rw [hvl, hvh, evalE_leak lk p h lo hlo, evalE_leak lk p h hi hhi]
+    have := (execLoop_eqRun p (exec lk b) (ih hb hd) i (evalE lk σ₂ lo).1
+      (iters (evalE lk σ₂ lo).1 (evalE lk σ₂ hi).1) 0 σ₁ σ₂ h).prepend
+      ((evalE lk σ₂ lo).2 ++ (evalE lk σ₂ hi).2 ++ [.bounds (evalE lk σ₂ lo).1 (evalE lk σ₂ hi).1])
+    simpa using this
+  | whl c fuel b ih =>
+    intro σ₁ σ₂ h
+    simp only [check, Bool.and_eq_true] at hs
+    simp only [Stmt.declassPub] at hd
+    obtain ⟨⟨hc, hcp⟩, hb⟩ := hs
+    exact execWhile_eqRun lk p c hc hcp (exec lk b) (ih hb hd) fuel σ₁ σ₂ h
+  | declassify x e =>
+    intro σ₁ σ₂ h
+    simp only [check] at hs
+    simp only [Stmt.declassPub] at hd
+    have hl := evalE_leak lk p h e hs
+    have hv := evalE_pub lk p h e hd
+    simp only [exec]
+    exact ⟨by simp [hl, hv], h.set x _ _ (fun _ => hv)⟩
+
+theorem ConstantTime.of_checkPub {lk : LeakModel} {p : Policy} {s : Stmt}
+    (hs : check lk p s = true) (hd : s.declassPub p = true) : ConstantTime lk p s :=
+  fun σ₁ σ₂ h => (ct_sound_declassPub lk p s hs hd σ₁ σ₂ h).1
+
 end CT

@@ -1,0 +1,128 @@
+import CT.EmitRust
+import KemImpl.MLKEM
+import KemImpl.XWing
+
+/-!
+Write the generated files of the Rust crate in `spec/kem/rust`: one module per scheme with the
+programs of `KemImpl.MLKEM` (ML-KEM-768 and ML-KEM-1024) and `KemImpl.XWing` printed by
+`CT.EmitRust`, a test-only module with SampleNTT on its own, and the inputs and outputs of the
+Lean interpreter on fixed inputs, which the crate's tests compare against.
+
+Each program is run in the interpreter first: the sizes of its temporary arrays are the sizes
+that run reached (for these programs indices depend only on public lengths, and Rust's bounds
+checks stop the program if one is ever exceeded), and the interpreter's outputs are the expected
+values. A parameter array the run grows beyond the size given is an error.
+
+Usage, from spec/kem: `lake exe emit-rust [DIR]` (default `rust`).
+-/
+
+open CT KemSpec
+
+namespace KemCheck.EmitRust
+
+def bytes (seed n : Nat) : Array Word :=
+  (Array.range n).map fun i => ((i * 131 + seed * 7919 + i * i * 17) % 256).toUInt64
+
+def arrSize (σ : State) (a : Arr) : Nat := (σ.mem[a]?.map (·.size)).getD 0
+
+/-- An array for the test data: `a=HEX` with two hex digits a word if every word is below 256,
+else `a:w=HEX` with four. -/
+def field (a : Arr) (xs : Array Word) : String :=
+  let wide := xs.any (· > 255)
+  let w := if wide then 4 else 2
+  let body := xs.foldl (fun s x =>
+    let d := Nat.toDigits 16 x.toNat
+    s ++ String.ofList (List.replicate (w - d.length) '0') ++ String.ofList d) ""
+  s!" {a}{if wide then ":w" else ""}={body}"
+
+/-- The Rust function for `prog`, a line for the test data, and the outputs. Parameter arrays
+are the inputs (with their contents) and the outputs (with their sizes); `ret` is a variable
+the function returns. -/
+def gen (fn : String) (prog : Stmt) (ins : List (Arr × Array Word)) (outs : List (Arr × Nat))
+    (ret : Option Var := none) : IO (String × String × Array (Array Word)) := do
+  let σ ← IO.lazyPure fun _ => run prog (State.ofInputs [] ins)
+  let io := ins.map (fun (a, xs) => (a, xs.size)) ++ outs
+  for (a, n) in io do
+    if arrSize σ a > n then throw <| IO.userError s!"{fn}: the run grows {a} to {arrSize σ a} > {n}"
+  let tmp := EmitC.sizesFromRun σ (io.map (·.1))
+  let res := outs.map fun (a, n) => σ.take a n
+  let line := s!"{fn}" ++
+    ins.foldl (fun s (a, xs) => s ++ field a xs) "" ++ " ->" ++
+    (outs.zip res).foldl (fun s ((a, _), xs) => s ++ field a xs) "" ++
+    (match ret with | some x => s!" ret={σ.get x}" | none => "")
+  IO.println s!"{fn}: {tmp.length} temporary arrays"
+  (← IO.getStdout).flush
+  return (EmitRust.function fn prog io tmp ret, line, res.toArray)
+
+/-- The module for one ML-KEM parameter set, and its test lines. The decapsulation case is run
+on the ciphertext encapsulation produced and on one with a byte changed. -/
+def mlkem (p : KemSpec.MLKEM.Params) (seed : Nat) : IO (String × List String) := do
+  let (kg, l1, o) ← gen "keygen" (KemImpl.MLKEM.keyGenProg p) [("d", bytes seed 32), ("z", bytes (seed + 1) 32)]
+    [("ek", p.ekLen), ("dk", p.dkLen)]
+  let (ek, dk) := (o[0]!, o[1]!)
+  let (en, l2, o) ← gen "encaps" (KemImpl.MLKEM.encapsProg p) [("ek", ek), ("m", bytes (seed + 2) 32)]
+    [("ct", p.ctLen), ("ss", 32)]
+  let ct := o[0]!
+  let ekc := dk.extract (384 * p.k) (768 * p.k + 32)
+  let (de, l3, _) ← gen "decaps" (KemImpl.MLKEM.decapsProg p) [("dk", dk), ("ek", ekc), ("ct", ct)]
+    [("ss", 32)]
+  let bad := ct.set! 5 (ct[5]! ^^^ 1)
+  let (_, l4, _) ← gen "decaps" (KemImpl.MLKEM.decapsProg p) [("dk", dk), ("ek", ekc), ("ct", bad)]
+    [("ss", 32)]
+  let (ec, l5, _) ← gen "ek_check" (KemImpl.MLKEM.ekCheckProg p) [("ek", ek)] [] (some "Mok")
+  -- an encapsulation key with a coefficient ≥ q: bytes 0..2 = ff ff ff
+  let ekBad := (ek.set! 0 255).set! 1 255
+  let (_, l6, _) ← gen "ek_check" (KemImpl.MLKEM.ekCheckProg p) [("ek", ekBad)] [] (some "Mok")
+  let (dc, l7, _) ← gen "dk_check" (KemImpl.MLKEM.dkCheckProg p) [("dk", dk)] [] (some "Mok")
+  let dkBad := dk.set! (768 * p.k + 40) (dk[768 * p.k + 40]! ^^^ 1)
+  let (_, l8, _) ← gen "dk_check" (KemImpl.MLKEM.dkCheckProg p) [("dk", dkBad)] [] (some "Mok")
+  return (EmitRust.prelude ++ "\n" ++ kg ++ "\n" ++ en ++ "\n" ++ de ++ "\n" ++ ec ++ "\n" ++ dc,
+    [l1, l2, l3, l4, l5, l6, l7, l8].map (s!"{p.name} " ++ ·))
+
+def xwing (seed : Nat) : IO (String × List String) := do
+  let sk := bytes seed 32
+  let (kg, l1, o) ← gen "keygen" KemImpl.XWing.keyGenProg [("sk", sk)] [("pk", 1216)]
+  let (en, l2, o) ← gen "encaps" KemImpl.XWing.encapsProg [("pk", o[0]!), ("eseed", bytes (seed + 1) 64)]
+    [("ct", 1120), ("ss", 32)]
+  let ct := o[0]!
+  let (de, l3, _) ← gen "decaps" KemImpl.XWing.decapsProg [("sk", sk), ("ct", ct)] [("ss", 32)]
+  let bad := ct.set! 5 (ct[5]! ^^^ 1)
+  let (_, l4, _) ← gen "decaps" KemImpl.XWing.decapsProg [("sk", sk), ("ct", bad)] [("ss", 32)]
+  return (EmitRust.prelude ++ "\n" ++ kg ++ "\n" ++ en ++ "\n" ++ de,
+    [l1, l2, l3, l4].map ("X-Wing " ++ ·))
+
+/-- SampleNTT on its own, for ML-KEM-768's `k = 3`, with the usual 5 blocks and with 1 block,
+which takes the rare branch on every entry (`KemImpl/MLKEM/Sample.lean`). -/
+def sample (seed : Nat) : IO (String × List String) := do
+  let rho := bytes seed 32
+  let (f5, l1, _) ← gen "gen_matrix_5" (KemImpl.MLKEM.genMatrixS "Ta" 3 ⟨"rho", 0⟩ "A" 5)
+    [("rho", rho)] [("A", 2304)]
+  let (f1, l2, _) ← gen "gen_matrix_1" (KemImpl.MLKEM.genMatrixS "Ta" 3 ⟨"rho", 0⟩ "A" 1)
+    [("rho", rho)] [("A", 2304)]
+  return (EmitRust.prelude ++ "\n" ++ f5 ++ "\n" ++ f1, [l1, l2].map ("SampleNTT " ++ ·))
+
+def main (args : List String) : IO UInt32 := do
+  let dir : System.FilePath := args.headD "rust"
+  IO.FS.createDirAll (dir / "src" / "gen")
+  IO.FS.createDirAll (dir / "tests" / "data")
+  let (m768, t1) ← mlkem KemSpec.MLKEM.mlkem768 10
+  let (m1024, t2) ← mlkem KemSpec.MLKEM.mlkem1024 20
+  let (xw, t3) ← xwing 30
+  let (sm, t4) ← sample 40
+  IO.FS.writeFile (dir / "src" / "gen" / "mlkem768.rs") m768
+  IO.FS.writeFile (dir / "src" / "gen" / "mlkem1024.rs") m1024
+  IO.FS.writeFile (dir / "src" / "gen" / "xwing.rs") xw
+  IO.FS.writeFile (dir / "src" / "gen" / "sample.rs") sm
+  IO.FS.writeFile (dir / "src" / "gen" / "mod.rs") <|
+    "// Generated by `lake exe emit-rust` from the programs in spec/kem. Do not edit.\n" ++
+    "pub(crate) mod mlkem768;\npub(crate) mod mlkem1024;\npub(crate) mod xwing;\n" ++
+    "#[cfg(test)]\npub(crate) mod sample;\n"
+  IO.FS.writeFile (dir / "tests" / "data" / "interpreter.txt") <|
+    "# Generated by `lake exe emit-rust`: each line is a function, its inputs and the outputs the\n" ++
+    "# Lean interpreter computes, arrays as hex bytes.\n" ++
+    "\n".intercalate (t1 ++ t2 ++ t3 ++ t4) ++ "\n"
+  return 0
+
+end KemCheck.EmitRust
+
+def main (args : List String) : IO UInt32 := KemCheck.EmitRust.main args

@@ -58,7 +58,7 @@ checks.append({"check": "lake build (CT, KemSpec, KemImpl, KemCheck, and Checks:
                "detail": (so + se).strip().splitlines()[-1:] })
 
 exes = sorted(f"check-{p.stem.lower()}" for p in (here / "KemCheck").glob("*.lean")
-              if p.stem not in ("EmitC", "Progs"))  # Progs.lean is the shared program list
+              if p.stem not in ("EmitC", "EmitRust", "Progs"))  # Progs.lean is the shared program list
 for exe in exes:
     code, so, se = run([lake, "build", exe])
     if code != 0:
