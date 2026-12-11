@@ -104,7 +104,9 @@ def genMatrixS (pfx : String) (k : Nat) (rho : Loc) (A : Arr) (nb : Nat := sampl
         forR s (cst N - sh) (cst N) (block [
           ld x W (v s),
           st W (v s) (v x &&& ((0 : Exp) - stays (v x)))])]),
-      forR s 0 256 (block [ld x W (v s), st A (v o + v s) (v x &&& 0xFFF)]),
+      -- the first 256 slots, or all `N` if there are fewer (only in the checks' runs with fewer
+      -- than three blocks; the rare branch then writes the rest)
+      forR s 0 (cst (min 256 N)) (block [ld x W (v s), st A (v o + v s) (v x &&& 0xFFF)]),
       -- fewer than 256 accepted: publish that, then continue as Algorithm 7 does
       .declassify sf (ltBit (v cn) 256),
       ifNZ (v sf) (block [

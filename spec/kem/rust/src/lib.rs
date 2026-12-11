@@ -1,0 +1,234 @@
+//! ML-KEM-768, ML-KEM-1024 (FIPS 203) and X-Wing (draft-connolly-cfrg-xwing-kem-06), printed as
+//! Rust from the constant-time programs in `spec/kem` (`lake exe emit-rust`, files in `gen/`).
+//!
+//! What is proved and what is not:
+//! - In Lean, each program passes the constant-time checker, so its trace (branches, memory
+//!   indices, loop bounds, operands of division) depends only on its public inputs; the
+//!   receiver-key theorems (`KemImpl/RecipientKey.lean`) show the same for encapsulation with the
+//!   receiver's key secret, up to a bit set with probability below 2^-257.
+//! - The printer (`CT/EmitRust.lean`) and the Rust compiler are not verified. The printed code
+//!   is tested: against the Lean interpreter (`src/tests.rs`), against the standards' vectors
+//!   and other implementations (`tests/`), and under valgrind's memcheck with the secret inputs
+//!   marked undefined.
+//! - That the programs compute ML-KEM and X-Wing is tested on vectors, not proved.
+//!
+//! The functions take their randomness as arguments (`*_derand`); the caller draws it from a
+//! cryptographic generator. Key and shared-secret outputs are plain arrays: the caller owns them
+//! and should overwrite them when done. Internal buffers are overwritten before return.
+
+mod ct;
+mod gen;
+
+#[cfg(feature = "memcheck")]
+pub use ct::memcheck;
+
+#[cfg(test)]
+mod tests;
+
+/// Why an input was refused.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Error {
+    /// An input has the wrong length.
+    Length,
+    /// The encapsulation key fails FIPS 203's modulus check (§7.2).
+    EncapsulationKey,
+    /// The decapsulation key fails FIPS 203's hash check (§7.3).
+    DecapsulationKey,
+}
+
+impl core::fmt::Display for Error {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str(match self {
+            Error::Length => "input of the wrong length",
+            Error::EncapsulationKey => "encapsulation key fails the modulus check",
+            Error::DecapsulationKey => "decapsulation key fails the hash check",
+        })
+    }
+}
+
+impl std::error::Error for Error {}
+
+/// One word per byte, as the programs take their inputs.
+fn words(b: &[u8]) -> Vec<u64> {
+    b.iter().map(|&x| x as u64).collect()
+}
+
+/// The programs' outputs are bytes, one per word.
+fn to_bytes<const N: usize>(w: &[u64]) -> [u8; N] {
+    let mut out = [0u8; N];
+    for (o, &x) in out.iter_mut().zip(w) {
+        debug_assert!(x < 256);
+        *o = x as u8;
+    }
+    out
+}
+
+/// A buffer of words holding secret bytes, overwritten when dropped.
+struct Secret(Vec<u64>);
+
+impl Secret {
+    fn from_bytes(b: &[u8]) -> Self {
+        Secret(words(b))
+    }
+    fn zeros(n: usize) -> Self {
+        Secret(vec![0u64; n])
+    }
+}
+
+impl Drop for Secret {
+    fn drop(&mut self) {
+        ct::wipe(&mut self.0);
+    }
+}
+
+macro_rules! mlkem {
+    ($name:ident, $gen:ident, $doc:literal, $k:literal, $du:literal, $dv:literal) => {
+        #[doc = $doc]
+        pub mod $name {
+            use crate::{ct, gen::$gen as g, to_bytes, words, Error, Secret};
+
+            /// Length of an encapsulation key, `384k + 32`.
+            pub const EK_LEN: usize = 384 * $k + 32;
+            /// Length of a decapsulation key, `768k + 96`.
+            pub const DK_LEN: usize = 768 * $k + 96;
+            /// Length of a ciphertext, `32 (d_u k + d_v)`.
+            pub const CT_LEN: usize = 32 * ($du * $k + $dv);
+            /// Length of a shared secret.
+            pub const SS_LEN: usize = 32;
+
+            /// `ML-KEM.KeyGen_internal(d, z)` (Algorithm 16): `(ek, dk)`.
+            pub fn keygen_derand(d: &[u8; 32], z: &[u8; 32]) -> ([u8; EK_LEN], [u8; DK_LEN]) {
+                let mut d = Secret::from_bytes(d);
+                let mut z = Secret::from_bytes(z);
+                let mut ek = vec![0u64; EK_LEN];
+                let mut dk = Secret::zeros(DK_LEN);
+                g::keygen(&mut d.0, &mut z.0, &mut ek, &mut dk.0);
+                (to_bytes(&ek), to_bytes(&dk.0))
+            }
+
+            /// FIPS 203's input checks on an encapsulation key (§7.2): the length, and that
+            /// every coefficient is below `q`.
+            pub fn check_encapsulation_key(ek: &[u8]) -> Result<(), Error> {
+                if ek.len() != EK_LEN {
+                    return Err(Error::Length);
+                }
+                let mut w = words(ek);
+                if g::ek_check(&mut w) == 1 {
+                    Ok(())
+                } else {
+                    Err(Error::EncapsulationKey)
+                }
+            }
+
+            /// FIPS 203's input checks on a decapsulation key (§7.3): the length, and that it
+            /// holds the hash of its encapsulation key. The result depends on the secret key;
+            /// it is published on purpose, as a key that fails the check is not used.
+            pub fn check_decapsulation_key(dk: &[u8]) -> Result<(), Error> {
+                if dk.len() != DK_LEN {
+                    return Err(Error::Length);
+                }
+                let mut w = Secret::from_bytes(dk);
+                let ok = g::dk_check(&mut w.0);
+                ct::declassified(&ok);
+                if ok == 1 {
+                    Ok(())
+                } else {
+                    Err(Error::DecapsulationKey)
+                }
+            }
+
+            /// `ML-KEM.Encaps_internal(ek, m)` (Algorithm 17) after the input checks:
+            /// `(ct, K)`.
+            pub fn encaps_derand(
+                ek: &[u8],
+                m: &[u8; 32],
+            ) -> Result<([u8; CT_LEN], [u8; SS_LEN]), Error> {
+                check_encapsulation_key(ek)?;
+                let mut ekw = words(ek);
+                let mut m = Secret::from_bytes(m);
+                let mut ct = vec![0u64; CT_LEN];
+                let mut ss = Secret::zeros(SS_LEN);
+                g::encaps(&mut ekw, &mut m.0, &mut ct, &mut ss.0);
+                Ok((to_bytes(&ct), to_bytes(&ss.0)))
+            }
+
+            /// `ML-KEM.Decaps_internal(dk, c)` (Algorithm 18) after the input checks. A
+            /// ciphertext of the right length that does not decrypt to itself gives the
+            /// implicit-rejection key.
+            pub fn decaps(dk: &[u8], ct: &[u8]) -> Result<[u8; SS_LEN], Error> {
+                if ct.len() != CT_LEN {
+                    return Err(Error::Length);
+                }
+                check_decapsulation_key(dk)?;
+                let mut dkw = Secret::from_bytes(dk);
+                // the program reads the encapsulation key held in dk as a separate input
+                let mut ekw = Secret::from_bytes(&dk[384 * $k..768 * $k + 32]);
+                let mut ctw = words(ct);
+                let mut ss = Secret::zeros(SS_LEN);
+                g::decaps(&mut dkw.0, &mut ekw.0, &mut ctw, &mut ss.0);
+                Ok(to_bytes(&ss.0))
+            }
+        }
+    };
+}
+
+mlkem!(mlkem768, mlkem768, "ML-KEM-768 (FIPS 203, k = 3).", 3, 10, 4);
+mlkem!(mlkem1024, mlkem1024, "ML-KEM-1024 (FIPS 203, k = 4).", 4, 11, 5);
+
+/// X-Wing (draft-connolly-cfrg-xwing-kem-06): ML-KEM-768 and X25519 with a SHA3-256 combiner.
+pub mod xwing {
+    use crate::{gen::xwing as g, mlkem768, to_bytes, words, Error, Secret};
+
+    /// Length of a decapsulation key: the 32-byte seed.
+    pub const SK_LEN: usize = 32;
+    /// Length of an encapsulation key: the ML-KEM-768 key and the X25519 key.
+    pub const PK_LEN: usize = 1216;
+    /// Length of a ciphertext.
+    pub const CT_LEN: usize = 1120;
+    /// Length of a shared secret.
+    pub const SS_LEN: usize = 32;
+
+    /// The encapsulation key of the decapsulation key `sk` (`GenerateKeyPairDerand`).
+    pub fn public_key(sk: &[u8; SK_LEN]) -> [u8; PK_LEN] {
+        let mut skw = Secret::from_bytes(sk);
+        let mut pk = vec![0u64; PK_LEN];
+        g::keygen(&mut skw.0, &mut pk);
+        to_bytes(&pk)
+    }
+
+    /// FIPS 203's modulus check on the ML-KEM-768 part, and the length.
+    pub fn check_encapsulation_key(pk: &[u8]) -> Result<(), Error> {
+        if pk.len() != PK_LEN {
+            return Err(Error::Length);
+        }
+        mlkem768::check_encapsulation_key(&pk[..mlkem768::EK_LEN])
+    }
+
+    /// `EncapsulateDerand(pk, eseed)` after `check_encapsulation_key`: `(ct, ss)`. `eseed` is
+    /// the ML-KEM randomness followed by the X25519 ephemeral key.
+    pub fn encaps_derand(
+        pk: &[u8],
+        eseed: &[u8; 64],
+    ) -> Result<([u8; CT_LEN], [u8; SS_LEN]), Error> {
+        check_encapsulation_key(pk)?;
+        let mut pkw = words(pk);
+        let mut e = Secret::from_bytes(eseed);
+        let mut ct = vec![0u64; CT_LEN];
+        let mut ss = Secret::zeros(SS_LEN);
+        g::encaps(&mut pkw, &mut e.0, &mut ct, &mut ss.0);
+        Ok((to_bytes(&ct), to_bytes(&ss.0)))
+    }
+
+    /// `Decapsulate(sk, ct)`. It re-derives the encapsulation key from the seed, so it needs
+    /// no key check.
+    pub fn decaps(sk: &[u8; SK_LEN], ct: &[u8]) -> Result<[u8; SS_LEN], Error> {
+        if ct.len() != CT_LEN {
+            return Err(Error::Length);
+        }
+        let mut skw = Secret::from_bytes(sk);
+        let mut ctw = words(ct);
+        let mut ss = Secret::zeros(SS_LEN);
+        g::decaps(&mut skw.0, &mut ctw, &mut ss.0);
+        Ok(to_bytes(&ss.0))
+    }
+}

@@ -1,0 +1,19 @@
+[package]
+name = "kem-ct"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "ML-KEM-768, ML-KEM-1024 and X-Wing printed from the constant-time programs of spec/kem"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[features]
+# Mark declassified values as defined for valgrind's memcheck (x86-64 only).
+memcheck = []
+
+[profile.release]
+debug = 1
+
+[workspace]
