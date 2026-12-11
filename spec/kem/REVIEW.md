@@ -7,11 +7,11 @@ For each KEM family the suites draft considers, we wrote an executable specifica
 We TL;DR:
 - the checker, its soundness proof, the run of the checker on each program, and the agreement of specification and implementation with the test vectors need no review
 - a reviewer needs to check seven things: the leakage model, the theorem statements, the inputs each program takes as public, the seven values programs publish on purpose, that each specification says what its standard says, the step from the language to machine code, and the axioms the arithmetic lemmas add
-- the step to machine code is tested, not proved: printed as plain C, eight of the nine KEMs get memcheck reports under clang, and in ML-KEM-768 decapsulation the machine code reads an address that depends on whether the ciphertext was valid; printed with value barriers, memcheck reports nothing
+- the step to machine code is tested, not proved: printed as plain C, eight of the nine KEMs get memcheck reports under clang, and in ML-KEM-768 decapsulation the machine code reads an address that depends on whether the ciphertext was valid; printed with value barriers, memcheck reports nothing. ML-KEM and X-Wing are also printed as Rust with barriers (`rust/`), which the wallet runs; memcheck reports nothing there either
 - a second pass, looking for what those checks miss, found that ML-KEM, X-Wing and FrodoKEM-AES encapsulation took time that depends on the recipient's public key, which matters when the key is known only to the recipient's senders. ML-KEM's sampler now squeezes a fixed five SHAKE128 blocks per matrix entry and keeps the accepted candidates without branching on them, and a theorem shows ML-KEM's and X-Wing's traces independent of the key except for a bit that is set with probability below 2^-257, as it does for the other families; FrodoKEM-AES still depends on it. The same pass found that five programs read past an array in the printed C, without effect on any output (fixed); and that CSIDH's round bound left the action unfinished with probability 2^-72 (raised)
 - the constants the specifications take from their documents were recomputed or checked against the property their construction needs, with a control for each check; all hold, FrodoKEM's noise tables included. What is still taken on trust is listed
 
-Paths below are relative to `spec/kem`. The record of the last full run is `bench/results/2026-12-10-kem-ct-families-3.json`: 417 theorems, none with `sorryAx`; the 151 constant-time theorems (124 strict, 27 relaxed) use only `propext`, `Classical.choice` and `Quot.sound`, and the build's own checks passed. The loop-bound figures are in `bench/results/2026-12-10-kem-loop-bounds-2.json`, the constants checks in `bench/results/2026-12-10-kem-constants.json`.
+Paths below are relative to `spec/kem`. The record of the last full run is `bench/results/2026-12-11-kem-ct-families.json`: 432 theorems, none with `sorryAx`; the 152 constant-time theorems (125 strict, 27 relaxed) use only `propext`, `Classical.choice` and `Quot.sound`, and the build's own checks passed. The loop-bound figures are in `bench/results/2026-12-11-kem-loop-bounds.json`, the constants checks in `bench/results/2026-12-10-kem-constants.json`, and the Rust crate's tests in `bench/results/2026-12-11-kem-ct-rust-2.json`.
 
 ## What is built
 
@@ -32,7 +32,10 @@ Paths below are relative to `spec/kem`. The record of the last full run is `benc
         |        (and on the values the program declassifies)
         |
         +--> CT/EmitC.lean (not verified) --> C --> gcc, clang --> valgrind memcheck,
-                                                                  AddressSanitizer, UBSan
+        |                                                         AddressSanitizer, UBSan
+        |
+        +--> CT/EmitRust.lean (not verified) --> Rust (rust/, ML-KEM and X-Wing) --> rustc
+                                                 --> vectors, libcrux, valgrind memcheck, wasm32
 ```
 
 Ten families: ML-KEM, X25519 and X-Wing, NTRU, sntrup761, Kopis and Xiphos, CSIDH, FrodoKEM, HQC, Classic McEliece, BIKE. The README's status table lists the documents, parameter sets and vector sources.
@@ -139,6 +142,8 @@ Printed with value barriers (every variable read and every computed value passed
 Not every report is a leak. Memcheck tracks which values were computed from secrets, not whether a branch or an address actually changes with them. It reports vector shifts by a secret amount (HQC's plain gcc builds, and BIKE's at gcc -O3), which are constant time on x86. It also reports HQC's fixed-weight sampler under gcc, which counts the loop over `rt` with `rt - ny` (`ny` is secret): the addresses read and the number of iterations are those of the C, but they are computed from `ny`. The README lists the cases whose machine code was read.
 
 What this does not show: it is one input on one machine, and memcheck does not see variable-time instructions such as division.
+
+`CT/EmitRust.lean` prints ML-KEM-768, ML-KEM-1024 and X-Wing as Rust (`rust/src/gen/`), with the barrier on every read and computed value: an empty `asm` statement on x86-64 and AArch64, and `core::hint::black_box`, which Rust calls best effort, elsewhere. Indices are bounds-checked, so a panic can come only from an index, which the theorems show public. This printer is not verified either. `rust/record.py` compares the printed functions with the interpreter, runs the vectors and 1,000 random rounds per KEM against libcrux, runs every function under memcheck with the secret inputs and the receiver's public key undefined (no report; both controls reported), and runs the tests built for wasm32-wasip1. For WebAssembly that says only that the bytes are right: the engine compiles the code again, and nothing here checks what it makes.
 
 ### 7. Axioms in the arithmetic lemmas
 
@@ -276,6 +281,12 @@ python3 analysis/bounds.py
 
 ```bash
 python3 analysis/constants.py lake   # five seconds
+```
+
+The Rust crate, with the same vector root plus NIST's ACVP sets and draft-06's X-Wing vectors (its docstring lists them); it needs valgrind, Node and the wasm32-wasip1 target:
+
+```bash
+python3 rust/record.py <vector root>
 ```
 
 ## The public inputs and declassified variables of each program

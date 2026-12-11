@@ -46,6 +46,7 @@ code wallets run is a further step, which this repository does not have yet.
 | SymCrypt's Rust ML-KEM | Rust | translated to Lean by Charon and Aeneas; each public function proved in Lean against SymCrypt's Lean transcription of FIPS 203 and FIPS 202 | the Lean proofs from empty, and the wallet's three calls proved the same way (`2026-12-03-symcrypt-*.json`) |
 | libcrux-ml-kem | Rust | extracted to F* by hax; proofs in F* discharged by the Z3 SMT solver | the full F* check, and the two modules its build admits, checked (`2026-12-03-libcrux-mlkem-fstar*.json`) |
 | Jazzline's X-Wing | Jasmin, compiled to x86-64 assembly | EasyCrypt proofs that the extracted Jasmin code computes the artifact's X-Wing specification; X25519 arithmetic proved with CryptoLine; Jasmin's compiler proved correct in Coq | the build, the CryptoLine models and the EasyCrypt proofs under two EasyCrypt versions (`2026-12-03-jazzline-xwing-*.json`) |
+| `kem-ct` (`spec/kem/rust`), which the wallet runs | Rust printed from this repository's Lean programs | a constant-time checker proved sound in Lean and run by Lean's kernel on each program, and theorems that encapsulation's timing does not depend on the receiver's key; the printer and rustc are not verified, and that the code computes ML-KEM and X-Wing is tested, not proved | everything (`2026-12-11-kem-ct-*.json`) |
 | mlkem-native | C and assembly | per its README, C memory safety by the CBMC model checker, and assembly correctness and constant time in HOL Light | not re-run |
 
 What each tool is:
@@ -67,7 +68,8 @@ commit and command. In short: SymCrypt's proofs re-check from empty with no `sor
 theorems; libcrux's build checks with every SMT query admitted, and 31 of 142 modules fail when
 checked in full; no public EasyCrypt runs Jazzline's three X-Wing correctness theorems, and the
 theories they load leave 59 Keccak lemmas unproved. None of the three is both released for wallets and
-proved constant time on every target a wallet ships.
+proved constant time on every target a wallet ships. `kem-ct` has the opposite gap: its timing is
+proved, in its own language, and its function is only tested.
 
 ## Sources
 

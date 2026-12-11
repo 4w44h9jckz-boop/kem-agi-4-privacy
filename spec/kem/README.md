@@ -5,8 +5,8 @@ specification written from the standard and an implementation in a small languag
 leakage Lean models. Each implementation comes with a theorem that it is constant time. It
 uses core Lean only (no Mathlib), `leanprover/lean4:v4.36.0`.
 
-Nobody outside this repository has reviewed it. Do not use the programs, or the C printed from
-them, with real keys.
+Nobody outside this repository has reviewed it. Do not use the programs, or the C and Rust
+printed from them, with real keys.
 
 [`REVIEW.md`](REVIEW.md) is written for a reviewer: it separates what the machine checks from
 what needs a person, and lists each program's public inputs and declassified values.
@@ -17,6 +17,7 @@ what needs a person, and lists each program's public inputs and declassified val
 | check the proofs | `lake build`, which also fails on an axiom outside the allowed set, a changed statement, or the kernel's checking turned off |
 | check that generated files and records are current | `python3 check.py lake`, after `lake build` |
 | run everything and write a record | `python3 record.py ...` (`REVIEW.md`, "How to check it again") |
+| use or test the Rust printing of ML-KEM and X-Wing | [`rust/README.md`](rust/README.md) |
 
 ## The constant-time model (`CT/`)
 
@@ -63,7 +64,8 @@ axiom, which `#print axioms` lists.
 ### What the model does not cover
 
 - **The program as it runs on a CPU.** The theorem is about this language. `CT/EmitC.lean`
-  prints programs as C, statement for statement, but the printer is not verified, and the C
+  prints programs as C, statement for statement, and `CT/EmitRust.lean` prints ML-KEM and X-Wing
+  as Rust (`rust/`), but neither printer is verified, and the C
   compiler can add branches or table lookups (or remove them). `ctc/run.sh` covers part of this
   gap by testing. It compiles the printed C with gcc and clang at -O2 and -O3 and compares the
   output with the interpreter's. It then runs the binary under valgrind's memcheck with the
@@ -254,6 +256,15 @@ FrodoKEM, X25519 and CSIDH are not. In the cases whose machine code was read:
 
 The record lists every report (`memcheck_reports`), with the kind and count of memcheck errors.
 The barrier printing must pass: the record's check fails on any memcheck report there.
+
+### Rust
+
+`emit-rust` prints ML-KEM-768, ML-KEM-1024 and X-Wing (key generation, the key checks,
+encapsulation and decapsulation) and the sampler as Rust in `rust/src/gen/`, always with value
+barriers, and `check.py` fails if those files are stale. `rust/` is the crate around them, which
+the wallet's suites `0x01` and `0x03` run. `rust/record.py` runs its tests: against the
+interpreter, the vectors and libcrux, under memcheck with two controls, and built for
+WebAssembly (`rust/README.md`).
 
 ### Gaps
 

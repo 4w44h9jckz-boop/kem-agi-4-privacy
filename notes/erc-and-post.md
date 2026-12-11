@@ -40,6 +40,13 @@ each directory's README, `bench/README.md` and `spec/TUTORIAL.md`.
   `wallet/src/bin/vectors.rs` gives the map. The values are unchanged. Regenerating the set
   rewrites every header, its commit and each file's SHA3-256 in `erc/assets/vectors/README.md`, so
   it waits for the next regeneration, or for filing, whichever comes first.
+- the table of obligations in Security Considerations (the row "the implementation matches its
+  KEM, is memory safe and constant time") names SymCrypt's ML-KEM-1024 for `0x03` and Jazzline's
+  X-Wing for `0x01`. Since `c233c93` the wallet runs `kem-ct` for both (`spec/kem/rust`): constant
+  time proved in spec/kem's language, on the receiver's key too, and functional correctness tested,
+  not proved (`wallet/README.md`; `bench/results/2026-12-11-kem-ct-rust-2.json`,
+  `2026-12-11-kem-differential.json`). Whether the row names the implementation the wallet runs,
+  or the proved ones it compares with, and its new text, are the authors' decisions.
 
 ## What the texts may say about the Lean proofs
 
