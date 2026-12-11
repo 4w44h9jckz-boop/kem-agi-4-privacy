@@ -1,0 +1,2261 @@
+{
+  "retrieved": "2026-12-11T16:45:12.869263+00:00",
+  "commit": "2be88d4916cc2c8e1524c466cf58ee1e6fc4505e",
+  "command": "python3 spec/check_spec.py /root/.elan/bin/lake --privacy",
+  "inputs": [
+    "spec/lean/PQSAP.lean",
+    "spec/lean/Lists.lean",
+    "spec/lean/Axioms.lean",
+    "spec/lean/Checks/Axioms.lean",
+    "spec/lean/lakefile.lean",
+    "spec/lean/lean-toolchain",
+    "spec/vcvio/lakefile.lean",
+    "spec/vcvio/lake-manifest.json",
+    "spec/vcvio/Privacy.lean",
+    "spec/vcvio/Privacy/*.lean",
+    "spec/vcvio/Axioms.lean",
+    "spec/vcvio/PrivacyChecks/Axioms.lean"
+  ],
+  "lean_version": "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+  "commands": [
+    "lake build",
+    "lake env lean Axioms.lean"
+  ],
+  "evals": [
+    "true",
+    "true",
+    "true",
+    "some 42",
+    "some 42",
+    "some (PQSAP.Suite.ab)",
+    "some (PQSAP.Suite.a)",
+    "none",
+    "some (PQSAP.SpendId.account)",
+    "some (PQSAP.SpendId.eoa)",
+    "some (PQSAP.SpendId.account, 27, some 42)",
+    "none",
+    "none",
+    "some 0",
+    "some 1"
+  ],
+  "expected_evals": [
+    "true",
+    "true",
+    "true",
+    "some 42",
+    "some 42",
+    "some (PQSAP.Suite.ab)",
+    "some (PQSAP.Suite.a)",
+    "none",
+    "some (PQSAP.SpendId.account)",
+    "some (PQSAP.SpendId.eoa)",
+    "some (PQSAP.SpendId.account, 27, some 42)",
+    "none",
+    "none",
+    "some 0",
+    "some 1"
+  ],
+  "axioms": {
+    "scan_correct": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "spend_correct": [
+      "propext"
+    ],
+    "hybrid_correct": [
+      "propext"
+    ],
+    "agile_scan_correct": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "pool_receive_correct": [
+      "propext"
+    ],
+    "toyA_correct": [
+      "propext"
+    ],
+    "toyB_correct": [
+      "propext"
+    ],
+    "toyAB_correct": [
+      "propext"
+    ],
+    "toyC_correct": [
+      "propext"
+    ],
+    "suites_correct": [
+      "propext"
+    ],
+    "toyAeadNat_correct": [
+      "propext"
+    ],
+    "toyAeadInt_correct": [
+      "propext"
+    ],
+    "chooseSuite_accepts": [
+      "propext"
+    ],
+    "chooseSpend_accepts": [
+      "propext"
+    ],
+    "pay_eq": [
+      "propext"
+    ],
+    "pay_not_denied": [
+      "propext"
+    ],
+    "no_payment_if_all_denied": [
+      "propext",
+      "Quot.sound"
+    ],
+    "no_payment_if_all_spends_denied": [
+      "propext",
+      "Quot.sound"
+    ],
+    "findSome_spec": [
+      "propext",
+      "Quot.sound"
+    ],
+    "findSome_head": [
+      "propext"
+    ],
+    "pay_found": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "pay_found_under_chosen": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "pay_noninterference": [
+      "propext",
+      "Quot.sound"
+    ],
+    "scan_noninterference": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "scan_other_keys": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "pause": [
+      "propext"
+    ],
+    "pause_resumes": [
+      "propext"
+    ],
+    "payCommitted_matches": [
+      "propext"
+    ],
+    "payCommitted_none_of_mismatch": [
+      "propext"
+    ],
+    "pay_found_committed": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "pause_committed": [
+      "propext"
+    ],
+    "toySpending_separated": [
+      "propext",
+      "Quot.sound"
+    ],
+    "toy_pay_found": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "toy_pay_found_under_chosen": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "ercSpending_separated": []
+  },
+  "errors": [],
+  "warnings": [],
+  "swap": null,
+  "privacy": {
+    "package": "spec/vcvio",
+    "pins": {
+      "VCVio": "0ac1b41eba007fea9536ebe4818fab228f9b0869",
+      "mathlib": "fc4f59e577feb1a4956671bc04ac18aaaf8cd842",
+      "QuantumFoundations": "5ecbeec205ce3e9e4a5b7cb900c181884856ba19",
+      "PolyFun": "7f64d8b21a0e52d5f84b1a9477e9e65e44edf429",
+      "plausible": "054b228ce0ac61d767c6e71ba73a24728f191b72",
+      "LeanSearchClient": "4fb58e749ef3fc0395fe274f6cab70c2ea85f1c9",
+      "importGraph": "8370c640afcd1cc3fb1cb9bf1560cc66eafee5e0",
+      "proofwidgets": "2f0f3520daeac2d9310ff25b7a877a0e5cdaa203",
+      "aesop": "66ff77cf0c4c898799e4b94d14db55f7a02d0c5a",
+      "Qq": "ff055a2fcc835935e0ae607339b455a5f5896b4b",
+      "batteries": "b4b25a3886a16daacaf6615c2eea7170a6e8f458",
+      "cslib": "22b39634cb3dc80d829683ad1f65c5680b722309",
+      "Cli": "50810f72af7618bee62fe9800dc26e806c188703"
+    },
+    "terms": [
+      {
+        "term": "a suite's functional correctness gives VCVio's perfect correctness of its KEM",
+        "status": "proved",
+        "lean": [
+          "KEM.toScheme_correctnessExperiment",
+          "KEM.toScheme_perfectlyCorrect",
+          "ERCSuite.perfectlyCorrect"
+        ]
+      },
+      {
+        "term": "a suite's security terms are stated in a model (SecModel): the standard model, or one whose scheme also queries oracles, with equations that make the scheme the suite's KEM when its oracles are answered by the suite's functions",
+        "status": "defined",
+        "lean_defined": [
+          "SecModel.standard"
+        ]
+      },
+      {
+        "term": "on lists of ERCSuite: every payment under any deny lists is found, under the spending scheme chosen, and its key and note open",
+        "status": "proved",
+        "lean": [
+          "erc_pay_found",
+          "erc_pay_found_under_chosen",
+          "toy_erc_pay_found",
+          "toy_erc_pay_found_under_chosen",
+          "toy_erc_pay_noninterference"
+        ]
+      },
+      {
+        "term": "X25519, as a Diffie-Hellman KEM, is correct",
+        "status": "proved",
+        "lean": [
+          "dhKEM_correct"
+        ]
+      },
+      {
+        "term": "X25519's ciphertext does not depend on the receiver's key; the ciphertext-only ANO-CPA experiment is the same computation for both keys (weak anonymity, no hardness assumption)",
+        "status": "proved",
+        "lean": [
+          "dhKEM_ciphertext_eq",
+          "dhKEM_ciphertext_indep",
+          "dhKEM_ano_experiment_ciphertextOnly"
+        ]
+      },
+      {
+        "term": "X-Wing (hybridFn: the key H(ss1, ss2, c2, pk2)) is correct if ML-KEM-768 is (hybridFn_correct with dhKEM_correct)",
+        "status": "proved",
+        "lean": [
+          "hybridFn_correct",
+          "xwingSuite"
+        ]
+      },
+      {
+        "term": "hybridRO with its oracle answered by the function H is hybridFn with combiner H, step for step (the link equations of X-Wing's random-oracle model)",
+        "status": "proved",
+        "lean": [
+          "fn_keygen",
+          "fn_encaps",
+          "fn_decaps",
+          "xwingModel"
+        ]
+      },
+      {
+        "term": "ML-KEM-768 and ML-KEM-1024 are correct",
+        "status": "assumed: hypothesis hM of xwingSuite and mlkem1024Suite"
+      },
+      {
+        "term": "ML-KEM-1024's IND-CCA and ANO-CCA",
+        "status": "assumed, cited: mlkem1024Suite through ERCSuite.ofCited (FIPS 203 and HHK17; Maram and Xagawa, ePrint 2022/1696, and the FIPS 203 conditions of CRYPTREC-EX-3502-2025)",
+        "lean": [
+          "mlkem1024Suite",
+          "ERCSuite.ofCited"
+        ]
+      },
+      {
+        "term": "ML-KEM-768's IND-CCA and ANO-CCA",
+        "status": "assumed, cited: the same sources"
+      },
+      {
+        "term": "X-Wing's IND-CCA, the suite record's field, in the random oracle model, secure if either half is: Adv <= min(strongDHAdvantage(redSDH) + c2priAdvantage(redC2PRIrom), Adv768(redMLKEM)) + max(preHit, mlHit), and max(preHit, mlHit) <= max(q1/|F|, (q1+q2)/|SS|)",
+        "status": "proved (Privacy/XWingSuite.lean, xwingSuite's ind_cca from XWingROM.xwing_indcca_of_x25519 and XWingROM.xwing_indcca_of_mlkem; xwingSuite_ind_bound with preHit_le and mlHit_le); one route rests on X25519's strong Diffie-Hellman and ML-KEM-768's C2PRI, the other on ML-KEM-768's IND-CCA alone. Classical random oracle, not the quantum one",
+        "lean": [
+          "xwingSuite",
+          "xwingSuite_ind_bound",
+          "min_add_le_add_max"
+        ]
+      },
+      {
+        "term": "X-Wing's ANO-CCA, the suite record's field, in the random oracle model: Adv <= (indAdv(redANOR true) + openAnoAdvantage(redOpen) + indAdv(redANOR false)) + (slack(redANOR true) + slack(redANOR false)), with indAdv and slack the IND-CCA field's",
+        "status": "proved (Privacy/XWingANO.lean and Privacy/XWingSuite.lean, xwingSuite's ano_cca from XWingROM.xwing_anocca and xwing_ind_cca); redOpen written as a VCVio program. It rests on X-Wing's IND-CCA and on ML-KEM-768's anonymity with the challenge ciphertext also decapsulated under both keys (openAnoAdvantage), nothing on X25519. Classical random oracle, not the quantum one",
+        "lean": [
+          "xwing_ind_cca",
+          "xwing_ano_cca",
+          "XWingROM.anoR_pre",
+          "XWingROM.anoR_post",
+          "XWingROM.c_run",
+          "XWingROM.open_eq",
+          "XWingROM.rom_run",
+          "XWingROM.rom_eq",
+          "XWingROM.wano_eq",
+          "XWingROM.keygen_lift",
+          "XWingROM.xwing_anocca"
+        ],
+        "lean_defined": [
+          "openExp",
+          "openAnoAdvantage",
+          "XWingROM.anoR",
+          "XWingROM.redOpen"
+        ]
+      },
+      {
+        "term": "X-Wing's ANO-CCA in the random oracle model from ML-KEM-768's anonymity with a plaintext-checking oracle (wANO-PCA) and a decapsulation-collision term: Adv <= IND-CCA(redANOR true) + (dcAdvantage(redDC true) + pcaAdvantage(redPCA) + dcAdvantage(redDC false)) + IND-CCA(redANOR false)",
+        "status": "proved (Privacy/XWingPCA.lean, xwing_anocca_pca and xwing_wano_pca), redPCA and redDC written as VCVio programs that use only coins and plaintext checks, the step from X-Wing's oracles to the reduction's by VCVio's identical-until-bad lemma. It rests on X-Wing's IND-CCA, on ML-KEM-768's wANO-PCA (Bao and Pan, ePrint 2026/396; two stages and the distance here, one stage and half the distance there) and on the probability that the reduction's decapsulation queries hold two distinct pairs that decapsulate to one secret, each under the key it names (either key); nothing on X25519. The collision term is not bounded here for any KEM. Classical random oracle, not the quantum one",
+        "lean": [
+          "simulateQ_findM",
+          "prEvent_bind_prop_le_add",
+          "pco_liftM",
+          "XWingROM.agree",
+          "XWingROM.mid_preserves",
+          "XWingROM.real_proj",
+          "XWingROM.bad_coll",
+          "XWingROM.real_step",
+          "XWingROM.mid_step",
+          "XWingROM.refuse_ano",
+          "XWingROM.prog_run",
+          "XWingROM.seq_eq_joint",
+          "XWingROM.wanoX_eq_seq",
+          "XWingROM.joint_real_eq",
+          "XWingROM.chk_pco",
+          "XWingROM.simRO_bridge",
+          "XWingROM.simDec_bridge",
+          "XWingROM.sim_run",
+          "XWingROM.redPCA_pre",
+          "XWingROM.redPCA_post",
+          "XWingROM.pca_eq_seq",
+          "XWingROM.redDC_run",
+          "XWingROM.dc_eq",
+          "XWingROM.joint_le",
+          "XWingROM.joint_win",
+          "XWingROM.coll_eq",
+          "XWingROM.hop_pca",
+          "XWingROM.xwing_wano_pca",
+          "XWingROM.xwing_anocca_pca"
+        ],
+        "lean_defined": [
+          "pcoImpl",
+          "pcaExp",
+          "pcaAdvantage",
+          "Collides",
+          "dcAdvantage",
+          "XWingROM.realT",
+          "XWingROM.midT",
+          "XWingROM.bad",
+          "XWingROM.decList",
+          "XWingROM.refuse",
+          "XWingROM.seqG",
+          "XWingROM.jointG",
+          "XWingROM.simImpl",
+          "XWingROM.redPCA",
+          "XWingROM.redDC"
+        ]
+      },
+      {
+        "term": "ML-KEM-768's anonymity with the challenge ciphertext also decapsulated under both keys (openAnoAdvantage), for a perfectly correct KEM: Adv <= IND-CCA(redOI true) + rp(redOR true) + ANO-CCA(redOA) + rp(redOR false) + IND-CCA(redOI false), in the standard model",
+        "status": "proved (Privacy/OpenAno.lean, openAno_le), the three reductions written as VCVio programs; it rests on ML-KEM-768's IND-CCA and ANO-CCA and its rejection pseudorandomness (next term). Plain anonymity of the halves does not give X-Wing's (a first half that rejects with a fixed secret makes X-Wing linkable, Privacy/XWingANO.lean's header). Bao and Pan (ePrint 2026/396, full version, Theorem 4, wANO-CCA*) bound the same quantity for ML-KEM-768 on paper: classical random oracle G, J a PRF, from K-PKE's OW-CPA and wANO-CPA",
+        "lean": [
+          "OpenAno.patch_self",
+          "OpenAno.openExp_eq",
+          "OpenAno.openPost_compose",
+          "OpenAno.indExp_redOI",
+          "OpenAno.indExp_redOI_true",
+          "OpenAno.hop1",
+          "OpenAno.relabel_compose",
+          "OpenAno.rpPost_compose",
+          "OpenAno.rpExp_redOR",
+          "OpenAno.hop2",
+          "OpenAno.anoOpenPost_compose",
+          "OpenAno.hop3_eq",
+          "OpenAno.hop3",
+          "OpenAno.openAno_le"
+        ],
+        "lean_defined": [
+          "OpenAno.h1Exp",
+          "OpenAno.h2Exp",
+          "OpenAno.redOI",
+          "OpenAno.redOR",
+          "OpenAno.redOA"
+        ]
+      },
+      {
+        "term": "ML-KEM-768's rejection pseudorandomness (rpAdvantage): an encapsulation under one honest key, decapsulated under another, looks uniform to an adversary with decapsulation oracles under both keys that refuse the challenge",
+        "status": "assumed, cited, not proved: Bao and Pan (ePrint 2026/396, full version, Theorem 6) prove it for ML-KEM-768 as WCPR-CCA, with G a classical random oracle and J a PRF, from a collision term for H(pk) and K-PKE's spread; their game has one stage and gives the bit, so carrying it over adds a term for decapsulation queries at c* before the challenge and a factor 2. The core KEM does not model ML-KEM's implicit rejection J(z, c), so none of it is proved here",
+        "lean_defined": [
+          "OpenAno.rpExp",
+          "OpenAno.rpAdvantage"
+        ]
+      },
+      {
+        "term": "X-Wing's ANO-CCA with ML-KEM-768's open anonymity replaced by the bound above: Adv <= IND-CCA_X(redANOR true) + openBound + IND-CCA_X(redANOR false), and the same on xwingSuite's own terms",
+        "status": "proved (Privacy/OpenAno.lean, xwing_anocca_std, xwingSuite_ano_bound). Classical random oracle, not the quantum one",
+        "lean": [
+          "OpenAno.xwing_anocca_std",
+          "OpenAno.xwingSuite_ano_bound"
+        ],
+        "lean_defined": [
+          "OpenAno.openBound"
+        ]
+      },
+      {
+        "term": "a hybrid in X-Wing's shape (key F ss1 (ss2, c2, pk2)) is IND-CCA if its first half is correct and IND-CCA and F is a one-point PRF keyed by the first half's secret, in the standard model: Adv <= Adv1(redFirst true) + prfAdvantage(redPRF) + Adv1(redFirst false)",
+        "status": "proved (Privacy/HybridINDCCA.lean), the three reductions written as VCVio programs",
+        "lean": [
+          "indcca_advantage_eq",
+          "indccaExp_true",
+          "prfExp_true",
+          "redPre_compose",
+          "redPost_compose",
+          "hybPost_eq",
+          "prfPost_compose",
+          "hop_real",
+          "hop_prf_real",
+          "hop_prf_rand",
+          "hop_rand",
+          "hybrid_indcca_of_first"
+        ]
+      },
+      {
+        "term": "the same hybrid is IND-CCA if its second half is correct and IND-CCA, its first half is correct and C2PRI, and F keyed by the second half's secret is a one-point PRF, in the standard model: Adv <= Adv2(redSecond true) + prfAdvantage(redPRFSecond) + c2priAdvantage(redC2PRI) + Adv2(redSecond false)",
+        "status": "proved (Privacy/HybridINDCCASecond.lean), the four reductions written as VCVio programs, the C2PRI step by VCVio's identical-until-bad lemma",
+        "lean": [
+          "run'_simulateQ_of_fst",
+          "reorder_keys",
+          "redPreSecond_compose",
+          "redPostSecond_compose",
+          "hybPostSecond_eq",
+          "postBad_real",
+          "prfPostSecond_compose",
+          "flagImpl_fst",
+          "flagImpl_agree",
+          "flagImpl_mono",
+          "flagImpl_inv",
+          "hopSecond_real",
+          "hopSecond_prf_real",
+          "hopSecond_rand",
+          "prfExp_false_eq_flagGame",
+          "indccaExp_false_eq_flagGame",
+          "flagGame_agree",
+          "flagGame_bad_eq",
+          "flagGame_bad_le",
+          "prf_false_boolDist_le",
+          "hybrid_indcca_of_second"
+        ]
+      },
+      {
+        "term": "X-Wing's X25519 side, the combiner a random oracle: hybridRO with a correct first half and the Diffie-Hellman KEM is IND-CCA, Adv <= preHit + strongDHAdvantage(redSDH) + c2priAdvantage(redC2PRIrom), where preHit is the probability that the phase before the challenge caches the challenge's combiner input (raw X25519 is not IND-CCA as a KEM, so the standard-model theorem above does not apply to it)",
+        "status": "proved (Privacy/XWingROM.lean), both reductions written as VCVio programs, the challenge step by VCVio's random-oracle programming lemma; preHit <= q/|F| proved for q random-oracle and decapsulation queries before the challenge and a generator of order |F| (preHit_le, xwing_indcca_of_x25519_bound)",
+        "lean": [
+          "XWingROM.advantage_eq",
+          "XWingROM.hop",
+          "XWingROM.mid_le_flag",
+          "XWingROM.flag_pre_eq",
+          "XWingROM.flag_inv",
+          "XWingROM.rec_inv",
+          "XWingROM.flag_dec_le",
+          "XWingROM.merge_ro_P",
+          "XWingROM.merge_ro_T",
+          "XWingROM.simulateQ_lookup",
+          "XWingROM.pre_proj",
+          "XWingROM.post_proj",
+          "XWingROM.pre_sim",
+          "XWingROM.post_sim",
+          "XWingROM.flag_ro_le",
+          "XWingROM.xwing_indcca_of_x25519",
+          "XWingROM.pre_step",
+          "XWingROM.pre_keys",
+          "XWingROM.hit_le",
+          "XWingROM.preHit_le",
+          "XWingROM.xwing_indcca_of_x25519_bound"
+        ],
+        "lean_defined": [
+          "hybridRO",
+          "XWingROM.xwingRO",
+          "XWingROM.strongDHExp",
+          "XWingROM.strongDHAdvantage",
+          "XWingROM.preHit",
+          "XWingROM.flagR",
+          "XWingROM.redSDH",
+          "XWingROM.redC2PRIrom",
+          "XWingROM.counted"
+        ]
+      },
+      {
+        "term": "X-Wing's ML-KEM side, the combiner a random oracle: hybridRO with a correct first half and the Diffie-Hellman KEM is IND-CCA, Adv <= Adv1(redMLKEM) + mlHit, where mlHit is the probability that the run caches the challenge's combiner input when ML-KEM's secret in it is replaced by an independent uniform one; mlHit <= (q1+q2)/|SS| for q1 and q2 random-oracle and decapsulation queries before and after the challenge. No assumption on X25519",
+        "status": "proved (Privacy/XWingMLKEM.lean), the reduction redMLKEM written as a VCVio program that answers the adversary's random oracle by lazy sampling and its decapsulation queries with its own; the random world by VCVio's hidden-seed lemma (prEvent_realImpl_le_add_mul)",
+        "lean": [
+          "XWingROM.mlPre_compose",
+          "XWingROM.mlPost_compose",
+          "XWingROM.postK_real",
+          "XWingROM.redPre_run",
+          "XWingROM.redPost_run",
+          "XWingROM.indccaExp_ml",
+          "XWingROM.mlExp_true",
+          "XWingROM.ml_real",
+          "XWingROM.hsPre_real",
+          "XWingROM.hsPost_real",
+          "XWingROM.real_liftM",
+          "XWingROM.hs_run",
+          "XWingROM.mlExp_false",
+          "XWingROM.ml_rand_eq",
+          "XWingROM.hsPre_step",
+          "XWingROM.hsPost_step",
+          "XWingROM.hsGame_bound",
+          "XWingROM.ideal_none",
+          "XWingROM.hsPre_noDeriv",
+          "XWingROM.hsPost_noDeriv",
+          "XWingROM.isQueryBoundP_false",
+          "XWingROM.hs_ideal",
+          "XWingROM.ml_rand_le",
+          "XWingROM.pr_le_add_boolDist",
+          "XWingROM.xwing_indcca_of_mlkem",
+          "XWingROM.mlHit_le",
+          "XWingROM.xwing_indcca_of_mlkem_bound"
+        ],
+        "lean_defined": [
+          "XWingROM.k1Spec",
+          "XWingROM.onDec",
+          "XWingROM.mlPre",
+          "XWingROM.mlPost",
+          "XWingROM.redMLKEM",
+          "XWingROM.postK",
+          "XWingROM.mlExp",
+          "XWingROM.seedEnc",
+          "XWingROM.hsPre",
+          "XWingROM.hsPost",
+          "XWingROM.hsGame",
+          "XWingROM.mlHit",
+          "XWingROM.pubQ",
+          "XWingROM.derivQ"
+        ]
+      },
+      {
+        "term": "for any KEM, key-revealing ANO-CCA <= IND-CCA(redANO true) + ciphertext-only ANO-CCA + IND-CCA(redANO false), in the standard model",
+        "status": "proved (Privacy/HybridANOCCA.lean), redANO written as a VCVio program",
+        "lean": [
+          "ano_advantage_eq",
+          "anoExp_true",
+          "anoPre_compose",
+          "anoPost_compose",
+          "redANO_pre_bind",
+          "hopANO_real",
+          "hopANO_rand",
+          "ano_of_ind_wano"
+        ]
+      },
+      {
+        "term": "the hybrid's key-revealing ANO-CCA from its first half's IND-CCA, the combiner's PRF assumption and the hybrid's ciphertext-only anonymity",
+        "status": "proved (hybrid_anocca_of_first)",
+        "lean": [
+          "hybrid_anocca_of_first"
+        ]
+      },
+      {
+        "term": "for any KEM whose algorithms query a random oracle and whose key generation does not, key-revealing ANO-CCA <= IND-CCA(redANOR true) + ciphertext-only ANO-CCA + IND-CCA(redANOR false), in the random oracle model; and a query to the lazily sampled oracle whose answer is never used does not change a program's distribution",
+        "status": "proved (Privacy/AnoROM.lean), redANOR written as a VCVio program",
+        "lean": [
+          "AnoROM.evalDist_ro_dummy",
+          "AnoROM.boolBias_coin",
+          "AnoROM.ind_advantage_eqR",
+          "AnoROM.ano_advantage_eqR",
+          "AnoROM.anoPre_composeR",
+          "AnoROM.anoPost_composeR",
+          "AnoROM.hopR",
+          "AnoROM.ano_of_ind_wanoR"
+        ],
+        "lean_defined": [
+          "AnoROM.anoExpR",
+          "AnoROM.wanoAdvantageR",
+          "AnoROM.redANOR"
+        ]
+      },
+      {
+        "term": "X-Wing's ciphertext-only anonymity from its first half's (Bao and Pan's structure), the combiner a random oracle",
+        "status": "proved with the first half's anonymity strengthened to openAnoAdvantage (XWingROM.wano_eq), and from the first half's wANO-PCA with a decapsulation-collision term (XWingROM.xwing_wano_pca); in the standard model, for the hybrid with a PRF combiner, stated, not proved (Privacy/HybridANOCCA.lean)",
+        "lean": [
+          "XWingROM.wano_eq"
+        ]
+      },
+      {
+        "term": "SAP receiver unlinkability, one payment, the derivations a random oracle: Adv <= IND-CCA(redInd true) + IND-CCA(redInd false) + 2(q1 + q2)/|SS| + ANO-CCA(redAno), for an adversary making q1 and q2 derivation queries in its two phases and a tweak that hides the spending key (TweakHides)",
+        "status": "proved for the suite's KEM in the standard model (Privacy/Unlinkability.lean), redInd and redAno written as VCVio programs that make no decapsulation query; on the suite's own terms for every suite cited in the standard model (ML-KEM-1024's and the toys'). TweakHides follows from the tweaks acting transitively on the spending keys. For X-Wing's suite see the next term. Classical random oracle, one payment",
+        "lean": [
+          "unlinkAdvantage_eq",
+          "hop_ind",
+          "hit_le",
+          "hop_hit",
+          "tweakHides_of_transitive",
+          "hop_tweak",
+          "ano_eq",
+          "hop_ano",
+          "unlinkability",
+          "unlinkabilityBound_ofCited"
+        ],
+        "lean_defined": [
+          "unlinkGame",
+          "unlinkAdvantage",
+          "redInd",
+          "redAno",
+          "TweakHides",
+          "UnlinkabilityBound"
+        ]
+      },
+      {
+        "term": "the same unlinkability bound for a KEM whose algorithms query a random oracle beside the derivation oracle, each advantage in the random oracle model, and for X-Wing's suite with its combiner as that oracle, the IND-CCA and ANO-CCA terms bounded by the suite's fields",
+        "status": "proved (Privacy/UnlinkabilityROM.lean, unlinkabilityR, xwing_unlinkability, xwingSuite_unlinkability), the three reductions written as VCVio programs that make no decapsulation query; the derivation step uses two lazily sampled oracles nested in either order (nest_swap). Assumes key generation makes no oracle query, TweakHides and query bounds. Classical random oracle, one payment, SHA3-256 taken as a random oracle",
+        "lean": [
+          "UnlinkROM.nest_swap",
+          "UnlinkROM.hs_leR",
+          "UnlinkROM.unlinkAdvantageR_eq",
+          "UnlinkROM.hop_indR",
+          "UnlinkROM.hop_hitR",
+          "UnlinkROM.hop_tweakR",
+          "UnlinkROM.hop_anoR",
+          "UnlinkROM.unlinkabilityR",
+          "UnlinkROM.xwing_unlinkability",
+          "UnlinkROM.xwingSuite_unlinkability"
+        ],
+        "lean_defined": [
+          "UnlinkROM.unlinkGameR",
+          "UnlinkROM.unlinkAdvantageR",
+          "UnlinkROM.redIndR",
+          "UnlinkROM.redAnoR"
+        ]
+      },
+      {
+        "term": "salted FrodoKEM's Fujisaki-Okamoto transform with implicit rejection, in the random oracle model over an abstract PKE: key-revealing ANO-CCA <= IND-CCA(redANOR true) + ciphertext-only ANO-CCA + IND-CCA(redANOR false)",
+        "status": "proved (Privacy/SaltedFO.lean, saltedFO_ano, from AnoROM.ano_of_ind_wanoR). The model takes the two SHAKE calls as one random oracle, gives the coins directly and uses pk for pkh",
+        "lean": [
+          "SaltedFO.saltedFO_ano"
+        ],
+        "lean_defined": [
+          "SaltedFO.saltedFO"
+        ]
+      },
+      {
+        "term": "salted FrodoKEM's IND-CCA and ciphertext-only anonymity, and its correctness",
+        "status": "assumed, neither proved nor cited: named terms of saltedFO_ano; the intended route (decapsulation simulated from the oracle's table, the correctness error and gamma-spread, LWE ciphertext pseudorandomness) is not carried out"
+      }
+    ],
+    "axioms": {
+      "KEM.toScheme_correctnessExperiment": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "KEM.toScheme_perfectlyCorrect": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "SecModel.standard": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "ERCSuite.perfectlyCorrect": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "ERCSuite.ofCited": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "erc_pay_found": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "erc_pay_found_under_chosen": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "dhKEM_ciphertext_eq": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "dhKEM_ciphertext_indep": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "dhKEM_ano_experiment_ciphertextOnly": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "hybridRO": [
+        "propext"
+      ],
+      "hybridFn_correct": [
+        "propext"
+      ],
+      "fn_keygen": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "fn_encaps": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "fn_decaps": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "mlkem1024Suite": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "indcca_advantage_eq": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "indccaExp_true": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "prfExp_true": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "redPre_compose": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "redPost_compose": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "hybPost_eq": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "prfPost_compose": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "hop_real": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "hop_prf_real": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "hop_prf_rand": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "hop_rand": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "hybrid_indcca_of_first": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "run'_simulateQ_of_fst": [
+        "propext",
+        "Quot.sound"
+      ],
+      "reorder_keys": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "redPreSecond_compose": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "redPostSecond_compose": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "hybPostSecond_eq": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "postBad_real": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "prfPostSecond_compose": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "flagImpl_fst": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "flagImpl_agree": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "flagImpl_mono": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "flagImpl_inv": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "hopSecond_real": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "hopSecond_prf_real": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "hopSecond_rand": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "prfExp_false_eq_flagGame": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "indccaExp_false_eq_flagGame": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "flagGame_agree": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "flagGame_bad_eq": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "flagGame_bad_le": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "prf_false_boolDist_le": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "hybrid_indcca_of_second": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.xwingRO": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.strongDHExp": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.strongDHAdvantage": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.preHit": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.flagR": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.redSDH": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.redC2PRIrom": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.advantage_eq": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.hop": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.mid_le_flag": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.flag_pre_eq": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.flag_inv": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.rec_inv": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.flag_dec_le": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.merge_ro_P": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.merge_ro_T": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.simulateQ_lookup": [
+        "propext",
+        "Quot.sound"
+      ],
+      "XWingROM.pre_proj": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.post_proj": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.pre_sim": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.post_sim": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.flag_ro_le": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.xwing_indcca_of_x25519": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.counted": [
+        "propext"
+      ],
+      "XWingROM.pre_step": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.pre_keys": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.hit_le": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.preHit_le": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.xwing_indcca_of_x25519_bound": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.onDec": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.mlPre": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.mlPost": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.redMLKEM": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.postK": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.mlPre_compose": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.mlPost_compose": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.postK_real": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.mlExp": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.redPre_run": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.redPost_run": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.indccaExp_ml": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.mlExp_true": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.ml_real": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.hsPre": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.hsPost": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.hsGame": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.hsPre_real": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.hsPost_real": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.real_liftM": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.hs_run": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.mlExp_false": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.mlHit": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.ml_rand_eq": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.pubQ": [
+        "propext"
+      ],
+      "XWingROM.hsPre_step": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.hsPost_step": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.hsGame_bound": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.derivQ": [
+        "propext"
+      ],
+      "XWingROM.ideal_none": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.hsPre_noDeriv": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.hsPost_noDeriv": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.isQueryBoundP_false": [
+        "propext",
+        "Quot.sound"
+      ],
+      "XWingROM.hs_ideal": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.ml_rand_le": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.pr_le_add_boolDist": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.xwing_indcca_of_mlkem": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.mlHit_le": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.xwing_indcca_of_mlkem_bound": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "min_add_le_add_max": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "xwingModel": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "xwingSuite": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "xwingSuite_ind_bound": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "ano_advantage_eq": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "anoExp_true": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "anoPre_compose": [
+        "propext",
+        "Quot.sound"
+      ],
+      "anoPost_compose": [
+        "propext",
+        "Quot.sound"
+      ],
+      "redANO_pre_bind": [
+        "propext",
+        "Quot.sound"
+      ],
+      "hopANO_real": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "hopANO_rand": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "ano_of_ind_wano": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "hybrid_anocca_of_first": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "AnoROM.evalDist_ro_dummy": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "AnoROM.boolBias_coin": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "AnoROM.anoExpR": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "AnoROM.wanoAdvantageR": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "AnoROM.ind_advantage_eqR": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "AnoROM.ano_advantage_eqR": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "AnoROM.anoPre_composeR": [
+        "propext",
+        "Quot.sound"
+      ],
+      "AnoROM.anoPost_composeR": [
+        "propext",
+        "Quot.sound"
+      ],
+      "AnoROM.hopR": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "AnoROM.ano_of_ind_wanoR": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "openExp": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "openAnoAdvantage": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.anoR": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.anoR_pre": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.anoR_post": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.c_run": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.redOpen": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.open_eq": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.rom_run": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.rom_eq": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.wano_eq": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.keygen_lift": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.xwing_anocca": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "pcaExp": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "pcaAdvantage": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "dcAdvantage": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.realT": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.midT": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.refuse": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.seqG": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.jointG": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.simImpl": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.redPCA": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.redDC": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "simulateQ_findM": [
+        "propext",
+        "Quot.sound"
+      ],
+      "prEvent_bind_prop_le_add": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "pco_liftM": [
+        "propext",
+        "Quot.sound"
+      ],
+      "XWingROM.agree": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.mid_preserves": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.real_proj": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.bad_coll": [
+        "propext",
+        "Quot.sound"
+      ],
+      "XWingROM.real_step": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.mid_step": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.refuse_ano": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.prog_run": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.seq_eq_joint": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.wanoX_eq_seq": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.joint_real_eq": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.chk_pco": [
+        "propext",
+        "Quot.sound"
+      ],
+      "XWingROM.simRO_bridge": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.simDec_bridge": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.sim_run": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.redPCA_pre": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.redPCA_post": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.pca_eq_seq": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.redDC_run": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.dc_eq": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.joint_le": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.joint_win": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.coll_eq": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.hop_pca": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.xwing_wano_pca": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "XWingROM.xwing_anocca_pca": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "xwing_ind_cca": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "xwing_ano_cca": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "OpenAno.rpExp": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "OpenAno.rpAdvantage": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "OpenAno.patch_self": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "OpenAno.openExp_eq": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "OpenAno.h1Exp": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "OpenAno.h2Exp": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "OpenAno.redOI": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "OpenAno.openPost_compose": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "OpenAno.indExp_redOI": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "OpenAno.indExp_redOI_true": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "OpenAno.hop1": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "OpenAno.redOR": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "OpenAno.relabel_compose": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "OpenAno.rpPost_compose": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "OpenAno.rpExp_redOR": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "OpenAno.hop2": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "OpenAno.redOA": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "OpenAno.anoOpenPost_compose": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "OpenAno.hop3_eq": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "OpenAno.hop3": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "OpenAno.openAno_le": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "OpenAno.openBound": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "OpenAno.xwing_anocca_std": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "OpenAno.xwingSuite_ano_bound": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "SaltedFO.saltedFO": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "SaltedFO.saltedFO_ano": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "unlinkGame": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "unlinkAdvantage": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "run_deriveQuery": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "rom_real": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "unlinkAdvantage_eq": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "redInd": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "ind_real": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "ind_rand": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "hop_ind": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "seedU": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "hsU": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "real_liftU": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "real_liftM_U": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "real_derive": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "hs_real": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "ideal_liftU": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "ideal_derive": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "hs_ideal": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "liftU_step": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "liftU_bound": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "hsU_bound": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "hit_le": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "boolDist_le_of_le": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "hop_hit": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "TweakHides": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "tweakHides_of_transitive": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "hop_tweak": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "simulateQ_anoPre_liftM": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "simulateQ_anoPost_liftM": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "redAno": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "ano_eq": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "hop_ano": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "unlinkability": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkabilityBound": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "unlinkabilityBound_ofCited": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.innerSecond": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.innerFirst": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.rom_coin_map": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.rom_query_map": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.rom_query": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.nest_swap": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.rom_congr": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.rom_drop": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.rom_swap": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.liftV_second": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.liftV_first": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.innerFirst_derive": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.runN": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.runB": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.runN_eq_runB": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.real_liftUR": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.real_deriveUR": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.ideal_liftUR": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.ideal_deriveUR": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.chalIdeal": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.hsG": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.hsG_real": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.hsG_ideal": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.liftUR_bound": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.innerFirst_bound": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.hsG_bound": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.liftV_bound": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.hs_leR": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.unlinkGameR": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.unlinkAdvantageR": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.deriveR": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.derive_run": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.preRunR": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.postRunR": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.realR": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.game_run": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.unlinkAdvantageR_eq": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.randR": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.redIndR": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.indExpR_redIndR": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.ind_realR": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.ind_randR": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.hop_indR": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.preW": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.idealR": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.realU_run": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.idealR_run": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.randR_dist": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.hop_hitR": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.anoTR": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.hop_tweakR": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.simulateQ_anoPre_liftL": [
+        "propext",
+        "Quot.sound"
+      ],
+      "UnlinkROM.simulateQ_anoPost_liftL": [
+        "propext",
+        "Quot.sound"
+      ],
+      "UnlinkROM.redAnoR": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.ano_eqR": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.hop_anoR": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.unlinkabilityR": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.xwing_unlinkability": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "UnlinkROM.xwingSuite_unlinkability": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "toyERC": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "toy_erc_pay_found": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "toy_erc_pay_found_under_chosen": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "toy_erc_pay_noninterference": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "dhKEM_correct": [],
+      "XWingROM.k1Spec": [],
+      "XWingROM.seedEnc": [],
+      "AnoROM.redANOR": [],
+      "pcoImpl": [],
+      "Collides": [],
+      "XWingROM.bad": [],
+      "XWingROM.decList": [],
+      "UnlinkROM.liftV": [],
+      "UnlinkROM.seedR": [],
+      "UnlinkROM.liftUR": [],
+      "UnlinkROM.chalReal": [],
+      "UnlinkROM.postW": []
+    },
+    "errors": [],
+    "warnings": [],
+    "commands": [
+      "lake build (in spec/vcvio)",
+      "lake env lean Axioms.lean (in spec/vcvio)"
+    ]
+  },
+  "erc_swap": null,
+  "checks": {
+    "build_succeeds": true,
+    "no_warnings": true,
+    "evals_as_expected": true,
+    "required_theorems_printed": true,
+    "only_standard_axioms": true,
+    "every_declaration_standard_axioms": true,
+    "privacy_build_succeeds": true,
+    "privacy_no_warnings": true,
+    "privacy_named_terms_printed": true,
+    "privacy_only_standard_axioms": true,
+    "privacy_every_declaration_standard_axioms": true
+  }
+}

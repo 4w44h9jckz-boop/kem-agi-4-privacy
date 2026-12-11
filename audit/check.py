@@ -22,7 +22,7 @@ TOP = ("spec/", "wallet/", "erc/", "bench/", "audit/", "chain/", "railgun/", "ba
 
 # record: the files it ran on, relative to the repository root
 RECORDS = {
-    "2026-12-11-lean-spec-check-2.json": ["spec/lean", "spec/vcvio", ":(exclude)*.md"],
+    "2026-12-11-lean-spec-check-3.json": ["spec/lean", "spec/vcvio", ":(exclude)*.md"],
     "2026-12-11-kem-ct-families-2.json": ["spec/kem", ":(exclude)*.md", ":(exclude)spec/kem/analysis",
                                         ":(exclude)spec/kem/check.py", ":(exclude)spec/kem/rust"],
     "2026-12-11-kem-ct-rust-5.json": ["spec/kem/rust", ":(exclude)spec/kem/rust/*.md", "spec/kem/CT",
