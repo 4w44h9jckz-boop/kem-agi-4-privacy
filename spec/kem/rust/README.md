@@ -76,7 +76,7 @@ python3 spec/kem/rust/record.py <vector root>
 - with `--features plain`, the same programs without value barriers: the same bytes, memcheck's
   reports, and the speed (next section)
 
-It is 10 to 18 times slower than libcrux (`bench/results/2026-12-11-kem-ct-rust-4.json`). The wallet's tests
+It is 10 to 18 times slower than libcrux (`bench/results/2026-12-11-kem-ct-rust-5.json`). The wallet's tests
 compare it with SymCrypt's ML-KEM-1024 and with Jazzline's and libcrux-kem's X-Wing, and
 `wallet/src/bin/kemdiff.rs` with Go, BoringSSL and noble-post-quantum.
 
@@ -88,7 +88,7 @@ the import of the barrier and the three inner attributes, which it blanks (`src/
 puts them on the module), so a line in a report is a line of `src/gen/`. It is there to compare
 with. Do not use it with keys.
 
-`record.py` checks it three ways (`bench/results/2026-12-11-kem-ct-rust-4.json`, rustc 1.97.0,
+`record.py` checks it three ways (`bench/results/2026-12-11-kem-ct-rust-5.json`, rustc 1.97.0,
 x86-64):
 
 - **Output.** `tests/plain.rs` runs 1,000 random rounds per KEM and gets the same bytes from both
@@ -110,17 +110,17 @@ x86-64):
 
   | | default | no barriers | libcrux | default / no barriers | no barriers / libcrux |
   |---|---:|---:|---:|---:|---:|
-  | ML-KEM-768 keygen | 307.7 | 146.8 | 25.5 | 2.10 | 5.8 |
-  | ML-KEM-768 encaps | 324.9 | 158.7 | 23.4 | 2.05 | 6.8 |
-  | ML-KEM-768 decaps | 358.7 | 171.8 | 24.8 | 2.09 | 6.9 |
-  | ML-KEM-1024 keygen | 521.9 | 251.4 | 34.0 | 2.08 | 7.4 |
-  | ML-KEM-1024 encaps | 565.7 | 273.8 | 32.4 | 2.07 | 8.5 |
-  | ML-KEM-1024 decaps | 583.6 | 288.2 | 35.1 | 2.02 | 8.2 |
-  | X-Wing keygen | 670.9 | 465.0 | 63.9 | 1.44 | 7.3 |
-  | X-Wing encaps | 1005.6 | 823.2 | 99.3 | 1.22 | 8.3 |
-  | X-Wing decaps | 1329.2 | 980.1 | 128.3 | 1.36 | 7.6 |
+  | ML-KEM-768 keygen | 306.3 | 150.4 | 25.7 | 2.04 | 5.9 |
+  | ML-KEM-768 encaps | 329.6 | 155.2 | 23.9 | 2.12 | 6.5 |
+  | ML-KEM-768 decaps | 349.1 | 169.6 | 24.7 | 2.06 | 6.9 |
+  | ML-KEM-1024 keygen | 522.1 | 250.8 | 34.2 | 2.08 | 7.3 |
+  | ML-KEM-1024 encaps | 560.0 | 267.6 | 31.3 | 2.09 | 8.5 |
+  | ML-KEM-1024 decaps | 581.3 | 287.3 | 34.0 | 2.02 | 8.5 |
+  | X-Wing keygen | 668.2 | 469.3 | 64.6 | 1.42 | 7.3 |
+  | X-Wing encaps | 1002.8 | 812.4 | 99.6 | 1.23 | 8.2 |
+  | X-Wing decaps | 1344.0 | 1073.4 | 134.0 | 1.25 | 8.0 |
 
-  The barriers double ML-KEM's time and add between a fifth and a half to X-Wing's. Without them the
+  The barriers double ML-KEM's time and add between a fifth and two fifths to X-Wing's. Without them the
   crate is still 6 to 9 times slower than libcrux, so most of the gap to libcrux is not the
   barriers.
 
@@ -152,12 +152,12 @@ instructions per call:
 | X-Wing decaps | 17.50 | 10.25 | 1.50 | 1.71 | 6.8 |
 
 For ML-KEM the barriers cost about as much in instructions as in time (2.16 to 2.23, against
-2.02 to 2.10 in the table above); for X-Wing they cost more in instructions (1.58 to 1.73)
-than in time (1.22 to 1.44). Against libcrux, ML-KEM's instruction ratio is 1.7 to 2.1 times
+2.02 to 2.12 in the table above); for X-Wing they cost more in instructions (1.58 to 1.73)
+than in time (1.23 to 1.42). Against libcrux, ML-KEM's instruction ratio is 1.7 to 2.1 times
 its time ratio: libcrux ran its AVX2 code (`generate_keypair_avx2` is among the functions
 callgrind saw), which works on vectors of 16 coefficients and computes four Keccak states at
 once. For X-Wing the instruction ratio is below the time ratio (5.9 to 6.8, against 7.3 to
-8.3). X-Wing's decapsulation key is the 32-byte seed, so its decapsulation includes a key
+8.2). X-Wing's decapsulation key is the 32-byte seed, so its decapsulation includes a key
 generation, in both crates (libcrux-kem 0.0.11 calls `expand_decap_key` in `decapsulate`).
 
 By section, in millions of instructions per encapsulation:

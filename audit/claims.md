@@ -18,7 +18,7 @@ Status: proved for the model, over any KEM that is correct; tested for the code.
 
 - Lean: `spec/lean/PQSAP.lean` `scan_correct` `spend_correct` `hybrid_correct` `agile_scan_correct`; `spec/lean/Lists.lean` `pay_found` `pay_found_under_chosen`; `spec/vcvio/Privacy/Suite.lean` `erc_pay_found` `erc_pay_found_under_chosen` `ERCSuite.perfectlyCorrect`; `spec/vcvio/Privacy/XWing.lean` `hybridFn_correct` `dhKEM_correct`
 - Code: `wallet/src/sap.rs` `wallet/src/wallet.rs` `wallet/src/kem.rs`
-- Records: `2026-12-11-wallet-suites.json` `2026-12-11-kem-ct-rust-4.json` `2026-12-11-lean-spec-check.json`
+- Records: `2026-12-11-wallet-suites.json` `2026-12-11-kem-ct-rust-5.json` `2026-12-11-lean-spec-check.json`
 - Missing: ML-KEM's correctness is a hypothesis, and the model takes it as perfect, so ML-KEM's
   decryption failures are not in any theorem. X-Wing is correct if ML-KEM-768 is
   (`hybridFn_correct`). The Rust mirrors the model by hand (`seams.md`, S8).
@@ -131,7 +131,7 @@ Status: proved for the programs in the constant-time language, under the leakage
 
 - Lean: `spec/kem/CT/Check.lean` `ct_sound` `ct_sound_noDeclass` `ct_sound_declassPub` `ConstantTime.of_checkPub`; `spec/kem/KemImpl/MLKEM.lean` `mlkem768_keygen_ct` `mlkem768_encaps_ct` `mlkem768_decaps_ct` `mlkem1024_keygen_ct` `mlkem1024_encaps_ct` `mlkem1024_decaps_ct` `mlkem1024_dkcheck_ct`; `spec/kem/KemImpl/XWing.lean` `xwing_keygen_ct` `xwing_encaps_ct` `xwing_decaps_ct`
 - Code: `spec/kem/rust/src/gen/mlkem768.rs` `spec/kem/rust/src/gen/mlkem1024.rs` `spec/kem/rust/src/gen/xwing.rs` `spec/kem/rust/src/ct.rs` `spec/kem/CT/EmitRust.lean`
-- Records: `2026-12-11-kem-ct-families-2.json` `2026-12-11-kem-ct-rust-4.json` `2026-12-11-kem-loop-bounds-2.json`
+- Records: `2026-12-11-kem-ct-families-2.json` `2026-12-11-kem-ct-rust-5.json` `2026-12-11-kem-loop-bounds-2.json`
 - Missing: the printer is not verified (`seams.md`, S5); rustc and the value barriers are tested
   with memcheck on one input per operation, not proved (S6); WebAssembly gets `black_box`, which
   Rust documents as best effort. ML-KEM's sampler publishes one bit per matrix entry, set with
@@ -160,7 +160,7 @@ Draft: Section 2 (FIPS 203; X-Wing draft-06 in the code, the version to pin chos
 Status: tested. No theorem says that the programs compute the standards.
 
 - Code: `spec/kem/KemSpec/MLKEM.lean` `spec/kem/KemSpec/XWing.lean` `spec/kem/KemImpl/MLKEM.lean` `spec/kem/KemImpl/XWing.lean` `spec/kem/rust/tests` `wallet/src/bin/kemdiff.rs`
-- Records: `2026-12-11-kem-ct-families-2.json` `2026-12-11-kem-ct-rust-4.json` `2026-12-11-kem-differential.json`
+- Records: `2026-12-11-kem-ct-families-2.json` `2026-12-11-kem-ct-rust-5.json` `2026-12-11-kem-differential.json`
 - Evidence: the Lean specifications and programs reproduce the vectors (liboqs, NIST ACVP, X-Wing
   draft-06 Appendix C); the Rust agrees with the Lean interpreter on 22 cases, with the same
   vectors, and with libcrux on 1,000 random rounds per KEM; the wallet's suites agree with Go's
@@ -177,7 +177,7 @@ Status: tested.
 
 - Lean: `spec/kem/KemImpl/MLKEM.lean` `mlkem1024_ekcheck_ct` `mlkem1024_dkcheck_ct`
 - Code: `spec/kem/rust/src/lib.rs` `wallet/src/suites/xwing.rs:130` `wallet/src/suites/xwing.rs:157` `wallet/src/suites/mlkem1024.rs`
-- Records: `2026-12-11-kem-differential.json` `2026-12-11-kem-ct-rust-4.json`
+- Records: `2026-12-11-kem-differential.json` `2026-12-11-kem-ct-rust-5.json`
 - Missing: suite `0x01` maps a ciphertext whose X25519 part is a low-order point to 32 zero bytes,
   not to a pseudorandom value (`focus.md`). The value does not depend on the key, so it does not
   tell keys apart, but it is not what Section 2's sentence says and not what the Lean model of
@@ -190,7 +190,7 @@ Draft: Section 2.2 (SHOULD name an implementation verified for memory safety).
 Status: kem-ct: by construction and tested; the wallet: not addressed.
 
 - Code: `spec/kem/rust/src/ct.rs` `spec/kem/rust/src/lib.rs` `wallet/src/suites/xwing.rs` `wallet/src/suites/mlkem1024.rs` `wallet/src/demo.rs`
-- Records: `2026-12-11-kem-ct-rust-4.json` `2026-12-11-kem-ct-families-2.json`
+- Records: `2026-12-11-kem-ct-rust-5.json` `2026-12-11-kem-ct-families-2.json`
 - Evidence: the generated code has no `unsafe`; every index is bounds-checked, and the theorems
   make every index public, so a panic can come only from public data. `ct.rs` has three `unsafe`
   uses (the barrier and the volatile writes). Internal buffers are overwritten before each

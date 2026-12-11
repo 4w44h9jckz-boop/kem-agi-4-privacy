@@ -1,0 +1,779 @@
+{
+  "retrieved": "2026-12-11T10:09:22.974974+00:00",
+  "commit": "f46255f18760f47c12736d4cc62d7a73c1480b39",
+  "command": "python3 spec/kem/rust/record.py /tmp/claude-0/-home-user-kem-agi-4-privacy/58897219-6f24-5d93-b3da-d72f63eeeb22/scratchpad/kemvec",
+  "what": "spec/kem/rust: ML-KEM-768, ML-KEM-1024 and X-Wing printed as Rust from the constant-time programs (lake exe emit-rust), tested against the Lean interpreter, vectors, libcrux, under memcheck and as WebAssembly; and the same programs without value barriers (feature plain), compared for bytes, memcheck reports and speed",
+  "pass": true,
+  "checks": [
+    {
+      "check": "cargo test: every test passes",
+      "pass": true
+    },
+    {
+      "check": "interpreter agreement: 22 cases",
+      "pass": true
+    },
+    {
+      "check": "liboqs ML-KEM-768: 3 vectors",
+      "pass": true
+    },
+    {
+      "check": "liboqs ML-KEM-1024: 3 vectors",
+      "pass": true
+    },
+    {
+      "check": "ACVP ML-KEM-768: 80 tests",
+      "pass": true
+    },
+    {
+      "check": "ACVP ML-KEM-1024: 80 tests",
+      "pass": true
+    },
+    {
+      "check": "X-Wing draft-06 Appendix C: 3 vectors",
+      "pass": true
+    },
+    {
+      "check": "mlkem768 against libcrux-ml-kem: 1000 rounds",
+      "pass": true
+    },
+    {
+      "check": "mlkem1024 against libcrux-ml-kem: 1000 rounds",
+      "pass": true
+    },
+    {
+      "check": "xwing against libcrux-kem: 1000 rounds",
+      "pass": true
+    },
+    {
+      "check": "memcheck harness builds",
+      "pass": true
+    },
+    {
+      "check": "memcheck: no report with the secrets and the receiver's key undefined",
+      "pass": true
+    },
+    {
+      "check": "memcheck: the control-branch is reported in the harness",
+      "pass": true,
+      "detail": "memcheck.rs:130"
+    },
+    {
+      "check": "memcheck: the control-index is reported in the harness",
+      "pass": true,
+      "detail": "memcheck.rs:140"
+    },
+    {
+      "check": "mlkem768 without barriers equals the default build: 1000 rounds",
+      "pass": true
+    },
+    {
+      "check": "mlkem1024 without barriers equals the default build: 1000 rounds",
+      "pass": true
+    },
+    {
+      "check": "xwing without barriers equals the default build: 1000 rounds",
+      "pass": true
+    },
+    {
+      "check": "memcheck harness builds with the programs without barriers",
+      "pass": true
+    },
+    {
+      "check": "memcheck without barriers ran to the end",
+      "pass": true
+    },
+    {
+      "check": "memcheck without barriers: each report's address is in the function valgrind names",
+      "pass": true
+    },
+    {
+      "check": "tests build for wasm32-wasip1",
+      "pass": true
+    },
+    {
+      "check": "four wasm test binaries",
+      "pass": true,
+      "detail": "target/wasm32-wasip1/release/deps/differential-9d990c6b5810406b.wasm, target/wasm32-wasip1/release/deps/kem_ct-284e84372ed802ce.wasm, target/wasm32-wasip1/release/deps/plain-98192d083ece09d0.wasm, target/wasm32-wasip1/release/deps/vectors-dc91b524f3c13e9a.wasm"
+    },
+    {
+      "check": "wasm32-wasip1 in Node: differential",
+      "pass": true
+    },
+    {
+      "check": "wasm32-wasip1 in Node: kem_ct",
+      "pass": true
+    },
+    {
+      "check": "wasm32-wasip1 in Node: plain",
+      "pass": true
+    },
+    {
+      "check": "wasm32-wasip1 in Node: vectors",
+      "pass": true
+    },
+    {
+      "check": "speed comparison ran",
+      "pass": true
+    },
+    {
+      "check": "barrier cost for each of the nine operations",
+      "pass": true
+    }
+  ],
+  "versions": {
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+    "cargo": "cargo 1.97.0 (c980f4866 2026-06-30)",
+    "valgrind": "valgrind-3.22.0",
+    "node": "v22.23.5"
+  },
+  "vector_root_files_sha3_256": {
+    "out/ML-KEM-768.json": "3725bd8255b60ce572dc06a76d76aa6b25febccb40a6da966c62c4ec4a3a0399",
+    "out/ML-KEM-1024.json": "970f6c9b403ef556efd235d4f5c4052014483746290d5268e427a23dafaf3e55",
+    "acvp/keyGen.internalProjection.json": "17590953e438c7c6c029b1469d76b92cdb30081a7d5deaed8d90e6bb828db387",
+    "acvp/encapDecap.internalProjection.json": "858ee96d0ae6ae320995ad776bd8f3f9bdaceaa84fbbc4558cdbe199460569f4",
+    "xwing-draft06.json": "7b118aaa6d36ef3599665286ca8c49db5fe1c0c967349abeca19e78999bc5c48"
+  },
+  "generated_files_sha3_256": {
+    "src/gen/mlkem1024.rs": "4a7f2fe4683c2a78ebf4a854798865694f958cc78619f690e40852b04d234038",
+    "src/gen/mlkem768.rs": "721d34cf2bf9bb74010f93d510cb70b38ec6401d3f40d129fc37b30f242b46d1",
+    "src/gen/mod.rs": "8af019e922309b53592f223c34088ef204c0a53c7e8652237cfa547db9ee5134",
+    "src/gen/sample.rs": "429f7b1ba70417927c00250e2a0d2c6fb6aaebdc2ec2be8e1880c465ac00b395",
+    "src/gen/xwing.rs": "80c0416404d37bcd5d61e18e3f70d8fa5fcaf6f0de5422df3884ddd0483799c6",
+    "tests/data/interpreter.txt": "49ba6163aa8bb056d977f96d97ece6e687525172b48a8d143380374254a58f45"
+  },
+  "differential": {
+    "KEM_DIFF_N": "1000",
+    "KEM_DIFF_SEED": "20261211"
+  },
+  "commands": [
+    {
+      "command": "cargo test --release -- --include-ignored --nocapture --test-threads=1",
+      "returncode": 0,
+      "output": [
+        "test tests::interpreter_agreement ... PASS ML-KEM-768 keygen",
+        "PASS ML-KEM-768 encaps",
+        "PASS ML-KEM-768 decaps",
+        "PASS ML-KEM-768 decaps",
+        "PASS ML-KEM-768 ek_check",
+        "PASS ML-KEM-768 ek_check",
+        "PASS ML-KEM-768 dk_check",
+        "PASS ML-KEM-768 dk_check",
+        "PASS ML-KEM-1024 keygen",
+        "PASS ML-KEM-1024 encaps",
+        "PASS ML-KEM-1024 decaps",
+        "PASS ML-KEM-1024 decaps",
+        "PASS ML-KEM-1024 ek_check",
+        "PASS ML-KEM-1024 ek_check",
+        "PASS ML-KEM-1024 dk_check",
+        "PASS ML-KEM-1024 dk_check",
+        "PASS X-Wing keygen",
+        "PASS X-Wing encaps",
+        "PASS X-Wing decaps",
+        "PASS X-Wing decaps",
+        "PASS SampleNTT gen_matrix_5",
+        "PASS SampleNTT gen_matrix_1",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+        "PASS mlkem1024 against libcrux-ml-kem: 1000 rounds",
+        "PASS mlkem768 against libcrux-ml-kem: 1000 rounds",
+        "PASS xwing against libcrux-kem: 1000 rounds (0 changed ciphertexts refused by libcrux)",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.43s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test acvp ... PASS ACVP ML-KEM-768: 80 tests",
+        "PASS ACVP ML-KEM-1024: 80 tests",
+        "test liboqs ... PASS liboqs ML-KEM-768: 3 vectors",
+        "PASS liboqs ML-KEM-1024: 3 vectors",
+        "test xwing_draft06 ... PASS X-Wing draft-06 Appendix C: 3 vectors",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+      ]
+    },
+    {
+      "command": "cargo build --release --features memcheck --example memcheck",
+      "returncode": 0,
+      "output": []
+    },
+    {
+      "command": "valgrind --error-exitcode=9 target/release/examples/memcheck all",
+      "returncode": 0,
+      "output": [
+        "mlkem768: no report expected",
+        "mlkem1024: no report expected",
+        "xwing: no report expected",
+        "==12374== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)"
+      ]
+    },
+    {
+      "command": "valgrind --error-exitcode=9 target/release/examples/memcheck control-branch",
+      "returncode": 9,
+      "output": [
+        "==12377== Conditional jump or move depends on uninitialised value(s)",
+        "control-branch: a report expected (even)",
+        "==12377== Use --track-origins=yes to see where uninitialised values come from",
+        "==12377== ERROR SUMMARY: 1 errors from 1 contexts (suppressed: 0 from 0)"
+      ]
+    },
+    {
+      "command": "valgrind --error-exitcode=9 target/release/examples/memcheck control-index",
+      "returncode": 9,
+      "output": [
+        "control-index: a report expected (201)",
+        "==12378== Use of uninitialised value of size 8",
+        "==12378== Use --track-origins=yes to see where uninitialised values come from",
+        "==12378== ERROR SUMMARY: 1 errors from 1 contexts (suppressed: 0 from 0)"
+      ]
+    },
+    {
+      "command": "cargo test --release --features plain --test plain -- --nocapture --test-threads=1",
+      "returncode": 0,
+      "output": [
+        "test mlkem1024_plain ... PASS mlkem1024 without barriers equals the default build: 1000 rounds",
+        "test mlkem768_plain ... PASS mlkem768 without barriers equals the default build: 1000 rounds",
+        "test xwing_plain ... PASS xwing without barriers equals the default build: 1000 rounds",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.67s"
+      ]
+    },
+    {
+      "command": "cargo build --release --features memcheck,plain --example memcheck",
+      "returncode": 0,
+      "output": []
+    },
+    {
+      "command": "valgrind --error-limit=no target/release/examples/memcheck plain",
+      "returncode": 0,
+      "output": [
+        "==12542== Conditional jump or move depends on uninitialised value(s)",
+        "==12542== Conditional jump or move depends on uninitialised value(s)",
+        "==12542== Conditional jump or move depends on uninitialised value(s)",
+        "==12542== Conditional jump or move depends on uninitialised value(s)",
+        "==12542== Conditional jump or move depends on uninitialised value(s)",
+        "==12542== Conditional jump or move depends on uninitialised value(s)",
+        "==12542== Conditional jump or move depends on uninitialised value(s)",
+        "==12542== Conditional jump or move depends on uninitialised value(s)",
+        "==12542== Conditional jump or move depends on uninitialised value(s)",
+        "==12542== Conditional jump or move depends on uninitialised value(s)",
+        "==12542== Conditional jump or move depends on uninitialised value(s)",
+        "==12542== Conditional jump or move depends on uninitialised value(s)",
+        "==12542== Conditional jump or move depends on uninitialised value(s)",
+        "==12542== Conditional jump or move depends on uninitialised value(s)",
+        "==12542== Conditional jump or move depends on uninitialised value(s)",
+        "==12542== Conditional jump or move depends on uninitialised value(s)",
+        "==12542== Conditional jump or move depends on uninitialised value(s)",
+        "==12542== Conditional jump or move depends on uninitialised value(s)",
+        "==12542== Conditional jump or move depends on uninitialised value(s)",
+        "==12542== Conditional jump or move depends on uninitialised value(s)",
+        "==12542== Conditional jump or move depends on uninitialised value(s)",
+        "==12542== Conditional jump or move depends on uninitialised value(s)",
+        "==12542== Conditional jump or move depends on uninitialised value(s)",
+        "==12542== Conditional jump or move depends on uninitialised value(s)",
+        "==12542== Conditional jump or move depends on uninitialised value(s)",
+        "==12542== Conditional jump or move depends on uninitialised value(s)",
+        "==12542== Conditional jump or move depends on uninitialised value(s)",
+        "==12542== Conditional jump or move depends on uninitialised value(s)",
+        "==12542== Use --track-origins=yes to see where uninitialised values come from",
+        "==12542== ERROR SUMMARY: 1198448 errors from 28 contexts (suppressed: 0 from 0)"
+      ]
+    },
+    {
+      "command": "cargo test --release --target wasm32-wasip1 --no-run",
+      "returncode": 0,
+      "output": []
+    },
+    {
+      "command": "node --no-warnings scripts/wasi-run.mjs target/wasm32-wasip1/release/deps/differential-9d990c6b5810406b.wasm --include-ignored --nocapture --test-threads=1",
+      "returncode": 0,
+      "output": [
+        "PASS mlkem1024 against libcrux-ml-kem: 1000 rounds",
+        "PASS mlkem768 against libcrux-ml-kem: 1000 rounds",
+        "PASS xwing against libcrux-kem: 1000 rounds (0 changed ciphertexts refused by libcrux)",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 70.62s"
+      ]
+    },
+    {
+      "command": "node --no-warnings scripts/wasi-run.mjs target/wasm32-wasip1/release/deps/kem_ct-284e84372ed802ce.wasm --include-ignored --nocapture --test-threads=1",
+      "returncode": 0,
+      "output": [
+        "test tests::interpreter_agreement ... PASS ML-KEM-768 keygen",
+        "PASS ML-KEM-768 encaps",
+        "PASS ML-KEM-768 decaps",
+        "PASS ML-KEM-768 decaps",
+        "PASS ML-KEM-768 ek_check",
+        "PASS ML-KEM-768 ek_check",
+        "PASS ML-KEM-768 dk_check",
+        "PASS ML-KEM-768 dk_check",
+        "PASS ML-KEM-1024 keygen",
+        "PASS ML-KEM-1024 encaps",
+        "PASS ML-KEM-1024 decaps",
+        "PASS ML-KEM-1024 decaps",
+        "PASS ML-KEM-1024 ek_check",
+        "PASS ML-KEM-1024 ek_check",
+        "PASS ML-KEM-1024 dk_check",
+        "PASS ML-KEM-1024 dk_check",
+        "PASS X-Wing keygen",
+        "PASS X-Wing encaps",
+        "PASS X-Wing decaps",
+        "PASS X-Wing decaps",
+        "PASS SampleNTT gen_matrix_5",
+        "PASS SampleNTT gen_matrix_1",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s"
+      ]
+    },
+    {
+      "command": "node --no-warnings scripts/wasi-run.mjs target/wasm32-wasip1/release/deps/plain-98192d083ece09d0.wasm --include-ignored --nocapture --test-threads=1",
+      "returncode": 0,
+      "output": [
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+      ]
+    },
+    {
+      "command": "node --no-warnings scripts/wasi-run.mjs target/wasm32-wasip1/release/deps/vectors-dc91b524f3c13e9a.wasm --include-ignored --nocapture --test-threads=1",
+      "returncode": 0,
+      "output": [
+        "test acvp ... PASS ACVP ML-KEM-768: 80 tests",
+        "PASS ACVP ML-KEM-1024: 80 tests",
+        "test liboqs ... PASS liboqs ML-KEM-768: 3 vectors",
+        "PASS liboqs ML-KEM-1024: 3 vectors",
+        "test xwing_draft06 ... PASS X-Wing draft-06 Appendix C: 3 vectors",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.88s"
+      ]
+    },
+    {
+      "command": "cargo build --release --features plain --example speed",
+      "returncode": 0,
+      "output": []
+    },
+    {
+      "command": "target/release/examples/speed",
+      "returncode": 0,
+      "output": [
+        "ROUNDS=21 BATCH=50; median microseconds per call",
+        "mlkem768 keygen, this crate                   306.3 us",
+        "mlkem768 keygen, no barriers                  150.4 us",
+        "mlkem768 keygen, libcrux                       25.7 us",
+        "mlkem768 encaps, this crate                   329.6 us",
+        "mlkem768 encaps, no barriers                  155.2 us",
+        "mlkem768 encaps, libcrux                       23.9 us",
+        "mlkem768 decaps, this crate                   349.1 us",
+        "mlkem768 decaps, no barriers                  169.6 us",
+        "mlkem768 decaps, libcrux                       24.7 us",
+        "mlkem1024 keygen, this crate                  522.1 us",
+        "mlkem1024 keygen, no barriers                 250.8 us",
+        "mlkem1024 keygen, libcrux                      34.2 us",
+        "mlkem1024 encaps, this crate                  560.0 us",
+        "mlkem1024 encaps, no barriers                 267.6 us",
+        "mlkem1024 encaps, libcrux                      31.3 us",
+        "mlkem1024 decaps, this crate                  581.3 us",
+        "mlkem1024 decaps, no barriers                 287.3 us",
+        "mlkem1024 decaps, libcrux                      34.0 us",
+        "xwing keygen, this crate                      668.2 us",
+        "xwing keygen, no barriers                     469.3 us",
+        "xwing keygen, libcrux                          64.6 us",
+        "xwing encaps, this crate                     1002.8 us",
+        "xwing encaps, no barriers                     812.4 us",
+        "xwing encaps, libcrux                          99.6 us",
+        "xwing decaps, this crate                     1344.0 us",
+        "xwing decaps, no barriers                    1073.4 us",
+        "xwing decaps, libcrux                         134.0 us"
+      ]
+    }
+  ],
+  "speed_us_median": {
+    "mlkem768 keygen, this crate": 306.3,
+    "mlkem768 keygen, no barriers": 150.4,
+    "mlkem768 keygen, libcrux": 25.7,
+    "mlkem768 encaps, this crate": 329.6,
+    "mlkem768 encaps, no barriers": 155.2,
+    "mlkem768 encaps, libcrux": 23.9,
+    "mlkem768 decaps, this crate": 349.1,
+    "mlkem768 decaps, no barriers": 169.6,
+    "mlkem768 decaps, libcrux": 24.7,
+    "mlkem1024 keygen, this crate": 522.1,
+    "mlkem1024 keygen, no barriers": 250.8,
+    "mlkem1024 keygen, libcrux": 34.2,
+    "mlkem1024 encaps, this crate": 560.0,
+    "mlkem1024 encaps, no barriers": 267.6,
+    "mlkem1024 encaps, libcrux": 31.3,
+    "mlkem1024 decaps, this crate": 581.3,
+    "mlkem1024 decaps, no barriers": 287.3,
+    "mlkem1024 decaps, libcrux": 34.0,
+    "xwing keygen, this crate": 668.2,
+    "xwing keygen, no barriers": 469.3,
+    "xwing keygen, libcrux": 64.6,
+    "xwing encaps, this crate": 1002.8,
+    "xwing encaps, no barriers": 812.4,
+    "xwing encaps, libcrux": 99.6,
+    "xwing decaps, this crate": 1344.0,
+    "xwing decaps, no barriers": 1073.4,
+    "xwing decaps, libcrux": 134.0
+  },
+  "barrier_cost_ratio": {
+    "mlkem768 keygen": 2.04,
+    "mlkem768 encaps": 2.12,
+    "mlkem768 decaps": 2.06,
+    "mlkem1024 keygen": 2.08,
+    "mlkem1024 encaps": 2.09,
+    "mlkem1024 decaps": 2.02,
+    "xwing keygen": 1.42,
+    "xwing encaps": 1.23,
+    "xwing decaps": 1.25
+  },
+  "memcheck_without_barriers": {
+    "listed, not failed": "the default build has no report; these show what the barriers prevent",
+    "error_summary": "ERROR SUMMARY: 1198448 errors from 28 contexts",
+    "contexts": [
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x37C928",
+        "function": "kem_ct::plain_gen::mlkem768::keygen",
+        "line": "mlkem768.rs:929",
+        "called_from": "kem_ct::plain::mlkem768::keygen_derand",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x37C94F",
+        "function": "kem_ct::plain_gen::mlkem768::keygen",
+        "line": "mlkem768.rs:929",
+        "called_from": "kem_ct::plain::mlkem768::keygen_derand",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x3726C8",
+        "function": "kem_ct::plain_gen::mlkem768::encaps",
+        "line": "mlkem768.rs:3085",
+        "called_from": "kem_ct::plain::mlkem768::encaps_derand",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x3726EF",
+        "function": "kem_ct::plain_gen::mlkem768::encaps",
+        "line": "mlkem768.rs:3085",
+        "called_from": "kem_ct::plain::mlkem768::encaps_derand",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x366A58",
+        "function": "kem_ct::plain_gen::mlkem768::decaps",
+        "line": "mlkem768.rs:5808",
+        "called_from": "kem_ct::plain::mlkem768::decaps",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x366A7F",
+        "function": "kem_ct::plain_gen::mlkem768::decaps",
+        "line": "mlkem768.rs:5808",
+        "called_from": "kem_ct::plain::mlkem768::decaps",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x366A58",
+        "function": "kem_ct::plain_gen::mlkem768::decaps",
+        "line": "mlkem768.rs:5808",
+        "called_from": "kem_ct::plain::mlkem768::decaps",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x366A7F",
+        "function": "kem_ct::plain_gen::mlkem768::decaps",
+        "line": "mlkem768.rs:5808",
+        "called_from": "kem_ct::plain::mlkem768::decaps",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x3A1258",
+        "function": "kem_ct::plain_gen::mlkem1024::keygen",
+        "line": "mlkem1024.rs:929",
+        "called_from": "kem_ct::plain::mlkem1024::keygen_derand",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x3A127F",
+        "function": "kem_ct::plain_gen::mlkem1024::keygen",
+        "line": "mlkem1024.rs:929",
+        "called_from": "kem_ct::plain::mlkem1024::keygen_derand",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x396668",
+        "function": "kem_ct::plain_gen::mlkem1024::encaps",
+        "line": "mlkem1024.rs:3085",
+        "called_from": "kem_ct::plain::mlkem1024::encaps_derand",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x39668F",
+        "function": "kem_ct::plain_gen::mlkem1024::encaps",
+        "line": "mlkem1024.rs:3085",
+        "called_from": "kem_ct::plain::mlkem1024::encaps_derand",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x38A3D8",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps",
+        "line": "mlkem1024.rs:5812",
+        "called_from": "kem_ct::plain::mlkem1024::decaps",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x38A3FF",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps",
+        "line": "mlkem1024.rs:5812",
+        "called_from": "kem_ct::plain::mlkem1024::decaps",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x38A3D8",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps",
+        "line": "mlkem1024.rs:5812",
+        "called_from": "kem_ct::plain::mlkem1024::decaps",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x38A3FF",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps",
+        "line": "mlkem1024.rs:5812",
+        "called_from": "kem_ct::plain::mlkem1024::decaps",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x3368F8",
+        "function": "kem_ct::plain_gen::xwing::keygen",
+        "line": "xwing.rs:1612",
+        "called_from": "kem_ct::plain::xwing::public_key",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x33691F",
+        "function": "kem_ct::plain_gen::xwing::keygen",
+        "line": "xwing.rs:1612",
+        "called_from": "kem_ct::plain::xwing::public_key",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x32A084",
+        "function": "kem_ct::plain_gen::xwing::encaps",
+        "line": "xwing.rs:16732",
+        "called_from": "kem_ct::plain::xwing::encaps_derand",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x32A0A3",
+        "function": "kem_ct::plain_gen::xwing::encaps",
+        "line": "xwing.rs:16732",
+        "called_from": "kem_ct::plain::xwing::encaps_derand",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x281DE4",
+        "function": "kem_ct::plain_gen::xwing::decaps",
+        "line": "xwing.rs:20400",
+        "called_from": "kem_ct::plain::xwing::decaps",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x281E03",
+        "function": "kem_ct::plain_gen::xwing::decaps",
+        "line": "xwing.rs:20400",
+        "called_from": "kem_ct::plain::xwing::decaps",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x2AF56B",
+        "function": "kem_ct::plain_gen::xwing::decaps",
+        "line": "xwing.rs:26702",
+        "called_from": "kem_ct::plain::xwing::decaps",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x2AF591",
+        "function": "kem_ct::plain_gen::xwing::decaps",
+        "line": "xwing.rs:26702",
+        "called_from": "kem_ct::plain::xwing::decaps",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x281DE4",
+        "function": "kem_ct::plain_gen::xwing::decaps",
+        "line": "xwing.rs:20400",
+        "called_from": "kem_ct::plain::xwing::decaps",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x281E03",
+        "function": "kem_ct::plain_gen::xwing::decaps",
+        "line": "xwing.rs:20400",
+        "called_from": "kem_ct::plain::xwing::decaps",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x2AF56B",
+        "function": "kem_ct::plain_gen::xwing::decaps",
+        "line": "xwing.rs:26702",
+        "called_from": "kem_ct::plain::xwing::decaps",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x2AF591",
+        "function": "kem_ct::plain_gen::xwing::decaps",
+        "line": "xwing.rs:26702",
+        "called_from": "kem_ct::plain::xwing::decaps",
+        "instruction": "je",
+        "address_in_function": true
+      }
+    ],
+    "sites": [
+      {
+        "function": "kem_ct::plain_gen::mlkem768::keygen",
+        "line": "mlkem768.rs:929",
+        "src_gen_text": "a_MKaW[ix(vb(v_MKas))] = vb(vb(vb(v_MKay) & vb(0u64.wrapping_sub(vb(vb(v ...",
+        "contexts": 2,
+        "instructions": [
+          "je"
+        ]
+      },
+      {
+        "function": "kem_ct::plain_gen::mlkem768::encaps",
+        "line": "mlkem768.rs:3085",
+        "src_gen_text": "a_MEaW[ix(vb(v_MEas))] = vb(vb(vb(v_MEay) & vb(0u64.wrapping_sub(vb(vb(v ...",
+        "contexts": 2,
+        "instructions": [
+          "je"
+        ]
+      },
+      {
+        "function": "kem_ct::plain_gen::mlkem768::decaps",
+        "line": "mlkem768.rs:5808",
+        "src_gen_text": "a_MEaW[ix(vb(v_MEas))] = vb(vb(vb(v_MEay) & vb(0u64.wrapping_sub(vb(vb(v ...",
+        "contexts": 4,
+        "instructions": [
+          "je"
+        ]
+      },
+      {
+        "function": "kem_ct::plain_gen::mlkem1024::keygen",
+        "line": "mlkem1024.rs:929",
+        "src_gen_text": "a_MKaW[ix(vb(v_MKas))] = vb(vb(vb(v_MKay) & vb(0u64.wrapping_sub(vb(vb(v ...",
+        "contexts": 2,
+        "instructions": [
+          "je"
+        ]
+      },
+      {
+        "function": "kem_ct::plain_gen::mlkem1024::encaps",
+        "line": "mlkem1024.rs:3085",
+        "src_gen_text": "a_MEaW[ix(vb(v_MEas))] = vb(vb(vb(v_MEay) & vb(0u64.wrapping_sub(vb(vb(v ...",
+        "contexts": 2,
+        "instructions": [
+          "je"
+        ]
+      },
+      {
+        "function": "kem_ct::plain_gen::mlkem1024::decaps",
+        "line": "mlkem1024.rs:5812",
+        "src_gen_text": "a_MEaW[ix(vb(v_MEas))] = vb(vb(vb(v_MEay) & vb(0u64.wrapping_sub(vb(vb(v ...",
+        "contexts": 4,
+        "instructions": [
+          "je"
+        ]
+      },
+      {
+        "function": "kem_ct::plain_gen::xwing::keygen",
+        "line": "xwing.rs:1612",
+        "src_gen_text": "a_MkKaW[ix(vb(v_MkKas))] = vb(vb(vb(v_MkKay) & vb(0u64.wrapping_sub(vb(v ...",
+        "contexts": 2,
+        "instructions": [
+          "je"
+        ]
+      },
+      {
+        "function": "kem_ct::plain_gen::xwing::encaps",
+        "line": "xwing.rs:16732",
+        "src_gen_text": "a_MeEaW[ix(vb(v_MeEas))] = vb(vb(vb(v_MeEay) & vb(0u64.wrapping_sub(vb(v ...",
+        "contexts": 2,
+        "instructions": [
+          "je"
+        ]
+      },
+      {
+        "function": "kem_ct::plain_gen::xwing::decaps",
+        "line": "xwing.rs:20400",
+        "src_gen_text": "a_MkKaW[ix(vb(v_MkKas))] = vb(vb(vb(v_MkKay) & vb(0u64.wrapping_sub(vb(v ...",
+        "contexts": 4,
+        "instructions": [
+          "je"
+        ]
+      },
+      {
+        "function": "kem_ct::plain_gen::xwing::decaps",
+        "line": "xwing.rs:26702",
+        "src_gen_text": "a_MdEaW[ix(vb(v_MdEas))] = vb(vb(vb(v_MdEay) & vb(0u64.wrapping_sub(vb(v ...",
+        "contexts": 4,
+        "instructions": [
+          "je"
+        ]
+      }
+    ]
+  },
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+  "nproc": 4,
+  "not_shown": [
+    "the printer CT/EmitRust.lean and the Rust compiler are not verified",
+    "memcheck covers one input per function on one machine, and does not see variable-time instructions such as division",
+    "the value barrier is an empty asm on x86-64 and AArch64, core::hint::black_box elsewhere (WebAssembly among them), which Rust documents as best effort",
+    "that the programs compute ML-KEM and X-Wing is tested, not proved",
+    "the reports without barriers are for this rustc, target and profile; another compiler can branch elsewhere, which is why the default build keeps the barriers"
+  ]
+}

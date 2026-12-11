@@ -13,7 +13,7 @@ document last. Each item names the claim (`claims.md`) and the seam (`seams.md`)
 - [ ] `spec/kem/rust/src/lib.rs`: the two calls to `ct::declassified`, both on the result of a
   key check, and that nothing else secret reaches a branch outside the generated code.
 - [ ] The barriers carry the result. Compiled without them, the Rust gets conditional jumps on the
-  receiver's key in SampleNTT's compaction (`2026-12-11-kem-ct-rust-4.json`,
+  receiver's key in SampleNTT's compaction (`2026-12-11-kem-ct-rust-5.json`,
   `memcheck_without_barriers`). Memcheck ran one input per operation, on the crate's own harness,
   on x86-64 with rustc 1.97.0. The wallet's binary, AArch64 and other compilers were not checked.
 - [ ] The published bit: SampleNTT publishes whether an entry's five SHAKE128 blocks fell short,

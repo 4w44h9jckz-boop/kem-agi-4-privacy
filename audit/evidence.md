@@ -10,7 +10,7 @@ commit it ran on, the command and its inputs. A record is evidence for the code 
 |---|---|---|
 | `2026-12-11-lean-spec-check.json` | `spec/lean` and `spec/vcvio` build; every listed theorem and its axioms; the pins of VCVio and Mathlib | C1 to C7 |
 | `2026-12-11-kem-ct-families-2.json` | `spec/kem` builds with its checks; every vector check; the theorem inventory and axioms; the C printed from the programs under memcheck and the sanitizers | C9 to C11 |
-| `2026-12-11-kem-ct-rust-4.json` | kem-ct against the Lean interpreter, the vectors and libcrux; memcheck with and without the barriers; WebAssembly; speed | C9, C11, C13 |
+| `2026-12-11-kem-ct-rust-5.json` | kem-ct against the Lean interpreter, the vectors and libcrux; memcheck with and without the barriers; WebAssembly; speed | C9, C11, C13 |
 | `2026-12-11-kem-loop-bounds-2.json` | the probability that SampleNTT's five blocks fall short, and the other loop bounds | C9 |
 | `2026-12-10-kem-constants.json` | the constants of the specifications recomputed from their definitions | C11 (S3) |
 | `2026-12-11-kem-differential.json` | the wallet's KEMs against Go, BoringSSL and noble-post-quantum, and in process against SymCrypt, Jazzline and libcrux | C11, C12 |
@@ -37,7 +37,7 @@ pass again, but that is not shown. The last three need the test chain's Python e
 `2026-12-11-kem-differential.json` and `2026-12-11-wallet-suites.json` ran at `c233c93`, before
 `1592a91` restructured `spec/kem/rust/src/lib.rs` into macros so that the same API could also be
 built without the barriers. The default build after that change is what
-`2026-12-11-kem-ct-rust-4.json` tests against the vectors and libcrux; the wallet's own runs have
+`2026-12-11-kem-ct-rust-5.json` tests against the vectors and libcrux; the wallet's own runs have
 not been repeated on it.
 
 ## Re-running

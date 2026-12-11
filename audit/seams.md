@@ -77,7 +77,7 @@ not verified.
 
 Bridged by: `spec/kem/check.py` fails if `spec/kem/rust/src/gen/` is not what the printer prints
 now; the Rust agrees with the Lean interpreter on 22 cases (`spec/kem/rust/tests/data/interpreter.txt`),
-with the vectors, and with libcrux (`2026-12-11-kem-ct-rust-4.json`).
+with the vectors, and with libcrux (`2026-12-11-kem-ct-rust-5.json`).
 
 Check by hand, in `spec/kem/CT/EmitRust.lean` and `spec/kem/rust/src/ct.rs`:
 - that each operation has Lean's meaning: wrapping arithmetic on `u64`, shifts by 64 or more,
@@ -99,7 +99,7 @@ Bridged by: the value barrier (`spec/kem/rust/src/ct.rs`: an empty `asm!` on x86
 the compiler cannot see through; `core::hint::black_box` elsewhere); valgrind memcheck on x86-64
 with the secrets and the receiver's key marked undefined, which reports nothing, while two
 control functions in the harness are reported; the build without barriers, which memcheck
-reports (`2026-12-11-kem-ct-rust-4.json`, `memcheck_without_barriers`).
+reports (`2026-12-11-kem-ct-rust-5.json`, `memcheck_without_barriers`).
 
 Check by hand:
 - memcheck flags a branch or an address that depends on undefined bytes on the path it ran: one
