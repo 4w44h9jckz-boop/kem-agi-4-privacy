@@ -10,15 +10,19 @@ under valgrind's callgrind with n = 1 and n = 11 calls. The difference, divided 
 count for one call, with the set-up before the loop cancelled out.
 
 For `barriers` and `plain` it also splits each call's instructions in the example binary:
-- by source: the innermost inlined frame of each instruction (`addr2line -i`): the generated
-  code itself, the barrier and index conversion of `src/ct.rs`, the standard library's slice
-  indexing and integer operations, allocation, and the rest
+- by source: the file of the innermost inlined frame of each instruction (`addr2line -i`): the
+  generated code itself, the barrier and index conversion of `src/ct.rs`, the standard
+  library's integer operations (`wrapping_add` and the like are functions of `core`, so this is
+  the arithmetic itself), its slice indexing (the loads and stores with their bounds checks),
+  its range iterator (the loop counters), code with no line information, and the rest
 - by section: each instruction goes to the line of the generated file that it was inlined
-  into, and each line to the variable it assigns (or the last one assigned above it). The
-  variable names carry the call path of the Lean program (`M` ML-KEM, then `K`, `E`, `D` for
-  K-PKE's key generation, encryption and decryption, `a` for SampleNTT, `ah` for its SHAKE128,
-  `n` NTT, `m` products, `r` and `q` PRF and CBD; `Mk`, `Me`, `Md` for ML-KEM inside X-Wing, `X`
-  for X25519, `W` for X-Wing's own steps), which gives the sections below
+  into, and each line to the scalar variable it assigns or, for a line that assigns none (an
+  array store, a loop header), the last one assigned above it. The variable names carry the
+  call path of the Lean program (`M` ML-KEM, then `K`, `E`, `D` for K-PKE's key generation,
+  encryption and decryption, `a` for SampleNTT, `ah` for its SHAKE128, `n` NTT, `m` products,
+  `r` and `q` PRF and CBD; `Mk`, `Me`, `Md` for ML-KEM inside X-Wing, `X` for X25519, `W` for
+  X-Wing's own steps), which gives the sections below. An instruction of a generated function
+  with no line number goes to "generated code, no line number"
 Instructions outside the binary (the C library's memcpy, malloc and free) are counted by object.
 
 These are instruction counts, not times: they do not depend on the machine's load, but an
@@ -90,14 +94,17 @@ def parse(path):
 
 
 def ml_section(sub):
-    """Section of an ML-KEM variable, its operation prefix removed."""
+    """Section of an ML-KEM variable, its operation prefix removed. SampleNTT's names are those
+    of `genMatrixS` (`KemImpl/MLKEM/Sample.lean`): `h`, `S`, `C`, `B`, `p` its SHAKE128, sponge,
+    output block, input and the copy of rho; `x`, `y`, `r`, `s` the compaction rounds and the
+    copy of the first 256 slots; the rest the candidates and their slots, and the rare branch."""
     if sub[:1] in ("K", "E", "D"):
         s = sub[1:]
         if s.startswith("a"):
             t = s[1:]
-            if t[:1] in ("h", "S", "C", "B"):
+            if t[:1] in ("h", "S", "C", "B", "p"):
                 return "Â: SHAKE128"
-            if t[:1] in ("W", "x", "y", "r", "s"):
+            if t in ("x", "y", "r", "s"):
                 return "Â: compaction of the accepted candidates"
             return "Â: candidates from the SHAKE128 output"
         if s.startswith("n"):
@@ -144,7 +151,7 @@ _text, _owner = {}, {}
 
 def line_owner(path, n):
     """(function, identifier) for line n of a generated file: the function it is in, and the
-    variable the line assigns or, failing that, the last one assigned above it."""
+    scalar variable the line assigns or, failing that, the last one assigned above it."""
     if path not in _text:
         t = pathlib.Path(path).read_text().splitlines()
         fn, last, owners = None, "?", []
@@ -152,8 +159,8 @@ def line_owner(path, n):
             m = re.match(r"pub\(crate\) fn (\w+)", l)
             if m:
                 fn, last = m.group(1), "?"
-            a = re.match(r"\s*(?:let mut )?[va]_([A-Za-z0-9_]+)", l)
-            if a and not l.lstrip().startswith("let mut"):
+            a = re.match(r"\s*v_([A-Za-z0-9_]+) = ", l)
+            if a:
                 last = a.group(1)
             owners.append((fn, last))
         _text[path] = owners
@@ -164,15 +171,20 @@ def source_kind(frame_file):
     f = frame_file
     if GEN.search(f):
         return "generated code"
+    if f == "??":
+        return "no line information"
     if f.endswith("src/ct.rs") or f.endswith("plain_gen.rs"):
-        return "barrier, index conversion, wipe (src/ct.rs)"
+        return "barrier and index conversion (src/ct.rs)"
     if "/slice/" in f or f.endswith("/index.rs"):
-        return "slice indexing and bounds checks (core)"
+        return "array loads and stores with bounds checks (core::slice)"
     if "uint_macros" in f or "/num/" in f or "/ops/" in f:
-        return "integer operations (core)"
-    if "/alloc/" in f or "raw_vec" in f or f.endswith("vec/mod.rs"):
-        return "vectors and allocation (alloc)"
-    return "other"
+        return "integer operations (core::num)"
+    if f.endswith("iter/range.rs") or f.endswith("core/src/cmp.rs"):
+        return "loop counters (core::iter::range)"
+    return "other: src/lib.rs, wiping, allocation"
+
+
+GEN_FN = re.compile(r"kem_ct::(?:plain_)?gen::(mlkem768|mlkem1024|xwing)::(\w+)")
 
 
 MAIN_FN = {"keygen": "keygen", "encaps": "encaps", "decaps": "decaps"}
@@ -192,39 +204,50 @@ with tempfile.TemporaryDirectory() as tmp:
                 d_addr = {k: (a2[k] - a1.get(k, 0)) / (N_HI - N_LO) for k in a2 if a2[k] != a1.get(k, 0)}
                 d_obj = {k: (o2[k] - o1.get(k, 0)) / (N_HI - N_LO) for k in o2 if o2[k] != o1.get(k, 0)}
                 runs[(kem, op, build)] = {"per_call": (t2 - t1) / (N_HI - N_LO), "obj": d_obj,
-                                          "avx2_functions": sorted(f for f in f2 if f and "avx2" in f.lower())[:5]}
+                                          "avx2_functions": sorted((f for f in f2 if f and "libcrux" in f and "avx2" in f), key=len)}
                 deltas[(kem, op, build)] = d_addr
                 all_addrs.update(d_addr)
                 print(f"{kem} {op} {build}: {runs[(kem, op, build)]['per_call']:.0f} instructions per call")
 
 # one addr2line pass over every address seen
 ks = sorted(all_addrs)
-r = subprocess.run(["addr2line", "-a", "-i", "-e", str(BIN)], input="\n".join(hex(k) for k in ks),
+r = subprocess.run(["addr2line", "-a", "-i", "-f", "-C", "-e", str(BIN)], input="\n".join(hex(k) for k in ks),
                    capture_output=True, text=True).stdout.splitlines()
-chains, cur = {}, None
-for l in r:
-    if l.startswith("0x"):
-        cur = int(l, 16)
+# per address, its inlined frames from the innermost out: (function, file, line or None)
+chains, cur, i = {}, None, 0
+while i < len(r):
+    if r[i].startswith("0x"):
+        cur = int(r[i], 16)
         chains[cur] = []
-    else:
-        chains[cur].append(l)
+        i += 1
+        continue
+    func, loc = r[i], r[i + 1]
+    file, _, ln = loc.rpartition(":")
+    m = re.match(r"\d+", ln)
+    chains[cur].append((func, file or "??", int(m.group()) if m and int(m.group()) else None))
+    i += 2
 
 results = {}
 for (kem, op, build), run in runs.items():
     entry = {"instructions_per_call": round(run["per_call"])}
     entry["outside_the_binary"] = {k: round(v) for k, v in sorted(run["obj"].items(), key=lambda x: -x[1]) if abs(v) >= 1}
     if build == "libcrux":
-        entry["avx2_functions_executed"] = run["avx2_functions"]
+        entry["libcrux_avx2_functions_that_ran"] = {"count": len(run["avx2_functions"]),
+                                                    "shortest_names": run["avx2_functions"][:3]}
     else:
         by_source, by_section, by_part = collections.Counter(), collections.Counter(), collections.Counter()
         for k, ir in deltas[(kem, op, build)].items():
-            frames = [f.rsplit(":", 1) for f in chains.get(k, []) if ":" in f]
-            frames = [(p, re.match(r"\d+", n)) for p, n in frames]
-            frames = [(p, int(m.group())) for p, m in frames if m and p != "??"]
-            by_source[source_kind(frames[0][0]) if frames else "other"] += ir
-            g = next(((p, n) for p, n in frames if GEN.search(p)), None)
+            frames = chains.get(k, [])
+            by_source[source_kind(frames[0][1]) if frames else "no line information"] += ir
+            g = next(((p, n) for _, p, n in frames if GEN.search(p) and n), None)
             if g is None:
-                by_section["outside the generated code"] += ir
+                gf = next((GEN_FN.search(f) for f, _, _ in reversed(frames) if GEN_FN.search(f)), None)
+                if gf is None:
+                    by_section["outside the generated code: src/lib.rs, allocation"] += ir
+                elif gf.group(2) != MAIN_FN[op] or gf.group(1) != kem:
+                    by_section[f"{gf.group(1)}::{gf.group(2)}"] += ir
+                else:
+                    by_section["generated code, no line number"] += ir
                 continue
             fn, ident = line_owner(g[0], g[1])
             stem = GEN.search(g[0]).group(1)
@@ -268,7 +291,9 @@ path = write_snapshot("kem-ct-profile", {
     "results": results, "ratios": ratios,
     "not_shown": ["time: see the kem-ct-rust record for timings",
                   "libcrux's own breakdown",
-                  "lines that assign nothing go to the variable assigned last above them, so loop "
-                  "headers and closing braces join the section before them"],
+                  "lines that assign no scalar go to the scalar assigned last above them, so array "
+                  "stores, loop headers and closing braces join the section before them",
+                  "the split by source names the innermost inlined function, which is not always "
+                  "the cause: the moves and reloads that a barrier forces can carry another line"],
 })
 print(path)
