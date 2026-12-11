@@ -176,6 +176,31 @@ import Privacy
 -- X-Wing's suite, its ANO-CCA field (Privacy/XWingSuite.lean).
 #print axioms PQSAP.xwing_ind_cca
 #print axioms PQSAP.xwing_ano_cca
+-- Open anonymity from IND-CCA, ANO-CCA and rejection pseudorandomness (Privacy/OpenAno.lean).
+#print axioms PQSAP.OpenAno.rpExp
+#print axioms PQSAP.OpenAno.rpAdvantage
+#print axioms PQSAP.OpenAno.patch_self
+#print axioms PQSAP.OpenAno.openExp_eq
+#print axioms PQSAP.OpenAno.h1Exp
+#print axioms PQSAP.OpenAno.h2Exp
+#print axioms PQSAP.OpenAno.redOI
+#print axioms PQSAP.OpenAno.openPost_compose
+#print axioms PQSAP.OpenAno.indExp_redOI
+#print axioms PQSAP.OpenAno.indExp_redOI_true
+#print axioms PQSAP.OpenAno.hop1
+#print axioms PQSAP.OpenAno.redOR
+#print axioms PQSAP.OpenAno.relabel_compose
+#print axioms PQSAP.OpenAno.rpPost_compose
+#print axioms PQSAP.OpenAno.rpExp_redOR
+#print axioms PQSAP.OpenAno.hop2
+#print axioms PQSAP.OpenAno.redOA
+#print axioms PQSAP.OpenAno.anoOpenPost_compose
+#print axioms PQSAP.OpenAno.hop3_eq
+#print axioms PQSAP.OpenAno.hop3
+#print axioms PQSAP.OpenAno.openAno_le
+#print axioms PQSAP.OpenAno.openBound
+#print axioms PQSAP.OpenAno.xwing_anocca_std
+#print axioms PQSAP.OpenAno.xwingSuite_ano_bound
 -- SAP receiver unlinkability (Privacy/Unlinkability.lean).
 #print axioms PQSAP.unlinkGame
 #print axioms PQSAP.unlinkAdvantage

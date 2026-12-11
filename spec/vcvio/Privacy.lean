@@ -7,6 +7,7 @@ import Privacy.XWingMLKEM
 import Privacy.AnoROM
 import Privacy.XWingANO
 import Privacy.XWingSuite
+import Privacy.OpenAno
 import Privacy.HybridANOCCA
 import Privacy.Unlinkability
 import Privacy.Toy
