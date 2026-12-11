@@ -161,8 +161,11 @@ rc, _ = run(["cargo", "build", "--release", "--features", "plain", "--example", 
 rc, out = run(["target/release/examples/speed"])
 speed = {m.group(1).strip(): float(m.group(2)) for m in re.finditer(r"^(.+?)\s+([\d.]+) us$", out, re.M)}
 check("speed comparison ran", rc == 0 and len(speed) == 27)
-barrier_cost = {k: round(speed[k] / speed[f"{k}, no barriers"], 2)
-                for k in speed if f"{k}, no barriers" in speed}
+# "<op>, this crate" over "<op>, no barriers": what the value barriers cost
+barrier_cost = {k.removesuffix(", this crate"): round(v / speed[k.replace(", this crate", ", no barriers")], 2)
+                for k, v in speed.items()
+                if k.endswith(", this crate") and k.replace(", this crate", ", no barriers") in speed}
+check("barrier cost for each of the nine operations", len(barrier_cost) == 9)
 cpu = next((l.split(":", 1)[1].strip() for l in open("/proc/cpuinfo") if l.startswith("model name")), "")
 
 ok = all(c["pass"] for c in checks)
