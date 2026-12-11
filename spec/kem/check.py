@@ -120,11 +120,11 @@ theorems = [json.loads(l) for l in inv.stdout.splitlines()]
 pinned = {n for _, items in MODEL for _, n in items}
 ct = [t for t in theorems if t["kind"] in ("constant_time", "relaxed") and t["theorem"] not in pinned]
 recip = [t for t in theorems if t["module"] == "KemImpl.RecipientKey"
-         and re.search(r"(_encaps_trace|^.*\.trace_of_\w+)$", t["theorem"])]
+         and re.search(r"(_encaps_trace|_ekcheck_trace|^.*\.trace_of_\w+)$", t["theorem"])]
 sections = MODEL + [
     ("Each program is constant time (one theorem per program and parameter set)",
      [("check", t["theorem"]) for t in sorted(ct, key=lambda t: (t["module"], t["theorem"]))]),
-    ("Encapsulation's trace does not depend on the recipient's key (`KemImpl/RecipientKey.lean`)",
+    ("Encapsulation's trace, and the key check's, do not depend on the recipient's key (`KemImpl/RecipientKey.lean`)",
      [("check", t["theorem"]) for t in sorted(recip, key=lambda t: t["theorem"])]),
 ]
 

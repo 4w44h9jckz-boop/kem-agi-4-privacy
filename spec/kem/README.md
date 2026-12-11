@@ -293,4 +293,5 @@ barriers double ML-KEM's time.
 - **The receiver's key.** Encapsulation policies take the receiver's public key as public.
   FrodoKEM-AES encapsulation depends on it (`check-recipient`, run on FrodoKEM-640-AES; the
   other parameter sets share its code). The other 28 encapsulation programs provably do not, ML-KEM and
-  X-Wing up to a bit set with probability below 2^-257 (`KemImpl/RecipientKey.lean`).
+  X-Wing up to a bit set with probability below 2^-257, and neither does ML-KEM's encapsulation key
+  check (`KemImpl/RecipientKey.lean`).

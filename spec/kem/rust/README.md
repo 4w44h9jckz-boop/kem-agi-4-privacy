@@ -24,7 +24,8 @@ Lean proves these of the programs, in the constant-time language of `CT/`, not o
   coefficients, and more only if they did. That happens with probability 2^-261.24 per entry,
   below 2^-257 for some entry of a key (`KemImpl/MLKEM/Sample.lean`, `analysis/bounds.py`)
 - encapsulation's trace is the same for any two receivers' public keys, unless that bit is set
-  for one of them (`KemImpl/RecipientKey.lean`), so a sender's timing does not say whom it pays
+  for one of them, and so is the trace of FIPS 203's key check that `encaps_derand` runs first
+  (`KemImpl/RecipientKey.lean`), so a sender's timing does not say whom it pays
 
 Not proved:
 - that the programs compute ML-KEM and X-Wing. `check-mlkem` and `check-xwing` run them against

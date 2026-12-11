@@ -1343,6 +1343,24 @@ info: KemImpl.RecipientKey.kopis768_encaps_keySecret : CT.ConstantTime CT.LeakMo
 #guard_msgs (whitespace := lax) in
 #check @KemImpl.RecipientKey.kopis768_encaps_keySecret
 /--
+info: KemImpl.RecipientKey.mlkem1024_ekcheck_keySecret : CT.ConstantTime CT.LeakModel.std
+  KemImpl.RecipientKey.mlkem1024_ekcheck_pub (KemImpl.MLKEM.ekCheckProg KemSpec.MLKEM.mlkem1024)
+-/
+#guard_msgs (whitespace := lax) in
+#check @KemImpl.RecipientKey.mlkem1024_ekcheck_keySecret
+/--
+info: KemImpl.RecipientKey.mlkem512_ekcheck_keySecret : CT.ConstantTime CT.LeakModel.std
+  KemImpl.RecipientKey.mlkem512_ekcheck_pub (KemImpl.MLKEM.ekCheckProg KemSpec.MLKEM.mlkem512)
+-/
+#guard_msgs (whitespace := lax) in
+#check @KemImpl.RecipientKey.mlkem512_ekcheck_keySecret
+/--
+info: KemImpl.RecipientKey.mlkem768_ekcheck_keySecret : CT.ConstantTime CT.LeakModel.std
+  KemImpl.RecipientKey.mlkem768_ekcheck_pub (KemImpl.MLKEM.ekCheckProg KemSpec.MLKEM.mlkem768)
+-/
+#guard_msgs (whitespace := lax) in
+#check @KemImpl.RecipientKey.mlkem768_ekcheck_keySecret
+/--
 info: KemImpl.RecipientKey.ntru_hps2048509_encaps_keySecret : CT.ConstantTime CT.LeakModel.std
   KemImpl.RecipientKey.ntru_hps2048509_encaps_pub (KemImpl.NTRU.encaps KemSpec.NTRU.hps2048509)
 -/
@@ -1429,7 +1447,7 @@ info: KemImpl.XWing.xwing_keygen_ct : ∀ (σ₁ σ₂ : CT.State),
 #guard_msgs (whitespace := lax) in
 #check @KemImpl.XWing.xwing_keygen_ct
 
-/-! ## Encapsulation's trace does not depend on the recipient's key (`KemImpl/RecipientKey.lean`) -/
+/-! ## Encapsulation's trace, and the key check's, do not depend on the recipient's key (`KemImpl/RecipientKey.lean`) -/
 /--
 info: KemImpl.RecipientKey.bike_l1_encaps_trace : ∀ (a₁ a₂ : List (CT.Arr × Array CT.Word)),
   (CT.exec CT.LeakModel.std (KemImpl.BIKE.encaps KemSpec.BIKE.L1) (CT.State.ofInputs [] a₁)).snd =
@@ -1555,6 +1573,13 @@ info: KemImpl.RecipientKey.mceliece460896_encaps_trace : ∀ (a₁ a₂ : List (
 #guard_msgs (whitespace := lax) in
 #check @KemImpl.RecipientKey.mceliece460896_encaps_trace
 /--
+info: KemImpl.RecipientKey.mlkem1024_ekcheck_trace : ∀ (a₁ a₂ : List (CT.Arr × Array CT.Word)),
+  (CT.exec CT.LeakModel.std (KemImpl.MLKEM.ekCheckProg KemSpec.MLKEM.mlkem1024) (CT.State.ofInputs [] a₁)).snd =
+    (CT.exec CT.LeakModel.std (KemImpl.MLKEM.ekCheckProg KemSpec.MLKEM.mlkem1024) (CT.State.ofInputs [] a₂)).snd
+-/
+#guard_msgs (whitespace := lax) in
+#check @KemImpl.RecipientKey.mlkem1024_ekcheck_trace
+/--
 info: KemImpl.RecipientKey.mlkem1024_encaps_trace : ∀ (a₁ a₂ : List (CT.Arr × Array CT.Word)),
   (CT.exec CT.LeakModel.std (KemImpl.MLKEM.encapsProg KemSpec.MLKEM.mlkem1024) (CT.State.ofInputs [] a₁)).snd =
       (CT.exec CT.LeakModel.std (KemImpl.MLKEM.encapsProg KemSpec.MLKEM.mlkem1024) (CT.State.ofInputs [] a₂)).snd ∨
@@ -1565,6 +1590,13 @@ info: KemImpl.RecipientKey.mlkem1024_encaps_trace : ∀ (a₁ a₂ : List (CT.Ar
 #guard_msgs (whitespace := lax) in
 #check @KemImpl.RecipientKey.mlkem1024_encaps_trace
 /--
+info: KemImpl.RecipientKey.mlkem512_ekcheck_trace : ∀ (a₁ a₂ : List (CT.Arr × Array CT.Word)),
+  (CT.exec CT.LeakModel.std (KemImpl.MLKEM.ekCheckProg KemSpec.MLKEM.mlkem512) (CT.State.ofInputs [] a₁)).snd =
+    (CT.exec CT.LeakModel.std (KemImpl.MLKEM.ekCheckProg KemSpec.MLKEM.mlkem512) (CT.State.ofInputs [] a₂)).snd
+-/
+#guard_msgs (whitespace := lax) in
+#check @KemImpl.RecipientKey.mlkem512_ekcheck_trace
+/--
 info: KemImpl.RecipientKey.mlkem512_encaps_trace : ∀ (a₁ a₂ : List (CT.Arr × Array CT.Word)),
   (CT.exec CT.LeakModel.std (KemImpl.MLKEM.encapsProg KemSpec.MLKEM.mlkem512) (CT.State.ofInputs [] a₁)).snd =
       (CT.exec CT.LeakModel.std (KemImpl.MLKEM.encapsProg KemSpec.MLKEM.mlkem512) (CT.State.ofInputs [] a₂)).snd ∨
@@ -1574,6 +1606,13 @@ info: KemImpl.RecipientKey.mlkem512_encaps_trace : ∀ (a₁ a₂ : List (CT.Arr
 -/
 #guard_msgs (whitespace := lax) in
 #check @KemImpl.RecipientKey.mlkem512_encaps_trace
+/--
+info: KemImpl.RecipientKey.mlkem768_ekcheck_trace : ∀ (a₁ a₂ : List (CT.Arr × Array CT.Word)),
+  (CT.exec CT.LeakModel.std (KemImpl.MLKEM.ekCheckProg KemSpec.MLKEM.mlkem768) (CT.State.ofInputs [] a₁)).snd =
+    (CT.exec CT.LeakModel.std (KemImpl.MLKEM.ekCheckProg KemSpec.MLKEM.mlkem768) (CT.State.ofInputs [] a₂)).snd
+-/
+#guard_msgs (whitespace := lax) in
+#check @KemImpl.RecipientKey.mlkem768_ekcheck_trace
 /--
 info: KemImpl.RecipientKey.mlkem768_encaps_trace : ∀ (a₁ a₂ : List (CT.Arr × Array CT.Word)),
   (CT.exec CT.LeakModel.std (KemImpl.MLKEM.encapsProg KemSpec.MLKEM.mlkem768) (CT.State.ofInputs [] a₁)).snd =
