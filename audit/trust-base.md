@@ -1,0 +1,95 @@
+# Trust base
+
+What every result in `claims.md` rests on. An error in any item here can make a claim false
+without any check in the repository failing.
+
+## Lean
+
+- Lean 4.36.0 (`lean-toolchain` in `spec/lean`, `spec/vcvio`, `spec/kem`) and its kernel. Proofs
+  that evaluate the checker use `decide +kernel`, which the kernel evaluates; no proof uses
+  `native_decide`.
+- Axioms: `propext`, `Classical.choice`, `Quot.sound`. Each package fails to build if a
+  declaration depends on another axiom: `spec/lean/Checks/Axioms.lean`,
+  `spec/vcvio/PrivacyChecks/Axioms.lean`, `spec/kem/Checks/Axioms.lean`. In `spec/kem` the
+  exceptions are the lemmas proved with `bv_decide`, which adds one axiom per proof saying that its
+  compiled SAT check succeeded; they are listed by name in `spec/kem/Checks/Axioms.lean`, and none
+  is used by the ML-KEM or X-Wing programs.
+- No `sorry`: the axiom checks would fail on `sorryAx`.
+- `spec/vcvio` depends on VCVio at `0ac1b41` and, through VCVio's pins, Mathlib at `fc4f59e`
+  (`spec/vcvio/lake-manifest.json`; the record `2026-12-11-lean-spec-check.json` lists every pin).
+  VCVio's definitions of the games, of the random-oracle runtime and its lemmas (the programming
+  lemma, the hidden-seed lemma, identical-until-bad) are trusted as stated. They are not reviewed
+  here.
+- `spec/lean` and `spec/kem` use no library beyond Lean's own.
+
+## Definitions a person has to read
+
+The theorems are only as good as their statements. These are the definitions they rest on:
+- the security games: VCVio's `KEMScheme.IND_CCA_Game` and `KEMScheme.ANO_CCA_Game`, the games of
+  `spec/vcvio/Privacy/XWingROM.lean` (strong Diffie-Hellman, C2PRI), `OpenAno.lean`
+  (`openAnoAdvantage`, `rpAdvantage`) and `Unlinkability.lean` (`unlinkGame`)
+- the suite type and its model: `ERCSuite` and `SecModel` (`spec/vcvio/Privacy/Suite.lean`)
+- the protocol model: `spec/lean/PQSAP.lean`, `spec/lean/Lists.lean`
+- the leakage model and the theorem statements of the constant-time layer, pinned as Lean prints
+  them in `spec/kem/Checks/Statements.lean`; `spec/kem/REVIEW.md`, items 1 to 4
+- the specifications in `spec/kem/KemSpec` (item 5)
+
+## Cited results
+
+A cited result becomes a named advantage term in Lean. No cited proof was checked here.
+
+| Source | Used for | Note |
+|---|---|---|
+| FIPS 203; Hofheinz, Hövelmanns and Kiltz (TCC 2017) | ML-KEM's IND-CCA | FIPS 203 does not claim anonymity |
+| Maram and Xagawa, ePrint 2022/1696 | anonymity of round-3 Kyber | covers round 3, not FIPS 203 |
+| CRYPTREC-EX-3502-2025, Section 4 | anonymity of FIPS 203's ML-KEM, under conditions | the draft cites it as ERC-8441 reports it; its conditions are not proved here |
+| Grubbs, Maram and Paterson, ePrint 2021/708 | the definition of key-revealing ANO-CCA; anonymity of round-3 FrodoKEM | |
+| Bao and Pan, ePrint 2026/396 | X-Wing's anonymity on paper; weak anonymity with IND-CCA gives full anonymity | only the abstract was read; their conditions are not stated here |
+| draft-connolly-cfrg-xwing-kem-06 | X-Wing as implemented, and its Appendix C vectors | the draft ERC pins a version at filing; draft-06's three vectors equal draft-11's (`wallet/tests/xwing_drafts.rs`) |
+| RFC 7748, FIPS 202 | X25519, SHA3 and SHAKE | |
+
+## Assumptions stated in Lean
+
+| Term | Where | Status |
+|---|---|---|
+| ML-KEM's correctness | hypothesis of the X-Wing and list theorems | assumed; perfect correctness stands in for decryption failures |
+| ML-KEM-768's and ML-KEM-1024's IND-CCA and ANO-CCA | `ERCSuite.ofCited`, `mlkem1024Suite` | cited (table above) |
+| ML-KEM-768's rejection pseudorandomness, `rpAdvantage` | `spec/vcvio/Privacy/OpenAno.lean` | assumed: neither proved nor cited |
+| X25519's strong Diffie-Hellman, `strongDHAdvantage` | `spec/vcvio/Privacy/XWingROM.lean` | assumed; needed only for the X25519 route of C5 |
+| ML-KEM-768's C2PRI, `c2priAdvantage` | `XWingROM.lean`, `HybridINDCCASecond.lean` | assumed; needed only for the X25519 route of C5 |
+| the combiner and the derivations as a classical random oracle | `XWingSuite.lean`, `UnlinkabilityROM.lean`, `Unlinkability.lean` | a model, not an assumption with an advantage; a quantum adversary may query SHA3-256 in superposition, which is not modeled |
+| the tweak hides the spending key, `TweakHides` | `Unlinkability.lean` | proved from transitivity (`tweakHides_of_transitive`) |
+
+## The leakage model
+
+`LeakModel.std` (`spec/kem/CT/Lang.lean`): an attacker sees every branch, the exact index of every
+load and store, every loop's bounds, the operands of division and remainder, and every
+declassified value. Multiplication, the high half of a product and shifts by any amount are
+taken to be constant time. That is an assumption about the target CPU, not something checked
+(`spec/kem/REVIEW.md`, item 1). Under `LeakModel.mulVar`, which adds multiplication, ML-KEM's and
+X-Wing's key generation, encapsulation and decapsulation do not pass; ML-KEM's two input checks do. Speculative execution, power, electromagnetic emission and cache
+effects finer than the exact index are outside the model.
+
+## Code that is trusted without a proof
+
+- the printer `spec/kem/CT/EmitRust.lean`, and the hand-written `spec/kem/rust/src/ct.rs` (the
+  barrier, the index conversion, division as Lean defines it, the overwriting of buffers) and
+  `spec/kem/rust/src/lib.rs` (the API, the byte conversion, the input checks)
+- the wallet's own code (`wallet/src`), which is tested, not proved
+- the scripts that write the records (`spec/kem/record.py`, `spec/kem/rust/record.py`,
+  `spec/check_spec.py`, `wallet/scripts/differential.py`) and `spec/kem/check.py`
+
+## Tools and machine
+
+From the records: rustc and cargo 1.97.0, valgrind 3.22.0, Node 22.23.5 for WebAssembly, Python
+3.13.18 and NumPy 2.5.3 for the loop bounds, on a shared Intel Xeon with 4 cores. Memcheck's
+verdicts hold for the machine code it ran.
+
+## Third-party code the wallet links
+
+From `wallet/Cargo.toml`: `sha3` 0.10 (the draft's derivations), `chacha20poly1305` 0.10 (the
+note), `k256` 0.13 (secp256k1 spending keys), `rand` 0.8 (sender randomness), `zeroize` 1,
+`serde_json`, `hex`, `alloy-primitives` and `alloy-sol-types` 1.7 and `ureq` 3.5 (chain access).
+`libcrux-ml-kem` 0.0.12, `libcrux-kem` 0.0.11 and `symcrust` (SymCrypt at `c2e575a`) are linked
+for comparison and for the candidate `0x02`; suites `0x01` and `0x03` do not call them. None of
+these crates is reviewed here.

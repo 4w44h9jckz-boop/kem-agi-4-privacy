@@ -1,0 +1,175 @@
+{
+ "retrieved": "2026-12-11T09:02:49Z",
+ "commit": "e4785055f9c1610b82c9cc4b14b012a6a349653d",
+ "command": "cd spec/kem && python3 analysis/bounds.py",
+ "inputs": {
+  "script_sha3_256": "94a890a5d25a4eb8fd7bcd32653e11968ef277cd5c63e01586ca4ce349b7223f",
+  "python": "3.13.18",
+  "numpy": "2.5.3",
+  "assumptions": "XOF and hash output uniform; entries marked heuristic or bound as in the script"
+ },
+ "wall_seconds": 199.4,
+ "check_against_source": {
+  "claim": "FIPS 203 Appendix B, Table 4: SampleNTT exceeds 280 iterations with probability 2^-261",
+  "computed_log2": -261.23997034968215
+ },
+ "results_equal_to": {
+  "record": "2026-12-11-kem-loop-bounds.json",
+  "equal": true
+ },
+ "results": {
+  "ML-KEM SampleNTT": {
+   "accept_probability": "3329/4096",
+   "log2_P_iterations_over_280": -261.23997034968215,
+   "log2_P_rare_branch_per_entry": -261.23997034968215,
+   "log2_P_over_5_plus_1024_blocks": -275393.5744536936,
+   "P_blocks_per_entry": {
+    "3": 0.9916723075292329,
+    "4": 0.008327692470767109,
+    "5": 2.221794752661692e-32,
+    "6": 2.2852454787095962e-79
+   },
+   "expected_groups_per_entry": 157.74113848002403,
+   "bits_accept_pattern_per_entry": 219.13175388074748,
+   "parameter_sets": {
+    "ML-KEM-512": {
+     "entries": 4,
+     "P_some_entry_needs_more_than_3_blocks": 0.03289697241953307,
+     "P_total_blocks": {
+      "12": 0.967103027580467,
+      "13": 0.032485475454301804,
+      "14": 0.00040920127641373726,
+      "15": 2.29087933096859e-06,
+      "16": 4.8094865640333365e-09
+     },
+     "bits_total_blocks": 0.21192970336709036,
+     "bits_blocks_per_entry": 0.2779630059891328,
+     "bits_groups_per_entry": 16.54687877358792,
+     "bits_accept_pattern_cap_256": 256.0,
+     "blocks_per_entry_for_2^-128": 5,
+     "log2_P_fixed_blocks_insufficient": -259.23997034968215,
+     "log2_P_rare_branch_some_entry_union_bound": -259.23997034968215
+    },
+    "ML-KEM-768": {
+     "entries": 9,
+     "P_some_entry_needs_more_than_3_blocks": 0.07250052709508745,
+     "P_total_blocks": {
+      "27": 0.9274994729049125,
+      "28": 0.0700991374535354,
+      "29": 0.002354665164074341,
+      "30": 4.613839015977233e-05,
+      "31": 5.811793695804977e-07,
+      "32": 4.880526584713584e-09
+     },
+     "bits_total_blocks": 0.3907352922658797,
+     "bits_blocks_per_entry": 0.6254167634755489,
+     "bits_groups_per_entry": 37.230477240572824,
+     "bits_accept_pattern_cap_256": 256.0,
+     "blocks_per_entry_for_2^-128": 5,
+     "log2_P_fixed_blocks_insufficient": -258.07004534824046,
+     "log2_P_rare_branch_some_entry_union_bound": -258.07004534824046
+    },
+    "ML-KEM-1024": {
+     "entries": 16,
+     "P_some_entry_needs_more_than_3_blocks": 0.12523585956631797,
+     "P_total_blocks": {
+      "48": 0.874764140433682,
+      "49": 0.11753506380165839,
+      "50": 0.007402615701079379,
+      "51": 0.0002901005005979472,
+      "52": 7.917504747104431e-06,
+      "53": 1.5957177185032352e-07,
+      "54": 2.456710575635905e-09
+     },
+     "bits_total_blocks": 0.5878465961061542,
+     "bits_blocks_per_entry": 1.1118520239565313,
+     "bits_groups_per_entry": 66.18751509435168,
+     "bits_accept_pattern_cap_256": 256.0,
+     "blocks_per_entry_for_2^-128": 5,
+     "log2_P_fixed_blocks_insufficient": -257.23997034968215,
+     "log2_P_rare_branch_some_entry_union_bound": -257.23997034968215
+    }
+   }
+  },
+  "sntrup761 KeyGen": {
+   "factor_degrees_of_x^761-x-1_mod_3": [
+    19,
+    60,
+    682
+   ],
+   "P_g_not_invertible": 8.603915972377324e-10,
+   "draws": 16,
+   "log2_P_all_16_draws_fail": -481.8286002192326
+  },
+  "Classic McEliece": {
+   "Classic-McEliece-348864": {
+    "tau": 128,
+    "fixed_weight_attempt_success": 0.5590472029259707,
+    "encap_attempts": 256,
+    "log2_P_all_256_attempts_fail": -302.4137901668437,
+    "keygen_attempt_success_heuristic": 0.2882247435568802,
+    "keygen_attempts": 1000,
+    "log2_P_all_1000_keygen_attempts_fail_heuristic": -490.506313805996
+   },
+   "Classic-McEliece-460896": {
+    "tau": 192,
+    "fixed_weight_attempt_success": 0.35629302681217634,
+    "encap_attempts": 256,
+    "log2_P_all_256_attempts_fail": -162.694143344881,
+    "keygen_attempt_success_heuristic": 0.28654100014459,
+    "keygen_attempts": 1000,
+    "log2_P_all_1000_keygen_attempts_fail_heuristic": -487.0975697481198
+   }
+  },
+  "HQC": {
+   "HQC-1": {
+    "accept_probability": 0.9994435906410217,
+    "batches": 10000,
+    "candidates": 1360000,
+    "log2_P_supports_not_full_bound": -10719334.69574637
+   },
+   "HQC-3": {
+    "accept_probability": 0.9979258179664612,
+    "batches": 10000,
+    "candidates": 1360000,
+    "log2_P_supports_not_full_bound": -10459190.241333172
+   },
+   "HQC-5": {
+    "accept_probability": 0.9997109770774841,
+    "batches": 10000,
+    "candidates": 1360000,
+    "log2_P_supports_not_full_bound": -11715646.654862536
+   }
+  },
+  "CSIDH": {
+   "CSIDH-512": {
+    "primes": 74,
+    "m": 5,
+    "rounds": 100,
+    "rounds_for_2^-128": 98,
+    "log2_P_rounds_exhausted_at_60": -72.15126902974953,
+    "log2_P_rounds_exhausted_heuristic": -132.56348273817275,
+    "smallest_prime_and_its_log2_P": [
+     3,
+     -132.56348273817352
+    ],
+    "key_values_read": 256,
+    "log2_P_key_sampling_short": -129.67367483247313
+   },
+   "CSIDH-1024": {
+    "primes": 130,
+    "m": 2,
+    "rounds": 100,
+    "rounds_for_2^-128": 86,
+    "log2_P_rounds_exhausted_at_60": -88.17888680599572,
+    "log2_P_rounds_exhausted_heuristic": -150.84519838093547,
+    "smallest_prime_and_its_log2_P": [
+     3,
+     -150.8451983809367
+    ],
+    "key_values_read": 1024,
+    "log2_P_key_sampling_short": -145.05745425613532
+   }
+  }
+ }
+}

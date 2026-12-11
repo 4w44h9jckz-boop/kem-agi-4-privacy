@@ -1,0 +1,136 @@
+"""Check audit/ against the repository.
+
+Usage (from the repository root): python3 audit/check.py
+
+- every repository path in backticks in audit/*.md exists (a `path:N` also needs line N)
+- every Lean declaration that claims.md lists on a "- Lean:" line is declared in the file named
+  before it
+- every record named in audit/*.md exists in bench/results/
+- for each record in RECORDS: whether it passed, whether a newer record of the same kind exists,
+  and which of the files it ran on changed since its commit
+
+It reads files and runs git; it builds nothing. Exit status 1 if a path, declaration or record is
+missing or a record failed; stale records are reported but do not fail the check, since they are
+an open item, not an error in this folder.
+"""
+import json, pathlib, re, subprocess, sys
+
+repo = pathlib.Path(__file__).resolve().parent.parent
+here = repo / "audit"
+results = repo / "bench" / "results"
+TOP = ("spec/", "wallet/", "erc/", "bench/", "audit/", "chain/", "railgun/", "background/")
+
+# record: the files it ran on, relative to the repository root
+RECORDS = {
+    "2026-12-11-lean-spec-check.json": ["spec/lean", "spec/vcvio", ":(exclude)*.md"],
+    "2026-12-11-kem-ct-families.json": ["spec/kem", ":(exclude)*.md", ":(exclude)spec/kem/analysis",
+                                        ":(exclude)spec/kem/check.py", ":(exclude)spec/kem/rust"],
+    "2026-12-11-kem-ct-rust-4.json": ["spec/kem/rust", ":(exclude)spec/kem/rust/*.md", "spec/kem/CT",
+                                      "spec/kem/KemSpec", "spec/kem/KemImpl", "spec/kem/KemCheck/EmitRust.lean"],
+    "2026-12-11-kem-loop-bounds-2.json": ["spec/kem/analysis/bounds.py", "spec/kem/KemImpl"],
+    "2026-12-10-kem-constants.json": ["spec/kem/analysis/constants.py", "spec/kem/KemSpec"],
+    "2026-12-11-kem-differential.json": ["wallet/src", "wallet/diff", "wallet/scripts", "wallet/Cargo.toml",
+                                         "wallet/Cargo.lock", "spec/kem/rust/src"],
+    "2026-12-11-wallet-suites.json": ["wallet/src", "wallet/Cargo.toml", "wallet/Cargo.lock", "spec/kem/rust/src"],
+    "2026-11-30-differential-trace.json": ["spec/lean/PQSAP.lean", "spec/lean/Trace.lean", "wallet/src/toy.rs",
+                                           "wallet/src/sap.rs", "wallet/src/kem.rs", "wallet/scripts/differential.py"],
+    "2026-11-30-erc-behaviour-tests-5.json": ["wallet/src", "wallet/Cargo.toml", "wallet/Cargo.lock", "chain",
+                                              ":(exclude)*.md"],
+    "2026-11-30-wallet-scenarios-5.json": ["wallet/src", "wallet/Cargo.toml", "wallet/Cargo.lock", "chain",
+                                           ":(exclude)*.md"],
+    "2026-12-01-e2e.json": ["wallet/src", "wallet/Cargo.toml", "wallet/Cargo.lock", "chain", ":(exclude)*.md"],
+}
+
+failed = []
+
+
+def report(ok, what, detail=""):
+    print(("ok   " if ok else "FAIL ") + what)
+    if detail:
+        print("     " + detail)
+    if not ok:
+        failed.append(what)
+
+
+def git(*args):
+    return subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True).stdout
+
+
+docs = {p.name: p.read_text() for p in sorted(here.glob("*.md"))}
+
+# ------------------------------------------------------------------------------------ paths
+missing = []
+count = 0
+for name, text in docs.items():
+    for tok in re.findall(r"`([^`\s]+)`", text):
+        m = re.fullmatch(r"([\w./-]+?)(?::(\d+))?", tok)
+        if not m or not m[1].startswith(TOP):
+            continue
+        count += 1
+        path = repo / m[1].rstrip("/")
+        if not path.exists():
+            missing.append(f"{name}: {tok}")
+        elif m[2] and (not path.is_file() or int(m[2]) > len(path.read_text().splitlines())):
+            missing.append(f"{name}: {tok} (no such line)")
+report(not missing, f"the {count} repository paths in audit/*.md exist", "; ".join(missing[:10]))
+
+# ----------------------------------------------------------------------- Lean declarations
+DECL = r"^\s*(?:@\[[^\]]*\]\s*)?(?:private\s+|protected\s+|noncomputable\s+)*" \
+       r"(?:theorem|lemma|def|abbrev|structure|inductive|class|instance)\s+(?:[\w.]*\.)?{}\b"
+absent, names = [], 0
+for line in docs["claims.md"].splitlines():
+    if not line.startswith("- Lean:"):
+        continue
+    for part in line[len("- Lean:"):].split(";"):
+        toks = re.findall(r"`([^`]+)`", part)
+        if not toks:
+            continue
+        f, decls = repo / toks[0], toks[1:]
+        src = f.read_text() if f.exists() else ""
+        for d in decls:
+            names += 1
+            last = d.split(".")[-1]
+            if not re.search(DECL.format(re.escape(last)), src, re.M):
+                absent.append(f"{d} in {toks[0]}")
+report(not absent and names > 0, f"the {names} Lean declarations in claims.md are declared where it says",
+       "; ".join(absent[:10]))
+
+# ------------------------------------------------------------------------------- records
+named = sorted({r for t in docs.values() for r in re.findall(r"\d{4}-\d\d-\d\d-[\w-]+\.json", t)})
+gone = [r for r in named if not (results / r).exists()]
+report(not gone, f"the {len(named)} records named in audit/*.md exist", ", ".join(gone))
+unlisted = [r for r in named if r not in RECORDS and (results / r).exists()]
+report(not unlisted, "every record named is in check.py's RECORDS", ", ".join(unlisted))
+
+print()
+stale = []
+for rec, paths in RECORDS.items():
+    p = results / rec
+    if not p.exists():
+        report(False, f"{rec} exists")
+        continue
+    d = json.loads(p.read_text())
+    commit = d.get("commit", "")
+    ok = d.get("pass", d.get("all_pass", True))
+    report(ok is not False, f"{rec} passed (commit {commit[:7]})")
+    kind = re.sub(r"-\d+$", "", rec[11:-5])
+    same = sorted(json.loads(q.read_text()).get("retrieved", "") + " " + q.name
+                  for q in results.glob(f"*-{kind}*.json")
+                  if re.fullmatch(rf"\d{{4}}-\d\d-\d\d-{re.escape(kind)}(-\d+)?\.json", q.name))
+    newest = same[-1].split(" ")[-1] if same else rec
+    if newest != rec:
+        report(False, f"{rec} is the newest {kind} record", f"newer: {newest}")
+    changed = git("diff", "--name-only", commit, "--", *paths).split()
+    changed += git("ls-files", "--others", "--exclude-standard", "--", *paths).split()
+    if d.get("worktree_dirty"):
+        print("     written from a dirty worktree")
+    if changed:
+        stale.append(rec)
+        print(f"     ran on files that changed since: {', '.join(sorted(set(changed))[:6])}"
+              + (f" and {len(set(changed)) - 6} more" if len(set(changed)) > 6 else ""))
+
+print()
+print(f"{len(stale)} of {len(RECORDS)} records ran on files that changed since: " + ", ".join(stale)
+      if stale else "every record ran on the current files")
+print("all present" if not failed else f"{len(failed)} failed")
+sys.exit(1 if failed else 0)

@@ -1,0 +1,215 @@
+# Claims
+
+Each claim gives the draft's text it comes from, its status in the words of `README.md`, and four
+lists: the Lean declarations, the code, the records under `bench/results/`, and what is missing.
+`check.py` checks that every declaration exists in the file named, that every path exists, and
+that every record exists.
+
+"The draft" is `erc/erc-agile-kem-suites.md`. Section numbers are the draft's.
+
+## Protocol
+
+### C1. Scanning finds every honest payment, and its one-time key spends
+
+Draft: Sections 5 to 7 and 10.7; Security Considerations, "Adding a suite", the first row of the
+obligations table.
+
+Status: proved for the model, over any KEM that is correct; tested for the code.
+
+- Lean: `spec/lean/PQSAP.lean` `scan_correct` `spend_correct` `hybrid_correct` `agile_scan_correct`; `spec/lean/Lists.lean` `pay_found` `pay_found_under_chosen`; `spec/vcvio/Privacy/Suite.lean` `erc_pay_found` `erc_pay_found_under_chosen` `ERCSuite.perfectlyCorrect`; `spec/vcvio/Privacy/XWing.lean` `hybridFn_correct` `dhKEM_correct`
+- Code: `wallet/src/sap.rs` `wallet/src/wallet.rs` `wallet/src/kem.rs`
+- Records: `2026-12-11-wallet-suites.json` `2026-12-11-kem-ct-rust-4.json` `2026-12-11-lean-spec-check.json`
+- Missing: ML-KEM's correctness is a hypothesis, and the model takes it as perfect, so ML-KEM's
+  decryption failures are not in any theorem. X-Wing is correct if ML-KEM-768 is
+  (`hybridFn_correct`). The Rust mirrors the model by hand (`seams.md`, S8).
+
+### C2. Adding or breaking one suite does not weaken payments under another
+
+Draft: Security Considerations, "Adding a suite".
+
+Status: the two functional facts proved; the reduction on paper; the KDF binding tested.
+
+- Lean: `spec/lean/Lists.lean` `pay_noninterference` `scan_noninterference`
+- Code: `wallet/src/kem.rs` (`Bound`, `bind`) `wallet/tests/relabel.rs`
+- Records: `2026-12-11-lean-spec-check.json`
+- Missing: the reduction (a simulator for the other suites' keys and scanner answers) is on paper.
+  The relabel tests show that an envelope relabeled to another suite decapsulates to a different
+  secret; nothing proves that `ss` binds `suite_id` beyond SHA3-256 being collision resistant.
+
+### C3. Deny lists, the pause rule and the commitment behave as Sections 4, 5 and 8 say
+
+Draft: Sections 4, 4.1, 5 and 8; Security Considerations, "Downgrade and freshness".
+
+Status: proved for the model; tested for the code on the test chain.
+
+- Lean: `spec/lean/Lists.lean` `pay_not_denied` `no_payment_if_all_denied` `no_payment_if_all_spends_denied` `pay_eq` `pause` `pause_resumes` `payCommitted_matches` `payCommitted_none_of_mismatch` `pay_found_committed` `pause_committed` `ercSpending_separated`
+- Code: `wallet/src/wallet.rs` `wallet/src/sap.rs` `wallet/src/bin/erc_behaviours.rs`
+- Records: `2026-11-30-erc-behaviour-tests-5.json` `2026-11-30-wallet-scenarios-5.json`
+- Missing: both records predate the switch of suites `0x01` and `0x03` to `kem-ct` (`c233c93`),
+  and the behavior-test record was written from a dirty worktree (`evidence.md`).
+
+## Privacy of the suites
+
+### C4. One payment does not reveal its receiver (unlinkability)
+
+Draft: Section 2.2; Security Considerations, "What this ERC protects", and the third row of the
+obligations table.
+
+Status: proved, for one payment, in the classical random oracle model for X-Wing's suite and in
+the standard model, with the derivations a random oracle, for a suite's KEM.
+
+- Lean: `spec/vcvio/Privacy/Unlinkability.lean` `unlinkability` `unlinkabilityBound_ofCited` `tweakHides_of_transitive`; `spec/vcvio/Privacy/UnlinkabilityROM.lean` `unlinkabilityR` `xwing_unlinkability` `xwingSuite_unlinkability`
+- Records: `2026-12-11-lean-spec-check.json`
+- Missing: several payments to one receiver; the quantum random oracle model; an adversary that
+  sees the receivers' scans (the game gives no scanning or decapsulation oracle). The tweak must
+  hide the spending key (`TweakHides`), which follows from the tweaks acting transitively on the
+  spending keys. The draft's obligations table still says "open for X-Wing's suite" (`focus.md`,
+  owner items).
+
+### C5. X-Wing is IND-CCA if either half holds
+
+Draft: Section 2.2 ("For a hybrid, IND-CCA needs a proof that the combiner preserves it from
+either half"); Security Considerations, "Anonymity of each suite".
+
+Status: proved in the classical random oracle model, the combiner the oracle.
+
+- Lean: `spec/vcvio/Privacy/XWingSuite.lean` `xwingSuite` `xwingSuite_ind_bound`; `spec/vcvio/Privacy/XWingROM.lean` `xwing_indcca_of_x25519` `preHit_le`; `spec/vcvio/Privacy/XWingMLKEM.lean` `xwing_indcca_of_mlkem` `mlHit_le`; `spec/vcvio/Privacy/HybridINDCCA.lean` `hybrid_indcca_of_first`; `spec/vcvio/Privacy/HybridINDCCASecond.lean` `hybrid_indcca_of_second`
+- Records: `2026-12-11-lean-spec-check.json`
+- Missing: the quantum random oracle model. The X25519 route assumes strong Diffie-Hellman and
+  ML-KEM-768's C2PRI as named terms; the ML-KEM route assumes ML-KEM-768's IND-CCA (cited, C7).
+  X25519 is a module over a field with a generator, not the curve and its encodings.
+
+### C6. X-Wing is anonymous (key-revealing ANO-CCA)
+
+Draft: Section 2.2; Security Considerations, "Anonymity of each suite".
+
+Status: proved in the classical random oracle model from X-Wing's IND-CCA and ML-KEM-768's open
+anonymity; that is bounded by ML-KEM-768's IND-CCA, ANO-CCA and rejection pseudorandomness, the
+last assumed.
+
+- Lean: `spec/vcvio/Privacy/XWingANO.lean` `xwing_anocca` `wano_eq` `openAnoAdvantage`; `spec/vcvio/Privacy/OpenAno.lean` `openAno_le` `xwing_anocca_std` `xwingSuite_ano_bound` `rpAdvantage`; `spec/vcvio/Privacy/AnoROM.lean` `ano_of_ind_wanoR`; `spec/vcvio/Privacy/HybridANOCCA.lean` `ano_of_ind_wano` `hybrid_anocca_of_first`
+- Records: `2026-12-11-lean-spec-check.json`
+- Missing: `rpAdvantage` (an encapsulation under one key, decapsulated under another, looks
+  uniform) is neither proved nor cited. Bao and Pan (ePrint 2026/396) prove X-Wing's anonymity on
+  paper; only their abstract was read here, so their conditions are not stated in this package.
+
+### C7. ML-KEM-1024 (suite `0x03`) is IND-CCA and anonymous
+
+Draft: Security Considerations, "Anonymity of each suite".
+
+Status: cited. The suite is built with `ERCSuite.ofCited`, so each property is its own assumption
+and appears by name in every bound.
+
+- Lean: `spec/vcvio/Privacy/XWing.lean` `mlkem1024Suite`; `spec/vcvio/Privacy/Suite.lean` `ERCSuite.ofCited` `SecModel.standard`; `spec/vcvio/Privacy/Unlinkability.lean` `unlinkabilityBound_ofCited`
+- Records: `2026-12-11-lean-spec-check.json`
+- Missing: Maram and Xagawa (ePrint 2022/1696) cover round-3 Kyber, not FIPS 203. For FIPS 203
+  the draft relies on CRYPTREC-EX-3502-2025, Section 4, as ERC-8441 reports it, which holds under
+  conditions (strong collision-freeness under chosen-ciphertext attack; a strongly
+  disjoint-simulatable, correct K-PKE) that nothing here proves. See `trust-base.md`.
+
+### C8. The sealed note stays confidential
+
+Draft: Section 6; the third row of the obligations table.
+
+Status: open.
+
+- Code: `wallet/src/sap.rs`
+- Records: none beyond the vectors (`erc/assets/vectors/`)
+- Missing: a proof. `note_key` is a SHA3-256 digest of `ss`, and the note is ChaCha20-Poly1305
+  under a fixed nonce, so reused sender randomness to one receiver repeats the key and nonce
+  (Security Considerations, "Sender randomness").
+
+## Implementation
+
+### C9. The KEM programs' timing does not depend on secrets
+
+Draft: Section 2.2 (SHOULD name an implementation verified for constant time); Security
+Considerations, "Implementations".
+
+Status: proved for the programs in the constant-time language, under the leakage model
+`LeakModel.std`; tested for the Rust.
+
+- Lean: `spec/kem/CT/Check.lean` `ct_sound` `ct_sound_noDeclass` `ct_sound_declassPub` `ConstantTime.of_checkPub`; `spec/kem/KemImpl/MLKEM.lean` `mlkem768_keygen_ct` `mlkem768_encaps_ct` `mlkem768_decaps_ct` `mlkem1024_keygen_ct` `mlkem1024_encaps_ct` `mlkem1024_decaps_ct` `mlkem1024_dkcheck_ct`; `spec/kem/KemImpl/XWing.lean` `xwing_keygen_ct` `xwing_encaps_ct` `xwing_decaps_ct`
+- Code: `spec/kem/rust/src/gen/mlkem768.rs` `spec/kem/rust/src/gen/mlkem1024.rs` `spec/kem/rust/src/gen/xwing.rs` `spec/kem/rust/src/ct.rs` `spec/kem/CT/EmitRust.lean`
+- Records: `2026-12-11-kem-ct-families.json` `2026-12-11-kem-ct-rust-4.json` `2026-12-11-kem-loop-bounds-2.json`
+- Missing: the printer is not verified (`seams.md`, S5); rustc and the value barriers are tested
+  with memcheck on one input per operation, not proved (S6); WebAssembly gets `black_box`, which
+  Rust documents as best effort. ML-KEM's sampler publishes one bit per matrix entry, set with
+  probability 2^-261.24 (`spec/kem/KemImpl/MLKEM/Sample.lean`). The model leaves out speculation,
+  power, caches below the exact index, and variable-time multipliers (`spec/kem/REVIEW.md`, item 1).
+
+### C10. A sender's timing does not depend on whom it pays
+
+Draft: Security Considerations, "Implementations", the second paragraph.
+
+Status: proved for the encapsulation programs and for ML-KEM's encapsulation key check; not
+covered for the wallet's own check on the X25519 part.
+
+- Lean: `spec/kem/KemImpl/RecipientKey.lean` `mlkem768_encaps_keySecret_check` `mlkem768_encaps_trace` `mlkem1024_encaps_keySecret_check` `mlkem1024_encaps_trace` `xwing_encaps_keySecret_check` `xwing_encaps_trace` `mlkem768_ekcheck_keySecret` `mlkem768_ekcheck_trace` `mlkem1024_ekcheck_keySecret` `mlkem1024_ekcheck_trace`
+- Code: `spec/kem/rust/src/lib.rs` `wallet/src/suites/xwing.rs:71` `wallet/src/suites/xwing.rs:115`
+- Records: `2026-12-11-kem-ct-families.json`
+- Missing: the wallet's suite `0x01` refuses a key whose X25519 part is one of seven low-order
+  points with `LOW_ORDER.contains`, a byte comparison that stops at the first difference, so its
+  time depends on the receiver's key (`focus.md`). The trace theorems hold up to the sampler's
+  bit (C9). The scanner's decapsulation reads its own key, covered by C9.
+
+### C11. kem-ct computes ML-KEM-768, ML-KEM-1024 and X-Wing
+
+Draft: Section 2 (FIPS 203; X-Wing draft-06 in the code, the version to pin chosen at filing).
+
+Status: tested. No theorem says that the programs compute the standards.
+
+- Code: `spec/kem/KemSpec/MLKEM.lean` `spec/kem/KemSpec/XWing.lean` `spec/kem/KemImpl/MLKEM.lean` `spec/kem/KemImpl/XWing.lean` `spec/kem/rust/tests` `wallet/src/bin/kemdiff.rs`
+- Records: `2026-12-11-kem-ct-families.json` `2026-12-11-kem-ct-rust-4.json` `2026-12-11-kem-differential.json`
+- Evidence: the Lean specifications and programs reproduce the vectors (liboqs, NIST ACVP, X-Wing
+  draft-06 Appendix C); the Rust agrees with the Lean interpreter on 22 cases, with the same
+  vectors, and with libcrux on 1,000 random rounds per KEM; the wallet's suites agree with Go's
+  crypto/mlkem, BoringSSL and noble-post-quantum, and in process with SymCrypt, Jazzline and
+  libcrux, on 1,000 or 1,001 cases per KEM, tampered ciphertexts and bad keys included.
+- Missing: the specifications are written from the standards by hand (`seams.md`, S3).
+
+### C12. Input checks and implicit rejection
+
+Draft: Section 2 ("Every ML-KEM encapsulation key MUST pass FIPS 203's encapsulation key check";
+"Decapsulation of every suite rejects implicitly").
+
+Status: tested.
+
+- Lean: `spec/kem/KemImpl/MLKEM.lean` `mlkem1024_ekcheck_ct` `mlkem1024_dkcheck_ct`
+- Code: `spec/kem/rust/src/lib.rs` `wallet/src/suites/xwing.rs:130` `wallet/src/suites/xwing.rs:157` `wallet/src/suites/mlkem1024.rs`
+- Records: `2026-12-11-kem-differential.json` `2026-12-11-kem-ct-rust-4.json`
+- Missing: suite `0x01` maps a ciphertext whose X25519 part is a low-order point to 32 zero bytes,
+  not to a pseudorandom value (`focus.md`). The value does not depend on the key, so it does not
+  tell keys apart, but it is not what Section 2's sentence says and not what the Lean model of
+  X-Wing does.
+
+### C13. Memory safety, panics and erasure
+
+Draft: Section 2.2 (SHOULD name an implementation verified for memory safety).
+
+Status: kem-ct: by construction and tested; the wallet: not addressed.
+
+- Code: `spec/kem/rust/src/ct.rs` `spec/kem/rust/src/lib.rs` `wallet/src/suites/xwing.rs` `wallet/src/suites/mlkem1024.rs` `wallet/src/demo.rs`
+- Records: `2026-12-11-kem-ct-rust-4.json` `2026-12-11-kem-ct-families.json`
+- Evidence: the generated code has no `unsafe`; every index is bounds-checked, and the theorems
+  make every index public, so a panic can come only from public data. `ct.rs` has three `unsafe`
+  uses (the barrier and the volatile writes). Internal buffers are overwritten before each
+  function returns. The C printed from the same programs ran under memcheck, AddressSanitizer and
+  UBSan (`spec/kem/README.md`, "C and memcheck").
+- Missing: the wallet keeps secret keys as `Vec<u8>` values that are cloned and dropped without
+  being overwritten; `zeroize` is used only in `wallet/src/demo.rs`. Sender randomness comes from
+  `rand::random()` (`wallet/src/wallet.rs:466`, `wallet/src/suite.rs:189`).
+
+### C14. The wallet's bytes are the draft's
+
+Draft: Sections 3, 6, 10.5 and 10.6; Test Cases.
+
+Status: tested, with records that predate the current suites.
+
+- Code: `erc/assets/vectors` `wallet/src/bin/vectors.rs` `wallet/tests/vectors.rs` `wallet/tests/xwing_drafts.rs`
+- Records: `2026-11-30-differential-trace.json` `2026-11-30-erc-behaviour-tests-5.json` `2026-12-01-e2e.json`
+- Missing: the vectors were generated by the wallet itself at `1f12ffc`; no second
+  implementation produced them. No record holds a run of `cargo test` in `wallet/` after the
+  switch to `kem-ct` (`c233c93`); kem-ct's bytes equal libcrux's (C11), so the vectors should
+  still pass, but that is an inference. The differential trace against Lean runs on toy suites
+  only (`seams.md`, S8).
