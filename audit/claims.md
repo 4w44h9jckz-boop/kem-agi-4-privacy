@@ -86,9 +86,11 @@ Draft: Section 2.2; Security Considerations, "Anonymity of each suite".
 Status: proved in the classical random oracle model from X-Wing's IND-CCA and ML-KEM-768's open
 anonymity. Open anonymity is bounded in Lean by ML-KEM-768's IND-CCA, ANO-CCA and rejection
 pseudorandomness, the last assumed; Bao and Pan prove both open anonymity and rejection
-pseudorandomness for ML-KEM-768 on paper.
+pseudorandomness for ML-KEM-768 on paper. Also proved from X-Wing's IND-CCA, ML-KEM-768's
+anonymity with a plaintext-checking oracle (wANO-PCA) and a decapsulation-collision term that is
+not bounded.
 
-- Lean: `spec/vcvio/Privacy/XWingANO.lean` `xwing_anocca` `wano_eq` `openAnoAdvantage`; `spec/vcvio/Privacy/OpenAno.lean` `openAno_le` `xwing_anocca_std` `xwingSuite_ano_bound` `rpAdvantage`; `spec/vcvio/Privacy/AnoROM.lean` `ano_of_ind_wanoR`; `spec/vcvio/Privacy/HybridANOCCA.lean` `ano_of_ind_wano` `hybrid_anocca_of_first`
+- Lean: `spec/vcvio/Privacy/XWingPCA.lean` `xwing_anocca_pca` `xwing_wano_pca` `hop_pca` `pcaAdvantage` `dcAdvantage`; `spec/vcvio/Privacy/XWingANO.lean` `xwing_anocca` `wano_eq` `openAnoAdvantage`; `spec/vcvio/Privacy/OpenAno.lean` `openAno_le` `xwing_anocca_std` `xwingSuite_ano_bound` `rpAdvantage`; `spec/vcvio/Privacy/AnoROM.lean` `ano_of_ind_wanoR`; `spec/vcvio/Privacy/HybridANOCCA.lean` `ano_of_ind_wano` `hybrid_anocca_of_first`
 - Records: `2026-12-11-lean-spec-check-2.json`
 - Cited, not machine-checked: Bao and Pan (ePrint 2026/396, full version, read 2026-12-11 from
   the Open Cryptology mirror's copy dated 2026-02-26) prove on paper, with `G` a classical random
@@ -102,12 +104,15 @@ pseudorandomness for ML-KEM-768 on paper.
   - Corollary 1: X-Wing's ANO-CCA from ML-KEM-768's IND-CCA, WCPR-CCA and wANO-CCA, nothing on
     X25519 (its ciphertext does not depend on the key, Lemma 4). Corollary 2 does without
     ML-KEM-768's IND-CCA, using its wANO-PCA and C2PRI and X25519's strong Diffie-Hellman.
-- Missing: a machine-checked proof of either theorem; the proofs were read, not checked step by
-  step. The paper's X-Wing (its Figure 27) draws the two halves' keys independently and puts the
-  label first; draft-06 derives both from one seed with SHAKE256 (seam S2) and puts the label
-  last, which changes nothing with the combiner a random oracle. The quantum random oracle model
-  is open (the paper says so). Corollary 1's statement says "IND-CCA security of X-Wing" where its
-  bound is on ANO-CCA.
+  - Lemma 3 (used by Corollary 2): a hybrid's anonymity from wANO-PCA of both halves.
+    `XWingPCA.lean` proves X-Wing's from ML-KEM-768's wANO-PCA alone, with a
+    decapsulation-collision term that its reduction needs.
+- Missing: a bound on `XWingPCA.lean`'s collision term for ML-KEM-768; a machine-checked proof of
+  either theorem; the proofs were read, not checked step by step. The paper's X-Wing (its Figure 27)
+  draws the two halves' keys independently and puts the label first; draft-06 derives both from one
+  seed with SHAKE256 (seam S2) and puts the label last, which changes nothing with the combiner a
+  random oracle. The quantum random oracle model is open (the paper says so). Corollary 1's
+  statement says "IND-CCA security of X-Wing" where its bound is on ANO-CCA.
 
 ### C7. ML-KEM-1024 (suite `0x03`) is IND-CCA and anonymous
 

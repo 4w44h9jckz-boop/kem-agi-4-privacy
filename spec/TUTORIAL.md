@@ -24,6 +24,7 @@ ends with commands, exercises and the security proofs. Reading takes about two h
 | `spec/vcvio/Privacy/HybridANOCCA.lean` | key-revealing ANO-CCA from IND-CCA and ciphertext-only anonymity, for any KEM and for the hybrid, proved | |
 | `spec/vcvio/Privacy/AnoROM.lean` | the same split for any KEM that queries a random oracle, proved | |
 | `spec/vcvio/Privacy/XWingANO.lean` | X-Wing's ANO-CCA in the random oracle model, from its IND-CCA and its first half's anonymity, proved | |
+| `spec/vcvio/Privacy/XWingPCA.lean` | the same from its IND-CCA, its first half's anonymity with a plaintext-checking oracle and a decapsulation-collision term, proved | |
 | `spec/vcvio/Privacy/Unlinkability.lean` | SAP receiver unlinkability for one payment, proved for a suite's KEM in the standard model | |
 | `spec/vcvio/Privacy/Toy.lean`, `spec/vcvio/SwapERC.lean` | toy suites of the ERC's type, and a measured swap into them (commit `346722b`) | |
 
@@ -1099,7 +1100,15 @@ plays the first half's anonymity game. A decapsulation query `(j, (c₁*, c₂))
 refuses. So the first half's assumption is `openAnoAdvantage`, its anonymity with the challenge
 ciphertext also decapsulated under both keys. Plain anonymity does not suffice: with a first half
 that rejects with one fixed secret, the adversary can tell the keys apart through the oracle
-(`XWingANO.lean`'s header). In the standard model, with a PRF combiner, the hybrid's
+(`XWingANO.lean`'s header).
+
+`XWingPCA.lean` replaces `openAnoAdvantage` by the first half's anonymity with a
+plaintext-checking oracle under either key (`pcaAdvantage`, Bao and Pan's wANO-PCA) and a
+decapsulation-collision term (`XWingROM.xwing_anocca_pca`). Its reduction `redPCA` links a new
+decapsulation query to an earlier one only when they are the same query, so two different queries
+with one oracle point get independent answers; such a pair is two first-half ciphertexts that
+decapsulate to one secret, and `dcAdvantage (redDC A b)` bounds the chance of one. That term is
+not bounded for any KEM. In the standard model, with a PRF combiner, the hybrid's
 ciphertext-only anonymity is stated in `XWing.lean`'s header and has no proof yet.
 
 ### 6.8 Unlinkability: the game and the bound
@@ -1204,6 +1213,7 @@ From `spec/vcvio/README.md`, with the Lean names `spec/check_spec.py` records. T
 | ML-KEM-768's and ML-KEM-1024's IND-CCA and ANO-CCA | assumed, cited (FIPS 203 and HHK17; ePrint 2022/1696 and the FIPS 203 conditions of CRYPTREC-EX-3502-2025) | `mlkem1024Suite` through `ERCSuite.ofCited` |
 | X-Wing's IND-CCA, the suite's field, in the random oracle model, from either half: ML-KEM-768's IND-CCA alone, or X25519's strong Diffie-Hellman with ML-KEM-768's C2PRI | proved; the oracle classical | `xwingSuite`, `xwingSuite_ind_bound`, from `XWingROM.xwing_indcca_of_x25519` and `XWingROM.xwing_indcca_of_mlkem` with `min_add_le_add_max`; the model's equations `fn_keygen`, `fn_encaps`, `fn_decaps` |
 | X-Wing's ANO-CCA, the suite's field, in the random oracle model, from X-Wing's IND-CCA and ML-KEM-768's anonymity with the challenge ciphertext also decapsulated under both keys | proved; the oracle classical | `xwingSuite`'s `ano_cca`, from `xwing_ano_cca` and `XWingROM.xwing_anocca` |
+| X-Wing's ANO-CCA in the random oracle model from X-Wing's IND-CCA, ML-KEM-768's anonymity with a plaintext-checking oracle and a decapsulation-collision term | proved; the oracle classical; the collision term not bounded | `XWingROM.xwing_anocca_pca`, from `XWingROM.hop_pca` (`pcaAdvantage`, `dcAdvantage`) |
 | ML-KEM-768's anonymity with the challenge ciphertext also decapsulated under both keys | proved from ML-KEM-768's IND-CCA, ANO-CCA and rejection pseudorandomness, for a perfectly correct KEM, standard model | `OpenAno.openAno_le` (`openAnoAdvantage`); with X-Wing's terms, `OpenAno.xwing_anocca_std`, `OpenAno.xwingSuite_ano_bound` |
 | ML-KEM-768's rejection pseudorandomness: an encapsulation under one key, decapsulated under another, looks uniform | assumed, neither proved nor cited | `OpenAno.rpAdvantage` |
 | A hybrid in X-Wing's shape is IND-CCA if its first half is correct and IND-CCA and the combiner is a PRF keyed by the first half's secret, standard model | proved | `hybrid_indcca_of_first`, from `hop_real`, `hop_prf_real`, `hop_prf_rand`, `hop_rand` |

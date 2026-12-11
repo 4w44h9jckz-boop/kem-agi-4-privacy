@@ -23,6 +23,7 @@ quantity for ML-KEM-768 on paper, as wANO-CCA*: decapsulation of the challenge u
 is allowed. Their game has one stage, and with nothing refused a one-stage adversary runs both
 of `A`'s stages without loss; their advantage is half the distance used here. Their Lemma 3 asks
 less of the first half: wANO-PCA, a plaintext-checking oracle at `c₁*` in place of decapsulation.
+`XWingPCA.lean` proves X-Wing's anonymity from that, with a decapsulation-collision term.
 
 PROVED (`xwing_anocca`): for every ANO-CCA adversary `A` against `xwingRO`,
 

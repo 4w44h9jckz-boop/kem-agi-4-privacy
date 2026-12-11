@@ -6,6 +6,7 @@ import Privacy.XWingROM
 import Privacy.XWingMLKEM
 import Privacy.AnoROM
 import Privacy.XWingANO
+import Privacy.XWingPCA
 import Privacy.XWingSuite
 import Privacy.OpenAno
 import Privacy.HybridANOCCA
