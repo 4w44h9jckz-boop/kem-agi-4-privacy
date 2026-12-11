@@ -9,6 +9,7 @@ import Privacy.XWingANO
 import Privacy.XWingSuite
 import Privacy.OpenAno
 import Privacy.HybridANOCCA
+import Privacy.SaltedFO
 import Privacy.Unlinkability
 import Privacy.UnlinkabilityROM
 import Privacy.Toy

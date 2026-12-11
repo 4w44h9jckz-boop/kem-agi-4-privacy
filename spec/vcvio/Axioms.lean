@@ -201,6 +201,9 @@ import Privacy
 #print axioms PQSAP.OpenAno.openBound
 #print axioms PQSAP.OpenAno.xwing_anocca_std
 #print axioms PQSAP.OpenAno.xwingSuite_ano_bound
+-- Salted FrodoKEM's transform: key-revealing anonymity from IND-CCA and ciphertext-only anonymity (Privacy/SaltedFO.lean).
+#print axioms PQSAP.SaltedFO.saltedFO
+#print axioms PQSAP.SaltedFO.saltedFO_ano
 -- SAP receiver unlinkability (Privacy/Unlinkability.lean).
 #print axioms PQSAP.unlinkGame
 #print axioms PQSAP.unlinkAdvantage
