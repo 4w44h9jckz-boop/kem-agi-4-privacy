@@ -156,7 +156,8 @@ For ML-KEM the barriers cost about as much in instructions as in time (2.16 to 2
 than in time (1.22 to 1.44). Against libcrux, ML-KEM's instruction ratio is 1.7 to 2.1 times
 its time ratio: libcrux ran its AVX2 code (`generate_keypair_avx2` is among the functions
 callgrind saw), which works on vectors of 16 coefficients and computes four Keccak states at
-once. X-Wing's is below its time ratio (5.9 to 6.8, against 7.3 to 8.3). X-Wing's decapsulation key is the 32-byte seed, so its decapsulation includes a key
+once. For X-Wing the instruction ratio is below the time ratio (5.9 to 6.8, against 7.3 to
+8.3). X-Wing's decapsulation key is the 32-byte seed, so its decapsulation includes a key
 generation, in both crates (libcrux-kem 0.0.11 calls `expand_decap_key` in `decapsulate`).
 
 By section, in millions of instructions per encapsulation:
@@ -190,7 +191,7 @@ Four things account for most of it.
   instructions it takes without barriers, against 1.4 to 1.5 for the compaction and 1.2 to 1.3
   for X25519. Keccak's loops and its indices into the state (`x + 5y`, `(x + 4) mod 5`) are
   all public. In ML-KEM-768's encapsulation, the array accesses and their bounds checks go from
-  0.28 to 0.98 million instructions. Nobody has yet read the machine code to see which
+  0.28 to 0.98 million instructions. The machine code has not been examined to see which
   optimizations the barriers block.
 - **X25519.** A field element is 16 limbs of 16 bits (TweetNaCl's representation,
   `KemImpl/X25519/Field.lean`), so a multiplication is 256 word products. One X25519 call is
@@ -200,7 +201,7 @@ Four things account for most of it.
   and every loop steps a `u64` range. Without barriers the loop counters (`core::iter::range`)
   are 10 to 13 percent of ML-KEM's instructions and the array accesses 10 to 14 percent.
 
-Ways to make it faster, from the cheapest change to the most expensive:
+Ways to make it faster, roughly from the cheapest change to the most expensive:
 
 1. **Barriers only on values that can be secret.** `check` rejects every flow from a secret
    into a variable the policy lists as public, except through `declassify`, whose values the
@@ -219,11 +220,12 @@ Ways to make it faster, from the cheapest change to the most expensive:
    targets SHAKE128 and G, H and J. Most families share `KemImpl/Keccak.lean`, so this means
    a new program, new constant-time theorems for every program that uses it, and
    `check-keccak`'s vectors again.
-4. **A cheaper compaction.** It is the price of the recipient-key property, so only its
-   constants can move. Fewer squeezed blocks shorten every round but make the rare branch,
-   which publishes one bit, more likely. Packing two slots into a word halves the loads and
-   stores but complicates the moves. Either changes SampleNTT, its correctness checks and its
-   constant-time and recipient-key theorems.
+4. **A cheaper compaction.** It is what the recipient-key property costs, so a replacement
+   must keep the work and the memory accesses independent of `ρ`. Fewer squeezed blocks would
+   shorten every round but make the rare branch, which publishes one bit, more likely. Packing
+   two slots into a word would halve the loads and stores but complicate the moves. Any such
+   change is a change to SampleNTT, its correctness checks and its constant-time and
+   recipient-key theorems.
 5. **X25519 with fewer limbs.** Ten limbs in radix 2^25.5 (ref10's representation) fit 64-bit
    words and need 100 products per multiplication. A 64 × 64 → 128-bit product in the
    language would allow 5 limbs of 51 bits and 25 products. Either needs new field arithmetic
@@ -231,5 +233,5 @@ Ways to make it faster, from the cheapest change to the most expensive:
    need a new operation, with its semantics, its leakage, both printers and its case in
    `ct_sound`.
 6. **Vector instructions.** The language has 64-bit scalar words only, so this needs vector
-   types in the language, the checker, the printers and the soundness proof. It is the gap that
-   would remain to libcrux after the first five.
+   types in the language, the checker, the printers and the soundness proof. It is most of the
+   gap to libcrux that the first five would leave.
