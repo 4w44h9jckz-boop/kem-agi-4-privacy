@@ -1191,7 +1191,7 @@ standard axioms, and none for `dhKEM_correct`.
 ## 7. Status: proved, assumed, stated
 
 From `spec/vcvio/README.md`, with the Lean names `spec/check_spec.py` records. The latest record is
-`bench/results/2026-12-11-lean-spec-check.json`, at `87cbc18`.
+`bench/results/2026-12-11-lean-spec-check-2.json`, at `8024b37`.
 
 | Term | Status | Lean |
 |---|---|---|

@@ -16,7 +16,7 @@ without any check in the repository failing.
   is used by the ML-KEM or X-Wing programs.
 - No `sorry`: the axiom checks would fail on `sorryAx`.
 - `spec/vcvio` depends on VCVio at `0ac1b41` and, through VCVio's pins, Mathlib at `fc4f59e`
-  (`spec/vcvio/lake-manifest.json`; the record `2026-12-11-lean-spec-check.json` lists every pin).
+  (`spec/vcvio/lake-manifest.json`; the record `2026-12-11-lean-spec-check-2.json` lists every pin).
   VCVio's definitions of the games, of the random-oracle runtime and its lemmas (the programming
   lemma, the hidden-seed lemma, identical-until-bad) are trusted as stated. They are not reviewed
   here.
