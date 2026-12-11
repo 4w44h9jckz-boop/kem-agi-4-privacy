@@ -19,6 +19,10 @@ plain = []
 name = "memcheck"
 required-features = ["memcheck"]
 
+[[example]]
+name = "profile"
+required-features = ["plain"]
+
 [profile.release]
 debug = 1
 
