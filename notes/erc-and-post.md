@@ -44,7 +44,7 @@ each directory's README, `bench/README.md` and `spec/TUTORIAL.md`.
 ## What the texts may say about the Lean proofs
 
 These hold for every text that cites `spec/vcvio/`: the draft, the post, the appendix and the
-slides. The current record is `bench/results/2026-12-10-lean-spec-check.json`, at `5b1117b`.
+slides. The current record is `bench/results/2026-12-11-lean-spec-check.json`, at `87cbc18`.
 - X-Wing's IND-CCA is machine-checked from either half in the CLASSICAL random oracle model. The
   quantum random oracle model is not modeled, so "X-Wing's post-quantum security is
   machine-checked" would be wrong; "machine-checked from ML-KEM-768's IND-CCA in the classical

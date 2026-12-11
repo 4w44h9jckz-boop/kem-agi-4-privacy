@@ -15,6 +15,8 @@ What it checks:
 - the policy lists in `KemImpl/RecipientKey.lean` are what `analysis/recipient_policies.py`
   infers.
 - the table at the end of `REVIEW.md` is what `check-mulvar --review` prints.
+- the generated files of the Rust crate (`rust/src/gen/`, `rust/tests/data/interpreter.txt`) are
+  what `lake exe emit-rust` writes now.
 - no Lean source turns off the kernel's checking (`debug.skipKernelTC`) or gives a definition
   other code to run (`implemented_by`, `extern`, `unsafe`): the vector checks run compiled code,
   and these would let it differ from the definitions the theorems are about.
@@ -188,6 +190,24 @@ report(bool(table) and shown == table and (start + len(table) == len(review)
        f"REVIEW.md: the last table is what `check-mulvar --review` prints ({max(len(table) - 2, 0)} programs)",
        "; ".join(errors[:3]) or "replace the table with the output of `check-mulvar --review`")
 
+# --------------------------------------------------------------- the Rust crate's generated files
+
+GEN = ["src/gen/mlkem768.rs", "src/gen/mlkem1024.rs", "src/gen/xwing.rs", "src/gen/sample.rs",
+       "src/gen/mod.rs", "tests/data/interpreter.txt"]
+b = run([lake, "build", "emit-rust"])
+with tempfile.TemporaryDirectory() as tmp:
+    e = run([str(here / ".lake/build/bin/emit-rust"), tmp]) if b.returncode == 0 else b
+    stale = []
+    for g in GEN if e.returncode == 0 else []:
+        new, cur = pathlib.Path(tmp, g).read_text(), here / "rust" / g
+        if write and (not cur.exists() or cur.read_text() != new):
+            cur.write_text(new)
+        if not cur.exists() or cur.read_text() != new:
+            stale.append(g)
+report(e.returncode == 0 and not stale,
+       f"rust/: the {len(GEN)} generated files are what `lake exe emit-rust` writes",
+       (e.stderr[-500:] if e.returncode else "") + (f"stale: {', '.join(stale)}; run `python3 check.py {lake} --write`" if stale else ""))
+
 # ---------------------------------------------------------------------------- the sources
 
 lean_files = run(["git", "ls-files", "--", "*.lean"]).stdout.split()
@@ -205,7 +225,9 @@ report(not bad, f"no Lean source turns off the kernel or gives compiled code to 
 
 results = here.parent.parent / "bench" / "results"
 RECORDS = {  # record kind: what it ran on, relative to spec/kem
-    "kem-ct-families": [".", ":(exclude)*.md", ":(exclude)analysis", ":(exclude)check.py"],
+    "kem-ct-families": [".", ":(exclude)*.md", ":(exclude)analysis", ":(exclude)check.py",
+                        ":(exclude)rust"],
+    "kem-ct-rust": ["rust", ":(exclude)rust/*.md", "CT", "KemSpec", "KemImpl", "KemCheck/EmitRust.lean"],
     "kem-loop-bounds": ["analysis/bounds.py", "KemImpl"],
     "kem-constants": ["analysis/constants.py", "KemSpec"],
 }
