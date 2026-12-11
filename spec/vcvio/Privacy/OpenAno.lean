@@ -13,9 +13,10 @@ Rejection pseudorandomness (`rpAdvantage`): for two honestly generated key pairs
 encapsulation `c*` under the first key, decapsulated under the second, is indistinguishable from
 a uniform key, for an adversary that has decapsulation oracles under both keys, which refuse
 `c*` after the challenge. For a KEM with implicit rejection in the Fujisaki-Okamoto style, where
-a rejected ciphertext `c` decapsulates to `J(z, c)` for a secret `z`, it asks that `c*` be
-rejected under the second key (robustness) and that `J(z, ·)` be pseudorandom at `c*`. This file
-does not prove that: the core KEM here (`PQSAP.KEM`) does not model ML-KEM's structure, and
+a rejected ciphertext `c` decapsulates to `J(z, c)` for a secret `z`, the expected route is
+that `c*` is rejected under the second key (robustness), that `J(z, ·)` is pseudorandom at `c*`,
+and a guessing term for decapsulation queries at `c*` before the challenge. This file does not
+prove that: the core KEM here (`PQSAP.KEM`) does not model ML-KEM's structure, and
 `rpAdvantage` is a named term.
 
 PROVED (`openAno_le`): for every KEM `K` of the core model with perfect correctness and every

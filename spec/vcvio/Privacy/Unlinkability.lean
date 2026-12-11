@@ -33,11 +33,13 @@ transitively on the spending keys (`tweakHides_of_transitive`), as secp256k1's s
 On the suite's own terms (`UnlinkabilityBound`), the bound holds for every suite cited in the
 standard model (`unlinkabilityBound_ofCited`): ML-KEM-1024's suite and the toy suites.
 
-NOT PROVED: the bound for X-Wing's suite, whose IND-CCA and ANO-CCA are proved in the random
-oracle model with the combiner as the oracle. The game here runs X-Wing's combiner as a function
-(`s.kem`); covering X-Wing needs the game run with the model's scheme and oracle (`s.model`)
-beside the derivation oracle. Also not covered: several payments to one receiver, the quantum
-random oracle model, and an adversary that sees the receivers' scans.
+The game here runs a suite's KEM as its function form (`s.kem`), so for X-Wing it runs the
+combiner as a function. `UnlinkabilityROM.lean` runs the game with a KEM that queries a random
+oracle beside the derivation oracle, and proves the same bound for X-Wing's suite with the
+combiner as the oracle (`UnlinkROM.xwing_unlinkability`, `UnlinkROM.xwingSuite_unlinkability`).
+
+NOT PROVED: several payments to one receiver, the quantum random oracle model, and an adversary
+that sees the receivers' scans.
 -/
 import Privacy.XWingANO
 

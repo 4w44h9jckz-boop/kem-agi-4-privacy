@@ -51,7 +51,8 @@ ciphertext and the X25519 public key (draft-connolly-cfrg-xwing-kem). Here:
   anonymity with the challenge ciphertext also decapsulated under both keys
   (`openAnoAdvantage`), which plain anonymity of the halves does not give: a first half that
   rejects with a fixed secret makes X-Wing linkable. Nothing is assumed of X25519, whose
-  ciphertext does not depend on the key.
+  ciphertext does not depend on the key. `Privacy/OpenAno.lean` bounds `openAnoAdvantage` by the
+  first half's IND-CCA, ANO-CCA and rejection pseudorandomness, the last a named term.
 * ML-KEM-768 and ML-KEM-1024 are KEMs of the core model taken as parameters, with their
   correctness as a hypothesis and their IND-CCA and anonymity as cited assumptions
   (`ERCSuite.ofCited`): Maram and Xagawa (ePrint 2022/1696) for round-3 Kyber's anonymity, and

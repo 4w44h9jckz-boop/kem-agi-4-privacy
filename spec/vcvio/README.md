@@ -28,10 +28,13 @@ every declaration rests only on Lean's standard axioms. No assumption is an `axi
 | `Privacy/XWingROM.lean` | X-Wing's X25519 side, with a random oracle: IND-CCA from strong Diffie-Hellman and the first half's C2PRI, and the guessing term at most `q / \|F\|`, proved |
 | `Privacy/XWingMLKEM.lean` | X-Wing's ML-KEM side, with a random oracle: IND-CCA from the first half's IND-CCA alone, and the guessing term at most `q / \|SS\|`, proved |
 | `Privacy/XWingSuite.lean` | X-Wing as an `ERCSuite` in the random oracle model, its IND-CCA field proved from either half and its ANO-CCA field from `XWingANO.lean` |
+| `Privacy/OpenAno.lean` | a KEM's open anonymity (`openAnoAdvantage`) from its IND-CCA, ANO-CCA and rejection pseudorandomness, proved; X-Wing's ANO-CCA with that bound in place |
 | `Privacy/HybridANOCCA.lean` | key-revealing ANO-CCA from IND-CCA and ciphertext-only anonymity, for any KEM and for the hybrid, proved |
 | `Privacy/AnoROM.lean` | the same split for any KEM that queries a random oracle, proved |
 | `Privacy/XWingANO.lean` | X-Wing's ANO-CCA in the random oracle model, from its IND-CCA and its first half's anonymity, proved |
 | `Privacy/Unlinkability.lean` | SAP receiver unlinkability for one payment, proved for a suite's KEM in the standard model |
+| `Privacy/UnlinkabilityROM.lean` | the same for a KEM that queries a random oracle, and for X-Wing's suite, proved |
+| `Privacy/SaltedFO.lean` | salted FrodoKEM's transform as a KEM in the random oracle model; its key-revealing ANO-CCA from its IND-CCA and ciphertext-only anonymity, proved |
 | `Privacy/Toy.lean` | a toy family of `ERCSuite`s, and a measured swap into it (`SwapERC.lean`) |
 
 ## The suite type
@@ -62,8 +65,9 @@ hash by a random oracle, but cannot swap in another KEM.
 | ML-KEM's correctness | assumed (a hypothesis) |
 | ML-KEM-768's and ML-KEM-1024's IND-CCA and ANO-CCA | assumed, cited: FIPS 203 and HHK17; Maram and Xagawa (ePrint 2022/1696) and the FIPS 203 conditions of CRYPTREC-EX-3502-2025 |
 | X-Wing's IND-CCA, the suite record's field, in the random oracle model | proved (`xwingSuite`, from `XWingROM.xwing_indcca_of_x25519` and `XWingROM.xwing_indcca_of_mlkem`), from either half: ML-KEM-768's IND-CCA alone, or X25519's strong Diffie-Hellman with ML-KEM-768's C2PRI; the slack is the larger guessing term, at most `max (q₁ / \|F\|) ((q₁ + q₂) / \|SS\|)` (`xwingSuite_ind_bound`); the oracle is classical |
-| X-Wing's ANO-CCA, the suite record's field, in the random oracle model | proved (`xwingSuite`, from `XWingROM.xwing_anocca`), from X-Wing's IND-CCA and ML-KEM-768's anonymity with the challenge ciphertext also decapsulated under both keys (`openAnoAdvantage`), nothing on X25519; the oracle is classical. Bao and Pan (ePrint 2026/396) prove it on paper |
-| ML-KEM-768's anonymity with the challenge ciphertext also decapsulated under both keys (`openAnoAdvantage`) | assumed, neither proved nor cited. Plain anonymity of the halves does not give X-Wing's: a first half that rejects with one fixed secret makes X-Wing linkable (`XWingANO.lean`'s header) |
+| X-Wing's ANO-CCA, the suite record's field, in the random oracle model | proved (`xwingSuite`, from `XWingROM.xwing_anocca`), from X-Wing's IND-CCA and ML-KEM-768's anonymity with the challenge ciphertext also decapsulated under both keys (`openAnoAdvantage`), nothing on X25519; the oracle is classical. With `openAnoAdvantage` bounded as in the next row, it rests on X-Wing's IND-CCA and ML-KEM-768's IND-CCA, ANO-CCA and rejection pseudorandomness (`OpenAno.xwing_anocca_std`, and on the suite's terms `OpenAno.xwingSuite_ano_bound`). Bao and Pan (ePrint 2026/396) prove it on paper |
+| ML-KEM-768's anonymity with the challenge ciphertext also decapsulated under both keys (`openAnoAdvantage`) | proved for any KEM of the core model with perfect correctness (`OpenAno.openAno_le`): at most `IND-CCA(redOI true) + RP(redOR true) + ANO-CCA(redOA) + RP(redOR false) + IND-CCA(redOI false)`, with IND-CCA and ANO-CCA VCVio's standard-model games, the ones cited for ML-KEM-768 above. Plain anonymity of the halves does not give X-Wing's: a first half that rejects with one fixed secret makes X-Wing linkable (`XWingANO.lean`'s header) |
+| ML-KEM-768's rejection pseudorandomness (`OpenAno.rpAdvantage`, RP above): an encapsulation under one key, decapsulated under another, looks uniform | assumed, neither proved nor cited. For implicit rejection `J(z, c)` the expected route is the second key rejecting `c*` (robustness), `J(z, ·)` pseudorandom at `c*`, and a guessing term for decapsulation queries at `c*` before the challenge; the core KEM does not model ML-KEM's structure, so none of it is proved |
 | a hybrid in X-Wing's shape is IND-CCA if its first half is correct and IND-CCA and the combiner is a one-point PRF keyed by the first half's secret, standard model | proved (`hybrid_indcca_of_first`), with three named reductions |
 | the same hybrid is IND-CCA if its second half is correct and IND-CCA, its first half is correct and ciphertext second-preimage resistant (C2PRI), and the combiner keyed by the second half's secret is a one-point PRF, standard model | proved (`hybrid_indcca_of_second`), with four named reductions; false without C2PRI |
 | X-Wing's X25519 side: `hybridRO` with a correct first half and X25519 is IND-CCA if X25519's strong Diffie-Hellman holds and the first half is C2PRI, the combiner a random oracle | proved (`XWingROM.xwing_indcca_of_x25519`), with two named reductions and a guessing term `preHit`; `preHit ≤ q / \|F\|` for `q` oracle and decapsulation queries before the challenge and a generator of order `\|F\|` is proved (`XWingROM.preHit_le`, `XWingROM.xwing_indcca_of_x25519_bound`); raw X25519 is not IND-CCA, so the row above does not cover it |
@@ -72,7 +76,10 @@ hash by a random oracle, but cannot swap in another KEM.
 | the hybrid's key-revealing ANO-CCA from its first half's IND-CCA, the combiner's PRF assumption and the hybrid's ciphertext-only anonymity | proved (`hybrid_anocca_of_first`) |
 | for any KEM that queries a random oracle, key-revealing ANO-CCA is at most twice IND-CCA plus ciphertext-only anonymity | proved (`AnoROM.ano_of_ind_wanoR`), with the reduction `AnoROM.redANOR` |
 | the hybrid's ciphertext-only anonymity from its halves' (Bao and Pan's structure) | proved for X-Wing in the random oracle model, with the first half's anonymity strengthened to `openAnoAdvantage` (`XWingROM.wano_eq`); in the standard model, with a PRF combiner, stated, not proved |
-| SAP receiver unlinkability for one payment, the derivations a random oracle: at most `IND-CCA(redInd true) + IND-CCA(redInd false) + 2 (q₁ + q₂) / \|SS\| + ANO-CCA(redAno)` for `q₁` and `q₂` derivation queries | proved (`unlinkability`) for a suite's KEM in the standard model, when the tweak hides the spending key (`TweakHides`), which follows from the tweaks acting transitively on the spending keys (`tweakHides_of_transitive`); on the suite's own terms for ML-KEM-1024's and the toy suites (`unlinkabilityBound_ofCited`). Not proved for X-Wing's suite |
+| SAP receiver unlinkability for one payment, the derivations a random oracle: at most `IND-CCA(redInd true) + IND-CCA(redInd false) + 2 (q₁ + q₂) / \|SS\| + ANO-CCA(redAno)` for `q₁` and `q₂` derivation queries | proved (`unlinkability`) for a suite's KEM in the standard model, when the tweak hides the spending key (`TweakHides`), which follows from the tweaks acting transitively on the spending keys (`tweakHides_of_transitive`); on the suite's own terms for ML-KEM-1024's and the toy suites (`unlinkabilityBound_ofCited`) |
+| the same bound for a KEM that queries a random oracle, every advantage in the random oracle model, the reductions passing the adversary's oracle queries through | proved (`UnlinkROM.unlinkabilityR`) for a KEM whose key generation makes no oracle query, under `TweakHides`; for X-Wing's suite with the combiner as the oracle (`UnlinkROM.xwing_unlinkability`), and on the suite's own terms, through its `ind_cca` and `ano_cca` fields (`UnlinkROM.xwingSuite_unlinkability`); the oracle is classical |
+| salted FrodoKEM's transform (`SaltedFO.saltedFO`, an abstract model of `spec/kem/KemSpec/Frodo.lean`'s encapsulation): key-revealing ANO-CCA at most twice IND-CCA plus ciphertext-only anonymity, random oracle model | proved (`SaltedFO.saltedFO_ano`) |
+| salted FrodoKEM's IND-CCA and ciphertext-only anonymity | not proved, not cited: named terms in `SaltedFO.saltedFO_ano`. The decapsulation simulation from the oracle's table, the correctness error, the spread of the encryption and LWE ciphertext pseudorandomness are not formalised |
 
 What every proof here leaves out: the curve and its encodings (X25519 is a module over `F` with a
 generator `g`), SHA3-256 itself (a function, or a random oracle), and ML-KEM's decryption failures
@@ -191,8 +198,30 @@ tell the two keys apart. `redOpen` plays the first half's anonymity game and ans
 decapsulation queries from its own oracle and a lazily sampled cache. A query `(j, (c₁*, c₂))`
 with the challenge's `c₁*` needs the first half's decapsulation of `c₁*` under both keys, which
 VCVio's anonymity game refuses, so the first half's assumption is `openAnoAdvantage`, which
-answers it. The unlinkability game of `Unlinkability.lean` runs the suite's KEM with `H` as a
-function, so the unlinkability bound for X-Wing needs that game run in the random oracle model.
+answers it. `OpenAno.lean` bounds `openAnoAdvantage` in turn (next section). The unlinkability
+game of `Unlinkability.lean` runs the suite's KEM with `H` as a function; `UnlinkabilityROM.lean`
+runs it in the random oracle model and covers X-Wing.
+
+## ML-KEM's open anonymity
+
+`Privacy/OpenAno.lean` proves, for every KEM `K` of the core model with perfect correctness and
+every adversary `A` against the open experiment (`OpenAno.openAno_le`):
+
+```
+openAnoAdvantage K A ≤ IND-CCA(redOI true A) + rpAdvantage (redOR true A) + ANO-CCA(redOA A)
+                       + rpAdvantage (redOR false A) + IND-CCA(redOI false A)
+```
+
+IND-CCA and ANO-CCA are VCVio's standard-model games, the ones `ERCSuite.ofCited` cites for
+ML-KEM-768. For each key `b`, the challenge ciphertext's decapsulation under key `b` is replaced
+by a uniform key (an IND-CCA hop, using perfect correctness), then its decapsulation under the
+other key by a second uniform key (rejection pseudorandomness, `rpAdvantage`). After that only
+the ciphertext depends on `b`, an ANO-CCA hop. `rpAdvantage` gives the adversary two honest key
+pairs' decapsulation oracles and asks it to tell an encapsulation under the first key,
+decapsulated under the second, from a uniform key. It is a named term: the core KEM does not
+model ML-KEM's implicit rejection `J(z, c)`, so its reduction to `J`'s pseudorandomness and to
+the second key rejecting `c*` is not proved. `OpenAno.xwing_anocca_std` and
+`OpenAno.xwingSuite_ano_bound` put the bound into X-Wing's ANO-CCA.
 
 ## The hybrid's ANO-CCA, in part
 
@@ -222,16 +251,45 @@ one (an IND-CCA hop), then made fresh (VCVio's hidden-seed lemma, the `q / |SS|`
 stealth key is built from one fixed spending key (`TweakHides`), which leaves only the ciphertext
 depending on the receiver (an ANO-CCA hop). The reductions make no decapsulation query.
 
+`Privacy/UnlinkabilityROM.lean` proves the same bound (`UnlinkROM.unlinkabilityR`) for a KEM that
+queries a random oracle `D →ₒ R`, with the adversary given that oracle beside the derivations and
+every advantage in the random oracle model. The reductions pass the adversary's queries to `D →ₒ R`
+through to their own oracle and sample the derivations themselves. VCVio's hidden-seed lemma has
+one public oracle; `nest_swap` shows that two lazily sampled oracles give the same run in either
+nesting order, so the hidden-seed step applies with `D →ₒ R` sampled inside. Key generation must
+make no oracle query. `UnlinkROM.xwing_unlinkability` instantiates it for `xwingRO`, the scheme of
+`xwingSuite`'s model, and `UnlinkROM.xwingSuite_unlinkability` bounds the IND-CCA and ANO-CCA
+terms by the suite's fields.
+
+## Salted FrodoKEM
+
+`Privacy/SaltedFO.lean` models salted FrodoKEM's encapsulation (`spec/kem/KemSpec/Frodo.lean`)
+over an abstract encryption scheme with explicit coins: `(r, k)` from the oracle at
+`(pk, u, salt)`, the key from the oracle at `(c, salt, k)`, and implicit rejection with a secret
+seed. The two SHAKE calls are one random oracle on the sum of their inputs, the oracle gives the
+coins directly, and the public key stands in for its hash. `SaltedFO.saltedFO_ano` is
+`AnoROM.ano_of_ind_wanoR` for it:
+
+```
+ANO-CCA(A) ≤ IND-CCA(redANOR true A) + wanoAdvantageR A + IND-CCA(redANOR false A)
+```
+
+Its IND-CCA and ciphertext-only anonymity are named terms, neither proved nor cited.
+
 ## What remains
 
-The top of `XWing.lean`, `XWingANO.lean` and `Unlinkability.lean` lists it:
+The tops of `XWing.lean`, `XWingANO.lean`, `OpenAno.lean`, `Unlinkability.lean`,
+`UnlinkabilityROM.lean` and `SaltedFO.lean` list it:
 - the hybrid's ciphertext-only anonymity from its halves' in the standard model. The hop that
   switches the first half's ciphertext must answer decapsulation queries `(c₁*, c₂')` under the
   key that did not encapsulate `c₁*`; the first half's wrong-key decapsulations would need to be
   pseudorandom
-- whether a published proof covers `openAnoAdvantage` for ML-KEM-768
-- unlinkability for X-Wing's suite, with the game run beside X-Wing's own random oracle, and for
-  several payments to one receiver
+- ML-KEM-768's rejection pseudorandomness (`OpenAno.rpAdvantage`), and ML-KEM's correctness
+  error in place of perfect correctness; whether a published proof covers `openAnoAdvantage` for
+  ML-KEM-768 is not checked
+- unlinkability for several payments to one receiver
+- salted FrodoKEM's IND-CCA and ciphertext-only anonymity (`SaltedFO.lean`): the decapsulation
+  simulation, the correctness error and spread terms, and LWE ciphertext pseudorandomness
 
 `HybridINDCCA.lean` and `HybridINDCCASecond.lean` show reductions as VCVio programs, the
 decapsulation-oracle simulation and an identical-until-bad step in the standard model, and

@@ -16,8 +16,10 @@ both keys (`openExp`). Plain anonymity of the halves does not suffice. With a fi
 answers every invalid ciphertext with one fixed secret `ss₀`, the adversary asks `(j, (c₁*, s • g))`
 for an `s` of its own and compares the answer with the oracle at `(ss₀, s • X_j, s • g, X_j)`,
 which it can query, so it learns which key encapsulated `c₁*`. ML-KEM's implicit rejection makes
-a wrong-key decapsulation look random instead; whether a published proof covers
-`openAnoAdvantage` for ML-KEM-768 is not checked here.
+a wrong-key decapsulation look random instead. `OpenAno.lean` bounds `openAnoAdvantage` by the
+first half's IND-CCA, its ANO-CCA and its rejection pseudorandomness (`OpenAno.openAno_le`); the
+last is a named term there. Whether a published proof covers `openAnoAdvantage` for ML-KEM-768
+is not checked here.
 
 PROVED (`xwing_anocca`): for every ANO-CCA adversary `A` against `xwingRO`,
 
