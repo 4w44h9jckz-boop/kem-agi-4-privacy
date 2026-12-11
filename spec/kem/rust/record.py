@@ -11,8 +11,13 @@ It runs, each with its output kept:
   interpreter, the vectors, and random rounds against libcrux with a fixed seed)
 - the memcheck harness under valgrind: no report with the secrets and the receiver's key
   undefined, and a report for each of the two controls
+- the same programs without value barriers (feature `plain`): a test that they give the same
+  bytes as the default build, and memcheck on them, whose reports are listed with the instruction
+  at each one (valgrind loads the harness at 0x108000; the script checks that each address falls
+  in the function valgrind names). build.rs keeps the line numbers of src/gen, so each report
+  names a line of src/gen
 - the tests built for wasm32-wasip1 and run in Node's WASI
-- the speed comparison with libcrux
+- the speed comparison with libcrux and the build without barriers
 
 Writes bench/results/<date>-kem-ct-rust.json; exits non-zero if a check fails. Run it on a
 committed tree: the record names the commit at the end of the run.
@@ -85,11 +90,66 @@ for mode in ["control-branch", "control-index"]:
     check(f"memcheck: the {mode} is reported in the harness", rc == 9 and m is not None,
           f"memcheck.rs:{m.group(1)}" if m else "")
 
+# the same programs without value barriers
+rc, out = run(["cargo", "test", "--release", "--features", "plain", "--test", "plain", "--",
+               "--nocapture", "--test-threads=1"])
+passes = re.findall(r"(?:^|\.\.\. )PASS (.+)$", out, re.M)
+for m in ["mlkem768", "mlkem1024", "xwing"]:
+    want = f"{m} without barriers equals the default build: 1000 rounds"
+    check(want, rc == 0 and want in passes)
+rc, _ = run(["cargo", "build", "--release", "--features", "memcheck,plain", "--example", "memcheck"])
+check("memcheck harness builds with the programs without barriers", rc == 0)
+rc, out = run(["valgrind", "--error-limit=no", B, "plain"])
+check("memcheck without barriers ran to the end",
+      rc == 0 and out.count("without barriers: reports listed") == 3)
+summary = re.search(r"ERROR SUMMARY: (\d+) errors from (\d+) contexts", out)
+lines, contexts = out.splitlines(), []
+for i, l in enumerate(lines):
+    m = re.match(r"==\d+==    at 0x([0-9A-F]+): (\S+) \((\S+)\)$", l)
+    if not m or i == 0:
+        continue
+    kind = re.sub(r"^==\d+== ", "", lines[i - 1])
+    frames = []
+    for f in lines[i:]:
+        g = re.match(r"==\d+==    (?:at|by) 0x[0-9A-F]+: (\S+)", f)
+        if not g:
+            break
+        frames.append(g.group(1))
+    contexts.append({"kind": kind, "address": "0x" + m.group(1), "function": m.group(2),
+                     "line": m.group(3),
+                     "called_from": next((f for f in frames if f.startswith("kem_ct::plain::")), "")})
+sites = {}
+for c in contexts:
+    a = int(c["address"], 16) - 0x108000
+    d = subprocess.run(["objdump", "-d", "--no-show-raw-insn", f"--start-address={a}",
+                        f"--stop-address={a + 16}", B], cwd=CRATE, capture_output=True, text=True).stdout
+    sym = re.search(r"<([^>+]+)(?:\+0x[0-9a-f]+)?>:", d)
+    ins = re.search(r"^\s+[0-9a-f]+:\s+(\S+)", d, re.M)
+    mod, fn = c["function"].split("::")[-2:]
+    c["instruction"] = ins.group(1) if ins else ""
+    c["address_in_function"] = bool(sym and f"{len(mod)}{mod}" in sym.group(1)
+                                    and f"{len(fn)}{fn}" in sym.group(1))
+    f_, n_ = c["line"].split(":")
+    text = (CRATE / "src" / "gen" / f_).read_text().splitlines()[int(n_) - 1].strip()
+    s_ = sites.setdefault((c["function"], c["line"]), {"function": c["function"], "line": c["line"],
+                                                        "src_gen_text": text[:72] + " ...",
+                                                        "contexts": 0, "instructions": {}})
+    s_["contexts"] += 1
+    s_["instructions"][c["address"]] = c["instruction"]
+check("memcheck without barriers: each report's address is in the function valgrind names",
+      contexts and all(c["address_in_function"] for c in contexts))
+plain_memcheck = {
+    "listed, not failed": "the default build has no report; these show what the barriers prevent",
+    "error_summary": summary.group(0) if summary else "", "contexts": contexts,
+    "sites": [dict(v, instructions=sorted(set(v["instructions"].values()))) for v in sites.values()],
+}
+
 # WebAssembly
 rc, out = run(["cargo", "test", "--release", "--target", "wasm32-wasip1", "--no-run"])
 check("tests build for wasm32-wasip1", rc == 0)
 wasms = sorted(set(re.findall(r"\((target/wasm32-wasip1/release/deps/[\w-]+\.wasm)\)", out)))
-check("three wasm test binaries", len(wasms) == 3, ", ".join(wasms))
+# tests/plain.rs is empty without the feature; it runs here as a fourth binary with no tests
+check("four wasm test binaries", len(wasms) == 4, ", ".join(wasms))
 for w in wasms:
     rc, out = run(["node", "--no-warnings", "scripts/wasi-run.mjs", w, "--include-ignored",
                    "--nocapture", "--test-threads=1"])
@@ -97,10 +157,12 @@ for w in wasms:
           rc == 0 and "test result: ok" in out and "FAILED" not in out)
 
 # speed
-rc, _ = run(["cargo", "build", "--release", "--example", "speed"])
+rc, _ = run(["cargo", "build", "--release", "--features", "plain", "--example", "speed"])
 rc, out = run(["target/release/examples/speed"])
 speed = {m.group(1).strip(): float(m.group(2)) for m in re.finditer(r"^(.+?)\s+([\d.]+) us$", out, re.M)}
-check("speed comparison ran", rc == 0 and len(speed) == 18)
+check("speed comparison ran", rc == 0 and len(speed) == 27)
+barrier_cost = {k: round(speed[k] / speed[f"{k}, no barriers"], 2)
+                for k in speed if f"{k}, no barriers" in speed}
 cpu = next((l.split(":", 1)[1].strip() for l in open("/proc/cpuinfo") if l.startswith("model name")), "")
 
 ok = all(c["pass"] for c in checks)
@@ -108,16 +170,20 @@ os.chdir(ROOT)
 path = write_snapshot("kem-ct-rust", {
     "what": "spec/kem/rust: ML-KEM-768, ML-KEM-1024 and X-Wing printed as Rust from the constant-time "
             "programs (lake exe emit-rust), tested against the Lean interpreter, vectors, libcrux, "
-            "under memcheck and as WebAssembly",
+            "under memcheck and as WebAssembly; and the same programs without value barriers "
+            "(feature plain), compared for bytes, memcheck reports and speed",
     "pass": ok, "checks": checks, "versions": versions, "vector_root_files_sha3_256": inputs,
     "generated_files_sha3_256": gen, "differential": DIFF, "commands": commands,
-    "speed_us_median": speed, "cpu": cpu, "nproc": os.cpu_count(),
+    "speed_us_median": speed, "barrier_cost_ratio": barrier_cost,
+    "memcheck_without_barriers": plain_memcheck, "cpu": cpu, "nproc": os.cpu_count(),
     "not_shown": ["the printer CT/EmitRust.lean and the Rust compiler are not verified",
                   "memcheck covers one input per function on one machine, and does not see "
                   "variable-time instructions such as division",
                   "the value barrier is an empty asm on x86-64 and AArch64, core::hint::black_box elsewhere "
                   "(WebAssembly among them), which Rust documents as best effort",
-                  "that the programs compute ML-KEM and X-Wing is tested, not proved"],
+                  "that the programs compute ML-KEM and X-Wing is tested, not proved",
+                  "the reports without barriers are for this rustc, target and profile; another "
+                  "compiler can branch elsewhere, which is why the default build keeps the barriers"],
 })
 print(path)
 sys.exit(0 if ok else 1)

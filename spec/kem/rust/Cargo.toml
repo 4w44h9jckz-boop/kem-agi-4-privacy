@@ -12,6 +12,8 @@ path = "src/lib.rs"
 [features]
 # Mark declassified values as defined for valgrind's memcheck (x86-64 only).
 memcheck = []
+# `kem_ct::plain`: the same programs without value barriers, for comparison only (build.rs).
+plain = []
 
 [[example]]
 name = "memcheck"

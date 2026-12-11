@@ -18,6 +18,8 @@
 
 mod ct;
 mod gen;
+#[cfg(feature = "plain")]
+mod plain_gen;
 
 #[cfg(feature = "memcheck")]
 pub use ct::memcheck;
@@ -81,11 +83,12 @@ impl Drop for Secret {
     }
 }
 
+/// The API on one set of programs: `gen` (with value barriers) or `plain_gen` (without).
 macro_rules! mlkem {
-    ($name:ident, $gen:ident, $doc:literal, $k:literal, $du:literal, $dv:literal) => {
+    ($name:ident, $root:ident, $doc:literal, $k:literal, $du:literal, $dv:literal) => {
         #[doc = $doc]
         pub mod $name {
-            use crate::{ct, gen::$gen as g, to_bytes, words, Error, Secret};
+            use crate::{ct, $root::$name as g, to_bytes, words, Error, Secret};
 
             /// Length of an encapsulation key, `384k + 32`.
             pub const EK_LEN: usize = 384 * $k + 32;
@@ -176,64 +179,83 @@ macro_rules! mlkem {
     };
 }
 
-mlkem!(mlkem768, mlkem768, "ML-KEM-768 (FIPS 203, k = 3).", 3, 10, 4);
-mlkem!(mlkem1024, mlkem1024, "ML-KEM-1024 (FIPS 203, k = 4).", 4, 11, 5);
+macro_rules! xwing {
+    ($root:ident) => {
+        /// X-Wing (draft-connolly-cfrg-xwing-kem-06): ML-KEM-768 and X25519 with a SHA3-256
+        /// combiner.
+        pub mod xwing {
+            use super::mlkem768;
+            use crate::{$root::xwing as g, to_bytes, words, Error, Secret};
 
-/// X-Wing (draft-connolly-cfrg-xwing-kem-06): ML-KEM-768 and X25519 with a SHA3-256 combiner.
-pub mod xwing {
-    use crate::{gen::xwing as g, mlkem768, to_bytes, words, Error, Secret};
+            /// Length of a decapsulation key: the 32-byte seed.
+            pub const SK_LEN: usize = 32;
+            /// Length of an encapsulation key: the ML-KEM-768 key and the X25519 key.
+            pub const PK_LEN: usize = 1216;
+            /// Length of a ciphertext.
+            pub const CT_LEN: usize = 1120;
+            /// Length of a shared secret.
+            pub const SS_LEN: usize = 32;
 
-    /// Length of a decapsulation key: the 32-byte seed.
-    pub const SK_LEN: usize = 32;
-    /// Length of an encapsulation key: the ML-KEM-768 key and the X25519 key.
-    pub const PK_LEN: usize = 1216;
-    /// Length of a ciphertext.
-    pub const CT_LEN: usize = 1120;
-    /// Length of a shared secret.
-    pub const SS_LEN: usize = 32;
+            /// The encapsulation key of the decapsulation key `sk` (`GenerateKeyPairDerand`).
+            pub fn public_key(sk: &[u8; SK_LEN]) -> [u8; PK_LEN] {
+                let mut skw = Secret::from_bytes(sk);
+                let mut pk = vec![0u64; PK_LEN];
+                g::keygen(&mut skw.0, &mut pk);
+                to_bytes(&pk)
+            }
 
-    /// The encapsulation key of the decapsulation key `sk` (`GenerateKeyPairDerand`).
-    pub fn public_key(sk: &[u8; SK_LEN]) -> [u8; PK_LEN] {
-        let mut skw = Secret::from_bytes(sk);
-        let mut pk = vec![0u64; PK_LEN];
-        g::keygen(&mut skw.0, &mut pk);
-        to_bytes(&pk)
-    }
+            /// FIPS 203's modulus check on the ML-KEM-768 part, and the length. Draft-06 §4 requires
+            /// the check in ML-KEM-768's encapsulation; it states nothing about the X25519 part.
+            pub fn check_encapsulation_key(pk: &[u8]) -> Result<(), Error> {
+                if pk.len() != PK_LEN {
+                    return Err(Error::Length);
+                }
+                mlkem768::check_encapsulation_key(&pk[..mlkem768::EK_LEN])
+            }
 
-    /// FIPS 203's modulus check on the ML-KEM-768 part, and the length. Draft-06 §4 requires
-    /// the check in ML-KEM-768's encapsulation; it states nothing about the X25519 part.
-    pub fn check_encapsulation_key(pk: &[u8]) -> Result<(), Error> {
-        if pk.len() != PK_LEN {
-            return Err(Error::Length);
+            /// `EncapsulateDerand(pk, eseed)` after `check_encapsulation_key`: `(ct, ss)`. `eseed` is
+            /// the ML-KEM randomness followed by the X25519 ephemeral key.
+            pub fn encaps_derand(
+                pk: &[u8],
+                eseed: &[u8; 64],
+            ) -> Result<([u8; CT_LEN], [u8; SS_LEN]), Error> {
+                check_encapsulation_key(pk)?;
+                let mut pkw = words(pk);
+                let mut e = Secret::from_bytes(eseed);
+                let mut ct = vec![0u64; CT_LEN];
+                let mut ss = Secret::zeros(SS_LEN);
+                g::encaps(&mut pkw, &mut e.0, &mut ct, &mut ss.0);
+                Ok((to_bytes(&ct), to_bytes(&ss.0)))
+            }
+
+            /// `Decapsulate(sk, ct)`. It re-derives the encapsulation key from the seed, so it needs
+            /// no key check.
+            pub fn decaps(sk: &[u8; SK_LEN], ct: &[u8]) -> Result<[u8; SS_LEN], Error> {
+                if ct.len() != CT_LEN {
+                    return Err(Error::Length);
+                }
+                let mut skw = Secret::from_bytes(sk);
+                let mut ctw = words(ct);
+                let mut ss = Secret::zeros(SS_LEN);
+                g::decaps(&mut skw.0, &mut ctw, &mut ss.0);
+                Ok(to_bytes(&ss.0))
+            }
         }
-        mlkem768::check_encapsulation_key(&pk[..mlkem768::EK_LEN])
-    }
+    };
+}
 
-    /// `EncapsulateDerand(pk, eseed)` after `check_encapsulation_key`: `(ct, ss)`. `eseed` is
-    /// the ML-KEM randomness followed by the X25519 ephemeral key.
-    pub fn encaps_derand(
-        pk: &[u8],
-        eseed: &[u8; 64],
-    ) -> Result<([u8; CT_LEN], [u8; SS_LEN]), Error> {
-        check_encapsulation_key(pk)?;
-        let mut pkw = words(pk);
-        let mut e = Secret::from_bytes(eseed);
-        let mut ct = vec![0u64; CT_LEN];
-        let mut ss = Secret::zeros(SS_LEN);
-        g::encaps(&mut pkw, &mut e.0, &mut ct, &mut ss.0);
-        Ok((to_bytes(&ct), to_bytes(&ss.0)))
-    }
+mlkem!(mlkem768, gen, "ML-KEM-768 (FIPS 203, k = 3).", 3, 10, 4);
+mlkem!(mlkem1024, gen, "ML-KEM-1024 (FIPS 203, k = 4).", 4, 11, 5);
+xwing!(gen);
 
-    /// `Decapsulate(sk, ct)`. It re-derives the encapsulation key from the seed, so it needs
-    /// no key check.
-    pub fn decaps(sk: &[u8; SK_LEN], ct: &[u8]) -> Result<[u8; SS_LEN], Error> {
-        if ct.len() != CT_LEN {
-            return Err(Error::Length);
-        }
-        let mut skw = Secret::from_bytes(sk);
-        let mut ctw = words(ct);
-        let mut ss = Secret::zeros(SS_LEN);
-        g::decaps(&mut skw.0, &mut ctw, &mut ss.0);
-        Ok(to_bytes(&ss.0))
-    }
+/// The same API on the same programs compiled without value barriers (feature `plain`), to
+/// measure what the barriers cost and to see what the compiler does without them. Not for keys:
+/// without the barriers the compiler may turn a mask into a branch or a secret-dependent load,
+/// as clang does in the plain C printing (`spec/kem/README.md`, "C and memcheck").
+/// `rust/record.py` lists what memcheck reports on it.
+#[cfg(feature = "plain")]
+pub mod plain {
+    mlkem!(mlkem768, plain_gen, "ML-KEM-768 without value barriers.", 3, 10, 4);
+    mlkem!(mlkem1024, plain_gen, "ML-KEM-1024 without value barriers.", 4, 11, 5);
+    xwing!(plain_gen);
 }

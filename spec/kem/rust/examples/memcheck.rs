@@ -6,10 +6,10 @@
 //! `cargo build --release --features memcheck --example memcheck`, then
 //! `valgrind --error-exitcode=1 target/release/examples/memcheck [all|control-branch|control-index]`.
 //! `all` must give no report; the two controls, a branch and a table index on a secret byte,
-//! must each be reported.
+//! must each be reported. Built with `--features memcheck,plain`, `plain` runs the same on the
+//! build without value barriers (`kem_ct::plain`), where reports are listed, not expected.
 
 use kem_ct::memcheck::{make_defined, make_undefined};
-use kem_ct::{mlkem1024, mlkem768, xwing};
 
 fn undef<T: ?Sized>(x: &T) {
     make_undefined(x as *const T as *const u8, core::mem::size_of_val(x));
@@ -24,7 +24,8 @@ fn bytes<const N: usize>(seed: u8) -> [u8; N] {
 }
 
 macro_rules! mlkem {
-    ($m:ident) => {{
+    ($r:ident, $m:ident, $done:literal) => {{
+        use $r::$m;
         let (d, z, m) = (bytes::<32>(1), bytes::<32>(2), bytes::<32>(3));
         let (ek, dk) = $m::keygen_derand(&d, &z);
         let (ct, ss) = $m::encaps_derand(&ek, &m).unwrap();
@@ -58,43 +59,46 @@ macro_rules! mlkem {
             def(&k);
             assert!(k == want);
         }
-        println!("{}: no report expected", stringify!($m));
+        println!("{}{}", stringify!($m), $done);
     }};
 }
 
-fn all() {
-    mlkem!(mlkem768);
-    mlkem!(mlkem1024);
+macro_rules! all {
+    ($r:ident, $done:literal) => {{
+        mlkem!($r, mlkem768, $done);
+        mlkem!($r, mlkem1024, $done);
 
-    let (sk, eseed) = (bytes::<32>(4), bytes::<64>(5));
-    let pk = xwing::public_key(&sk);
-    let (ct, ss) = xwing::encaps_derand(&pk, &eseed).unwrap();
-    let mut bad = ct;
-    bad[1100] ^= 1;
-    let ss_bad = xwing::decaps(&sk, &bad).unwrap();
+        use $r::xwing;
+        let (sk, eseed) = (bytes::<32>(4), bytes::<64>(5));
+        let pk = xwing::public_key(&sk);
+        let (ct, ss) = xwing::encaps_derand(&pk, &eseed).unwrap();
+        let mut bad = ct;
+        bad[1100] ^= 1;
+        let ss_bad = xwing::decaps(&sk, &bad).unwrap();
 
-    let sk2 = sk;
-    undef(&sk2);
-    let pk2 = xwing::public_key(&sk2);
-    def(&pk2);
-    assert!(pk2 == pk);
+        let sk2 = sk;
+        undef(&sk2);
+        let pk2 = xwing::public_key(&sk2);
+        def(&pk2);
+        assert!(pk2 == pk);
 
-    let (pk3, e3) = (pk, eseed);
-    undef(&pk3);
-    undef(&e3);
-    let (ct3, ss3) = xwing::encaps_derand(&pk3, &e3).unwrap();
-    def(&ct3);
-    def(&ss3);
-    assert!(ct3 == ct && ss3 == ss);
+        let (pk3, e3) = (pk, eseed);
+        undef(&pk3);
+        undef(&e3);
+        let (ct3, ss3) = xwing::encaps_derand(&pk3, &e3).unwrap();
+        def(&ct3);
+        def(&ss3);
+        assert!(ct3 == ct && ss3 == ss);
 
-    for (c, want) in [(ct, ss), (bad, ss_bad)] {
-        let sk4 = sk;
-        undef(&sk4);
-        let k = xwing::decaps(&sk4, &c).unwrap();
-        def(&k);
-        assert!(k == want);
-    }
-    println!("xwing: no report expected");
+        for (c, want) in [(ct, ss), (bad, ss_bad)] {
+            let sk4 = sk;
+            undef(&sk4);
+            let k = xwing::decaps(&sk4, &c).unwrap();
+            def(&k);
+            assert!(k == want);
+        }
+        println!("xwing{}", $done);
+    }};
 }
 
 #[inline(never)]
@@ -110,7 +114,15 @@ fn even() {
 fn main() {
     let mode = std::env::args().nth(1).unwrap_or_else(|| "all".into());
     match mode.as_str() {
-        "all" => all(),
+        "all" => {
+            use kem_ct as c;
+            all!(c, ": no report expected")
+        }
+        #[cfg(feature = "plain")]
+        "plain" => {
+            use kem_ct::plain as p;
+            all!(p, " without barriers: reports listed")
+        }
         "control-branch" => {
             let s = bytes::<32>(6);
             undef(&s);
