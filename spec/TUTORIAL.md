@@ -34,8 +34,11 @@ IND-CCA from X25519's strong Diffie-Hellman (section 12) or from ML-KEM-768 alon
 its combiner a classical random oracle; key-revealing ANO-CCA from IND-CCA and ciphertext-only
 anonymity, and X-Wing's ANO-CCA in the random oracle model (section 6.7); and receiver
 unlinkability for a suite in the standard model (section 6.8). It cites published proofs for the
-rest. It does not prove the hybrid's ciphertext-only anonymity in the standard model, or
-unlinkability for X-Wing's suite. The quantum random oracle model is not modelled. Section 7 has
+rest. It bounds ML-KEM-768's anonymity with the challenge also decapsulated under both keys by
+its IND-CCA, its ANO-CCA and its rejection pseudorandomness, the last assumed
+(`Privacy/OpenAno.lean`), and proves unlinkability for X-Wing's suite in the random oracle model
+(`Privacy/UnlinkabilityROM.lean`). It does not prove the hybrid's ciphertext-only anonymity in
+the standard model. The quantum random oracle model is not modelled. Section 7 has
 the table.
 
 ## 1. Getting set up
@@ -1201,7 +1204,8 @@ From `spec/vcvio/README.md`, with the Lean names `spec/check_spec.py` records. T
 | ML-KEM-768's and ML-KEM-1024's IND-CCA and ANO-CCA | assumed, cited (FIPS 203 and HHK17; ePrint 2022/1696 and the FIPS 203 conditions of CRYPTREC-EX-3502-2025) | `mlkem1024Suite` through `ERCSuite.ofCited` |
 | X-Wing's IND-CCA, the suite's field, in the random oracle model, from either half: ML-KEM-768's IND-CCA alone, or X25519's strong Diffie-Hellman with ML-KEM-768's C2PRI | proved; the oracle classical | `xwingSuite`, `xwingSuite_ind_bound`, from `XWingROM.xwing_indcca_of_x25519` and `XWingROM.xwing_indcca_of_mlkem` with `min_add_le_add_max`; the model's equations `fn_keygen`, `fn_encaps`, `fn_decaps` |
 | X-Wing's ANO-CCA, the suite's field, in the random oracle model, from X-Wing's IND-CCA and ML-KEM-768's anonymity with the challenge ciphertext also decapsulated under both keys | proved; the oracle classical | `xwingSuite`'s `ano_cca`, from `xwing_ano_cca` and `XWingROM.xwing_anocca` |
-| ML-KEM-768's anonymity with the challenge ciphertext also decapsulated under both keys | assumed, neither proved nor cited | `openAnoAdvantage` |
+| ML-KEM-768's anonymity with the challenge ciphertext also decapsulated under both keys | proved from ML-KEM-768's IND-CCA, ANO-CCA and rejection pseudorandomness, for a perfectly correct KEM, standard model | `OpenAno.openAno_le` (`openAnoAdvantage`); with X-Wing's terms, `OpenAno.xwing_anocca_std`, `OpenAno.xwingSuite_ano_bound` |
+| ML-KEM-768's rejection pseudorandomness: an encapsulation under one key, decapsulated under another, looks uniform | assumed, neither proved nor cited | `OpenAno.rpAdvantage` |
 | A hybrid in X-Wing's shape is IND-CCA if its first half is correct and IND-CCA and the combiner is a PRF keyed by the first half's secret, standard model | proved | `hybrid_indcca_of_first`, from `hop_real`, `hop_prf_real`, `hop_prf_rand`, `hop_rand` |
 | The same hybrid is IND-CCA if its second half is correct and IND-CCA, its first half is correct and C2PRI, and the combiner keyed by the second half's secret is a PRF, standard model | proved | `hybrid_indcca_of_second`, from `hopSecond_real`, `hopSecond_prf_real`, `prf_false_boolDist_le`, `hopSecond_rand` |
 | X-Wing's X25519 side: IND-CCA from X25519's strong Diffie-Hellman and the first half's correctness and C2PRI, the combiner a random oracle, up to a guessing term `preHit` | proved | `XWingROM.xwing_indcca_of_x25519`, from `hop`, `mid_le_flag`, `flag_pre_eq`, `flag_ro_le`, `flag_dec_le` |
@@ -1212,7 +1216,9 @@ From `spec/vcvio/README.md`, with the Lean names `spec/check_spec.py` records. T
 | The hybrid's key-revealing ANO-CCA from its first half's IND-CCA, the combiner's PRF assumption and the hybrid's ciphertext-only anonymity | proved | `hybrid_anocca_of_first`, from `ano_of_ind_wano` and `hybrid_indcca_of_first` |
 | For any KEM that queries a random oracle, key-revealing ANO-CCA is at most twice IND-CCA plus ciphertext-only anonymity | proved | `AnoROM.ano_of_ind_wanoR`, with the reduction `AnoROM.redANOR` |
 | The hybrid's ciphertext-only anonymity from its halves' (Bao and Pan's structure) | proved for X-Wing in the random oracle model, with the first half's anonymity strengthened; in the standard model, stated, not proved | `XWingROM.wano_eq`; `XWing.lean`'s header |
-| SAP receiver unlinkability for one payment, the derivations a random oracle | proved for a suite's KEM in the standard model, when the tweak hides the spending key; not proved for X-Wing's suite | `unlinkability`, `tweakHides_of_transitive`, `unlinkabilityBound_ofCited`, from `hop_ind`, `hop_hit`, `hop_tweak`, `hop_ano` |
+| SAP receiver unlinkability for one payment, the derivations a random oracle | proved for a suite's KEM in the standard model, when the tweak hides the spending key | `unlinkability`, `tweakHides_of_transitive`, `unlinkabilityBound_ofCited`, from `hop_ind`, `hop_hit`, `hop_tweak`, `hop_ano` |
+| The same for a KEM in the random oracle model, and for X-Wing's suite with its combiner as the oracle | proved; the oracle classical | `UnlinkROM.unlinkabilityR`, `UnlinkROM.xwing_unlinkability`, `UnlinkROM.xwingSuite_unlinkability`, from `nest_swap`, `hs_leR`, `hop_indR`, `hop_hitR`, `hop_tweakR`, `hop_anoR` |
+| Salted FrodoKEM's transform (FO with implicit rejection, random oracle model): key-revealing ANO-CCA from its IND-CCA and ciphertext-only anonymity | proved; those two terms and its correctness assumed, neither proved nor cited | `SaltedFO.saltedFO_ano` |
 
 Everything in `spec/lean` is proved, from each KEM's and the AEAD's correctness, for functional
 correctness only.

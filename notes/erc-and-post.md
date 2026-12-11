@@ -59,15 +59,19 @@ slides. The current record is `bench/results/2026-12-10-lean-spec-check.json`, a
 - ML-KEM's IND-CCA and ANO-CCA (Maram and Xagawa; CRYPTREC's conditions for FIPS 203) are cited,
   not proved.
 - X-Wing's ANO-CCA is machine-checked in the classical random oracle model from its IND-CCA and
-  ML-KEM-768's anonymity with the challenge ciphertext also decapsulated under both keys, which
-  nothing here proves or cites. Plain anonymity of the halves does not suffice: a first half that
-  rejects with one fixed secret makes X-Wing linkable. So "X-Wing's anonymity is machine-checked"
-  needs that condition next to it. Only Bao and Pan's abstract has been read, so no text may say
+  ML-KEM-768's anonymity with the challenge ciphertext also decapsulated under both keys. That
+  term is now bounded by ML-KEM-768's IND-CCA, its ANO-CCA and its rejection pseudorandomness
+  (`Privacy/OpenAno.lean`), and the last is assumed, neither proved nor cited. Plain anonymity of
+  the halves does not suffice: a first half that rejects with one fixed secret makes X-Wing
+  linkable. So "X-Wing's anonymity is machine-checked" needs the rejection-pseudorandomness
+  assumption next to it. Only Bao and Pan's abstract has been read, so no text may say
   whether their theorem assumes the stronger form.
 - SAP receiver unlinkability of one payment is machine-checked for suites in the standard model
   (ML-KEM-1024's, the toys'), with the derivations a random oracle and the tweak acting
-  transitively on spending keys. It is not machine-checked for X-Wing's suite, the default, so
-  "unlinkability is machine-checked" without that scope would be wrong.
+  transitively on spending keys, and for X-Wing's suite in the classical random oracle model with
+  its combiner as the oracle (`Privacy/UnlinkabilityROM.lean`), on the terms above. Several
+  payments to one receiver, the quantum random oracle model and an adversary who sees the scans
+  are not covered.
 - `POST.md` now follows Bao and Pan's abstract (read again on 2026-12-03; the eprint PDF refuses
   automated downloads): X-Wing is anonymous if ML-KEM-768 is "weakly anonymous", X25519 needing no
   assumption. This edit, the paragraph on RFC 7696, NIST CSWP 39-upd1 and NIST IR 8547 after the
@@ -111,9 +115,11 @@ slides. The current record is `bench/results/2026-12-10-lean-spec-check.json`, a
   Switching the first half's ciphertext needs answers to `(c1*, c2')` under the key that did not
   encapsulate `c1*`; the first half's wrong-key decapsulation must be pseudorandom, which ML-KEM's
   implicit rejection gives under a PRF assumption on its rejection hash.
-- SAP receiver unlinkability for X-Wing's suite: the game must run beside X-Wing's own random
-  oracle, since the suite's terms are proved with the combiner as that oracle. Also several
-  payments to one receiver.
+- SAP receiver unlinkability for several payments to one receiver (one payment is proved, for
+  X-Wing's suite in the random oracle model too).
+- ML-KEM-768's rejection pseudorandomness, from robustness and a PRF assumption on its rejection
+  hash; and salted FrodoKEM's IND-CCA and ciphertext-only anonymity (`Privacy/SaltedFO.lean`
+  reduces its key-revealing anonymity to those two).
 - non-interference, the reduction. Its two functional facts are machine-checked
   (`pay_noninterference`, `scan_noninterference`); the reduction that generates the other suites'
   keys itself is on paper.
