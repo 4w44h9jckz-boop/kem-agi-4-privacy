@@ -61,9 +61,11 @@ gen = {str(p.relative_to(CRATE)): hashlib.sha3_256(p.read_bytes()).hexdigest()
 # native tests
 rc, out = run(["cargo", "test", "--release", "--", "--include-ignored", "--nocapture",
                "--test-threads=1"])
-passes = re.findall(r"^PASS (.+)$", out, re.M)
+# with --nocapture, libtest prints "test <name> ... " without a newline, so a test's first line
+# follows it on the same line
+passes = re.findall(r"(?:^|\.\.\. )PASS (.+)$", out, re.M)
 check("cargo test: every test passes", rc == 0 and "FAILED" not in out)
-check("interpreter agreement: 22 cases", sum(1 for p in passes if re.match(r"(ML-KEM|X-Wing|SampleNTT)", p)) == 22)
+check("interpreter agreement: 22 cases", sum(1 for p in passes if re.fullmatch(r"(ML-KEM-768|ML-KEM-1024|X-Wing|SampleNTT) \w+", p)) == 22)
 for want in ["liboqs ML-KEM-768: 3 vectors", "liboqs ML-KEM-1024: 3 vectors", "ACVP ML-KEM-768: 80 tests",
              "ACVP ML-KEM-1024: 80 tests", "X-Wing draft-06 Appendix C: 3 vectors",
              "mlkem768 against libcrux-ml-kem: 1000 rounds", "mlkem1024 against libcrux-ml-kem: 1000 rounds"]:
