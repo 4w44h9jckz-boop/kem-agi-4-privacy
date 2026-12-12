@@ -18,7 +18,9 @@ without any check in the repository failing.
 - `spec/vcvio` depends on VCVio at `0ac1b41` and, through VCVio's pins, Mathlib at `fc4f59e`
   (`spec/vcvio/lake-manifest.json`; the record `2026-12-11-lean-spec-check-3.json` lists every pin).
   VCVio's definitions of the games, of the random-oracle runtime and its lemmas (the programming
-  lemma, the hidden-seed lemma, identical-until-bad) are trusted as stated. They are not reviewed
+  lemma, the hidden-seed lemma, identical-until-bad), its collision-resistance game
+  (`crAdvantage`) and its model of FIPS 203's internal algorithms
+  (`LatticeCrypto/MLKEM/Internal.lean`, used by `MLKEMCollision.lean`) are trusted as stated. They are not reviewed
   here.
 - `spec/lean` and `spec/kem` use no library beyond Lean's own.
 
@@ -27,7 +29,8 @@ without any check in the repository failing.
 The theorems are only as good as their statements. These are the definitions they rest on:
 - the security games: VCVio's `KEMScheme.IND_CCA_Game` and `KEMScheme.ANO_CCA_Game`, the games of
   `spec/vcvio/Privacy/XWingROM.lean` (strong Diffie-Hellman, C2PRI), `OpenAno.lean`
-  (`openAnoAdvantage`, `rpAdvantage`) and `Unlinkability.lean` (`unlinkGame`)
+  (`openAnoAdvantage`, `rpAdvantage`), `XWingPCA.lean` (`pcaAdvantage`, `dcAdvantage`),
+  `MLKEMCollision.lean` (`mlkem`, `keyFn`, `hk`) and `Unlinkability.lean` (`unlinkGame`)
 - the suite type and its model: `ERCSuite` and `SecModel` (`spec/vcvio/Privacy/Suite.lean`)
 - the protocol model: `spec/lean/PQSAP.lean`, `spec/lean/Lists.lean`
 - the leakage model and the theorem statements of the constant-time layer, pinned as Lean prints
@@ -54,7 +57,9 @@ A cited result becomes a named advantage term in Lean. No cited proof was checke
 |---|---|---|
 | ML-KEM's correctness | hypothesis of the X-Wing and list theorems | assumed; perfect correctness stands in for decryption failures |
 | ML-KEM-768's and ML-KEM-1024's IND-CCA and ANO-CCA | `ERCSuite.ofCited`, `mlkem1024Suite` | cited (table above) |
-| ML-KEM-768's rejection pseudorandomness, `rpAdvantage` | `spec/vcvio/Privacy/OpenAno.lean` | assumed: neither proved nor cited |
+| ML-KEM-768's rejection pseudorandomness, `rpAdvantage` | `spec/vcvio/Privacy/OpenAno.lean` | assumed; Bao and Pan prove a one-stage variant on paper (Theorem 6, C6); needed only for the suite's route of C6 |
+| ML-KEM-768's wANO-PCA, `pcaAdvantage` | `spec/vcvio/Privacy/XWingPCA.lean` | assumed; needed only for the plaintext-checking route of C6 |
+| the collision resistance of ML-KEM's shared-secret derivation `keyFn` and of `H` on honest keys `hk` | `spec/vcvio/Privacy/MLKEMCollision.lean` | assumed against the named programs `redCR` and `redKey`; needed only for the plaintext-checking route of C6 |
 | X25519's strong Diffie-Hellman, `strongDHAdvantage` | `spec/vcvio/Privacy/XWingROM.lean` | assumed; needed only for the X25519 route of C5 |
 | ML-KEM-768's C2PRI, `c2priAdvantage` | `XWingROM.lean`, `HybridINDCCASecond.lean` | assumed; needed only for the X25519 route of C5 |
 | the combiner and the derivations as a classical random oracle | `XWingSuite.lean`, `UnlinkabilityROM.lean`, `Unlinkability.lean` | a model, not an assumption with an advantage; a quantum adversary may query SHA3-256 in superposition, which is not modeled |

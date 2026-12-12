@@ -114,7 +114,10 @@ The draft's Security Considerations ("Anonymity of each suite") are the referenc
   Pan, ePrint 2026/396, Corollaries 1 and 2). X25519's ciphertext does not depend on the receiver's
   key, so X-Wing's anonymity rests on ML-KEM-768's alone; the hybrid gives no fallback for it.
   With IND-CCA, weak anonymity gives full anonymity (their Lemma 1). The quantum random oracle
-  model is open.
+  model is open. `spec/vcvio` machine-checks two routes in the classical random oracle model,
+  neither using X25519: from ML-KEM-768's anonymity with the challenge also decapsulated under
+  both keys, and from its wANO-PCA and the collision resistance of its shared-secret derivation
+  (`spec/vcvio/README.md`).
 - round-3 FrodoKEM is anonymous (Grubbs, Maram and Paterson, ePrint 2021/708); the salted variant
   is not yet shown to be.
 

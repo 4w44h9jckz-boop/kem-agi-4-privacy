@@ -41,9 +41,15 @@ document last. Each item names the claim (`claims.md`) and the seam (`seams.md`)
 
 ## 3. The assumptions behind the privacy claims (C4 to C7, S1, S2)
 
-- [ ] `rpAdvantage` (`spec/vcvio/Privacy/OpenAno.lean`) is the one term in X-Wing's anonymity bound
-  that is neither proved nor cited. Its header gives the expected route: the second key rejects
-  the challenge ciphertext, and implicit rejection's `J(z, ·)` is pseudorandom there.
+- [ ] `rpAdvantage` (`spec/vcvio/Privacy/OpenAno.lean`) is assumed in the suite's route to X-Wing's
+  anonymity; Bao and Pan prove a one-stage variant on paper (C6). Its header gives the expected
+  route: the second key rejects the challenge ciphertext, and implicit rejection's `J(z, ·)` is
+  pseudorandom there.
+- [ ] The second route (`XWingPCA.lean`, `MLKEMCollision.lean`) assumes ML-KEM-768's wANO-PCA and
+  the collision resistance of `keyFn` and `hk` against the named programs `redCR` and `redKey`.
+  Check that `MLKEMColl.mlkem` runs VCVio's ML-KEM.KeyGen_internal, Encaps_internal and
+  Decaps_internal, that `kin` and `keyFn` follow FIPS 203's Algorithm 18, and that VCVio's model
+  of those algorithms matches FIPS 203.
 - [ ] ML-KEM's anonymity is cited for round-3 Kyber (Maram and Xagawa) and, for FIPS 203, through
   ERC-8441's report of CRYPTREC's conditions, which nothing here proves.
 - [ ] Every random-oracle proof is in the classical model; the cited anonymity results are in the
@@ -83,6 +89,7 @@ document last. Each item names the claim (`claims.md`) and the seam (`seams.md`)
 | unlinkability of several payments to one receiver | C4 | open |
 | the suite-independence reduction in Lean | C2 | on paper |
 | `rpAdvantage` for ML-KEM-768 | C6 | assumed |
+| ML-KEM-768's wANO-PCA; the collision resistance of `keyFn` and `hk` | C6 | assumed |
 | a proof that the printer preserves the programs' meaning and trace | C9 | open; tested |
 | a proof that the programs compute FIPS 203 and X-Wing | C11 | open; tested |
 | the low-order comparison in the wallet in constant time | C10 | open |
@@ -97,7 +104,8 @@ These are decisions or texts that belong to the draft's author:
   wallet should change (item 2)
 - lines of the draft that no longer match the repository: Security Considerations, "Anonymity of
   each suite", on what the machine-checked version needs of ML-KEM-768 (now bounded by
-  `OpenAno.openAno_le` with `rpAdvantage` assumed); and the obligations table under "Adding a
+  `OpenAno.openAno_le` with `rpAdvantage` assumed, or, by the second route, ML-KEM-768's wANO-PCA
+  and the collision resistance of its key derivation); and the obligations table under "Adding a
   suite": its unlinkability row says "open for X-Wing's suite", now proved in the random oracle
   model, and its implementation row names SymCrypt for `0x03` and Jazzline for `0x01`, while the
   reference implementation now runs kem-ct for both

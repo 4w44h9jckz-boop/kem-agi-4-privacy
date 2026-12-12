@@ -22,8 +22,11 @@ Check by hand:
   the KEM as a function, in VCVio's standard-model runtime
 - that Maram and Xagawa's result for round-3 Kyber says anything about FIPS 203, and which of
   CRYPTREC's conditions for FIPS 203 are shown anywhere (`trust-base.md`)
-- the terms nothing cites: `rpAdvantage` (`spec/vcvio/Privacy/OpenAno.lean`), X25519's strong
-  Diffie-Hellman and ML-KEM-768's C2PRI as used in `spec/vcvio/Privacy/XWingROM.lean`
+- the terms assumed in Lean and not cited as stated: `rpAdvantage`
+  (`spec/vcvio/Privacy/OpenAno.lean`; Bao and Pan prove a one-stage variant), ML-KEM-768's
+  wANO-PCA (`XWingPCA.lean`), the collision resistance of `keyFn` and `hk`
+  (`MLKEMCollision.lean`), X25519's strong Diffie-Hellman and ML-KEM-768's C2PRI as used in
+  `spec/vcvio/Privacy/XWingROM.lean`
 
 ## S2. The VCVio model to the KEMs as bytes
 
@@ -37,7 +40,10 @@ What the model leaves out (`spec/vcvio/README.md`, end of "Proved, assumed and o
 - ML-KEM's decryption failures: perfect correctness stands in for them
 - X-Wing's key generation from one 32-byte seed: in `hybridFn` (`spec/vcvio/Privacy/XWing.lean`)
   each half draws its own coins, while draft-06 expands one seed with SHAKE256 into both halves'
-  keys, and its secret key is that seed
+  keys, and its secret key is that seed. `MLKEMCollision.lean` draws ML-KEM's seeds `d` and `z`
+  uniformly for the same reason
+- ML-KEM's hash functions in `MLKEMCollision.lean`: VCVio's model of FIPS 203's internal
+  algorithms keeps `G`, `H`, `J`, the PRF, the XOF and the encoding abstract
 
 Check by hand: that `hybridFn`'s combiner input `(ss₁, ss₂, c₂, pk₂)` is draft-06's
 `SHA3-256(ss_M || ss_X || ct_X || pk_X || label)` (`spec/kem/KemSpec/XWing.lean`, `combiner`),

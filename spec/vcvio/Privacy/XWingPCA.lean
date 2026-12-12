@@ -46,8 +46,11 @@ The collision term counts pairs under either key. A pair under key 0 and a pair 
 one oracle point only if also `x0 • g = x1 • g`; the term does not use that, so it also charges
 cross-key collisions.
 
-NOT PROVED: a bound on the collision term for any KEM, ML-KEM included; the quantum random oracle
-model (the oracle is classical).
+`MLKEMCollision.lean` bounds the collision term for ML-KEM by the collision resistance of its
+shared-secret derivation.
+
+NOT PROVED here: a bound on the collision term (`MLKEMCollision.lean` has ML-KEM's); the quantum
+random oracle model (the oracle is classical).
 -/
 import Privacy.XWingANO
 

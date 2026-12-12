@@ -33,6 +33,11 @@ Sections 4.1 and 10.5.
 **CRQC.** A cryptographically relevant quantum computer: one large enough to break secp256k1,
 X25519 and similar elliptic-curve or RSA cryptography.
 
+**decapsulation collision.** Two different ciphertexts, each decapsulated under the key it names,
+that give one shared secret. One route to X-Wing's anonymity in `spec/vcvio` pays for the chance
+that an adversary finds one, and bounds that chance for ML-KEM by the collision resistance of its
+key derivation.
+
 **decapsulation key (`dk`, `view_sk`).** The secret half of a KEM key pair, used to recover the
 shared secret from a ciphertext. In a stealth address it is the viewing key.
 
@@ -147,6 +152,11 @@ comes from its own hash of the secret, so it reveals nothing about the address o
 
 **viewing key.** The key that finds payments. Under ERC-5564's scheme 1 it is a secp256k1 key;
 under ERC-8441 and the draft it is, or includes, a KEM decapsulation key.
+
+**wANO-PCA.** Weak anonymity under plaintext-checking attack: the adversary gets a ciphertext made
+for one of two keys, but not its shared secret, and cannot tell which key, even with an oracle
+that says whether a ciphertext decapsulates to a given secret under either key (Bao and Pan,
+ePrint 2026/396). `kems.md`.
 
 **X-Wing.** A fixed hybrid of ML-KEM-768 and X25519 with one SHA3-256 combiner, specified in an
 IETF draft. Suite `0x01`. `kems.md`.

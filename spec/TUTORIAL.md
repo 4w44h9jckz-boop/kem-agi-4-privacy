@@ -25,6 +25,7 @@ ends with commands, exercises and the security proofs. Reading takes about two h
 | `spec/vcvio/Privacy/AnoROM.lean` | the same split for any KEM that queries a random oracle, proved | |
 | `spec/vcvio/Privacy/XWingANO.lean` | X-Wing's ANO-CCA in the random oracle model, from its IND-CCA and its first half's anonymity, proved | |
 | `spec/vcvio/Privacy/XWingPCA.lean` | the same from its IND-CCA, its first half's anonymity with a plaintext-checking oracle and a decapsulation-collision term, proved | |
+| `spec/vcvio/Privacy/MLKEMCollision.lean` | that collision term for ML-KEM, on VCVio's model of FIPS 203's internal algorithms, from the collision resistance of ML-KEM's shared-secret derivation, proved | |
 | `spec/vcvio/Privacy/Unlinkability.lean` | SAP receiver unlinkability for one payment, proved for a suite's KEM in the standard model | |
 | `spec/vcvio/Privacy/Toy.lean`, `spec/vcvio/SwapERC.lean` | toy suites of the ERC's type, and a measured swap into them (commit `346722b`) | |
 
@@ -37,7 +38,9 @@ anonymity, and X-Wing's ANO-CCA in the random oracle model (section 6.7); and re
 unlinkability for a suite in the standard model (section 6.8). It cites published proofs for the
 rest. It bounds ML-KEM-768's anonymity with the challenge also decapsulated under both keys by
 its IND-CCA, its ANO-CCA and its rejection pseudorandomness, the last assumed
-(`Privacy/OpenAno.lean`), and proves unlinkability for X-Wing's suite in the random oracle model
+(`Privacy/OpenAno.lean`), bounds ML-KEM's decapsulation collisions by the collision resistance of
+its shared-secret derivation (`Privacy/MLKEMCollision.lean`), and proves unlinkability for X-Wing's
+suite in the random oracle model
 (`Privacy/UnlinkabilityROM.lean`). It does not prove the hybrid's ciphertext-only anonymity in
 the standard model. The quantum random oracle model is not modelled. Section 7 has
 the table.
@@ -1107,9 +1110,25 @@ plaintext-checking oracle under either key (`pcaAdvantage`, Bao and Pan's wANO-P
 decapsulation-collision term (`XWingROM.xwing_anocca_pca`). Its reduction `redPCA` links a new
 decapsulation query to an earlier one only when they are the same query, so two different queries
 with one oracle point get independent answers; such a pair is two first-half ciphertexts that
-decapsulate to one secret, and `dcAdvantage (redDC A b)` bounds the chance of one. That term is
-not bounded for any KEM. In the standard model, with a PRF combiner, the hybrid's
-ciphertext-only anonymity is stated in `XWing.lean`'s header and has no proof yet.
+decapsulate to one secret, and `dcAdvantage (redDC A b)` bounds the chance of one.
+
+`MLKEMCollision.lean` bounds that term for ML-KEM, on VCVio's model of FIPS 203's internal
+algorithms (`LatticeCrypto/MLKEM/Internal.lean`) with the hash functions abstract. ML-KEM's
+decapsulation returns the first half of `G(m', H(ek))` when re-encryption gives the ciphertext
+back and `J(z, c)` otherwise, so it is one fixed function, `keyFn`, of an input that differs for
+different ciphertexts under one key (`MLKEMColl.decaps_eq`, `MLKEMColl.kin_inj`). Two ciphertexts
+with one secret are then a collision of `keyFn`, or come from two keys that share `H(ek)` or `z`:
+
+```
+dcAdvantage B ≤ crAdvantage keyFn (redCR B) + crAdvantage hk redKey + 2 / 2^256
+```
+
+(`MLKEMColl.dc_bound`), with `redCR B` and `redKey` named VCVio programs, and
+`MLKEMColl.xwing_anocca_mlkem` puts it into `xwing_anocca_pca`. The two routes ask different
+things of ML-KEM: open anonymity, or its IND-CCA, ANO-CCA and rejection pseudorandomness with
+perfect correctness; or wANO-PCA and the collision resistance of `keyFn` and `hk`, with no
+correctness assumption. In the standard model, with a PRF combiner, the hybrid's ciphertext-only
+anonymity is stated in `XWing.lean`'s header and has no proof yet.
 
 ### 6.8 Unlinkability: the game and the bound
 
@@ -1213,9 +1232,10 @@ From `spec/vcvio/README.md`, with the Lean names `spec/check_spec.py` records. T
 | ML-KEM-768's and ML-KEM-1024's IND-CCA and ANO-CCA | assumed, cited (FIPS 203 and HHK17; ePrint 2022/1696 and the FIPS 203 conditions of CRYPTREC-EX-3502-2025) | `mlkem1024Suite` through `ERCSuite.ofCited` |
 | X-Wing's IND-CCA, the suite's field, in the random oracle model, from either half: ML-KEM-768's IND-CCA alone, or X25519's strong Diffie-Hellman with ML-KEM-768's C2PRI | proved; the oracle classical | `xwingSuite`, `xwingSuite_ind_bound`, from `XWingROM.xwing_indcca_of_x25519` and `XWingROM.xwing_indcca_of_mlkem` with `min_add_le_add_max`; the model's equations `fn_keygen`, `fn_encaps`, `fn_decaps` |
 | X-Wing's ANO-CCA, the suite's field, in the random oracle model, from X-Wing's IND-CCA and ML-KEM-768's anonymity with the challenge ciphertext also decapsulated under both keys | proved; the oracle classical | `xwingSuite`'s `ano_cca`, from `xwing_ano_cca` and `XWingROM.xwing_anocca` |
-| X-Wing's ANO-CCA in the random oracle model from X-Wing's IND-CCA, ML-KEM-768's anonymity with a plaintext-checking oracle and a decapsulation-collision term | proved; the oracle classical; the collision term not bounded | `XWingROM.xwing_anocca_pca`, from `XWingROM.hop_pca` (`pcaAdvantage`, `dcAdvantage`) |
+| X-Wing's ANO-CCA in the random oracle model from X-Wing's IND-CCA, ML-KEM-768's anonymity with a plaintext-checking oracle and a decapsulation-collision term | proved; the oracle classical; the collision term bounded for ML-KEM in the next row | `XWingROM.xwing_anocca_pca`, from `XWingROM.hop_pca` (`pcaAdvantage`, `dcAdvantage`) |
+| ML-KEM's decapsulation-collision term, for FIPS 203's internal algorithms with the primitives abstract, and with it X-Wing's ANO-CCA from X-Wing's IND-CCA and ML-KEM's wANO-PCA | proved, from the collision resistance of ML-KEM's shared-secret derivation `keyFn` and of `H` on honest keys `hk`, both assumed against named programs; ML-KEM's correctness not used | `MLKEMColl.dc_bound`, from `MLKEMColl.decaps_eq`, `MLKEMColl.collides_imp`, `MLKEMColl.dc_le`, `MLKEMColl.key_le`; `MLKEMColl.xwing_anocca_mlkem` |
 | ML-KEM-768's anonymity with the challenge ciphertext also decapsulated under both keys | proved from ML-KEM-768's IND-CCA, ANO-CCA and rejection pseudorandomness, for a perfectly correct KEM, standard model | `OpenAno.openAno_le` (`openAnoAdvantage`); with X-Wing's terms, `OpenAno.xwing_anocca_std`, `OpenAno.xwingSuite_ano_bound` |
-| ML-KEM-768's rejection pseudorandomness: an encapsulation under one key, decapsulated under another, looks uniform | assumed, neither proved nor cited | `OpenAno.rpAdvantage` |
+| ML-KEM-768's rejection pseudorandomness: an encapsulation under one key, decapsulated under another, looks uniform | assumed in Lean; Bao and Pan prove a one-stage variant on paper (WCPR-CCA, their Theorem 6) | `OpenAno.rpAdvantage` |
 | A hybrid in X-Wing's shape is IND-CCA if its first half is correct and IND-CCA and the combiner is a PRF keyed by the first half's secret, standard model | proved | `hybrid_indcca_of_first`, from `hop_real`, `hop_prf_real`, `hop_prf_rand`, `hop_rand` |
 | The same hybrid is IND-CCA if its second half is correct and IND-CCA, its first half is correct and C2PRI, and the combiner keyed by the second half's secret is a PRF, standard model | proved | `hybrid_indcca_of_second`, from `hopSecond_real`, `hopSecond_prf_real`, `prf_false_boolDist_le`, `hopSecond_rand` |
 | X-Wing's X25519 side: IND-CCA from X25519's strong Diffie-Hellman and the first half's correctness and C2PRI, the combiner a random oracle, up to a guessing term `preHit` | proved | `XWingROM.xwing_indcca_of_x25519`, from `hop`, `mid_le_flag`, `flag_pre_eq`, `flag_ro_le`, `flag_dec_le` |

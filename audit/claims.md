@@ -83,14 +83,17 @@ Status: proved in the classical random oracle model, the combiner the oracle.
 
 Draft: Section 2.2; Security Considerations, "Anonymity of each suite".
 
-Status: proved in the classical random oracle model from X-Wing's IND-CCA and ML-KEM-768's open
-anonymity. Open anonymity is bounded in Lean by ML-KEM-768's IND-CCA, ANO-CCA and rejection
-pseudorandomness, the last assumed; Bao and Pan prove both open anonymity and rejection
-pseudorandomness for ML-KEM-768 on paper. Also proved from X-Wing's IND-CCA, ML-KEM-768's
-anonymity with a plaintext-checking oracle (wANO-PCA) and a decapsulation-collision term that is
-not bounded.
+Status: proved in the classical random oracle model by two routes, both from X-Wing's IND-CCA and
+with nothing on X25519. The suite's field uses ML-KEM-768's open anonymity, bounded in Lean by its
+IND-CCA, ANO-CCA and rejection pseudorandomness for a perfectly correct KEM, the last assumed; Bao
+and Pan prove open anonymity and rejection pseudorandomness for ML-KEM-768 on paper. The second
+route uses ML-KEM's anonymity with a plaintext-checking oracle (wANO-PCA), assumed, and a
+decapsulation-collision term, which Lean bounds for FIPS 203's internal algorithms (VCVio's model,
+the hash functions abstract) by the collision resistance of ML-KEM's shared-secret derivation and
+of `H` on honest keys, both assumed against named programs. The second route does not use
+ML-KEM's correctness.
 
-- Lean: `spec/vcvio/Privacy/XWingPCA.lean` `xwing_anocca_pca` `xwing_wano_pca` `hop_pca` `pcaAdvantage` `dcAdvantage`; `spec/vcvio/Privacy/XWingANO.lean` `xwing_anocca` `wano_eq` `openAnoAdvantage`; `spec/vcvio/Privacy/OpenAno.lean` `openAno_le` `xwing_anocca_std` `xwingSuite_ano_bound` `rpAdvantage`; `spec/vcvio/Privacy/AnoROM.lean` `ano_of_ind_wanoR`; `spec/vcvio/Privacy/HybridANOCCA.lean` `ano_of_ind_wano` `hybrid_anocca_of_first`
+- Lean: `spec/vcvio/Privacy/MLKEMCollision.lean` `xwing_anocca_mlkem` `dc_bound` `collides_imp` `decaps_eq` `keyFn`; `spec/vcvio/Privacy/XWingPCA.lean` `xwing_anocca_pca` `xwing_wano_pca` `hop_pca` `pcaAdvantage` `dcAdvantage`; `spec/vcvio/Privacy/XWingANO.lean` `xwing_anocca` `wano_eq` `openAnoAdvantage`; `spec/vcvio/Privacy/OpenAno.lean` `openAno_le` `xwing_anocca_std` `xwingSuite_ano_bound` `rpAdvantage`; `spec/vcvio/Privacy/AnoROM.lean` `ano_of_ind_wanoR`; `spec/vcvio/Privacy/HybridANOCCA.lean` `ano_of_ind_wano` `hybrid_anocca_of_first`
 - Records: `2026-12-11-lean-spec-check-3.json`
 - Cited, not machine-checked: Bao and Pan (ePrint 2026/396, full version, read 2026-12-11 from
   the Open Cryptology mirror's copy dated 2026-02-26) prove on paper, with `G` a classical random
@@ -107,8 +110,9 @@ not bounded.
   - Lemma 3 (used by Corollary 2): a hybrid's anonymity from wANO-PCA of both halves.
     `XWingPCA.lean` proves X-Wing's from ML-KEM-768's wANO-PCA alone, with a
     decapsulation-collision term that its reduction needs.
-- Missing: a bound on `XWingPCA.lean`'s collision term for ML-KEM-768; a machine-checked proof of
-  either theorem; the proofs were read, not checked step by step. The paper's X-Wing (its Figure 27)
+- Missing: ML-KEM-768's wANO-PCA, assumed here; a link from VCVio's ML-KEM model, whose
+  primitives are abstract, to `spec/kem` or an implementation; a machine-checked proof of either
+  theorem; the proofs were read, not checked step by step. The paper's X-Wing (its Figure 27)
   draws the two halves' keys independently and puts the label first; draft-06 derives both from one
   seed with SHAKE256 (seam S2) and puts the label last, which changes nothing with the combiner a
   random oracle. The quantum random oracle model is open (the paper says so). Corollary 1's

@@ -218,6 +218,28 @@ import Privacy
 #print axioms PQSAP.XWingROM.hop_pca
 #print axioms PQSAP.XWingROM.xwing_wano_pca
 #print axioms PQSAP.XWingROM.xwing_anocca_pca
+-- ML-KEM's decapsulation-collision term and X-Wing's ANO-CCA with ML-KEM (Privacy/MLKEMCollision.lean).
+#print axioms PQSAP.CollIn
+#print axioms PQSAP.findPair
+#print axioms PQSAP.MLKEMColl.mlkem
+#print axioms PQSAP.MLKEMColl.keyFn
+#print axioms PQSAP.MLKEMColl.kin
+#print axioms PQSAP.MLKEMColl.kins
+#print axioms PQSAP.MLKEMColl.redCR
+#print axioms PQSAP.MLKEMColl.hk
+#print axioms PQSAP.MLKEMColl.redKey
+#print axioms PQSAP.prEvent_bind_prop_le
+#print axioms PQSAP.crAdvantage_eq
+#print axioms PQSAP.findPair_spec
+#print axioms PQSAP.MLKEMColl.decaps_eq
+#print axioms PQSAP.MLKEMColl.kin_inj
+#print axioms PQSAP.MLKEMColl.kin_cross
+#print axioms PQSAP.MLKEMColl.collides_imp
+#print axioms PQSAP.MLKEMColl.dc_le
+#print axioms PQSAP.MLKEMColl.key_le
+#print axioms PQSAP.MLKEMColl.dc_bound
+#print axioms PQSAP.MLKEMColl.card_seed
+#print axioms PQSAP.MLKEMColl.xwing_anocca_mlkem
 -- X-Wing's suite, its ANO-CCA field (Privacy/XWingSuite.lean).
 #print axioms PQSAP.xwing_ind_cca
 #print axioms PQSAP.xwing_ano_cca

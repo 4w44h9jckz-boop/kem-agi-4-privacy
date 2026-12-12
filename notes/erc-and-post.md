@@ -73,8 +73,14 @@ slides. The current record is `bench/results/2026-12-11-lean-spec-check-3.json`,
   Pan's full text (read 2026-12-11 from the Open Cryptology mirror's copy dated 2026-02-26)
   proves on paper both ML-KEM-768's open anonymity (Theorem 4, wANO-CCA*) and its rejection
   pseudorandomness (Theorem 6, WCPR-CCA), in the classical random oracle model with `J` a PRF.
-  So "X-Wing's anonymity is machine-checked" needs "with ML-KEM-768's open anonymity cited to
-  Bao and Pan" next to it (`audit/claims.md` C6).
+  A second route is also machine-checked: X-Wing's IND-CCA, ML-KEM's anonymity with a
+  plaintext-checking oracle (wANO-PCA) and a decapsulation-collision term
+  (`Privacy/XWingPCA.lean`), the last bounded for FIPS 203's internal algorithms by the collision
+  resistance of ML-KEM's shared-secret derivation and of `H` on honest keys
+  (`Privacy/MLKEMCollision.lean`); it does not use ML-KEM's correctness or rejection
+  pseudorandomness. So "X-Wing's anonymity is machine-checked" needs, next to it, "with ML-KEM-768's
+  open anonymity cited to Bao and Pan, or with its wANO-PCA and the collision resistance of its
+  key derivation assumed" (`audit/claims.md` C6).
 - SAP receiver unlinkability of one payment is machine-checked for suites in the standard model
   (ML-KEM-1024's, the toys'), with the derivations a random oracle and the tweak acting
   transitively on spending keys, and for X-Wing's suite in the classical random oracle model with
@@ -122,7 +128,14 @@ slides. The current record is `bench/results/2026-12-11-lean-spec-check-3.json`,
     challenge ciphertext; that is not the weak anonymity (wANO-CCA) the line's next clause uses.
   - the suites draft's line 582 says the machine-checked version needs ML-KEM-768's anonymity
     with the challenge also decapsulated under both keys; their Theorem 4 proves that on paper,
-    which the line could say.
+    which the line could say. The line is also no longer the only route: the repository now
+    checks X-Wing's anonymity from ML-KEM-768's wANO-PCA and the collision resistance of its key
+    derivation (`Privacy/MLKEMCollision.lean`). Line 583's "whether a published proof covers
+    this form is open" is answered by their Theorem 4.
+  - the suites draft's obligations table (line 650) says X-Wing's ciphertext-only anonymity is
+    proved from ML-KEM-768's anonymity with the challenge also decapsulated under both keys; it
+    could add the second route. Its unlinkability row (line 649) says "open for X-Wing's suite",
+    which is proved in the random oracle model (`Privacy/UnlinkabilityROM.lean`).
   - the suites draft's lines 112 (Lemma 1) and 472 agree with the full text.
 - Two findings about Jazzline's code are the authors' to hear, and telling them is the owner's
   act: `jkem.s` uses the MMX registers and returns without `emms`, against the x86-64 psABI, so

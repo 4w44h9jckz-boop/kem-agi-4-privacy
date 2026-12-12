@@ -53,6 +53,11 @@ ciphertext and the X25519 public key (draft-connolly-cfrg-xwing-kem). Here:
   rejects with a fixed secret makes X-Wing linkable. Nothing is assumed of X25519, whose
   ciphertext does not depend on the key. `Privacy/OpenAno.lean` bounds `openAnoAdvantage` by the
   first half's IND-CCA, ANO-CCA and rejection pseudorandomness, the last a named term.
+* PROVED, in `Privacy/XWingPCA.lean` and `Privacy/MLKEMCollision.lean`, in the random oracle
+  model: X-Wing's ANO-CCA from its IND-CCA, the first half's anonymity with a plaintext-checking
+  oracle (wANO-PCA) and a decapsulation-collision term (`XWingROM.xwing_anocca_pca`), and, for
+  VCVio's model of FIPS 203's internal algorithms as the first half, that term from the collision
+  resistance of ML-KEM's shared-secret derivation (`MLKEMColl.xwing_anocca_mlkem`).
 * ML-KEM-768 and ML-KEM-1024 are KEMs of the core model taken as parameters, with their
   correctness as a hypothesis and their IND-CCA and anonymity as cited assumptions
   (`ERCSuite.ofCited`): Maram and Xagawa (ePrint 2022/1696) for round-3 Kyber's anonymity, and
