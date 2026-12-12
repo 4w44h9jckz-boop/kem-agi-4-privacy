@@ -28,10 +28,10 @@ document last. Each item names the claim (`claims.md`) and the seam (`seams.md`)
   theorems are meant to exclude. A comparison that reads all 32 bytes of all seven points, with no
   early exit, removes the dependence.
 - [ ] `wallet/src/suites/xwing.rs:157`: a ciphertext whose X25519 part is a low-order point
-  decapsulates to 32 zero bytes. Section 2 of the draft says a well-formed ciphertext not made for
-  the key gives a pseudorandom value. The zero value is the same under every key, so it does not
-  tell keys apart, and the scan finds nothing with it; but it is a second difference between the
-  wallet and the draft, besides the X-Wing version, and the Lean model of X-Wing does not have it.
+  decapsulates to 32 zero bytes, with which the scan finds nothing. Section 2 of the draft allows
+  this failure (it MAY fail, as BoringSSL, noble-post-quantum and libcrux do). The zero value is
+  the same under every key, so it does not tell keys apart; the Lean model of X-Wing returns the
+  combiner's output instead, as draft-06's `Decapsulate` does.
 - [ ] Secret keys are `Vec<u8>` values, cloned and dropped without being overwritten (C13).
 - [ ] Sender randomness is `rand::random()` (`wallet/src/wallet.rs:466`, `wallet/src/suite.rs:189`):
   `rand` 0.8's thread-local generator, seeded from the operating system. Reused randomness to one
@@ -98,13 +98,7 @@ document last. Each item names the claim (`claims.md`) and the seam (`seams.md`)
 
 ## For the owner, not the auditor
 
-These are decisions or texts that belong to the draft's author:
-- the X-Wing version to pin at filing; the code follows draft-06
-- whether the draft allows suite `0x01`'s zero secret for low-order X25519 ciphertexts, or the
-  wallet should change (item 2)
-- the draft's Reference Implementation paragraph on `spec/vcvio/`, which no longer matches the
-  repository: it says ML-KEM-768's anonymity with the challenge also decapsulated under both keys
-  is neither proved nor cited (Bao and Pan's Theorem 4 proves it on paper, and the second route
-  does without it), that unlinkability "for X-Wing's suite it is open" (now proved in the random
-  oracle model), and cites an older record. Security Considerations, "Anonymity of each suite",
-  and the obligations table were brought up to date on 2026-12-12
+On 2026-12-12 the draft's author settled the items listed here: the draft pins X-Wing at
+draft-06, lets suite `0x01`'s decapsulation fail on a ciphertext whose X25519 part is a low-order
+point, and its Security Considerations and Reference Implementation text now match `spec/vcvio/`
+(`notes/erc-and-post.md`). Posting, filing and outside review remain the author's acts.

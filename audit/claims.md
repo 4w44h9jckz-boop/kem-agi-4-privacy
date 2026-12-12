@@ -180,7 +180,7 @@ covered for the wallet's own check on the X25519 part.
 
 ### C11. kem-ct computes ML-KEM-768, ML-KEM-1024 and X-Wing
 
-Draft: Section 2 (FIPS 203; X-Wing draft-06 in the code, the version to pin chosen at filing).
+Draft: Section 2 (FIPS 203; X-Wing draft-06, which the draft pins and the code follows).
 
 Status: tested. No theorem says that the programs compute the standards.
 
@@ -204,9 +204,9 @@ Status: tested.
 - Code: `spec/kem/rust/src/lib.rs` `wallet/src/suites/xwing.rs:130` `wallet/src/suites/xwing.rs:157` `wallet/src/suites/mlkem1024.rs`
 - Records: `2026-12-11-kem-differential.json` `2026-12-11-kem-ct-rust-5.json`
 - Missing: suite `0x01` maps a ciphertext whose X25519 part is a low-order point to 32 zero bytes,
-  not to a pseudorandom value (`focus.md`). The value does not depend on the key, so it does not
-  tell keys apart, but it is not what Section 2's sentence says and not what the Lean model of
-  X-Wing does.
+  not to a pseudorandom value (`focus.md`). Section 2 allows this failure, and the value does not
+  depend on the key, so it does not tell keys apart; the Lean model of X-Wing returns the
+  combiner's output instead.
 
 ### C13. Memory safety, panics and erasure
 

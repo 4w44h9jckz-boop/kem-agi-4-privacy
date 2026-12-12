@@ -25,11 +25,10 @@ each directory's README, `bench/README.md` and `spec/TUTORIAL.md`.
 
 ## Open in the suites draft
 
-- the X-Wing version to pin is chosen at filing. The crate implements
-  draft-connolly-cfrg-xwing-kem-06, whose three test vectors equal draft-11's byte for byte; the
-  Reference Implementation section says so. IANA's HPKE KEM Identifiers registry assigns X-Wing
-  `0x647A` citing draft-06 too (registry last updated 2026-11-10, read 2026-12-03). This is the
-  authors' decision.
+- the suites draft pins X-Wing at draft-connolly-cfrg-xwing-kem-06 (the owner's choice,
+  2026-12-12), as the crate implements and as IANA's HPKE KEM Identifiers registry cites for
+  `0x647A` (registry last updated 2026-11-10, read 2026-12-03); draft-11's three test vectors
+  equal draft-06's byte for byte. Section 2 says to cite the RFC once X-Wing is published as one.
 - the ERC-5564 profile makes suites `0x01` and `0x03` mandatory (Section 10.1), following RFC 7696.
   Both rest on Module-LWE, so they are not the two independent suites RFC 7696 calls ideal. The
   profile names no mandatory spending scheme. Whether `0x01` should be one, and whether `0x03`
@@ -125,13 +124,10 @@ slides. The current record is `bench/results/2026-12-12-lean-spec-check.json`, a
   suite" (lines 581-583) now cites Corollary 1, names both machine-checked routes and Theorem 4,
   and drops "whether a published proof covers this form is open"; its obligations table (lines
   649-651) now has X-Wing's unlinkability proved in the random oracle model, the second route,
-  and `kem-ct` as what suites `0x01` and `0x03` run. Still to decide:
-  - the suites draft's Reference Implementation paragraph on `spec/vcvio/` (line 556) says
-    ML-KEM-768's anonymity with the challenge also decapsulated under both keys is neither
-    proved nor cited, though Theorem 4 proves it on paper and the second route does without it;
-    says unlinkability "for X-Wing's suite it is open", which `Privacy/UnlinkabilityROM.lean`
-    proves; and cites `2026-12-03-lean-spec-check-6.json`, where the latest is
-    `2026-12-12-lean-spec-check.json`.
+  and `kem-ct` as what suites `0x01` and `0x03` run; its Reference Implementation paragraph on
+  `spec/vcvio/` names both routes, X-Wing's unlinkability and the 2026-12-12 Lean record. At the
+  same time Section 2 gained a sentence letting suite `0x01`'s decapsulation fail on a low-order
+  X25519 ciphertext, as BoringSSL, noble-post-quantum and libcrux do and the wallet does.
   - the suites draft's lines 112 (Lemma 1) and 472 agree with the full text.
 - Two findings about Jazzline's code are the authors' to hear, and telling them is the owner's
   act: `jkem.s` uses the MMX registers and returns without `emms`, against the x86-64 psABI, so

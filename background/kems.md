@@ -77,8 +77,8 @@ where `ss_M` is ML-KEM-768's secret, and `ss_X`, `ct_X` and `pk_X` are X25519's 
 public key and receiver key. It hashes neither ML-KEM's ciphertext nor its key, which relies on
 ML-KEM being C2PRI. Its public key is 1,216 bytes and its ciphertext 1,120. It is IND-CCA if
 either half is (in the random oracle model), which this repository proves in Lean
-(`spec/vcvio/`). The draft's versions 06 and 11 have the same test vectors; which version to pin is
-an open item of the ERC draft.
+(`spec/vcvio/`). The draft's versions 06 and 11 have the same test vectors; the ERC draft pins
+draft-06, as IANA's HPKE registry cites it.
 
 ERC-8441's scheme 3 combines ML-KEM-768 with secp256k1 ECDH in the same spirit, with a combiner
 that also hashes the ML-KEM ciphertext and both keys (the shape of NIST SP 800-227's

@@ -91,7 +91,7 @@ ones; the conformance vectors keep the old ones in their headers.
 
 It skips suite ids and spending scheme ids it does not know.
 
-The one difference from the draft is X-Wing's version, which waits for the authors to pin one.
+X-Wing's version is the one the draft pins, draft-06.
 The crate implements draft-connolly-cfrg-xwing-kem-06, since libcrux has no later draft
 (libcrux-kem 0.0.11, and libcrux's main branch at `2433086`). Jazzline's files name no draft, and
 its code gives libcrux's bytes. Draft-06 and draft-11 carry the same three test vectors, and the

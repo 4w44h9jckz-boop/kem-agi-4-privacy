@@ -48,7 +48,7 @@ A cited result becomes a named advantage term in Lean. No cited proof was checke
 | CRYPTREC-EX-3502-2025, Section 4 | anonymity of FIPS 203's ML-KEM, under conditions | the draft cites it as ERC-8441 reports it; its conditions are not proved here |
 | Grubbs, Maram and Paterson, ePrint 2021/708 | the definition of key-revealing ANO-CCA; anonymity of round-3 FrodoKEM | |
 | Bao and Pan, ePrint 2026/396 (full version of their PKC 2026 paper) | X-Wing's anonymity on paper (Corollaries 1 and 2); weak anonymity with IND-CCA gives full anonymity (Lemma 1); ML-KEM-768's wANO-CCA* and WCPR-CCA, which are `openAnoAdvantage` and `rpAdvantage` (Theorems 4 and 6) | read in full from the Open Cryptology mirror's copy (PDF dated 2026-02-26; whether ePrint has a later version is not checked); classical random oracle model only; proofs read, not checked step by step (`claims.md` C6) |
-| draft-connolly-cfrg-xwing-kem-06 | X-Wing as implemented, and its Appendix C vectors | the draft ERC pins a version at filing; draft-06's three vectors equal draft-11's (`wallet/tests/xwing_drafts.rs`) |
+| draft-connolly-cfrg-xwing-kem-06 | X-Wing as implemented, and its Appendix C vectors | the draft ERC pins draft-06; draft-06's three vectors equal draft-11's (`wallet/tests/xwing_drafts.rs`) |
 | RFC 7748, FIPS 202 | X25519, SHA3 and SHAKE | |
 
 ## Assumptions stated in Lean
