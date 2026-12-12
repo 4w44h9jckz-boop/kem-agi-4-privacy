@@ -102,10 +102,9 @@ These are decisions or texts that belong to the draft's author:
 - the X-Wing version to pin at filing; the code follows draft-06
 - whether the draft allows suite `0x01`'s zero secret for low-order X25519 ciphertexts, or the
   wallet should change (item 2)
-- lines of the draft that no longer match the repository: Security Considerations, "Anonymity of
-  each suite", on what the machine-checked version needs of ML-KEM-768 (now bounded by
-  `OpenAno.openAno_le` with `rpAdvantage` assumed, or, by the second route, ML-KEM-768's wANO-PCA
-  and the collision resistance of its key derivation); and the obligations table under "Adding a
-  suite": its unlinkability row says "open for X-Wing's suite", now proved in the random oracle
-  model, and its implementation row names SymCrypt for `0x03` and Jazzline for `0x01`, while the
-  reference implementation now runs kem-ct for both
+- the draft's Reference Implementation paragraph on `spec/vcvio/`, which no longer matches the
+  repository: it says ML-KEM-768's anonymity with the challenge also decapsulated under both keys
+  is neither proved nor cited (Bao and Pan's Theorem 4 proves it on paper, and the second route
+  does without it), that unlinkability "for X-Wing's suite it is open" (now proved in the random
+  oracle model), and cites an older record. Security Considerations, "Anonymity of each suite",
+  and the obligations table were brought up to date on 2026-12-12

@@ -87,9 +87,9 @@ slides. The current record is `bench/results/2026-12-12-lean-spec-check.json`, a
   its combiner as the oracle (`Privacy/UnlinkabilityROM.lean`), on the terms above. Several
   payments to one receiver, the quantum random oracle model and an adversary who sees the scans
   are not covered.
-- `POST.md` now follows Bao and Pan's abstract (read again on 2026-12-03; the eprint PDF refuses
-  automated downloads): X-Wing is anonymous if ML-KEM-768 is "weakly anonymous", X25519 needing no
-  assumption. This edit, the paragraph on RFC 7696, NIST CSWP 39-upd1 and NIST IR 8547 after the
+- `POST.md` followed Bao and Pan's abstract from 2026-12-03 (the eprint PDF refused automated
+  downloads then): X-Wing is anonymous if ML-KEM-768 is "weakly anonymous", X25519 needing no
+  assumption; on 2026-12-12 it moved to their Corollary 1 (below). That edit, the paragraph on RFC 7696, NIST CSWP 39-upd1 and NIST IR 8547 after the
   six steps, and the section "Implementations today" were made in `POST.md` on 2026-12-03 and wait
   for the owner to copy them to HackMD. The section's sources, read that day: AWS's AWS-LC blog of
   2026-11-25, CMVP certificates #5595 and #5581, mlkem-native's README, the READMEs of
@@ -118,24 +118,20 @@ slides. The current record is `bench/results/2026-12-12-lean-spec-check.json`, a
   CryptoLine verifies all 12 shipped models, and `jkem.s` rebuilds byte for byte. The post gives
   neither this nor the full libcrux run's 31 failing modules (`wallet/README.md`), since it cannot
   cite this repository; the owner decides whether to add them.
-- Bao and Pan's full text against the texts' lines about it, for the owner to decide:
-  - `POST.md` line 149 says X-Wing is anonymous if ML-KEM-768 is "weakly anonymous". Their
-    Corollary 1 also needs ML-KEM-768's IND-CCA and WCPR-CCA (the second proved in their
-    Theorem 6); Corollary 2, without IND-CCA, needs its wANO-PCA and C2PRI and X25519's strong
-    Diffie-Hellman.
-  - the suites draft's line 581 says X-Wing is weakly anonymous "if both halves are". The halves'
-    condition in their Lemma 2 is wANO-PCA, which lets the adversary check a key against the
-    challenge ciphertext; that is not the weak anonymity (wANO-CCA) the line's next clause uses.
-  - the suites draft's line 582 says the machine-checked version needs ML-KEM-768's anonymity
-    with the challenge also decapsulated under both keys; their Theorem 4 proves that on paper,
-    which the line could say. The line is also no longer the only route: the repository now
-    checks X-Wing's anonymity from ML-KEM-768's wANO-PCA and the collision resistance of its key
-    derivation (`Privacy/MLKEMCollision.lean`). Line 583's "whether a published proof covers
-    this form is open" is answered by their Theorem 4.
-  - the suites draft's obligations table (line 650) says X-Wing's ciphertext-only anonymity is
-    proved from ML-KEM-768's anonymity with the challenge also decapsulated under both keys; it
-    could add the second route. Its unlinkability row (line 649) says "open for X-Wing's suite",
-    which is proved in the random oracle model (`Privacy/UnlinkabilityROM.lean`).
+- Bao and Pan's full text against the texts' lines about it. On 2026-12-12 the owner chose to
+  bring these in line, and they were edited: `POST.md`'s X-Wing line now gives Corollary 1's
+  conditions (ML-KEM-768 IND-CCA, weakly anonymous and pseudorandom under the wrong key, nothing on
+  X25519), and waits for the owner to copy it to HackMD; the suites draft's "Anonymity of each
+  suite" (lines 581-583) now cites Corollary 1, names both machine-checked routes and Theorem 4,
+  and drops "whether a published proof covers this form is open"; its obligations table (lines
+  649-651) now has X-Wing's unlinkability proved in the random oracle model, the second route,
+  and `kem-ct` as what suites `0x01` and `0x03` run. Still to decide:
+  - the suites draft's Reference Implementation paragraph on `spec/vcvio/` (line 556) says
+    ML-KEM-768's anonymity with the challenge also decapsulated under both keys is neither
+    proved nor cited, though Theorem 4 proves it on paper and the second route does without it;
+    says unlinkability "for X-Wing's suite it is open", which `Privacy/UnlinkabilityROM.lean`
+    proves; and cites `2026-12-03-lean-spec-check-6.json`, where the latest is
+    `2026-12-12-lean-spec-check.json`.
   - the suites draft's lines 112 (Lemma 1) and 472 agree with the full text.
 - Two findings about Jazzline's code are the authors' to hear, and telling them is the owner's
   act: `jkem.s` uses the MMX registers and returns without `emms`, against the x86-64 psABI, so

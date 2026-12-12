@@ -146,7 +146,7 @@ We propose to require a published proof of both, for the version used, before a 
 For a hybrid that sends both ciphertexts, IND-CCA holds if either half holds, given a combiner proven for that pair. X-Wing's combiner leaves out ML-KEM's ciphertext, and its draft says it "cannot be assumed to be secure, when used with different KEMs"; other pairs need a combiner such as the generic one of [NIST SP 800-227](https://doi.org/10.6028/NIST.SP.800-227), which hashes both ciphertexts and both public keys. Anonymity needs both halves, since either ciphertext can reveal the receiver.
 
 Examples of hybrids:
-- X-Wing (X25519 + ML-KEM-768), the default: [Bao and Pan](https://eprint.iacr.org/2026/396) prove, in the random oracle model, that it is anonymous if ML-KEM-768 is "weakly anonymous", X25519 being so without any hardness assumption
+- X-Wing (X25519 + ML-KEM-768), the default: [Bao and Pan](https://eprint.iacr.org/2026/396) prove, in the random oracle model, that it is anonymous if ML-KEM-768 is IND-CCA, weakly anonymous and pseudorandom when decapsulating under the wrong key, X25519 needing no hardness assumption
 - ML-KEM-768 + FrodoKEM-640, a confidentiality hedge against a break of structured lattices, whose receiver stays hidden only while both halves stay anonymous; the salted FrodoKEM that a reused key needs still lacks an anonymity proof
 - ML-KEM-768 + HQC-1 (5,521 bytes), once HQC has a clean anonymity result
 

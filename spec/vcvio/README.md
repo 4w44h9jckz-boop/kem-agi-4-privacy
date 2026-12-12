@@ -337,8 +337,8 @@ The tops of `XWing.lean`, `XWingANO.lean`, `XWingPCA.lean`, `MLKEMCollision.lean
   key that did not encapsulate `c₁*`; the first half's wrong-key decapsulations would need to be
   pseudorandom
 - ML-KEM-768's rejection pseudorandomness (`OpenAno.rpAdvantage`), and ML-KEM's correctness
-  error in place of perfect correctness; whether a published proof covers `openAnoAdvantage` for
-  ML-KEM-768 is not checked
+  error in place of perfect correctness; Bao and Pan's Theorem 4 bounds `openAnoAdvantage` for
+  ML-KEM-768 on paper, which is not machine-checked here
 - ML-KEM-768's wANO-PCA (`pcaAdvantage`) and the collision resistance of `keyFn` and `hk`
   (`MLKEMCollision.lean`), assumed; and a link from VCVio's model of FIPS 203's internal
   algorithms, with its primitives abstract, to the bytes of `spec/kem` or an implementation

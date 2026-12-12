@@ -63,8 +63,8 @@ the standard model, with the derivations a random oracle, for a suite's KEM.
 - Missing: several payments to one receiver; the quantum random oracle model; an adversary that
   sees the receivers' scans (the game gives no scanning or decapsulation oracle). The tweak must
   hide the spending key (`TweakHides`), which follows from the tweaks acting transitively on the
-  spending keys. The draft's obligations table still says "open for X-Wing's suite" (`focus.md`,
-  owner items).
+  spending keys. The draft's Reference Implementation paragraph still says "for X-Wing's suite it
+  is open" (`focus.md`, owner items).
 
 ### C5. X-Wing is IND-CCA if either half holds
 
