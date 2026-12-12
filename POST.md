@@ -1,4 +1,4 @@
-<!-- Draft of the post, not yet published. Copied from the authors' working copy on 2026-12-03, plus three edits made here the same day and not yet in that copy: the paragraph on the IETF and NIST guidance after the six steps, the Bao and Pan line, and the section on implementations. Other changes are made there and copied here. -->
+<!-- Draft of the post, not yet published. Copied from the authors' working copy on 2026-12-03, plus edits made here and not yet in that copy: on 2026-12-03 the paragraph on the IETF and NIST guidance after the six steps, the Bao and Pan line, and the section on implementations; on 2026-12-12 the Bao and Pan line again, the TLDR's first item, the paragraphs on which payments need a ciphertext (after the three ways around the argument), and the sentence on Merkle's puzzles in "When no PKE is left". Other changes are made there and copied here. -->
 
 # KEM Agility and Ciphertext Storage for Privacy Protocols
 
@@ -7,7 +7,7 @@
 In this post we discuss KEM agility for privacy protocols, i.e. being able to swap the KEM that carries a secret from a sender to a receiver ASAP, without a new circuit or contract. We also discuss where KEM ciphertexts should be stored, as a hedge for when a KEM is broken. It follows up on our earlier post, [PQ anonymity for Stealth Address Protocol](https://ethresear.ch/t/pq-anonymity-for-stealth-address-protocol/26094), and its [ERC-8441](https://ercs.ethereum.org/ERCS/erc-8441).
 
 We TL;DR:
-- show that a one-pass private payment to a stranger depends on a KEM ciphertext, exposed to any later break of that KEM's secrecy or anonymity
+- show that a one-pass private payment to a stranger depends on a KEM ciphertext, exposed to any later break of that KEM's secrecy or anonymity, and which payments in practice are of that kind
 - abstract crypto agility as a process, made fast and safe by formal verification, and compare how agile each level can be, from wallets to L1
 - make it concrete for the KEM: an envelope, a list of suites per receiver and a hybrid default
 - require IND-CCA and ANO-CCA of every KEM a privacy protocol plugs in
@@ -69,6 +69,18 @@ There are three ways around the argument:
 - state: later secrets come from a shared key and a counter, as the pairwise schemes in our earlier post do. The shared key itself comes from a first-contact ciphertext, from meeting in person, or from static non-interactive key exchange (NIKE) keys both published in advance (static-static Diffie-Hellman, say), which gives Bob a long-term secret beyond $\rho$ and moves the key material from the payment to registration
 
 Hence a one-pass anonymous payment to a stranger depends on a KEM ciphertext, and so do the ways around it that we know of, unless the two have met, share a trusted introducer or have both published static NIKE keys. An archived payment then stays exposed to any later attack on that KEM (or NIKE) that recovers its shared secret or identifies its receiver.
+
+In practice, the payments that need a ciphertext onchain are those where no way around applies: the payee is someone else, is not online to answer with an invoice, and shares no key with the payer yet. For example:
+- a static address shown to strangers, such as a donation or tip page, or a name that anyone can pay without asking first. Stealth addresses serve this on Ethereum (ERC-5564, Umbra). With [Monero's stealth addresses](https://www.getmonero.org/resources/moneropedia/stealthaddress.html) the sender creates a one-time address for every transaction on the recipient's behalf, and Bitcoin's [Silent Payments](https://github.com/bitcoin/bips/blob/master/bip-0352.mediawiki) need no notification onchain, since the sum of the sender's input public keys serves as the ciphertext, folded into the payment as above; the receiver scans every eligible transaction
+- payouts to many receivers who registered once, such as grants, airdrops or payroll for contributors who run no server, where no receiver answers an invoice per payout
+- receivers who stay offline for long or are hard to reach, such as a cold wallet, or a user whose messaging apps are blocked
+- a wallet restored from its seed, which finds every payment by scanning the chain
+
+Other payments fit a way around:
+- merchants, exchanges and payment processors are online and issue invoices anyway. [BIP32](https://github.com/bitcoin/bips/blob/master/bip-0032.mediawiki) lets a merchant's webserver "generate fresh addresses (public key hashes) for each order or for each customer" from an extended public key, with no ciphertext onchain and no scanning, while the invoice itself travels encrypted, e.g. over TLS
+- repeat payments between the same two parties, such as salary, rent or subscriptions, can take the state route after the first one. Bitcoin's [payment codes](https://github.com/bitcoin/bips/blob/master/bip-0047.mediawiki) send one notification transaction per payer and payee, after which "Alice will never again need to send a notification transaction to Bob", and derive each later address from an ECDH shared secret and a counter
+
+No post-quantum NIKE is standardized: [NIST's post-quantum standards and selections](https://csrc.nist.gov/projects/post-quantum-cryptography) are KEMs (ML-KEM, HQC) and signatures (ML-DSA, SLH-DSA, Falcon). After migration, the state route therefore starts from a first-contact ciphertext or a meeting in person, which moves the ciphertext from every payment to the first one.
 
 The elliptic curve KEMs used today fall to a cryptographically relevant quantum computer (CRQC), and a post-quantum (PQ) KEM can fall classically too: SIKE reached the fourth round of the NIST PQ process before "an efficient key recovery attack on SIDH" broke it.
 
@@ -206,7 +218,7 @@ A rushed swap moves everyone at once to a suite that few receivers have register
 
 ### When no PKE is left
 
-In the worst case every PQ KEM we trust is broken, or no public-key encryption (PKE) is left at all. Signatures MIGHT STILL survive, since hash-based ones such as SLH-DSA need only a hash function, so funds and upgrades can still be authorized. Direct private payments between strangers do not, by the argument above, so first contact moves to symmetric keys:
+In the worst case every PQ KEM we trust is broken, or no public-key encryption (PKE) is left at all. Signatures MIGHT STILL survive, since hash-based ones such as SLH-DSA need only a hash function, so funds and upgrades can still be authorized. Key agreement does not survive that way: built from a hash function alone, as in Merkle's puzzles, it gives the honest parties a quadratic advantage at most, since in the random oracle model an attacker making $O(n^2)$ queries breaks any key agreement in which the honest parties make $n$ ([Barak and Mahmoody](https://arxiv.org/abs/0801.3669)). Direct private payments between strangers do not, by the argument above, so first contact moves to symmetric keys:
 - Alice and Bob exchange a 32-byte seed $k_{AB}$ once in person (e.g. a QR code), or over a channel already protected by a symmetric key
 - payment $i$ goes to Alice's spending key tweaked by $\mathrm{PRF}(k_{AB}, \mathtt{tweak}, i)$, for a pseudorandom function (PRF), as the pairwise schemes in our earlier post do, so only Alice can spend, and she watches the next few addresses, like the gap limit of an HD wallet. Nothing else goes onchain, except a memo if one is sent: its length plus a 16-byte tag, under the separately labeled key $\mathrm{PRF}(k_{AB}, \mathtt{memo}, i)$, so a later break of public-key cryptography does not expose it, as long as the seed, the PRF and the AEAD hold. The tweak needs a spending scheme that survives the break and allows such a derivation, a signature question outside this post
 

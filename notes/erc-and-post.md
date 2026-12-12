@@ -129,6 +129,14 @@ slides. The current record is `bench/results/2026-12-12-lean-spec-check.json`, a
   same time Section 2 gained a sentence letting suite `0x01`'s decapsulation fail on a low-order
   X25519 ciphertext, as BoringSSL, noble-post-quantum and libcrux do and the wallet does.
   - the suites draft's lines 112 (Lemma 1) and 472 agree with the full text.
+- On 2026-12-12, at the owner's word, `POST.md`'s "Ciphertext is necessary" gained paragraphs on
+  which payments need a ciphertext onchain and which fit a way around, the TLDR's first item says
+  so, and "When no PKE is left" gained a sentence on Merkle's puzzles. They wait for the owner to
+  copy them to HackMD. Sources, read that day: BIP352 (status Complete), BIP47 (Deployed) and
+  BIP32 (Deployed) on GitHub, Moneropedia's "Stealth Address", NIST's post-quantum project page
+  (updated 2026-12-10; it lists no NIKE) and Barak and Mahmoody's arXiv record 0801.3669 (v4,
+  whose title is "Merkle's Key Agreement Protocol is Optimal"; its venue was not checked).
+  Impagliazzo and Rudich's STOC 1989 paper is not cited, since its ACM page refused the fetch.
 - Two findings about Jazzline's code are the authors' to hear, and telling them is the owner's
   act: `jkem.s` uses the MMX registers and returns without `emms`, against the x86-64 psABI, so
   x87 floating point fails after a call (`wallet/src/suites/jazzline.rs`, test
