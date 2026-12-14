@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "compilation": {
+    "source_root": "../../src",
+    "crate_root": "lib.rs",
+    "crate_name": "kem_ct",
+    "edition": "2021",
+    "source_files": [
+      "ct.rs",
+      "gen/mlkem1024.rs",
+      "gen/mlkem768.rs",
+      "gen/mod.rs",
+      "gen/sample.rs",
+      "gen/xwing.rs",
+      "lib.rs",
+      "plain_gen.rs",
+      "tests.rs"
+    ]
+  },
+  "scope": {
+    "kind": "selected_unit",
+    "roots": [
+      "ct::declassified",
+      "ct::vb",
+      "ct::wipe"
+    ]
+  },
+  "proof": {
+    "source_root": ".",
+    "sources": [
+      {
+        "module": "Spec",
+        "path": "Spec.lean",
+        "role": "specification"
+      },
+      {
+        "module": "Proof",
+        "path": "Proof.lean",
+        "role": "proof"
+      }
+    ]
+  }
+}

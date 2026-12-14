@@ -38,6 +38,10 @@ Not proved:
 - anything about variable-time instructions, speculation, power or caches (`spec/kem/README.md`,
   "What the model does not cover")
 
+Of the Rust itself, Anneal proves that `ct_div`, `ct_mod` and `ix` compute what the IR means by a
+division, a remainder and an index, in its model of the MIR that rustc emits (`anneal/`). Anneal is
+experimental, and it refuses the generated functions as they are printed (`anneal/README.md`).
+
 A bounds check branches on an index, and the theorems show every index public, so a panic can
 only come from public data. Key and shared-secret outputs are plain arrays the caller owns;
 internal buffers are overwritten with volatile writes before each function returns.
