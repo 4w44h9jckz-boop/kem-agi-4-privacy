@@ -1,0 +1,197 @@
+{
+  "retrieved": "2026-12-14T12:31:16.855866+00:00",
+  "commit": "dfdf9add51ea60e3a28c84cb35b14c42edf57672",
+  "command": "python3 spec/kem/rust/anneal/record.py",
+  "what": "Anneal (google/anneal, experimental) proves, against its model of the MIR rustc emits, that kem-ct's helpers ct::ix, ct::ct_div and ct::ct_mod compute what the constant-time IR means by an index, a division and a remainder, for every input, return and do not diverge; and probes whether it admits a generated KEM function (ek_check) and the remaining helpers",
+  "versions": {
+    "cargo-anneal": "cargo-anneal 0.2.0-alpha.18"
+  },
+  "inputs_sha3_256": {
+    "spec/kem/rust/src/ct.rs": "8321054f017483bdbb5585f6f79412dbc1f9e45ed8c0d2fb0d67c85cd77679ff",
+    "spec/kem/rust/src/gen/mlkem1024.rs": "4a7f2fe4683c2a78ebf4a854798865694f958cc78619f690e40852b04d234038",
+    "spec/kem/rust/src/gen/mlkem768.rs": "721d34cf2bf9bb74010f93d510cb70b38ec6401d3f40d129fc37b30f242b46d1",
+    "spec/kem/rust/src/gen/mod.rs": "8af019e922309b53592f223c34088ef204c0a53c7e8652237cfa547db9ee5134",
+    "spec/kem/rust/src/gen/sample.rs": "429f7b1ba70417927c00250e2a0d2c6fb6aaebdc2ec2be8e1880c465ac00b395",
+    "spec/kem/rust/src/gen/xwing.rs": "80c0416404d37bcd5d61e18e3f70d8fa5fcaf6f0de5422df3884ddd0483799c6",
+    "spec/kem/rust/src/lib.rs": "942ea342478a830683cbf1776d4e5113b2991c118a73a72e1d647ecbe42c18f8",
+    "spec/kem/rust/src/plain_gen.rs": "8fe7eab476f7d7b04a30e4aa97f00905d11815c8b5562fb4228ffd9426709e59",
+    "spec/kem/rust/src/tests.rs": "bfa2eb4269732fe63cae43129832ee6a18bff951f46b31d090aa3903b4d390b7",
+    "spec/kem/rust/anneal/Proof.lean": "b08271d5dababdcc77ab87c2477a4a63b85df20fe1d6f023181dfbb3c894d6e2",
+    "spec/kem/rust/anneal/Spec.lean": "daf04341722025f2dbaf137c300a891f2a75e8498631cb91beb40a0da070c55b",
+    "spec/kem/rust/anneal/probe/Proof.lean": "b1d79fddfbef0c85dac1f383b01b7ef567674aa0a0979dedc654644274d98c58",
+    "spec/kem/rust/anneal/probe/Spec.lean": "10bfedce67598fe445cd5142891b931dfc34475f82d8ccc26542bdfa04a2b0c3",
+    "spec/kem/rust/anneal/probe/request-ek-check-abort.json": "136d4505ae131996db873558ce3ddeb7ce6e5efbac7f308f227fb6a9306a4f50",
+    "spec/kem/rust/anneal/probe/request-ek-check.json": "b4f642cff56e8b3b0c568427c2b3c4710ef9887dd2f9c39c2222abb463edac2f",
+    "spec/kem/rust/anneal/probe/request-helpers.json": "698f2a8dd3bac2cac45663b5808c8a8671a89ef19e919d068b673fba4b45c4d8",
+    "spec/kem/rust/anneal/request.json": "148dd45798f50dee1f857f3f8e7bfab6c8b931f64fbfc4f9cb72137469bb14f5"
+  },
+  "pass": true,
+  "checks": [
+    {
+      "check": "cargo anneal verify exits 0",
+      "pass": true
+    },
+    {
+      "check": "status is selected_unit_verified, with no taint",
+      "pass": true,
+      "detail": "{\"status\": \"selected_unit_verified\", \"taint_reasons\": []}"
+    },
+    {
+      "check": "the verified bodies are ct::ix, ct::ct_div and ct::ct_mod",
+      "pass": true,
+      "detail": "ct::ix, ct::ct_div, ct::ct_mod"
+    },
+    {
+      "check": "the theorem is Proof.verify : Expected.claim (UnitTheorem)",
+      "pass": true
+    },
+    {
+      "check": "no sorry, and only the axioms Anneal admits",
+      "pass": true,
+      "detail": "Quot.sound, propext"
+    },
+    {
+      "check": "the proof was replayed and checked by an independent kernel",
+      "pass": true,
+      "detail": "con-ron"
+    }
+  ],
+  "proof": {
+    "command": "cargo-anneal anneal verify --request spec/kem/rust/anneal/request.json --artifacts TMP --receipt-out TMP/receipt.json --color never",
+    "returncode": 0,
+    "seconds": 104.8,
+    "verdict": "[SCOPED] VERIFIED (SELECTED UNIT ONLY -- 3/79 required crate bodies; 89 required items UNVERIFIED)  [STAGE 0 ALPHA -- EXPERIMENTAL]",
+    "status": "selected_unit_verified",
+    "selected": [
+      "ct::ix",
+      "ct::ct_div",
+      "ct::ct_mod"
+    ],
+    "required_items": 92,
+    "required_bodies": 79,
+    "theorem": "Proof.verify : Expected.claim (Trusted.MirSemantics.UnitTheorem)",
+    "axioms": [
+      "Quot.sound",
+      "propext"
+    ],
+    "sorry_declarations": [],
+    "replayed_declarations": 2413,
+    "kernels_passed": [
+      "con-ron"
+    ],
+    "lean": "Lean (version 4.35.0, x86_64-unknown-linux-gnu, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)",
+    "elaboration_sandbox": "linux_bwrap",
+    "experimental": true,
+    "assumptions": [
+      "faithful pinned compiler capture",
+      "experimental pointer-free MIR semantics",
+      "Lean kernel and admitted foundation",
+      "intact compiler and verification environment"
+    ],
+    "deferred": [
+      "complete review-surface reporting",
+      "source-to-deployed-binary correspondence"
+    ],
+    "configuration": {
+      "allow_foreign_exports": true,
+      "cfg": [],
+      "crate_name": "kem_ct",
+      "crate_root": "lib.rs",
+      "crate_type": "lib",
+      "debug_assertions": false,
+      "edition": "2021",
+      "endian": "little",
+      "env": {},
+      "mir_preserve_ub": true,
+      "opt_level": 0,
+      "overflow_checks": false,
+      "panic": "unwind",
+      "pointer_bits": 64,
+      "target": "x86_64-unknown-linux-gnu"
+    },
+    "receipt_sha256": {
+      "request_sha256": "f89128d523728f9a0af6596a353d14bae1a749263759f9f3c72fa893f2252ac3",
+      "capture_sha256": "1409bc2aee4d3058a95c750140b6942c276654aeca01bc31555ecab560cdf301",
+      "capture_binary_sha256": "8f780b08c09f89179b8e4e550662477397a1a3d82206502f7c04cc84310b9c2b",
+      "specification_manifest_sha256": "8bfc9020ea91e398d4331ecb72761f74251f6a8a39fde96afe9347757d3cca16",
+      "model_manifest_sha256": "543beb42b392d67ced06287980df24793006cfa4fc851e118706df2fc02379ab"
+    },
+    "timing_ms": {
+      "capture": 83372,
+      "proof_and_audit": 21308,
+      "total": 104751
+    }
+  },
+  "probes": {
+    "request-ek-check.json": {
+      "command": "cargo-anneal anneal verify --request spec/kem/rust/anneal/probe/request-ek-check.json --artifacts TMP --receipt-out TMP/receipt.json --color never",
+      "returncode": 1,
+      "seconds": 79.2,
+      "verdict": "[FAIL] VERIFICATION FAILED (unsupported in phase `capture`, exit 1)",
+      "roots": [
+        "gen::mlkem768::ek_check"
+      ],
+      "panic": "unwind",
+      "status": "unsupported",
+      "phase": "capture",
+      "unsupported": [
+        {
+          "def_id": 22,
+          "path": "gen::mlkem768::ek_check",
+          "reason": "cleanup block bb706 is unsupported"
+        }
+      ]
+    },
+    "request-ek-check-abort.json": {
+      "command": "cargo-anneal anneal verify --request spec/kem/rust/anneal/probe/request-ek-check-abort.json --artifacts TMP --receipt-out TMP/receipt.json --color never",
+      "returncode": 1,
+      "seconds": 68.3,
+      "verdict": "[FAIL] VERIFICATION FAILED (unsupported in phase `capture`, exit 1)",
+      "roots": [
+        "gen::mlkem768::ek_check"
+      ],
+      "panic": "abort",
+      "status": "unsupported",
+      "phase": "capture",
+      "unsupported": [
+        {
+          "def_id": 22,
+          "path": "gen::mlkem768::ek_check",
+          "reason": "bb2 terminator: unsupported core/alloc call `alloc::vec::from_elem`"
+        }
+      ]
+    },
+    "request-helpers.json": {
+      "command": "cargo-anneal anneal verify --request spec/kem/rust/anneal/probe/request-helpers.json --artifacts TMP --receipt-out TMP/receipt.json --color never",
+      "returncode": 1,
+      "seconds": 77.2,
+      "verdict": "[FAIL] VERIFICATION FAILED (unsupported in phase `capture`, exit 1)",
+      "roots": [
+        "ct::declassified",
+        "ct::vb",
+        "ct::wipe"
+      ],
+      "panic": "unwind",
+      "status": "unsupported",
+      "phase": "capture",
+      "unsupported": [
+        {
+          "def_id": 4,
+          "path": "ct::vb",
+          "reason": "bb0 terminator: unsupported terminator: asm!(\"/* {0} */\", inout(reg) copy _2 => _2, options(NOMEM | PRESERVES_FLAGS | NOSTACK)) -> [return: bb1, unwind unreachable]"
+        },
+        {
+          "def_id": 9,
+          "path": "ct::wipe",
+          "reason": "unsupported type: std::slice::IterMut<'{erased}, u64>"
+        }
+      ]
+    }
+  },
+  "not_covered": [
+    "the other 76 bodies the crate requires, among them every generated KEM function",
+    "Anneal's MIR semantics against the machine code rustc and LLVM produce: capture is at opt-level 0 with overflow checks off, and the release build is not what was modeled",
+    "Anneal itself: version 0.2.0-alpha.18, which its documentation calls stage 0, experimental",
+    "constant time: the theorem is about values, termination and absence of faults; the trace theorems are the ones in spec/kem"
+  ]
+}
