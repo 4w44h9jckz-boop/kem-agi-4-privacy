@@ -2,10 +2,10 @@
 
 Usage, from the repository root, after `cargo anneal setup`:
 
-    python3 spec/kem/rust/anneal/record.py [CARGO_ANNEAL]
+    python3 spec/kem/rust/anneal/record.py
 
-CARGO_ANNEAL is the cargo-anneal binary (default `cargo-anneal` on PATH; the record names its
-version). cargo-anneal finds its toolchain under XDG_CACHE_HOME, as `cargo anneal setup` left it.
+The environment variable CARGO_ANNEAL names the cargo-anneal binary (default `cargo-anneal` on
+PATH; the record names its version). cargo-anneal finds its toolchain under XDG_CACHE_HOME, as `cargo anneal setup` left it.
 
 It runs `cargo anneal verify` on:
 - request.json: `ct::ix`, `ct::ct_div` and `ct::ct_mod` against Spec.lean, with Proof.lean.
@@ -19,14 +19,14 @@ what it admits or refuses is the result. The record keeps each probe's verdict a
 Writes bench/results/<date>-kem-ct-anneal.json; exits non-zero if a check fails. Run it on a
 committed tree: the record names the commit at the end of the run.
 """
-import hashlib, json, pathlib, subprocess, sys, tempfile, time
+import hashlib, json, os, pathlib, subprocess, sys, tempfile, time
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
 sys.path.insert(0, str(ROOT / "bench" / "data"))
 from _snapshot import write_snapshot  # noqa: E402
 
-anneal = sys.argv[1] if len(sys.argv) > 1 else "cargo-anneal"
+anneal = os.environ.get("CARGO_ANNEAL", "cargo-anneal")
 ALLOWED_AXIOMS = {"propext", "Quot.sound", "Classical.choice"}
 checks = []
 
