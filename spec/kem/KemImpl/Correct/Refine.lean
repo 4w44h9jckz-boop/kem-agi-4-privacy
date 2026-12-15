@@ -147,12 +147,12 @@ theorem progOutput_eq (σ : State) (a : Arr) (n : Nat) : progOutput σ a n = byt
 /-! ## The contract of `genMatrixS` -/
 
 open KemImpl.MLKEM in
-/-- `genMatrixS pfx k rho A` writes `Â[i, j] = SampleNTT(ρ ‖ j ‖ i)` at `A[256 (k i + j) ..]`, with
+/-- `genMatrixS pfx k rho A` (for this `A`) writes `Â[i, j] = SampleNTT(ρ ‖ j ‖ i)` at `A[256 (k i + j) ..]`, with
 coefficients below `q`, for every `ρ` whose matrix SampleNTT expands within the blocks the
 program squeezes. Its other effects are those of any statement: it changes only the variables
 and arrays it writes (`CT.run_get_of_not_mem`, `CT.run_arr_of_not_mem`). -/
-def GenMatrixOK (pfx : String) (k : Nat) : Prop :=
-  ∀ (rho : Loc) (A : Arr) (σ : State),
+def GenMatrixOK (pfx : String) (k : Nat) (A : Arr) : Prop :=
+  ∀ (rho : Loc) (σ : State),
     rho.arr ∉ (genMatrixS pfx k rho A).wa →
     (∀ x ∈ rho.off.vars, x ∉ (genMatrixS pfx k rho A).wv) →
     Loc.base σ rho + 32 < 2 ^ 64 →
