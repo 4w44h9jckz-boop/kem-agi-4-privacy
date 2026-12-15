@@ -10,6 +10,7 @@ import KemImpl.BIKE.Decode
 import KemImpl.BIKE.Proofs
 import KemImpl.BIKE.Ring
 import KemImpl.Correct.Keccak
+import KemImpl.Correct.Views
 import KemImpl.Frodo
 import KemImpl.Frodo.AES
 import KemImpl.Frodo.ConstantTime
