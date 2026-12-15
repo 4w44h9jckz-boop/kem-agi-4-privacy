@@ -121,7 +121,23 @@ pinned = {n for _, items in MODEL for _, n in items}
 ct = [t for t in theorems if t["kind"] in ("constant_time", "relaxed") and t["theorem"] not in pinned]
 recip = [t for t in theorems if t["module"] == "KemImpl.RecipientKey"
          and re.search(r"(_encaps_trace|_ekcheck_trace|^.*\.trace_of_\w+)$", t["theorem"])]
+# What a correct ML-KEM or X-Wing implementation computes, how a program is read as one, and the
+# two refinement theorems.
+CORRECT = [
+    ("print", "KemSpec.DetKEM"), ("print", "KemSpec.KemSizes"), ("print", "KemSpec.Domain"),
+    ("print", "KemSpec.RefinesOn"),
+    ("print", "KemSpec.MLKEM.candidate"), ("print", "KemSpec.MLKEM.accepted"),
+    ("print", "KemSpec.MLKEM.SampleWithin"), ("print", "KemSpec.MLKEM.MatrixWithin"),
+    ("print", "KemSpec.MLKEM.keyGenRho"), ("print", "KemSpec.MLKEM.sizes"),
+    ("print", "KemSpec.MLKEM.det"), ("print", "KemSpec.MLKEM.domain"),
+    ("print", "KemSpec.XWing.mlkemCoins"), ("print", "KemSpec.XWing.sizes"),
+    ("print", "KemSpec.XWing.det"), ("print", "KemSpec.XWing.domain"),
+    ("print", "KemImpl.Correct.progInputs"), ("print", "KemImpl.Correct.progOutput"),
+    ("print", "KemImpl.Correct.progMLKEM"), ("print", "KemImpl.Correct.progXWing"),
+    ("check", "KemImpl.Correct.mlkem_refines"), ("check", "KemImpl.Correct.xwing_refines"),
+]
 sections = MODEL + [
+    ("The programs compute ML-KEM and X-Wing (`KemSpec/Refine.lean`, `KemImpl/Correct/`)", CORRECT),
     ("Each program is constant time (one theorem per program and parameter set)",
      [("check", t["theorem"]) for t in sorted(ct, key=lambda t: (t["module"], t["theorem"]))]),
     ("Encapsulation's trace, and the key check's, do not depend on the recipient's key (`KemImpl/RecipientKey.lean`)",
@@ -168,7 +184,8 @@ for title, items in sections:
                    f"{CMD[kind].format(name)}\n")
 regenerate("Checks/Statements.lean", "".join(out),
            f"Checks/Statements.lean pins {len(ct)} constant-time theorems, "
-           f"{len(recip)} recipient-key theorems and {len(pinned)} definitions and theorems of the model")
+           f"{len(recip)} recipient-key theorems, {len(pinned)} definitions and theorems of the model "
+           f"and {len(CORRECT)} of functional correctness")
 
 # --------------------------------------------------------- KemImpl/RecipientKey.lean policies
 

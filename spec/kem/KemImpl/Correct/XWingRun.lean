@@ -11,7 +11,8 @@ the base point and the combiner (`XWingGlue`), and the X25519 ladder (`X25519Mai
 ML-KEM-768 runs inside them are taken through their contracts `KeyGenC`, `EncapsC` and
 `DecapsC`, which state that each run computes FIPS 203's `KeyGen_internal`, `Encaps_internal`
 or `Decaps_internal` at X-Wing's array names. `xwing_refines_of` puts the three together as
-`KemSpec.RefinesOn` on `KemSpec.XWing.domain (sampleBlocks + sampleFuel)`.
+`KemSpec.RefinesOn` on `KemSpec.XWing.domain (sampleBlocks + sampleFuel)`. `KemImpl.Correct.Main`
+proves the three contracts from the ML-KEM theorems, which gives `KemImpl.Correct.xwing_refines`.
 -/
 
 namespace KemImpl.Correct.XWingProof

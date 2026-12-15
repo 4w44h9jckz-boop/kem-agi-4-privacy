@@ -433,6 +433,229 @@ info: @CT.ConstantTime.of_checkPub : ∀ {lk : CT.LeakModel} {p : CT.Policy} {s 
 #guard_msgs (whitespace := lax) in
 #check @CT.ConstantTime.of_checkPub
 
+/-! ## The programs compute ML-KEM and X-Wing (`KemSpec/Refine.lean`, `KemImpl/Correct/`) -/
+/--
+info: structure KemSpec.DetKEM : Type
+number of parameters: 0
+fields:
+  KemSpec.DetKEM.keyGen : KemSpec.Bytes → KemSpec.Bytes × KemSpec.Bytes
+  KemSpec.DetKEM.encaps : KemSpec.Bytes → KemSpec.Bytes → KemSpec.Bytes × KemSpec.Bytes
+  KemSpec.DetKEM.decaps : KemSpec.Bytes → KemSpec.Bytes → KemSpec.Bytes
+constructor:
+  KemSpec.DetKEM.mk (keyGen : KemSpec.Bytes → KemSpec.Bytes × KemSpec.Bytes)
+    (encaps : KemSpec.Bytes → KemSpec.Bytes → KemSpec.Bytes × KemSpec.Bytes)
+    (decaps : KemSpec.Bytes → KemSpec.Bytes → KemSpec.Bytes) : KemSpec.DetKEM
+-/
+#guard_msgs (whitespace := lax) in
+#print KemSpec.DetKEM
+/--
+info: structure KemSpec.KemSizes : Type
+number of parameters: 0
+fields:
+  KemSpec.KemSizes.keyCoins : Nat
+  KemSpec.KemSizes.ek : Nat
+  KemSpec.KemSizes.dk : Nat
+  KemSpec.KemSizes.encCoins : Nat
+  KemSpec.KemSizes.ct : Nat
+constructor:
+  KemSpec.KemSizes.mk (keyCoins ek dk encCoins ct : Nat) : KemSpec.KemSizes
+-/
+#guard_msgs (whitespace := lax) in
+#print KemSpec.KemSizes
+/--
+info: structure KemSpec.Domain : Type
+number of parameters: 0
+fields:
+  KemSpec.Domain.keyGen : KemSpec.Bytes → Prop
+  KemSpec.Domain.encaps : KemSpec.Bytes → KemSpec.Bytes → Prop
+  KemSpec.Domain.decaps : KemSpec.Bytes → KemSpec.Bytes → Prop
+constructor:
+  KemSpec.Domain.mk (keyGen : KemSpec.Bytes → Prop) (encaps decaps : KemSpec.Bytes → KemSpec.Bytes → Prop) :
+    KemSpec.Domain
+-/
+#guard_msgs (whitespace := lax) in
+#print KemSpec.Domain
+/--
+info: structure KemSpec.RefinesOn (sz : KemSpec.KemSizes) (D : KemSpec.Domain) (impl spec : KemSpec.DetKEM) : Prop
+number of parameters: 4
+fields:
+  KemSpec.RefinesOn.keyGen : ∀ (c : KemSpec.Bytes),
+      ByteArray.size c = sz.keyCoins → D.keyGen c → impl.keyGen c = spec.keyGen c
+  KemSpec.RefinesOn.encaps : ∀ (ek c : KemSpec.Bytes),
+      ByteArray.size ek = sz.ek → ByteArray.size c = sz.encCoins → D.encaps ek c → impl.encaps ek c = spec.encaps ek c
+  KemSpec.RefinesOn.decaps : ∀ (dk ct : KemSpec.Bytes),
+      ByteArray.size dk = sz.dk → ByteArray.size ct = sz.ct → D.decaps dk ct → impl.decaps dk ct = spec.decaps dk ct
+constructor:
+  KemSpec.RefinesOn.mk {sz : KemSpec.KemSizes} {D : KemSpec.Domain} {impl spec : KemSpec.DetKEM}
+    (keyGen : ∀ (c : KemSpec.Bytes), ByteArray.size c = sz.keyCoins → D.keyGen c → impl.keyGen c = spec.keyGen c)
+    (encaps :
+      ∀ (ek c : KemSpec.Bytes),
+        ByteArray.size ek = sz.ek →
+          ByteArray.size c = sz.encCoins → D.encaps ek c → impl.encaps ek c = spec.encaps ek c)
+    (decaps :
+      ∀ (dk ct : KemSpec.Bytes),
+        ByteArray.size dk = sz.dk →
+          ByteArray.size ct = sz.ct → D.decaps dk ct → impl.decaps dk ct = spec.decaps dk ct) :
+    KemSpec.RefinesOn sz D impl spec
+-/
+#guard_msgs (whitespace := lax) in
+#print KemSpec.RefinesOn
+/--
+info: def KemSpec.MLKEM.candidate : KemSpec.Bytes → Nat → Nat :=
+fun C c =>
+  have g := 3 * (c / 2);
+  if c % 2 = 0 then C[g]!.toNat + 256 * (C[g + 1]!.toNat % 16) else C[g + 1]!.toNat / 16 + 16 * C[g + 2]!.toNat
+-/
+#guard_msgs (whitespace := lax) in
+#print KemSpec.MLKEM.candidate
+/--
+info: def KemSpec.MLKEM.accepted : KemSpec.Bytes → Nat → Nat :=
+fun C n => (List.filter (fun c => decide (KemSpec.MLKEM.candidate C c < KemSpec.MLKEM.q)) (List.range n)).length
+-/
+#guard_msgs (whitespace := lax) in
+#print KemSpec.MLKEM.accepted
+/--
+info: def KemSpec.MLKEM.SampleWithin : Nat → KemSpec.Bytes → Prop :=
+fun nb B => 256 ≤ KemSpec.MLKEM.accepted (KemSpec.Keccak.shake128 B (168 * nb)) (112 * nb)
+-/
+#guard_msgs (whitespace := lax) in
+#print KemSpec.MLKEM.SampleWithin
+/--
+info: def KemSpec.MLKEM.MatrixWithin : Nat → Nat → KemSpec.Bytes → Prop :=
+fun nb k ρ =>
+  ∀ (i : Nat), i < k → ∀ (j : Nat), j < k → KemSpec.MLKEM.SampleWithin nb ((ByteArray.push ρ j.toUInt8).push i.toUInt8)
+-/
+#guard_msgs (whitespace := lax) in
+#print KemSpec.MLKEM.MatrixWithin
+/--
+info: def KemSpec.MLKEM.keyGenRho : KemSpec.MLKEM.Params → KemSpec.Bytes → KemSpec.Bytes :=
+fun p c => (KemSpec.MLKEM.G ((ByteArray.extract c 0 32).push p.k.toUInt8)).fst
+-/
+#guard_msgs (whitespace := lax) in
+#print KemSpec.MLKEM.keyGenRho
+/--
+info: def KemSpec.MLKEM.sizes : KemSpec.MLKEM.Params → KemSpec.KemSizes :=
+fun p => { keyCoins := 64, ek := p.ekLen, dk := p.dkLen, encCoins := 32, ct := p.ctLen }
+-/
+#guard_msgs (whitespace := lax) in
+#print KemSpec.MLKEM.sizes
+/--
+info: def KemSpec.MLKEM.det : KemSpec.MLKEM.Params → KemSpec.DetKEM :=
+fun p =>
+  { keyGen := fun c => KemSpec.MLKEM.keyGenInternal p (ByteArray.extract c 0 32) (ByteArray.extract c 32 64),
+    encaps := KemSpec.MLKEM.encapsInternal p, decaps := KemSpec.MLKEM.decapsInternal p }
+-/
+#guard_msgs (whitespace := lax) in
+#print KemSpec.MLKEM.det
+/--
+info: def KemSpec.MLKEM.domain : KemSpec.MLKEM.Params → Nat → KemSpec.Domain :=
+fun p nb =>
+  { keyGen := fun c => KemSpec.MLKEM.MatrixWithin nb p.k (KemSpec.MLKEM.keyGenRho p c),
+    encaps := fun ek x => KemSpec.MLKEM.MatrixWithin nb p.k (ByteArray.extract ek (384 * p.k) (384 * p.k + 32)),
+    decaps := fun dk x => KemSpec.MLKEM.MatrixWithin nb p.k (ByteArray.extract dk (768 * p.k) (768 * p.k + 32)) }
+-/
+#guard_msgs (whitespace := lax) in
+#print KemSpec.MLKEM.domain
+/--
+info: def KemSpec.XWing.mlkemCoins : KemSpec.Bytes → KemSpec.Bytes :=
+fun sk => ByteArray.extract (KemSpec.Keccak.shake256 sk 96) 0 64
+-/
+#guard_msgs (whitespace := lax) in
+#print KemSpec.XWing.mlkemCoins
+/--
+info: def KemSpec.XWing.sizes : KemSpec.KemSizes :=
+{ keyCoins := 32, ek := 1216, dk := 32, encCoins := 64, ct := 1120 }
+-/
+#guard_msgs (whitespace := lax) in
+#print KemSpec.XWing.sizes
+/--
+info: def KemSpec.XWing.det : KemSpec.DetKEM :=
+{
+  keyGen := fun sk =>
+    ((KemSpec.XWing.generateKeyPairDerand KemSpec.XWing.spec sk).snd,
+      (KemSpec.XWing.generateKeyPairDerand KemSpec.XWing.spec sk).fst),
+  encaps := KemSpec.XWing.encapsulateDerand KemSpec.XWing.spec,
+  decaps := fun dk ct => KemSpec.XWing.decapsulate KemSpec.XWing.spec ct dk }
+-/
+#guard_msgs (whitespace := lax) in
+#print KemSpec.XWing.det
+/--
+info: def KemSpec.XWing.domain : Nat → KemSpec.Domain :=
+fun nb =>
+  {
+    keyGen := fun sk =>
+      KemSpec.MLKEM.MatrixWithin nb 3 (KemSpec.MLKEM.keyGenRho KemSpec.MLKEM.mlkem768 (KemSpec.XWing.mlkemCoins sk)),
+    encaps := fun pk x => KemSpec.MLKEM.MatrixWithin nb 3 (ByteArray.extract pk 1152 1184),
+    decaps := fun sk x =>
+      KemSpec.MLKEM.MatrixWithin nb 3 (KemSpec.MLKEM.keyGenRho KemSpec.MLKEM.mlkem768 (KemSpec.XWing.mlkemCoins sk)) }
+-/
+#guard_msgs (whitespace := lax) in
+#print KemSpec.XWing.domain
+/--
+info: def KemImpl.Correct.progInputs : List (CT.Arr × KemSpec.Bytes) → CT.State :=
+fun ins => CT.State.ofInputs [] (List.map (fun p => (p.fst, p.snd.toWords)) ins)
+-/
+#guard_msgs (whitespace := lax) in
+#print KemImpl.Correct.progInputs
+/--
+info: def KemImpl.Correct.progOutput : CT.State → CT.Arr → Nat → KemSpec.Bytes :=
+fun σ a n => KemSpec.Bytes.ofWords (σ.take a n)
+-/
+#guard_msgs (whitespace := lax) in
+#print KemImpl.Correct.progOutput
+/--
+info: def KemImpl.Correct.progMLKEM : KemSpec.MLKEM.Params → KemSpec.DetKEM :=
+fun p =>
+  {
+    keyGen := fun c =>
+      have σ :=
+        CT.run (KemImpl.MLKEM.keyGenProg p)
+          (KemImpl.Correct.progInputs [("d", ByteArray.extract c 0 32), ("z", ByteArray.extract c 32 64)]);
+      (KemImpl.Correct.progOutput σ "ek" p.ekLen, KemImpl.Correct.progOutput σ "dk" p.dkLen),
+    encaps := fun ek m =>
+      have σ := CT.run (KemImpl.MLKEM.encapsProg p) (KemImpl.Correct.progInputs [("ek", ek), ("m", m)]);
+      (KemImpl.Correct.progOutput σ "ss" 32, KemImpl.Correct.progOutput σ "ct" p.ctLen),
+    decaps := fun dk c =>
+      have σ :=
+        CT.run (KemImpl.MLKEM.decapsProg p)
+          (KemImpl.Correct.progInputs
+            [("dk", dk), ("ek", ByteArray.extract dk (384 * p.k) (768 * p.k + 32)), ("ct", c)]);
+      KemImpl.Correct.progOutput σ "ss" 32 }
+-/
+#guard_msgs (whitespace := lax) in
+#print KemImpl.Correct.progMLKEM
+/--
+info: def KemImpl.Correct.progXWing : KemSpec.DetKEM :=
+{
+  keyGen := fun sk =>
+    (KemImpl.Correct.progOutput (CT.run KemImpl.XWing.keyGenProg (KemImpl.Correct.progInputs [("sk", sk)])) "pk" 1216,
+      sk),
+  encaps := fun pk e =>
+    have σ := CT.run KemImpl.XWing.encapsProg (KemImpl.Correct.progInputs [("pk", pk), ("eseed", e)]);
+    (KemImpl.Correct.progOutput σ "ss" 32, KemImpl.Correct.progOutput σ "ct" 1120),
+  decaps := fun sk ct =>
+    KemImpl.Correct.progOutput (CT.run KemImpl.XWing.decapsProg (KemImpl.Correct.progInputs [("sk", sk), ("ct", ct)]))
+      "ss" 32 }
+-/
+#guard_msgs (whitespace := lax) in
+#print KemImpl.Correct.progXWing
+/--
+info: KemImpl.Correct.mlkem_refines : ∀ (p : KemSpec.MLKEM.Params),
+  p = KemSpec.MLKEM.mlkem512 ∨ p = KemSpec.MLKEM.mlkem768 ∨ p = KemSpec.MLKEM.mlkem1024 →
+    KemSpec.RefinesOn (KemSpec.MLKEM.sizes p)
+      (KemSpec.MLKEM.domain p (KemImpl.MLKEM.sampleBlocks + KemImpl.MLKEM.sampleFuel)) (KemImpl.Correct.progMLKEM p)
+      (KemSpec.MLKEM.det p)
+-/
+#guard_msgs (whitespace := lax) in
+#check @KemImpl.Correct.mlkem_refines
+/--
+info: KemImpl.Correct.xwing_refines : KemSpec.RefinesOn KemSpec.XWing.sizes
+  (KemSpec.XWing.domain (KemImpl.MLKEM.sampleBlocks + KemImpl.MLKEM.sampleFuel)) KemImpl.Correct.progXWing
+  KemSpec.XWing.det
+-/
+#guard_msgs (whitespace := lax) in
+#check @KemImpl.Correct.xwing_refines
+
 /-! ## Each program is constant time (one theorem per program and parameter set) -/
 
 -- CT.Check

@@ -3,7 +3,8 @@
 This package holds, for each KEM family the suites draft considers, an executable
 specification written from the standard and an implementation in a small language whose
 leakage Lean models. Each implementation comes with a theorem that it is constant time. It
-uses core Lean only (no Mathlib), `leanprover/lean4:v4.36.0`.
+uses core Lean only (no Mathlib), `leanprover/lean4:v4.36.0`. For ML-KEM and X-Wing there is
+also a theorem that the implementation computes the specification.
 
 Nobody outside this repository has reviewed it. Do not use the programs, or the C and Rust
 printed from them, with real keys.
@@ -136,12 +137,17 @@ names that pass a decidable condition, which `decide` settles once the names are
 | copy, ByteEncode_d, ByteDecode_d (1 ≤ d ≤ 12), SamplePolyCBD | `Codec.lean` | `run_copyS`, `run_encodeS`, `run_decodeS`, `run_cbdS` | FIPS 203 §4.2 |
 | NTT, inverse NTT, Compress, Decompress, add, subtract, dot product | `Poly*.lean` | `run_nttS`, `run_invNttS`, `run_compressS`, `run_decompressS`, `run_addS`, `run_subS`, `run_dotS` | FIPS 203 §4.3 |
 | X25519 | `X25519*.lean` | `run_x25519` | RFC 7748 |
-| X-Wing | `XWing*.lean` | `xwing_refines_of` | `XWing.det` on `XWing.domain` |
+| K-PKE.KeyGen, Encrypt, Decrypt; PRF with SamplePolyCBD; ciphertext compare and select | `Kpke*.lean` | `run_kpkeKeyGenS`, `run_kpkeEncryptS`, `run_kpkeDecryptS`, `run_prfCbdS`, `run_memEq`, `run_cmovArr` | FIPS 203 §5 |
+| ML-KEM's `KeyGen_internal`, `Encaps_internal`, `Decaps_internal` | `MLKEM*.lean` | `run_keyGenS`, `run_encapsS`, `run_decapsS` | FIPS 203 §6 |
+| ML-KEM-512, -768, -1024 | `Main.lean` | `mlkem_refines` | `MLKEM.det p` on `MLKEM.domain p` |
+| X-Wing | `XWing*.lean`, `Main.lean` | `xwing_refines` | `XWing.det` on `XWing.domain` |
 
-`xwing_refines_of` takes three hypotheses, `KeyGenC`, `EncapsC` and `DecapsC`: that the
-ML-KEM-768 runs inside the X-Wing programs compute `KeyGen_internal`, `Encaps_internal` and
-`Decaps_internal`. These follow from the ML-KEM theorems, which are not all proved yet: `genMatrixOK` proves
-what `genMatrixS` computes, and K-PKE and the ML-KEM programs are the remaining steps.
+The two results to cite are `KemImpl.Correct.mlkem_refines` and `KemImpl.Correct.xwing_refines`
+(`KemImpl/Correct/Main.lean`); `Checks/Statements.lean` pins their statements and the
+definitions they use. Both rest on Lean's three standard axioms. The ML-KEM theorems under them
+hold for any prefix and any places with constant offsets, so X-Wing applies them at its own
+array names (`keyGenC`, `encapsC`, `decapsC`). Not covered: FIPS 203's input checks
+(`ekCheckProg`, `dkCheckProg`), the C and Rust printers, and the other families.
 
 ## What the build enforces (`Checks/`, `check.py`)
 
@@ -157,7 +163,8 @@ fails if one fails.
 - `Checks/Statements.lean` prints the definitions of the leakage model, the definitions the
   statements use, `ct_sound`, and the statement of every constant-time theorem and every
   recipient-key theorem, and `#guard_msgs` compares each with the text in the file. A change to
-  any of them fails the build until the file is regenerated, so it shows in the diff.
+  any of them fails the build until the file is regenerated, so it shows in the diff. It also
+  pins the two functional-correctness theorems and the definitions they use.
 
 The package turns `autoImplicit` off, so a misspelt name in a statement is an error rather than
 a new variable the statement quantifies over.
@@ -322,10 +329,10 @@ barriers cost at most 7 percent of the time.
 
 ### Gaps
 
-- **Functional correctness** is proved for Keccak, the ML-KEM building blocks, X25519 and the
-  X-Wing composition (see above), and not yet for K-PKE and the ML-KEM programs, so the X-Wing
-  result still takes the ML-KEM-768 runs as hypotheses. The other families are tested on
-  vectors; for them what is proved is arithmetic: the word-level operations each family builds
+- **Functional correctness** is proved for ML-KEM and X-Wing (see above), on the domain where
+  SampleNTT finishes within the blocks the programs read, and not for the input checks or the
+  printed C and Rust. The other families are tested on vectors; for them what is proved is
+  arithmetic: the word-level operations each family builds
   on agree with the integer operations of the specification (modular reduction, compression,
   field multiplication, carries, masks). These lemmas are in `KemImpl/MLKEM/Arith.lean`,
   `KemImpl/NTRU/Lemmas.lean`, `KemImpl/Kopis/Proofs.lean`,
