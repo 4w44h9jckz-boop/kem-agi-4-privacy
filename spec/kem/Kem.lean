@@ -17,6 +17,7 @@ import KemImpl.Correct.PolyDot
 import KemImpl.Correct.PolyInvNtt
 import KemImpl.Correct.PolyMap
 import KemImpl.Correct.PolyNtt
+import KemImpl.Correct.Refine
 import KemImpl.Correct.Sponge
 import KemImpl.Correct.SpongeBytes
 import KemImpl.Correct.SpongeSpec
@@ -82,6 +83,7 @@ import KemSpec.McEliece.GF
 import KemSpec.NTRU
 import KemSpec.NTRU.Poly
 import KemSpec.NTRUPrime
+import KemSpec.Refine
 import KemSpec.SHA512
 import KemSpec.X25519
 import KemSpec.XWing
