@@ -241,16 +241,18 @@ report(not bad, f"no Lean source turns off the kernel or gives compiled code to 
 # ------------------------------------------------------------------------------ the records
 
 results = here.parent.parent / "bench" / "results"
+# the correctness proofs: only Kem.lean imports them, and no program, printer or script reads them
+PROOFS = [":(exclude)KemImpl/Correct", ":(exclude)KemSpec/Refine.lean", ":(exclude)CT/Logic.lean"]
 RECORDS = {  # record kind: what it ran on, relative to spec/kem
     "kem-ct-families": [".", ":(exclude)*.md", ":(exclude)analysis", ":(exclude)check.py",
                         ":(exclude)rust"],
     "kem-ct-rust": ["rust", ":(exclude)rust/*.md", ":(exclude)rust/anneal", "CT", "KemSpec", "KemImpl",
-                    "KemCheck/EmitRust.lean"],
+                    "KemCheck/EmitRust.lean", *PROOFS],
     "kem-ct-profile": ["rust", ":(exclude)rust/*.md", ":(exclude)rust/anneal", "CT", "KemSpec", "KemImpl",
-                       "KemCheck/EmitRust.lean"],
+                       "KemCheck/EmitRust.lean", *PROOFS],
     "kem-ct-anneal": ["rust/src", "rust/anneal", ":(exclude)rust/anneal/*.md"],
-    "kem-loop-bounds": ["analysis/bounds.py", "KemImpl"],
-    "kem-constants": ["analysis/constants.py", "KemSpec"],
+    "kem-loop-bounds": ["analysis/bounds.py", "KemImpl", *PROOFS],
+    "kem-constants": ["analysis/constants.py", "KemSpec", *PROOFS],
 }
 for kind, paths in ({} if "--no-records" in sys.argv else RECORDS).items():
     recs = sorted((json.loads(p.read_text())["retrieved"], p) for p in results.glob(f"*-{kind}*.json")

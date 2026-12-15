@@ -20,15 +20,20 @@ here = repo / "audit"
 results = repo / "bench" / "results"
 TOP = ("spec/", "wallet/", "erc/", "bench/", "audit/", "chain/", "railgun/", "background/")
 
+# the correctness proofs: no program, printer or script imports or reads them
+PROOFS = [":(exclude)spec/kem/KemImpl/Correct", ":(exclude)spec/kem/KemSpec/Refine.lean",
+          ":(exclude)spec/kem/CT/Logic.lean"]
+
 # record: the files it ran on, relative to the repository root
 RECORDS = {
     "2026-12-12-lean-spec-check.json": ["spec/lean", "spec/vcvio", ":(exclude)*.md"],
-    "2026-12-11-kem-ct-families-2.json": ["spec/kem", ":(exclude)*.md", ":(exclude)spec/kem/analysis",
+    "2026-12-15-kem-ct-families-2.json": ["spec/kem", ":(exclude)*.md", ":(exclude)spec/kem/analysis",
                                         ":(exclude)spec/kem/check.py", ":(exclude)spec/kem/rust"],
-    "2026-12-11-kem-ct-rust-5.json": ["spec/kem/rust", ":(exclude)spec/kem/rust/*.md", "spec/kem/CT",
-                                      "spec/kem/KemSpec", "spec/kem/KemImpl", "spec/kem/KemCheck/EmitRust.lean"],
-    "2026-12-11-kem-loop-bounds-2.json": ["spec/kem/analysis/bounds.py", "spec/kem/KemImpl"],
-    "2026-12-10-kem-constants.json": ["spec/kem/analysis/constants.py", "spec/kem/KemSpec"],
+    "2026-12-15-kem-ct-rust.json": ["spec/kem/rust", ":(exclude)spec/kem/rust/*.md", "spec/kem/CT",
+                                    "spec/kem/KemSpec", "spec/kem/KemImpl", "spec/kem/KemCheck/EmitRust.lean",
+                                    *PROOFS],
+    "2026-12-11-kem-loop-bounds-2.json": ["spec/kem/analysis/bounds.py", "spec/kem/KemImpl", *PROOFS],
+    "2026-12-10-kem-constants.json": ["spec/kem/analysis/constants.py", "spec/kem/KemSpec", *PROOFS],
     "2026-12-11-kem-differential.json": ["wallet/src", "wallet/diff", "wallet/scripts", "wallet/Cargo.toml",
                                          "wallet/Cargo.lock", "spec/kem/rust/src"],
     "2026-12-11-wallet-suites.json": ["wallet/src", "wallet/Cargo.toml", "wallet/Cargo.lock", "spec/kem/rust/src"],

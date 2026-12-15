@@ -74,8 +74,10 @@ document last. Each item names the claim (`claims.md`) and the seam (`seams.md`)
 
 - [ ] `spec/kem/KemSpec/MLKEM.lean` and `spec/kem/KemSpec/XWing.lean` against FIPS 203 and
   draft-06, for the paths no vector reaches.
-- [ ] The programs against the specifications in the same places: SampleNTT's compaction, the
-  conditional subtractions, decapsulation's comparison and selection.
+- [ ] The statements of `mlkem_refines` and `xwing_refines` (`spec/kem/KemSpec/Refine.lean`,
+  `spec/kem/KemImpl/Correct/Refine.lean`): the domain, and where `progInputs` and `progOutput`
+  read and write. The proofs themselves are
+  checked by Lean.
 
 ## 6. The evidence (`evidence.md`)
 
@@ -92,8 +94,8 @@ document last. Each item names the claim (`claims.md`) and the seam (`seams.md`)
 | the suite-independence reduction in Lean | C2 | on paper |
 | `rpAdvantage` for ML-KEM-768 | C6 | assumed |
 | ML-KEM-768's wANO-PCA; the collision resistance of `keyFn` and `hk` | C6 | assumed |
-| a proof that the printer preserves the programs' meaning and trace | C9 | open; tested |
-| a proof that the programs compute FIPS 203 and X-Wing | C11 | open; tested |
+| a proof that the printer preserves the programs' meaning and trace | C9, C11 | open; tested |
+| a proof that the programs compute FIPS 203 and X-Wing | C11 | proved for the Lean programs; tested for the Rust |
 | the low-order comparison in the wallet in constant time | C10 | open |
 | overwriting the wallet's secret keys | C13 | open |
 | a review by someone outside the repository | all | not done; no real keys before it |

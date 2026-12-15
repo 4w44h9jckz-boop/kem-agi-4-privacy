@@ -67,14 +67,18 @@ branch no vector reaches, such as a rare rejection-sampling case, is checked onl
 What crosses: `spec/kem/KemImpl/MLKEM.lean` and `spec/kem/KemImpl/XWing.lean` are second implementations,
 written in the constant-time language, of what `KemSpec` computes.
 
-Bridged by: both reproduce the same vectors, and decapsulating a flipped ciphertext gives the
-implicit-rejection key (`check-mlkem`, `check-xwing`, in `2026-12-15-kem-ct-families.json`); the
-Rust printed from the programs agrees with libcrux on 1,000 random rounds per KEM. There is no
-proof that a program computes its specification.
+Bridged by: `mlkem_refines` and `xwing_refines` (`spec/kem/KemImpl/Correct/Main.lean`) prove that
+the programs return what `KemSpec` returns, for ML-KEM-512, -768 and -1024 and X-Wing, on every
+input where each entry of the matrix samples within 1,029 SHAKE128 blocks (C11). Both also
+reproduce the same vectors, and decapsulating a flipped ciphertext gives the implicit-rejection key
+(`check-mlkem`, `check-xwing`, in `2026-12-15-kem-ct-families-2.json`); the Rust printed from the
+programs agrees with libcrux on 1,000 random rounds per KEM. The input checks (`ekCheckProg`,
+`dkCheckProg`) and the other families are tested only.
 
-Check by hand: the parts the vectors reach rarely: SampleNTT's compaction
-(`spec/kem/KemImpl/MLKEM/Sample.lean`, `genMatrixS`), the conditional subtractions, and the
-decapsulation's comparison and selection.
+Check by hand: the statements in `spec/kem/KemSpec/Refine.lean` (`RefinesOn`, `MLKEM.domain`,
+`XWing.domain`) and `spec/kem/KemImpl/Correct/Refine.lean` (`progMLKEM`, `progXWing`): that the
+domain leaves out only inputs where sampling runs long, and that `progInputs` and `progOutput`
+pass the inputs and read the outputs in the arrays the Rust wrapper uses.
 
 ## S5. The constant-time programs to the Rust
 

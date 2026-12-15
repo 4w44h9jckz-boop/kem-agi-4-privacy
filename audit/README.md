@@ -52,7 +52,7 @@ and `bench/analysis`, `railgun/`, `chain/` (a test chain), the swap drill, the c
  spec/lean    the protocol over any KEM: lists, deny lists, scanning   proved in Lean
     |
  standards -> spec/kem/KemSpec   executable specifications            by hand (S3), vectors
-    |          spec/kem/KemImpl  constant-time programs               vectors (S4); CT proved
+    |          spec/kem/KemImpl  constant-time programs               correct and CT proved (S4)
     v
  CT/EmitRust.lean (not verified) -> spec/kem/rust (kem-ct)            tests (S5)
     |  rustc, value barriers                                          memcheck, one input (S6)
