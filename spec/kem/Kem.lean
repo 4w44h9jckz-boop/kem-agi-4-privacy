@@ -29,6 +29,9 @@ import KemImpl.Correct.X25519Codec
 import KemImpl.Correct.X25519Finv
 import KemImpl.Correct.X25519Ladder
 import KemImpl.Correct.X25519Main
+import KemImpl.Correct.XWingGlue
+import KemImpl.Correct.XWingLayout
+import KemImpl.Correct.XWingRun
 import KemImpl.Correct.Xof
 import KemImpl.Frodo
 import KemImpl.Frodo.AES
