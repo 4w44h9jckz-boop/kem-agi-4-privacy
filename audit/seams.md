@@ -83,13 +83,15 @@ not verified.
 
 Bridged by: `spec/kem/check.py` fails if `spec/kem/rust/src/gen/` is not what the printer prints
 now; the Rust agrees with the Lean interpreter on 22 cases (`spec/kem/rust/tests/data/interpreter.txt`),
-with the vectors, and with libcrux (`2026-12-11-kem-ct-rust-5.json`).
+with the vectors, and with libcrux (`2026-12-15-kem-ct-rust.json`).
 
 Check by hand, in `spec/kem/CT/EmitRust.lean` and `spec/kem/rust/src/ct.rs`:
 - that each operation has Lean's meaning: wrapping arithmetic on `u64`, shifts by 64 or more,
   division and remainder by zero, `mulhi`, arithmetic shift right
-- that every read and every computed value passes through the barrier, and every index through
-  `ix()`
+- that every operation on a secret value and every load from a secret array passes through the
+  barrier, and every index through `ix()`. Secret is what `strict` leaves secret: everything
+  computed from a parameter array, with every parameter secret. `emit-rust` checks that policy
+  with `check`, as compiled Lean, not in the kernel
 - out-of-range indices: in Lean a load past the end gives 0 (`spec/kem/CT/Lang.lean`, `State.load`) and a
   store grows the array; in Rust both panic. No theorem says every index is in range; the tests,
   and AddressSanitizer on the C printed from the same programs, found none
@@ -105,7 +107,7 @@ Bridged by: the value barrier (`spec/kem/rust/src/ct.rs`: an empty `asm!` on x86
 the compiler cannot see through; `core::hint::black_box` elsewhere); valgrind memcheck on x86-64
 with the secrets and the receiver's key marked undefined, which reports nothing, while two
 control functions in the harness are reported; the build without barriers, which memcheck
-reports (`2026-12-11-kem-ct-rust-5.json`, `memcheck_without_barriers`).
+reports (`2026-12-15-kem-ct-rust.json`, `memcheck_without_barriers`).
 
 Check by hand:
 - memcheck flags a branch or an address that depends on undefined bytes on the path it ran: one

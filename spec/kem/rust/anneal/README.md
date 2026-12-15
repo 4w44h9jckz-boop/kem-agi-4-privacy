@@ -27,7 +27,8 @@ What this does not show:
 
 `probe/` asks whether Anneal would take the generated code itself. It runs capture on
 `gen::mlkem768::ek_check` (FIPS 203's modulus check on an encapsulation key) and on the other
-helpers, with a trivial contract and a proof that does not check. On 2026-12-14, capture refused:
+helpers, with a trivial contract and a proof that does not check. On 2026-12-15, capture refused
+(`bench/results/2026-12-15-kem-ct-anneal.json`):
 - `ek_check` as the crate is built: the unwind cleanup block that drops its two `Vec` buffers
 - `ek_check` with panic=abort: `alloc::vec::from_elem`, i.e. the `vec!` that allocates them
 - `vb`: the inline `asm!` of the value barrier

@@ -83,8 +83,8 @@ axiom, which `#print axioms` lists.
   93.8% of keys recovered across 15 wolfSSL 5.9.4 builds and 86.6% across 5 OpenSSL 4.0.3
   builds (not re-run here). The crate is not masked, and its key generation runs the same
   computation. It runs no self-test, so that profiling route needs a wallet to add one. X-Wing
-  decapsulation from the 32-byte seed runs ML-KEM-768 key generation again on every call (5.15M of
-  17.50M instructions, `bench/results/2026-12-11-kem-ct-profile.json`), so a device that scans
+  decapsulation from the 32-byte seed runs ML-KEM-768 key generation again on every call (2.50M of
+  10.77M instructions, `bench/results/2026-12-15-kem-ct-profile.json`), so a device that scans
   announcements computes the NTT of the same secret once per announcement. That last point is our
   reading; the paper does not discuss X-Wing. A hardware wallet that scans needs a masked
   implementation.
@@ -271,13 +271,14 @@ The barrier printing must pass: the record's check fails on any memcheck report 
 ### Rust
 
 `emit-rust` prints ML-KEM-768, ML-KEM-1024 and X-Wing (key generation, the key checks,
-encapsulation and decapsulation) and the sampler as Rust in `rust/src/gen/`, always with value
-barriers, and `check.py` fails if those files are stale. `rust/` is the crate around them, which
+encapsulation and decapsulation) and the sampler as Rust in `rust/src/gen/`, with a value
+barrier on every operation on a value computed from a secret input, the receiver's key and the
+ciphertext included, and `check.py` fails if those files are stale. `rust/` is the crate around them, which
 the wallet's suites `0x01` and `0x03` run. `rust/record.py` runs its tests: against the
 interpreter, the vectors and libcrux, under memcheck with two controls, and built for
 WebAssembly (`rust/README.md`). `--features plain` compiles a copy without the barriers, to
 compare: memcheck then reports conditional jumps on ρ in SampleNTT's compaction step, and the
-barriers double ML-KEM's time.
+barriers cost at most 7 percent of the time.
 
 ### Gaps
 
