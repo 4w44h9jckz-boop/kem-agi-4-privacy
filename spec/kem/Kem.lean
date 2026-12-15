@@ -29,6 +29,7 @@ import KemImpl.Correct.X25519Codec
 import KemImpl.Correct.X25519Finv
 import KemImpl.Correct.X25519Ladder
 import KemImpl.Correct.X25519Main
+import KemImpl.Correct.Xof
 import KemImpl.Frodo
 import KemImpl.Frodo.AES
 import KemImpl.Frodo.ConstantTime
