@@ -108,12 +108,15 @@ def score(binary):
                 // (N_HI - N_LO) for k, o in OPS}
 
 
-def build_score(crate):
+def build_score(crate, target):
+    """Build the score example of `crate` into `target`. The base gets a target directory of its
+    own: the copy is the same package at another path, and in a shared directory cargo can take
+    one build for the other."""
     p = subprocess.run(["cargo", "build", "--release", "--example", "score"], cwd=crate,
-                       capture_output=True, text=True, env=dict(os.environ, CARGO_TARGET_DIR=str(CRATE / "target")))
+                       capture_output=True, text=True, env=dict(os.environ, CARGO_TARGET_DIR=str(target)))
     if p.returncode != 0:
         raise RuntimeError(p.stderr[-1500:])
-    return CRATE / "target" / "release" / "examples" / "score"
+    return pathlib.Path(target) / "release" / "examples" / "score"
 
 
 def base_score(commit):
@@ -128,7 +131,7 @@ def base_score(commit):
         tar.write_bytes(arc.stdout)
         with tarfile.open(tar) as t:
             t.extractall(tmp, filter="data")
-        counts = score(build_score(pathlib.Path(tmp) / "spec" / "kem" / "rust"))
+        counts = score(build_score(pathlib.Path(tmp) / "spec" / "kem" / "rust", LOG / "target-base"))
     path.write_text(json.dumps(counts, indent=1))
     return counts
 
@@ -206,7 +209,7 @@ if not good:
 t = time.time()
 try:
     base = base_score(head)
-    cand = score(build_score(CRATE))
+    cand = score(build_score(CRATE, CRATE / "target"))
 except RuntimeError as e:
     steps.append({"step": "score", "pass": False, "tail": str(e)})
     finish("set aside", "the score could not be counted")
