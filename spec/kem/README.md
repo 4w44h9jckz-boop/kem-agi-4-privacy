@@ -103,6 +103,46 @@ define them, plus SHA3-256, SHA3-512, SHAKE128 and SHAKE256. Each family adds `K
 theorems `keccakF_ct` and `shake256_ct` prove it constant time with every input secret. Each
 family adds `KemImpl/<Family>.lean`.
 
+## Functional correctness (`KemSpec/Refine.lean`, `KemImpl/Correct/`)
+
+`KemSpec/Refine.lean` states what a correct ML-KEM or X-Wing implementation computes. A
+`DetKEM` is a KEM's three algorithms with the randomness passed in as bytes: `keyGen coins`,
+`encaps ek coins` and `decaps dk ct`. `RefinesOn sz D impl spec` says that `impl` returns what
+`spec` returns on every input of the lengths in `sz` that lies in the domain `D`.
+`MLKEM.det p` is FIPS 203's `KeyGen_internal`, `Encaps_internal` and `Decaps_internal`, and
+`XWing.det` is draft-06's `GenerateKeyPairDerand`, `EncapsulateDerand` and `Decapsulate`.
+
+The domain is there because of SampleNTT. The specification reads SHAKE128 until it has 256
+coefficients, with no bound on the number of blocks; the programs here read
+`sampleBlocks + sampleFuel` blocks and stop. `MLKEM.domain p nb` holds the inputs where every
+entry of `Â` finishes within `nb` blocks, and `XWing.domain nb` is the same for X-Wing's
+ML-KEM-768 half.
+
+`KemImpl/Correct/Refine.lean` reads a program as a `DetKEM` (`progMLKEM p`, `progXWing`): it
+writes each input into its array, one byte per cell, runs the program and reads the outputs
+back. An optimized implementation, as a Lean function or as a program of `CT/`, is checked the
+same way: it is correct when its `DetKEM` refines `MLKEM.det p` or `XWing.det`, or refines
+`progMLKEM p` or `progXWing` once those are proved (`RefinesOn.trans`).
+
+What `KemImpl/Correct/` proves. The building blocks are proved for any array and variable
+names that pass a decidable condition, which `decide` settles once the names are concrete:
+
+| Program | Files | Main theorem | Equal to |
+|---|---|---|---|
+| Keccak-f[1600], unrolled and as a loop | `Keccak.lean`, `Xof.lean` | `run_keccakF`, `run_keccakLoopS` | `KemSpec.Keccak.keccakF` |
+| SHA3-256, SHA3-512, SHAKE256 | `Sponge*.lean` | `run_sha3_256S`, `run_sha3_512S`, `run_shake256S` | FIPS 202 |
+| SampleNTT's SHAKE128 stream | `Xof.lean` | `run_xofAbsorbS`, `run_xofBlockS_shake` | `shake128` |
+| copy, ByteEncode_d, ByteDecode_d (1 ≤ d ≤ 12), SamplePolyCBD | `Codec.lean` | `run_copyS`, `run_encodeS`, `run_decodeS`, `run_cbdS` | FIPS 203 §4.2 |
+| NTT, inverse NTT, Compress, Decompress, add, subtract, dot product | `Poly*.lean` | `run_nttS`, `run_invNttS`, `run_compressS`, `run_decompressS`, `run_addS`, `run_subS`, `run_dotS` | FIPS 203 §4.3 |
+| X25519 | `X25519*.lean` | `run_x25519` | RFC 7748 |
+| X-Wing | `XWing*.lean` | `xwing_refines_of` | `XWing.det` on `XWing.domain` |
+
+`xwing_refines_of` takes three hypotheses, `KeyGenC`, `EncapsC` and `DecapsC`: that the
+ML-KEM-768 runs inside the X-Wing programs compute `KeyGen_internal`, `Encaps_internal` and
+`Decaps_internal`. These follow from the ML-KEM theorems, which are not proved yet: `GenMatrixOK`
+(what `genMatrixS` computes) is stated in `KemImpl/Correct/Refine.lean`, and K-PKE and the
+ML-KEM programs are the remaining steps.
+
 ## What the build enforces (`Checks/`, `check.py`)
 
 `lake build` builds two check modules besides the libraries. They add no declaration; the build
@@ -282,15 +322,16 @@ barriers cost at most 7 percent of the time.
 
 ### Gaps
 
-- **Functional correctness** is tested on vectors, not proved. What is proved is arithmetic:
-  the word-level operations each family builds on agree with the integer operations of the
-  specification (modular reduction, compression, field multiplication, carries, masks). These
-  lemmas are in `KemImpl/MLKEM/Arith.lean`, `KemImpl/NTRU/Lemmas.lean`, `KemImpl/Kopis/Proofs.lean`,
+- **Functional correctness** is proved for Keccak, the ML-KEM building blocks, X25519 and the
+  X-Wing composition (see above), and not yet for K-PKE and the ML-KEM programs, so the X-Wing
+  result still takes the ML-KEM-768 runs as hypotheses. The other families are tested on
+  vectors; for them what is proved is arithmetic: the word-level operations each family builds
+  on agree with the integer operations of the specification (modular reduction, compression,
+  field multiplication, carries, masks). These lemmas are in `KemImpl/MLKEM/Arith.lean`,
+  `KemImpl/NTRU/Lemmas.lean`, `KemImpl/Kopis/Proofs.lean`,
   `KemImpl/X25519/{Proofs,MulProof,SqProof}.lean`, `KemImpl/Isogeny/Fp.lean`,
   `KemImpl/Frodo/Proofs.lean`, `KemImpl/HQC/Theorems.lean`, `KemImpl/McEliece/GF.lean` and
-  `KemImpl/BIKE/Proofs.lean`. No family's key generation, encapsulation or decapsulation is
-  proved equal to its specification; for X25519, the field multiplication and squaring are,
-  the ladder is not.
+  `KemImpl/BIKE/Proofs.lean`.
 - **Axioms.** Several of those lemma files use `bv_decide`, which adds a native-computation
   axiom to the lemmas that call it. `inventory.py` lists each theorem's axioms, and the record
   keeps the list.
