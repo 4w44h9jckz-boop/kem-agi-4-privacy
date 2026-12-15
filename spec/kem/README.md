@@ -132,6 +132,7 @@ names that pass a decidable condition, which `decide` settles once the names are
 | Keccak-f[1600], unrolled and as a loop | `Keccak.lean`, `Xof.lean` | `run_keccakF`, `run_keccakLoopS` | `KemSpec.Keccak.keccakF` |
 | SHA3-256, SHA3-512, SHAKE256 | `Sponge*.lean` | `run_sha3_256S`, `run_sha3_512S`, `run_shake256S` | FIPS 202 |
 | SampleNTT's SHAKE128 stream | `Xof.lean` | `run_xofAbsorbS`, `run_xofBlockS_shake` | `shake128` |
+| the matrix `Â` from `ρ` (SampleNTT on each entry) | `GenMatrix.lean` | `genMatrixOK` | `sampleNTT` where it finishes within `sampleBlocks + sampleFuel` blocks |
 | copy, ByteEncode_d, ByteDecode_d (1 ≤ d ≤ 12), SamplePolyCBD | `Codec.lean` | `run_copyS`, `run_encodeS`, `run_decodeS`, `run_cbdS` | FIPS 203 §4.2 |
 | NTT, inverse NTT, Compress, Decompress, add, subtract, dot product | `Poly*.lean` | `run_nttS`, `run_invNttS`, `run_compressS`, `run_decompressS`, `run_addS`, `run_subS`, `run_dotS` | FIPS 203 §4.3 |
 | X25519 | `X25519*.lean` | `run_x25519` | RFC 7748 |
@@ -139,9 +140,8 @@ names that pass a decidable condition, which `decide` settles once the names are
 
 `xwing_refines_of` takes three hypotheses, `KeyGenC`, `EncapsC` and `DecapsC`: that the
 ML-KEM-768 runs inside the X-Wing programs compute `KeyGen_internal`, `Encaps_internal` and
-`Decaps_internal`. These follow from the ML-KEM theorems, which are not proved yet: `GenMatrixOK`
-(what `genMatrixS` computes) is stated in `KemImpl/Correct/Refine.lean`, and K-PKE and the
-ML-KEM programs are the remaining steps.
+`Decaps_internal`. These follow from the ML-KEM theorems, which are not all proved yet: `genMatrixOK` proves
+what `genMatrixS` computes, and K-PKE and the ML-KEM programs are the remaining steps.
 
 ## What the build enforces (`Checks/`, `check.py`)
 

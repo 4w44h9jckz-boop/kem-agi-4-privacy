@@ -10,6 +10,7 @@ import KemImpl.BIKE.Decode
 import KemImpl.BIKE.Proofs
 import KemImpl.BIKE.Ring
 import KemImpl.Correct.Codec
+import KemImpl.Correct.GenMatrix
 import KemImpl.Correct.Keccak
 import KemImpl.Correct.PolyCalls
 import KemImpl.Correct.PolyCommon
