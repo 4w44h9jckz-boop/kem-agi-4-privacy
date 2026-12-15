@@ -22,6 +22,13 @@ import KemImpl.Correct.Sponge
 import KemImpl.Correct.SpongeBytes
 import KemImpl.Correct.SpongeSpec
 import KemImpl.Correct.Views
+import KemImpl.Correct.X25519Base
+import KemImpl.Correct.X25519Bytes
+import KemImpl.Correct.X25519Canon
+import KemImpl.Correct.X25519Codec
+import KemImpl.Correct.X25519Finv
+import KemImpl.Correct.X25519Ladder
+import KemImpl.Correct.X25519Main
 import KemImpl.Frodo
 import KemImpl.Frodo.AES
 import KemImpl.Frodo.ConstantTime
