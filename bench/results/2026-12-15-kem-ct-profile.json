@@ -1,0 +1,842 @@
+{
+  "retrieved": "2026-12-15T03:52:09.996742+00:00",
+  "commit": "c722a44e2a5e0b04aea8f0be5c1d92622f2a68be",
+  "command": "python3 spec/kem/rust/scripts/profile.py",
+  "what": "instructions per call of kem-ct (default build, value barriers), the same programs without barriers (feature plain) and libcrux, counted with callgrind as the difference between 11 calls and 1; for kem-ct, where they go, by source and by section of the generated programs",
+  "versions": {
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+    "valgrind": "valgrind-3.22.0",
+    "libcrux-ml-kem": "0.0.12",
+    "libcrux-kem": "0.0.11"
+  },
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+  "cpu_flags": {
+    "avx2": true,
+    "bmi2": true,
+    "adx": true,
+    "avx512f": true
+  },
+  "example_sha3_256": "65d86d5cfbdf20524b98d666977e8b0302285e3650aa8e596d529313313cb19c",
+  "generated_files_sha3_256": {
+    "mlkem768.rs": "28688e93c71649eaf570b60b710c04507aa9910c97415aa72189a2d177ed4ad3",
+    "mlkem1024.rs": "e1db43960ffedc7d3f43253a8644cfd68f4b25bd0da40752b784cb4eeaf4fef6",
+    "xwing.rs": "882eed76133ed50f15df41b02b53f2703255a519a13e86aa59e20934749c5a89"
+  },
+  "method": "valgrind --tool=callgrind --dump-instr=yes; per call = (Ir(n=11) - Ir(n=1)) / 10. Sections: each instruction of the binary goes to the generated line it was inlined into (addr2line -i), each line to the variable it assigns or the last one above it, and the variable's prefix to a section (see scripts/profile.py). An instruction can take more or less than a cycle, so these are not times",
+  "results": {
+    "mlkem768": {
+      "keygen": {
+        "barriers": {
+          "instructions_per_call": 2809264,
+          "outside_the_binary": {
+            "libc.so.6": 84429,
+            "???": 38,
+            "ld-linux-x86-64.so.2": -1
+          },
+          "in_the_binary_by_source": {
+            "generated code": 1723725,
+            "loop counters (core::iter::range)": 307490,
+            "array loads and stores with bounds checks (core::slice)": 289513,
+            "integer operations (core::num)": 221888,
+            "barrier and index conversion (src/ct.rs)": 161449,
+            "other: src/lib.rs, wiping, allocation": 20668,
+            "no line information": 66
+          },
+          "in_the_binary_by_section": {
+            "\u00c2: compaction of the accepted candidates": 1356993,
+            "\u00c2: SHAKE128": 677532,
+            "G, H and J (SHA3, SHAKE256)": 188989,
+            "NTT and inverse NTT": 163188,
+            "generated code, no line number": 131829,
+            "\u00c2: candidates from the SHAKE128 output": 95908,
+            "PRF and CBD noise": 34722,
+            "products in the NTT domain": 28416,
+            "K-PKE: encode, decode, compress, add, copies": 18998,
+            "ML-KEM: copies and buffers": 14367,
+            "outside the generated code: src/lib.rs, allocation": 13452,
+            "other": 405
+          }
+        },
+        "plain": {
+          "instructions_per_call": 2510460,
+          "outside_the_binary": {
+            "libc.so.6": 93973,
+            "???": 38,
+            "ld-linux-x86-64.so.2": 1
+          },
+          "in_the_binary_by_source": {
+            "generated code": 1737110,
+            "loop counters (core::iter::range)": 296544,
+            "array loads and stores with bounds checks (core::slice)": 254330,
+            "integer operations (core::num)": 107726,
+            "other: src/lib.rs, wiping, allocation": 20672,
+            "no line information": 66
+          },
+          "in_the_binary_by_section": {
+            "\u00c2: compaction of the accepted candidates": 1346841,
+            "\u00c2: SHAKE128": 388698,
+            "generated code, no line number": 265963,
+            "G, H and J (SHA3, SHAKE256)": 125029,
+            "NTT and inverse NTT": 107877,
+            "\u00c2: candidates from the SHAKE128 output": 99916,
+            "products in the NTT domain": 24384,
+            "PRF and CBD noise": 19005,
+            "K-PKE: encode, decode, compress, add, copies": 16547,
+            "outside the generated code: src/lib.rs, allocation": 13453,
+            "ML-KEM: copies and buffers": 8331,
+            "other": 404
+          }
+        },
+        "libcrux": {
+          "instructions_per_call": 207409,
+          "outside_the_binary": {
+            "libc.so.6": 13217
+          },
+          "libcrux_avx2_functions_that_ran": {
+            "count": 4,
+            "shortest_names": [
+              "libcrux_ml_kem::ind_cca::instantiations::avx2::generate_keypair_avx2::<3, 1152, 2400, 1184, 2, 128>",
+              "libcrux_ml_kem::ind_cpa::serialize_unpacked_secret_key::<3, 1152, 1184, libcrux_ml_kem::vector::avx2::SIMD256Vector>",
+              "<libcrux_ml_kem::ind_cpa::unpacked::IndCpaPublicKeyUnpacked<3, libcrux_ml_kem::vector::avx2::SIMD256Vector> as core::default::Default>::default"
+            ]
+          }
+        }
+      },
+      "encaps": {
+        "barriers": {
+          "instructions_per_call": 2865101,
+          "outside_the_binary": {
+            "libc.so.6": 93251,
+            "???": 54,
+            "ld-linux-x86-64.so.2": -1
+          },
+          "in_the_binary_by_source": {
+            "generated code": 1813809,
+            "loop counters (core::iter::range)": 268154,
+            "array loads and stores with bounds checks (core::slice)": 264662,
+            "integer operations (core::num)": 258168,
+            "barrier and index conversion (src/ct.rs)": 147930,
+            "other: src/lib.rs, wiping, allocation": 18982,
+            "no line information": 93
+          },
+          "in_the_binary_by_section": {
+            "\u00c2: compaction of the accepted candidates": 1357083,
+            "\u00c2: SHAKE128": 650532,
+            "G, H and J (SHA3, SHAKE256)": 201911,
+            "NTT and inverse NTT": 201602,
+            "\u00c2: candidates from the SHAKE128 output": 98428,
+            "generated code, no line number": 95866,
+            "K-PKE: encode, decode, compress, add, copies": 42918,
+            "PRF and CBD noise": 40538,
+            "products in the NTT domain": 34358,
+            "mlkem768::ek_check": 26661,
+            "ML-KEM: copies and buffers": 10766,
+            "outside the generated code: src/lib.rs, allocation": 10689,
+            "other": 446
+          }
+        },
+        "plain": {
+          "instructions_per_call": 2586468,
+          "outside_the_binary": {
+            "libc.so.6": 93311,
+            "???": 54,
+            "ld-linux-x86-64.so.2": 1
+          },
+          "in_the_binary_by_source": {
+            "generated code": 1724809,
+            "loop counters (core::iter::range)": 316896,
+            "array loads and stores with bounds checks (core::slice)": 276555,
+            "integer operations (core::num)": 155768,
+            "other: src/lib.rs, wiping, allocation": 18982,
+            "no line information": 93
+          },
+          "in_the_binary_by_section": {
+            "\u00c2: compaction of the accepted candidates": 1305864,
+            "\u00c2: SHAKE128": 384301,
+            "generated code, no line number": 269254,
+            "NTT and inverse NTT": 172719,
+            "G, H and J (SHA3, SHAKE256)": 131838,
+            "\u00c2: candidates from the SHAKE128 output": 99983,
+            "K-PKE: encode, decode, compress, add, copies": 33957,
+            "products in the NTT domain": 33120,
+            "PRF and CBD noise": 22065,
+            "mlkem768::ek_check": 18169,
+            "ML-KEM: copies and buffers": 10699,
+            "outside the generated code: src/lib.rs, allocation": 10689,
+            "other": 445
+          }
+        },
+        "libcrux": {
+          "instructions_per_call": 210987,
+          "outside_the_binary": {
+            "libc.so.6": 13654
+          },
+          "libcrux_avx2_functions_that_ran": {
+            "count": 5,
+            "shortest_names": [
+              "libcrux_ml_kem::ind_cca::instantiations::avx2::generate_keypair_avx2::<3, 1152, 2400, 1184, 2, 128>",
+              "libcrux_ml_kem::ind_cpa::serialize_unpacked_secret_key::<3, 1152, 1184, libcrux_ml_kem::vector::avx2::SIMD256Vector>",
+              "libcrux_ml_kem::ind_cca::instantiations::avx2::encapsulate_avx2::<3, 1088, 1184, 1152, 960, 128, 10, 4, 320, 2, 128, 2, 128>"
+            ]
+          }
+        }
+      },
+      "decaps": {
+        "barriers": {
+          "instructions_per_call": 3070908,
+          "outside_the_binary": {
+            "libc.so.6": 106512,
+            "???": 70,
+            "ld-linux-x86-64.so.2": -1
+          },
+          "in_the_binary_by_source": {
+            "generated code": 1892058,
+            "integer operations (core::num)": 312161,
+            "array loads and stores with bounds checks (core::slice)": 292303,
+            "loop counters (core::iter::range)": 255635,
+            "barrier and index conversion (src/ct.rs)": 180082,
+            "other: src/lib.rs, wiping, allocation": 31969,
+            "no line information": 120
+          },
+          "in_the_binary_by_section": {
+            "\u00c2: compaction of the accepted candidates": 1316070,
+            "\u00c2: SHAKE128": 660252,
+            "NTT and inverse NTT": 309743,
+            "G, H and J (SHA3, SHAKE256)": 201456,
+            "mlkem768::dk_check": 103188,
+            "\u00c2: candidates from the SHAKE128 output": 95899,
+            "K-PKE: encode, decode, compress, add, copies": 73058,
+            "generated code, no line number": 61282,
+            "products in the NTT domain": 42571,
+            "PRF and CBD noise": 40788,
+            "outside the generated code: src/lib.rs, allocation": 28296,
+            "decapsulation: compare and select": 25553,
+            "ML-KEM: copies and buffers": 5638,
+            "other": 534
+          }
+        },
+        "plain": {
+          "instructions_per_call": 2816688,
+          "outside_the_binary": {
+            "libc.so.6": 115274,
+            "???": 70,
+            "ld-linux-x86-64.so.2": 1
+          },
+          "in_the_binary_by_source": {
+            "generated code": 1800158,
+            "array loads and stores with bounds checks (core::slice)": 370354,
+            "loop counters (core::iter::range)": 288574,
+            "integer operations (core::num)": 210168,
+            "other: src/lib.rs, wiping, allocation": 31969,
+            "no line information": 120
+          },
+          "in_the_binary_by_section": {
+            "\u00c2: compaction of the accepted candidates": 1346562,
+            "\u00c2: SHAKE128": 369289,
+            "generated code, no line number": 270131,
+            "NTT and inverse NTT": 253967,
+            "G, H and J (SHA3, SHAKE256)": 129416,
+            "\u00c2: candidates from the SHAKE128 output": 97515,
+            "mlkem768::dk_check": 67070,
+            "K-PKE: encode, decode, compress, add, copies": 56146,
+            "products in the NTT domain": 41056,
+            "outside the generated code: src/lib.rs, allocation": 28297,
+            "PRF and CBD noise": 22069,
+            "decapsulation: compare and select": 19240,
+            "other": 498,
+            "ML-KEM: copies and buffers": 87
+          }
+        },
+        "libcrux": {
+          "instructions_per_call": 223278,
+          "outside_the_binary": {
+            "libc.so.6": 14565
+          },
+          "libcrux_avx2_functions_that_ran": {
+            "count": 5,
+            "shortest_names": [
+              "libcrux_ml_kem::ind_cca::instantiations::avx2::generate_keypair_avx2::<3, 1152, 2400, 1184, 2, 128>",
+              "libcrux_ml_kem::ind_cpa::serialize_unpacked_secret_key::<3, 1152, 1184, libcrux_ml_kem::vector::avx2::SIMD256Vector>",
+              "libcrux_ml_kem::ind_cca::instantiations::avx2::decapsulate_avx2::<3, 2400, 1152, 1184, 1088, 1152, 960, 128, 10, 4, 320, 2, 128, 2, 128, 1120>"
+            ]
+          }
+        }
+      }
+    },
+    "mlkem1024": {
+      "keygen": {
+        "barriers": {
+          "instructions_per_call": 4760196,
+          "outside_the_binary": {
+            "libc.so.6": 114404,
+            "???": 38,
+            "ld-linux-x86-64.so.2": 1
+          },
+          "in_the_binary_by_source": {
+            "generated code": 2961764,
+            "loop counters (core::iter::range)": 525269,
+            "array loads and stores with bounds checks (core::slice)": 510238,
+            "integer operations (core::num)": 359314,
+            "barrier and index conversion (src/ct.rs)": 261291,
+            "other: src/lib.rs, wiping, allocation": 27811,
+            "no line information": 66
+          },
+          "in_the_binary_by_section": {
+            "\u00c2: compaction of the accepted candidates": 2412432,
+            "\u00c2: SHAKE128": 1204434,
+            "G, H and J (SHA3, SHAKE256)": 248310,
+            "generated code, no line number": 232517,
+            "NTT and inverse NTT": 217584,
+            "\u00c2: candidates from the SHAKE128 output": 170494,
+            "products in the NTT domain": 50688,
+            "PRF and CBD noise": 46274,
+            "K-PKE: encode, decode, compress, add, copies": 25326,
+            "ML-KEM: copies and buffers": 19807,
+            "outside the generated code: src/lib.rs, allocation": 17482,
+            "other": 405
+          }
+        },
+        "plain": {
+          "instructions_per_call": 4195737,
+          "outside_the_binary": {
+            "libc.so.6": 127032,
+            "???": 38
+          },
+          "in_the_binary_by_source": {
+            "generated code": 2977168,
+            "array loads and stores with bounds checks (core::slice)": 454108,
+            "loop counters (core::iter::range)": 447161,
+            "integer operations (core::num)": 162349,
+            "other: src/lib.rs, wiping, allocation": 27815,
+            "no line information": 66
+          },
+          "in_the_binary_by_section": {
+            "\u00c2: compaction of the accepted candidates": 2320768,
+            "\u00c2: SHAKE128": 665961,
+            "generated code, no line number": 473948,
+            "\u00c2: candidates from the SHAKE128 output": 177943,
+            "G, H and J (SHA3, SHAKE256)": 162501,
+            "NTT and inverse NTT": 143048,
+            "products in the NTT domain": 47364,
+            "PRF and CBD noise": 25344,
+            "K-PKE: encode, decode, compress, add, copies": 22048,
+            "outside the generated code: src/lib.rs, allocation": 17487,
+            "ML-KEM: copies and buffers": 11850,
+            "other": 405
+          }
+        },
+        "libcrux": {
+          "instructions_per_call": 288215,
+          "outside_the_binary": {
+            "libc.so.6": 29352,
+            "ld-linux-x86-64.so.2": -1
+          },
+          "libcrux_avx2_functions_that_ran": {
+            "count": 4,
+            "shortest_names": [
+              "libcrux_ml_kem::ind_cca::instantiations::avx2::generate_keypair_avx2::<4, 1536, 3168, 1568, 2, 128>",
+              "libcrux_ml_kem::ind_cpa::serialize_unpacked_secret_key::<4, 1536, 1568, libcrux_ml_kem::vector::avx2::SIMD256Vector>",
+              "<libcrux_ml_kem::ind_cpa::unpacked::IndCpaPublicKeyUnpacked<4, libcrux_ml_kem::vector::avx2::SIMD256Vector> as core::default::Default>::default"
+            ]
+          }
+        }
+      },
+      "encaps": {
+        "barriers": {
+          "instructions_per_call": 4881377,
+          "outside_the_binary": {
+            "libc.so.6": 125889,
+            "???": 54,
+            "ld-linux-x86-64.so.2": 1
+          },
+          "in_the_binary_by_source": {
+            "generated code": 3014005,
+            "array loads and stores with bounds checks (core::slice)": 534558,
+            "loop counters (core::iter::range)": 529564,
+            "integer operations (core::num)": 398713,
+            "barrier and index conversion (src/ct.rs)": 253012,
+            "other: src/lib.rs, wiping, allocation": 25488,
+            "no line information": 93
+          },
+          "in_the_binary_by_section": {
+            "\u00c2: compaction of the accepted candidates": 2412432,
+            "\u00c2: SHAKE128": 1185238,
+            "G, H and J (SHA3, SHAKE256)": 261619,
+            "generated code, no line number": 250241,
+            "NTT and inverse NTT": 249054,
+            "\u00c2: candidates from the SHAKE128 output": 170494,
+            "K-PKE: encode, decode, compress, add, copies": 54880,
+            "products in the NTT domain": 54652,
+            "PRF and CBD noise": 52099,
+            "mlkem1024::ek_check": 35526,
+            "ML-KEM: copies and buffers": 14635,
+            "outside the generated code: src/lib.rs, allocation": 14117,
+            "other": 446
+          }
+        },
+        "plain": {
+          "instructions_per_call": 4352808,
+          "outside_the_binary": {
+            "libc.so.6": 125943,
+            "???": 54
+          },
+          "in_the_binary_by_source": {
+            "generated code": 2953708,
+            "loop counters (core::iter::range)": 547060,
+            "array loads and stores with bounds checks (core::slice)": 477732,
+            "integer operations (core::num)": 222727,
+            "other: src/lib.rs, wiping, allocation": 25492,
+            "no line information": 93
+          },
+          "in_the_binary_by_section": {
+            "\u00c2: compaction of the accepted candidates": 2321536,
+            "\u00c2: SHAKE128": 675556,
+            "generated code, no line number": 477521,
+            "NTT and inverse NTT": 224969,
+            "\u00c2: candidates from the SHAKE128 output": 177963,
+            "G, H and J (SHA3, SHAKE256)": 169614,
+            "products in the NTT domain": 54531,
+            "K-PKE: encode, decode, compress, add, copies": 43430,
+            "PRF and CBD noise": 28354,
+            "mlkem1024::ek_check": 24202,
+            "ML-KEM: copies and buffers": 14571,
+            "outside the generated code: src/lib.rs, allocation": 14119,
+            "other": 446
+          }
+        },
+        "libcrux": {
+          "instructions_per_call": 307273,
+          "outside_the_binary": {
+            "libc.so.6": 39503,
+            "ld-linux-x86-64.so.2": -1
+          },
+          "libcrux_avx2_functions_that_ran": {
+            "count": 5,
+            "shortest_names": [
+              "libcrux_ml_kem::ind_cca::instantiations::avx2::generate_keypair_avx2::<4, 1536, 3168, 1568, 2, 128>",
+              "libcrux_ml_kem::ind_cpa::serialize_unpacked_secret_key::<4, 1536, 1568, libcrux_ml_kem::vector::avx2::SIMD256Vector>",
+              "libcrux_ml_kem::ind_cca::instantiations::avx2::encapsulate_avx2::<4, 1568, 1568, 1536, 1408, 160, 11, 5, 352, 2, 128, 2, 128>"
+            ]
+          }
+        }
+      },
+      "decaps": {
+        "barriers": {
+          "instructions_per_call": 5312495,
+          "outside_the_binary": {
+            "libc.so.6": 142954,
+            "???": 70,
+            "ld-linux-x86-64.so.2": 1
+          },
+          "in_the_binary_by_source": {
+            "generated code": 3316807,
+            "array loads and stores with bounds checks (core::slice)": 487217,
+            "integer operations (core::num)": 470860,
+            "barrier and index conversion (src/ct.rs)": 430168,
+            "loop counters (core::iter::range)": 421872,
+            "other: src/lib.rs, wiping, allocation": 42426,
+            "no line information": 120
+          },
+          "in_the_binary_by_section": {
+            "\u00c2: compaction of the accepted candidates": 2632448,
+            "\u00c2: SHAKE128": 1177554,
+            "NTT and inverse NTT": 392366,
+            "G, H and J (SHA3, SHAKE256)": 263250,
+            "\u00c2: candidates from the SHAKE128 output": 174974,
+            "mlkem1024::dk_check": 137154,
+            "generated code, no line number": 99138,
+            "K-PKE: encode, decode, compress, add, copies": 93410,
+            "products in the NTT domain": 65532,
+            "PRF and CBD noise": 52424,
+            "outside the generated code: src/lib.rs, allocation": 37342,
+            "decapsulation: compare and select": 35292,
+            "ML-KEM: copies and buffers": 8038,
+            "other": 548
+          }
+        },
+        "plain": {
+          "instructions_per_call": 4670970,
+          "outside_the_binary": {
+            "libc.so.6": 155566,
+            "???": 70
+          },
+          "in_the_binary_by_source": {
+            "generated code": 3059816,
+            "array loads and stores with bounds checks (core::slice)": 638692,
+            "loop counters (core::iter::range)": 487690,
+            "integer operations (core::num)": 286585,
+            "other: src/lib.rs, wiping, allocation": 42432,
+            "no line information": 120
+          },
+          "in_the_binary_by_section": {
+            "\u00c2: compaction of the accepted candidates": 2393888,
+            "\u00c2: SHAKE128": 656470,
+            "generated code, no line number": 478967,
+            "NTT and inverse NTT": 321375,
+            "\u00c2: candidates from the SHAKE128 output": 173357,
+            "G, H and J (SHA3, SHAKE256)": 168436,
+            "mlkem1024::dk_check": 93195,
+            "K-PKE: encode, decode, compress, add, copies": 73774,
+            "products in the NTT domain": 63256,
+            "outside the generated code: src/lib.rs, allocation": 37345,
+            "PRF and CBD noise": 28354,
+            "decapsulation: compare and select": 26283,
+            "other": 548,
+            "ML-KEM: copies and buffers": 87
+          }
+        },
+        "libcrux": {
+          "instructions_per_call": 331372,
+          "outside_the_binary": {
+            "libc.so.6": 40557,
+            "ld-linux-x86-64.so.2": -1
+          },
+          "libcrux_avx2_functions_that_ran": {
+            "count": 5,
+            "shortest_names": [
+              "libcrux_ml_kem::ind_cca::instantiations::avx2::generate_keypair_avx2::<4, 1536, 3168, 1568, 2, 128>",
+              "libcrux_ml_kem::ind_cpa::serialize_unpacked_secret_key::<4, 1536, 1568, libcrux_ml_kem::vector::avx2::SIMD256Vector>",
+              "libcrux_ml_kem::ind_cca::instantiations::avx2::decapsulate_avx2::<4, 3168, 1536, 1568, 1568, 1536, 1408, 160, 11, 5, 352, 2, 128, 2, 128, 1600>"
+            ]
+          }
+        }
+      }
+    },
+    "xwing": {
+      "keygen": {
+        "barriers": {
+          "instructions_per_call": 5281578,
+          "outside_the_binary": {
+            "libc.so.6": 95885,
+            "???": 54,
+            "ld-linux-x86-64.so.2": 1
+          },
+          "in_the_binary_by_source": {
+            "generated code": 2095147,
+            "integer operations (core::num)": 1806909,
+            "barrier and index conversion (src/ct.rs)": 745493,
+            "loop counters (core::iter::range)": 269728,
+            "array loads and stores with bounds checks (core::slice)": 251643,
+            "other: src/lib.rs, wiping, allocation": 16631,
+            "no line information": 87
+          },
+          "in_the_binary_by_section": {
+            "X25519": 2519592,
+            "\u00c2: compaction of the accepted candidates": 1316070,
+            "\u00c2: SHAKE128": 689412,
+            "G, H and J (SHA3, SHAKE256)": 187475,
+            "NTT and inverse NTT": 162423,
+            "\u00c2: candidates from the SHAKE128 output": 98428,
+            "generated code, no line number": 92588,
+            "PRF and CBD noise": 34728,
+            "products in the NTT domain": 28032,
+            "K-PKE: encode, decode, compress, add, copies": 18998,
+            "X-Wing: copies and buffers": 16009,
+            "X-Wing: SHAKE256 expansion and SHA3-256 combiner": 11339,
+            "ML-KEM: copies and buffers": 6117,
+            "outside the generated code: src/lib.rs, allocation": 4226,
+            "other": 201
+          },
+          "xwing_parts": {
+            "ML-KEM-768 key generation": 2541683,
+            "X25519 (public key)": 2519592,
+            "X-Wing's own steps": 27549
+          }
+        },
+        "plain": {
+          "instructions_per_call": 4891565,
+          "outside_the_binary": {
+            "libc.so.6": 114988,
+            "???": 54
+          },
+          "in_the_binary_by_source": {
+            "integer operations (core::num)": 2120152,
+            "generated code": 2044396,
+            "loop counters (core::iter::range)": 298297,
+            "array loads and stores with bounds checks (core::slice)": 296963,
+            "other: src/lib.rs, wiping, allocation": 16629,
+            "no line information": 87
+          },
+          "in_the_binary_by_section": {
+            "X25519": 2359553,
+            "\u00c2: compaction of the accepted candidates": 1346832,
+            "\u00c2: SHAKE128": 376220,
+            "generated code, no line number": 274354,
+            "G, H and J (SHA3, SHAKE256)": 124105,
+            "NTT and inverse NTT": 107295,
+            "\u00c2: candidates from the SHAKE128 output": 102448,
+            "products in the NTT domain": 24384,
+            "PRF and CBD noise": 19006,
+            "K-PKE: encode, decode, compress, add, copies": 16545,
+            "X-Wing: copies and buffers": 13593,
+            "X-Wing: SHAKE256 expansion and SHA3-256 combiner": 7655,
+            "outside the generated code: src/lib.rs, allocation": 4226,
+            "other": 200,
+            "ML-KEM: copies and buffers": 108
+          },
+          "xwing_parts": {
+            "X25519 (public key)": 2359553,
+            "ML-KEM-768 key generation": 2116943,
+            "X-Wing's own steps": 21448
+          }
+        },
+        "libcrux": {
+          "instructions_per_call": 743187,
+          "outside_the_binary": {
+            "libc.so.6": 15912,
+            "ld-linux-x86-64.so.2": -1
+          },
+          "libcrux_avx2_functions_that_ran": {
+            "count": 4,
+            "shortest_names": [
+              "libcrux_ml_kem::ind_cca::instantiations::avx2::generate_keypair_avx2::<3, 1152, 2400, 1184, 2, 128>",
+              "libcrux_ml_kem::ind_cpa::serialize_unpacked_secret_key::<3, 1152, 1184, libcrux_ml_kem::vector::avx2::SIMD256Vector>",
+              "<libcrux_ml_kem::ind_cpa::unpacked::IndCpaPublicKeyUnpacked<3, libcrux_ml_kem::vector::avx2::SIMD256Vector> as core::default::Default>::default"
+            ]
+          }
+        }
+      },
+      "encaps": {
+        "barriers": {
+          "instructions_per_call": 7932631,
+          "outside_the_binary": {
+            "libc.so.6": 100857,
+            "???": 76,
+            "ld-linux-x86-64.so.2": 1
+          },
+          "in_the_binary_by_source": {
+            "integer operations (core::num)": 3452769,
+            "generated code": 2503830,
+            "barrier and index conversion (src/ct.rs)": 1317492,
+            "loop counters (core::iter::range)": 271198,
+            "array loads and stores with bounds checks (core::slice)": 266626,
+            "other: src/lib.rs, wiping, allocation": 19657,
+            "no line information": 126
+          },
+          "in_the_binary_by_section": {
+            "X25519": 5045758,
+            "\u00c2: compaction of the accepted candidates": 1315980,
+            "\u00c2: SHAKE128": 700212,
+            "G, H and J (SHA3, SHAKE256)": 199324,
+            "NTT and inverse NTT": 196731,
+            "generated code, no line number": 98656,
+            "\u00c2: candidates from the SHAKE128 output": 95907,
+            "K-PKE: encode, decode, compress, add, copies": 42918,
+            "PRF and CBD noise": 40523,
+            "products in the NTT domain": 33967,
+            "mlkem768::ek_check": 26661,
+            "X-Wing: SHAKE256 expansion and SHA3-256 combiner": 23137,
+            "outside the generated code: src/lib.rs, allocation": 11046,
+            "X-Wing: copies and buffers": 479,
+            "other": 267,
+            "ML-KEM: copies and buffers": 132
+          },
+          "xwing_parts": {
+            "ML-KEM-768 encapsulation": 2625694,
+            "X25519 (ephemeral key)": 2524902,
+            "X25519 (shared secret)": 2520856,
+            "X-Wing's own steps": 23883
+          }
+        },
+        "plain": {
+          "instructions_per_call": 7547788,
+          "outside_the_binary": {
+            "libc.so.6": 101132,
+            "???": 76
+          },
+          "in_the_binary_by_source": {
+            "integer operations (core::num)": 4387419,
+            "generated code": 2400165,
+            "loop counters (core::iter::range)": 361351,
+            "array loads and stores with bounds checks (core::slice)": 277855,
+            "other: src/lib.rs, wiping, allocation": 19665,
+            "no line information": 126
+          },
+          "in_the_binary_by_section": {
+            "X25519": 4931794,
+            "\u00c2: compaction of the accepted candidates": 1346733,
+            "\u00c2: SHAKE128": 377164,
+            "generated code, no line number": 243178,
+            "NTT and inverse NTT": 174518,
+            "G, H and J (SHA3, SHAKE256)": 133097,
+            "\u00c2: candidates from the SHAKE128 output": 102576,
+            "K-PKE: encode, decode, compress, add, copies": 33957,
+            "products in the NTT domain": 32715,
+            "PRF and CBD noise": 22062,
+            "X-Wing: SHAKE256 expansion and SHA3-256 combiner": 19118,
+            "mlkem768::ek_check": 18169,
+            "outside the generated code: src/lib.rs, allocation": 11050,
+            "other": 267,
+            "X-Wing: copies and buffers": 144,
+            "ML-KEM: copies and buffers": 39
+          },
+          "xwing_parts": {
+            "X25519 (shared secret)": 2572934,
+            "X25519 (ephemeral key)": 2358860,
+            "ML-KEM-768 encapsulation": 2222861,
+            "X-Wing's own steps": 19529
+          }
+        },
+        "libcrux": {
+          "instructions_per_call": 1271752,
+          "outside_the_binary": {
+            "libc.so.6": 14295,
+            "ld-linux-x86-64.so.2": -1
+          },
+          "libcrux_avx2_functions_that_ran": {
+            "count": 3,
+            "shortest_names": [
+              "libcrux_ml_kem::ind_cca::instantiations::avx2::encapsulate_avx2::<3, 1088, 1184, 1152, 960, 128, 10, 4, 320, 2, 128, 2, 128>",
+              "<libcrux_ml_kem::ind_cpa::unpacked::IndCpaPublicKeyUnpacked<3, libcrux_ml_kem::vector::avx2::SIMD256Vector> as core::default::Default>::default",
+              "<&mut core::array::drain::Drain<[i16; 272], <core::ops::try_trait::NeverShortCircuit<libcrux_ml_kem::polynomial::PolynomialRingElement<libcrux_ml_kem::vector::avx2::SIMD256Vector>>>::wrap_mut_1<[i16; 272], libcrux_ml_kem::sampling::sample_from_xof<2, libcrux_ml_kem::vector::avx2::SIMD256Vector, libcrux_ml_kem::hash_functions::avx2::Simd256Hash>::{closure#0}>::{closure#0}> as core::ops::function::FnMut<(usize,)>>::call_mut"
+            ]
+          }
+        }
+      },
+      "decaps": {
+        "barriers": {
+          "instructions_per_call": 10773376,
+          "outside_the_binary": {
+            "libc.so.6": 204336,
+            "???": 126,
+            "ld-linux-x86-64.so.2": 1
+          },
+          "in_the_binary_by_source": {
+            "generated code": 4277392,
+            "integer operations (core::num)": 3716845,
+            "barrier and index conversion (src/ct.rs)": 1480758,
+            "array loads and stores with bounds checks (core::slice)": 537383,
+            "loop counters (core::iter::range)": 523898,
+            "other: src/lib.rs, wiping, allocation": 32436,
+            "no line information": 201
+          },
+          "in_the_binary_by_section": {
+            "X25519": 5035570,
+            "\u00c2: compaction of the accepted candidates": 2723463,
+            "\u00c2: SHAKE128": 1321587,
+            "NTT and inverse NTT": 472417,
+            "G, H and J (SHA3, SHAKE256)": 386777,
+            "\u00c2: candidates from the SHAKE128 output": 189376,
+            "generated code, no line number": 117791,
+            "K-PKE: encode, decode, compress, add, copies": 92057,
+            "PRF and CBD noise": 75247,
+            "products in the NTT domain": 70603,
+            "X-Wing: SHAKE256 expansion and SHA3-256 combiner": 55131,
+            "ML-KEM: copies and buffers": 11753,
+            "decapsulation: compare and select": 9005,
+            "outside the generated code: src/lib.rs, allocation": 4785,
+            "X-Wing: copies and buffers": 2887,
+            "other": 464
+          },
+          "xwing_parts": {
+            "ML-KEM-768 decapsulation": 2851292,
+            "X25519 (shared secret)": 2518978,
+            "X25519 (public key)": 2516592,
+            "ML-KEM-768 key generation": 2500993,
+            "X-Wing's own steps": 58482
+          }
+        },
+        "plain": {
+          "instructions_per_call": 10252684,
+          "outside_the_binary": {
+            "libc.so.6": 231598,
+            "???": 126
+          },
+          "in_the_binary_by_source": {
+            "integer operations (core::num)": 4553743,
+            "generated code": 4189532,
+            "array loads and stores with bounds checks (core::slice)": 656952,
+            "loop counters (core::iter::range)": 588117,
+            "other: src/lib.rs, wiping, allocation": 32416,
+            "no line information": 201
+          },
+          "in_the_binary_by_section": {
+            "X25519": 4937833,
+            "\u00c2: compaction of the accepted candidates": 2734659,
+            "\u00c2: SHAKE128": 748178,
+            "generated code, no line number": 549093,
+            "NTT and inverse NTT": 362525,
+            "G, H and J (SHA3, SHAKE256)": 254776,
+            "\u00c2: candidates from the SHAKE128 output": 197779,
+            "K-PKE: encode, decode, compress, add, copies": 73561,
+            "products in the NTT domain": 65447,
+            "X-Wing: SHAKE256 expansion and SHA3-256 combiner": 47555,
+            "PRF and CBD noise": 41062,
+            "outside the generated code: src/lib.rs, allocation": 4788,
+            "decapsulation: compare and select": 2708,
+            "other": 465,
+            "X-Wing: copies and buffers": 347,
+            "ML-KEM: copies and buffers": 185
+          },
+          "xwing_parts": {
+            "X25519 (shared secret)": 2580099,
+            "ML-KEM-768 decapsulation": 2367463,
+            "X25519 (public key)": 2357734,
+            "ML-KEM-768 key generation": 2113417,
+            "X-Wing's own steps": 48367
+          }
+        },
+        "libcrux": {
+          "instructions_per_call": 1499473,
+          "outside_the_binary": {
+            "libc.so.6": 29608,
+            "???": 3,
+            "ld-linux-x86-64.so.2": -1
+          },
+          "libcrux_avx2_functions_that_ran": {
+            "count": 5,
+            "shortest_names": [
+              "libcrux_ml_kem::ind_cca::instantiations::avx2::generate_keypair_avx2::<3, 1152, 2400, 1184, 2, 128>",
+              "libcrux_ml_kem::ind_cpa::serialize_unpacked_secret_key::<3, 1152, 1184, libcrux_ml_kem::vector::avx2::SIMD256Vector>",
+              "libcrux_ml_kem::ind_cca::instantiations::avx2::decapsulate_avx2::<3, 2400, 1152, 1184, 1088, 1152, 960, 128, 10, 4, 320, 2, 128, 2, 128, 1120>"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "ratios": {
+    "mlkem768 keygen": {
+      "barriers_over_plain": 1.12,
+      "barriers_over_libcrux": 13.5
+    },
+    "mlkem768 encaps": {
+      "barriers_over_plain": 1.11,
+      "barriers_over_libcrux": 13.6
+    },
+    "mlkem768 decaps": {
+      "barriers_over_plain": 1.09,
+      "barriers_over_libcrux": 13.8
+    },
+    "mlkem1024 keygen": {
+      "barriers_over_plain": 1.13,
+      "barriers_over_libcrux": 16.5
+    },
+    "mlkem1024 encaps": {
+      "barriers_over_plain": 1.12,
+      "barriers_over_libcrux": 15.9
+    },
+    "mlkem1024 decaps": {
+      "barriers_over_plain": 1.14,
+      "barriers_over_libcrux": 16.0
+    },
+    "xwing keygen": {
+      "barriers_over_plain": 1.08,
+      "barriers_over_libcrux": 7.1
+    },
+    "xwing encaps": {
+      "barriers_over_plain": 1.05,
+      "barriers_over_libcrux": 6.2
+    },
+    "xwing decaps": {
+      "barriers_over_plain": 1.05,
+      "barriers_over_libcrux": 7.2
+    }
+  },
+  "not_shown": [
+    "time: see the kem-ct-rust record for timings",
+    "libcrux's own breakdown",
+    "lines that assign no scalar go to the scalar assigned last above them, so array stores, loop headers and closing braces join the section before them",
+    "the split by source names the innermost inlined function, which is not always the cause: the moves and reloads that a barrier forces can carry another line"
+  ]
+}
