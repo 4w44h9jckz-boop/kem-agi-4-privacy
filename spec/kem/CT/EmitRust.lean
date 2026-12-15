@@ -1,4 +1,5 @@
 import CT.EmitC
+import CT.Infer
 
 /-!
 # Printing programs as Rust
@@ -11,9 +12,16 @@ printer is not verified. The emitted code is tested against the interpreter, aga
 implementations and under valgrind (`spec/kem/rust/`); the Lean theorems cover the program, not
 the compiled Rust.
 
-Every variable read, every array read and the result of every operation pass through the value
-barrier `vb` (see `prelude`), so the compiler cannot use what it could infer about a value: for
-example that a mask is 0 or all ones, which would let it turn a selection into a branch.
+Every read of a secret variable or array and the result of every operation on a secret value
+pass through the value barrier `vb` (see `prelude`), so the compiler cannot use what it could
+infer about a secret value: for example that a mask is 0 or all ones, which would let it turn a
+selection into a branch. Which values are secret is given by a policy (`strict`): every value
+the function computes from its parameters, so with the receiver's public key and the
+ciphertext secret too. A value the policy makes public is the same for every input, such as a
+loop counter, an index or a table of constants; it is printed without a barrier, so the compiler
+can fold it into addresses and drop bounds checks. `KemCheck/EmitRust.lean` prints a function
+this way only if `check` passes with that policy; otherwise nothing is printed. Values that a
+`declassify` publishes stay public, as in `check`.
 
 Arrays are `[u64]` slices, indexed with Rust's bounds checks: an index outside an array stops
 the program with a panic instead of reading or writing other memory. The checker has proved
@@ -34,15 +42,42 @@ def rArr (a : Arr) : String := ident "a" a
 
 def barrier (s : String) : String := s!"vb({s})"
 
-/-- An expression; every variable read and the result of every operation go through `vb`. -/
-def exp : Exp → String
+/-- `s` through the barrier unless it is public. -/
+def guard (pub : Bool) (s : String) : String := if pub then s else barrier s
+
+/-- An operation: through the barrier unless it is public, and in parentheses if not, since
+the barrier's call was what kept Rust's precedence from regrouping it. -/
+def op (pub : Bool) (s : String) : String := if pub then s!"({s})" else barrier s
+
+/-- The arrays a statement reads or writes. -/
+def arrs : Stmt → List Arr
+  | .load _ a _ => [a]
+  | .store a _ _ => [a]
+  | .seq s t => arrs s ++ arrs t
+  | .ite _ s t => arrs s ++ arrs t
+  | .loop _ _ _ b => arrs b
+  | .whl _ _ b => arrs b
+  | _ => []
+
+/-- The policy for the barriers of a function with parameter arrays `params`: start with every
+variable and every other array public, and let `CT.Infer.infer` drop whatever receives data from
+a parameter, directly or not. The variables start at 0 and the other arrays empty in every run,
+so if `check` passes with this policy (`ct_sound`), what stays public is the same for every
+input, up to the values a `declassify` publishes. -/
+def strict (s : Stmt) (params : List Arr) : Policy :=
+  CT.Infer.infer ⟨dedup (vars s), (dedup (arrs s)).filter (!params.contains ·)⟩ s
+
+/-- An expression. A variable read is printed without a barrier if `p` makes the variable
+public, an operation if `p` makes all its operands public; the rest go through `vb`. -/
+def exp (p : Policy) (e : Exp) : String :=
+  match e with
   | .const w => s!"{w.toNat}u64"
-  | .var x => barrier (rVar x)
-  | .un .not a => barrier s!"!{exp a}"
-  | .un .neg a => barrier s!"{exp a}.wrapping_neg()"
-  | .bin op a b =>
-    let x := exp a; let y := exp b
-    barrier <| match op with
+  | .var x => guard (p.pv x) (rVar x)
+  | .un .not a => op (expPub p e) s!"!{exp p a}"
+  | .un .neg a => op (expPub p e) s!"{exp p a}.wrapping_neg()"
+  | .bin o a b =>
+    let x := exp p a; let y := exp p b
+    op (expPub p e) <| match o with
     | .add => s!"{x}.wrapping_add({y})"
     | .sub => s!"{x}.wrapping_sub({y})"
     | .mul => s!"{x}.wrapping_mul({y})"
@@ -58,28 +93,28 @@ def exp : Exp → String
 
 def pad (n : Nat) : String := "".pushn ' ' (2 * n)
 
-def stmt (d : Nat) : Stmt → String
+def stmt (p : Policy) (d : Nat) : Stmt → String
   | .skip => ""
-  | .assign x e => s!"{pad d}{rVar x} = {exp e};\n"
-  | .load x a i => s!"{pad d}{rVar x} = vb({rArr a}[ix({exp i})]);\n"
-  | .store a i e => s!"{pad d}{rArr a}[ix({exp i})] = {exp e};\n"
-  | .seq s t => stmt d s ++ stmt d t
+  | .assign x e => s!"{pad d}{rVar x} = {exp p e};\n"
+  | .load x a i => s!"{pad d}{rVar x} = {guard (p.pa a) s!"{rArr a}[ix({exp p i})]"};\n"
+  | .store a i e => s!"{pad d}{rArr a}[ix({exp p i})] = {exp p e};\n"
+  | .seq s t => stmt p d s ++ stmt p d t
   | .ite c s t =>
-    s!"{pad d}if {exp c} != 0 \{\n" ++ stmt (d + 1) s ++ s!"{pad d}} else \{\n" ++
-      stmt (d + 1) t ++ s!"{pad d}}\n"
+    s!"{pad d}if {exp p c} != 0 \{\n" ++ stmt p (d + 1) s ++ s!"{pad d}} else \{\n" ++
+      stmt p (d + 1) t ++ s!"{pad d}}\n"
   | .loop i lo hi b =>
     s!"{pad d}\{\n" ++
-    s!"{pad (d + 1)}let lo_{d}: u64 = {exp lo};\n" ++
-    s!"{pad (d + 1)}let hi_{d}: u64 = {exp hi};\n" ++
+    s!"{pad (d + 1)}let lo_{d}: u64 = {exp p lo};\n" ++
+    s!"{pad (d + 1)}let hi_{d}: u64 = {exp p hi};\n" ++
     s!"{pad (d + 1)}let n_{d}: u64 = if hi_{d} > lo_{d} \{ hi_{d} - lo_{d} } else \{ 0 };\n" ++
     s!"{pad (d + 1)}for k_{d} in 0..n_{d} \{\n" ++
-    s!"{pad (d + 2)}{rVar i} = lo_{d}.wrapping_add(k_{d});\n" ++ stmt (d + 2) b ++
+    s!"{pad (d + 2)}{rVar i} = lo_{d}.wrapping_add(k_{d});\n" ++ stmt p (d + 2) b ++
     s!"{pad (d + 1)}}\n{pad d}}\n"
   | .whl c fuel b =>
     s!"{pad d}for _ in 0..{fuel}u64 \{\n" ++
-    s!"{pad (d + 1)}if {exp c} == 0 \{\n{pad (d + 2)}break;\n{pad (d + 1)}}\n" ++
-    stmt (d + 1) b ++ s!"{pad d}}\n"
-  | .declassify x e => s!"{pad d}{rVar x} = {exp e};\n{pad d}declassified(&{rVar x});\n"
+    s!"{pad (d + 1)}if {exp p c} == 0 \{\n{pad (d + 2)}break;\n{pad (d + 1)}}\n" ++
+    stmt p (d + 1) b ++ s!"{pad d}}\n"
+  | .declassify x e => s!"{pad d}{rVar x} = {exp p e};\n{pad d}declassified(&{rVar x});\n"
 
 /-- Helpers the functions use, for the top of the generated file. -/
 def prelude : String :=
@@ -92,9 +127,10 @@ def prelude : String :=
 /-- A Rust function `pub(crate) fn name(io₁: &mut [u64], ...)`, returning the final value of
 `ret` if given. `io` arrays are parameters and must have the sizes given (checked on entry);
 `tmp` arrays are allocated zeroed on entry (the interpreter starts from an empty state) and
-overwritten with zeros before return. -/
-def function (name : String) (s : Stmt) (io tmp : List (Arr × Nat)) (ret : Option Var := none) :
-    String :=
+overwritten with zeros before return. Barriers go on what `p` leaves secret; the default, no
+variable or array public, puts one on every variable read and every operation. -/
+def function (name : String) (s : Stmt) (io tmp : List (Arr × Nat)) (ret : Option Var := none)
+    (p : Policy := ⟨[], []⟩) : String :=
   let params := ", ".intercalate (io.map fun (a, _) => s!"{rArr a}: &mut [u64]")
   let checks := io.foldl (fun acc (a, n) =>
     acc ++ s!"  assert_eq!({rArr a}.len(), {max n 1});\n") ""
@@ -105,7 +141,7 @@ def function (name : String) (s : Stmt) (io tmp : List (Arr × Nat)) (ret : Opti
   let (sig, tail) := match ret with
     | some x => (" -> u64", s!"  {rVar x}\n")
     | none => ("", "")
-  s!"pub(crate) fn {name}({params}){sig} \{\n" ++ checks ++ decls ++ tmps ++ stmt 1 s ++ wipes ++
+  s!"pub(crate) fn {name}({params}){sig} \{\n" ++ checks ++ decls ++ tmps ++ stmt p 1 s ++ wipes ++
     tail ++ "}\n"
 
 end CT.EmitRust

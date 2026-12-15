@@ -432,8 +432,8 @@ pub(crate) fn keygen(a_d: &mut [u64], a_z: &mut [u64], a_ek: &mut [u64], a_dk: &
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_Mci = lo_1.wrapping_add(k_1);
-      v_Mcx = vb(a_d[ix(vb(v_Mci))]);
-      a_Mgi[ix(vb(v_Mci))] = vb(v_Mcx);
+      v_Mcx = vb(a_d[ix(v_Mci)]);
+      a_Mgi[ix(v_Mci)] = vb(v_Mcx);
     }
   }
   a_Mgi[ix(32u64)] = 3u64;
@@ -443,7 +443,7 @@ pub(crate) fn keygen(a_d: &mut [u64], a_z: &mut [u64], a_ek: &mut [u64], a_dk: &
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MHz = lo_1.wrapping_add(k_1);
-      a_MHS[ix(vb(v_MHz))] = 0u64;
+      a_MHS[ix(v_MHz)] = 0u64;
     }
   }
   {
@@ -452,36 +452,36 @@ pub(crate) fn keygen(a_d: &mut [u64], a_z: &mut [u64], a_ek: &mut [u64], a_dk: &
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MHb = lo_1.wrapping_add(k_1);
-      if vb(vb(vb(v_MHb).wrapping_sub(0u64)) >> (63u64 & 63)) != 0 {
+      if ((v_MHb.wrapping_sub(0u64)) >> (63u64 & 63)) != 0 {
         {
           let lo_4: u64 = 0u64;
           let hi_4: u64 = 72u64;
           let n_4: u64 = if hi_4 > lo_4 { hi_4 - lo_4 } else { 0 };
           for k_4 in 0..n_4 {
             v_MHj = lo_4.wrapping_add(k_4);
-            v_MHx = vb(a_Mgi[ix(vb(vb(vb(v_MHb).wrapping_mul(72u64)).wrapping_add(vb(v_MHj))))]);
-            v_MHl = vb(a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))]);
-            a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(vb(v_MHx) << (vb(vb(vb(v_MHj) & 7u64) << (3u64 & 63)) & 63)));
+            v_MHx = vb(a_Mgi[ix(((v_MHb.wrapping_mul(72u64)).wrapping_add(v_MHj)))]);
+            v_MHl = vb(a_MHS[ix((v_MHj >> (3u64 & 63)))]);
+            a_MHS[ix((v_MHj >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(vb(v_MHx) << (((v_MHj & 7u64) << (3u64 & 63)) & 63)));
           }
         }
       } else {
       }
-      if vb(1u64.wrapping_sub(vb(vb(vb(vb(v_MHb) ^ 0u64) | vb(0u64.wrapping_sub(vb(vb(v_MHb) ^ 0u64)))) >> (63u64 & 63)))) != 0 {
+      if (1u64.wrapping_sub((((v_MHb ^ 0u64) | (0u64.wrapping_sub((v_MHb ^ 0u64)))) >> (63u64 & 63)))) != 0 {
         {
           let lo_4: u64 = 0u64;
           let hi_4: u64 = 33u64;
           let n_4: u64 = if hi_4 > lo_4 { hi_4 - lo_4 } else { 0 };
           for k_4 in 0..n_4 {
             v_MHj = lo_4.wrapping_add(k_4);
-            v_MHx = vb(a_Mgi[ix(vb(v_MHj))]);
-            v_MHl = vb(a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))]);
-            a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(vb(v_MHx) << (vb(vb(vb(v_MHj) & 7u64) << (3u64 & 63)) & 63)));
+            v_MHx = vb(a_Mgi[ix(v_MHj)]);
+            v_MHl = vb(a_MHS[ix((v_MHj >> (3u64 & 63)))]);
+            a_MHS[ix((v_MHj >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(vb(v_MHx) << (((v_MHj & 7u64) << (3u64 & 63)) & 63)));
           }
         }
-        v_MHl = vb(a_MHS[ix(vb(33u64 >> (3u64 & 63)))]);
-        a_MHS[ix(vb(33u64 >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(6u64 << (vb(vb(33u64 & 7u64) << (3u64 & 63)) & 63)));
-        v_MHl = vb(a_MHS[ix(vb(71u64 >> (3u64 & 63)))]);
-        a_MHS[ix(vb(71u64 >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(128u64 << (vb(vb(71u64 & 7u64) << (3u64 & 63)) & 63)));
+        v_MHl = vb(a_MHS[ix((33u64 >> (3u64 & 63)))]);
+        a_MHS[ix((33u64 >> (3u64 & 63)))] = vb(vb(v_MHl) ^ (6u64 << (((33u64 & 7u64) << (3u64 & 63)) & 63)));
+        v_MHl = vb(a_MHS[ix((71u64 >> (3u64 & 63)))]);
+        a_MHS[ix((71u64 >> (3u64 & 63)))] = vb(vb(v_MHl) ^ (128u64 << (((71u64 & 7u64) << (3u64 & 63)) & 63)));
       } else {
       }
       a_MHfRC[ix(0u64)] = 1u64;
@@ -624,8 +624,8 @@ pub(crate) fn keygen(a_d: &mut [u64], a_z: &mut [u64], a_ek: &mut [u64], a_dk: &
           v_MHfa22 = vb(vb(v_MHfb22) ^ vb(vb(!vb(v_MHfb23)) & vb(v_MHfb24)));
           v_MHfa23 = vb(vb(v_MHfb23) ^ vb(vb(!vb(v_MHfb24)) & vb(v_MHfb20)));
           v_MHfa24 = vb(vb(v_MHfb24) ^ vb(vb(!vb(v_MHfb20)) & vb(v_MHfb21)));
-          v_MHfrc = vb(a_MHfRC[ix(vb(v_MHfir))]);
-          v_MHfa0 = vb(vb(v_MHfa0) ^ vb(v_MHfrc));
+          v_MHfrc = a_MHfRC[ix(v_MHfir)];
+          v_MHfa0 = vb(vb(v_MHfa0) ^ v_MHfrc);
         }
       }
       a_MHS[ix(0u64)] = vb(v_MHfa0);
@@ -653,28 +653,28 @@ pub(crate) fn keygen(a_d: &mut [u64], a_z: &mut [u64], a_ek: &mut [u64], a_dk: &
       a_MHS[ix(22u64)] = vb(v_MHfa22);
       a_MHS[ix(23u64)] = vb(v_MHfa23);
       a_MHS[ix(24u64)] = vb(v_MHfa24);
-      if vb(vb(1u64.wrapping_sub(vb(vb(vb(v_MHb).wrapping_sub(0u64)) >> (63u64 & 63)))) & vb(vb(vb(v_MHb).wrapping_sub(0u64)) >> (63u64 & 63))) != 0 {
+      if ((1u64.wrapping_sub(((v_MHb.wrapping_sub(0u64)) >> (63u64 & 63)))) & ((v_MHb.wrapping_sub(0u64)) >> (63u64 & 63))) != 0 {
         {
           let lo_4: u64 = 0u64;
           let hi_4: u64 = 72u64;
           let n_4: u64 = if hi_4 > lo_4 { hi_4 - lo_4 } else { 0 };
           for k_4 in 0..n_4 {
             v_MHj = lo_4.wrapping_add(k_4);
-            v_MHl = vb(a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))]);
-            a_Mgo[ix(vb(vb(vb(v_MHb).wrapping_mul(72u64)).wrapping_add(vb(v_MHj))))] = vb(vb(vb(v_MHl) >> (vb(vb(vb(v_MHj) & 7u64) << (3u64 & 63)) & 63)) & 255u64);
+            v_MHl = vb(a_MHS[ix((v_MHj >> (3u64 & 63)))]);
+            a_Mgo[ix(((v_MHb.wrapping_mul(72u64)).wrapping_add(v_MHj)))] = vb(vb(vb(v_MHl) >> (((v_MHj & 7u64) << (3u64 & 63)) & 63)) & 255u64);
           }
         }
       } else {
       }
-      if vb(1u64.wrapping_sub(vb(vb(vb(vb(v_MHb) ^ 0u64) | vb(0u64.wrapping_sub(vb(vb(v_MHb) ^ 0u64)))) >> (63u64 & 63)))) != 0 {
+      if (1u64.wrapping_sub((((v_MHb ^ 0u64) | (0u64.wrapping_sub((v_MHb ^ 0u64)))) >> (63u64 & 63)))) != 0 {
         {
           let lo_4: u64 = 0u64;
           let hi_4: u64 = 64u64;
           let n_4: u64 = if hi_4 > lo_4 { hi_4 - lo_4 } else { 0 };
           for k_4 in 0..n_4 {
             v_MHj = lo_4.wrapping_add(k_4);
-            v_MHl = vb(a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))]);
-            a_Mgo[ix(vb(v_MHj))] = vb(vb(vb(v_MHl) >> (vb(vb(vb(v_MHj) & 7u64) << (3u64 & 63)) & 63)) & 255u64);
+            v_MHl = vb(a_MHS[ix((v_MHj >> (3u64 & 63)))]);
+            a_Mgo[ix(v_MHj)] = vb(vb(vb(v_MHl) >> (((v_MHj & 7u64) << (3u64 & 63)) & 63)) & 255u64);
           }
         }
       } else {
@@ -711,8 +711,8 @@ pub(crate) fn keygen(a_d: &mut [u64], a_z: &mut [u64], a_ek: &mut [u64], a_dk: &
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MKapi = lo_1.wrapping_add(k_1);
-      v_MKapx = vb(a_Mgo[ix(vb(v_MKapi))]);
-      a_MKaB[ix(vb(v_MKapi))] = vb(v_MKapx);
+      v_MKapx = vb(a_Mgo[ix(v_MKapi)]);
+      a_MKaB[ix(v_MKapi)] = vb(v_MKapx);
     }
   }
   {
@@ -727,15 +727,15 @@ pub(crate) fn keygen(a_d: &mut [u64], a_z: &mut [u64], a_ek: &mut [u64], a_dk: &
         let n_3: u64 = if hi_3 > lo_3 { hi_3 - lo_3 } else { 0 };
         for k_3 in 0..n_3 {
           v_MKaj = lo_3.wrapping_add(k_3);
-          a_MKaB[ix(32u64)] = vb(v_MKaj);
-          a_MKaB[ix(33u64)] = vb(v_MKai);
+          a_MKaB[ix(32u64)] = v_MKaj;
+          a_MKaB[ix(33u64)] = v_MKai;
           {
             let lo_5: u64 = 0u64;
             let hi_5: u64 = 25u64;
             let n_5: u64 = if hi_5 > lo_5 { hi_5 - lo_5 } else { 0 };
             for k_5 in 0..n_5 {
               v_MKahz = lo_5.wrapping_add(k_5);
-              a_MKaS[ix(vb(v_MKahz))] = 0u64;
+              a_MKaS[ix(v_MKahz)] = 0u64;
             }
           }
           {
@@ -744,16 +744,16 @@ pub(crate) fn keygen(a_d: &mut [u64], a_z: &mut [u64], a_ek: &mut [u64], a_dk: &
             let n_5: u64 = if hi_5 > lo_5 { hi_5 - lo_5 } else { 0 };
             for k_5 in 0..n_5 {
               v_MKahj = lo_5.wrapping_add(k_5);
-              v_MKahx = vb(a_MKaB[ix(vb(v_MKahj))]);
-              v_MKahl = vb(a_MKaS[ix(vb(vb(v_MKahj) >> (3u64 & 63)))]);
-              a_MKaS[ix(vb(vb(v_MKahj) >> (3u64 & 63)))] = vb(vb(v_MKahl) ^ vb(vb(v_MKahx) << (vb(vb(vb(v_MKahj) & 7u64) << (3u64 & 63)) & 63)));
+              v_MKahx = vb(a_MKaB[ix(v_MKahj)]);
+              v_MKahl = vb(a_MKaS[ix((v_MKahj >> (3u64 & 63)))]);
+              a_MKaS[ix((v_MKahj >> (3u64 & 63)))] = vb(vb(v_MKahl) ^ vb(vb(v_MKahx) << (((v_MKahj & 7u64) << (3u64 & 63)) & 63)));
             }
           }
-          v_MKahl = vb(a_MKaS[ix(vb(34u64 >> (3u64 & 63)))]);
-          a_MKaS[ix(vb(34u64 >> (3u64 & 63)))] = vb(vb(v_MKahl) ^ vb(31u64 << (vb(vb(34u64 & 7u64) << (3u64 & 63)) & 63)));
-          v_MKahl = vb(a_MKaS[ix(vb(167u64 >> (3u64 & 63)))]);
-          a_MKaS[ix(vb(167u64 >> (3u64 & 63)))] = vb(vb(v_MKahl) ^ vb(128u64 << (vb(vb(167u64 & 7u64) << (3u64 & 63)) & 63)));
-          v_MKao = vb(vb(vb(vb(v_MKai).wrapping_mul(3u64)).wrapping_add(vb(v_MKaj))) << (8u64 & 63));
+          v_MKahl = vb(a_MKaS[ix((34u64 >> (3u64 & 63)))]);
+          a_MKaS[ix((34u64 >> (3u64 & 63)))] = vb(vb(v_MKahl) ^ (31u64 << (((34u64 & 7u64) << (3u64 & 63)) & 63)));
+          v_MKahl = vb(a_MKaS[ix((167u64 >> (3u64 & 63)))]);
+          a_MKaS[ix((167u64 >> (3u64 & 63)))] = vb(vb(v_MKahl) ^ (128u64 << (((167u64 & 7u64) << (3u64 & 63)) & 63)));
+          v_MKao = (((v_MKai.wrapping_mul(3u64)).wrapping_add(v_MKaj)) << (8u64 & 63));
           v_MKac = 0u64;
           {
             let lo_5: u64 = 0u64;
@@ -773,16 +773,16 @@ pub(crate) fn keygen(a_d: &mut [u64], a_z: &mut [u64], a_ek: &mut [u64], a_dk: &
                     let n_9: u64 = if hi_9 > lo_9 { hi_9 - lo_9 } else { 0 };
                     for k_9 in 0..n_9 {
                       v_MKahfx = lo_9.wrapping_add(k_9);
-                      v_MKahft = vb(a_MKaS[ix(vb(v_MKahfx))]);
-                      v_MKahfu = vb(a_MKaS[ix(vb(vb(v_MKahfx).wrapping_add(5u64)))]);
+                      v_MKahft = vb(a_MKaS[ix(v_MKahfx)]);
+                      v_MKahfu = vb(a_MKaS[ix((v_MKahfx.wrapping_add(5u64)))]);
                       v_MKahft = vb(vb(v_MKahft) ^ vb(v_MKahfu));
-                      v_MKahfu = vb(a_MKaS[ix(vb(vb(v_MKahfx).wrapping_add(10u64)))]);
+                      v_MKahfu = vb(a_MKaS[ix((v_MKahfx.wrapping_add(10u64)))]);
                       v_MKahft = vb(vb(v_MKahft) ^ vb(v_MKahfu));
-                      v_MKahfu = vb(a_MKaS[ix(vb(vb(v_MKahfx).wrapping_add(15u64)))]);
+                      v_MKahfu = vb(a_MKaS[ix((v_MKahfx.wrapping_add(15u64)))]);
                       v_MKahft = vb(vb(v_MKahft) ^ vb(v_MKahfu));
-                      v_MKahfu = vb(a_MKaS[ix(vb(vb(v_MKahfx).wrapping_add(20u64)))]);
+                      v_MKahfu = vb(a_MKaS[ix((v_MKahfx.wrapping_add(20u64)))]);
                       v_MKahft = vb(vb(v_MKahft) ^ vb(v_MKahfu));
-                      a_MKahfC[ix(vb(v_MKahfx))] = vb(v_MKahft);
+                      a_MKahfC[ix(v_MKahfx)] = vb(v_MKahft);
                     }
                   }
                   {
@@ -791,8 +791,8 @@ pub(crate) fn keygen(a_d: &mut [u64], a_z: &mut [u64], a_ek: &mut [u64], a_dk: &
                     let n_9: u64 = if hi_9 > lo_9 { hi_9 - lo_9 } else { 0 };
                     for k_9 in 0..n_9 {
                       v_MKahfx = lo_9.wrapping_add(k_9);
-                      v_MKahft = vb(a_MKahfC[ix(vb(ct_mod(vb(vb(v_MKahfx).wrapping_add(4u64)), 5u64)))]);
-                      v_MKahfu = vb(a_MKahfC[ix(vb(ct_mod(vb(vb(v_MKahfx).wrapping_add(1u64)), 5u64)))]);
+                      v_MKahft = vb(a_MKahfC[ix((ct_mod((v_MKahfx.wrapping_add(4u64)), 5u64)))]);
+                      v_MKahfu = vb(a_MKahfC[ix((ct_mod((v_MKahfx.wrapping_add(1u64)), 5u64)))]);
                       v_MKahft = vb(vb(v_MKahft) ^ vb(vb(vb(v_MKahfu) << (1u64 & 63)) | vb(vb(v_MKahfu) >> (63u64 & 63))));
                       {
                         let lo_11: u64 = 0u64;
@@ -800,8 +800,8 @@ pub(crate) fn keygen(a_d: &mut [u64], a_z: &mut [u64], a_ek: &mut [u64], a_dk: &
                         let n_11: u64 = if hi_11 > lo_11 { hi_11 - lo_11 } else { 0 };
                         for k_11 in 0..n_11 {
                           v_MKahfy = lo_11.wrapping_add(k_11);
-                          v_MKahfw = vb(a_MKaS[ix(vb(vb(v_MKahfx).wrapping_add(vb(vb(v_MKahfy).wrapping_mul(5u64)))))]);
-                          a_MKaS[ix(vb(vb(v_MKahfx).wrapping_add(vb(vb(v_MKahfy).wrapping_mul(5u64)))))] = vb(vb(v_MKahfw) ^ vb(v_MKahft));
+                          v_MKahfw = vb(a_MKaS[ix((v_MKahfx.wrapping_add((v_MKahfy.wrapping_mul(5u64)))))]);
+                          a_MKaS[ix((v_MKahfx.wrapping_add((v_MKahfy.wrapping_mul(5u64)))))] = vb(vb(v_MKahfw) ^ vb(v_MKahft));
                         }
                       }
                     }
@@ -868,15 +868,15 @@ pub(crate) fn keygen(a_d: &mut [u64], a_z: &mut [u64], a_ek: &mut [u64], a_dk: &
                         let n_11: u64 = if hi_11 > lo_11 { hi_11 - lo_11 } else { 0 };
                         for k_11 in 0..n_11 {
                           v_MKahfx = lo_11.wrapping_add(k_11);
-                          v_MKahft = vb(a_MKahfB[ix(vb(vb(v_MKahfx).wrapping_add(vb(vb(v_MKahfy).wrapping_mul(5u64)))))]);
-                          v_MKahfu = vb(a_MKahfB[ix(vb(vb(ct_mod(vb(vb(v_MKahfx).wrapping_add(1u64)), 5u64)).wrapping_add(vb(vb(v_MKahfy).wrapping_mul(5u64)))))]);
-                          v_MKahfw = vb(a_MKahfB[ix(vb(vb(ct_mod(vb(vb(v_MKahfx).wrapping_add(2u64)), 5u64)).wrapping_add(vb(vb(v_MKahfy).wrapping_mul(5u64)))))]);
-                          a_MKaS[ix(vb(vb(v_MKahfx).wrapping_add(vb(vb(v_MKahfy).wrapping_mul(5u64)))))] = vb(vb(v_MKahft) ^ vb(vb(!vb(v_MKahfu)) & vb(v_MKahfw)));
+                          v_MKahft = vb(a_MKahfB[ix((v_MKahfx.wrapping_add((v_MKahfy.wrapping_mul(5u64)))))]);
+                          v_MKahfu = vb(a_MKahfB[ix(((ct_mod((v_MKahfx.wrapping_add(1u64)), 5u64)).wrapping_add((v_MKahfy.wrapping_mul(5u64)))))]);
+                          v_MKahfw = vb(a_MKahfB[ix(((ct_mod((v_MKahfx.wrapping_add(2u64)), 5u64)).wrapping_add((v_MKahfy.wrapping_mul(5u64)))))]);
+                          a_MKaS[ix((v_MKahfx.wrapping_add((v_MKahfy.wrapping_mul(5u64)))))] = vb(vb(v_MKahft) ^ vb(vb(!vb(v_MKahfu)) & vb(v_MKahfw)));
                         }
                       }
                     }
                   }
-                  v_MKahft = vb(a_MKahfK[ix(vb(v_MKahfr))]);
+                  v_MKahft = a_MKahfK[ix(v_MKahfr)];
                   v_MKahfu = vb(a_MKaS[ix(0u64)]);
                   a_MKaS[ix(0u64)] = vb(vb(v_MKahfu) ^ vb(v_MKahft));
                 }
@@ -887,8 +887,8 @@ pub(crate) fn keygen(a_d: &mut [u64], a_z: &mut [u64], a_ek: &mut [u64], a_dk: &
                 let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
                 for k_7 in 0..n_7 {
                   v_MKahj = lo_7.wrapping_add(k_7);
-                  v_MKahl = vb(a_MKaS[ix(vb(vb(v_MKahj) >> (3u64 & 63)))]);
-                  a_MKaC[ix(vb(v_MKahj))] = vb(vb(vb(v_MKahl) >> (vb(vb(vb(v_MKahj) & 7u64) << (3u64 & 63)) & 63)) & 255u64);
+                  v_MKahl = vb(a_MKaS[ix((v_MKahj >> (3u64 & 63)))]);
+                  a_MKaC[ix(v_MKahj)] = vb(vb(vb(v_MKahl) >> (((v_MKahj & 7u64) << (3u64 & 63)) & 63)) & 255u64);
                 }
               }
               {
@@ -897,16 +897,16 @@ pub(crate) fn keygen(a_d: &mut [u64], a_z: &mut [u64], a_ek: &mut [u64], a_dk: &
                 let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
                 for k_7 in 0..n_7 {
                   v_MKat = lo_7.wrapping_add(k_7);
-                  v_MKab0 = vb(a_MKaC[ix(vb(vb(v_MKat).wrapping_mul(3u64)))]);
-                  v_MKab1 = vb(a_MKaC[ix(vb(vb(vb(v_MKat).wrapping_mul(3u64)).wrapping_add(1u64)))]);
-                  v_MKab2 = vb(a_MKaC[ix(vb(vb(vb(v_MKat).wrapping_mul(3u64)).wrapping_add(2u64)))]);
+                  v_MKab0 = vb(a_MKaC[ix((v_MKat.wrapping_mul(3u64)))]);
+                  v_MKab1 = vb(a_MKaC[ix(((v_MKat.wrapping_mul(3u64)).wrapping_add(1u64)))]);
+                  v_MKab2 = vb(a_MKaC[ix(((v_MKat.wrapping_mul(3u64)).wrapping_add(2u64)))]);
                   v_MKae = vb(vb(v_MKab0) | vb(vb(vb(v_MKab1) & 15u64) << (8u64 & 63)));
                   v_MKaa = vb(vb(vb(v_MKae).wrapping_sub(3329u64)) >> (63u64 & 63));
-                  a_MKaW[ix(vb(vb(vb(v_MKak).wrapping_mul(112u64)).wrapping_add(vb(vb(v_MKat).wrapping_mul(2u64)))))] = vb(vb(0u64.wrapping_sub(vb(v_MKaa))) & vb(vb(vb(1u64 << (31u64 & 63)) | vb(vb(vb(vb(vb(v_MKak).wrapping_mul(112u64)).wrapping_add(vb(vb(v_MKat).wrapping_mul(2u64)))).wrapping_sub(vb(v_MKac))) << (16u64 & 63))) | vb(v_MKae)));
+                  a_MKaW[ix(((v_MKak.wrapping_mul(112u64)).wrapping_add((v_MKat.wrapping_mul(2u64)))))] = vb(vb(0u64.wrapping_sub(vb(v_MKaa))) & vb(vb((1u64 << (31u64 & 63)) | vb(vb(((v_MKak.wrapping_mul(112u64)).wrapping_add((v_MKat.wrapping_mul(2u64)))).wrapping_sub(vb(v_MKac))) << (16u64 & 63))) | vb(v_MKae)));
                   v_MKac = vb(vb(v_MKac).wrapping_add(vb(v_MKaa)));
                   v_MKae = vb(vb(vb(v_MKab1) >> (4u64 & 63)) | vb(vb(v_MKab2) << (4u64 & 63)));
                   v_MKaa = vb(vb(vb(v_MKae).wrapping_sub(3329u64)) >> (63u64 & 63));
-                  a_MKaW[ix(vb(vb(vb(vb(v_MKak).wrapping_mul(112u64)).wrapping_add(vb(vb(v_MKat).wrapping_mul(2u64)))).wrapping_add(1u64)))] = vb(vb(0u64.wrapping_sub(vb(v_MKaa))) & vb(vb(vb(1u64 << (31u64 & 63)) | vb(vb(vb(vb(vb(vb(v_MKak).wrapping_mul(112u64)).wrapping_add(vb(vb(v_MKat).wrapping_mul(2u64)))).wrapping_add(1u64)).wrapping_sub(vb(v_MKac))) << (16u64 & 63))) | vb(v_MKae)));
+                  a_MKaW[ix((((v_MKak.wrapping_mul(112u64)).wrapping_add((v_MKat.wrapping_mul(2u64)))).wrapping_add(1u64)))] = vb(vb(0u64.wrapping_sub(vb(v_MKaa))) & vb(vb((1u64 << (31u64 & 63)) | vb(vb((((v_MKak.wrapping_mul(112u64)).wrapping_add((v_MKat.wrapping_mul(2u64)))).wrapping_add(1u64)).wrapping_sub(vb(v_MKac))) << (16u64 & 63))) | vb(v_MKae)));
                   v_MKac = vb(vb(v_MKac).wrapping_add(vb(v_MKaa)));
                 }
               }
@@ -920,23 +920,23 @@ pub(crate) fn keygen(a_d: &mut [u64], a_z: &mut [u64], a_ek: &mut [u64], a_dk: &
               v_MKar = lo_5.wrapping_add(k_5);
               {
                 let lo_7: u64 = 0u64;
-                let hi_7: u64 = vb(560u64.wrapping_sub(vb(1u64 << (vb(v_MKar) & 63))));
+                let hi_7: u64 = (560u64.wrapping_sub((1u64 << (v_MKar & 63))));
                 let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
                 for k_7 in 0..n_7 {
                   v_MKas = lo_7.wrapping_add(k_7);
-                  v_MKax = vb(a_MKaW[ix(vb(v_MKas))]);
-                  v_MKay = vb(a_MKaW[ix(vb(vb(v_MKas).wrapping_add(vb(1u64 << (vb(v_MKar) & 63)))))]);
-                  a_MKaW[ix(vb(v_MKas))] = vb(vb(vb(v_MKay) & vb(0u64.wrapping_sub(vb(vb(vb(vb(v_MKay) >> (31u64 & 63)) & vb(vb(v_MKay) >> (vb(vb(v_MKar).wrapping_add(16u64)) & 63))) & 1u64)))) | vb(vb(v_MKax) & vb(0u64.wrapping_sub(vb(vb(vb(vb(v_MKax) >> (31u64 & 63)) & vb(vb(vb(v_MKax) >> (vb(vb(v_MKar).wrapping_add(16u64)) & 63)) ^ 1u64)) & 1u64)))));
+                  v_MKax = vb(a_MKaW[ix(v_MKas)]);
+                  v_MKay = vb(a_MKaW[ix((v_MKas.wrapping_add((1u64 << (v_MKar & 63)))))]);
+                  a_MKaW[ix(v_MKas)] = vb(vb(vb(v_MKay) & vb(0u64.wrapping_sub(vb(vb(vb(vb(v_MKay) >> (31u64 & 63)) & vb(vb(v_MKay) >> ((v_MKar.wrapping_add(16u64)) & 63))) & 1u64)))) | vb(vb(v_MKax) & vb(0u64.wrapping_sub(vb(vb(vb(vb(v_MKax) >> (31u64 & 63)) & vb(vb(vb(v_MKax) >> ((v_MKar.wrapping_add(16u64)) & 63)) ^ 1u64)) & 1u64)))));
                 }
               }
               {
-                let lo_7: u64 = vb(560u64.wrapping_sub(vb(1u64 << (vb(v_MKar) & 63))));
+                let lo_7: u64 = (560u64.wrapping_sub((1u64 << (v_MKar & 63))));
                 let hi_7: u64 = 560u64;
                 let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
                 for k_7 in 0..n_7 {
                   v_MKas = lo_7.wrapping_add(k_7);
-                  v_MKax = vb(a_MKaW[ix(vb(v_MKas))]);
-                  a_MKaW[ix(vb(v_MKas))] = vb(vb(v_MKax) & vb(0u64.wrapping_sub(vb(vb(vb(vb(v_MKax) >> (31u64 & 63)) & vb(vb(vb(v_MKax) >> (vb(vb(v_MKar).wrapping_add(16u64)) & 63)) ^ 1u64)) & 1u64))));
+                  v_MKax = vb(a_MKaW[ix(v_MKas)]);
+                  a_MKaW[ix(v_MKas)] = vb(vb(v_MKax) & vb(0u64.wrapping_sub(vb(vb(vb(vb(v_MKax) >> (31u64 & 63)) & vb(vb(vb(v_MKax) >> ((v_MKar.wrapping_add(16u64)) & 63)) ^ 1u64)) & 1u64))));
                 }
               }
             }
@@ -947,17 +947,17 @@ pub(crate) fn keygen(a_d: &mut [u64], a_z: &mut [u64], a_ek: &mut [u64], a_dk: &
             let n_5: u64 = if hi_5 > lo_5 { hi_5 - lo_5 } else { 0 };
             for k_5 in 0..n_5 {
               v_MKas = lo_5.wrapping_add(k_5);
-              v_MKax = vb(a_MKaW[ix(vb(v_MKas))]);
-              a_MKA[ix(vb(vb(v_MKao).wrapping_add(vb(v_MKas))))] = vb(vb(v_MKax) & 4095u64);
+              v_MKax = vb(a_MKaW[ix(v_MKas)]);
+              a_MKA[ix((v_MKao.wrapping_add(v_MKas)))] = vb(vb(v_MKax) & 4095u64);
             }
           }
           v_MKaf = vb(vb(vb(v_MKac).wrapping_sub(256u64)) >> (63u64 & 63));
           declassified(&v_MKaf);
-          if vb(v_MKaf) != 0 {
+          if v_MKaf != 0 {
             v_MKan = vb(v_MKac);
             declassified(&v_MKan);
             for _ in 0..1024u64 {
-              if vb(vb(vb(v_MKan).wrapping_sub(256u64)) >> (63u64 & 63)) == 0 {
+              if ((v_MKan.wrapping_sub(256u64)) >> (63u64 & 63)) == 0 {
                 break;
               }
               {
@@ -972,16 +972,16 @@ pub(crate) fn keygen(a_d: &mut [u64], a_z: &mut [u64], a_ek: &mut [u64], a_dk: &
                     let n_9: u64 = if hi_9 > lo_9 { hi_9 - lo_9 } else { 0 };
                     for k_9 in 0..n_9 {
                       v_MKahfx = lo_9.wrapping_add(k_9);
-                      v_MKahft = vb(a_MKaS[ix(vb(v_MKahfx))]);
-                      v_MKahfu = vb(a_MKaS[ix(vb(vb(v_MKahfx).wrapping_add(5u64)))]);
+                      v_MKahft = vb(a_MKaS[ix(v_MKahfx)]);
+                      v_MKahfu = vb(a_MKaS[ix((v_MKahfx.wrapping_add(5u64)))]);
                       v_MKahft = vb(vb(v_MKahft) ^ vb(v_MKahfu));
-                      v_MKahfu = vb(a_MKaS[ix(vb(vb(v_MKahfx).wrapping_add(10u64)))]);
+                      v_MKahfu = vb(a_MKaS[ix((v_MKahfx.wrapping_add(10u64)))]);
                       v_MKahft = vb(vb(v_MKahft) ^ vb(v_MKahfu));
-                      v_MKahfu = vb(a_MKaS[ix(vb(vb(v_MKahfx).wrapping_add(15u64)))]);
+                      v_MKahfu = vb(a_MKaS[ix((v_MKahfx.wrapping_add(15u64)))]);
                       v_MKahft = vb(vb(v_MKahft) ^ vb(v_MKahfu));
-                      v_MKahfu = vb(a_MKaS[ix(vb(vb(v_MKahfx).wrapping_add(20u64)))]);
+                      v_MKahfu = vb(a_MKaS[ix((v_MKahfx.wrapping_add(20u64)))]);
                       v_MKahft = vb(vb(v_MKahft) ^ vb(v_MKahfu));
-                      a_MKahfC[ix(vb(v_MKahfx))] = vb(v_MKahft);
+                      a_MKahfC[ix(v_MKahfx)] = vb(v_MKahft);
                     }
                   }
                   {
@@ -990,8 +990,8 @@ pub(crate) fn keygen(a_d: &mut [u64], a_z: &mut [u64], a_ek: &mut [u64], a_dk: &
                     let n_9: u64 = if hi_9 > lo_9 { hi_9 - lo_9 } else { 0 };
                     for k_9 in 0..n_9 {
                       v_MKahfx = lo_9.wrapping_add(k_9);
-                      v_MKahft = vb(a_MKahfC[ix(vb(ct_mod(vb(vb(v_MKahfx).wrapping_add(4u64)), 5u64)))]);
-                      v_MKahfu = vb(a_MKahfC[ix(vb(ct_mod(vb(vb(v_MKahfx).wrapping_add(1u64)), 5u64)))]);
+                      v_MKahft = vb(a_MKahfC[ix((ct_mod((v_MKahfx.wrapping_add(4u64)), 5u64)))]);
+                      v_MKahfu = vb(a_MKahfC[ix((ct_mod((v_MKahfx.wrapping_add(1u64)), 5u64)))]);
                       v_MKahft = vb(vb(v_MKahft) ^ vb(vb(vb(v_MKahfu) << (1u64 & 63)) | vb(vb(v_MKahfu) >> (63u64 & 63))));
                       {
                         let lo_11: u64 = 0u64;
@@ -999,8 +999,8 @@ pub(crate) fn keygen(a_d: &mut [u64], a_z: &mut [u64], a_ek: &mut [u64], a_dk: &
                         let n_11: u64 = if hi_11 > lo_11 { hi_11 - lo_11 } else { 0 };
                         for k_11 in 0..n_11 {
                           v_MKahfy = lo_11.wrapping_add(k_11);
-                          v_MKahfw = vb(a_MKaS[ix(vb(vb(v_MKahfx).wrapping_add(vb(vb(v_MKahfy).wrapping_mul(5u64)))))]);
-                          a_MKaS[ix(vb(vb(v_MKahfx).wrapping_add(vb(vb(v_MKahfy).wrapping_mul(5u64)))))] = vb(vb(v_MKahfw) ^ vb(v_MKahft));
+                          v_MKahfw = vb(a_MKaS[ix((v_MKahfx.wrapping_add((v_MKahfy.wrapping_mul(5u64)))))]);
+                          a_MKaS[ix((v_MKahfx.wrapping_add((v_MKahfy.wrapping_mul(5u64)))))] = vb(vb(v_MKahfw) ^ vb(v_MKahft));
                         }
                       }
                     }
@@ -1067,15 +1067,15 @@ pub(crate) fn keygen(a_d: &mut [u64], a_z: &mut [u64], a_ek: &mut [u64], a_dk: &
                         let n_11: u64 = if hi_11 > lo_11 { hi_11 - lo_11 } else { 0 };
                         for k_11 in 0..n_11 {
                           v_MKahfx = lo_11.wrapping_add(k_11);
-                          v_MKahft = vb(a_MKahfB[ix(vb(vb(v_MKahfx).wrapping_add(vb(vb(v_MKahfy).wrapping_mul(5u64)))))]);
-                          v_MKahfu = vb(a_MKahfB[ix(vb(vb(ct_mod(vb(vb(v_MKahfx).wrapping_add(1u64)), 5u64)).wrapping_add(vb(vb(v_MKahfy).wrapping_mul(5u64)))))]);
-                          v_MKahfw = vb(a_MKahfB[ix(vb(vb(ct_mod(vb(vb(v_MKahfx).wrapping_add(2u64)), 5u64)).wrapping_add(vb(vb(v_MKahfy).wrapping_mul(5u64)))))]);
-                          a_MKaS[ix(vb(vb(v_MKahfx).wrapping_add(vb(vb(v_MKahfy).wrapping_mul(5u64)))))] = vb(vb(v_MKahft) ^ vb(vb(!vb(v_MKahfu)) & vb(v_MKahfw)));
+                          v_MKahft = vb(a_MKahfB[ix((v_MKahfx.wrapping_add((v_MKahfy.wrapping_mul(5u64)))))]);
+                          v_MKahfu = vb(a_MKahfB[ix(((ct_mod((v_MKahfx.wrapping_add(1u64)), 5u64)).wrapping_add((v_MKahfy.wrapping_mul(5u64)))))]);
+                          v_MKahfw = vb(a_MKahfB[ix(((ct_mod((v_MKahfx.wrapping_add(2u64)), 5u64)).wrapping_add((v_MKahfy.wrapping_mul(5u64)))))]);
+                          a_MKaS[ix((v_MKahfx.wrapping_add((v_MKahfy.wrapping_mul(5u64)))))] = vb(vb(v_MKahft) ^ vb(vb(!vb(v_MKahfu)) & vb(v_MKahfw)));
                         }
                       }
                     }
                   }
-                  v_MKahft = vb(a_MKahfK[ix(vb(v_MKahfr))]);
+                  v_MKahft = a_MKahfK[ix(v_MKahfr)];
                   v_MKahfu = vb(a_MKaS[ix(0u64)]);
                   a_MKaS[ix(0u64)] = vb(vb(v_MKahfu) ^ vb(v_MKahft));
                 }
@@ -1086,8 +1086,8 @@ pub(crate) fn keygen(a_d: &mut [u64], a_z: &mut [u64], a_ek: &mut [u64], a_dk: &
                 let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
                 for k_7 in 0..n_7 {
                   v_MKahj = lo_7.wrapping_add(k_7);
-                  v_MKahl = vb(a_MKaS[ix(vb(vb(v_MKahj) >> (3u64 & 63)))]);
-                  a_MKaC[ix(vb(v_MKahj))] = vb(vb(vb(v_MKahl) >> (vb(vb(vb(v_MKahj) & 7u64) << (3u64 & 63)) & 63)) & 255u64);
+                  v_MKahl = vb(a_MKaS[ix((v_MKahj >> (3u64 & 63)))]);
+                  a_MKaC[ix(v_MKahj)] = vb(vb(vb(v_MKahl) >> (((v_MKahj & 7u64) << (3u64 & 63)) & 63)) & 255u64);
                 }
               }
               {
@@ -1096,21 +1096,21 @@ pub(crate) fn keygen(a_d: &mut [u64], a_z: &mut [u64], a_ek: &mut [u64], a_dk: &
                 let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
                 for k_7 in 0..n_7 {
                   v_MKat = lo_7.wrapping_add(k_7);
-                  v_MKab0 = vb(a_MKaC[ix(vb(vb(v_MKat).wrapping_mul(3u64)))]);
-                  v_MKab1 = vb(a_MKaC[ix(vb(vb(vb(v_MKat).wrapping_mul(3u64)).wrapping_add(1u64)))]);
-                  v_MKab2 = vb(a_MKaC[ix(vb(vb(vb(v_MKat).wrapping_mul(3u64)).wrapping_add(2u64)))]);
+                  v_MKab0 = vb(a_MKaC[ix((v_MKat.wrapping_mul(3u64)))]);
+                  v_MKab1 = vb(a_MKaC[ix(((v_MKat.wrapping_mul(3u64)).wrapping_add(1u64)))]);
+                  v_MKab2 = vb(a_MKaC[ix(((v_MKat.wrapping_mul(3u64)).wrapping_add(2u64)))]);
                   v_MKad1 = vb(vb(v_MKab0) | vb(vb(vb(v_MKab1) & 15u64) << (8u64 & 63)));
                   declassified(&v_MKad1);
                   v_MKad2 = vb(vb(vb(v_MKab1) >> (4u64 & 63)) | vb(vb(v_MKab2) << (4u64 & 63)));
                   declassified(&v_MKad2);
-                  if vb(vb(vb(vb(v_MKad1).wrapping_sub(3329u64)) >> (63u64 & 63)) & vb(vb(vb(v_MKan).wrapping_sub(256u64)) >> (63u64 & 63))) != 0 {
-                    a_MKA[ix(vb(vb(v_MKao).wrapping_add(vb(v_MKan))))] = vb(v_MKad1);
-                    v_MKan = vb(vb(v_MKan).wrapping_add(1u64));
+                  if (((v_MKad1.wrapping_sub(3329u64)) >> (63u64 & 63)) & ((v_MKan.wrapping_sub(256u64)) >> (63u64 & 63))) != 0 {
+                    a_MKA[ix((v_MKao.wrapping_add(v_MKan)))] = v_MKad1;
+                    v_MKan = (v_MKan.wrapping_add(1u64));
                   } else {
                   }
-                  if vb(vb(vb(vb(v_MKad2).wrapping_sub(3329u64)) >> (63u64 & 63)) & vb(vb(vb(v_MKan).wrapping_sub(256u64)) >> (63u64 & 63))) != 0 {
-                    a_MKA[ix(vb(vb(v_MKao).wrapping_add(vb(v_MKan))))] = vb(v_MKad2);
-                    v_MKan = vb(vb(v_MKan).wrapping_add(1u64));
+                  if (((v_MKad2.wrapping_sub(3329u64)) >> (63u64 & 63)) & ((v_MKan.wrapping_sub(256u64)) >> (63u64 & 63))) != 0 {
+                    a_MKA[ix((v_MKao.wrapping_add(v_MKan)))] = v_MKad2;
+                    v_MKan = (v_MKan.wrapping_add(1u64));
                   } else {
                   }
                 }
@@ -1128,8 +1128,8 @@ pub(crate) fn keygen(a_d: &mut [u64], a_z: &mut [u64], a_ek: &mut [u64], a_dk: &
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MKrpi = lo_1.wrapping_add(k_1);
-      v_MKrpx = vb(a_Mgo[ix(vb(32u64.wrapping_add(vb(v_MKrpi))))]);
-      a_MKrP[ix(vb(v_MKrpi))] = vb(v_MKrpx);
+      v_MKrpx = vb(a_Mgo[ix((32u64.wrapping_add(v_MKrpi)))]);
+      a_MKrP[ix(v_MKrpi)] = vb(v_MKrpx);
     }
   }
   {
@@ -1138,14 +1138,14 @@ pub(crate) fn keygen(a_d: &mut [u64], a_z: &mut [u64], a_ek: &mut [u64], a_dk: &
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MKri = lo_1.wrapping_add(k_1);
-      a_MKrP[ix(32u64)] = vb(vb(v_MKri).wrapping_add(0u64));
+      a_MKrP[ix(32u64)] = (v_MKri.wrapping_add(0u64));
       {
         let lo_3: u64 = 0u64;
         let hi_3: u64 = 25u64;
         let n_3: u64 = if hi_3 > lo_3 { hi_3 - lo_3 } else { 0 };
         for k_3 in 0..n_3 {
           v_MHz = lo_3.wrapping_add(k_3);
-          a_MHS[ix(vb(v_MHz))] = 0u64;
+          a_MHS[ix(v_MHz)] = 0u64;
         }
       }
       {
@@ -1154,36 +1154,36 @@ pub(crate) fn keygen(a_d: &mut [u64], a_z: &mut [u64], a_ek: &mut [u64], a_dk: &
         let n_3: u64 = if hi_3 > lo_3 { hi_3 - lo_3 } else { 0 };
         for k_3 in 0..n_3 {
           v_MHb = lo_3.wrapping_add(k_3);
-          if vb(vb(vb(v_MHb).wrapping_sub(0u64)) >> (63u64 & 63)) != 0 {
+          if ((v_MHb.wrapping_sub(0u64)) >> (63u64 & 63)) != 0 {
             {
               let lo_6: u64 = 0u64;
               let hi_6: u64 = 136u64;
               let n_6: u64 = if hi_6 > lo_6 { hi_6 - lo_6 } else { 0 };
               for k_6 in 0..n_6 {
                 v_MHj = lo_6.wrapping_add(k_6);
-                v_MHx = vb(a_MKrP[ix(vb(vb(vb(v_MHb).wrapping_mul(136u64)).wrapping_add(vb(v_MHj))))]);
-                v_MHl = vb(a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))]);
-                a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(vb(v_MHx) << (vb(vb(vb(v_MHj) & 7u64) << (3u64 & 63)) & 63)));
+                v_MHx = vb(a_MKrP[ix(((v_MHb.wrapping_mul(136u64)).wrapping_add(v_MHj)))]);
+                v_MHl = vb(a_MHS[ix((v_MHj >> (3u64 & 63)))]);
+                a_MHS[ix((v_MHj >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(vb(v_MHx) << (((v_MHj & 7u64) << (3u64 & 63)) & 63)));
               }
             }
           } else {
           }
-          if vb(1u64.wrapping_sub(vb(vb(vb(vb(v_MHb) ^ 0u64) | vb(0u64.wrapping_sub(vb(vb(v_MHb) ^ 0u64)))) >> (63u64 & 63)))) != 0 {
+          if (1u64.wrapping_sub((((v_MHb ^ 0u64) | (0u64.wrapping_sub((v_MHb ^ 0u64)))) >> (63u64 & 63)))) != 0 {
             {
               let lo_6: u64 = 0u64;
               let hi_6: u64 = 33u64;
               let n_6: u64 = if hi_6 > lo_6 { hi_6 - lo_6 } else { 0 };
               for k_6 in 0..n_6 {
                 v_MHj = lo_6.wrapping_add(k_6);
-                v_MHx = vb(a_MKrP[ix(vb(v_MHj))]);
-                v_MHl = vb(a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))]);
-                a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(vb(v_MHx) << (vb(vb(vb(v_MHj) & 7u64) << (3u64 & 63)) & 63)));
+                v_MHx = vb(a_MKrP[ix(v_MHj)]);
+                v_MHl = vb(a_MHS[ix((v_MHj >> (3u64 & 63)))]);
+                a_MHS[ix((v_MHj >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(vb(v_MHx) << (((v_MHj & 7u64) << (3u64 & 63)) & 63)));
               }
             }
-            v_MHl = vb(a_MHS[ix(vb(33u64 >> (3u64 & 63)))]);
-            a_MHS[ix(vb(33u64 >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(31u64 << (vb(vb(33u64 & 7u64) << (3u64 & 63)) & 63)));
-            v_MHl = vb(a_MHS[ix(vb(135u64 >> (3u64 & 63)))]);
-            a_MHS[ix(vb(135u64 >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(128u64 << (vb(vb(135u64 & 7u64) << (3u64 & 63)) & 63)));
+            v_MHl = vb(a_MHS[ix((33u64 >> (3u64 & 63)))]);
+            a_MHS[ix((33u64 >> (3u64 & 63)))] = vb(vb(v_MHl) ^ (31u64 << (((33u64 & 7u64) << (3u64 & 63)) & 63)));
+            v_MHl = vb(a_MHS[ix((135u64 >> (3u64 & 63)))]);
+            a_MHS[ix((135u64 >> (3u64 & 63)))] = vb(vb(v_MHl) ^ (128u64 << (((135u64 & 7u64) << (3u64 & 63)) & 63)));
           } else {
           }
           a_MHfRC[ix(0u64)] = 1u64;
@@ -1326,8 +1326,8 @@ pub(crate) fn keygen(a_d: &mut [u64], a_z: &mut [u64], a_ek: &mut [u64], a_dk: &
               v_MHfa22 = vb(vb(v_MHfb22) ^ vb(vb(!vb(v_MHfb23)) & vb(v_MHfb24)));
               v_MHfa23 = vb(vb(v_MHfb23) ^ vb(vb(!vb(v_MHfb24)) & vb(v_MHfb20)));
               v_MHfa24 = vb(vb(v_MHfb24) ^ vb(vb(!vb(v_MHfb20)) & vb(v_MHfb21)));
-              v_MHfrc = vb(a_MHfRC[ix(vb(v_MHfir))]);
-              v_MHfa0 = vb(vb(v_MHfa0) ^ vb(v_MHfrc));
+              v_MHfrc = a_MHfRC[ix(v_MHfir)];
+              v_MHfa0 = vb(vb(v_MHfa0) ^ v_MHfrc);
             }
           }
           a_MHS[ix(0u64)] = vb(v_MHfa0);
@@ -1355,28 +1355,28 @@ pub(crate) fn keygen(a_d: &mut [u64], a_z: &mut [u64], a_ek: &mut [u64], a_dk: &
           a_MHS[ix(22u64)] = vb(v_MHfa22);
           a_MHS[ix(23u64)] = vb(v_MHfa23);
           a_MHS[ix(24u64)] = vb(v_MHfa24);
-          if vb(vb(1u64.wrapping_sub(vb(vb(vb(v_MHb).wrapping_sub(0u64)) >> (63u64 & 63)))) & vb(vb(vb(v_MHb).wrapping_sub(0u64)) >> (63u64 & 63))) != 0 {
+          if ((1u64.wrapping_sub(((v_MHb.wrapping_sub(0u64)) >> (63u64 & 63)))) & ((v_MHb.wrapping_sub(0u64)) >> (63u64 & 63))) != 0 {
             {
               let lo_6: u64 = 0u64;
               let hi_6: u64 = 136u64;
               let n_6: u64 = if hi_6 > lo_6 { hi_6 - lo_6 } else { 0 };
               for k_6 in 0..n_6 {
                 v_MHj = lo_6.wrapping_add(k_6);
-                v_MHl = vb(a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))]);
-                a_MKrO[ix(vb(vb(vb(v_MHb).wrapping_mul(136u64)).wrapping_add(vb(v_MHj))))] = vb(vb(vb(v_MHl) >> (vb(vb(vb(v_MHj) & 7u64) << (3u64 & 63)) & 63)) & 255u64);
+                v_MHl = vb(a_MHS[ix((v_MHj >> (3u64 & 63)))]);
+                a_MKrO[ix(((v_MHb.wrapping_mul(136u64)).wrapping_add(v_MHj)))] = vb(vb(vb(v_MHl) >> (((v_MHj & 7u64) << (3u64 & 63)) & 63)) & 255u64);
               }
             }
           } else {
           }
-          if vb(1u64.wrapping_sub(vb(vb(vb(vb(v_MHb) ^ 0u64) | vb(0u64.wrapping_sub(vb(vb(v_MHb) ^ 0u64)))) >> (63u64 & 63)))) != 0 {
+          if (1u64.wrapping_sub((((v_MHb ^ 0u64) | (0u64.wrapping_sub((v_MHb ^ 0u64)))) >> (63u64 & 63)))) != 0 {
             {
               let lo_6: u64 = 0u64;
               let hi_6: u64 = 128u64;
               let n_6: u64 = if hi_6 > lo_6 { hi_6 - lo_6 } else { 0 };
               for k_6 in 0..n_6 {
                 v_MHj = lo_6.wrapping_add(k_6);
-                v_MHl = vb(a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))]);
-                a_MKrO[ix(vb(v_MHj))] = vb(vb(vb(v_MHl) >> (vb(vb(vb(v_MHj) & 7u64) << (3u64 & 63)) & 63)) & 255u64);
+                v_MHl = vb(a_MHS[ix((v_MHj >> (3u64 & 63)))]);
+                a_MKrO[ix(v_MHj)] = vb(vb(vb(v_MHl) >> (((v_MHj & 7u64) << (3u64 & 63)) & 63)) & 255u64);
               }
             }
           } else {
@@ -1389,17 +1389,17 @@ pub(crate) fn keygen(a_d: &mut [u64], a_z: &mut [u64], a_ek: &mut [u64], a_dk: &
         let n_3: u64 = if hi_3 > lo_3 { hi_3 - lo_3 } else { 0 };
         for k_3 in 0..n_3 {
           v_MKrcg = lo_3.wrapping_add(k_3);
-          v_MKrcb0 = vb(a_MKrO[ix(vb(vb(vb(v_MKrcg).wrapping_mul(2u64)).wrapping_add(0u64)))]);
-          v_MKrcb1 = vb(a_MKrO[ix(vb(vb(vb(v_MKrcg).wrapping_mul(2u64)).wrapping_add(1u64)))]);
+          v_MKrcb0 = vb(a_MKrO[ix(((v_MKrcg.wrapping_mul(2u64)).wrapping_add(0u64)))]);
+          v_MKrcb1 = vb(a_MKrO[ix(((v_MKrcg.wrapping_mul(2u64)).wrapping_add(1u64)))]);
           v_MKrcw = vb(vb(v_MKrcb0) | vb(vb(v_MKrcb1) << (8u64 & 63)));
           v_MKrcu = vb(vb(vb(vb(vb(vb(v_MKrcw) >> (0u64 & 63)) & 1u64).wrapping_add(vb(vb(vb(v_MKrcw) >> (1u64 & 63)) & 1u64))).wrapping_add(3329u64)).wrapping_sub(vb(vb(vb(vb(v_MKrcw) >> (2u64 & 63)) & 1u64).wrapping_add(vb(vb(vb(v_MKrcw) >> (3u64 & 63)) & 1u64)))));
-          a_MKV[ix(vb(vb(vb(v_MKri) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MKrcg) << (2u64 & 63)).wrapping_add(0u64)))))] = vb(vb(vb(v_MKrcu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MKrcu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MKV[ix(((v_MKri << (8u64 & 63)).wrapping_add(((v_MKrcg << (2u64 & 63)).wrapping_add(0u64)))))] = vb(vb(vb(v_MKrcu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MKrcu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
           v_MKrcu = vb(vb(vb(vb(vb(vb(v_MKrcw) >> (4u64 & 63)) & 1u64).wrapping_add(vb(vb(vb(v_MKrcw) >> (5u64 & 63)) & 1u64))).wrapping_add(3329u64)).wrapping_sub(vb(vb(vb(vb(v_MKrcw) >> (6u64 & 63)) & 1u64).wrapping_add(vb(vb(vb(v_MKrcw) >> (7u64 & 63)) & 1u64)))));
-          a_MKV[ix(vb(vb(vb(v_MKri) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MKrcg) << (2u64 & 63)).wrapping_add(1u64)))))] = vb(vb(vb(v_MKrcu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MKrcu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MKV[ix(((v_MKri << (8u64 & 63)).wrapping_add(((v_MKrcg << (2u64 & 63)).wrapping_add(1u64)))))] = vb(vb(vb(v_MKrcu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MKrcu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
           v_MKrcu = vb(vb(vb(vb(vb(vb(v_MKrcw) >> (8u64 & 63)) & 1u64).wrapping_add(vb(vb(vb(v_MKrcw) >> (9u64 & 63)) & 1u64))).wrapping_add(3329u64)).wrapping_sub(vb(vb(vb(vb(v_MKrcw) >> (10u64 & 63)) & 1u64).wrapping_add(vb(vb(vb(v_MKrcw) >> (11u64 & 63)) & 1u64)))));
-          a_MKV[ix(vb(vb(vb(v_MKri) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MKrcg) << (2u64 & 63)).wrapping_add(2u64)))))] = vb(vb(vb(v_MKrcu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MKrcu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MKV[ix(((v_MKri << (8u64 & 63)).wrapping_add(((v_MKrcg << (2u64 & 63)).wrapping_add(2u64)))))] = vb(vb(vb(v_MKrcu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MKrcu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
           v_MKrcu = vb(vb(vb(vb(vb(vb(v_MKrcw) >> (12u64 & 63)) & 1u64).wrapping_add(vb(vb(vb(v_MKrcw) >> (13u64 & 63)) & 1u64))).wrapping_add(3329u64)).wrapping_sub(vb(vb(vb(vb(v_MKrcw) >> (14u64 & 63)) & 1u64).wrapping_add(vb(vb(vb(v_MKrcw) >> (15u64 & 63)) & 1u64)))));
-          a_MKV[ix(vb(vb(vb(v_MKri) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MKrcg) << (2u64 & 63)).wrapping_add(3u64)))))] = vb(vb(vb(v_MKrcu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MKrcu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MKV[ix(((v_MKri << (8u64 & 63)).wrapping_add(((v_MKrcg << (2u64 & 63)).wrapping_add(3u64)))))] = vb(vb(vb(v_MKrcu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MKrcu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
         }
       }
     }
@@ -1416,29 +1416,29 @@ pub(crate) fn keygen(a_d: &mut [u64], a_z: &mut [u64], a_ek: &mut [u64], a_dk: &
         let n_3: u64 = if hi_3 > lo_3 { hi_3 - lo_3 } else { 0 };
         for k_3 in 0..n_3 {
           v_MKnl = lo_3.wrapping_add(k_3);
-          v_MKnlen = vb(128u64 >> (vb(v_MKnl) & 63));
+          v_MKnlen = (128u64 >> (v_MKnl & 63));
           {
             let lo_5: u64 = 0u64;
-            let hi_5: u64 = vb(1u64 << (vb(v_MKnl) & 63));
+            let hi_5: u64 = (1u64 << (v_MKnl & 63));
             let n_5: u64 = if hi_5 > lo_5 { hi_5 - lo_5 } else { 0 };
             for k_5 in 0..n_5 {
               v_MKnb = lo_5.wrapping_add(k_5);
-              v_MKnz = vb(a_MZ[ix(vb(vb(1u64 << (vb(v_MKnl) & 63)).wrapping_add(vb(v_MKnb))))]);
-              v_MKns = vb(vb(vb(v_MKi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MKnlen) << (1u64 & 63)).wrapping_mul(vb(v_MKnb)))));
+              v_MKnz = a_MZ[ix(((1u64 << (v_MKnl & 63)).wrapping_add(v_MKnb)))];
+              v_MKns = ((v_MKi << (8u64 & 63)).wrapping_add(((v_MKnlen << (1u64 & 63)).wrapping_mul(v_MKnb))));
               {
                 let lo_7: u64 = 0u64;
-                let hi_7: u64 = vb(v_MKnlen);
+                let hi_7: u64 = v_MKnlen;
                 let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
                 for k_7 in 0..n_7 {
                   v_MKnj = lo_7.wrapping_add(k_7);
-                  v_MKnx = vb(a_MKV[ix(vb(vb(vb(v_MKns).wrapping_add(vb(v_MKnj))).wrapping_add(vb(v_MKnlen))))]);
-                  v_MKny = vb(a_MKV[ix(vb(vb(v_MKns).wrapping_add(vb(v_MKnj))))]);
-                  v_MKnu = vb(vb(v_MKnz).wrapping_mul(vb(v_MKnx)));
+                  v_MKnx = vb(a_MKV[ix(((v_MKns.wrapping_add(v_MKnj)).wrapping_add(v_MKnlen)))]);
+                  v_MKny = vb(a_MKV[ix((v_MKns.wrapping_add(v_MKnj)))]);
+                  v_MKnu = vb(v_MKnz.wrapping_mul(vb(v_MKnx)));
                   v_MKnt = vb(vb(v_MKnu).wrapping_sub(vb(vb(vb(vb(v_MKnu).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
                   v_MKnu = vb(vb(vb(v_MKny).wrapping_add(3329u64)).wrapping_sub(vb(v_MKnt)));
-                  a_MKV[ix(vb(vb(vb(v_MKns).wrapping_add(vb(v_MKnj))).wrapping_add(vb(v_MKnlen))))] = vb(vb(vb(v_MKnu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MKnu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+                  a_MKV[ix(((v_MKns.wrapping_add(v_MKnj)).wrapping_add(v_MKnlen)))] = vb(vb(vb(v_MKnu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MKnu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
                   v_MKnu = vb(vb(v_MKny).wrapping_add(vb(v_MKnt)));
-                  a_MKV[ix(vb(vb(v_MKns).wrapping_add(vb(v_MKnj))))] = vb(vb(vb(v_MKnu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MKnu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+                  a_MKV[ix((v_MKns.wrapping_add(v_MKnj)))] = vb(vb(vb(v_MKnu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MKnu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
                 }
               }
             }
@@ -1459,7 +1459,7 @@ pub(crate) fn keygen(a_d: &mut [u64], a_z: &mut [u64], a_ek: &mut [u64], a_dk: &
         let n_3: u64 = if hi_3 > lo_3 { hi_3 - lo_3 } else { 0 };
         for k_3 in 0..n_3 {
           v_MKmi = lo_3.wrapping_add(k_3);
-          v_MKmg = vb(a_MG[ix(vb(v_MKmi))]);
+          v_MKmg = a_MG[ix(v_MKmi)];
           v_MKmc0 = 0u64;
           v_MKmc1 = 0u64;
           {
@@ -1468,18 +1468,18 @@ pub(crate) fn keygen(a_d: &mut [u64], a_z: &mut [u64], a_ek: &mut [u64], a_dk: &
             let n_5: u64 = if hi_5 > lo_5 { hi_5 - lo_5 } else { 0 };
             for k_5 in 0..n_5 {
               v_MKmj = lo_5.wrapping_add(k_5);
-              v_MKma0 = vb(a_MKA[ix(vb(vb(vb(vb(vb(v_MKi).wrapping_mul(3u64)).wrapping_add(vb(v_MKmj))) << (8u64 & 63)).wrapping_add(vb(vb(v_MKmi) << (1u64 & 63)))))]);
-              v_MKma1 = vb(a_MKA[ix(vb(vb(vb(vb(vb(vb(v_MKi).wrapping_mul(3u64)).wrapping_add(vb(v_MKmj))) << (8u64 & 63)).wrapping_add(vb(vb(v_MKmi) << (1u64 & 63)))).wrapping_add(1u64)))]);
-              v_MKmb0 = vb(a_MKV[ix(vb(vb(vb(v_MKmj) << (8u64 & 63)).wrapping_add(vb(vb(v_MKmi) << (1u64 & 63)))))]);
-              v_MKmb1 = vb(a_MKV[ix(vb(vb(vb(vb(v_MKmj) << (8u64 & 63)).wrapping_add(vb(vb(v_MKmi) << (1u64 & 63)))).wrapping_add(1u64)))]);
+              v_MKma0 = vb(a_MKA[ix(((((v_MKi.wrapping_mul(3u64)).wrapping_add(v_MKmj)) << (8u64 & 63)).wrapping_add((v_MKmi << (1u64 & 63)))))]);
+              v_MKma1 = vb(a_MKA[ix((((((v_MKi.wrapping_mul(3u64)).wrapping_add(v_MKmj)) << (8u64 & 63)).wrapping_add((v_MKmi << (1u64 & 63)))).wrapping_add(1u64)))]);
+              v_MKmb0 = vb(a_MKV[ix(((v_MKmj << (8u64 & 63)).wrapping_add((v_MKmi << (1u64 & 63)))))]);
+              v_MKmb1 = vb(a_MKV[ix((((v_MKmj << (8u64 & 63)).wrapping_add((v_MKmi << (1u64 & 63)))).wrapping_add(1u64)))]);
               v_MKmt = vb(vb(v_MKma1).wrapping_mul(vb(v_MKmb1)));
               v_MKmt = vb(vb(v_MKmt).wrapping_sub(vb(vb(vb(vb(v_MKmt).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
-              v_MKmc0 = vb(vb(vb(v_MKmc0).wrapping_add(vb(vb(v_MKmt).wrapping_mul(vb(v_MKmg))))).wrapping_add(vb(vb(v_MKma0).wrapping_mul(vb(v_MKmb0)))));
+              v_MKmc0 = vb(vb(vb(v_MKmc0).wrapping_add(vb(vb(v_MKmt).wrapping_mul(v_MKmg)))).wrapping_add(vb(vb(v_MKma0).wrapping_mul(vb(v_MKmb0)))));
               v_MKmc1 = vb(vb(vb(v_MKmc1).wrapping_add(vb(vb(v_MKma0).wrapping_mul(vb(v_MKmb1))))).wrapping_add(vb(vb(v_MKma1).wrapping_mul(vb(v_MKmb0)))));
             }
           }
-          a_MKT[ix(vb(vb(vb(v_MKi) << (8u64 & 63)).wrapping_add(vb(vb(v_MKmi) << (1u64 & 63)))))] = vb(vb(v_MKmc0).wrapping_sub(vb(vb(vb(vb(v_MKmc0).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
-          a_MKT[ix(vb(vb(vb(v_MKi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MKmi) << (1u64 & 63)).wrapping_add(1u64)))))] = vb(vb(v_MKmc1).wrapping_sub(vb(vb(vb(vb(v_MKmc1).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
+          a_MKT[ix(((v_MKi << (8u64 & 63)).wrapping_add((v_MKmi << (1u64 & 63)))))] = vb(vb(v_MKmc0).wrapping_sub(vb(vb(vb(vb(v_MKmc0).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
+          a_MKT[ix(((v_MKi << (8u64 & 63)).wrapping_add(((v_MKmi << (1u64 & 63)).wrapping_add(1u64)))))] = vb(vb(v_MKmc1).wrapping_sub(vb(vb(vb(vb(v_MKmc1).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
         }
       }
       {
@@ -1488,10 +1488,10 @@ pub(crate) fn keygen(a_d: &mut [u64], a_z: &mut [u64], a_ek: &mut [u64], a_dk: &
         let n_3: u64 = if hi_3 > lo_3 { hi_3 - lo_3 } else { 0 };
         for k_3 in 0..n_3 {
           v_MKsi = lo_3.wrapping_add(k_3);
-          v_MKsx = vb(a_MKT[ix(vb(vb(vb(v_MKi) << (8u64 & 63)).wrapping_add(vb(v_MKsi))))]);
-          v_MKsy = vb(a_MKV[ix(vb(vb(vb(vb(v_MKi).wrapping_add(3u64)) << (8u64 & 63)).wrapping_add(vb(v_MKsi))))]);
+          v_MKsx = vb(a_MKT[ix(((v_MKi << (8u64 & 63)).wrapping_add(v_MKsi)))]);
+          v_MKsy = vb(a_MKV[ix((((v_MKi.wrapping_add(3u64)) << (8u64 & 63)).wrapping_add(v_MKsi)))]);
           v_MKsu = vb(vb(v_MKsx).wrapping_add(vb(v_MKsy)));
-          a_MKT[ix(vb(vb(vb(v_MKi) << (8u64 & 63)).wrapping_add(vb(v_MKsi))))] = vb(vb(vb(v_MKsu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MKsu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MKT[ix(((v_MKi << (8u64 & 63)).wrapping_add(v_MKsi)))] = vb(vb(vb(v_MKsu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MKsu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
         }
       }
       {
@@ -1500,26 +1500,26 @@ pub(crate) fn keygen(a_d: &mut [u64], a_z: &mut [u64], a_ek: &mut [u64], a_dk: &
         let n_3: u64 = if hi_3 > lo_3 { hi_3 - lo_3 } else { 0 };
         for k_3 in 0..n_3 {
           v_MKeg = lo_3.wrapping_add(k_3);
-          v_MKec0 = vb(a_MKT[ix(vb(vb(vb(v_MKi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MKeg) << (3u64 & 63)).wrapping_add(0u64)))))]);
-          v_MKec1 = vb(a_MKT[ix(vb(vb(vb(v_MKi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MKeg) << (3u64 & 63)).wrapping_add(1u64)))))]);
-          v_MKec2 = vb(a_MKT[ix(vb(vb(vb(v_MKi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MKeg) << (3u64 & 63)).wrapping_add(2u64)))))]);
-          v_MKec3 = vb(a_MKT[ix(vb(vb(vb(v_MKi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MKeg) << (3u64 & 63)).wrapping_add(3u64)))))]);
-          v_MKec4 = vb(a_MKT[ix(vb(vb(vb(v_MKi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MKeg) << (3u64 & 63)).wrapping_add(4u64)))))]);
-          v_MKec5 = vb(a_MKT[ix(vb(vb(vb(v_MKi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MKeg) << (3u64 & 63)).wrapping_add(5u64)))))]);
-          v_MKec6 = vb(a_MKT[ix(vb(vb(vb(v_MKi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MKeg) << (3u64 & 63)).wrapping_add(6u64)))))]);
-          v_MKec7 = vb(a_MKT[ix(vb(vb(vb(v_MKi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MKeg) << (3u64 & 63)).wrapping_add(7u64)))))]);
-          a_ek[ix(vb(vb(vb(v_MKi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MKeg).wrapping_mul(12u64)).wrapping_add(0u64)))))] = vb(vb(v_MKec0) & 255u64);
-          a_ek[ix(vb(vb(vb(v_MKi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MKeg).wrapping_mul(12u64)).wrapping_add(1u64)))))] = vb(vb(vb(vb(v_MKec0) >> (8u64 & 63)) | vb(vb(v_MKec1) << (4u64 & 63))) & 255u64);
-          a_ek[ix(vb(vb(vb(v_MKi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MKeg).wrapping_mul(12u64)).wrapping_add(2u64)))))] = vb(vb(vb(v_MKec1) >> (4u64 & 63)) & 255u64);
-          a_ek[ix(vb(vb(vb(v_MKi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MKeg).wrapping_mul(12u64)).wrapping_add(3u64)))))] = vb(vb(v_MKec2) & 255u64);
-          a_ek[ix(vb(vb(vb(v_MKi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MKeg).wrapping_mul(12u64)).wrapping_add(4u64)))))] = vb(vb(vb(vb(v_MKec2) >> (8u64 & 63)) | vb(vb(v_MKec3) << (4u64 & 63))) & 255u64);
-          a_ek[ix(vb(vb(vb(v_MKi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MKeg).wrapping_mul(12u64)).wrapping_add(5u64)))))] = vb(vb(vb(v_MKec3) >> (4u64 & 63)) & 255u64);
-          a_ek[ix(vb(vb(vb(v_MKi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MKeg).wrapping_mul(12u64)).wrapping_add(6u64)))))] = vb(vb(v_MKec4) & 255u64);
-          a_ek[ix(vb(vb(vb(v_MKi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MKeg).wrapping_mul(12u64)).wrapping_add(7u64)))))] = vb(vb(vb(vb(v_MKec4) >> (8u64 & 63)) | vb(vb(v_MKec5) << (4u64 & 63))) & 255u64);
-          a_ek[ix(vb(vb(vb(v_MKi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MKeg).wrapping_mul(12u64)).wrapping_add(8u64)))))] = vb(vb(vb(v_MKec5) >> (4u64 & 63)) & 255u64);
-          a_ek[ix(vb(vb(vb(v_MKi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MKeg).wrapping_mul(12u64)).wrapping_add(9u64)))))] = vb(vb(v_MKec6) & 255u64);
-          a_ek[ix(vb(vb(vb(v_MKi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MKeg).wrapping_mul(12u64)).wrapping_add(10u64)))))] = vb(vb(vb(vb(v_MKec6) >> (8u64 & 63)) | vb(vb(v_MKec7) << (4u64 & 63))) & 255u64);
-          a_ek[ix(vb(vb(vb(v_MKi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MKeg).wrapping_mul(12u64)).wrapping_add(11u64)))))] = vb(vb(vb(v_MKec7) >> (4u64 & 63)) & 255u64);
+          v_MKec0 = vb(a_MKT[ix(((v_MKi << (8u64 & 63)).wrapping_add(((v_MKeg << (3u64 & 63)).wrapping_add(0u64)))))]);
+          v_MKec1 = vb(a_MKT[ix(((v_MKi << (8u64 & 63)).wrapping_add(((v_MKeg << (3u64 & 63)).wrapping_add(1u64)))))]);
+          v_MKec2 = vb(a_MKT[ix(((v_MKi << (8u64 & 63)).wrapping_add(((v_MKeg << (3u64 & 63)).wrapping_add(2u64)))))]);
+          v_MKec3 = vb(a_MKT[ix(((v_MKi << (8u64 & 63)).wrapping_add(((v_MKeg << (3u64 & 63)).wrapping_add(3u64)))))]);
+          v_MKec4 = vb(a_MKT[ix(((v_MKi << (8u64 & 63)).wrapping_add(((v_MKeg << (3u64 & 63)).wrapping_add(4u64)))))]);
+          v_MKec5 = vb(a_MKT[ix(((v_MKi << (8u64 & 63)).wrapping_add(((v_MKeg << (3u64 & 63)).wrapping_add(5u64)))))]);
+          v_MKec6 = vb(a_MKT[ix(((v_MKi << (8u64 & 63)).wrapping_add(((v_MKeg << (3u64 & 63)).wrapping_add(6u64)))))]);
+          v_MKec7 = vb(a_MKT[ix(((v_MKi << (8u64 & 63)).wrapping_add(((v_MKeg << (3u64 & 63)).wrapping_add(7u64)))))]);
+          a_ek[ix(((v_MKi.wrapping_mul(384u64)).wrapping_add(((v_MKeg.wrapping_mul(12u64)).wrapping_add(0u64)))))] = vb(vb(v_MKec0) & 255u64);
+          a_ek[ix(((v_MKi.wrapping_mul(384u64)).wrapping_add(((v_MKeg.wrapping_mul(12u64)).wrapping_add(1u64)))))] = vb(vb(vb(vb(v_MKec0) >> (8u64 & 63)) | vb(vb(v_MKec1) << (4u64 & 63))) & 255u64);
+          a_ek[ix(((v_MKi.wrapping_mul(384u64)).wrapping_add(((v_MKeg.wrapping_mul(12u64)).wrapping_add(2u64)))))] = vb(vb(vb(v_MKec1) >> (4u64 & 63)) & 255u64);
+          a_ek[ix(((v_MKi.wrapping_mul(384u64)).wrapping_add(((v_MKeg.wrapping_mul(12u64)).wrapping_add(3u64)))))] = vb(vb(v_MKec2) & 255u64);
+          a_ek[ix(((v_MKi.wrapping_mul(384u64)).wrapping_add(((v_MKeg.wrapping_mul(12u64)).wrapping_add(4u64)))))] = vb(vb(vb(vb(v_MKec2) >> (8u64 & 63)) | vb(vb(v_MKec3) << (4u64 & 63))) & 255u64);
+          a_ek[ix(((v_MKi.wrapping_mul(384u64)).wrapping_add(((v_MKeg.wrapping_mul(12u64)).wrapping_add(5u64)))))] = vb(vb(vb(v_MKec3) >> (4u64 & 63)) & 255u64);
+          a_ek[ix(((v_MKi.wrapping_mul(384u64)).wrapping_add(((v_MKeg.wrapping_mul(12u64)).wrapping_add(6u64)))))] = vb(vb(v_MKec4) & 255u64);
+          a_ek[ix(((v_MKi.wrapping_mul(384u64)).wrapping_add(((v_MKeg.wrapping_mul(12u64)).wrapping_add(7u64)))))] = vb(vb(vb(vb(v_MKec4) >> (8u64 & 63)) | vb(vb(v_MKec5) << (4u64 & 63))) & 255u64);
+          a_ek[ix(((v_MKi.wrapping_mul(384u64)).wrapping_add(((v_MKeg.wrapping_mul(12u64)).wrapping_add(8u64)))))] = vb(vb(vb(v_MKec5) >> (4u64 & 63)) & 255u64);
+          a_ek[ix(((v_MKi.wrapping_mul(384u64)).wrapping_add(((v_MKeg.wrapping_mul(12u64)).wrapping_add(9u64)))))] = vb(vb(v_MKec6) & 255u64);
+          a_ek[ix(((v_MKi.wrapping_mul(384u64)).wrapping_add(((v_MKeg.wrapping_mul(12u64)).wrapping_add(10u64)))))] = vb(vb(vb(vb(v_MKec6) >> (8u64 & 63)) | vb(vb(v_MKec7) << (4u64 & 63))) & 255u64);
+          a_ek[ix(((v_MKi.wrapping_mul(384u64)).wrapping_add(((v_MKeg.wrapping_mul(12u64)).wrapping_add(11u64)))))] = vb(vb(vb(v_MKec7) >> (4u64 & 63)) & 255u64);
         }
       }
       {
@@ -1528,26 +1528,26 @@ pub(crate) fn keygen(a_d: &mut [u64], a_z: &mut [u64], a_ek: &mut [u64], a_dk: &
         let n_3: u64 = if hi_3 > lo_3 { hi_3 - lo_3 } else { 0 };
         for k_3 in 0..n_3 {
           v_MKeg = lo_3.wrapping_add(k_3);
-          v_MKec0 = vb(a_MKV[ix(vb(vb(vb(v_MKi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MKeg) << (3u64 & 63)).wrapping_add(0u64)))))]);
-          v_MKec1 = vb(a_MKV[ix(vb(vb(vb(v_MKi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MKeg) << (3u64 & 63)).wrapping_add(1u64)))))]);
-          v_MKec2 = vb(a_MKV[ix(vb(vb(vb(v_MKi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MKeg) << (3u64 & 63)).wrapping_add(2u64)))))]);
-          v_MKec3 = vb(a_MKV[ix(vb(vb(vb(v_MKi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MKeg) << (3u64 & 63)).wrapping_add(3u64)))))]);
-          v_MKec4 = vb(a_MKV[ix(vb(vb(vb(v_MKi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MKeg) << (3u64 & 63)).wrapping_add(4u64)))))]);
-          v_MKec5 = vb(a_MKV[ix(vb(vb(vb(v_MKi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MKeg) << (3u64 & 63)).wrapping_add(5u64)))))]);
-          v_MKec6 = vb(a_MKV[ix(vb(vb(vb(v_MKi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MKeg) << (3u64 & 63)).wrapping_add(6u64)))))]);
-          v_MKec7 = vb(a_MKV[ix(vb(vb(vb(v_MKi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MKeg) << (3u64 & 63)).wrapping_add(7u64)))))]);
-          a_dk[ix(vb(vb(vb(v_MKi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MKeg).wrapping_mul(12u64)).wrapping_add(0u64)))))] = vb(vb(v_MKec0) & 255u64);
-          a_dk[ix(vb(vb(vb(v_MKi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MKeg).wrapping_mul(12u64)).wrapping_add(1u64)))))] = vb(vb(vb(vb(v_MKec0) >> (8u64 & 63)) | vb(vb(v_MKec1) << (4u64 & 63))) & 255u64);
-          a_dk[ix(vb(vb(vb(v_MKi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MKeg).wrapping_mul(12u64)).wrapping_add(2u64)))))] = vb(vb(vb(v_MKec1) >> (4u64 & 63)) & 255u64);
-          a_dk[ix(vb(vb(vb(v_MKi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MKeg).wrapping_mul(12u64)).wrapping_add(3u64)))))] = vb(vb(v_MKec2) & 255u64);
-          a_dk[ix(vb(vb(vb(v_MKi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MKeg).wrapping_mul(12u64)).wrapping_add(4u64)))))] = vb(vb(vb(vb(v_MKec2) >> (8u64 & 63)) | vb(vb(v_MKec3) << (4u64 & 63))) & 255u64);
-          a_dk[ix(vb(vb(vb(v_MKi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MKeg).wrapping_mul(12u64)).wrapping_add(5u64)))))] = vb(vb(vb(v_MKec3) >> (4u64 & 63)) & 255u64);
-          a_dk[ix(vb(vb(vb(v_MKi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MKeg).wrapping_mul(12u64)).wrapping_add(6u64)))))] = vb(vb(v_MKec4) & 255u64);
-          a_dk[ix(vb(vb(vb(v_MKi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MKeg).wrapping_mul(12u64)).wrapping_add(7u64)))))] = vb(vb(vb(vb(v_MKec4) >> (8u64 & 63)) | vb(vb(v_MKec5) << (4u64 & 63))) & 255u64);
-          a_dk[ix(vb(vb(vb(v_MKi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MKeg).wrapping_mul(12u64)).wrapping_add(8u64)))))] = vb(vb(vb(v_MKec5) >> (4u64 & 63)) & 255u64);
-          a_dk[ix(vb(vb(vb(v_MKi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MKeg).wrapping_mul(12u64)).wrapping_add(9u64)))))] = vb(vb(v_MKec6) & 255u64);
-          a_dk[ix(vb(vb(vb(v_MKi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MKeg).wrapping_mul(12u64)).wrapping_add(10u64)))))] = vb(vb(vb(vb(v_MKec6) >> (8u64 & 63)) | vb(vb(v_MKec7) << (4u64 & 63))) & 255u64);
-          a_dk[ix(vb(vb(vb(v_MKi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MKeg).wrapping_mul(12u64)).wrapping_add(11u64)))))] = vb(vb(vb(v_MKec7) >> (4u64 & 63)) & 255u64);
+          v_MKec0 = vb(a_MKV[ix(((v_MKi << (8u64 & 63)).wrapping_add(((v_MKeg << (3u64 & 63)).wrapping_add(0u64)))))]);
+          v_MKec1 = vb(a_MKV[ix(((v_MKi << (8u64 & 63)).wrapping_add(((v_MKeg << (3u64 & 63)).wrapping_add(1u64)))))]);
+          v_MKec2 = vb(a_MKV[ix(((v_MKi << (8u64 & 63)).wrapping_add(((v_MKeg << (3u64 & 63)).wrapping_add(2u64)))))]);
+          v_MKec3 = vb(a_MKV[ix(((v_MKi << (8u64 & 63)).wrapping_add(((v_MKeg << (3u64 & 63)).wrapping_add(3u64)))))]);
+          v_MKec4 = vb(a_MKV[ix(((v_MKi << (8u64 & 63)).wrapping_add(((v_MKeg << (3u64 & 63)).wrapping_add(4u64)))))]);
+          v_MKec5 = vb(a_MKV[ix(((v_MKi << (8u64 & 63)).wrapping_add(((v_MKeg << (3u64 & 63)).wrapping_add(5u64)))))]);
+          v_MKec6 = vb(a_MKV[ix(((v_MKi << (8u64 & 63)).wrapping_add(((v_MKeg << (3u64 & 63)).wrapping_add(6u64)))))]);
+          v_MKec7 = vb(a_MKV[ix(((v_MKi << (8u64 & 63)).wrapping_add(((v_MKeg << (3u64 & 63)).wrapping_add(7u64)))))]);
+          a_dk[ix(((v_MKi.wrapping_mul(384u64)).wrapping_add(((v_MKeg.wrapping_mul(12u64)).wrapping_add(0u64)))))] = vb(vb(v_MKec0) & 255u64);
+          a_dk[ix(((v_MKi.wrapping_mul(384u64)).wrapping_add(((v_MKeg.wrapping_mul(12u64)).wrapping_add(1u64)))))] = vb(vb(vb(vb(v_MKec0) >> (8u64 & 63)) | vb(vb(v_MKec1) << (4u64 & 63))) & 255u64);
+          a_dk[ix(((v_MKi.wrapping_mul(384u64)).wrapping_add(((v_MKeg.wrapping_mul(12u64)).wrapping_add(2u64)))))] = vb(vb(vb(v_MKec1) >> (4u64 & 63)) & 255u64);
+          a_dk[ix(((v_MKi.wrapping_mul(384u64)).wrapping_add(((v_MKeg.wrapping_mul(12u64)).wrapping_add(3u64)))))] = vb(vb(v_MKec2) & 255u64);
+          a_dk[ix(((v_MKi.wrapping_mul(384u64)).wrapping_add(((v_MKeg.wrapping_mul(12u64)).wrapping_add(4u64)))))] = vb(vb(vb(vb(v_MKec2) >> (8u64 & 63)) | vb(vb(v_MKec3) << (4u64 & 63))) & 255u64);
+          a_dk[ix(((v_MKi.wrapping_mul(384u64)).wrapping_add(((v_MKeg.wrapping_mul(12u64)).wrapping_add(5u64)))))] = vb(vb(vb(v_MKec3) >> (4u64 & 63)) & 255u64);
+          a_dk[ix(((v_MKi.wrapping_mul(384u64)).wrapping_add(((v_MKeg.wrapping_mul(12u64)).wrapping_add(6u64)))))] = vb(vb(v_MKec4) & 255u64);
+          a_dk[ix(((v_MKi.wrapping_mul(384u64)).wrapping_add(((v_MKeg.wrapping_mul(12u64)).wrapping_add(7u64)))))] = vb(vb(vb(vb(v_MKec4) >> (8u64 & 63)) | vb(vb(v_MKec5) << (4u64 & 63))) & 255u64);
+          a_dk[ix(((v_MKi.wrapping_mul(384u64)).wrapping_add(((v_MKeg.wrapping_mul(12u64)).wrapping_add(8u64)))))] = vb(vb(vb(v_MKec5) >> (4u64 & 63)) & 255u64);
+          a_dk[ix(((v_MKi.wrapping_mul(384u64)).wrapping_add(((v_MKeg.wrapping_mul(12u64)).wrapping_add(9u64)))))] = vb(vb(v_MKec6) & 255u64);
+          a_dk[ix(((v_MKi.wrapping_mul(384u64)).wrapping_add(((v_MKeg.wrapping_mul(12u64)).wrapping_add(10u64)))))] = vb(vb(vb(vb(v_MKec6) >> (8u64 & 63)) | vb(vb(v_MKec7) << (4u64 & 63))) & 255u64);
+          a_dk[ix(((v_MKi.wrapping_mul(384u64)).wrapping_add(((v_MKeg.wrapping_mul(12u64)).wrapping_add(11u64)))))] = vb(vb(vb(v_MKec7) >> (4u64 & 63)) & 255u64);
         }
       }
     }
@@ -1558,8 +1558,8 @@ pub(crate) fn keygen(a_d: &mut [u64], a_z: &mut [u64], a_ek: &mut [u64], a_dk: &
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_Mci = lo_1.wrapping_add(k_1);
-      v_Mcx = vb(a_Mgo[ix(vb(v_Mci))]);
-      a_ek[ix(vb(1152u64.wrapping_add(vb(v_Mci))))] = vb(v_Mcx);
+      v_Mcx = vb(a_Mgo[ix(v_Mci)]);
+      a_ek[ix((1152u64.wrapping_add(v_Mci)))] = vb(v_Mcx);
     }
   }
   {
@@ -1568,8 +1568,8 @@ pub(crate) fn keygen(a_d: &mut [u64], a_z: &mut [u64], a_ek: &mut [u64], a_dk: &
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_Mci = lo_1.wrapping_add(k_1);
-      v_Mcx = vb(a_ek[ix(vb(v_Mci))]);
-      a_dk[ix(vb(1152u64.wrapping_add(vb(v_Mci))))] = vb(v_Mcx);
+      v_Mcx = vb(a_ek[ix(v_Mci)]);
+      a_dk[ix((1152u64.wrapping_add(v_Mci)))] = vb(v_Mcx);
     }
   }
   {
@@ -1578,7 +1578,7 @@ pub(crate) fn keygen(a_d: &mut [u64], a_z: &mut [u64], a_ek: &mut [u64], a_dk: &
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MHz = lo_1.wrapping_add(k_1);
-      a_MHS[ix(vb(v_MHz))] = 0u64;
+      a_MHS[ix(v_MHz)] = 0u64;
     }
   }
   {
@@ -1587,36 +1587,36 @@ pub(crate) fn keygen(a_d: &mut [u64], a_z: &mut [u64], a_ek: &mut [u64], a_dk: &
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MHb = lo_1.wrapping_add(k_1);
-      if vb(vb(vb(v_MHb).wrapping_sub(8u64)) >> (63u64 & 63)) != 0 {
+      if ((v_MHb.wrapping_sub(8u64)) >> (63u64 & 63)) != 0 {
         {
           let lo_4: u64 = 0u64;
           let hi_4: u64 = 136u64;
           let n_4: u64 = if hi_4 > lo_4 { hi_4 - lo_4 } else { 0 };
           for k_4 in 0..n_4 {
             v_MHj = lo_4.wrapping_add(k_4);
-            v_MHx = vb(a_ek[ix(vb(vb(vb(v_MHb).wrapping_mul(136u64)).wrapping_add(vb(v_MHj))))]);
-            v_MHl = vb(a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))]);
-            a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(vb(v_MHx) << (vb(vb(vb(v_MHj) & 7u64) << (3u64 & 63)) & 63)));
+            v_MHx = vb(a_ek[ix(((v_MHb.wrapping_mul(136u64)).wrapping_add(v_MHj)))]);
+            v_MHl = vb(a_MHS[ix((v_MHj >> (3u64 & 63)))]);
+            a_MHS[ix((v_MHj >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(vb(v_MHx) << (((v_MHj & 7u64) << (3u64 & 63)) & 63)));
           }
         }
       } else {
       }
-      if vb(1u64.wrapping_sub(vb(vb(vb(vb(v_MHb) ^ 8u64) | vb(0u64.wrapping_sub(vb(vb(v_MHb) ^ 8u64)))) >> (63u64 & 63)))) != 0 {
+      if (1u64.wrapping_sub((((v_MHb ^ 8u64) | (0u64.wrapping_sub((v_MHb ^ 8u64)))) >> (63u64 & 63)))) != 0 {
         {
           let lo_4: u64 = 0u64;
           let hi_4: u64 = 96u64;
           let n_4: u64 = if hi_4 > lo_4 { hi_4 - lo_4 } else { 0 };
           for k_4 in 0..n_4 {
             v_MHj = lo_4.wrapping_add(k_4);
-            v_MHx = vb(a_ek[ix(vb(1088u64.wrapping_add(vb(v_MHj))))]);
-            v_MHl = vb(a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))]);
-            a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(vb(v_MHx) << (vb(vb(vb(v_MHj) & 7u64) << (3u64 & 63)) & 63)));
+            v_MHx = vb(a_ek[ix((1088u64.wrapping_add(v_MHj)))]);
+            v_MHl = vb(a_MHS[ix((v_MHj >> (3u64 & 63)))]);
+            a_MHS[ix((v_MHj >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(vb(v_MHx) << (((v_MHj & 7u64) << (3u64 & 63)) & 63)));
           }
         }
-        v_MHl = vb(a_MHS[ix(vb(96u64 >> (3u64 & 63)))]);
-        a_MHS[ix(vb(96u64 >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(6u64 << (vb(vb(96u64 & 7u64) << (3u64 & 63)) & 63)));
-        v_MHl = vb(a_MHS[ix(vb(135u64 >> (3u64 & 63)))]);
-        a_MHS[ix(vb(135u64 >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(128u64 << (vb(vb(135u64 & 7u64) << (3u64 & 63)) & 63)));
+        v_MHl = vb(a_MHS[ix((96u64 >> (3u64 & 63)))]);
+        a_MHS[ix((96u64 >> (3u64 & 63)))] = vb(vb(v_MHl) ^ (6u64 << (((96u64 & 7u64) << (3u64 & 63)) & 63)));
+        v_MHl = vb(a_MHS[ix((135u64 >> (3u64 & 63)))]);
+        a_MHS[ix((135u64 >> (3u64 & 63)))] = vb(vb(v_MHl) ^ (128u64 << (((135u64 & 7u64) << (3u64 & 63)) & 63)));
       } else {
       }
       a_MHfRC[ix(0u64)] = 1u64;
@@ -1759,8 +1759,8 @@ pub(crate) fn keygen(a_d: &mut [u64], a_z: &mut [u64], a_ek: &mut [u64], a_dk: &
           v_MHfa22 = vb(vb(v_MHfb22) ^ vb(vb(!vb(v_MHfb23)) & vb(v_MHfb24)));
           v_MHfa23 = vb(vb(v_MHfb23) ^ vb(vb(!vb(v_MHfb24)) & vb(v_MHfb20)));
           v_MHfa24 = vb(vb(v_MHfb24) ^ vb(vb(!vb(v_MHfb20)) & vb(v_MHfb21)));
-          v_MHfrc = vb(a_MHfRC[ix(vb(v_MHfir))]);
-          v_MHfa0 = vb(vb(v_MHfa0) ^ vb(v_MHfrc));
+          v_MHfrc = a_MHfRC[ix(v_MHfir)];
+          v_MHfa0 = vb(vb(v_MHfa0) ^ v_MHfrc);
         }
       }
       a_MHS[ix(0u64)] = vb(v_MHfa0);
@@ -1788,28 +1788,28 @@ pub(crate) fn keygen(a_d: &mut [u64], a_z: &mut [u64], a_ek: &mut [u64], a_dk: &
       a_MHS[ix(22u64)] = vb(v_MHfa22);
       a_MHS[ix(23u64)] = vb(v_MHfa23);
       a_MHS[ix(24u64)] = vb(v_MHfa24);
-      if vb(vb(1u64.wrapping_sub(vb(vb(vb(v_MHb).wrapping_sub(8u64)) >> (63u64 & 63)))) & vb(vb(vb(v_MHb).wrapping_sub(8u64)) >> (63u64 & 63))) != 0 {
+      if ((1u64.wrapping_sub(((v_MHb.wrapping_sub(8u64)) >> (63u64 & 63)))) & ((v_MHb.wrapping_sub(8u64)) >> (63u64 & 63))) != 0 {
         {
           let lo_4: u64 = 0u64;
           let hi_4: u64 = 136u64;
           let n_4: u64 = if hi_4 > lo_4 { hi_4 - lo_4 } else { 0 };
           for k_4 in 0..n_4 {
             v_MHj = lo_4.wrapping_add(k_4);
-            v_MHl = vb(a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))]);
-            a_dk[ix(vb(vb(2336u64.wrapping_add(vb(vb(vb(v_MHb).wrapping_sub(8u64)).wrapping_mul(136u64)))).wrapping_add(vb(v_MHj))))] = vb(vb(vb(v_MHl) >> (vb(vb(vb(v_MHj) & 7u64) << (3u64 & 63)) & 63)) & 255u64);
+            v_MHl = vb(a_MHS[ix((v_MHj >> (3u64 & 63)))]);
+            a_dk[ix(((2336u64.wrapping_add(((v_MHb.wrapping_sub(8u64)).wrapping_mul(136u64)))).wrapping_add(v_MHj)))] = vb(vb(vb(v_MHl) >> (((v_MHj & 7u64) << (3u64 & 63)) & 63)) & 255u64);
           }
         }
       } else {
       }
-      if vb(1u64.wrapping_sub(vb(vb(vb(vb(v_MHb) ^ 8u64) | vb(0u64.wrapping_sub(vb(vb(v_MHb) ^ 8u64)))) >> (63u64 & 63)))) != 0 {
+      if (1u64.wrapping_sub((((v_MHb ^ 8u64) | (0u64.wrapping_sub((v_MHb ^ 8u64)))) >> (63u64 & 63)))) != 0 {
         {
           let lo_4: u64 = 0u64;
           let hi_4: u64 = 32u64;
           let n_4: u64 = if hi_4 > lo_4 { hi_4 - lo_4 } else { 0 };
           for k_4 in 0..n_4 {
             v_MHj = lo_4.wrapping_add(k_4);
-            v_MHl = vb(a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))]);
-            a_dk[ix(vb(vb(2336u64.wrapping_add(0u64)).wrapping_add(vb(v_MHj))))] = vb(vb(vb(v_MHl) >> (vb(vb(vb(v_MHj) & 7u64) << (3u64 & 63)) & 63)) & 255u64);
+            v_MHl = vb(a_MHS[ix((v_MHj >> (3u64 & 63)))]);
+            a_dk[ix(((2336u64.wrapping_add(0u64)).wrapping_add(v_MHj)))] = vb(vb(vb(v_MHl) >> (((v_MHj & 7u64) << (3u64 & 63)) & 63)) & 255u64);
           }
         }
       } else {
@@ -1822,8 +1822,8 @@ pub(crate) fn keygen(a_d: &mut [u64], a_z: &mut [u64], a_ek: &mut [u64], a_dk: &
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_Mci = lo_1.wrapping_add(k_1);
-      v_Mcx = vb(a_z[ix(vb(v_Mci))]);
-      a_dk[ix(vb(2368u64.wrapping_add(vb(v_Mci))))] = vb(v_Mcx);
+      v_Mcx = vb(a_z[ix(v_Mci)]);
+      a_dk[ix((2368u64.wrapping_add(v_Mci)))] = vb(v_Mcx);
     }
   }
   wipe(&mut a_MKrO);
@@ -2301,8 +2301,8 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_Mci = lo_1.wrapping_add(k_1);
-      v_Mcx = vb(a_m[ix(vb(v_Mci))]);
-      a_Mgi[ix(vb(v_Mci))] = vb(v_Mcx);
+      v_Mcx = vb(a_m[ix(v_Mci)]);
+      a_Mgi[ix(v_Mci)] = vb(v_Mcx);
     }
   }
   {
@@ -2311,7 +2311,7 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MHz = lo_1.wrapping_add(k_1);
-      a_MHS[ix(vb(v_MHz))] = 0u64;
+      a_MHS[ix(v_MHz)] = 0u64;
     }
   }
   {
@@ -2320,36 +2320,36 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MHb = lo_1.wrapping_add(k_1);
-      if vb(vb(vb(v_MHb).wrapping_sub(8u64)) >> (63u64 & 63)) != 0 {
+      if ((v_MHb.wrapping_sub(8u64)) >> (63u64 & 63)) != 0 {
         {
           let lo_4: u64 = 0u64;
           let hi_4: u64 = 136u64;
           let n_4: u64 = if hi_4 > lo_4 { hi_4 - lo_4 } else { 0 };
           for k_4 in 0..n_4 {
             v_MHj = lo_4.wrapping_add(k_4);
-            v_MHx = vb(a_ek[ix(vb(vb(vb(v_MHb).wrapping_mul(136u64)).wrapping_add(vb(v_MHj))))]);
-            v_MHl = vb(a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))]);
-            a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(vb(v_MHx) << (vb(vb(vb(v_MHj) & 7u64) << (3u64 & 63)) & 63)));
+            v_MHx = vb(a_ek[ix(((v_MHb.wrapping_mul(136u64)).wrapping_add(v_MHj)))]);
+            v_MHl = vb(a_MHS[ix((v_MHj >> (3u64 & 63)))]);
+            a_MHS[ix((v_MHj >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(vb(v_MHx) << (((v_MHj & 7u64) << (3u64 & 63)) & 63)));
           }
         }
       } else {
       }
-      if vb(1u64.wrapping_sub(vb(vb(vb(vb(v_MHb) ^ 8u64) | vb(0u64.wrapping_sub(vb(vb(v_MHb) ^ 8u64)))) >> (63u64 & 63)))) != 0 {
+      if (1u64.wrapping_sub((((v_MHb ^ 8u64) | (0u64.wrapping_sub((v_MHb ^ 8u64)))) >> (63u64 & 63)))) != 0 {
         {
           let lo_4: u64 = 0u64;
           let hi_4: u64 = 96u64;
           let n_4: u64 = if hi_4 > lo_4 { hi_4 - lo_4 } else { 0 };
           for k_4 in 0..n_4 {
             v_MHj = lo_4.wrapping_add(k_4);
-            v_MHx = vb(a_ek[ix(vb(1088u64.wrapping_add(vb(v_MHj))))]);
-            v_MHl = vb(a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))]);
-            a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(vb(v_MHx) << (vb(vb(vb(v_MHj) & 7u64) << (3u64 & 63)) & 63)));
+            v_MHx = vb(a_ek[ix((1088u64.wrapping_add(v_MHj)))]);
+            v_MHl = vb(a_MHS[ix((v_MHj >> (3u64 & 63)))]);
+            a_MHS[ix((v_MHj >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(vb(v_MHx) << (((v_MHj & 7u64) << (3u64 & 63)) & 63)));
           }
         }
-        v_MHl = vb(a_MHS[ix(vb(96u64 >> (3u64 & 63)))]);
-        a_MHS[ix(vb(96u64 >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(6u64 << (vb(vb(96u64 & 7u64) << (3u64 & 63)) & 63)));
-        v_MHl = vb(a_MHS[ix(vb(135u64 >> (3u64 & 63)))]);
-        a_MHS[ix(vb(135u64 >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(128u64 << (vb(vb(135u64 & 7u64) << (3u64 & 63)) & 63)));
+        v_MHl = vb(a_MHS[ix((96u64 >> (3u64 & 63)))]);
+        a_MHS[ix((96u64 >> (3u64 & 63)))] = vb(vb(v_MHl) ^ (6u64 << (((96u64 & 7u64) << (3u64 & 63)) & 63)));
+        v_MHl = vb(a_MHS[ix((135u64 >> (3u64 & 63)))]);
+        a_MHS[ix((135u64 >> (3u64 & 63)))] = vb(vb(v_MHl) ^ (128u64 << (((135u64 & 7u64) << (3u64 & 63)) & 63)));
       } else {
       }
       a_MHfRC[ix(0u64)] = 1u64;
@@ -2492,8 +2492,8 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
           v_MHfa22 = vb(vb(v_MHfb22) ^ vb(vb(!vb(v_MHfb23)) & vb(v_MHfb24)));
           v_MHfa23 = vb(vb(v_MHfb23) ^ vb(vb(!vb(v_MHfb24)) & vb(v_MHfb20)));
           v_MHfa24 = vb(vb(v_MHfb24) ^ vb(vb(!vb(v_MHfb20)) & vb(v_MHfb21)));
-          v_MHfrc = vb(a_MHfRC[ix(vb(v_MHfir))]);
-          v_MHfa0 = vb(vb(v_MHfa0) ^ vb(v_MHfrc));
+          v_MHfrc = a_MHfRC[ix(v_MHfir)];
+          v_MHfa0 = vb(vb(v_MHfa0) ^ v_MHfrc);
         }
       }
       a_MHS[ix(0u64)] = vb(v_MHfa0);
@@ -2521,28 +2521,28 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
       a_MHS[ix(22u64)] = vb(v_MHfa22);
       a_MHS[ix(23u64)] = vb(v_MHfa23);
       a_MHS[ix(24u64)] = vb(v_MHfa24);
-      if vb(vb(1u64.wrapping_sub(vb(vb(vb(v_MHb).wrapping_sub(8u64)) >> (63u64 & 63)))) & vb(vb(vb(v_MHb).wrapping_sub(8u64)) >> (63u64 & 63))) != 0 {
+      if ((1u64.wrapping_sub(((v_MHb.wrapping_sub(8u64)) >> (63u64 & 63)))) & ((v_MHb.wrapping_sub(8u64)) >> (63u64 & 63))) != 0 {
         {
           let lo_4: u64 = 0u64;
           let hi_4: u64 = 136u64;
           let n_4: u64 = if hi_4 > lo_4 { hi_4 - lo_4 } else { 0 };
           for k_4 in 0..n_4 {
             v_MHj = lo_4.wrapping_add(k_4);
-            v_MHl = vb(a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))]);
-            a_Mgi[ix(vb(vb(32u64.wrapping_add(vb(vb(vb(v_MHb).wrapping_sub(8u64)).wrapping_mul(136u64)))).wrapping_add(vb(v_MHj))))] = vb(vb(vb(v_MHl) >> (vb(vb(vb(v_MHj) & 7u64) << (3u64 & 63)) & 63)) & 255u64);
+            v_MHl = vb(a_MHS[ix((v_MHj >> (3u64 & 63)))]);
+            a_Mgi[ix(((32u64.wrapping_add(((v_MHb.wrapping_sub(8u64)).wrapping_mul(136u64)))).wrapping_add(v_MHj)))] = vb(vb(vb(v_MHl) >> (((v_MHj & 7u64) << (3u64 & 63)) & 63)) & 255u64);
           }
         }
       } else {
       }
-      if vb(1u64.wrapping_sub(vb(vb(vb(vb(v_MHb) ^ 8u64) | vb(0u64.wrapping_sub(vb(vb(v_MHb) ^ 8u64)))) >> (63u64 & 63)))) != 0 {
+      if (1u64.wrapping_sub((((v_MHb ^ 8u64) | (0u64.wrapping_sub((v_MHb ^ 8u64)))) >> (63u64 & 63)))) != 0 {
         {
           let lo_4: u64 = 0u64;
           let hi_4: u64 = 32u64;
           let n_4: u64 = if hi_4 > lo_4 { hi_4 - lo_4 } else { 0 };
           for k_4 in 0..n_4 {
             v_MHj = lo_4.wrapping_add(k_4);
-            v_MHl = vb(a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))]);
-            a_Mgi[ix(vb(vb(32u64.wrapping_add(0u64)).wrapping_add(vb(v_MHj))))] = vb(vb(vb(v_MHl) >> (vb(vb(vb(v_MHj) & 7u64) << (3u64 & 63)) & 63)) & 255u64);
+            v_MHl = vb(a_MHS[ix((v_MHj >> (3u64 & 63)))]);
+            a_Mgi[ix(((32u64.wrapping_add(0u64)).wrapping_add(v_MHj)))] = vb(vb(vb(v_MHl) >> (((v_MHj & 7u64) << (3u64 & 63)) & 63)) & 255u64);
           }
         }
       } else {
@@ -2555,7 +2555,7 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MHz = lo_1.wrapping_add(k_1);
-      a_MHS[ix(vb(v_MHz))] = 0u64;
+      a_MHS[ix(v_MHz)] = 0u64;
     }
   }
   {
@@ -2564,36 +2564,36 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MHb = lo_1.wrapping_add(k_1);
-      if vb(vb(vb(v_MHb).wrapping_sub(0u64)) >> (63u64 & 63)) != 0 {
+      if ((v_MHb.wrapping_sub(0u64)) >> (63u64 & 63)) != 0 {
         {
           let lo_4: u64 = 0u64;
           let hi_4: u64 = 72u64;
           let n_4: u64 = if hi_4 > lo_4 { hi_4 - lo_4 } else { 0 };
           for k_4 in 0..n_4 {
             v_MHj = lo_4.wrapping_add(k_4);
-            v_MHx = vb(a_Mgi[ix(vb(vb(vb(v_MHb).wrapping_mul(72u64)).wrapping_add(vb(v_MHj))))]);
-            v_MHl = vb(a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))]);
-            a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(vb(v_MHx) << (vb(vb(vb(v_MHj) & 7u64) << (3u64 & 63)) & 63)));
+            v_MHx = vb(a_Mgi[ix(((v_MHb.wrapping_mul(72u64)).wrapping_add(v_MHj)))]);
+            v_MHl = vb(a_MHS[ix((v_MHj >> (3u64 & 63)))]);
+            a_MHS[ix((v_MHj >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(vb(v_MHx) << (((v_MHj & 7u64) << (3u64 & 63)) & 63)));
           }
         }
       } else {
       }
-      if vb(1u64.wrapping_sub(vb(vb(vb(vb(v_MHb) ^ 0u64) | vb(0u64.wrapping_sub(vb(vb(v_MHb) ^ 0u64)))) >> (63u64 & 63)))) != 0 {
+      if (1u64.wrapping_sub((((v_MHb ^ 0u64) | (0u64.wrapping_sub((v_MHb ^ 0u64)))) >> (63u64 & 63)))) != 0 {
         {
           let lo_4: u64 = 0u64;
           let hi_4: u64 = 64u64;
           let n_4: u64 = if hi_4 > lo_4 { hi_4 - lo_4 } else { 0 };
           for k_4 in 0..n_4 {
             v_MHj = lo_4.wrapping_add(k_4);
-            v_MHx = vb(a_Mgi[ix(vb(v_MHj))]);
-            v_MHl = vb(a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))]);
-            a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(vb(v_MHx) << (vb(vb(vb(v_MHj) & 7u64) << (3u64 & 63)) & 63)));
+            v_MHx = vb(a_Mgi[ix(v_MHj)]);
+            v_MHl = vb(a_MHS[ix((v_MHj >> (3u64 & 63)))]);
+            a_MHS[ix((v_MHj >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(vb(v_MHx) << (((v_MHj & 7u64) << (3u64 & 63)) & 63)));
           }
         }
-        v_MHl = vb(a_MHS[ix(vb(64u64 >> (3u64 & 63)))]);
-        a_MHS[ix(vb(64u64 >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(6u64 << (vb(vb(64u64 & 7u64) << (3u64 & 63)) & 63)));
-        v_MHl = vb(a_MHS[ix(vb(71u64 >> (3u64 & 63)))]);
-        a_MHS[ix(vb(71u64 >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(128u64 << (vb(vb(71u64 & 7u64) << (3u64 & 63)) & 63)));
+        v_MHl = vb(a_MHS[ix((64u64 >> (3u64 & 63)))]);
+        a_MHS[ix((64u64 >> (3u64 & 63)))] = vb(vb(v_MHl) ^ (6u64 << (((64u64 & 7u64) << (3u64 & 63)) & 63)));
+        v_MHl = vb(a_MHS[ix((71u64 >> (3u64 & 63)))]);
+        a_MHS[ix((71u64 >> (3u64 & 63)))] = vb(vb(v_MHl) ^ (128u64 << (((71u64 & 7u64) << (3u64 & 63)) & 63)));
       } else {
       }
       a_MHfRC[ix(0u64)] = 1u64;
@@ -2736,8 +2736,8 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
           v_MHfa22 = vb(vb(v_MHfb22) ^ vb(vb(!vb(v_MHfb23)) & vb(v_MHfb24)));
           v_MHfa23 = vb(vb(v_MHfb23) ^ vb(vb(!vb(v_MHfb24)) & vb(v_MHfb20)));
           v_MHfa24 = vb(vb(v_MHfb24) ^ vb(vb(!vb(v_MHfb20)) & vb(v_MHfb21)));
-          v_MHfrc = vb(a_MHfRC[ix(vb(v_MHfir))]);
-          v_MHfa0 = vb(vb(v_MHfa0) ^ vb(v_MHfrc));
+          v_MHfrc = a_MHfRC[ix(v_MHfir)];
+          v_MHfa0 = vb(vb(v_MHfa0) ^ v_MHfrc);
         }
       }
       a_MHS[ix(0u64)] = vb(v_MHfa0);
@@ -2765,28 +2765,28 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
       a_MHS[ix(22u64)] = vb(v_MHfa22);
       a_MHS[ix(23u64)] = vb(v_MHfa23);
       a_MHS[ix(24u64)] = vb(v_MHfa24);
-      if vb(vb(1u64.wrapping_sub(vb(vb(vb(v_MHb).wrapping_sub(0u64)) >> (63u64 & 63)))) & vb(vb(vb(v_MHb).wrapping_sub(0u64)) >> (63u64 & 63))) != 0 {
+      if ((1u64.wrapping_sub(((v_MHb.wrapping_sub(0u64)) >> (63u64 & 63)))) & ((v_MHb.wrapping_sub(0u64)) >> (63u64 & 63))) != 0 {
         {
           let lo_4: u64 = 0u64;
           let hi_4: u64 = 72u64;
           let n_4: u64 = if hi_4 > lo_4 { hi_4 - lo_4 } else { 0 };
           for k_4 in 0..n_4 {
             v_MHj = lo_4.wrapping_add(k_4);
-            v_MHl = vb(a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))]);
-            a_Mgo[ix(vb(vb(vb(v_MHb).wrapping_mul(72u64)).wrapping_add(vb(v_MHj))))] = vb(vb(vb(v_MHl) >> (vb(vb(vb(v_MHj) & 7u64) << (3u64 & 63)) & 63)) & 255u64);
+            v_MHl = vb(a_MHS[ix((v_MHj >> (3u64 & 63)))]);
+            a_Mgo[ix(((v_MHb.wrapping_mul(72u64)).wrapping_add(v_MHj)))] = vb(vb(vb(v_MHl) >> (((v_MHj & 7u64) << (3u64 & 63)) & 63)) & 255u64);
           }
         }
       } else {
       }
-      if vb(1u64.wrapping_sub(vb(vb(vb(vb(v_MHb) ^ 0u64) | vb(0u64.wrapping_sub(vb(vb(v_MHb) ^ 0u64)))) >> (63u64 & 63)))) != 0 {
+      if (1u64.wrapping_sub((((v_MHb ^ 0u64) | (0u64.wrapping_sub((v_MHb ^ 0u64)))) >> (63u64 & 63)))) != 0 {
         {
           let lo_4: u64 = 0u64;
           let hi_4: u64 = 64u64;
           let n_4: u64 = if hi_4 > lo_4 { hi_4 - lo_4 } else { 0 };
           for k_4 in 0..n_4 {
             v_MHj = lo_4.wrapping_add(k_4);
-            v_MHl = vb(a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))]);
-            a_Mgo[ix(vb(v_MHj))] = vb(vb(vb(v_MHl) >> (vb(vb(vb(v_MHj) & 7u64) << (3u64 & 63)) & 63)) & 255u64);
+            v_MHl = vb(a_MHS[ix((v_MHj >> (3u64 & 63)))]);
+            a_Mgo[ix(v_MHj)] = vb(vb(vb(v_MHl) >> (((v_MHj & 7u64) << (3u64 & 63)) & 63)) & 255u64);
           }
         }
       } else {
@@ -2805,34 +2805,34 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
         let n_3: u64 = if hi_3 > lo_3 { hi_3 - lo_3 } else { 0 };
         for k_3 in 0..n_3 {
           v_MEdg = lo_3.wrapping_add(k_3);
-          v_MEdb0 = vb(a_ek[ix(vb(vb(vb(v_MEi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MEdg).wrapping_mul(12u64)).wrapping_add(0u64)))))]);
-          v_MEdb1 = vb(a_ek[ix(vb(vb(vb(v_MEi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MEdg).wrapping_mul(12u64)).wrapping_add(1u64)))))]);
-          v_MEdb2 = vb(a_ek[ix(vb(vb(vb(v_MEi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MEdg).wrapping_mul(12u64)).wrapping_add(2u64)))))]);
-          v_MEdb3 = vb(a_ek[ix(vb(vb(vb(v_MEi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MEdg).wrapping_mul(12u64)).wrapping_add(3u64)))))]);
-          v_MEdb4 = vb(a_ek[ix(vb(vb(vb(v_MEi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MEdg).wrapping_mul(12u64)).wrapping_add(4u64)))))]);
-          v_MEdb5 = vb(a_ek[ix(vb(vb(vb(v_MEi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MEdg).wrapping_mul(12u64)).wrapping_add(5u64)))))]);
-          v_MEdb6 = vb(a_ek[ix(vb(vb(vb(v_MEi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MEdg).wrapping_mul(12u64)).wrapping_add(6u64)))))]);
-          v_MEdb7 = vb(a_ek[ix(vb(vb(vb(v_MEi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MEdg).wrapping_mul(12u64)).wrapping_add(7u64)))))]);
-          v_MEdb8 = vb(a_ek[ix(vb(vb(vb(v_MEi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MEdg).wrapping_mul(12u64)).wrapping_add(8u64)))))]);
-          v_MEdb9 = vb(a_ek[ix(vb(vb(vb(v_MEi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MEdg).wrapping_mul(12u64)).wrapping_add(9u64)))))]);
-          v_MEdb10 = vb(a_ek[ix(vb(vb(vb(v_MEi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MEdg).wrapping_mul(12u64)).wrapping_add(10u64)))))]);
-          v_MEdb11 = vb(a_ek[ix(vb(vb(vb(v_MEi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MEdg).wrapping_mul(12u64)).wrapping_add(11u64)))))]);
+          v_MEdb0 = vb(a_ek[ix(((v_MEi.wrapping_mul(384u64)).wrapping_add(((v_MEdg.wrapping_mul(12u64)).wrapping_add(0u64)))))]);
+          v_MEdb1 = vb(a_ek[ix(((v_MEi.wrapping_mul(384u64)).wrapping_add(((v_MEdg.wrapping_mul(12u64)).wrapping_add(1u64)))))]);
+          v_MEdb2 = vb(a_ek[ix(((v_MEi.wrapping_mul(384u64)).wrapping_add(((v_MEdg.wrapping_mul(12u64)).wrapping_add(2u64)))))]);
+          v_MEdb3 = vb(a_ek[ix(((v_MEi.wrapping_mul(384u64)).wrapping_add(((v_MEdg.wrapping_mul(12u64)).wrapping_add(3u64)))))]);
+          v_MEdb4 = vb(a_ek[ix(((v_MEi.wrapping_mul(384u64)).wrapping_add(((v_MEdg.wrapping_mul(12u64)).wrapping_add(4u64)))))]);
+          v_MEdb5 = vb(a_ek[ix(((v_MEi.wrapping_mul(384u64)).wrapping_add(((v_MEdg.wrapping_mul(12u64)).wrapping_add(5u64)))))]);
+          v_MEdb6 = vb(a_ek[ix(((v_MEi.wrapping_mul(384u64)).wrapping_add(((v_MEdg.wrapping_mul(12u64)).wrapping_add(6u64)))))]);
+          v_MEdb7 = vb(a_ek[ix(((v_MEi.wrapping_mul(384u64)).wrapping_add(((v_MEdg.wrapping_mul(12u64)).wrapping_add(7u64)))))]);
+          v_MEdb8 = vb(a_ek[ix(((v_MEi.wrapping_mul(384u64)).wrapping_add(((v_MEdg.wrapping_mul(12u64)).wrapping_add(8u64)))))]);
+          v_MEdb9 = vb(a_ek[ix(((v_MEi.wrapping_mul(384u64)).wrapping_add(((v_MEdg.wrapping_mul(12u64)).wrapping_add(9u64)))))]);
+          v_MEdb10 = vb(a_ek[ix(((v_MEi.wrapping_mul(384u64)).wrapping_add(((v_MEdg.wrapping_mul(12u64)).wrapping_add(10u64)))))]);
+          v_MEdb11 = vb(a_ek[ix(((v_MEi.wrapping_mul(384u64)).wrapping_add(((v_MEdg.wrapping_mul(12u64)).wrapping_add(11u64)))))]);
           v_MEdx = vb(vb(vb(v_MEdb0) | vb(vb(v_MEdb1) << (8u64 & 63))) & 4095u64);
-          a_MET[ix(vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MEdg) << (3u64 & 63)).wrapping_add(0u64)))))] = vb(vb(vb(v_MEdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MET[ix(((v_MEi << (8u64 & 63)).wrapping_add(((v_MEdg << (3u64 & 63)).wrapping_add(0u64)))))] = vb(vb(vb(v_MEdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
           v_MEdx = vb(vb(vb(vb(v_MEdb1) >> (4u64 & 63)) | vb(vb(v_MEdb2) << (4u64 & 63))) & 4095u64);
-          a_MET[ix(vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MEdg) << (3u64 & 63)).wrapping_add(1u64)))))] = vb(vb(vb(v_MEdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MET[ix(((v_MEi << (8u64 & 63)).wrapping_add(((v_MEdg << (3u64 & 63)).wrapping_add(1u64)))))] = vb(vb(vb(v_MEdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
           v_MEdx = vb(vb(vb(v_MEdb3) | vb(vb(v_MEdb4) << (8u64 & 63))) & 4095u64);
-          a_MET[ix(vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MEdg) << (3u64 & 63)).wrapping_add(2u64)))))] = vb(vb(vb(v_MEdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MET[ix(((v_MEi << (8u64 & 63)).wrapping_add(((v_MEdg << (3u64 & 63)).wrapping_add(2u64)))))] = vb(vb(vb(v_MEdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
           v_MEdx = vb(vb(vb(vb(v_MEdb4) >> (4u64 & 63)) | vb(vb(v_MEdb5) << (4u64 & 63))) & 4095u64);
-          a_MET[ix(vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MEdg) << (3u64 & 63)).wrapping_add(3u64)))))] = vb(vb(vb(v_MEdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MET[ix(((v_MEi << (8u64 & 63)).wrapping_add(((v_MEdg << (3u64 & 63)).wrapping_add(3u64)))))] = vb(vb(vb(v_MEdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
           v_MEdx = vb(vb(vb(v_MEdb6) | vb(vb(v_MEdb7) << (8u64 & 63))) & 4095u64);
-          a_MET[ix(vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MEdg) << (3u64 & 63)).wrapping_add(4u64)))))] = vb(vb(vb(v_MEdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MET[ix(((v_MEi << (8u64 & 63)).wrapping_add(((v_MEdg << (3u64 & 63)).wrapping_add(4u64)))))] = vb(vb(vb(v_MEdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
           v_MEdx = vb(vb(vb(vb(v_MEdb7) >> (4u64 & 63)) | vb(vb(v_MEdb8) << (4u64 & 63))) & 4095u64);
-          a_MET[ix(vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MEdg) << (3u64 & 63)).wrapping_add(5u64)))))] = vb(vb(vb(v_MEdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MET[ix(((v_MEi << (8u64 & 63)).wrapping_add(((v_MEdg << (3u64 & 63)).wrapping_add(5u64)))))] = vb(vb(vb(v_MEdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
           v_MEdx = vb(vb(vb(v_MEdb9) | vb(vb(v_MEdb10) << (8u64 & 63))) & 4095u64);
-          a_MET[ix(vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MEdg) << (3u64 & 63)).wrapping_add(6u64)))))] = vb(vb(vb(v_MEdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MET[ix(((v_MEi << (8u64 & 63)).wrapping_add(((v_MEdg << (3u64 & 63)).wrapping_add(6u64)))))] = vb(vb(vb(v_MEdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
           v_MEdx = vb(vb(vb(vb(v_MEdb10) >> (4u64 & 63)) | vb(vb(v_MEdb11) << (4u64 & 63))) & 4095u64);
-          a_MET[ix(vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MEdg) << (3u64 & 63)).wrapping_add(7u64)))))] = vb(vb(vb(v_MEdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MET[ix(((v_MEi << (8u64 & 63)).wrapping_add(((v_MEdg << (3u64 & 63)).wrapping_add(7u64)))))] = vb(vb(vb(v_MEdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
         }
       }
     }
@@ -2867,8 +2867,8 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MEapi = lo_1.wrapping_add(k_1);
-      v_MEapx = vb(a_ek[ix(vb(1152u64.wrapping_add(vb(v_MEapi))))]);
-      a_MEaB[ix(vb(v_MEapi))] = vb(v_MEapx);
+      v_MEapx = vb(a_ek[ix((1152u64.wrapping_add(v_MEapi)))]);
+      a_MEaB[ix(v_MEapi)] = vb(v_MEapx);
     }
   }
   {
@@ -2883,15 +2883,15 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
         let n_3: u64 = if hi_3 > lo_3 { hi_3 - lo_3 } else { 0 };
         for k_3 in 0..n_3 {
           v_MEaj = lo_3.wrapping_add(k_3);
-          a_MEaB[ix(32u64)] = vb(v_MEaj);
-          a_MEaB[ix(33u64)] = vb(v_MEai);
+          a_MEaB[ix(32u64)] = v_MEaj;
+          a_MEaB[ix(33u64)] = v_MEai;
           {
             let lo_5: u64 = 0u64;
             let hi_5: u64 = 25u64;
             let n_5: u64 = if hi_5 > lo_5 { hi_5 - lo_5 } else { 0 };
             for k_5 in 0..n_5 {
               v_MEahz = lo_5.wrapping_add(k_5);
-              a_MEaS[ix(vb(v_MEahz))] = 0u64;
+              a_MEaS[ix(v_MEahz)] = 0u64;
             }
           }
           {
@@ -2900,16 +2900,16 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
             let n_5: u64 = if hi_5 > lo_5 { hi_5 - lo_5 } else { 0 };
             for k_5 in 0..n_5 {
               v_MEahj = lo_5.wrapping_add(k_5);
-              v_MEahx = vb(a_MEaB[ix(vb(v_MEahj))]);
-              v_MEahl = vb(a_MEaS[ix(vb(vb(v_MEahj) >> (3u64 & 63)))]);
-              a_MEaS[ix(vb(vb(v_MEahj) >> (3u64 & 63)))] = vb(vb(v_MEahl) ^ vb(vb(v_MEahx) << (vb(vb(vb(v_MEahj) & 7u64) << (3u64 & 63)) & 63)));
+              v_MEahx = vb(a_MEaB[ix(v_MEahj)]);
+              v_MEahl = vb(a_MEaS[ix((v_MEahj >> (3u64 & 63)))]);
+              a_MEaS[ix((v_MEahj >> (3u64 & 63)))] = vb(vb(v_MEahl) ^ vb(vb(v_MEahx) << (((v_MEahj & 7u64) << (3u64 & 63)) & 63)));
             }
           }
-          v_MEahl = vb(a_MEaS[ix(vb(34u64 >> (3u64 & 63)))]);
-          a_MEaS[ix(vb(34u64 >> (3u64 & 63)))] = vb(vb(v_MEahl) ^ vb(31u64 << (vb(vb(34u64 & 7u64) << (3u64 & 63)) & 63)));
-          v_MEahl = vb(a_MEaS[ix(vb(167u64 >> (3u64 & 63)))]);
-          a_MEaS[ix(vb(167u64 >> (3u64 & 63)))] = vb(vb(v_MEahl) ^ vb(128u64 << (vb(vb(167u64 & 7u64) << (3u64 & 63)) & 63)));
-          v_MEao = vb(vb(vb(vb(v_MEai).wrapping_mul(3u64)).wrapping_add(vb(v_MEaj))) << (8u64 & 63));
+          v_MEahl = vb(a_MEaS[ix((34u64 >> (3u64 & 63)))]);
+          a_MEaS[ix((34u64 >> (3u64 & 63)))] = vb(vb(v_MEahl) ^ (31u64 << (((34u64 & 7u64) << (3u64 & 63)) & 63)));
+          v_MEahl = vb(a_MEaS[ix((167u64 >> (3u64 & 63)))]);
+          a_MEaS[ix((167u64 >> (3u64 & 63)))] = vb(vb(v_MEahl) ^ (128u64 << (((167u64 & 7u64) << (3u64 & 63)) & 63)));
+          v_MEao = (((v_MEai.wrapping_mul(3u64)).wrapping_add(v_MEaj)) << (8u64 & 63));
           v_MEac = 0u64;
           {
             let lo_5: u64 = 0u64;
@@ -2929,16 +2929,16 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
                     let n_9: u64 = if hi_9 > lo_9 { hi_9 - lo_9 } else { 0 };
                     for k_9 in 0..n_9 {
                       v_MEahfx = lo_9.wrapping_add(k_9);
-                      v_MEahft = vb(a_MEaS[ix(vb(v_MEahfx))]);
-                      v_MEahfu = vb(a_MEaS[ix(vb(vb(v_MEahfx).wrapping_add(5u64)))]);
+                      v_MEahft = vb(a_MEaS[ix(v_MEahfx)]);
+                      v_MEahfu = vb(a_MEaS[ix((v_MEahfx.wrapping_add(5u64)))]);
                       v_MEahft = vb(vb(v_MEahft) ^ vb(v_MEahfu));
-                      v_MEahfu = vb(a_MEaS[ix(vb(vb(v_MEahfx).wrapping_add(10u64)))]);
+                      v_MEahfu = vb(a_MEaS[ix((v_MEahfx.wrapping_add(10u64)))]);
                       v_MEahft = vb(vb(v_MEahft) ^ vb(v_MEahfu));
-                      v_MEahfu = vb(a_MEaS[ix(vb(vb(v_MEahfx).wrapping_add(15u64)))]);
+                      v_MEahfu = vb(a_MEaS[ix((v_MEahfx.wrapping_add(15u64)))]);
                       v_MEahft = vb(vb(v_MEahft) ^ vb(v_MEahfu));
-                      v_MEahfu = vb(a_MEaS[ix(vb(vb(v_MEahfx).wrapping_add(20u64)))]);
+                      v_MEahfu = vb(a_MEaS[ix((v_MEahfx.wrapping_add(20u64)))]);
                       v_MEahft = vb(vb(v_MEahft) ^ vb(v_MEahfu));
-                      a_MEahfC[ix(vb(v_MEahfx))] = vb(v_MEahft);
+                      a_MEahfC[ix(v_MEahfx)] = vb(v_MEahft);
                     }
                   }
                   {
@@ -2947,8 +2947,8 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
                     let n_9: u64 = if hi_9 > lo_9 { hi_9 - lo_9 } else { 0 };
                     for k_9 in 0..n_9 {
                       v_MEahfx = lo_9.wrapping_add(k_9);
-                      v_MEahft = vb(a_MEahfC[ix(vb(ct_mod(vb(vb(v_MEahfx).wrapping_add(4u64)), 5u64)))]);
-                      v_MEahfu = vb(a_MEahfC[ix(vb(ct_mod(vb(vb(v_MEahfx).wrapping_add(1u64)), 5u64)))]);
+                      v_MEahft = vb(a_MEahfC[ix((ct_mod((v_MEahfx.wrapping_add(4u64)), 5u64)))]);
+                      v_MEahfu = vb(a_MEahfC[ix((ct_mod((v_MEahfx.wrapping_add(1u64)), 5u64)))]);
                       v_MEahft = vb(vb(v_MEahft) ^ vb(vb(vb(v_MEahfu) << (1u64 & 63)) | vb(vb(v_MEahfu) >> (63u64 & 63))));
                       {
                         let lo_11: u64 = 0u64;
@@ -2956,8 +2956,8 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
                         let n_11: u64 = if hi_11 > lo_11 { hi_11 - lo_11 } else { 0 };
                         for k_11 in 0..n_11 {
                           v_MEahfy = lo_11.wrapping_add(k_11);
-                          v_MEahfw = vb(a_MEaS[ix(vb(vb(v_MEahfx).wrapping_add(vb(vb(v_MEahfy).wrapping_mul(5u64)))))]);
-                          a_MEaS[ix(vb(vb(v_MEahfx).wrapping_add(vb(vb(v_MEahfy).wrapping_mul(5u64)))))] = vb(vb(v_MEahfw) ^ vb(v_MEahft));
+                          v_MEahfw = vb(a_MEaS[ix((v_MEahfx.wrapping_add((v_MEahfy.wrapping_mul(5u64)))))]);
+                          a_MEaS[ix((v_MEahfx.wrapping_add((v_MEahfy.wrapping_mul(5u64)))))] = vb(vb(v_MEahfw) ^ vb(v_MEahft));
                         }
                       }
                     }
@@ -3024,15 +3024,15 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
                         let n_11: u64 = if hi_11 > lo_11 { hi_11 - lo_11 } else { 0 };
                         for k_11 in 0..n_11 {
                           v_MEahfx = lo_11.wrapping_add(k_11);
-                          v_MEahft = vb(a_MEahfB[ix(vb(vb(v_MEahfx).wrapping_add(vb(vb(v_MEahfy).wrapping_mul(5u64)))))]);
-                          v_MEahfu = vb(a_MEahfB[ix(vb(vb(ct_mod(vb(vb(v_MEahfx).wrapping_add(1u64)), 5u64)).wrapping_add(vb(vb(v_MEahfy).wrapping_mul(5u64)))))]);
-                          v_MEahfw = vb(a_MEahfB[ix(vb(vb(ct_mod(vb(vb(v_MEahfx).wrapping_add(2u64)), 5u64)).wrapping_add(vb(vb(v_MEahfy).wrapping_mul(5u64)))))]);
-                          a_MEaS[ix(vb(vb(v_MEahfx).wrapping_add(vb(vb(v_MEahfy).wrapping_mul(5u64)))))] = vb(vb(v_MEahft) ^ vb(vb(!vb(v_MEahfu)) & vb(v_MEahfw)));
+                          v_MEahft = vb(a_MEahfB[ix((v_MEahfx.wrapping_add((v_MEahfy.wrapping_mul(5u64)))))]);
+                          v_MEahfu = vb(a_MEahfB[ix(((ct_mod((v_MEahfx.wrapping_add(1u64)), 5u64)).wrapping_add((v_MEahfy.wrapping_mul(5u64)))))]);
+                          v_MEahfw = vb(a_MEahfB[ix(((ct_mod((v_MEahfx.wrapping_add(2u64)), 5u64)).wrapping_add((v_MEahfy.wrapping_mul(5u64)))))]);
+                          a_MEaS[ix((v_MEahfx.wrapping_add((v_MEahfy.wrapping_mul(5u64)))))] = vb(vb(v_MEahft) ^ vb(vb(!vb(v_MEahfu)) & vb(v_MEahfw)));
                         }
                       }
                     }
                   }
-                  v_MEahft = vb(a_MEahfK[ix(vb(v_MEahfr))]);
+                  v_MEahft = a_MEahfK[ix(v_MEahfr)];
                   v_MEahfu = vb(a_MEaS[ix(0u64)]);
                   a_MEaS[ix(0u64)] = vb(vb(v_MEahfu) ^ vb(v_MEahft));
                 }
@@ -3043,8 +3043,8 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
                 let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
                 for k_7 in 0..n_7 {
                   v_MEahj = lo_7.wrapping_add(k_7);
-                  v_MEahl = vb(a_MEaS[ix(vb(vb(v_MEahj) >> (3u64 & 63)))]);
-                  a_MEaC[ix(vb(v_MEahj))] = vb(vb(vb(v_MEahl) >> (vb(vb(vb(v_MEahj) & 7u64) << (3u64 & 63)) & 63)) & 255u64);
+                  v_MEahl = vb(a_MEaS[ix((v_MEahj >> (3u64 & 63)))]);
+                  a_MEaC[ix(v_MEahj)] = vb(vb(vb(v_MEahl) >> (((v_MEahj & 7u64) << (3u64 & 63)) & 63)) & 255u64);
                 }
               }
               {
@@ -3053,16 +3053,16 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
                 let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
                 for k_7 in 0..n_7 {
                   v_MEat = lo_7.wrapping_add(k_7);
-                  v_MEab0 = vb(a_MEaC[ix(vb(vb(v_MEat).wrapping_mul(3u64)))]);
-                  v_MEab1 = vb(a_MEaC[ix(vb(vb(vb(v_MEat).wrapping_mul(3u64)).wrapping_add(1u64)))]);
-                  v_MEab2 = vb(a_MEaC[ix(vb(vb(vb(v_MEat).wrapping_mul(3u64)).wrapping_add(2u64)))]);
+                  v_MEab0 = vb(a_MEaC[ix((v_MEat.wrapping_mul(3u64)))]);
+                  v_MEab1 = vb(a_MEaC[ix(((v_MEat.wrapping_mul(3u64)).wrapping_add(1u64)))]);
+                  v_MEab2 = vb(a_MEaC[ix(((v_MEat.wrapping_mul(3u64)).wrapping_add(2u64)))]);
                   v_MEae = vb(vb(v_MEab0) | vb(vb(vb(v_MEab1) & 15u64) << (8u64 & 63)));
                   v_MEaa = vb(vb(vb(v_MEae).wrapping_sub(3329u64)) >> (63u64 & 63));
-                  a_MEaW[ix(vb(vb(vb(v_MEak).wrapping_mul(112u64)).wrapping_add(vb(vb(v_MEat).wrapping_mul(2u64)))))] = vb(vb(0u64.wrapping_sub(vb(v_MEaa))) & vb(vb(vb(1u64 << (31u64 & 63)) | vb(vb(vb(vb(vb(v_MEak).wrapping_mul(112u64)).wrapping_add(vb(vb(v_MEat).wrapping_mul(2u64)))).wrapping_sub(vb(v_MEac))) << (16u64 & 63))) | vb(v_MEae)));
+                  a_MEaW[ix(((v_MEak.wrapping_mul(112u64)).wrapping_add((v_MEat.wrapping_mul(2u64)))))] = vb(vb(0u64.wrapping_sub(vb(v_MEaa))) & vb(vb((1u64 << (31u64 & 63)) | vb(vb(((v_MEak.wrapping_mul(112u64)).wrapping_add((v_MEat.wrapping_mul(2u64)))).wrapping_sub(vb(v_MEac))) << (16u64 & 63))) | vb(v_MEae)));
                   v_MEac = vb(vb(v_MEac).wrapping_add(vb(v_MEaa)));
                   v_MEae = vb(vb(vb(v_MEab1) >> (4u64 & 63)) | vb(vb(v_MEab2) << (4u64 & 63)));
                   v_MEaa = vb(vb(vb(v_MEae).wrapping_sub(3329u64)) >> (63u64 & 63));
-                  a_MEaW[ix(vb(vb(vb(vb(v_MEak).wrapping_mul(112u64)).wrapping_add(vb(vb(v_MEat).wrapping_mul(2u64)))).wrapping_add(1u64)))] = vb(vb(0u64.wrapping_sub(vb(v_MEaa))) & vb(vb(vb(1u64 << (31u64 & 63)) | vb(vb(vb(vb(vb(vb(v_MEak).wrapping_mul(112u64)).wrapping_add(vb(vb(v_MEat).wrapping_mul(2u64)))).wrapping_add(1u64)).wrapping_sub(vb(v_MEac))) << (16u64 & 63))) | vb(v_MEae)));
+                  a_MEaW[ix((((v_MEak.wrapping_mul(112u64)).wrapping_add((v_MEat.wrapping_mul(2u64)))).wrapping_add(1u64)))] = vb(vb(0u64.wrapping_sub(vb(v_MEaa))) & vb(vb((1u64 << (31u64 & 63)) | vb(vb((((v_MEak.wrapping_mul(112u64)).wrapping_add((v_MEat.wrapping_mul(2u64)))).wrapping_add(1u64)).wrapping_sub(vb(v_MEac))) << (16u64 & 63))) | vb(v_MEae)));
                   v_MEac = vb(vb(v_MEac).wrapping_add(vb(v_MEaa)));
                 }
               }
@@ -3076,23 +3076,23 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
               v_MEar = lo_5.wrapping_add(k_5);
               {
                 let lo_7: u64 = 0u64;
-                let hi_7: u64 = vb(560u64.wrapping_sub(vb(1u64 << (vb(v_MEar) & 63))));
+                let hi_7: u64 = (560u64.wrapping_sub((1u64 << (v_MEar & 63))));
                 let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
                 for k_7 in 0..n_7 {
                   v_MEas = lo_7.wrapping_add(k_7);
-                  v_MEax = vb(a_MEaW[ix(vb(v_MEas))]);
-                  v_MEay = vb(a_MEaW[ix(vb(vb(v_MEas).wrapping_add(vb(1u64 << (vb(v_MEar) & 63)))))]);
-                  a_MEaW[ix(vb(v_MEas))] = vb(vb(vb(v_MEay) & vb(0u64.wrapping_sub(vb(vb(vb(vb(v_MEay) >> (31u64 & 63)) & vb(vb(v_MEay) >> (vb(vb(v_MEar).wrapping_add(16u64)) & 63))) & 1u64)))) | vb(vb(v_MEax) & vb(0u64.wrapping_sub(vb(vb(vb(vb(v_MEax) >> (31u64 & 63)) & vb(vb(vb(v_MEax) >> (vb(vb(v_MEar).wrapping_add(16u64)) & 63)) ^ 1u64)) & 1u64)))));
+                  v_MEax = vb(a_MEaW[ix(v_MEas)]);
+                  v_MEay = vb(a_MEaW[ix((v_MEas.wrapping_add((1u64 << (v_MEar & 63)))))]);
+                  a_MEaW[ix(v_MEas)] = vb(vb(vb(v_MEay) & vb(0u64.wrapping_sub(vb(vb(vb(vb(v_MEay) >> (31u64 & 63)) & vb(vb(v_MEay) >> ((v_MEar.wrapping_add(16u64)) & 63))) & 1u64)))) | vb(vb(v_MEax) & vb(0u64.wrapping_sub(vb(vb(vb(vb(v_MEax) >> (31u64 & 63)) & vb(vb(vb(v_MEax) >> ((v_MEar.wrapping_add(16u64)) & 63)) ^ 1u64)) & 1u64)))));
                 }
               }
               {
-                let lo_7: u64 = vb(560u64.wrapping_sub(vb(1u64 << (vb(v_MEar) & 63))));
+                let lo_7: u64 = (560u64.wrapping_sub((1u64 << (v_MEar & 63))));
                 let hi_7: u64 = 560u64;
                 let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
                 for k_7 in 0..n_7 {
                   v_MEas = lo_7.wrapping_add(k_7);
-                  v_MEax = vb(a_MEaW[ix(vb(v_MEas))]);
-                  a_MEaW[ix(vb(v_MEas))] = vb(vb(v_MEax) & vb(0u64.wrapping_sub(vb(vb(vb(vb(v_MEax) >> (31u64 & 63)) & vb(vb(vb(v_MEax) >> (vb(vb(v_MEar).wrapping_add(16u64)) & 63)) ^ 1u64)) & 1u64))));
+                  v_MEax = vb(a_MEaW[ix(v_MEas)]);
+                  a_MEaW[ix(v_MEas)] = vb(vb(v_MEax) & vb(0u64.wrapping_sub(vb(vb(vb(vb(v_MEax) >> (31u64 & 63)) & vb(vb(vb(v_MEax) >> ((v_MEar.wrapping_add(16u64)) & 63)) ^ 1u64)) & 1u64))));
                 }
               }
             }
@@ -3103,17 +3103,17 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
             let n_5: u64 = if hi_5 > lo_5 { hi_5 - lo_5 } else { 0 };
             for k_5 in 0..n_5 {
               v_MEas = lo_5.wrapping_add(k_5);
-              v_MEax = vb(a_MEaW[ix(vb(v_MEas))]);
-              a_MEA[ix(vb(vb(v_MEao).wrapping_add(vb(v_MEas))))] = vb(vb(v_MEax) & 4095u64);
+              v_MEax = vb(a_MEaW[ix(v_MEas)]);
+              a_MEA[ix((v_MEao.wrapping_add(v_MEas)))] = vb(vb(v_MEax) & 4095u64);
             }
           }
           v_MEaf = vb(vb(vb(v_MEac).wrapping_sub(256u64)) >> (63u64 & 63));
           declassified(&v_MEaf);
-          if vb(v_MEaf) != 0 {
+          if v_MEaf != 0 {
             v_MEan = vb(v_MEac);
             declassified(&v_MEan);
             for _ in 0..1024u64 {
-              if vb(vb(vb(v_MEan).wrapping_sub(256u64)) >> (63u64 & 63)) == 0 {
+              if ((v_MEan.wrapping_sub(256u64)) >> (63u64 & 63)) == 0 {
                 break;
               }
               {
@@ -3128,16 +3128,16 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
                     let n_9: u64 = if hi_9 > lo_9 { hi_9 - lo_9 } else { 0 };
                     for k_9 in 0..n_9 {
                       v_MEahfx = lo_9.wrapping_add(k_9);
-                      v_MEahft = vb(a_MEaS[ix(vb(v_MEahfx))]);
-                      v_MEahfu = vb(a_MEaS[ix(vb(vb(v_MEahfx).wrapping_add(5u64)))]);
+                      v_MEahft = vb(a_MEaS[ix(v_MEahfx)]);
+                      v_MEahfu = vb(a_MEaS[ix((v_MEahfx.wrapping_add(5u64)))]);
                       v_MEahft = vb(vb(v_MEahft) ^ vb(v_MEahfu));
-                      v_MEahfu = vb(a_MEaS[ix(vb(vb(v_MEahfx).wrapping_add(10u64)))]);
+                      v_MEahfu = vb(a_MEaS[ix((v_MEahfx.wrapping_add(10u64)))]);
                       v_MEahft = vb(vb(v_MEahft) ^ vb(v_MEahfu));
-                      v_MEahfu = vb(a_MEaS[ix(vb(vb(v_MEahfx).wrapping_add(15u64)))]);
+                      v_MEahfu = vb(a_MEaS[ix((v_MEahfx.wrapping_add(15u64)))]);
                       v_MEahft = vb(vb(v_MEahft) ^ vb(v_MEahfu));
-                      v_MEahfu = vb(a_MEaS[ix(vb(vb(v_MEahfx).wrapping_add(20u64)))]);
+                      v_MEahfu = vb(a_MEaS[ix((v_MEahfx.wrapping_add(20u64)))]);
                       v_MEahft = vb(vb(v_MEahft) ^ vb(v_MEahfu));
-                      a_MEahfC[ix(vb(v_MEahfx))] = vb(v_MEahft);
+                      a_MEahfC[ix(v_MEahfx)] = vb(v_MEahft);
                     }
                   }
                   {
@@ -3146,8 +3146,8 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
                     let n_9: u64 = if hi_9 > lo_9 { hi_9 - lo_9 } else { 0 };
                     for k_9 in 0..n_9 {
                       v_MEahfx = lo_9.wrapping_add(k_9);
-                      v_MEahft = vb(a_MEahfC[ix(vb(ct_mod(vb(vb(v_MEahfx).wrapping_add(4u64)), 5u64)))]);
-                      v_MEahfu = vb(a_MEahfC[ix(vb(ct_mod(vb(vb(v_MEahfx).wrapping_add(1u64)), 5u64)))]);
+                      v_MEahft = vb(a_MEahfC[ix((ct_mod((v_MEahfx.wrapping_add(4u64)), 5u64)))]);
+                      v_MEahfu = vb(a_MEahfC[ix((ct_mod((v_MEahfx.wrapping_add(1u64)), 5u64)))]);
                       v_MEahft = vb(vb(v_MEahft) ^ vb(vb(vb(v_MEahfu) << (1u64 & 63)) | vb(vb(v_MEahfu) >> (63u64 & 63))));
                       {
                         let lo_11: u64 = 0u64;
@@ -3155,8 +3155,8 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
                         let n_11: u64 = if hi_11 > lo_11 { hi_11 - lo_11 } else { 0 };
                         for k_11 in 0..n_11 {
                           v_MEahfy = lo_11.wrapping_add(k_11);
-                          v_MEahfw = vb(a_MEaS[ix(vb(vb(v_MEahfx).wrapping_add(vb(vb(v_MEahfy).wrapping_mul(5u64)))))]);
-                          a_MEaS[ix(vb(vb(v_MEahfx).wrapping_add(vb(vb(v_MEahfy).wrapping_mul(5u64)))))] = vb(vb(v_MEahfw) ^ vb(v_MEahft));
+                          v_MEahfw = vb(a_MEaS[ix((v_MEahfx.wrapping_add((v_MEahfy.wrapping_mul(5u64)))))]);
+                          a_MEaS[ix((v_MEahfx.wrapping_add((v_MEahfy.wrapping_mul(5u64)))))] = vb(vb(v_MEahfw) ^ vb(v_MEahft));
                         }
                       }
                     }
@@ -3223,15 +3223,15 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
                         let n_11: u64 = if hi_11 > lo_11 { hi_11 - lo_11 } else { 0 };
                         for k_11 in 0..n_11 {
                           v_MEahfx = lo_11.wrapping_add(k_11);
-                          v_MEahft = vb(a_MEahfB[ix(vb(vb(v_MEahfx).wrapping_add(vb(vb(v_MEahfy).wrapping_mul(5u64)))))]);
-                          v_MEahfu = vb(a_MEahfB[ix(vb(vb(ct_mod(vb(vb(v_MEahfx).wrapping_add(1u64)), 5u64)).wrapping_add(vb(vb(v_MEahfy).wrapping_mul(5u64)))))]);
-                          v_MEahfw = vb(a_MEahfB[ix(vb(vb(ct_mod(vb(vb(v_MEahfx).wrapping_add(2u64)), 5u64)).wrapping_add(vb(vb(v_MEahfy).wrapping_mul(5u64)))))]);
-                          a_MEaS[ix(vb(vb(v_MEahfx).wrapping_add(vb(vb(v_MEahfy).wrapping_mul(5u64)))))] = vb(vb(v_MEahft) ^ vb(vb(!vb(v_MEahfu)) & vb(v_MEahfw)));
+                          v_MEahft = vb(a_MEahfB[ix((v_MEahfx.wrapping_add((v_MEahfy.wrapping_mul(5u64)))))]);
+                          v_MEahfu = vb(a_MEahfB[ix(((ct_mod((v_MEahfx.wrapping_add(1u64)), 5u64)).wrapping_add((v_MEahfy.wrapping_mul(5u64)))))]);
+                          v_MEahfw = vb(a_MEahfB[ix(((ct_mod((v_MEahfx.wrapping_add(2u64)), 5u64)).wrapping_add((v_MEahfy.wrapping_mul(5u64)))))]);
+                          a_MEaS[ix((v_MEahfx.wrapping_add((v_MEahfy.wrapping_mul(5u64)))))] = vb(vb(v_MEahft) ^ vb(vb(!vb(v_MEahfu)) & vb(v_MEahfw)));
                         }
                       }
                     }
                   }
-                  v_MEahft = vb(a_MEahfK[ix(vb(v_MEahfr))]);
+                  v_MEahft = a_MEahfK[ix(v_MEahfr)];
                   v_MEahfu = vb(a_MEaS[ix(0u64)]);
                   a_MEaS[ix(0u64)] = vb(vb(v_MEahfu) ^ vb(v_MEahft));
                 }
@@ -3242,8 +3242,8 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
                 let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
                 for k_7 in 0..n_7 {
                   v_MEahj = lo_7.wrapping_add(k_7);
-                  v_MEahl = vb(a_MEaS[ix(vb(vb(v_MEahj) >> (3u64 & 63)))]);
-                  a_MEaC[ix(vb(v_MEahj))] = vb(vb(vb(v_MEahl) >> (vb(vb(vb(v_MEahj) & 7u64) << (3u64 & 63)) & 63)) & 255u64);
+                  v_MEahl = vb(a_MEaS[ix((v_MEahj >> (3u64 & 63)))]);
+                  a_MEaC[ix(v_MEahj)] = vb(vb(vb(v_MEahl) >> (((v_MEahj & 7u64) << (3u64 & 63)) & 63)) & 255u64);
                 }
               }
               {
@@ -3252,21 +3252,21 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
                 let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
                 for k_7 in 0..n_7 {
                   v_MEat = lo_7.wrapping_add(k_7);
-                  v_MEab0 = vb(a_MEaC[ix(vb(vb(v_MEat).wrapping_mul(3u64)))]);
-                  v_MEab1 = vb(a_MEaC[ix(vb(vb(vb(v_MEat).wrapping_mul(3u64)).wrapping_add(1u64)))]);
-                  v_MEab2 = vb(a_MEaC[ix(vb(vb(vb(v_MEat).wrapping_mul(3u64)).wrapping_add(2u64)))]);
+                  v_MEab0 = vb(a_MEaC[ix((v_MEat.wrapping_mul(3u64)))]);
+                  v_MEab1 = vb(a_MEaC[ix(((v_MEat.wrapping_mul(3u64)).wrapping_add(1u64)))]);
+                  v_MEab2 = vb(a_MEaC[ix(((v_MEat.wrapping_mul(3u64)).wrapping_add(2u64)))]);
                   v_MEad1 = vb(vb(v_MEab0) | vb(vb(vb(v_MEab1) & 15u64) << (8u64 & 63)));
                   declassified(&v_MEad1);
                   v_MEad2 = vb(vb(vb(v_MEab1) >> (4u64 & 63)) | vb(vb(v_MEab2) << (4u64 & 63)));
                   declassified(&v_MEad2);
-                  if vb(vb(vb(vb(v_MEad1).wrapping_sub(3329u64)) >> (63u64 & 63)) & vb(vb(vb(v_MEan).wrapping_sub(256u64)) >> (63u64 & 63))) != 0 {
-                    a_MEA[ix(vb(vb(v_MEao).wrapping_add(vb(v_MEan))))] = vb(v_MEad1);
-                    v_MEan = vb(vb(v_MEan).wrapping_add(1u64));
+                  if (((v_MEad1.wrapping_sub(3329u64)) >> (63u64 & 63)) & ((v_MEan.wrapping_sub(256u64)) >> (63u64 & 63))) != 0 {
+                    a_MEA[ix((v_MEao.wrapping_add(v_MEan)))] = v_MEad1;
+                    v_MEan = (v_MEan.wrapping_add(1u64));
                   } else {
                   }
-                  if vb(vb(vb(vb(v_MEad2).wrapping_sub(3329u64)) >> (63u64 & 63)) & vb(vb(vb(v_MEan).wrapping_sub(256u64)) >> (63u64 & 63))) != 0 {
-                    a_MEA[ix(vb(vb(v_MEao).wrapping_add(vb(v_MEan))))] = vb(v_MEad2);
-                    v_MEan = vb(vb(v_MEan).wrapping_add(1u64));
+                  if (((v_MEad2.wrapping_sub(3329u64)) >> (63u64 & 63)) & ((v_MEan.wrapping_sub(256u64)) >> (63u64 & 63))) != 0 {
+                    a_MEA[ix((v_MEao.wrapping_add(v_MEan)))] = v_MEad2;
+                    v_MEan = (v_MEan.wrapping_add(1u64));
                   } else {
                   }
                 }
@@ -3284,8 +3284,8 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MErpi = lo_1.wrapping_add(k_1);
-      v_MErpx = vb(a_Mgo[ix(vb(32u64.wrapping_add(vb(v_MErpi))))]);
-      a_MErP[ix(vb(v_MErpi))] = vb(v_MErpx);
+      v_MErpx = vb(a_Mgo[ix((32u64.wrapping_add(v_MErpi)))]);
+      a_MErP[ix(v_MErpi)] = vb(v_MErpx);
     }
   }
   {
@@ -3294,14 +3294,14 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MEri = lo_1.wrapping_add(k_1);
-      a_MErP[ix(32u64)] = vb(vb(v_MEri).wrapping_add(0u64));
+      a_MErP[ix(32u64)] = (v_MEri.wrapping_add(0u64));
       {
         let lo_3: u64 = 0u64;
         let hi_3: u64 = 25u64;
         let n_3: u64 = if hi_3 > lo_3 { hi_3 - lo_3 } else { 0 };
         for k_3 in 0..n_3 {
           v_MHz = lo_3.wrapping_add(k_3);
-          a_MHS[ix(vb(v_MHz))] = 0u64;
+          a_MHS[ix(v_MHz)] = 0u64;
         }
       }
       {
@@ -3310,36 +3310,36 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
         let n_3: u64 = if hi_3 > lo_3 { hi_3 - lo_3 } else { 0 };
         for k_3 in 0..n_3 {
           v_MHb = lo_3.wrapping_add(k_3);
-          if vb(vb(vb(v_MHb).wrapping_sub(0u64)) >> (63u64 & 63)) != 0 {
+          if ((v_MHb.wrapping_sub(0u64)) >> (63u64 & 63)) != 0 {
             {
               let lo_6: u64 = 0u64;
               let hi_6: u64 = 136u64;
               let n_6: u64 = if hi_6 > lo_6 { hi_6 - lo_6 } else { 0 };
               for k_6 in 0..n_6 {
                 v_MHj = lo_6.wrapping_add(k_6);
-                v_MHx = vb(a_MErP[ix(vb(vb(vb(v_MHb).wrapping_mul(136u64)).wrapping_add(vb(v_MHj))))]);
-                v_MHl = vb(a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))]);
-                a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(vb(v_MHx) << (vb(vb(vb(v_MHj) & 7u64) << (3u64 & 63)) & 63)));
+                v_MHx = vb(a_MErP[ix(((v_MHb.wrapping_mul(136u64)).wrapping_add(v_MHj)))]);
+                v_MHl = vb(a_MHS[ix((v_MHj >> (3u64 & 63)))]);
+                a_MHS[ix((v_MHj >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(vb(v_MHx) << (((v_MHj & 7u64) << (3u64 & 63)) & 63)));
               }
             }
           } else {
           }
-          if vb(1u64.wrapping_sub(vb(vb(vb(vb(v_MHb) ^ 0u64) | vb(0u64.wrapping_sub(vb(vb(v_MHb) ^ 0u64)))) >> (63u64 & 63)))) != 0 {
+          if (1u64.wrapping_sub((((v_MHb ^ 0u64) | (0u64.wrapping_sub((v_MHb ^ 0u64)))) >> (63u64 & 63)))) != 0 {
             {
               let lo_6: u64 = 0u64;
               let hi_6: u64 = 33u64;
               let n_6: u64 = if hi_6 > lo_6 { hi_6 - lo_6 } else { 0 };
               for k_6 in 0..n_6 {
                 v_MHj = lo_6.wrapping_add(k_6);
-                v_MHx = vb(a_MErP[ix(vb(v_MHj))]);
-                v_MHl = vb(a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))]);
-                a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(vb(v_MHx) << (vb(vb(vb(v_MHj) & 7u64) << (3u64 & 63)) & 63)));
+                v_MHx = vb(a_MErP[ix(v_MHj)]);
+                v_MHl = vb(a_MHS[ix((v_MHj >> (3u64 & 63)))]);
+                a_MHS[ix((v_MHj >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(vb(v_MHx) << (((v_MHj & 7u64) << (3u64 & 63)) & 63)));
               }
             }
-            v_MHl = vb(a_MHS[ix(vb(33u64 >> (3u64 & 63)))]);
-            a_MHS[ix(vb(33u64 >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(31u64 << (vb(vb(33u64 & 7u64) << (3u64 & 63)) & 63)));
-            v_MHl = vb(a_MHS[ix(vb(135u64 >> (3u64 & 63)))]);
-            a_MHS[ix(vb(135u64 >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(128u64 << (vb(vb(135u64 & 7u64) << (3u64 & 63)) & 63)));
+            v_MHl = vb(a_MHS[ix((33u64 >> (3u64 & 63)))]);
+            a_MHS[ix((33u64 >> (3u64 & 63)))] = vb(vb(v_MHl) ^ (31u64 << (((33u64 & 7u64) << (3u64 & 63)) & 63)));
+            v_MHl = vb(a_MHS[ix((135u64 >> (3u64 & 63)))]);
+            a_MHS[ix((135u64 >> (3u64 & 63)))] = vb(vb(v_MHl) ^ (128u64 << (((135u64 & 7u64) << (3u64 & 63)) & 63)));
           } else {
           }
           a_MHfRC[ix(0u64)] = 1u64;
@@ -3482,8 +3482,8 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
               v_MHfa22 = vb(vb(v_MHfb22) ^ vb(vb(!vb(v_MHfb23)) & vb(v_MHfb24)));
               v_MHfa23 = vb(vb(v_MHfb23) ^ vb(vb(!vb(v_MHfb24)) & vb(v_MHfb20)));
               v_MHfa24 = vb(vb(v_MHfb24) ^ vb(vb(!vb(v_MHfb20)) & vb(v_MHfb21)));
-              v_MHfrc = vb(a_MHfRC[ix(vb(v_MHfir))]);
-              v_MHfa0 = vb(vb(v_MHfa0) ^ vb(v_MHfrc));
+              v_MHfrc = a_MHfRC[ix(v_MHfir)];
+              v_MHfa0 = vb(vb(v_MHfa0) ^ v_MHfrc);
             }
           }
           a_MHS[ix(0u64)] = vb(v_MHfa0);
@@ -3511,28 +3511,28 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
           a_MHS[ix(22u64)] = vb(v_MHfa22);
           a_MHS[ix(23u64)] = vb(v_MHfa23);
           a_MHS[ix(24u64)] = vb(v_MHfa24);
-          if vb(vb(1u64.wrapping_sub(vb(vb(vb(v_MHb).wrapping_sub(0u64)) >> (63u64 & 63)))) & vb(vb(vb(v_MHb).wrapping_sub(0u64)) >> (63u64 & 63))) != 0 {
+          if ((1u64.wrapping_sub(((v_MHb.wrapping_sub(0u64)) >> (63u64 & 63)))) & ((v_MHb.wrapping_sub(0u64)) >> (63u64 & 63))) != 0 {
             {
               let lo_6: u64 = 0u64;
               let hi_6: u64 = 136u64;
               let n_6: u64 = if hi_6 > lo_6 { hi_6 - lo_6 } else { 0 };
               for k_6 in 0..n_6 {
                 v_MHj = lo_6.wrapping_add(k_6);
-                v_MHl = vb(a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))]);
-                a_MErO[ix(vb(vb(vb(v_MHb).wrapping_mul(136u64)).wrapping_add(vb(v_MHj))))] = vb(vb(vb(v_MHl) >> (vb(vb(vb(v_MHj) & 7u64) << (3u64 & 63)) & 63)) & 255u64);
+                v_MHl = vb(a_MHS[ix((v_MHj >> (3u64 & 63)))]);
+                a_MErO[ix(((v_MHb.wrapping_mul(136u64)).wrapping_add(v_MHj)))] = vb(vb(vb(v_MHl) >> (((v_MHj & 7u64) << (3u64 & 63)) & 63)) & 255u64);
               }
             }
           } else {
           }
-          if vb(1u64.wrapping_sub(vb(vb(vb(vb(v_MHb) ^ 0u64) | vb(0u64.wrapping_sub(vb(vb(v_MHb) ^ 0u64)))) >> (63u64 & 63)))) != 0 {
+          if (1u64.wrapping_sub((((v_MHb ^ 0u64) | (0u64.wrapping_sub((v_MHb ^ 0u64)))) >> (63u64 & 63)))) != 0 {
             {
               let lo_6: u64 = 0u64;
               let hi_6: u64 = 128u64;
               let n_6: u64 = if hi_6 > lo_6 { hi_6 - lo_6 } else { 0 };
               for k_6 in 0..n_6 {
                 v_MHj = lo_6.wrapping_add(k_6);
-                v_MHl = vb(a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))]);
-                a_MErO[ix(vb(v_MHj))] = vb(vb(vb(v_MHl) >> (vb(vb(vb(v_MHj) & 7u64) << (3u64 & 63)) & 63)) & 255u64);
+                v_MHl = vb(a_MHS[ix((v_MHj >> (3u64 & 63)))]);
+                a_MErO[ix(v_MHj)] = vb(vb(vb(v_MHl) >> (((v_MHj & 7u64) << (3u64 & 63)) & 63)) & 255u64);
               }
             }
           } else {
@@ -3545,17 +3545,17 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
         let n_3: u64 = if hi_3 > lo_3 { hi_3 - lo_3 } else { 0 };
         for k_3 in 0..n_3 {
           v_MErcg = lo_3.wrapping_add(k_3);
-          v_MErcb0 = vb(a_MErO[ix(vb(vb(vb(v_MErcg).wrapping_mul(2u64)).wrapping_add(0u64)))]);
-          v_MErcb1 = vb(a_MErO[ix(vb(vb(vb(v_MErcg).wrapping_mul(2u64)).wrapping_add(1u64)))]);
+          v_MErcb0 = vb(a_MErO[ix(((v_MErcg.wrapping_mul(2u64)).wrapping_add(0u64)))]);
+          v_MErcb1 = vb(a_MErO[ix(((v_MErcg.wrapping_mul(2u64)).wrapping_add(1u64)))]);
           v_MErcw = vb(vb(v_MErcb0) | vb(vb(v_MErcb1) << (8u64 & 63)));
           v_MErcu = vb(vb(vb(vb(vb(vb(v_MErcw) >> (0u64 & 63)) & 1u64).wrapping_add(vb(vb(vb(v_MErcw) >> (1u64 & 63)) & 1u64))).wrapping_add(3329u64)).wrapping_sub(vb(vb(vb(vb(v_MErcw) >> (2u64 & 63)) & 1u64).wrapping_add(vb(vb(vb(v_MErcw) >> (3u64 & 63)) & 1u64)))));
-          a_MEY[ix(vb(vb(vb(v_MEri) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MErcg) << (2u64 & 63)).wrapping_add(0u64)))))] = vb(vb(vb(v_MErcu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MErcu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MEY[ix(((v_MEri << (8u64 & 63)).wrapping_add(((v_MErcg << (2u64 & 63)).wrapping_add(0u64)))))] = vb(vb(vb(v_MErcu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MErcu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
           v_MErcu = vb(vb(vb(vb(vb(vb(v_MErcw) >> (4u64 & 63)) & 1u64).wrapping_add(vb(vb(vb(v_MErcw) >> (5u64 & 63)) & 1u64))).wrapping_add(3329u64)).wrapping_sub(vb(vb(vb(vb(v_MErcw) >> (6u64 & 63)) & 1u64).wrapping_add(vb(vb(vb(v_MErcw) >> (7u64 & 63)) & 1u64)))));
-          a_MEY[ix(vb(vb(vb(v_MEri) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MErcg) << (2u64 & 63)).wrapping_add(1u64)))))] = vb(vb(vb(v_MErcu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MErcu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MEY[ix(((v_MEri << (8u64 & 63)).wrapping_add(((v_MErcg << (2u64 & 63)).wrapping_add(1u64)))))] = vb(vb(vb(v_MErcu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MErcu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
           v_MErcu = vb(vb(vb(vb(vb(vb(v_MErcw) >> (8u64 & 63)) & 1u64).wrapping_add(vb(vb(vb(v_MErcw) >> (9u64 & 63)) & 1u64))).wrapping_add(3329u64)).wrapping_sub(vb(vb(vb(vb(v_MErcw) >> (10u64 & 63)) & 1u64).wrapping_add(vb(vb(vb(v_MErcw) >> (11u64 & 63)) & 1u64)))));
-          a_MEY[ix(vb(vb(vb(v_MEri) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MErcg) << (2u64 & 63)).wrapping_add(2u64)))))] = vb(vb(vb(v_MErcu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MErcu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MEY[ix(((v_MEri << (8u64 & 63)).wrapping_add(((v_MErcg << (2u64 & 63)).wrapping_add(2u64)))))] = vb(vb(vb(v_MErcu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MErcu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
           v_MErcu = vb(vb(vb(vb(vb(vb(v_MErcw) >> (12u64 & 63)) & 1u64).wrapping_add(vb(vb(vb(v_MErcw) >> (13u64 & 63)) & 1u64))).wrapping_add(3329u64)).wrapping_sub(vb(vb(vb(vb(v_MErcw) >> (14u64 & 63)) & 1u64).wrapping_add(vb(vb(vb(v_MErcw) >> (15u64 & 63)) & 1u64)))));
-          a_MEY[ix(vb(vb(vb(v_MEri) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MErcg) << (2u64 & 63)).wrapping_add(3u64)))))] = vb(vb(vb(v_MErcu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MErcu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MEY[ix(((v_MEri << (8u64 & 63)).wrapping_add(((v_MErcg << (2u64 & 63)).wrapping_add(3u64)))))] = vb(vb(vb(v_MErcu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MErcu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
         }
       }
     }
@@ -3566,8 +3566,8 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MEqpi = lo_1.wrapping_add(k_1);
-      v_MEqpx = vb(a_Mgo[ix(vb(32u64.wrapping_add(vb(v_MEqpi))))]);
-      a_MEqP[ix(vb(v_MEqpi))] = vb(v_MEqpx);
+      v_MEqpx = vb(a_Mgo[ix((32u64.wrapping_add(v_MEqpi)))]);
+      a_MEqP[ix(v_MEqpi)] = vb(v_MEqpx);
     }
   }
   {
@@ -3576,14 +3576,14 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MEqi = lo_1.wrapping_add(k_1);
-      a_MEqP[ix(32u64)] = vb(vb(v_MEqi).wrapping_add(3u64));
+      a_MEqP[ix(32u64)] = (v_MEqi.wrapping_add(3u64));
       {
         let lo_3: u64 = 0u64;
         let hi_3: u64 = 25u64;
         let n_3: u64 = if hi_3 > lo_3 { hi_3 - lo_3 } else { 0 };
         for k_3 in 0..n_3 {
           v_MHz = lo_3.wrapping_add(k_3);
-          a_MHS[ix(vb(v_MHz))] = 0u64;
+          a_MHS[ix(v_MHz)] = 0u64;
         }
       }
       {
@@ -3592,36 +3592,36 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
         let n_3: u64 = if hi_3 > lo_3 { hi_3 - lo_3 } else { 0 };
         for k_3 in 0..n_3 {
           v_MHb = lo_3.wrapping_add(k_3);
-          if vb(vb(vb(v_MHb).wrapping_sub(0u64)) >> (63u64 & 63)) != 0 {
+          if ((v_MHb.wrapping_sub(0u64)) >> (63u64 & 63)) != 0 {
             {
               let lo_6: u64 = 0u64;
               let hi_6: u64 = 136u64;
               let n_6: u64 = if hi_6 > lo_6 { hi_6 - lo_6 } else { 0 };
               for k_6 in 0..n_6 {
                 v_MHj = lo_6.wrapping_add(k_6);
-                v_MHx = vb(a_MEqP[ix(vb(vb(vb(v_MHb).wrapping_mul(136u64)).wrapping_add(vb(v_MHj))))]);
-                v_MHl = vb(a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))]);
-                a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(vb(v_MHx) << (vb(vb(vb(v_MHj) & 7u64) << (3u64 & 63)) & 63)));
+                v_MHx = vb(a_MEqP[ix(((v_MHb.wrapping_mul(136u64)).wrapping_add(v_MHj)))]);
+                v_MHl = vb(a_MHS[ix((v_MHj >> (3u64 & 63)))]);
+                a_MHS[ix((v_MHj >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(vb(v_MHx) << (((v_MHj & 7u64) << (3u64 & 63)) & 63)));
               }
             }
           } else {
           }
-          if vb(1u64.wrapping_sub(vb(vb(vb(vb(v_MHb) ^ 0u64) | vb(0u64.wrapping_sub(vb(vb(v_MHb) ^ 0u64)))) >> (63u64 & 63)))) != 0 {
+          if (1u64.wrapping_sub((((v_MHb ^ 0u64) | (0u64.wrapping_sub((v_MHb ^ 0u64)))) >> (63u64 & 63)))) != 0 {
             {
               let lo_6: u64 = 0u64;
               let hi_6: u64 = 33u64;
               let n_6: u64 = if hi_6 > lo_6 { hi_6 - lo_6 } else { 0 };
               for k_6 in 0..n_6 {
                 v_MHj = lo_6.wrapping_add(k_6);
-                v_MHx = vb(a_MEqP[ix(vb(v_MHj))]);
-                v_MHl = vb(a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))]);
-                a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(vb(v_MHx) << (vb(vb(vb(v_MHj) & 7u64) << (3u64 & 63)) & 63)));
+                v_MHx = vb(a_MEqP[ix(v_MHj)]);
+                v_MHl = vb(a_MHS[ix((v_MHj >> (3u64 & 63)))]);
+                a_MHS[ix((v_MHj >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(vb(v_MHx) << (((v_MHj & 7u64) << (3u64 & 63)) & 63)));
               }
             }
-            v_MHl = vb(a_MHS[ix(vb(33u64 >> (3u64 & 63)))]);
-            a_MHS[ix(vb(33u64 >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(31u64 << (vb(vb(33u64 & 7u64) << (3u64 & 63)) & 63)));
-            v_MHl = vb(a_MHS[ix(vb(135u64 >> (3u64 & 63)))]);
-            a_MHS[ix(vb(135u64 >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(128u64 << (vb(vb(135u64 & 7u64) << (3u64 & 63)) & 63)));
+            v_MHl = vb(a_MHS[ix((33u64 >> (3u64 & 63)))]);
+            a_MHS[ix((33u64 >> (3u64 & 63)))] = vb(vb(v_MHl) ^ (31u64 << (((33u64 & 7u64) << (3u64 & 63)) & 63)));
+            v_MHl = vb(a_MHS[ix((135u64 >> (3u64 & 63)))]);
+            a_MHS[ix((135u64 >> (3u64 & 63)))] = vb(vb(v_MHl) ^ (128u64 << (((135u64 & 7u64) << (3u64 & 63)) & 63)));
           } else {
           }
           a_MHfRC[ix(0u64)] = 1u64;
@@ -3764,8 +3764,8 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
               v_MHfa22 = vb(vb(v_MHfb22) ^ vb(vb(!vb(v_MHfb23)) & vb(v_MHfb24)));
               v_MHfa23 = vb(vb(v_MHfb23) ^ vb(vb(!vb(v_MHfb24)) & vb(v_MHfb20)));
               v_MHfa24 = vb(vb(v_MHfb24) ^ vb(vb(!vb(v_MHfb20)) & vb(v_MHfb21)));
-              v_MHfrc = vb(a_MHfRC[ix(vb(v_MHfir))]);
-              v_MHfa0 = vb(vb(v_MHfa0) ^ vb(v_MHfrc));
+              v_MHfrc = a_MHfRC[ix(v_MHfir)];
+              v_MHfa0 = vb(vb(v_MHfa0) ^ v_MHfrc);
             }
           }
           a_MHS[ix(0u64)] = vb(v_MHfa0);
@@ -3793,28 +3793,28 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
           a_MHS[ix(22u64)] = vb(v_MHfa22);
           a_MHS[ix(23u64)] = vb(v_MHfa23);
           a_MHS[ix(24u64)] = vb(v_MHfa24);
-          if vb(vb(1u64.wrapping_sub(vb(vb(vb(v_MHb).wrapping_sub(0u64)) >> (63u64 & 63)))) & vb(vb(vb(v_MHb).wrapping_sub(0u64)) >> (63u64 & 63))) != 0 {
+          if ((1u64.wrapping_sub(((v_MHb.wrapping_sub(0u64)) >> (63u64 & 63)))) & ((v_MHb.wrapping_sub(0u64)) >> (63u64 & 63))) != 0 {
             {
               let lo_6: u64 = 0u64;
               let hi_6: u64 = 136u64;
               let n_6: u64 = if hi_6 > lo_6 { hi_6 - lo_6 } else { 0 };
               for k_6 in 0..n_6 {
                 v_MHj = lo_6.wrapping_add(k_6);
-                v_MHl = vb(a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))]);
-                a_MEqO[ix(vb(vb(vb(v_MHb).wrapping_mul(136u64)).wrapping_add(vb(v_MHj))))] = vb(vb(vb(v_MHl) >> (vb(vb(vb(v_MHj) & 7u64) << (3u64 & 63)) & 63)) & 255u64);
+                v_MHl = vb(a_MHS[ix((v_MHj >> (3u64 & 63)))]);
+                a_MEqO[ix(((v_MHb.wrapping_mul(136u64)).wrapping_add(v_MHj)))] = vb(vb(vb(v_MHl) >> (((v_MHj & 7u64) << (3u64 & 63)) & 63)) & 255u64);
               }
             }
           } else {
           }
-          if vb(1u64.wrapping_sub(vb(vb(vb(vb(v_MHb) ^ 0u64) | vb(0u64.wrapping_sub(vb(vb(v_MHb) ^ 0u64)))) >> (63u64 & 63)))) != 0 {
+          if (1u64.wrapping_sub((((v_MHb ^ 0u64) | (0u64.wrapping_sub((v_MHb ^ 0u64)))) >> (63u64 & 63)))) != 0 {
             {
               let lo_6: u64 = 0u64;
               let hi_6: u64 = 128u64;
               let n_6: u64 = if hi_6 > lo_6 { hi_6 - lo_6 } else { 0 };
               for k_6 in 0..n_6 {
                 v_MHj = lo_6.wrapping_add(k_6);
-                v_MHl = vb(a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))]);
-                a_MEqO[ix(vb(v_MHj))] = vb(vb(vb(v_MHl) >> (vb(vb(vb(v_MHj) & 7u64) << (3u64 & 63)) & 63)) & 255u64);
+                v_MHl = vb(a_MHS[ix((v_MHj >> (3u64 & 63)))]);
+                a_MEqO[ix(v_MHj)] = vb(vb(vb(v_MHl) >> (((v_MHj & 7u64) << (3u64 & 63)) & 63)) & 255u64);
               }
             }
           } else {
@@ -3827,17 +3827,17 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
         let n_3: u64 = if hi_3 > lo_3 { hi_3 - lo_3 } else { 0 };
         for k_3 in 0..n_3 {
           v_MEqcg = lo_3.wrapping_add(k_3);
-          v_MEqcb0 = vb(a_MEqO[ix(vb(vb(vb(v_MEqcg).wrapping_mul(2u64)).wrapping_add(0u64)))]);
-          v_MEqcb1 = vb(a_MEqO[ix(vb(vb(vb(v_MEqcg).wrapping_mul(2u64)).wrapping_add(1u64)))]);
+          v_MEqcb0 = vb(a_MEqO[ix(((v_MEqcg.wrapping_mul(2u64)).wrapping_add(0u64)))]);
+          v_MEqcb1 = vb(a_MEqO[ix(((v_MEqcg.wrapping_mul(2u64)).wrapping_add(1u64)))]);
           v_MEqcw = vb(vb(v_MEqcb0) | vb(vb(v_MEqcb1) << (8u64 & 63)));
           v_MEqcu = vb(vb(vb(vb(vb(vb(v_MEqcw) >> (0u64 & 63)) & 1u64).wrapping_add(vb(vb(vb(v_MEqcw) >> (1u64 & 63)) & 1u64))).wrapping_add(3329u64)).wrapping_sub(vb(vb(vb(vb(v_MEqcw) >> (2u64 & 63)) & 1u64).wrapping_add(vb(vb(vb(v_MEqcw) >> (3u64 & 63)) & 1u64)))));
-          a_MEE[ix(vb(vb(vb(v_MEqi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MEqcg) << (2u64 & 63)).wrapping_add(0u64)))))] = vb(vb(vb(v_MEqcu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEqcu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MEE[ix(((v_MEqi << (8u64 & 63)).wrapping_add(((v_MEqcg << (2u64 & 63)).wrapping_add(0u64)))))] = vb(vb(vb(v_MEqcu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEqcu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
           v_MEqcu = vb(vb(vb(vb(vb(vb(v_MEqcw) >> (4u64 & 63)) & 1u64).wrapping_add(vb(vb(vb(v_MEqcw) >> (5u64 & 63)) & 1u64))).wrapping_add(3329u64)).wrapping_sub(vb(vb(vb(vb(v_MEqcw) >> (6u64 & 63)) & 1u64).wrapping_add(vb(vb(vb(v_MEqcw) >> (7u64 & 63)) & 1u64)))));
-          a_MEE[ix(vb(vb(vb(v_MEqi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MEqcg) << (2u64 & 63)).wrapping_add(1u64)))))] = vb(vb(vb(v_MEqcu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEqcu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MEE[ix(((v_MEqi << (8u64 & 63)).wrapping_add(((v_MEqcg << (2u64 & 63)).wrapping_add(1u64)))))] = vb(vb(vb(v_MEqcu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEqcu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
           v_MEqcu = vb(vb(vb(vb(vb(vb(v_MEqcw) >> (8u64 & 63)) & 1u64).wrapping_add(vb(vb(vb(v_MEqcw) >> (9u64 & 63)) & 1u64))).wrapping_add(3329u64)).wrapping_sub(vb(vb(vb(vb(v_MEqcw) >> (10u64 & 63)) & 1u64).wrapping_add(vb(vb(vb(v_MEqcw) >> (11u64 & 63)) & 1u64)))));
-          a_MEE[ix(vb(vb(vb(v_MEqi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MEqcg) << (2u64 & 63)).wrapping_add(2u64)))))] = vb(vb(vb(v_MEqcu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEqcu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MEE[ix(((v_MEqi << (8u64 & 63)).wrapping_add(((v_MEqcg << (2u64 & 63)).wrapping_add(2u64)))))] = vb(vb(vb(v_MEqcu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEqcu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
           v_MEqcu = vb(vb(vb(vb(vb(vb(v_MEqcw) >> (12u64 & 63)) & 1u64).wrapping_add(vb(vb(vb(v_MEqcw) >> (13u64 & 63)) & 1u64))).wrapping_add(3329u64)).wrapping_sub(vb(vb(vb(vb(v_MEqcw) >> (14u64 & 63)) & 1u64).wrapping_add(vb(vb(vb(v_MEqcw) >> (15u64 & 63)) & 1u64)))));
-          a_MEE[ix(vb(vb(vb(v_MEqi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MEqcg) << (2u64 & 63)).wrapping_add(3u64)))))] = vb(vb(vb(v_MEqcu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEqcu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MEE[ix(((v_MEqi << (8u64 & 63)).wrapping_add(((v_MEqcg << (2u64 & 63)).wrapping_add(3u64)))))] = vb(vb(vb(v_MEqcu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEqcu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
         }
       }
     }
@@ -3854,29 +3854,29 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
         let n_3: u64 = if hi_3 > lo_3 { hi_3 - lo_3 } else { 0 };
         for k_3 in 0..n_3 {
           v_MEnl = lo_3.wrapping_add(k_3);
-          v_MEnlen = vb(128u64 >> (vb(v_MEnl) & 63));
+          v_MEnlen = (128u64 >> (v_MEnl & 63));
           {
             let lo_5: u64 = 0u64;
-            let hi_5: u64 = vb(1u64 << (vb(v_MEnl) & 63));
+            let hi_5: u64 = (1u64 << (v_MEnl & 63));
             let n_5: u64 = if hi_5 > lo_5 { hi_5 - lo_5 } else { 0 };
             for k_5 in 0..n_5 {
               v_MEnb = lo_5.wrapping_add(k_5);
-              v_MEnz = vb(a_MZ[ix(vb(vb(1u64 << (vb(v_MEnl) & 63)).wrapping_add(vb(v_MEnb))))]);
-              v_MEns = vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MEnlen) << (1u64 & 63)).wrapping_mul(vb(v_MEnb)))));
+              v_MEnz = a_MZ[ix(((1u64 << (v_MEnl & 63)).wrapping_add(v_MEnb)))];
+              v_MEns = ((v_MEi << (8u64 & 63)).wrapping_add(((v_MEnlen << (1u64 & 63)).wrapping_mul(v_MEnb))));
               {
                 let lo_7: u64 = 0u64;
-                let hi_7: u64 = vb(v_MEnlen);
+                let hi_7: u64 = v_MEnlen;
                 let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
                 for k_7 in 0..n_7 {
                   v_MEnj = lo_7.wrapping_add(k_7);
-                  v_MEnx = vb(a_MEY[ix(vb(vb(vb(v_MEns).wrapping_add(vb(v_MEnj))).wrapping_add(vb(v_MEnlen))))]);
-                  v_MEny = vb(a_MEY[ix(vb(vb(v_MEns).wrapping_add(vb(v_MEnj))))]);
-                  v_MEnu = vb(vb(v_MEnz).wrapping_mul(vb(v_MEnx)));
+                  v_MEnx = vb(a_MEY[ix(((v_MEns.wrapping_add(v_MEnj)).wrapping_add(v_MEnlen)))]);
+                  v_MEny = vb(a_MEY[ix((v_MEns.wrapping_add(v_MEnj)))]);
+                  v_MEnu = vb(v_MEnz.wrapping_mul(vb(v_MEnx)));
                   v_MEnt = vb(vb(v_MEnu).wrapping_sub(vb(vb(vb(vb(v_MEnu).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
                   v_MEnu = vb(vb(vb(v_MEny).wrapping_add(3329u64)).wrapping_sub(vb(v_MEnt)));
-                  a_MEY[ix(vb(vb(vb(v_MEns).wrapping_add(vb(v_MEnj))).wrapping_add(vb(v_MEnlen))))] = vb(vb(vb(v_MEnu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEnu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+                  a_MEY[ix(((v_MEns.wrapping_add(v_MEnj)).wrapping_add(v_MEnlen)))] = vb(vb(vb(v_MEnu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEnu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
                   v_MEnu = vb(vb(v_MEny).wrapping_add(vb(v_MEnt)));
-                  a_MEY[ix(vb(vb(v_MEns).wrapping_add(vb(v_MEnj))))] = vb(vb(vb(v_MEnu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEnu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+                  a_MEY[ix((v_MEns.wrapping_add(v_MEnj)))] = vb(vb(vb(v_MEnu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEnu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
                 }
               }
             }
@@ -3897,7 +3897,7 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
         let n_3: u64 = if hi_3 > lo_3 { hi_3 - lo_3 } else { 0 };
         for k_3 in 0..n_3 {
           v_MEmi = lo_3.wrapping_add(k_3);
-          v_MEmg = vb(a_MG[ix(vb(v_MEmi))]);
+          v_MEmg = a_MG[ix(v_MEmi)];
           v_MEmc0 = 0u64;
           v_MEmc1 = 0u64;
           {
@@ -3906,18 +3906,18 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
             let n_5: u64 = if hi_5 > lo_5 { hi_5 - lo_5 } else { 0 };
             for k_5 in 0..n_5 {
               v_MEmj = lo_5.wrapping_add(k_5);
-              v_MEma0 = vb(a_MEA[ix(vb(vb(vb(vb(vb(v_MEmj).wrapping_mul(3u64)).wrapping_add(vb(v_MEi))) << (8u64 & 63)).wrapping_add(vb(vb(v_MEmi) << (1u64 & 63)))))]);
-              v_MEma1 = vb(a_MEA[ix(vb(vb(vb(vb(vb(vb(v_MEmj).wrapping_mul(3u64)).wrapping_add(vb(v_MEi))) << (8u64 & 63)).wrapping_add(vb(vb(v_MEmi) << (1u64 & 63)))).wrapping_add(1u64)))]);
-              v_MEmb0 = vb(a_MEY[ix(vb(vb(vb(v_MEmj) << (8u64 & 63)).wrapping_add(vb(vb(v_MEmi) << (1u64 & 63)))))]);
-              v_MEmb1 = vb(a_MEY[ix(vb(vb(vb(vb(v_MEmj) << (8u64 & 63)).wrapping_add(vb(vb(v_MEmi) << (1u64 & 63)))).wrapping_add(1u64)))]);
+              v_MEma0 = vb(a_MEA[ix(((((v_MEmj.wrapping_mul(3u64)).wrapping_add(v_MEi)) << (8u64 & 63)).wrapping_add((v_MEmi << (1u64 & 63)))))]);
+              v_MEma1 = vb(a_MEA[ix((((((v_MEmj.wrapping_mul(3u64)).wrapping_add(v_MEi)) << (8u64 & 63)).wrapping_add((v_MEmi << (1u64 & 63)))).wrapping_add(1u64)))]);
+              v_MEmb0 = vb(a_MEY[ix(((v_MEmj << (8u64 & 63)).wrapping_add((v_MEmi << (1u64 & 63)))))]);
+              v_MEmb1 = vb(a_MEY[ix((((v_MEmj << (8u64 & 63)).wrapping_add((v_MEmi << (1u64 & 63)))).wrapping_add(1u64)))]);
               v_MEmt = vb(vb(v_MEma1).wrapping_mul(vb(v_MEmb1)));
               v_MEmt = vb(vb(v_MEmt).wrapping_sub(vb(vb(vb(vb(v_MEmt).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
-              v_MEmc0 = vb(vb(vb(v_MEmc0).wrapping_add(vb(vb(v_MEmt).wrapping_mul(vb(v_MEmg))))).wrapping_add(vb(vb(v_MEma0).wrapping_mul(vb(v_MEmb0)))));
+              v_MEmc0 = vb(vb(vb(v_MEmc0).wrapping_add(vb(vb(v_MEmt).wrapping_mul(v_MEmg)))).wrapping_add(vb(vb(v_MEma0).wrapping_mul(vb(v_MEmb0)))));
               v_MEmc1 = vb(vb(vb(v_MEmc1).wrapping_add(vb(vb(v_MEma0).wrapping_mul(vb(v_MEmb1))))).wrapping_add(vb(vb(v_MEma1).wrapping_mul(vb(v_MEmb0)))));
             }
           }
-          a_MEU[ix(vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(vb(v_MEmi) << (1u64 & 63)))))] = vb(vb(v_MEmc0).wrapping_sub(vb(vb(vb(vb(v_MEmc0).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
-          a_MEU[ix(vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MEmi) << (1u64 & 63)).wrapping_add(1u64)))))] = vb(vb(v_MEmc1).wrapping_sub(vb(vb(vb(vb(v_MEmc1).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
+          a_MEU[ix(((v_MEi << (8u64 & 63)).wrapping_add((v_MEmi << (1u64 & 63)))))] = vb(vb(v_MEmc0).wrapping_sub(vb(vb(vb(vb(v_MEmc0).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
+          a_MEU[ix(((v_MEi << (8u64 & 63)).wrapping_add(((v_MEmi << (1u64 & 63)).wrapping_add(1u64)))))] = vb(vb(v_MEmc1).wrapping_sub(vb(vb(vb(vb(v_MEmc1).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
         }
       }
       {
@@ -3926,27 +3926,27 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
         let n_3: u64 = if hi_3 > lo_3 { hi_3 - lo_3 } else { 0 };
         for k_3 in 0..n_3 {
           v_MEnl = lo_3.wrapping_add(k_3);
-          v_MEnlen = vb(2u64 << (vb(v_MEnl) & 63));
+          v_MEnlen = (2u64 << (v_MEnl & 63));
           {
             let lo_5: u64 = 0u64;
-            let hi_5: u64 = vb(64u64 >> (vb(v_MEnl) & 63));
+            let hi_5: u64 = (64u64 >> (v_MEnl & 63));
             let n_5: u64 = if hi_5 > lo_5 { hi_5 - lo_5 } else { 0 };
             for k_5 in 0..n_5 {
               v_MEnb = lo_5.wrapping_add(k_5);
-              v_MEnz = vb(a_MZ[ix(vb(vb(vb(128u64 >> (vb(v_MEnl) & 63)).wrapping_sub(1u64)).wrapping_sub(vb(v_MEnb))))]);
-              v_MEns = vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MEnlen) << (1u64 & 63)).wrapping_mul(vb(v_MEnb)))));
+              v_MEnz = a_MZ[ix((((128u64 >> (v_MEnl & 63)).wrapping_sub(1u64)).wrapping_sub(v_MEnb)))];
+              v_MEns = ((v_MEi << (8u64 & 63)).wrapping_add(((v_MEnlen << (1u64 & 63)).wrapping_mul(v_MEnb))));
               {
                 let lo_7: u64 = 0u64;
-                let hi_7: u64 = vb(v_MEnlen);
+                let hi_7: u64 = v_MEnlen;
                 let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
                 for k_7 in 0..n_7 {
                   v_MEnj = lo_7.wrapping_add(k_7);
-                  v_MEnx = vb(a_MEU[ix(vb(vb(v_MEns).wrapping_add(vb(v_MEnj))))]);
-                  v_MEny = vb(a_MEU[ix(vb(vb(vb(v_MEns).wrapping_add(vb(v_MEnj))).wrapping_add(vb(v_MEnlen))))]);
+                  v_MEnx = vb(a_MEU[ix((v_MEns.wrapping_add(v_MEnj)))]);
+                  v_MEny = vb(a_MEU[ix(((v_MEns.wrapping_add(v_MEnj)).wrapping_add(v_MEnlen)))]);
                   v_MEnu = vb(vb(v_MEnx).wrapping_add(vb(v_MEny)));
-                  a_MEU[ix(vb(vb(v_MEns).wrapping_add(vb(v_MEnj))))] = vb(vb(vb(v_MEnu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEnu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
-                  v_MEnu = vb(vb(v_MEnz).wrapping_mul(vb(vb(vb(v_MEny).wrapping_add(3329u64)).wrapping_sub(vb(v_MEnx)))));
-                  a_MEU[ix(vb(vb(vb(v_MEns).wrapping_add(vb(v_MEnj))).wrapping_add(vb(v_MEnlen))))] = vb(vb(v_MEnu).wrapping_sub(vb(vb(vb(vb(v_MEnu).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
+                  a_MEU[ix((v_MEns.wrapping_add(v_MEnj)))] = vb(vb(vb(v_MEnu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEnu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+                  v_MEnu = vb(v_MEnz.wrapping_mul(vb(vb(vb(v_MEny).wrapping_add(3329u64)).wrapping_sub(vb(v_MEnx)))));
+                  a_MEU[ix(((v_MEns.wrapping_add(v_MEnj)).wrapping_add(v_MEnlen)))] = vb(vb(v_MEnu).wrapping_sub(vb(vb(vb(vb(v_MEnu).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
                 }
               }
             }
@@ -3959,9 +3959,9 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
         let n_3: u64 = if hi_3 > lo_3 { hi_3 - lo_3 } else { 0 };
         for k_3 in 0..n_3 {
           v_MEnj = lo_3.wrapping_add(k_3);
-          v_MEnx = vb(a_MEU[ix(vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(v_MEnj))))]);
+          v_MEnx = vb(a_MEU[ix(((v_MEi << (8u64 & 63)).wrapping_add(v_MEnj)))]);
           v_MEnu = vb(vb(v_MEnx).wrapping_mul(3303u64));
-          a_MEU[ix(vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(v_MEnj))))] = vb(vb(v_MEnu).wrapping_sub(vb(vb(vb(vb(v_MEnu).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
+          a_MEU[ix(((v_MEi << (8u64 & 63)).wrapping_add(v_MEnj)))] = vb(vb(v_MEnu).wrapping_sub(vb(vb(vb(vb(v_MEnu).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
         }
       }
       {
@@ -3970,10 +3970,10 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
         let n_3: u64 = if hi_3 > lo_3 { hi_3 - lo_3 } else { 0 };
         for k_3 in 0..n_3 {
           v_MEsi = lo_3.wrapping_add(k_3);
-          v_MEsx = vb(a_MEU[ix(vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(v_MEsi))))]);
-          v_MEsy = vb(a_MEE[ix(vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(v_MEsi))))]);
+          v_MEsx = vb(a_MEU[ix(((v_MEi << (8u64 & 63)).wrapping_add(v_MEsi)))]);
+          v_MEsy = vb(a_MEE[ix(((v_MEi << (8u64 & 63)).wrapping_add(v_MEsi)))]);
           v_MEsu = vb(vb(v_MEsx).wrapping_add(vb(v_MEsy)));
-          a_MEU[ix(vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(v_MEsi))))] = vb(vb(vb(v_MEsu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEsu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MEU[ix(((v_MEi << (8u64 & 63)).wrapping_add(v_MEsi)))] = vb(vb(vb(v_MEsu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEsu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
         }
       }
     }
@@ -3984,15 +3984,15 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MEdg = lo_1.wrapping_add(k_1);
-      v_MEdb0 = vb(a_Mgi[ix(vb(vb(vb(v_MEdg).wrapping_mul(1u64)).wrapping_add(0u64)))]);
-      a_MEM[ix(vb(vb(vb(v_MEdg) << (3u64 & 63)).wrapping_add(0u64)))] = vb(vb(v_MEdb0) & 1u64);
-      a_MEM[ix(vb(vb(vb(v_MEdg) << (3u64 & 63)).wrapping_add(1u64)))] = vb(vb(vb(v_MEdb0) >> (1u64 & 63)) & 1u64);
-      a_MEM[ix(vb(vb(vb(v_MEdg) << (3u64 & 63)).wrapping_add(2u64)))] = vb(vb(vb(v_MEdb0) >> (2u64 & 63)) & 1u64);
-      a_MEM[ix(vb(vb(vb(v_MEdg) << (3u64 & 63)).wrapping_add(3u64)))] = vb(vb(vb(v_MEdb0) >> (3u64 & 63)) & 1u64);
-      a_MEM[ix(vb(vb(vb(v_MEdg) << (3u64 & 63)).wrapping_add(4u64)))] = vb(vb(vb(v_MEdb0) >> (4u64 & 63)) & 1u64);
-      a_MEM[ix(vb(vb(vb(v_MEdg) << (3u64 & 63)).wrapping_add(5u64)))] = vb(vb(vb(v_MEdb0) >> (5u64 & 63)) & 1u64);
-      a_MEM[ix(vb(vb(vb(v_MEdg) << (3u64 & 63)).wrapping_add(6u64)))] = vb(vb(vb(v_MEdb0) >> (6u64 & 63)) & 1u64);
-      a_MEM[ix(vb(vb(vb(v_MEdg) << (3u64 & 63)).wrapping_add(7u64)))] = vb(vb(vb(v_MEdb0) >> (7u64 & 63)) & 1u64);
+      v_MEdb0 = vb(a_Mgi[ix(((v_MEdg.wrapping_mul(1u64)).wrapping_add(0u64)))]);
+      a_MEM[ix(((v_MEdg << (3u64 & 63)).wrapping_add(0u64)))] = vb(vb(v_MEdb0) & 1u64);
+      a_MEM[ix(((v_MEdg << (3u64 & 63)).wrapping_add(1u64)))] = vb(vb(vb(v_MEdb0) >> (1u64 & 63)) & 1u64);
+      a_MEM[ix(((v_MEdg << (3u64 & 63)).wrapping_add(2u64)))] = vb(vb(vb(v_MEdb0) >> (2u64 & 63)) & 1u64);
+      a_MEM[ix(((v_MEdg << (3u64 & 63)).wrapping_add(3u64)))] = vb(vb(vb(v_MEdb0) >> (3u64 & 63)) & 1u64);
+      a_MEM[ix(((v_MEdg << (3u64 & 63)).wrapping_add(4u64)))] = vb(vb(vb(v_MEdb0) >> (4u64 & 63)) & 1u64);
+      a_MEM[ix(((v_MEdg << (3u64 & 63)).wrapping_add(5u64)))] = vb(vb(vb(v_MEdb0) >> (5u64 & 63)) & 1u64);
+      a_MEM[ix(((v_MEdg << (3u64 & 63)).wrapping_add(6u64)))] = vb(vb(vb(v_MEdb0) >> (6u64 & 63)) & 1u64);
+      a_MEM[ix(((v_MEdg << (3u64 & 63)).wrapping_add(7u64)))] = vb(vb(vb(v_MEdb0) >> (7u64 & 63)) & 1u64);
     }
   }
   {
@@ -4001,8 +4001,8 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MEsi = lo_1.wrapping_add(k_1);
-      v_MEsx = vb(a_MEM[ix(vb(v_MEsi))]);
-      a_MEM[ix(vb(v_MEsi))] = vb(vb(vb(vb(v_MEsx).wrapping_mul(3329u64)).wrapping_add(1u64)) >> (1u64 & 63));
+      v_MEsx = vb(a_MEM[ix(v_MEsi)]);
+      a_MEM[ix(v_MEsi)] = vb(vb(vb(vb(v_MEsx).wrapping_mul(3329u64)).wrapping_add(1u64)) >> (1u64 & 63));
     }
   }
   {
@@ -4011,7 +4011,7 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MEmi = lo_1.wrapping_add(k_1);
-      v_MEmg = vb(a_MG[ix(vb(v_MEmi))]);
+      v_MEmg = a_MG[ix(v_MEmi)];
       v_MEmc0 = 0u64;
       v_MEmc1 = 0u64;
       {
@@ -4020,18 +4020,18 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
         let n_3: u64 = if hi_3 > lo_3 { hi_3 - lo_3 } else { 0 };
         for k_3 in 0..n_3 {
           v_MEmj = lo_3.wrapping_add(k_3);
-          v_MEma0 = vb(a_MET[ix(vb(vb(vb(v_MEmj) << (8u64 & 63)).wrapping_add(vb(vb(v_MEmi) << (1u64 & 63)))))]);
-          v_MEma1 = vb(a_MET[ix(vb(vb(vb(vb(v_MEmj) << (8u64 & 63)).wrapping_add(vb(vb(v_MEmi) << (1u64 & 63)))).wrapping_add(1u64)))]);
-          v_MEmb0 = vb(a_MEY[ix(vb(vb(vb(v_MEmj) << (8u64 & 63)).wrapping_add(vb(vb(v_MEmi) << (1u64 & 63)))))]);
-          v_MEmb1 = vb(a_MEY[ix(vb(vb(vb(vb(v_MEmj) << (8u64 & 63)).wrapping_add(vb(vb(v_MEmi) << (1u64 & 63)))).wrapping_add(1u64)))]);
+          v_MEma0 = vb(a_MET[ix(((v_MEmj << (8u64 & 63)).wrapping_add((v_MEmi << (1u64 & 63)))))]);
+          v_MEma1 = vb(a_MET[ix((((v_MEmj << (8u64 & 63)).wrapping_add((v_MEmi << (1u64 & 63)))).wrapping_add(1u64)))]);
+          v_MEmb0 = vb(a_MEY[ix(((v_MEmj << (8u64 & 63)).wrapping_add((v_MEmi << (1u64 & 63)))))]);
+          v_MEmb1 = vb(a_MEY[ix((((v_MEmj << (8u64 & 63)).wrapping_add((v_MEmi << (1u64 & 63)))).wrapping_add(1u64)))]);
           v_MEmt = vb(vb(v_MEma1).wrapping_mul(vb(v_MEmb1)));
           v_MEmt = vb(vb(v_MEmt).wrapping_sub(vb(vb(vb(vb(v_MEmt).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
-          v_MEmc0 = vb(vb(vb(v_MEmc0).wrapping_add(vb(vb(v_MEmt).wrapping_mul(vb(v_MEmg))))).wrapping_add(vb(vb(v_MEma0).wrapping_mul(vb(v_MEmb0)))));
+          v_MEmc0 = vb(vb(vb(v_MEmc0).wrapping_add(vb(vb(v_MEmt).wrapping_mul(v_MEmg)))).wrapping_add(vb(vb(v_MEma0).wrapping_mul(vb(v_MEmb0)))));
           v_MEmc1 = vb(vb(vb(v_MEmc1).wrapping_add(vb(vb(v_MEma0).wrapping_mul(vb(v_MEmb1))))).wrapping_add(vb(vb(v_MEma1).wrapping_mul(vb(v_MEmb0)))));
         }
       }
-      a_MEW[ix(vb(vb(v_MEmi) << (1u64 & 63)))] = vb(vb(v_MEmc0).wrapping_sub(vb(vb(vb(vb(v_MEmc0).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
-      a_MEW[ix(vb(vb(vb(v_MEmi) << (1u64 & 63)).wrapping_add(1u64)))] = vb(vb(v_MEmc1).wrapping_sub(vb(vb(vb(vb(v_MEmc1).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
+      a_MEW[ix((v_MEmi << (1u64 & 63)))] = vb(vb(v_MEmc0).wrapping_sub(vb(vb(vb(vb(v_MEmc0).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
+      a_MEW[ix(((v_MEmi << (1u64 & 63)).wrapping_add(1u64)))] = vb(vb(v_MEmc1).wrapping_sub(vb(vb(vb(vb(v_MEmc1).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
     }
   }
   {
@@ -4040,27 +4040,27 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MEnl = lo_1.wrapping_add(k_1);
-      v_MEnlen = vb(2u64 << (vb(v_MEnl) & 63));
+      v_MEnlen = (2u64 << (v_MEnl & 63));
       {
         let lo_3: u64 = 0u64;
-        let hi_3: u64 = vb(64u64 >> (vb(v_MEnl) & 63));
+        let hi_3: u64 = (64u64 >> (v_MEnl & 63));
         let n_3: u64 = if hi_3 > lo_3 { hi_3 - lo_3 } else { 0 };
         for k_3 in 0..n_3 {
           v_MEnb = lo_3.wrapping_add(k_3);
-          v_MEnz = vb(a_MZ[ix(vb(vb(vb(128u64 >> (vb(v_MEnl) & 63)).wrapping_sub(1u64)).wrapping_sub(vb(v_MEnb))))]);
-          v_MEns = vb(vb(vb(v_MEnlen) << (1u64 & 63)).wrapping_mul(vb(v_MEnb)));
+          v_MEnz = a_MZ[ix((((128u64 >> (v_MEnl & 63)).wrapping_sub(1u64)).wrapping_sub(v_MEnb)))];
+          v_MEns = ((v_MEnlen << (1u64 & 63)).wrapping_mul(v_MEnb));
           {
             let lo_5: u64 = 0u64;
-            let hi_5: u64 = vb(v_MEnlen);
+            let hi_5: u64 = v_MEnlen;
             let n_5: u64 = if hi_5 > lo_5 { hi_5 - lo_5 } else { 0 };
             for k_5 in 0..n_5 {
               v_MEnj = lo_5.wrapping_add(k_5);
-              v_MEnx = vb(a_MEW[ix(vb(vb(v_MEns).wrapping_add(vb(v_MEnj))))]);
-              v_MEny = vb(a_MEW[ix(vb(vb(vb(v_MEns).wrapping_add(vb(v_MEnj))).wrapping_add(vb(v_MEnlen))))]);
+              v_MEnx = vb(a_MEW[ix((v_MEns.wrapping_add(v_MEnj)))]);
+              v_MEny = vb(a_MEW[ix(((v_MEns.wrapping_add(v_MEnj)).wrapping_add(v_MEnlen)))]);
               v_MEnu = vb(vb(v_MEnx).wrapping_add(vb(v_MEny)));
-              a_MEW[ix(vb(vb(v_MEns).wrapping_add(vb(v_MEnj))))] = vb(vb(vb(v_MEnu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEnu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
-              v_MEnu = vb(vb(v_MEnz).wrapping_mul(vb(vb(vb(v_MEny).wrapping_add(3329u64)).wrapping_sub(vb(v_MEnx)))));
-              a_MEW[ix(vb(vb(vb(v_MEns).wrapping_add(vb(v_MEnj))).wrapping_add(vb(v_MEnlen))))] = vb(vb(v_MEnu).wrapping_sub(vb(vb(vb(vb(v_MEnu).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
+              a_MEW[ix((v_MEns.wrapping_add(v_MEnj)))] = vb(vb(vb(v_MEnu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEnu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+              v_MEnu = vb(v_MEnz.wrapping_mul(vb(vb(vb(v_MEny).wrapping_add(3329u64)).wrapping_sub(vb(v_MEnx)))));
+              a_MEW[ix(((v_MEns.wrapping_add(v_MEnj)).wrapping_add(v_MEnlen)))] = vb(vb(v_MEnu).wrapping_sub(vb(vb(vb(vb(v_MEnu).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
             }
           }
         }
@@ -4073,9 +4073,9 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MEnj = lo_1.wrapping_add(k_1);
-      v_MEnx = vb(a_MEW[ix(vb(v_MEnj))]);
+      v_MEnx = vb(a_MEW[ix(v_MEnj)]);
       v_MEnu = vb(vb(v_MEnx).wrapping_mul(3303u64));
-      a_MEW[ix(vb(v_MEnj))] = vb(vb(v_MEnu).wrapping_sub(vb(vb(vb(vb(v_MEnu).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
+      a_MEW[ix(v_MEnj)] = vb(vb(v_MEnu).wrapping_sub(vb(vb(vb(vb(v_MEnu).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
     }
   }
   {
@@ -4084,10 +4084,10 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MEsi = lo_1.wrapping_add(k_1);
-      v_MEsx = vb(a_MEW[ix(vb(v_MEsi))]);
-      v_MEsy = vb(a_MEE[ix(vb(vb(3u64 << (8u64 & 63)).wrapping_add(vb(v_MEsi))))]);
+      v_MEsx = vb(a_MEW[ix(v_MEsi)]);
+      v_MEsy = vb(a_MEE[ix(((3u64 << (8u64 & 63)).wrapping_add(v_MEsi)))]);
       v_MEsu = vb(vb(v_MEsx).wrapping_add(vb(v_MEsy)));
-      a_MEW[ix(vb(v_MEsi))] = vb(vb(vb(v_MEsu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEsu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+      a_MEW[ix(v_MEsi)] = vb(vb(vb(v_MEsu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEsu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
     }
   }
   {
@@ -4096,10 +4096,10 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MEsi = lo_1.wrapping_add(k_1);
-      v_MEsx = vb(a_MEW[ix(vb(v_MEsi))]);
-      v_MEsy = vb(a_MEM[ix(vb(v_MEsi))]);
+      v_MEsx = vb(a_MEW[ix(v_MEsi)]);
+      v_MEsy = vb(a_MEM[ix(v_MEsi)]);
       v_MEsu = vb(vb(v_MEsx).wrapping_add(vb(v_MEsy)));
-      a_MEW[ix(vb(v_MEsi))] = vb(vb(vb(v_MEsu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEsu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+      a_MEW[ix(v_MEsi)] = vb(vb(vb(v_MEsu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEsu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
     }
   }
   {
@@ -4114,8 +4114,8 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
         let n_3: u64 = if hi_3 > lo_3 { hi_3 - lo_3 } else { 0 };
         for k_3 in 0..n_3 {
           v_MEsi = lo_3.wrapping_add(k_3);
-          v_MEsx = vb(a_MEU[ix(vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(v_MEsi))))]);
-          a_MEU[ix(vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(v_MEsi))))] = vb(vb(vb(vb(vb(vb(v_MEsx) << (10u64 & 63)).wrapping_add(1664u64)).wrapping_mul(330282857u64)) >> (40u64 & 63)) & 1023u64);
+          v_MEsx = vb(a_MEU[ix(((v_MEi << (8u64 & 63)).wrapping_add(v_MEsi)))]);
+          a_MEU[ix(((v_MEi << (8u64 & 63)).wrapping_add(v_MEsi)))] = vb(vb(vb(vb(vb(vb(v_MEsx) << (10u64 & 63)).wrapping_add(1664u64)).wrapping_mul(330282857u64)) >> (40u64 & 63)) & 1023u64);
         }
       }
       {
@@ -4124,24 +4124,24 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
         let n_3: u64 = if hi_3 > lo_3 { hi_3 - lo_3 } else { 0 };
         for k_3 in 0..n_3 {
           v_MEeg = lo_3.wrapping_add(k_3);
-          v_MEec0 = vb(a_MEU[ix(vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MEeg) << (3u64 & 63)).wrapping_add(0u64)))))]);
-          v_MEec1 = vb(a_MEU[ix(vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MEeg) << (3u64 & 63)).wrapping_add(1u64)))))]);
-          v_MEec2 = vb(a_MEU[ix(vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MEeg) << (3u64 & 63)).wrapping_add(2u64)))))]);
-          v_MEec3 = vb(a_MEU[ix(vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MEeg) << (3u64 & 63)).wrapping_add(3u64)))))]);
-          v_MEec4 = vb(a_MEU[ix(vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MEeg) << (3u64 & 63)).wrapping_add(4u64)))))]);
-          v_MEec5 = vb(a_MEU[ix(vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MEeg) << (3u64 & 63)).wrapping_add(5u64)))))]);
-          v_MEec6 = vb(a_MEU[ix(vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MEeg) << (3u64 & 63)).wrapping_add(6u64)))))]);
-          v_MEec7 = vb(a_MEU[ix(vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MEeg) << (3u64 & 63)).wrapping_add(7u64)))))]);
-          a_ct[ix(vb(vb(vb(v_MEi).wrapping_mul(320u64)).wrapping_add(vb(vb(vb(v_MEeg).wrapping_mul(10u64)).wrapping_add(0u64)))))] = vb(vb(v_MEec0) & 255u64);
-          a_ct[ix(vb(vb(vb(v_MEi).wrapping_mul(320u64)).wrapping_add(vb(vb(vb(v_MEeg).wrapping_mul(10u64)).wrapping_add(1u64)))))] = vb(vb(vb(vb(v_MEec0) >> (8u64 & 63)) | vb(vb(v_MEec1) << (2u64 & 63))) & 255u64);
-          a_ct[ix(vb(vb(vb(v_MEi).wrapping_mul(320u64)).wrapping_add(vb(vb(vb(v_MEeg).wrapping_mul(10u64)).wrapping_add(2u64)))))] = vb(vb(vb(vb(v_MEec1) >> (6u64 & 63)) | vb(vb(v_MEec2) << (4u64 & 63))) & 255u64);
-          a_ct[ix(vb(vb(vb(v_MEi).wrapping_mul(320u64)).wrapping_add(vb(vb(vb(v_MEeg).wrapping_mul(10u64)).wrapping_add(3u64)))))] = vb(vb(vb(vb(v_MEec2) >> (4u64 & 63)) | vb(vb(v_MEec3) << (6u64 & 63))) & 255u64);
-          a_ct[ix(vb(vb(vb(v_MEi).wrapping_mul(320u64)).wrapping_add(vb(vb(vb(v_MEeg).wrapping_mul(10u64)).wrapping_add(4u64)))))] = vb(vb(vb(v_MEec3) >> (2u64 & 63)) & 255u64);
-          a_ct[ix(vb(vb(vb(v_MEi).wrapping_mul(320u64)).wrapping_add(vb(vb(vb(v_MEeg).wrapping_mul(10u64)).wrapping_add(5u64)))))] = vb(vb(v_MEec4) & 255u64);
-          a_ct[ix(vb(vb(vb(v_MEi).wrapping_mul(320u64)).wrapping_add(vb(vb(vb(v_MEeg).wrapping_mul(10u64)).wrapping_add(6u64)))))] = vb(vb(vb(vb(v_MEec4) >> (8u64 & 63)) | vb(vb(v_MEec5) << (2u64 & 63))) & 255u64);
-          a_ct[ix(vb(vb(vb(v_MEi).wrapping_mul(320u64)).wrapping_add(vb(vb(vb(v_MEeg).wrapping_mul(10u64)).wrapping_add(7u64)))))] = vb(vb(vb(vb(v_MEec5) >> (6u64 & 63)) | vb(vb(v_MEec6) << (4u64 & 63))) & 255u64);
-          a_ct[ix(vb(vb(vb(v_MEi).wrapping_mul(320u64)).wrapping_add(vb(vb(vb(v_MEeg).wrapping_mul(10u64)).wrapping_add(8u64)))))] = vb(vb(vb(vb(v_MEec6) >> (4u64 & 63)) | vb(vb(v_MEec7) << (6u64 & 63))) & 255u64);
-          a_ct[ix(vb(vb(vb(v_MEi).wrapping_mul(320u64)).wrapping_add(vb(vb(vb(v_MEeg).wrapping_mul(10u64)).wrapping_add(9u64)))))] = vb(vb(vb(v_MEec7) >> (2u64 & 63)) & 255u64);
+          v_MEec0 = vb(a_MEU[ix(((v_MEi << (8u64 & 63)).wrapping_add(((v_MEeg << (3u64 & 63)).wrapping_add(0u64)))))]);
+          v_MEec1 = vb(a_MEU[ix(((v_MEi << (8u64 & 63)).wrapping_add(((v_MEeg << (3u64 & 63)).wrapping_add(1u64)))))]);
+          v_MEec2 = vb(a_MEU[ix(((v_MEi << (8u64 & 63)).wrapping_add(((v_MEeg << (3u64 & 63)).wrapping_add(2u64)))))]);
+          v_MEec3 = vb(a_MEU[ix(((v_MEi << (8u64 & 63)).wrapping_add(((v_MEeg << (3u64 & 63)).wrapping_add(3u64)))))]);
+          v_MEec4 = vb(a_MEU[ix(((v_MEi << (8u64 & 63)).wrapping_add(((v_MEeg << (3u64 & 63)).wrapping_add(4u64)))))]);
+          v_MEec5 = vb(a_MEU[ix(((v_MEi << (8u64 & 63)).wrapping_add(((v_MEeg << (3u64 & 63)).wrapping_add(5u64)))))]);
+          v_MEec6 = vb(a_MEU[ix(((v_MEi << (8u64 & 63)).wrapping_add(((v_MEeg << (3u64 & 63)).wrapping_add(6u64)))))]);
+          v_MEec7 = vb(a_MEU[ix(((v_MEi << (8u64 & 63)).wrapping_add(((v_MEeg << (3u64 & 63)).wrapping_add(7u64)))))]);
+          a_ct[ix(((v_MEi.wrapping_mul(320u64)).wrapping_add(((v_MEeg.wrapping_mul(10u64)).wrapping_add(0u64)))))] = vb(vb(v_MEec0) & 255u64);
+          a_ct[ix(((v_MEi.wrapping_mul(320u64)).wrapping_add(((v_MEeg.wrapping_mul(10u64)).wrapping_add(1u64)))))] = vb(vb(vb(vb(v_MEec0) >> (8u64 & 63)) | vb(vb(v_MEec1) << (2u64 & 63))) & 255u64);
+          a_ct[ix(((v_MEi.wrapping_mul(320u64)).wrapping_add(((v_MEeg.wrapping_mul(10u64)).wrapping_add(2u64)))))] = vb(vb(vb(vb(v_MEec1) >> (6u64 & 63)) | vb(vb(v_MEec2) << (4u64 & 63))) & 255u64);
+          a_ct[ix(((v_MEi.wrapping_mul(320u64)).wrapping_add(((v_MEeg.wrapping_mul(10u64)).wrapping_add(3u64)))))] = vb(vb(vb(vb(v_MEec2) >> (4u64 & 63)) | vb(vb(v_MEec3) << (6u64 & 63))) & 255u64);
+          a_ct[ix(((v_MEi.wrapping_mul(320u64)).wrapping_add(((v_MEeg.wrapping_mul(10u64)).wrapping_add(4u64)))))] = vb(vb(vb(v_MEec3) >> (2u64 & 63)) & 255u64);
+          a_ct[ix(((v_MEi.wrapping_mul(320u64)).wrapping_add(((v_MEeg.wrapping_mul(10u64)).wrapping_add(5u64)))))] = vb(vb(v_MEec4) & 255u64);
+          a_ct[ix(((v_MEi.wrapping_mul(320u64)).wrapping_add(((v_MEeg.wrapping_mul(10u64)).wrapping_add(6u64)))))] = vb(vb(vb(vb(v_MEec4) >> (8u64 & 63)) | vb(vb(v_MEec5) << (2u64 & 63))) & 255u64);
+          a_ct[ix(((v_MEi.wrapping_mul(320u64)).wrapping_add(((v_MEeg.wrapping_mul(10u64)).wrapping_add(7u64)))))] = vb(vb(vb(vb(v_MEec5) >> (6u64 & 63)) | vb(vb(v_MEec6) << (4u64 & 63))) & 255u64);
+          a_ct[ix(((v_MEi.wrapping_mul(320u64)).wrapping_add(((v_MEeg.wrapping_mul(10u64)).wrapping_add(8u64)))))] = vb(vb(vb(vb(v_MEec6) >> (4u64 & 63)) | vb(vb(v_MEec7) << (6u64 & 63))) & 255u64);
+          a_ct[ix(((v_MEi.wrapping_mul(320u64)).wrapping_add(((v_MEeg.wrapping_mul(10u64)).wrapping_add(9u64)))))] = vb(vb(vb(v_MEec7) >> (2u64 & 63)) & 255u64);
         }
       }
     }
@@ -4152,8 +4152,8 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MEsi = lo_1.wrapping_add(k_1);
-      v_MEsx = vb(a_MEW[ix(vb(v_MEsi))]);
-      a_MEW[ix(vb(v_MEsi))] = vb(vb(vb(vb(vb(vb(v_MEsx) << (4u64 & 63)).wrapping_add(1664u64)).wrapping_mul(330282857u64)) >> (40u64 & 63)) & 15u64);
+      v_MEsx = vb(a_MEW[ix(v_MEsi)]);
+      a_MEW[ix(v_MEsi)] = vb(vb(vb(vb(vb(vb(v_MEsx) << (4u64 & 63)).wrapping_add(1664u64)).wrapping_mul(330282857u64)) >> (40u64 & 63)) & 15u64);
     }
   }
   {
@@ -4162,18 +4162,18 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MEeg = lo_1.wrapping_add(k_1);
-      v_MEec0 = vb(a_MEW[ix(vb(vb(vb(v_MEeg) << (3u64 & 63)).wrapping_add(0u64)))]);
-      v_MEec1 = vb(a_MEW[ix(vb(vb(vb(v_MEeg) << (3u64 & 63)).wrapping_add(1u64)))]);
-      v_MEec2 = vb(a_MEW[ix(vb(vb(vb(v_MEeg) << (3u64 & 63)).wrapping_add(2u64)))]);
-      v_MEec3 = vb(a_MEW[ix(vb(vb(vb(v_MEeg) << (3u64 & 63)).wrapping_add(3u64)))]);
-      v_MEec4 = vb(a_MEW[ix(vb(vb(vb(v_MEeg) << (3u64 & 63)).wrapping_add(4u64)))]);
-      v_MEec5 = vb(a_MEW[ix(vb(vb(vb(v_MEeg) << (3u64 & 63)).wrapping_add(5u64)))]);
-      v_MEec6 = vb(a_MEW[ix(vb(vb(vb(v_MEeg) << (3u64 & 63)).wrapping_add(6u64)))]);
-      v_MEec7 = vb(a_MEW[ix(vb(vb(vb(v_MEeg) << (3u64 & 63)).wrapping_add(7u64)))]);
-      a_ct[ix(vb(960u64.wrapping_add(vb(vb(vb(v_MEeg).wrapping_mul(4u64)).wrapping_add(0u64)))))] = vb(vb(vb(v_MEec0) | vb(vb(v_MEec1) << (4u64 & 63))) & 255u64);
-      a_ct[ix(vb(960u64.wrapping_add(vb(vb(vb(v_MEeg).wrapping_mul(4u64)).wrapping_add(1u64)))))] = vb(vb(vb(v_MEec2) | vb(vb(v_MEec3) << (4u64 & 63))) & 255u64);
-      a_ct[ix(vb(960u64.wrapping_add(vb(vb(vb(v_MEeg).wrapping_mul(4u64)).wrapping_add(2u64)))))] = vb(vb(vb(v_MEec4) | vb(vb(v_MEec5) << (4u64 & 63))) & 255u64);
-      a_ct[ix(vb(960u64.wrapping_add(vb(vb(vb(v_MEeg).wrapping_mul(4u64)).wrapping_add(3u64)))))] = vb(vb(vb(v_MEec6) | vb(vb(v_MEec7) << (4u64 & 63))) & 255u64);
+      v_MEec0 = vb(a_MEW[ix(((v_MEeg << (3u64 & 63)).wrapping_add(0u64)))]);
+      v_MEec1 = vb(a_MEW[ix(((v_MEeg << (3u64 & 63)).wrapping_add(1u64)))]);
+      v_MEec2 = vb(a_MEW[ix(((v_MEeg << (3u64 & 63)).wrapping_add(2u64)))]);
+      v_MEec3 = vb(a_MEW[ix(((v_MEeg << (3u64 & 63)).wrapping_add(3u64)))]);
+      v_MEec4 = vb(a_MEW[ix(((v_MEeg << (3u64 & 63)).wrapping_add(4u64)))]);
+      v_MEec5 = vb(a_MEW[ix(((v_MEeg << (3u64 & 63)).wrapping_add(5u64)))]);
+      v_MEec6 = vb(a_MEW[ix(((v_MEeg << (3u64 & 63)).wrapping_add(6u64)))]);
+      v_MEec7 = vb(a_MEW[ix(((v_MEeg << (3u64 & 63)).wrapping_add(7u64)))]);
+      a_ct[ix((960u64.wrapping_add(((v_MEeg.wrapping_mul(4u64)).wrapping_add(0u64)))))] = vb(vb(vb(v_MEec0) | vb(vb(v_MEec1) << (4u64 & 63))) & 255u64);
+      a_ct[ix((960u64.wrapping_add(((v_MEeg.wrapping_mul(4u64)).wrapping_add(1u64)))))] = vb(vb(vb(v_MEec2) | vb(vb(v_MEec3) << (4u64 & 63))) & 255u64);
+      a_ct[ix((960u64.wrapping_add(((v_MEeg.wrapping_mul(4u64)).wrapping_add(2u64)))))] = vb(vb(vb(v_MEec4) | vb(vb(v_MEec5) << (4u64 & 63))) & 255u64);
+      a_ct[ix((960u64.wrapping_add(((v_MEeg.wrapping_mul(4u64)).wrapping_add(3u64)))))] = vb(vb(vb(v_MEec6) | vb(vb(v_MEec7) << (4u64 & 63))) & 255u64);
     }
   }
   {
@@ -4182,8 +4182,8 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_Mci = lo_1.wrapping_add(k_1);
-      v_Mcx = vb(a_Mgo[ix(vb(v_Mci))]);
-      a_ss[ix(vb(v_Mci))] = vb(v_Mcx);
+      v_Mcx = vb(a_Mgo[ix(v_Mci)]);
+      a_ss[ix(v_Mci)] = vb(v_Mcx);
     }
   }
   wipe(&mut a_MEahfC);
@@ -4737,24 +4737,24 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
         let n_3: u64 = if hi_3 > lo_3 { hi_3 - lo_3 } else { 0 };
         for k_3 in 0..n_3 {
           v_MDdg = lo_3.wrapping_add(k_3);
-          v_MDdb0 = vb(a_ct[ix(vb(vb(vb(v_MDi).wrapping_mul(320u64)).wrapping_add(vb(vb(vb(v_MDdg).wrapping_mul(10u64)).wrapping_add(0u64)))))]);
-          v_MDdb1 = vb(a_ct[ix(vb(vb(vb(v_MDi).wrapping_mul(320u64)).wrapping_add(vb(vb(vb(v_MDdg).wrapping_mul(10u64)).wrapping_add(1u64)))))]);
-          v_MDdb2 = vb(a_ct[ix(vb(vb(vb(v_MDi).wrapping_mul(320u64)).wrapping_add(vb(vb(vb(v_MDdg).wrapping_mul(10u64)).wrapping_add(2u64)))))]);
-          v_MDdb3 = vb(a_ct[ix(vb(vb(vb(v_MDi).wrapping_mul(320u64)).wrapping_add(vb(vb(vb(v_MDdg).wrapping_mul(10u64)).wrapping_add(3u64)))))]);
-          v_MDdb4 = vb(a_ct[ix(vb(vb(vb(v_MDi).wrapping_mul(320u64)).wrapping_add(vb(vb(vb(v_MDdg).wrapping_mul(10u64)).wrapping_add(4u64)))))]);
-          v_MDdb5 = vb(a_ct[ix(vb(vb(vb(v_MDi).wrapping_mul(320u64)).wrapping_add(vb(vb(vb(v_MDdg).wrapping_mul(10u64)).wrapping_add(5u64)))))]);
-          v_MDdb6 = vb(a_ct[ix(vb(vb(vb(v_MDi).wrapping_mul(320u64)).wrapping_add(vb(vb(vb(v_MDdg).wrapping_mul(10u64)).wrapping_add(6u64)))))]);
-          v_MDdb7 = vb(a_ct[ix(vb(vb(vb(v_MDi).wrapping_mul(320u64)).wrapping_add(vb(vb(vb(v_MDdg).wrapping_mul(10u64)).wrapping_add(7u64)))))]);
-          v_MDdb8 = vb(a_ct[ix(vb(vb(vb(v_MDi).wrapping_mul(320u64)).wrapping_add(vb(vb(vb(v_MDdg).wrapping_mul(10u64)).wrapping_add(8u64)))))]);
-          v_MDdb9 = vb(a_ct[ix(vb(vb(vb(v_MDi).wrapping_mul(320u64)).wrapping_add(vb(vb(vb(v_MDdg).wrapping_mul(10u64)).wrapping_add(9u64)))))]);
-          a_MDU[ix(vb(vb(vb(v_MDi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MDdg) << (3u64 & 63)).wrapping_add(0u64)))))] = vb(vb(vb(v_MDdb0) | vb(vb(v_MDdb1) << (8u64 & 63))) & 1023u64);
-          a_MDU[ix(vb(vb(vb(v_MDi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MDdg) << (3u64 & 63)).wrapping_add(1u64)))))] = vb(vb(vb(vb(v_MDdb1) >> (2u64 & 63)) | vb(vb(v_MDdb2) << (6u64 & 63))) & 1023u64);
-          a_MDU[ix(vb(vb(vb(v_MDi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MDdg) << (3u64 & 63)).wrapping_add(2u64)))))] = vb(vb(vb(vb(v_MDdb2) >> (4u64 & 63)) | vb(vb(v_MDdb3) << (4u64 & 63))) & 1023u64);
-          a_MDU[ix(vb(vb(vb(v_MDi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MDdg) << (3u64 & 63)).wrapping_add(3u64)))))] = vb(vb(vb(vb(v_MDdb3) >> (6u64 & 63)) | vb(vb(v_MDdb4) << (2u64 & 63))) & 1023u64);
-          a_MDU[ix(vb(vb(vb(v_MDi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MDdg) << (3u64 & 63)).wrapping_add(4u64)))))] = vb(vb(vb(v_MDdb5) | vb(vb(v_MDdb6) << (8u64 & 63))) & 1023u64);
-          a_MDU[ix(vb(vb(vb(v_MDi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MDdg) << (3u64 & 63)).wrapping_add(5u64)))))] = vb(vb(vb(vb(v_MDdb6) >> (2u64 & 63)) | vb(vb(v_MDdb7) << (6u64 & 63))) & 1023u64);
-          a_MDU[ix(vb(vb(vb(v_MDi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MDdg) << (3u64 & 63)).wrapping_add(6u64)))))] = vb(vb(vb(vb(v_MDdb7) >> (4u64 & 63)) | vb(vb(v_MDdb8) << (4u64 & 63))) & 1023u64);
-          a_MDU[ix(vb(vb(vb(v_MDi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MDdg) << (3u64 & 63)).wrapping_add(7u64)))))] = vb(vb(vb(vb(v_MDdb8) >> (6u64 & 63)) | vb(vb(v_MDdb9) << (2u64 & 63))) & 1023u64);
+          v_MDdb0 = vb(a_ct[ix(((v_MDi.wrapping_mul(320u64)).wrapping_add(((v_MDdg.wrapping_mul(10u64)).wrapping_add(0u64)))))]);
+          v_MDdb1 = vb(a_ct[ix(((v_MDi.wrapping_mul(320u64)).wrapping_add(((v_MDdg.wrapping_mul(10u64)).wrapping_add(1u64)))))]);
+          v_MDdb2 = vb(a_ct[ix(((v_MDi.wrapping_mul(320u64)).wrapping_add(((v_MDdg.wrapping_mul(10u64)).wrapping_add(2u64)))))]);
+          v_MDdb3 = vb(a_ct[ix(((v_MDi.wrapping_mul(320u64)).wrapping_add(((v_MDdg.wrapping_mul(10u64)).wrapping_add(3u64)))))]);
+          v_MDdb4 = vb(a_ct[ix(((v_MDi.wrapping_mul(320u64)).wrapping_add(((v_MDdg.wrapping_mul(10u64)).wrapping_add(4u64)))))]);
+          v_MDdb5 = vb(a_ct[ix(((v_MDi.wrapping_mul(320u64)).wrapping_add(((v_MDdg.wrapping_mul(10u64)).wrapping_add(5u64)))))]);
+          v_MDdb6 = vb(a_ct[ix(((v_MDi.wrapping_mul(320u64)).wrapping_add(((v_MDdg.wrapping_mul(10u64)).wrapping_add(6u64)))))]);
+          v_MDdb7 = vb(a_ct[ix(((v_MDi.wrapping_mul(320u64)).wrapping_add(((v_MDdg.wrapping_mul(10u64)).wrapping_add(7u64)))))]);
+          v_MDdb8 = vb(a_ct[ix(((v_MDi.wrapping_mul(320u64)).wrapping_add(((v_MDdg.wrapping_mul(10u64)).wrapping_add(8u64)))))]);
+          v_MDdb9 = vb(a_ct[ix(((v_MDi.wrapping_mul(320u64)).wrapping_add(((v_MDdg.wrapping_mul(10u64)).wrapping_add(9u64)))))]);
+          a_MDU[ix(((v_MDi << (8u64 & 63)).wrapping_add(((v_MDdg << (3u64 & 63)).wrapping_add(0u64)))))] = vb(vb(vb(v_MDdb0) | vb(vb(v_MDdb1) << (8u64 & 63))) & 1023u64);
+          a_MDU[ix(((v_MDi << (8u64 & 63)).wrapping_add(((v_MDdg << (3u64 & 63)).wrapping_add(1u64)))))] = vb(vb(vb(vb(v_MDdb1) >> (2u64 & 63)) | vb(vb(v_MDdb2) << (6u64 & 63))) & 1023u64);
+          a_MDU[ix(((v_MDi << (8u64 & 63)).wrapping_add(((v_MDdg << (3u64 & 63)).wrapping_add(2u64)))))] = vb(vb(vb(vb(v_MDdb2) >> (4u64 & 63)) | vb(vb(v_MDdb3) << (4u64 & 63))) & 1023u64);
+          a_MDU[ix(((v_MDi << (8u64 & 63)).wrapping_add(((v_MDdg << (3u64 & 63)).wrapping_add(3u64)))))] = vb(vb(vb(vb(v_MDdb3) >> (6u64 & 63)) | vb(vb(v_MDdb4) << (2u64 & 63))) & 1023u64);
+          a_MDU[ix(((v_MDi << (8u64 & 63)).wrapping_add(((v_MDdg << (3u64 & 63)).wrapping_add(4u64)))))] = vb(vb(vb(v_MDdb5) | vb(vb(v_MDdb6) << (8u64 & 63))) & 1023u64);
+          a_MDU[ix(((v_MDi << (8u64 & 63)).wrapping_add(((v_MDdg << (3u64 & 63)).wrapping_add(5u64)))))] = vb(vb(vb(vb(v_MDdb6) >> (2u64 & 63)) | vb(vb(v_MDdb7) << (6u64 & 63))) & 1023u64);
+          a_MDU[ix(((v_MDi << (8u64 & 63)).wrapping_add(((v_MDdg << (3u64 & 63)).wrapping_add(6u64)))))] = vb(vb(vb(vb(v_MDdb7) >> (4u64 & 63)) | vb(vb(v_MDdb8) << (4u64 & 63))) & 1023u64);
+          a_MDU[ix(((v_MDi << (8u64 & 63)).wrapping_add(((v_MDdg << (3u64 & 63)).wrapping_add(7u64)))))] = vb(vb(vb(vb(v_MDdb8) >> (6u64 & 63)) | vb(vb(v_MDdb9) << (2u64 & 63))) & 1023u64);
         }
       }
       {
@@ -4763,8 +4763,8 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
         let n_3: u64 = if hi_3 > lo_3 { hi_3 - lo_3 } else { 0 };
         for k_3 in 0..n_3 {
           v_MDsi = lo_3.wrapping_add(k_3);
-          v_MDsx = vb(a_MDU[ix(vb(vb(vb(v_MDi) << (8u64 & 63)).wrapping_add(vb(v_MDsi))))]);
-          a_MDU[ix(vb(vb(vb(v_MDi) << (8u64 & 63)).wrapping_add(vb(v_MDsi))))] = vb(vb(vb(vb(v_MDsx).wrapping_mul(3329u64)).wrapping_add(512u64)) >> (10u64 & 63));
+          v_MDsx = vb(a_MDU[ix(((v_MDi << (8u64 & 63)).wrapping_add(v_MDsi)))]);
+          a_MDU[ix(((v_MDi << (8u64 & 63)).wrapping_add(v_MDsi)))] = vb(vb(vb(vb(v_MDsx).wrapping_mul(3329u64)).wrapping_add(512u64)) >> (10u64 & 63));
         }
       }
     }
@@ -4775,18 +4775,18 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MDdg = lo_1.wrapping_add(k_1);
-      v_MDdb0 = vb(a_ct[ix(vb(960u64.wrapping_add(vb(vb(vb(v_MDdg).wrapping_mul(4u64)).wrapping_add(0u64)))))]);
-      v_MDdb1 = vb(a_ct[ix(vb(960u64.wrapping_add(vb(vb(vb(v_MDdg).wrapping_mul(4u64)).wrapping_add(1u64)))))]);
-      v_MDdb2 = vb(a_ct[ix(vb(960u64.wrapping_add(vb(vb(vb(v_MDdg).wrapping_mul(4u64)).wrapping_add(2u64)))))]);
-      v_MDdb3 = vb(a_ct[ix(vb(960u64.wrapping_add(vb(vb(vb(v_MDdg).wrapping_mul(4u64)).wrapping_add(3u64)))))]);
-      a_MDW[ix(vb(vb(vb(v_MDdg) << (3u64 & 63)).wrapping_add(0u64)))] = vb(vb(v_MDdb0) & 15u64);
-      a_MDW[ix(vb(vb(vb(v_MDdg) << (3u64 & 63)).wrapping_add(1u64)))] = vb(vb(vb(v_MDdb0) >> (4u64 & 63)) & 15u64);
-      a_MDW[ix(vb(vb(vb(v_MDdg) << (3u64 & 63)).wrapping_add(2u64)))] = vb(vb(v_MDdb1) & 15u64);
-      a_MDW[ix(vb(vb(vb(v_MDdg) << (3u64 & 63)).wrapping_add(3u64)))] = vb(vb(vb(v_MDdb1) >> (4u64 & 63)) & 15u64);
-      a_MDW[ix(vb(vb(vb(v_MDdg) << (3u64 & 63)).wrapping_add(4u64)))] = vb(vb(v_MDdb2) & 15u64);
-      a_MDW[ix(vb(vb(vb(v_MDdg) << (3u64 & 63)).wrapping_add(5u64)))] = vb(vb(vb(v_MDdb2) >> (4u64 & 63)) & 15u64);
-      a_MDW[ix(vb(vb(vb(v_MDdg) << (3u64 & 63)).wrapping_add(6u64)))] = vb(vb(v_MDdb3) & 15u64);
-      a_MDW[ix(vb(vb(vb(v_MDdg) << (3u64 & 63)).wrapping_add(7u64)))] = vb(vb(vb(v_MDdb3) >> (4u64 & 63)) & 15u64);
+      v_MDdb0 = vb(a_ct[ix((960u64.wrapping_add(((v_MDdg.wrapping_mul(4u64)).wrapping_add(0u64)))))]);
+      v_MDdb1 = vb(a_ct[ix((960u64.wrapping_add(((v_MDdg.wrapping_mul(4u64)).wrapping_add(1u64)))))]);
+      v_MDdb2 = vb(a_ct[ix((960u64.wrapping_add(((v_MDdg.wrapping_mul(4u64)).wrapping_add(2u64)))))]);
+      v_MDdb3 = vb(a_ct[ix((960u64.wrapping_add(((v_MDdg.wrapping_mul(4u64)).wrapping_add(3u64)))))]);
+      a_MDW[ix(((v_MDdg << (3u64 & 63)).wrapping_add(0u64)))] = vb(vb(v_MDdb0) & 15u64);
+      a_MDW[ix(((v_MDdg << (3u64 & 63)).wrapping_add(1u64)))] = vb(vb(vb(v_MDdb0) >> (4u64 & 63)) & 15u64);
+      a_MDW[ix(((v_MDdg << (3u64 & 63)).wrapping_add(2u64)))] = vb(vb(v_MDdb1) & 15u64);
+      a_MDW[ix(((v_MDdg << (3u64 & 63)).wrapping_add(3u64)))] = vb(vb(vb(v_MDdb1) >> (4u64 & 63)) & 15u64);
+      a_MDW[ix(((v_MDdg << (3u64 & 63)).wrapping_add(4u64)))] = vb(vb(v_MDdb2) & 15u64);
+      a_MDW[ix(((v_MDdg << (3u64 & 63)).wrapping_add(5u64)))] = vb(vb(vb(v_MDdb2) >> (4u64 & 63)) & 15u64);
+      a_MDW[ix(((v_MDdg << (3u64 & 63)).wrapping_add(6u64)))] = vb(vb(v_MDdb3) & 15u64);
+      a_MDW[ix(((v_MDdg << (3u64 & 63)).wrapping_add(7u64)))] = vb(vb(vb(v_MDdb3) >> (4u64 & 63)) & 15u64);
     }
   }
   {
@@ -4795,8 +4795,8 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MDsi = lo_1.wrapping_add(k_1);
-      v_MDsx = vb(a_MDW[ix(vb(v_MDsi))]);
-      a_MDW[ix(vb(v_MDsi))] = vb(vb(vb(vb(v_MDsx).wrapping_mul(3329u64)).wrapping_add(8u64)) >> (4u64 & 63));
+      v_MDsx = vb(a_MDW[ix(v_MDsi)]);
+      a_MDW[ix(v_MDsi)] = vb(vb(vb(vb(v_MDsx).wrapping_mul(3329u64)).wrapping_add(8u64)) >> (4u64 & 63));
     }
   }
   {
@@ -4811,34 +4811,34 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
         let n_3: u64 = if hi_3 > lo_3 { hi_3 - lo_3 } else { 0 };
         for k_3 in 0..n_3 {
           v_MDdg = lo_3.wrapping_add(k_3);
-          v_MDdb0 = vb(a_dk[ix(vb(vb(vb(v_MDi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MDdg).wrapping_mul(12u64)).wrapping_add(0u64)))))]);
-          v_MDdb1 = vb(a_dk[ix(vb(vb(vb(v_MDi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MDdg).wrapping_mul(12u64)).wrapping_add(1u64)))))]);
-          v_MDdb2 = vb(a_dk[ix(vb(vb(vb(v_MDi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MDdg).wrapping_mul(12u64)).wrapping_add(2u64)))))]);
-          v_MDdb3 = vb(a_dk[ix(vb(vb(vb(v_MDi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MDdg).wrapping_mul(12u64)).wrapping_add(3u64)))))]);
-          v_MDdb4 = vb(a_dk[ix(vb(vb(vb(v_MDi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MDdg).wrapping_mul(12u64)).wrapping_add(4u64)))))]);
-          v_MDdb5 = vb(a_dk[ix(vb(vb(vb(v_MDi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MDdg).wrapping_mul(12u64)).wrapping_add(5u64)))))]);
-          v_MDdb6 = vb(a_dk[ix(vb(vb(vb(v_MDi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MDdg).wrapping_mul(12u64)).wrapping_add(6u64)))))]);
-          v_MDdb7 = vb(a_dk[ix(vb(vb(vb(v_MDi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MDdg).wrapping_mul(12u64)).wrapping_add(7u64)))))]);
-          v_MDdb8 = vb(a_dk[ix(vb(vb(vb(v_MDi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MDdg).wrapping_mul(12u64)).wrapping_add(8u64)))))]);
-          v_MDdb9 = vb(a_dk[ix(vb(vb(vb(v_MDi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MDdg).wrapping_mul(12u64)).wrapping_add(9u64)))))]);
-          v_MDdb10 = vb(a_dk[ix(vb(vb(vb(v_MDi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MDdg).wrapping_mul(12u64)).wrapping_add(10u64)))))]);
-          v_MDdb11 = vb(a_dk[ix(vb(vb(vb(v_MDi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MDdg).wrapping_mul(12u64)).wrapping_add(11u64)))))]);
+          v_MDdb0 = vb(a_dk[ix(((v_MDi.wrapping_mul(384u64)).wrapping_add(((v_MDdg.wrapping_mul(12u64)).wrapping_add(0u64)))))]);
+          v_MDdb1 = vb(a_dk[ix(((v_MDi.wrapping_mul(384u64)).wrapping_add(((v_MDdg.wrapping_mul(12u64)).wrapping_add(1u64)))))]);
+          v_MDdb2 = vb(a_dk[ix(((v_MDi.wrapping_mul(384u64)).wrapping_add(((v_MDdg.wrapping_mul(12u64)).wrapping_add(2u64)))))]);
+          v_MDdb3 = vb(a_dk[ix(((v_MDi.wrapping_mul(384u64)).wrapping_add(((v_MDdg.wrapping_mul(12u64)).wrapping_add(3u64)))))]);
+          v_MDdb4 = vb(a_dk[ix(((v_MDi.wrapping_mul(384u64)).wrapping_add(((v_MDdg.wrapping_mul(12u64)).wrapping_add(4u64)))))]);
+          v_MDdb5 = vb(a_dk[ix(((v_MDi.wrapping_mul(384u64)).wrapping_add(((v_MDdg.wrapping_mul(12u64)).wrapping_add(5u64)))))]);
+          v_MDdb6 = vb(a_dk[ix(((v_MDi.wrapping_mul(384u64)).wrapping_add(((v_MDdg.wrapping_mul(12u64)).wrapping_add(6u64)))))]);
+          v_MDdb7 = vb(a_dk[ix(((v_MDi.wrapping_mul(384u64)).wrapping_add(((v_MDdg.wrapping_mul(12u64)).wrapping_add(7u64)))))]);
+          v_MDdb8 = vb(a_dk[ix(((v_MDi.wrapping_mul(384u64)).wrapping_add(((v_MDdg.wrapping_mul(12u64)).wrapping_add(8u64)))))]);
+          v_MDdb9 = vb(a_dk[ix(((v_MDi.wrapping_mul(384u64)).wrapping_add(((v_MDdg.wrapping_mul(12u64)).wrapping_add(9u64)))))]);
+          v_MDdb10 = vb(a_dk[ix(((v_MDi.wrapping_mul(384u64)).wrapping_add(((v_MDdg.wrapping_mul(12u64)).wrapping_add(10u64)))))]);
+          v_MDdb11 = vb(a_dk[ix(((v_MDi.wrapping_mul(384u64)).wrapping_add(((v_MDdg.wrapping_mul(12u64)).wrapping_add(11u64)))))]);
           v_MDdx = vb(vb(vb(v_MDdb0) | vb(vb(v_MDdb1) << (8u64 & 63))) & 4095u64);
-          a_MDS[ix(vb(vb(vb(v_MDi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MDdg) << (3u64 & 63)).wrapping_add(0u64)))))] = vb(vb(vb(v_MDdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MDdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MDS[ix(((v_MDi << (8u64 & 63)).wrapping_add(((v_MDdg << (3u64 & 63)).wrapping_add(0u64)))))] = vb(vb(vb(v_MDdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MDdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
           v_MDdx = vb(vb(vb(vb(v_MDdb1) >> (4u64 & 63)) | vb(vb(v_MDdb2) << (4u64 & 63))) & 4095u64);
-          a_MDS[ix(vb(vb(vb(v_MDi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MDdg) << (3u64 & 63)).wrapping_add(1u64)))))] = vb(vb(vb(v_MDdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MDdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MDS[ix(((v_MDi << (8u64 & 63)).wrapping_add(((v_MDdg << (3u64 & 63)).wrapping_add(1u64)))))] = vb(vb(vb(v_MDdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MDdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
           v_MDdx = vb(vb(vb(v_MDdb3) | vb(vb(v_MDdb4) << (8u64 & 63))) & 4095u64);
-          a_MDS[ix(vb(vb(vb(v_MDi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MDdg) << (3u64 & 63)).wrapping_add(2u64)))))] = vb(vb(vb(v_MDdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MDdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MDS[ix(((v_MDi << (8u64 & 63)).wrapping_add(((v_MDdg << (3u64 & 63)).wrapping_add(2u64)))))] = vb(vb(vb(v_MDdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MDdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
           v_MDdx = vb(vb(vb(vb(v_MDdb4) >> (4u64 & 63)) | vb(vb(v_MDdb5) << (4u64 & 63))) & 4095u64);
-          a_MDS[ix(vb(vb(vb(v_MDi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MDdg) << (3u64 & 63)).wrapping_add(3u64)))))] = vb(vb(vb(v_MDdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MDdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MDS[ix(((v_MDi << (8u64 & 63)).wrapping_add(((v_MDdg << (3u64 & 63)).wrapping_add(3u64)))))] = vb(vb(vb(v_MDdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MDdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
           v_MDdx = vb(vb(vb(v_MDdb6) | vb(vb(v_MDdb7) << (8u64 & 63))) & 4095u64);
-          a_MDS[ix(vb(vb(vb(v_MDi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MDdg) << (3u64 & 63)).wrapping_add(4u64)))))] = vb(vb(vb(v_MDdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MDdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MDS[ix(((v_MDi << (8u64 & 63)).wrapping_add(((v_MDdg << (3u64 & 63)).wrapping_add(4u64)))))] = vb(vb(vb(v_MDdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MDdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
           v_MDdx = vb(vb(vb(vb(v_MDdb7) >> (4u64 & 63)) | vb(vb(v_MDdb8) << (4u64 & 63))) & 4095u64);
-          a_MDS[ix(vb(vb(vb(v_MDi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MDdg) << (3u64 & 63)).wrapping_add(5u64)))))] = vb(vb(vb(v_MDdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MDdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MDS[ix(((v_MDi << (8u64 & 63)).wrapping_add(((v_MDdg << (3u64 & 63)).wrapping_add(5u64)))))] = vb(vb(vb(v_MDdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MDdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
           v_MDdx = vb(vb(vb(v_MDdb9) | vb(vb(v_MDdb10) << (8u64 & 63))) & 4095u64);
-          a_MDS[ix(vb(vb(vb(v_MDi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MDdg) << (3u64 & 63)).wrapping_add(6u64)))))] = vb(vb(vb(v_MDdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MDdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MDS[ix(((v_MDi << (8u64 & 63)).wrapping_add(((v_MDdg << (3u64 & 63)).wrapping_add(6u64)))))] = vb(vb(vb(v_MDdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MDdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
           v_MDdx = vb(vb(vb(vb(v_MDdb10) >> (4u64 & 63)) | vb(vb(v_MDdb11) << (4u64 & 63))) & 4095u64);
-          a_MDS[ix(vb(vb(vb(v_MDi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MDdg) << (3u64 & 63)).wrapping_add(7u64)))))] = vb(vb(vb(v_MDdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MDdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MDS[ix(((v_MDi << (8u64 & 63)).wrapping_add(((v_MDdg << (3u64 & 63)).wrapping_add(7u64)))))] = vb(vb(vb(v_MDdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MDdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
         }
       }
     }
@@ -4855,29 +4855,29 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
         let n_3: u64 = if hi_3 > lo_3 { hi_3 - lo_3 } else { 0 };
         for k_3 in 0..n_3 {
           v_MDnl = lo_3.wrapping_add(k_3);
-          v_MDnlen = vb(128u64 >> (vb(v_MDnl) & 63));
+          v_MDnlen = (128u64 >> (v_MDnl & 63));
           {
             let lo_5: u64 = 0u64;
-            let hi_5: u64 = vb(1u64 << (vb(v_MDnl) & 63));
+            let hi_5: u64 = (1u64 << (v_MDnl & 63));
             let n_5: u64 = if hi_5 > lo_5 { hi_5 - lo_5 } else { 0 };
             for k_5 in 0..n_5 {
               v_MDnb = lo_5.wrapping_add(k_5);
-              v_MDnz = vb(a_MZ[ix(vb(vb(1u64 << (vb(v_MDnl) & 63)).wrapping_add(vb(v_MDnb))))]);
-              v_MDns = vb(vb(vb(v_MDi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MDnlen) << (1u64 & 63)).wrapping_mul(vb(v_MDnb)))));
+              v_MDnz = a_MZ[ix(((1u64 << (v_MDnl & 63)).wrapping_add(v_MDnb)))];
+              v_MDns = ((v_MDi << (8u64 & 63)).wrapping_add(((v_MDnlen << (1u64 & 63)).wrapping_mul(v_MDnb))));
               {
                 let lo_7: u64 = 0u64;
-                let hi_7: u64 = vb(v_MDnlen);
+                let hi_7: u64 = v_MDnlen;
                 let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
                 for k_7 in 0..n_7 {
                   v_MDnj = lo_7.wrapping_add(k_7);
-                  v_MDnx = vb(a_MDU[ix(vb(vb(vb(v_MDns).wrapping_add(vb(v_MDnj))).wrapping_add(vb(v_MDnlen))))]);
-                  v_MDny = vb(a_MDU[ix(vb(vb(v_MDns).wrapping_add(vb(v_MDnj))))]);
-                  v_MDnu = vb(vb(v_MDnz).wrapping_mul(vb(v_MDnx)));
+                  v_MDnx = vb(a_MDU[ix(((v_MDns.wrapping_add(v_MDnj)).wrapping_add(v_MDnlen)))]);
+                  v_MDny = vb(a_MDU[ix((v_MDns.wrapping_add(v_MDnj)))]);
+                  v_MDnu = vb(v_MDnz.wrapping_mul(vb(v_MDnx)));
                   v_MDnt = vb(vb(v_MDnu).wrapping_sub(vb(vb(vb(vb(v_MDnu).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
                   v_MDnu = vb(vb(vb(v_MDny).wrapping_add(3329u64)).wrapping_sub(vb(v_MDnt)));
-                  a_MDU[ix(vb(vb(vb(v_MDns).wrapping_add(vb(v_MDnj))).wrapping_add(vb(v_MDnlen))))] = vb(vb(vb(v_MDnu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MDnu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+                  a_MDU[ix(((v_MDns.wrapping_add(v_MDnj)).wrapping_add(v_MDnlen)))] = vb(vb(vb(v_MDnu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MDnu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
                   v_MDnu = vb(vb(v_MDny).wrapping_add(vb(v_MDnt)));
-                  a_MDU[ix(vb(vb(v_MDns).wrapping_add(vb(v_MDnj))))] = vb(vb(vb(v_MDnu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MDnu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+                  a_MDU[ix((v_MDns.wrapping_add(v_MDnj)))] = vb(vb(vb(v_MDnu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MDnu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
                 }
               }
             }
@@ -4892,7 +4892,7 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MDmi = lo_1.wrapping_add(k_1);
-      v_MDmg = vb(a_MG[ix(vb(v_MDmi))]);
+      v_MDmg = a_MG[ix(v_MDmi)];
       v_MDmc0 = 0u64;
       v_MDmc1 = 0u64;
       {
@@ -4901,18 +4901,18 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
         let n_3: u64 = if hi_3 > lo_3 { hi_3 - lo_3 } else { 0 };
         for k_3 in 0..n_3 {
           v_MDmj = lo_3.wrapping_add(k_3);
-          v_MDma0 = vb(a_MDS[ix(vb(vb(vb(v_MDmj) << (8u64 & 63)).wrapping_add(vb(vb(v_MDmi) << (1u64 & 63)))))]);
-          v_MDma1 = vb(a_MDS[ix(vb(vb(vb(vb(v_MDmj) << (8u64 & 63)).wrapping_add(vb(vb(v_MDmi) << (1u64 & 63)))).wrapping_add(1u64)))]);
-          v_MDmb0 = vb(a_MDU[ix(vb(vb(vb(v_MDmj) << (8u64 & 63)).wrapping_add(vb(vb(v_MDmi) << (1u64 & 63)))))]);
-          v_MDmb1 = vb(a_MDU[ix(vb(vb(vb(vb(v_MDmj) << (8u64 & 63)).wrapping_add(vb(vb(v_MDmi) << (1u64 & 63)))).wrapping_add(1u64)))]);
+          v_MDma0 = vb(a_MDS[ix(((v_MDmj << (8u64 & 63)).wrapping_add((v_MDmi << (1u64 & 63)))))]);
+          v_MDma1 = vb(a_MDS[ix((((v_MDmj << (8u64 & 63)).wrapping_add((v_MDmi << (1u64 & 63)))).wrapping_add(1u64)))]);
+          v_MDmb0 = vb(a_MDU[ix(((v_MDmj << (8u64 & 63)).wrapping_add((v_MDmi << (1u64 & 63)))))]);
+          v_MDmb1 = vb(a_MDU[ix((((v_MDmj << (8u64 & 63)).wrapping_add((v_MDmi << (1u64 & 63)))).wrapping_add(1u64)))]);
           v_MDmt = vb(vb(v_MDma1).wrapping_mul(vb(v_MDmb1)));
           v_MDmt = vb(vb(v_MDmt).wrapping_sub(vb(vb(vb(vb(v_MDmt).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
-          v_MDmc0 = vb(vb(vb(v_MDmc0).wrapping_add(vb(vb(v_MDmt).wrapping_mul(vb(v_MDmg))))).wrapping_add(vb(vb(v_MDma0).wrapping_mul(vb(v_MDmb0)))));
+          v_MDmc0 = vb(vb(vb(v_MDmc0).wrapping_add(vb(vb(v_MDmt).wrapping_mul(v_MDmg)))).wrapping_add(vb(vb(v_MDma0).wrapping_mul(vb(v_MDmb0)))));
           v_MDmc1 = vb(vb(vb(v_MDmc1).wrapping_add(vb(vb(v_MDma0).wrapping_mul(vb(v_MDmb1))))).wrapping_add(vb(vb(v_MDma1).wrapping_mul(vb(v_MDmb0)))));
         }
       }
-      a_MDX[ix(vb(vb(v_MDmi) << (1u64 & 63)))] = vb(vb(v_MDmc0).wrapping_sub(vb(vb(vb(vb(v_MDmc0).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
-      a_MDX[ix(vb(vb(vb(v_MDmi) << (1u64 & 63)).wrapping_add(1u64)))] = vb(vb(v_MDmc1).wrapping_sub(vb(vb(vb(vb(v_MDmc1).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
+      a_MDX[ix((v_MDmi << (1u64 & 63)))] = vb(vb(v_MDmc0).wrapping_sub(vb(vb(vb(vb(v_MDmc0).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
+      a_MDX[ix(((v_MDmi << (1u64 & 63)).wrapping_add(1u64)))] = vb(vb(v_MDmc1).wrapping_sub(vb(vb(vb(vb(v_MDmc1).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
     }
   }
   {
@@ -4921,27 +4921,27 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MDnl = lo_1.wrapping_add(k_1);
-      v_MDnlen = vb(2u64 << (vb(v_MDnl) & 63));
+      v_MDnlen = (2u64 << (v_MDnl & 63));
       {
         let lo_3: u64 = 0u64;
-        let hi_3: u64 = vb(64u64 >> (vb(v_MDnl) & 63));
+        let hi_3: u64 = (64u64 >> (v_MDnl & 63));
         let n_3: u64 = if hi_3 > lo_3 { hi_3 - lo_3 } else { 0 };
         for k_3 in 0..n_3 {
           v_MDnb = lo_3.wrapping_add(k_3);
-          v_MDnz = vb(a_MZ[ix(vb(vb(vb(128u64 >> (vb(v_MDnl) & 63)).wrapping_sub(1u64)).wrapping_sub(vb(v_MDnb))))]);
-          v_MDns = vb(vb(vb(v_MDnlen) << (1u64 & 63)).wrapping_mul(vb(v_MDnb)));
+          v_MDnz = a_MZ[ix((((128u64 >> (v_MDnl & 63)).wrapping_sub(1u64)).wrapping_sub(v_MDnb)))];
+          v_MDns = ((v_MDnlen << (1u64 & 63)).wrapping_mul(v_MDnb));
           {
             let lo_5: u64 = 0u64;
-            let hi_5: u64 = vb(v_MDnlen);
+            let hi_5: u64 = v_MDnlen;
             let n_5: u64 = if hi_5 > lo_5 { hi_5 - lo_5 } else { 0 };
             for k_5 in 0..n_5 {
               v_MDnj = lo_5.wrapping_add(k_5);
-              v_MDnx = vb(a_MDX[ix(vb(vb(v_MDns).wrapping_add(vb(v_MDnj))))]);
-              v_MDny = vb(a_MDX[ix(vb(vb(vb(v_MDns).wrapping_add(vb(v_MDnj))).wrapping_add(vb(v_MDnlen))))]);
+              v_MDnx = vb(a_MDX[ix((v_MDns.wrapping_add(v_MDnj)))]);
+              v_MDny = vb(a_MDX[ix(((v_MDns.wrapping_add(v_MDnj)).wrapping_add(v_MDnlen)))]);
               v_MDnu = vb(vb(v_MDnx).wrapping_add(vb(v_MDny)));
-              a_MDX[ix(vb(vb(v_MDns).wrapping_add(vb(v_MDnj))))] = vb(vb(vb(v_MDnu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MDnu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
-              v_MDnu = vb(vb(v_MDnz).wrapping_mul(vb(vb(vb(v_MDny).wrapping_add(3329u64)).wrapping_sub(vb(v_MDnx)))));
-              a_MDX[ix(vb(vb(vb(v_MDns).wrapping_add(vb(v_MDnj))).wrapping_add(vb(v_MDnlen))))] = vb(vb(v_MDnu).wrapping_sub(vb(vb(vb(vb(v_MDnu).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
+              a_MDX[ix((v_MDns.wrapping_add(v_MDnj)))] = vb(vb(vb(v_MDnu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MDnu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+              v_MDnu = vb(v_MDnz.wrapping_mul(vb(vb(vb(v_MDny).wrapping_add(3329u64)).wrapping_sub(vb(v_MDnx)))));
+              a_MDX[ix(((v_MDns.wrapping_add(v_MDnj)).wrapping_add(v_MDnlen)))] = vb(vb(v_MDnu).wrapping_sub(vb(vb(vb(vb(v_MDnu).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
             }
           }
         }
@@ -4954,9 +4954,9 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MDnj = lo_1.wrapping_add(k_1);
-      v_MDnx = vb(a_MDX[ix(vb(v_MDnj))]);
+      v_MDnx = vb(a_MDX[ix(v_MDnj)]);
       v_MDnu = vb(vb(v_MDnx).wrapping_mul(3303u64));
-      a_MDX[ix(vb(v_MDnj))] = vb(vb(v_MDnu).wrapping_sub(vb(vb(vb(vb(v_MDnu).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
+      a_MDX[ix(v_MDnj)] = vb(vb(v_MDnu).wrapping_sub(vb(vb(vb(vb(v_MDnu).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
     }
   }
   {
@@ -4965,10 +4965,10 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MDsi = lo_1.wrapping_add(k_1);
-      v_MDsx = vb(a_MDW[ix(vb(v_MDsi))]);
-      v_MDsy = vb(a_MDX[ix(vb(v_MDsi))]);
+      v_MDsx = vb(a_MDW[ix(v_MDsi)]);
+      v_MDsy = vb(a_MDX[ix(v_MDsi)]);
       v_MDsu = vb(vb(vb(v_MDsx).wrapping_add(3329u64)).wrapping_sub(vb(v_MDsy)));
-      a_MDX[ix(vb(v_MDsi))] = vb(vb(vb(v_MDsu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MDsu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+      a_MDX[ix(v_MDsi)] = vb(vb(vb(v_MDsu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MDsu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
     }
   }
   {
@@ -4977,8 +4977,8 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MDsi = lo_1.wrapping_add(k_1);
-      v_MDsx = vb(a_MDX[ix(vb(v_MDsi))]);
-      a_MDX[ix(vb(v_MDsi))] = vb(vb(vb(vb(vb(vb(v_MDsx) << (1u64 & 63)).wrapping_add(1664u64)).wrapping_mul(330282857u64)) >> (40u64 & 63)) & 1u64);
+      v_MDsx = vb(a_MDX[ix(v_MDsi)]);
+      a_MDX[ix(v_MDsi)] = vb(vb(vb(vb(vb(vb(v_MDsx) << (1u64 & 63)).wrapping_add(1664u64)).wrapping_mul(330282857u64)) >> (40u64 & 63)) & 1u64);
     }
   }
   {
@@ -4987,15 +4987,15 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MDeg = lo_1.wrapping_add(k_1);
-      v_MDec0 = vb(a_MDX[ix(vb(vb(vb(v_MDeg) << (3u64 & 63)).wrapping_add(0u64)))]);
-      v_MDec1 = vb(a_MDX[ix(vb(vb(vb(v_MDeg) << (3u64 & 63)).wrapping_add(1u64)))]);
-      v_MDec2 = vb(a_MDX[ix(vb(vb(vb(v_MDeg) << (3u64 & 63)).wrapping_add(2u64)))]);
-      v_MDec3 = vb(a_MDX[ix(vb(vb(vb(v_MDeg) << (3u64 & 63)).wrapping_add(3u64)))]);
-      v_MDec4 = vb(a_MDX[ix(vb(vb(vb(v_MDeg) << (3u64 & 63)).wrapping_add(4u64)))]);
-      v_MDec5 = vb(a_MDX[ix(vb(vb(vb(v_MDeg) << (3u64 & 63)).wrapping_add(5u64)))]);
-      v_MDec6 = vb(a_MDX[ix(vb(vb(vb(v_MDeg) << (3u64 & 63)).wrapping_add(6u64)))]);
-      v_MDec7 = vb(a_MDX[ix(vb(vb(vb(v_MDeg) << (3u64 & 63)).wrapping_add(7u64)))]);
-      a_Mgi[ix(vb(vb(vb(v_MDeg).wrapping_mul(1u64)).wrapping_add(0u64)))] = vb(vb(vb(vb(vb(vb(vb(vb(vb(v_MDec0) | vb(vb(v_MDec1) << (1u64 & 63))) | vb(vb(v_MDec2) << (2u64 & 63))) | vb(vb(v_MDec3) << (3u64 & 63))) | vb(vb(v_MDec4) << (4u64 & 63))) | vb(vb(v_MDec5) << (5u64 & 63))) | vb(vb(v_MDec6) << (6u64 & 63))) | vb(vb(v_MDec7) << (7u64 & 63))) & 255u64);
+      v_MDec0 = vb(a_MDX[ix(((v_MDeg << (3u64 & 63)).wrapping_add(0u64)))]);
+      v_MDec1 = vb(a_MDX[ix(((v_MDeg << (3u64 & 63)).wrapping_add(1u64)))]);
+      v_MDec2 = vb(a_MDX[ix(((v_MDeg << (3u64 & 63)).wrapping_add(2u64)))]);
+      v_MDec3 = vb(a_MDX[ix(((v_MDeg << (3u64 & 63)).wrapping_add(3u64)))]);
+      v_MDec4 = vb(a_MDX[ix(((v_MDeg << (3u64 & 63)).wrapping_add(4u64)))]);
+      v_MDec5 = vb(a_MDX[ix(((v_MDeg << (3u64 & 63)).wrapping_add(5u64)))]);
+      v_MDec6 = vb(a_MDX[ix(((v_MDeg << (3u64 & 63)).wrapping_add(6u64)))]);
+      v_MDec7 = vb(a_MDX[ix(((v_MDeg << (3u64 & 63)).wrapping_add(7u64)))]);
+      a_Mgi[ix(((v_MDeg.wrapping_mul(1u64)).wrapping_add(0u64)))] = vb(vb(vb(vb(vb(vb(vb(vb(vb(v_MDec0) | vb(vb(v_MDec1) << (1u64 & 63))) | vb(vb(v_MDec2) << (2u64 & 63))) | vb(vb(v_MDec3) << (3u64 & 63))) | vb(vb(v_MDec4) << (4u64 & 63))) | vb(vb(v_MDec5) << (5u64 & 63))) | vb(vb(v_MDec6) << (6u64 & 63))) | vb(vb(v_MDec7) << (7u64 & 63))) & 255u64);
     }
   }
   {
@@ -5004,8 +5004,8 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_Mci = lo_1.wrapping_add(k_1);
-      v_Mcx = vb(a_dk[ix(vb(2336u64.wrapping_add(vb(v_Mci))))]);
-      a_Mgi[ix(vb(32u64.wrapping_add(vb(v_Mci))))] = vb(v_Mcx);
+      v_Mcx = vb(a_dk[ix((2336u64.wrapping_add(v_Mci)))]);
+      a_Mgi[ix((32u64.wrapping_add(v_Mci)))] = vb(v_Mcx);
     }
   }
   {
@@ -5014,7 +5014,7 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MHz = lo_1.wrapping_add(k_1);
-      a_MHS[ix(vb(v_MHz))] = 0u64;
+      a_MHS[ix(v_MHz)] = 0u64;
     }
   }
   {
@@ -5023,36 +5023,36 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MHb = lo_1.wrapping_add(k_1);
-      if vb(vb(vb(v_MHb).wrapping_sub(0u64)) >> (63u64 & 63)) != 0 {
+      if ((v_MHb.wrapping_sub(0u64)) >> (63u64 & 63)) != 0 {
         {
           let lo_4: u64 = 0u64;
           let hi_4: u64 = 72u64;
           let n_4: u64 = if hi_4 > lo_4 { hi_4 - lo_4 } else { 0 };
           for k_4 in 0..n_4 {
             v_MHj = lo_4.wrapping_add(k_4);
-            v_MHx = vb(a_Mgi[ix(vb(vb(vb(v_MHb).wrapping_mul(72u64)).wrapping_add(vb(v_MHj))))]);
-            v_MHl = vb(a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))]);
-            a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(vb(v_MHx) << (vb(vb(vb(v_MHj) & 7u64) << (3u64 & 63)) & 63)));
+            v_MHx = vb(a_Mgi[ix(((v_MHb.wrapping_mul(72u64)).wrapping_add(v_MHj)))]);
+            v_MHl = vb(a_MHS[ix((v_MHj >> (3u64 & 63)))]);
+            a_MHS[ix((v_MHj >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(vb(v_MHx) << (((v_MHj & 7u64) << (3u64 & 63)) & 63)));
           }
         }
       } else {
       }
-      if vb(1u64.wrapping_sub(vb(vb(vb(vb(v_MHb) ^ 0u64) | vb(0u64.wrapping_sub(vb(vb(v_MHb) ^ 0u64)))) >> (63u64 & 63)))) != 0 {
+      if (1u64.wrapping_sub((((v_MHb ^ 0u64) | (0u64.wrapping_sub((v_MHb ^ 0u64)))) >> (63u64 & 63)))) != 0 {
         {
           let lo_4: u64 = 0u64;
           let hi_4: u64 = 64u64;
           let n_4: u64 = if hi_4 > lo_4 { hi_4 - lo_4 } else { 0 };
           for k_4 in 0..n_4 {
             v_MHj = lo_4.wrapping_add(k_4);
-            v_MHx = vb(a_Mgi[ix(vb(v_MHj))]);
-            v_MHl = vb(a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))]);
-            a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(vb(v_MHx) << (vb(vb(vb(v_MHj) & 7u64) << (3u64 & 63)) & 63)));
+            v_MHx = vb(a_Mgi[ix(v_MHj)]);
+            v_MHl = vb(a_MHS[ix((v_MHj >> (3u64 & 63)))]);
+            a_MHS[ix((v_MHj >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(vb(v_MHx) << (((v_MHj & 7u64) << (3u64 & 63)) & 63)));
           }
         }
-        v_MHl = vb(a_MHS[ix(vb(64u64 >> (3u64 & 63)))]);
-        a_MHS[ix(vb(64u64 >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(6u64 << (vb(vb(64u64 & 7u64) << (3u64 & 63)) & 63)));
-        v_MHl = vb(a_MHS[ix(vb(71u64 >> (3u64 & 63)))]);
-        a_MHS[ix(vb(71u64 >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(128u64 << (vb(vb(71u64 & 7u64) << (3u64 & 63)) & 63)));
+        v_MHl = vb(a_MHS[ix((64u64 >> (3u64 & 63)))]);
+        a_MHS[ix((64u64 >> (3u64 & 63)))] = vb(vb(v_MHl) ^ (6u64 << (((64u64 & 7u64) << (3u64 & 63)) & 63)));
+        v_MHl = vb(a_MHS[ix((71u64 >> (3u64 & 63)))]);
+        a_MHS[ix((71u64 >> (3u64 & 63)))] = vb(vb(v_MHl) ^ (128u64 << (((71u64 & 7u64) << (3u64 & 63)) & 63)));
       } else {
       }
       a_MHfRC[ix(0u64)] = 1u64;
@@ -5195,8 +5195,8 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
           v_MHfa22 = vb(vb(v_MHfb22) ^ vb(vb(!vb(v_MHfb23)) & vb(v_MHfb24)));
           v_MHfa23 = vb(vb(v_MHfb23) ^ vb(vb(!vb(v_MHfb24)) & vb(v_MHfb20)));
           v_MHfa24 = vb(vb(v_MHfb24) ^ vb(vb(!vb(v_MHfb20)) & vb(v_MHfb21)));
-          v_MHfrc = vb(a_MHfRC[ix(vb(v_MHfir))]);
-          v_MHfa0 = vb(vb(v_MHfa0) ^ vb(v_MHfrc));
+          v_MHfrc = a_MHfRC[ix(v_MHfir)];
+          v_MHfa0 = vb(vb(v_MHfa0) ^ v_MHfrc);
         }
       }
       a_MHS[ix(0u64)] = vb(v_MHfa0);
@@ -5224,28 +5224,28 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
       a_MHS[ix(22u64)] = vb(v_MHfa22);
       a_MHS[ix(23u64)] = vb(v_MHfa23);
       a_MHS[ix(24u64)] = vb(v_MHfa24);
-      if vb(vb(1u64.wrapping_sub(vb(vb(vb(v_MHb).wrapping_sub(0u64)) >> (63u64 & 63)))) & vb(vb(vb(v_MHb).wrapping_sub(0u64)) >> (63u64 & 63))) != 0 {
+      if ((1u64.wrapping_sub(((v_MHb.wrapping_sub(0u64)) >> (63u64 & 63)))) & ((v_MHb.wrapping_sub(0u64)) >> (63u64 & 63))) != 0 {
         {
           let lo_4: u64 = 0u64;
           let hi_4: u64 = 72u64;
           let n_4: u64 = if hi_4 > lo_4 { hi_4 - lo_4 } else { 0 };
           for k_4 in 0..n_4 {
             v_MHj = lo_4.wrapping_add(k_4);
-            v_MHl = vb(a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))]);
-            a_Mgo[ix(vb(vb(vb(v_MHb).wrapping_mul(72u64)).wrapping_add(vb(v_MHj))))] = vb(vb(vb(v_MHl) >> (vb(vb(vb(v_MHj) & 7u64) << (3u64 & 63)) & 63)) & 255u64);
+            v_MHl = vb(a_MHS[ix((v_MHj >> (3u64 & 63)))]);
+            a_Mgo[ix(((v_MHb.wrapping_mul(72u64)).wrapping_add(v_MHj)))] = vb(vb(vb(v_MHl) >> (((v_MHj & 7u64) << (3u64 & 63)) & 63)) & 255u64);
           }
         }
       } else {
       }
-      if vb(1u64.wrapping_sub(vb(vb(vb(vb(v_MHb) ^ 0u64) | vb(0u64.wrapping_sub(vb(vb(v_MHb) ^ 0u64)))) >> (63u64 & 63)))) != 0 {
+      if (1u64.wrapping_sub((((v_MHb ^ 0u64) | (0u64.wrapping_sub((v_MHb ^ 0u64)))) >> (63u64 & 63)))) != 0 {
         {
           let lo_4: u64 = 0u64;
           let hi_4: u64 = 64u64;
           let n_4: u64 = if hi_4 > lo_4 { hi_4 - lo_4 } else { 0 };
           for k_4 in 0..n_4 {
             v_MHj = lo_4.wrapping_add(k_4);
-            v_MHl = vb(a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))]);
-            a_Mgo[ix(vb(v_MHj))] = vb(vb(vb(v_MHl) >> (vb(vb(vb(v_MHj) & 7u64) << (3u64 & 63)) & 63)) & 255u64);
+            v_MHl = vb(a_MHS[ix((v_MHj >> (3u64 & 63)))]);
+            a_Mgo[ix(v_MHj)] = vb(vb(vb(v_MHl) >> (((v_MHj & 7u64) << (3u64 & 63)) & 63)) & 255u64);
           }
         }
       } else {
@@ -5258,8 +5258,8 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_Mci = lo_1.wrapping_add(k_1);
-      v_Mcx = vb(a_dk[ix(vb(2368u64.wrapping_add(vb(v_Mci))))]);
-      a_Mji[ix(vb(v_Mci))] = vb(v_Mcx);
+      v_Mcx = vb(a_dk[ix((2368u64.wrapping_add(v_Mci)))]);
+      a_Mji[ix(v_Mci)] = vb(v_Mcx);
     }
   }
   {
@@ -5268,8 +5268,8 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_Mci = lo_1.wrapping_add(k_1);
-      v_Mcx = vb(a_ct[ix(vb(v_Mci))]);
-      a_Mji[ix(vb(32u64.wrapping_add(vb(v_Mci))))] = vb(v_Mcx);
+      v_Mcx = vb(a_ct[ix(v_Mci)]);
+      a_Mji[ix((32u64.wrapping_add(v_Mci)))] = vb(v_Mcx);
     }
   }
   {
@@ -5278,7 +5278,7 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MHz = lo_1.wrapping_add(k_1);
-      a_MHS[ix(vb(v_MHz))] = 0u64;
+      a_MHS[ix(v_MHz)] = 0u64;
     }
   }
   {
@@ -5287,36 +5287,36 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MHb = lo_1.wrapping_add(k_1);
-      if vb(vb(vb(v_MHb).wrapping_sub(8u64)) >> (63u64 & 63)) != 0 {
+      if ((v_MHb.wrapping_sub(8u64)) >> (63u64 & 63)) != 0 {
         {
           let lo_4: u64 = 0u64;
           let hi_4: u64 = 136u64;
           let n_4: u64 = if hi_4 > lo_4 { hi_4 - lo_4 } else { 0 };
           for k_4 in 0..n_4 {
             v_MHj = lo_4.wrapping_add(k_4);
-            v_MHx = vb(a_Mji[ix(vb(vb(vb(v_MHb).wrapping_mul(136u64)).wrapping_add(vb(v_MHj))))]);
-            v_MHl = vb(a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))]);
-            a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(vb(v_MHx) << (vb(vb(vb(v_MHj) & 7u64) << (3u64 & 63)) & 63)));
+            v_MHx = vb(a_Mji[ix(((v_MHb.wrapping_mul(136u64)).wrapping_add(v_MHj)))]);
+            v_MHl = vb(a_MHS[ix((v_MHj >> (3u64 & 63)))]);
+            a_MHS[ix((v_MHj >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(vb(v_MHx) << (((v_MHj & 7u64) << (3u64 & 63)) & 63)));
           }
         }
       } else {
       }
-      if vb(1u64.wrapping_sub(vb(vb(vb(vb(v_MHb) ^ 8u64) | vb(0u64.wrapping_sub(vb(vb(v_MHb) ^ 8u64)))) >> (63u64 & 63)))) != 0 {
+      if (1u64.wrapping_sub((((v_MHb ^ 8u64) | (0u64.wrapping_sub((v_MHb ^ 8u64)))) >> (63u64 & 63)))) != 0 {
         {
           let lo_4: u64 = 0u64;
           let hi_4: u64 = 32u64;
           let n_4: u64 = if hi_4 > lo_4 { hi_4 - lo_4 } else { 0 };
           for k_4 in 0..n_4 {
             v_MHj = lo_4.wrapping_add(k_4);
-            v_MHx = vb(a_Mji[ix(vb(1088u64.wrapping_add(vb(v_MHj))))]);
-            v_MHl = vb(a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))]);
-            a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(vb(v_MHx) << (vb(vb(vb(v_MHj) & 7u64) << (3u64 & 63)) & 63)));
+            v_MHx = vb(a_Mji[ix((1088u64.wrapping_add(v_MHj)))]);
+            v_MHl = vb(a_MHS[ix((v_MHj >> (3u64 & 63)))]);
+            a_MHS[ix((v_MHj >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(vb(v_MHx) << (((v_MHj & 7u64) << (3u64 & 63)) & 63)));
           }
         }
-        v_MHl = vb(a_MHS[ix(vb(32u64 >> (3u64 & 63)))]);
-        a_MHS[ix(vb(32u64 >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(31u64 << (vb(vb(32u64 & 7u64) << (3u64 & 63)) & 63)));
-        v_MHl = vb(a_MHS[ix(vb(135u64 >> (3u64 & 63)))]);
-        a_MHS[ix(vb(135u64 >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(128u64 << (vb(vb(135u64 & 7u64) << (3u64 & 63)) & 63)));
+        v_MHl = vb(a_MHS[ix((32u64 >> (3u64 & 63)))]);
+        a_MHS[ix((32u64 >> (3u64 & 63)))] = vb(vb(v_MHl) ^ (31u64 << (((32u64 & 7u64) << (3u64 & 63)) & 63)));
+        v_MHl = vb(a_MHS[ix((135u64 >> (3u64 & 63)))]);
+        a_MHS[ix((135u64 >> (3u64 & 63)))] = vb(vb(v_MHl) ^ (128u64 << (((135u64 & 7u64) << (3u64 & 63)) & 63)));
       } else {
       }
       a_MHfRC[ix(0u64)] = 1u64;
@@ -5459,8 +5459,8 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
           v_MHfa22 = vb(vb(v_MHfb22) ^ vb(vb(!vb(v_MHfb23)) & vb(v_MHfb24)));
           v_MHfa23 = vb(vb(v_MHfb23) ^ vb(vb(!vb(v_MHfb24)) & vb(v_MHfb20)));
           v_MHfa24 = vb(vb(v_MHfb24) ^ vb(vb(!vb(v_MHfb20)) & vb(v_MHfb21)));
-          v_MHfrc = vb(a_MHfRC[ix(vb(v_MHfir))]);
-          v_MHfa0 = vb(vb(v_MHfa0) ^ vb(v_MHfrc));
+          v_MHfrc = a_MHfRC[ix(v_MHfir)];
+          v_MHfa0 = vb(vb(v_MHfa0) ^ v_MHfrc);
         }
       }
       a_MHS[ix(0u64)] = vb(v_MHfa0);
@@ -5488,28 +5488,28 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
       a_MHS[ix(22u64)] = vb(v_MHfa22);
       a_MHS[ix(23u64)] = vb(v_MHfa23);
       a_MHS[ix(24u64)] = vb(v_MHfa24);
-      if vb(vb(1u64.wrapping_sub(vb(vb(vb(v_MHb).wrapping_sub(8u64)) >> (63u64 & 63)))) & vb(vb(vb(v_MHb).wrapping_sub(8u64)) >> (63u64 & 63))) != 0 {
+      if ((1u64.wrapping_sub(((v_MHb.wrapping_sub(8u64)) >> (63u64 & 63)))) & ((v_MHb.wrapping_sub(8u64)) >> (63u64 & 63))) != 0 {
         {
           let lo_4: u64 = 0u64;
           let hi_4: u64 = 136u64;
           let n_4: u64 = if hi_4 > lo_4 { hi_4 - lo_4 } else { 0 };
           for k_4 in 0..n_4 {
             v_MHj = lo_4.wrapping_add(k_4);
-            v_MHl = vb(a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))]);
-            a_Mkb[ix(vb(vb(vb(vb(v_MHb).wrapping_sub(8u64)).wrapping_mul(136u64)).wrapping_add(vb(v_MHj))))] = vb(vb(vb(v_MHl) >> (vb(vb(vb(v_MHj) & 7u64) << (3u64 & 63)) & 63)) & 255u64);
+            v_MHl = vb(a_MHS[ix((v_MHj >> (3u64 & 63)))]);
+            a_Mkb[ix((((v_MHb.wrapping_sub(8u64)).wrapping_mul(136u64)).wrapping_add(v_MHj)))] = vb(vb(vb(v_MHl) >> (((v_MHj & 7u64) << (3u64 & 63)) & 63)) & 255u64);
           }
         }
       } else {
       }
-      if vb(1u64.wrapping_sub(vb(vb(vb(vb(v_MHb) ^ 8u64) | vb(0u64.wrapping_sub(vb(vb(v_MHb) ^ 8u64)))) >> (63u64 & 63)))) != 0 {
+      if (1u64.wrapping_sub((((v_MHb ^ 8u64) | (0u64.wrapping_sub((v_MHb ^ 8u64)))) >> (63u64 & 63)))) != 0 {
         {
           let lo_4: u64 = 0u64;
           let hi_4: u64 = 32u64;
           let n_4: u64 = if hi_4 > lo_4 { hi_4 - lo_4 } else { 0 };
           for k_4 in 0..n_4 {
             v_MHj = lo_4.wrapping_add(k_4);
-            v_MHl = vb(a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))]);
-            a_Mkb[ix(vb(v_MHj))] = vb(vb(vb(v_MHl) >> (vb(vb(vb(v_MHj) & 7u64) << (3u64 & 63)) & 63)) & 255u64);
+            v_MHl = vb(a_MHS[ix((v_MHj >> (3u64 & 63)))]);
+            a_Mkb[ix(v_MHj)] = vb(vb(vb(v_MHl) >> (((v_MHj & 7u64) << (3u64 & 63)) & 63)) & 255u64);
           }
         }
       } else {
@@ -5528,34 +5528,34 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
         let n_3: u64 = if hi_3 > lo_3 { hi_3 - lo_3 } else { 0 };
         for k_3 in 0..n_3 {
           v_MEdg = lo_3.wrapping_add(k_3);
-          v_MEdb0 = vb(a_ek[ix(vb(vb(vb(v_MEi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MEdg).wrapping_mul(12u64)).wrapping_add(0u64)))))]);
-          v_MEdb1 = vb(a_ek[ix(vb(vb(vb(v_MEi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MEdg).wrapping_mul(12u64)).wrapping_add(1u64)))))]);
-          v_MEdb2 = vb(a_ek[ix(vb(vb(vb(v_MEi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MEdg).wrapping_mul(12u64)).wrapping_add(2u64)))))]);
-          v_MEdb3 = vb(a_ek[ix(vb(vb(vb(v_MEi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MEdg).wrapping_mul(12u64)).wrapping_add(3u64)))))]);
-          v_MEdb4 = vb(a_ek[ix(vb(vb(vb(v_MEi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MEdg).wrapping_mul(12u64)).wrapping_add(4u64)))))]);
-          v_MEdb5 = vb(a_ek[ix(vb(vb(vb(v_MEi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MEdg).wrapping_mul(12u64)).wrapping_add(5u64)))))]);
-          v_MEdb6 = vb(a_ek[ix(vb(vb(vb(v_MEi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MEdg).wrapping_mul(12u64)).wrapping_add(6u64)))))]);
-          v_MEdb7 = vb(a_ek[ix(vb(vb(vb(v_MEi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MEdg).wrapping_mul(12u64)).wrapping_add(7u64)))))]);
-          v_MEdb8 = vb(a_ek[ix(vb(vb(vb(v_MEi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MEdg).wrapping_mul(12u64)).wrapping_add(8u64)))))]);
-          v_MEdb9 = vb(a_ek[ix(vb(vb(vb(v_MEi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MEdg).wrapping_mul(12u64)).wrapping_add(9u64)))))]);
-          v_MEdb10 = vb(a_ek[ix(vb(vb(vb(v_MEi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MEdg).wrapping_mul(12u64)).wrapping_add(10u64)))))]);
-          v_MEdb11 = vb(a_ek[ix(vb(vb(vb(v_MEi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_MEdg).wrapping_mul(12u64)).wrapping_add(11u64)))))]);
+          v_MEdb0 = vb(a_ek[ix(((v_MEi.wrapping_mul(384u64)).wrapping_add(((v_MEdg.wrapping_mul(12u64)).wrapping_add(0u64)))))]);
+          v_MEdb1 = vb(a_ek[ix(((v_MEi.wrapping_mul(384u64)).wrapping_add(((v_MEdg.wrapping_mul(12u64)).wrapping_add(1u64)))))]);
+          v_MEdb2 = vb(a_ek[ix(((v_MEi.wrapping_mul(384u64)).wrapping_add(((v_MEdg.wrapping_mul(12u64)).wrapping_add(2u64)))))]);
+          v_MEdb3 = vb(a_ek[ix(((v_MEi.wrapping_mul(384u64)).wrapping_add(((v_MEdg.wrapping_mul(12u64)).wrapping_add(3u64)))))]);
+          v_MEdb4 = vb(a_ek[ix(((v_MEi.wrapping_mul(384u64)).wrapping_add(((v_MEdg.wrapping_mul(12u64)).wrapping_add(4u64)))))]);
+          v_MEdb5 = vb(a_ek[ix(((v_MEi.wrapping_mul(384u64)).wrapping_add(((v_MEdg.wrapping_mul(12u64)).wrapping_add(5u64)))))]);
+          v_MEdb6 = vb(a_ek[ix(((v_MEi.wrapping_mul(384u64)).wrapping_add(((v_MEdg.wrapping_mul(12u64)).wrapping_add(6u64)))))]);
+          v_MEdb7 = vb(a_ek[ix(((v_MEi.wrapping_mul(384u64)).wrapping_add(((v_MEdg.wrapping_mul(12u64)).wrapping_add(7u64)))))]);
+          v_MEdb8 = vb(a_ek[ix(((v_MEi.wrapping_mul(384u64)).wrapping_add(((v_MEdg.wrapping_mul(12u64)).wrapping_add(8u64)))))]);
+          v_MEdb9 = vb(a_ek[ix(((v_MEi.wrapping_mul(384u64)).wrapping_add(((v_MEdg.wrapping_mul(12u64)).wrapping_add(9u64)))))]);
+          v_MEdb10 = vb(a_ek[ix(((v_MEi.wrapping_mul(384u64)).wrapping_add(((v_MEdg.wrapping_mul(12u64)).wrapping_add(10u64)))))]);
+          v_MEdb11 = vb(a_ek[ix(((v_MEi.wrapping_mul(384u64)).wrapping_add(((v_MEdg.wrapping_mul(12u64)).wrapping_add(11u64)))))]);
           v_MEdx = vb(vb(vb(v_MEdb0) | vb(vb(v_MEdb1) << (8u64 & 63))) & 4095u64);
-          a_MET[ix(vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MEdg) << (3u64 & 63)).wrapping_add(0u64)))))] = vb(vb(vb(v_MEdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MET[ix(((v_MEi << (8u64 & 63)).wrapping_add(((v_MEdg << (3u64 & 63)).wrapping_add(0u64)))))] = vb(vb(vb(v_MEdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
           v_MEdx = vb(vb(vb(vb(v_MEdb1) >> (4u64 & 63)) | vb(vb(v_MEdb2) << (4u64 & 63))) & 4095u64);
-          a_MET[ix(vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MEdg) << (3u64 & 63)).wrapping_add(1u64)))))] = vb(vb(vb(v_MEdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MET[ix(((v_MEi << (8u64 & 63)).wrapping_add(((v_MEdg << (3u64 & 63)).wrapping_add(1u64)))))] = vb(vb(vb(v_MEdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
           v_MEdx = vb(vb(vb(v_MEdb3) | vb(vb(v_MEdb4) << (8u64 & 63))) & 4095u64);
-          a_MET[ix(vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MEdg) << (3u64 & 63)).wrapping_add(2u64)))))] = vb(vb(vb(v_MEdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MET[ix(((v_MEi << (8u64 & 63)).wrapping_add(((v_MEdg << (3u64 & 63)).wrapping_add(2u64)))))] = vb(vb(vb(v_MEdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
           v_MEdx = vb(vb(vb(vb(v_MEdb4) >> (4u64 & 63)) | vb(vb(v_MEdb5) << (4u64 & 63))) & 4095u64);
-          a_MET[ix(vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MEdg) << (3u64 & 63)).wrapping_add(3u64)))))] = vb(vb(vb(v_MEdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MET[ix(((v_MEi << (8u64 & 63)).wrapping_add(((v_MEdg << (3u64 & 63)).wrapping_add(3u64)))))] = vb(vb(vb(v_MEdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
           v_MEdx = vb(vb(vb(v_MEdb6) | vb(vb(v_MEdb7) << (8u64 & 63))) & 4095u64);
-          a_MET[ix(vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MEdg) << (3u64 & 63)).wrapping_add(4u64)))))] = vb(vb(vb(v_MEdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MET[ix(((v_MEi << (8u64 & 63)).wrapping_add(((v_MEdg << (3u64 & 63)).wrapping_add(4u64)))))] = vb(vb(vb(v_MEdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
           v_MEdx = vb(vb(vb(vb(v_MEdb7) >> (4u64 & 63)) | vb(vb(v_MEdb8) << (4u64 & 63))) & 4095u64);
-          a_MET[ix(vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MEdg) << (3u64 & 63)).wrapping_add(5u64)))))] = vb(vb(vb(v_MEdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MET[ix(((v_MEi << (8u64 & 63)).wrapping_add(((v_MEdg << (3u64 & 63)).wrapping_add(5u64)))))] = vb(vb(vb(v_MEdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
           v_MEdx = vb(vb(vb(v_MEdb9) | vb(vb(v_MEdb10) << (8u64 & 63))) & 4095u64);
-          a_MET[ix(vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MEdg) << (3u64 & 63)).wrapping_add(6u64)))))] = vb(vb(vb(v_MEdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MET[ix(((v_MEi << (8u64 & 63)).wrapping_add(((v_MEdg << (3u64 & 63)).wrapping_add(6u64)))))] = vb(vb(vb(v_MEdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
           v_MEdx = vb(vb(vb(vb(v_MEdb10) >> (4u64 & 63)) | vb(vb(v_MEdb11) << (4u64 & 63))) & 4095u64);
-          a_MET[ix(vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MEdg) << (3u64 & 63)).wrapping_add(7u64)))))] = vb(vb(vb(v_MEdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MET[ix(((v_MEi << (8u64 & 63)).wrapping_add(((v_MEdg << (3u64 & 63)).wrapping_add(7u64)))))] = vb(vb(vb(v_MEdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
         }
       }
     }
@@ -5590,8 +5590,8 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MEapi = lo_1.wrapping_add(k_1);
-      v_MEapx = vb(a_ek[ix(vb(1152u64.wrapping_add(vb(v_MEapi))))]);
-      a_MEaB[ix(vb(v_MEapi))] = vb(v_MEapx);
+      v_MEapx = vb(a_ek[ix((1152u64.wrapping_add(v_MEapi)))]);
+      a_MEaB[ix(v_MEapi)] = vb(v_MEapx);
     }
   }
   {
@@ -5606,15 +5606,15 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
         let n_3: u64 = if hi_3 > lo_3 { hi_3 - lo_3 } else { 0 };
         for k_3 in 0..n_3 {
           v_MEaj = lo_3.wrapping_add(k_3);
-          a_MEaB[ix(32u64)] = vb(v_MEaj);
-          a_MEaB[ix(33u64)] = vb(v_MEai);
+          a_MEaB[ix(32u64)] = v_MEaj;
+          a_MEaB[ix(33u64)] = v_MEai;
           {
             let lo_5: u64 = 0u64;
             let hi_5: u64 = 25u64;
             let n_5: u64 = if hi_5 > lo_5 { hi_5 - lo_5 } else { 0 };
             for k_5 in 0..n_5 {
               v_MEahz = lo_5.wrapping_add(k_5);
-              a_MEaS[ix(vb(v_MEahz))] = 0u64;
+              a_MEaS[ix(v_MEahz)] = 0u64;
             }
           }
           {
@@ -5623,16 +5623,16 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
             let n_5: u64 = if hi_5 > lo_5 { hi_5 - lo_5 } else { 0 };
             for k_5 in 0..n_5 {
               v_MEahj = lo_5.wrapping_add(k_5);
-              v_MEahx = vb(a_MEaB[ix(vb(v_MEahj))]);
-              v_MEahl = vb(a_MEaS[ix(vb(vb(v_MEahj) >> (3u64 & 63)))]);
-              a_MEaS[ix(vb(vb(v_MEahj) >> (3u64 & 63)))] = vb(vb(v_MEahl) ^ vb(vb(v_MEahx) << (vb(vb(vb(v_MEahj) & 7u64) << (3u64 & 63)) & 63)));
+              v_MEahx = vb(a_MEaB[ix(v_MEahj)]);
+              v_MEahl = vb(a_MEaS[ix((v_MEahj >> (3u64 & 63)))]);
+              a_MEaS[ix((v_MEahj >> (3u64 & 63)))] = vb(vb(v_MEahl) ^ vb(vb(v_MEahx) << (((v_MEahj & 7u64) << (3u64 & 63)) & 63)));
             }
           }
-          v_MEahl = vb(a_MEaS[ix(vb(34u64 >> (3u64 & 63)))]);
-          a_MEaS[ix(vb(34u64 >> (3u64 & 63)))] = vb(vb(v_MEahl) ^ vb(31u64 << (vb(vb(34u64 & 7u64) << (3u64 & 63)) & 63)));
-          v_MEahl = vb(a_MEaS[ix(vb(167u64 >> (3u64 & 63)))]);
-          a_MEaS[ix(vb(167u64 >> (3u64 & 63)))] = vb(vb(v_MEahl) ^ vb(128u64 << (vb(vb(167u64 & 7u64) << (3u64 & 63)) & 63)));
-          v_MEao = vb(vb(vb(vb(v_MEai).wrapping_mul(3u64)).wrapping_add(vb(v_MEaj))) << (8u64 & 63));
+          v_MEahl = vb(a_MEaS[ix((34u64 >> (3u64 & 63)))]);
+          a_MEaS[ix((34u64 >> (3u64 & 63)))] = vb(vb(v_MEahl) ^ (31u64 << (((34u64 & 7u64) << (3u64 & 63)) & 63)));
+          v_MEahl = vb(a_MEaS[ix((167u64 >> (3u64 & 63)))]);
+          a_MEaS[ix((167u64 >> (3u64 & 63)))] = vb(vb(v_MEahl) ^ (128u64 << (((167u64 & 7u64) << (3u64 & 63)) & 63)));
+          v_MEao = (((v_MEai.wrapping_mul(3u64)).wrapping_add(v_MEaj)) << (8u64 & 63));
           v_MEac = 0u64;
           {
             let lo_5: u64 = 0u64;
@@ -5652,16 +5652,16 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
                     let n_9: u64 = if hi_9 > lo_9 { hi_9 - lo_9 } else { 0 };
                     for k_9 in 0..n_9 {
                       v_MEahfx = lo_9.wrapping_add(k_9);
-                      v_MEahft = vb(a_MEaS[ix(vb(v_MEahfx))]);
-                      v_MEahfu = vb(a_MEaS[ix(vb(vb(v_MEahfx).wrapping_add(5u64)))]);
+                      v_MEahft = vb(a_MEaS[ix(v_MEahfx)]);
+                      v_MEahfu = vb(a_MEaS[ix((v_MEahfx.wrapping_add(5u64)))]);
                       v_MEahft = vb(vb(v_MEahft) ^ vb(v_MEahfu));
-                      v_MEahfu = vb(a_MEaS[ix(vb(vb(v_MEahfx).wrapping_add(10u64)))]);
+                      v_MEahfu = vb(a_MEaS[ix((v_MEahfx.wrapping_add(10u64)))]);
                       v_MEahft = vb(vb(v_MEahft) ^ vb(v_MEahfu));
-                      v_MEahfu = vb(a_MEaS[ix(vb(vb(v_MEahfx).wrapping_add(15u64)))]);
+                      v_MEahfu = vb(a_MEaS[ix((v_MEahfx.wrapping_add(15u64)))]);
                       v_MEahft = vb(vb(v_MEahft) ^ vb(v_MEahfu));
-                      v_MEahfu = vb(a_MEaS[ix(vb(vb(v_MEahfx).wrapping_add(20u64)))]);
+                      v_MEahfu = vb(a_MEaS[ix((v_MEahfx.wrapping_add(20u64)))]);
                       v_MEahft = vb(vb(v_MEahft) ^ vb(v_MEahfu));
-                      a_MEahfC[ix(vb(v_MEahfx))] = vb(v_MEahft);
+                      a_MEahfC[ix(v_MEahfx)] = vb(v_MEahft);
                     }
                   }
                   {
@@ -5670,8 +5670,8 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
                     let n_9: u64 = if hi_9 > lo_9 { hi_9 - lo_9 } else { 0 };
                     for k_9 in 0..n_9 {
                       v_MEahfx = lo_9.wrapping_add(k_9);
-                      v_MEahft = vb(a_MEahfC[ix(vb(ct_mod(vb(vb(v_MEahfx).wrapping_add(4u64)), 5u64)))]);
-                      v_MEahfu = vb(a_MEahfC[ix(vb(ct_mod(vb(vb(v_MEahfx).wrapping_add(1u64)), 5u64)))]);
+                      v_MEahft = vb(a_MEahfC[ix((ct_mod((v_MEahfx.wrapping_add(4u64)), 5u64)))]);
+                      v_MEahfu = vb(a_MEahfC[ix((ct_mod((v_MEahfx.wrapping_add(1u64)), 5u64)))]);
                       v_MEahft = vb(vb(v_MEahft) ^ vb(vb(vb(v_MEahfu) << (1u64 & 63)) | vb(vb(v_MEahfu) >> (63u64 & 63))));
                       {
                         let lo_11: u64 = 0u64;
@@ -5679,8 +5679,8 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
                         let n_11: u64 = if hi_11 > lo_11 { hi_11 - lo_11 } else { 0 };
                         for k_11 in 0..n_11 {
                           v_MEahfy = lo_11.wrapping_add(k_11);
-                          v_MEahfw = vb(a_MEaS[ix(vb(vb(v_MEahfx).wrapping_add(vb(vb(v_MEahfy).wrapping_mul(5u64)))))]);
-                          a_MEaS[ix(vb(vb(v_MEahfx).wrapping_add(vb(vb(v_MEahfy).wrapping_mul(5u64)))))] = vb(vb(v_MEahfw) ^ vb(v_MEahft));
+                          v_MEahfw = vb(a_MEaS[ix((v_MEahfx.wrapping_add((v_MEahfy.wrapping_mul(5u64)))))]);
+                          a_MEaS[ix((v_MEahfx.wrapping_add((v_MEahfy.wrapping_mul(5u64)))))] = vb(vb(v_MEahfw) ^ vb(v_MEahft));
                         }
                       }
                     }
@@ -5747,15 +5747,15 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
                         let n_11: u64 = if hi_11 > lo_11 { hi_11 - lo_11 } else { 0 };
                         for k_11 in 0..n_11 {
                           v_MEahfx = lo_11.wrapping_add(k_11);
-                          v_MEahft = vb(a_MEahfB[ix(vb(vb(v_MEahfx).wrapping_add(vb(vb(v_MEahfy).wrapping_mul(5u64)))))]);
-                          v_MEahfu = vb(a_MEahfB[ix(vb(vb(ct_mod(vb(vb(v_MEahfx).wrapping_add(1u64)), 5u64)).wrapping_add(vb(vb(v_MEahfy).wrapping_mul(5u64)))))]);
-                          v_MEahfw = vb(a_MEahfB[ix(vb(vb(ct_mod(vb(vb(v_MEahfx).wrapping_add(2u64)), 5u64)).wrapping_add(vb(vb(v_MEahfy).wrapping_mul(5u64)))))]);
-                          a_MEaS[ix(vb(vb(v_MEahfx).wrapping_add(vb(vb(v_MEahfy).wrapping_mul(5u64)))))] = vb(vb(v_MEahft) ^ vb(vb(!vb(v_MEahfu)) & vb(v_MEahfw)));
+                          v_MEahft = vb(a_MEahfB[ix((v_MEahfx.wrapping_add((v_MEahfy.wrapping_mul(5u64)))))]);
+                          v_MEahfu = vb(a_MEahfB[ix(((ct_mod((v_MEahfx.wrapping_add(1u64)), 5u64)).wrapping_add((v_MEahfy.wrapping_mul(5u64)))))]);
+                          v_MEahfw = vb(a_MEahfB[ix(((ct_mod((v_MEahfx.wrapping_add(2u64)), 5u64)).wrapping_add((v_MEahfy.wrapping_mul(5u64)))))]);
+                          a_MEaS[ix((v_MEahfx.wrapping_add((v_MEahfy.wrapping_mul(5u64)))))] = vb(vb(v_MEahft) ^ vb(vb(!vb(v_MEahfu)) & vb(v_MEahfw)));
                         }
                       }
                     }
                   }
-                  v_MEahft = vb(a_MEahfK[ix(vb(v_MEahfr))]);
+                  v_MEahft = a_MEahfK[ix(v_MEahfr)];
                   v_MEahfu = vb(a_MEaS[ix(0u64)]);
                   a_MEaS[ix(0u64)] = vb(vb(v_MEahfu) ^ vb(v_MEahft));
                 }
@@ -5766,8 +5766,8 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
                 let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
                 for k_7 in 0..n_7 {
                   v_MEahj = lo_7.wrapping_add(k_7);
-                  v_MEahl = vb(a_MEaS[ix(vb(vb(v_MEahj) >> (3u64 & 63)))]);
-                  a_MEaC[ix(vb(v_MEahj))] = vb(vb(vb(v_MEahl) >> (vb(vb(vb(v_MEahj) & 7u64) << (3u64 & 63)) & 63)) & 255u64);
+                  v_MEahl = vb(a_MEaS[ix((v_MEahj >> (3u64 & 63)))]);
+                  a_MEaC[ix(v_MEahj)] = vb(vb(vb(v_MEahl) >> (((v_MEahj & 7u64) << (3u64 & 63)) & 63)) & 255u64);
                 }
               }
               {
@@ -5776,16 +5776,16 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
                 let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
                 for k_7 in 0..n_7 {
                   v_MEat = lo_7.wrapping_add(k_7);
-                  v_MEab0 = vb(a_MEaC[ix(vb(vb(v_MEat).wrapping_mul(3u64)))]);
-                  v_MEab1 = vb(a_MEaC[ix(vb(vb(vb(v_MEat).wrapping_mul(3u64)).wrapping_add(1u64)))]);
-                  v_MEab2 = vb(a_MEaC[ix(vb(vb(vb(v_MEat).wrapping_mul(3u64)).wrapping_add(2u64)))]);
+                  v_MEab0 = vb(a_MEaC[ix((v_MEat.wrapping_mul(3u64)))]);
+                  v_MEab1 = vb(a_MEaC[ix(((v_MEat.wrapping_mul(3u64)).wrapping_add(1u64)))]);
+                  v_MEab2 = vb(a_MEaC[ix(((v_MEat.wrapping_mul(3u64)).wrapping_add(2u64)))]);
                   v_MEae = vb(vb(v_MEab0) | vb(vb(vb(v_MEab1) & 15u64) << (8u64 & 63)));
                   v_MEaa = vb(vb(vb(v_MEae).wrapping_sub(3329u64)) >> (63u64 & 63));
-                  a_MEaW[ix(vb(vb(vb(v_MEak).wrapping_mul(112u64)).wrapping_add(vb(vb(v_MEat).wrapping_mul(2u64)))))] = vb(vb(0u64.wrapping_sub(vb(v_MEaa))) & vb(vb(vb(1u64 << (31u64 & 63)) | vb(vb(vb(vb(vb(v_MEak).wrapping_mul(112u64)).wrapping_add(vb(vb(v_MEat).wrapping_mul(2u64)))).wrapping_sub(vb(v_MEac))) << (16u64 & 63))) | vb(v_MEae)));
+                  a_MEaW[ix(((v_MEak.wrapping_mul(112u64)).wrapping_add((v_MEat.wrapping_mul(2u64)))))] = vb(vb(0u64.wrapping_sub(vb(v_MEaa))) & vb(vb((1u64 << (31u64 & 63)) | vb(vb(((v_MEak.wrapping_mul(112u64)).wrapping_add((v_MEat.wrapping_mul(2u64)))).wrapping_sub(vb(v_MEac))) << (16u64 & 63))) | vb(v_MEae)));
                   v_MEac = vb(vb(v_MEac).wrapping_add(vb(v_MEaa)));
                   v_MEae = vb(vb(vb(v_MEab1) >> (4u64 & 63)) | vb(vb(v_MEab2) << (4u64 & 63)));
                   v_MEaa = vb(vb(vb(v_MEae).wrapping_sub(3329u64)) >> (63u64 & 63));
-                  a_MEaW[ix(vb(vb(vb(vb(v_MEak).wrapping_mul(112u64)).wrapping_add(vb(vb(v_MEat).wrapping_mul(2u64)))).wrapping_add(1u64)))] = vb(vb(0u64.wrapping_sub(vb(v_MEaa))) & vb(vb(vb(1u64 << (31u64 & 63)) | vb(vb(vb(vb(vb(vb(v_MEak).wrapping_mul(112u64)).wrapping_add(vb(vb(v_MEat).wrapping_mul(2u64)))).wrapping_add(1u64)).wrapping_sub(vb(v_MEac))) << (16u64 & 63))) | vb(v_MEae)));
+                  a_MEaW[ix((((v_MEak.wrapping_mul(112u64)).wrapping_add((v_MEat.wrapping_mul(2u64)))).wrapping_add(1u64)))] = vb(vb(0u64.wrapping_sub(vb(v_MEaa))) & vb(vb((1u64 << (31u64 & 63)) | vb(vb((((v_MEak.wrapping_mul(112u64)).wrapping_add((v_MEat.wrapping_mul(2u64)))).wrapping_add(1u64)).wrapping_sub(vb(v_MEac))) << (16u64 & 63))) | vb(v_MEae)));
                   v_MEac = vb(vb(v_MEac).wrapping_add(vb(v_MEaa)));
                 }
               }
@@ -5799,23 +5799,23 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
               v_MEar = lo_5.wrapping_add(k_5);
               {
                 let lo_7: u64 = 0u64;
-                let hi_7: u64 = vb(560u64.wrapping_sub(vb(1u64 << (vb(v_MEar) & 63))));
+                let hi_7: u64 = (560u64.wrapping_sub((1u64 << (v_MEar & 63))));
                 let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
                 for k_7 in 0..n_7 {
                   v_MEas = lo_7.wrapping_add(k_7);
-                  v_MEax = vb(a_MEaW[ix(vb(v_MEas))]);
-                  v_MEay = vb(a_MEaW[ix(vb(vb(v_MEas).wrapping_add(vb(1u64 << (vb(v_MEar) & 63)))))]);
-                  a_MEaW[ix(vb(v_MEas))] = vb(vb(vb(v_MEay) & vb(0u64.wrapping_sub(vb(vb(vb(vb(v_MEay) >> (31u64 & 63)) & vb(vb(v_MEay) >> (vb(vb(v_MEar).wrapping_add(16u64)) & 63))) & 1u64)))) | vb(vb(v_MEax) & vb(0u64.wrapping_sub(vb(vb(vb(vb(v_MEax) >> (31u64 & 63)) & vb(vb(vb(v_MEax) >> (vb(vb(v_MEar).wrapping_add(16u64)) & 63)) ^ 1u64)) & 1u64)))));
+                  v_MEax = vb(a_MEaW[ix(v_MEas)]);
+                  v_MEay = vb(a_MEaW[ix((v_MEas.wrapping_add((1u64 << (v_MEar & 63)))))]);
+                  a_MEaW[ix(v_MEas)] = vb(vb(vb(v_MEay) & vb(0u64.wrapping_sub(vb(vb(vb(vb(v_MEay) >> (31u64 & 63)) & vb(vb(v_MEay) >> ((v_MEar.wrapping_add(16u64)) & 63))) & 1u64)))) | vb(vb(v_MEax) & vb(0u64.wrapping_sub(vb(vb(vb(vb(v_MEax) >> (31u64 & 63)) & vb(vb(vb(v_MEax) >> ((v_MEar.wrapping_add(16u64)) & 63)) ^ 1u64)) & 1u64)))));
                 }
               }
               {
-                let lo_7: u64 = vb(560u64.wrapping_sub(vb(1u64 << (vb(v_MEar) & 63))));
+                let lo_7: u64 = (560u64.wrapping_sub((1u64 << (v_MEar & 63))));
                 let hi_7: u64 = 560u64;
                 let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
                 for k_7 in 0..n_7 {
                   v_MEas = lo_7.wrapping_add(k_7);
-                  v_MEax = vb(a_MEaW[ix(vb(v_MEas))]);
-                  a_MEaW[ix(vb(v_MEas))] = vb(vb(v_MEax) & vb(0u64.wrapping_sub(vb(vb(vb(vb(v_MEax) >> (31u64 & 63)) & vb(vb(vb(v_MEax) >> (vb(vb(v_MEar).wrapping_add(16u64)) & 63)) ^ 1u64)) & 1u64))));
+                  v_MEax = vb(a_MEaW[ix(v_MEas)]);
+                  a_MEaW[ix(v_MEas)] = vb(vb(v_MEax) & vb(0u64.wrapping_sub(vb(vb(vb(vb(v_MEax) >> (31u64 & 63)) & vb(vb(vb(v_MEax) >> ((v_MEar.wrapping_add(16u64)) & 63)) ^ 1u64)) & 1u64))));
                 }
               }
             }
@@ -5826,17 +5826,17 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
             let n_5: u64 = if hi_5 > lo_5 { hi_5 - lo_5 } else { 0 };
             for k_5 in 0..n_5 {
               v_MEas = lo_5.wrapping_add(k_5);
-              v_MEax = vb(a_MEaW[ix(vb(v_MEas))]);
-              a_MEA[ix(vb(vb(v_MEao).wrapping_add(vb(v_MEas))))] = vb(vb(v_MEax) & 4095u64);
+              v_MEax = vb(a_MEaW[ix(v_MEas)]);
+              a_MEA[ix((v_MEao.wrapping_add(v_MEas)))] = vb(vb(v_MEax) & 4095u64);
             }
           }
           v_MEaf = vb(vb(vb(v_MEac).wrapping_sub(256u64)) >> (63u64 & 63));
           declassified(&v_MEaf);
-          if vb(v_MEaf) != 0 {
+          if v_MEaf != 0 {
             v_MEan = vb(v_MEac);
             declassified(&v_MEan);
             for _ in 0..1024u64 {
-              if vb(vb(vb(v_MEan).wrapping_sub(256u64)) >> (63u64 & 63)) == 0 {
+              if ((v_MEan.wrapping_sub(256u64)) >> (63u64 & 63)) == 0 {
                 break;
               }
               {
@@ -5851,16 +5851,16 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
                     let n_9: u64 = if hi_9 > lo_9 { hi_9 - lo_9 } else { 0 };
                     for k_9 in 0..n_9 {
                       v_MEahfx = lo_9.wrapping_add(k_9);
-                      v_MEahft = vb(a_MEaS[ix(vb(v_MEahfx))]);
-                      v_MEahfu = vb(a_MEaS[ix(vb(vb(v_MEahfx).wrapping_add(5u64)))]);
+                      v_MEahft = vb(a_MEaS[ix(v_MEahfx)]);
+                      v_MEahfu = vb(a_MEaS[ix((v_MEahfx.wrapping_add(5u64)))]);
                       v_MEahft = vb(vb(v_MEahft) ^ vb(v_MEahfu));
-                      v_MEahfu = vb(a_MEaS[ix(vb(vb(v_MEahfx).wrapping_add(10u64)))]);
+                      v_MEahfu = vb(a_MEaS[ix((v_MEahfx.wrapping_add(10u64)))]);
                       v_MEahft = vb(vb(v_MEahft) ^ vb(v_MEahfu));
-                      v_MEahfu = vb(a_MEaS[ix(vb(vb(v_MEahfx).wrapping_add(15u64)))]);
+                      v_MEahfu = vb(a_MEaS[ix((v_MEahfx.wrapping_add(15u64)))]);
                       v_MEahft = vb(vb(v_MEahft) ^ vb(v_MEahfu));
-                      v_MEahfu = vb(a_MEaS[ix(vb(vb(v_MEahfx).wrapping_add(20u64)))]);
+                      v_MEahfu = vb(a_MEaS[ix((v_MEahfx.wrapping_add(20u64)))]);
                       v_MEahft = vb(vb(v_MEahft) ^ vb(v_MEahfu));
-                      a_MEahfC[ix(vb(v_MEahfx))] = vb(v_MEahft);
+                      a_MEahfC[ix(v_MEahfx)] = vb(v_MEahft);
                     }
                   }
                   {
@@ -5869,8 +5869,8 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
                     let n_9: u64 = if hi_9 > lo_9 { hi_9 - lo_9 } else { 0 };
                     for k_9 in 0..n_9 {
                       v_MEahfx = lo_9.wrapping_add(k_9);
-                      v_MEahft = vb(a_MEahfC[ix(vb(ct_mod(vb(vb(v_MEahfx).wrapping_add(4u64)), 5u64)))]);
-                      v_MEahfu = vb(a_MEahfC[ix(vb(ct_mod(vb(vb(v_MEahfx).wrapping_add(1u64)), 5u64)))]);
+                      v_MEahft = vb(a_MEahfC[ix((ct_mod((v_MEahfx.wrapping_add(4u64)), 5u64)))]);
+                      v_MEahfu = vb(a_MEahfC[ix((ct_mod((v_MEahfx.wrapping_add(1u64)), 5u64)))]);
                       v_MEahft = vb(vb(v_MEahft) ^ vb(vb(vb(v_MEahfu) << (1u64 & 63)) | vb(vb(v_MEahfu) >> (63u64 & 63))));
                       {
                         let lo_11: u64 = 0u64;
@@ -5878,8 +5878,8 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
                         let n_11: u64 = if hi_11 > lo_11 { hi_11 - lo_11 } else { 0 };
                         for k_11 in 0..n_11 {
                           v_MEahfy = lo_11.wrapping_add(k_11);
-                          v_MEahfw = vb(a_MEaS[ix(vb(vb(v_MEahfx).wrapping_add(vb(vb(v_MEahfy).wrapping_mul(5u64)))))]);
-                          a_MEaS[ix(vb(vb(v_MEahfx).wrapping_add(vb(vb(v_MEahfy).wrapping_mul(5u64)))))] = vb(vb(v_MEahfw) ^ vb(v_MEahft));
+                          v_MEahfw = vb(a_MEaS[ix((v_MEahfx.wrapping_add((v_MEahfy.wrapping_mul(5u64)))))]);
+                          a_MEaS[ix((v_MEahfx.wrapping_add((v_MEahfy.wrapping_mul(5u64)))))] = vb(vb(v_MEahfw) ^ vb(v_MEahft));
                         }
                       }
                     }
@@ -5946,15 +5946,15 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
                         let n_11: u64 = if hi_11 > lo_11 { hi_11 - lo_11 } else { 0 };
                         for k_11 in 0..n_11 {
                           v_MEahfx = lo_11.wrapping_add(k_11);
-                          v_MEahft = vb(a_MEahfB[ix(vb(vb(v_MEahfx).wrapping_add(vb(vb(v_MEahfy).wrapping_mul(5u64)))))]);
-                          v_MEahfu = vb(a_MEahfB[ix(vb(vb(ct_mod(vb(vb(v_MEahfx).wrapping_add(1u64)), 5u64)).wrapping_add(vb(vb(v_MEahfy).wrapping_mul(5u64)))))]);
-                          v_MEahfw = vb(a_MEahfB[ix(vb(vb(ct_mod(vb(vb(v_MEahfx).wrapping_add(2u64)), 5u64)).wrapping_add(vb(vb(v_MEahfy).wrapping_mul(5u64)))))]);
-                          a_MEaS[ix(vb(vb(v_MEahfx).wrapping_add(vb(vb(v_MEahfy).wrapping_mul(5u64)))))] = vb(vb(v_MEahft) ^ vb(vb(!vb(v_MEahfu)) & vb(v_MEahfw)));
+                          v_MEahft = vb(a_MEahfB[ix((v_MEahfx.wrapping_add((v_MEahfy.wrapping_mul(5u64)))))]);
+                          v_MEahfu = vb(a_MEahfB[ix(((ct_mod((v_MEahfx.wrapping_add(1u64)), 5u64)).wrapping_add((v_MEahfy.wrapping_mul(5u64)))))]);
+                          v_MEahfw = vb(a_MEahfB[ix(((ct_mod((v_MEahfx.wrapping_add(2u64)), 5u64)).wrapping_add((v_MEahfy.wrapping_mul(5u64)))))]);
+                          a_MEaS[ix((v_MEahfx.wrapping_add((v_MEahfy.wrapping_mul(5u64)))))] = vb(vb(v_MEahft) ^ vb(vb(!vb(v_MEahfu)) & vb(v_MEahfw)));
                         }
                       }
                     }
                   }
-                  v_MEahft = vb(a_MEahfK[ix(vb(v_MEahfr))]);
+                  v_MEahft = a_MEahfK[ix(v_MEahfr)];
                   v_MEahfu = vb(a_MEaS[ix(0u64)]);
                   a_MEaS[ix(0u64)] = vb(vb(v_MEahfu) ^ vb(v_MEahft));
                 }
@@ -5965,8 +5965,8 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
                 let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
                 for k_7 in 0..n_7 {
                   v_MEahj = lo_7.wrapping_add(k_7);
-                  v_MEahl = vb(a_MEaS[ix(vb(vb(v_MEahj) >> (3u64 & 63)))]);
-                  a_MEaC[ix(vb(v_MEahj))] = vb(vb(vb(v_MEahl) >> (vb(vb(vb(v_MEahj) & 7u64) << (3u64 & 63)) & 63)) & 255u64);
+                  v_MEahl = vb(a_MEaS[ix((v_MEahj >> (3u64 & 63)))]);
+                  a_MEaC[ix(v_MEahj)] = vb(vb(vb(v_MEahl) >> (((v_MEahj & 7u64) << (3u64 & 63)) & 63)) & 255u64);
                 }
               }
               {
@@ -5975,21 +5975,21 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
                 let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
                 for k_7 in 0..n_7 {
                   v_MEat = lo_7.wrapping_add(k_7);
-                  v_MEab0 = vb(a_MEaC[ix(vb(vb(v_MEat).wrapping_mul(3u64)))]);
-                  v_MEab1 = vb(a_MEaC[ix(vb(vb(vb(v_MEat).wrapping_mul(3u64)).wrapping_add(1u64)))]);
-                  v_MEab2 = vb(a_MEaC[ix(vb(vb(vb(v_MEat).wrapping_mul(3u64)).wrapping_add(2u64)))]);
+                  v_MEab0 = vb(a_MEaC[ix((v_MEat.wrapping_mul(3u64)))]);
+                  v_MEab1 = vb(a_MEaC[ix(((v_MEat.wrapping_mul(3u64)).wrapping_add(1u64)))]);
+                  v_MEab2 = vb(a_MEaC[ix(((v_MEat.wrapping_mul(3u64)).wrapping_add(2u64)))]);
                   v_MEad1 = vb(vb(v_MEab0) | vb(vb(vb(v_MEab1) & 15u64) << (8u64 & 63)));
                   declassified(&v_MEad1);
                   v_MEad2 = vb(vb(vb(v_MEab1) >> (4u64 & 63)) | vb(vb(v_MEab2) << (4u64 & 63)));
                   declassified(&v_MEad2);
-                  if vb(vb(vb(vb(v_MEad1).wrapping_sub(3329u64)) >> (63u64 & 63)) & vb(vb(vb(v_MEan).wrapping_sub(256u64)) >> (63u64 & 63))) != 0 {
-                    a_MEA[ix(vb(vb(v_MEao).wrapping_add(vb(v_MEan))))] = vb(v_MEad1);
-                    v_MEan = vb(vb(v_MEan).wrapping_add(1u64));
+                  if (((v_MEad1.wrapping_sub(3329u64)) >> (63u64 & 63)) & ((v_MEan.wrapping_sub(256u64)) >> (63u64 & 63))) != 0 {
+                    a_MEA[ix((v_MEao.wrapping_add(v_MEan)))] = v_MEad1;
+                    v_MEan = (v_MEan.wrapping_add(1u64));
                   } else {
                   }
-                  if vb(vb(vb(vb(v_MEad2).wrapping_sub(3329u64)) >> (63u64 & 63)) & vb(vb(vb(v_MEan).wrapping_sub(256u64)) >> (63u64 & 63))) != 0 {
-                    a_MEA[ix(vb(vb(v_MEao).wrapping_add(vb(v_MEan))))] = vb(v_MEad2);
-                    v_MEan = vb(vb(v_MEan).wrapping_add(1u64));
+                  if (((v_MEad2.wrapping_sub(3329u64)) >> (63u64 & 63)) & ((v_MEan.wrapping_sub(256u64)) >> (63u64 & 63))) != 0 {
+                    a_MEA[ix((v_MEao.wrapping_add(v_MEan)))] = v_MEad2;
+                    v_MEan = (v_MEan.wrapping_add(1u64));
                   } else {
                   }
                 }
@@ -6007,8 +6007,8 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MErpi = lo_1.wrapping_add(k_1);
-      v_MErpx = vb(a_Mgo[ix(vb(32u64.wrapping_add(vb(v_MErpi))))]);
-      a_MErP[ix(vb(v_MErpi))] = vb(v_MErpx);
+      v_MErpx = vb(a_Mgo[ix((32u64.wrapping_add(v_MErpi)))]);
+      a_MErP[ix(v_MErpi)] = vb(v_MErpx);
     }
   }
   {
@@ -6017,14 +6017,14 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MEri = lo_1.wrapping_add(k_1);
-      a_MErP[ix(32u64)] = vb(vb(v_MEri).wrapping_add(0u64));
+      a_MErP[ix(32u64)] = (v_MEri.wrapping_add(0u64));
       {
         let lo_3: u64 = 0u64;
         let hi_3: u64 = 25u64;
         let n_3: u64 = if hi_3 > lo_3 { hi_3 - lo_3 } else { 0 };
         for k_3 in 0..n_3 {
           v_MHz = lo_3.wrapping_add(k_3);
-          a_MHS[ix(vb(v_MHz))] = 0u64;
+          a_MHS[ix(v_MHz)] = 0u64;
         }
       }
       {
@@ -6033,36 +6033,36 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
         let n_3: u64 = if hi_3 > lo_3 { hi_3 - lo_3 } else { 0 };
         for k_3 in 0..n_3 {
           v_MHb = lo_3.wrapping_add(k_3);
-          if vb(vb(vb(v_MHb).wrapping_sub(0u64)) >> (63u64 & 63)) != 0 {
+          if ((v_MHb.wrapping_sub(0u64)) >> (63u64 & 63)) != 0 {
             {
               let lo_6: u64 = 0u64;
               let hi_6: u64 = 136u64;
               let n_6: u64 = if hi_6 > lo_6 { hi_6 - lo_6 } else { 0 };
               for k_6 in 0..n_6 {
                 v_MHj = lo_6.wrapping_add(k_6);
-                v_MHx = vb(a_MErP[ix(vb(vb(vb(v_MHb).wrapping_mul(136u64)).wrapping_add(vb(v_MHj))))]);
-                v_MHl = vb(a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))]);
-                a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(vb(v_MHx) << (vb(vb(vb(v_MHj) & 7u64) << (3u64 & 63)) & 63)));
+                v_MHx = vb(a_MErP[ix(((v_MHb.wrapping_mul(136u64)).wrapping_add(v_MHj)))]);
+                v_MHl = vb(a_MHS[ix((v_MHj >> (3u64 & 63)))]);
+                a_MHS[ix((v_MHj >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(vb(v_MHx) << (((v_MHj & 7u64) << (3u64 & 63)) & 63)));
               }
             }
           } else {
           }
-          if vb(1u64.wrapping_sub(vb(vb(vb(vb(v_MHb) ^ 0u64) | vb(0u64.wrapping_sub(vb(vb(v_MHb) ^ 0u64)))) >> (63u64 & 63)))) != 0 {
+          if (1u64.wrapping_sub((((v_MHb ^ 0u64) | (0u64.wrapping_sub((v_MHb ^ 0u64)))) >> (63u64 & 63)))) != 0 {
             {
               let lo_6: u64 = 0u64;
               let hi_6: u64 = 33u64;
               let n_6: u64 = if hi_6 > lo_6 { hi_6 - lo_6 } else { 0 };
               for k_6 in 0..n_6 {
                 v_MHj = lo_6.wrapping_add(k_6);
-                v_MHx = vb(a_MErP[ix(vb(v_MHj))]);
-                v_MHl = vb(a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))]);
-                a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(vb(v_MHx) << (vb(vb(vb(v_MHj) & 7u64) << (3u64 & 63)) & 63)));
+                v_MHx = vb(a_MErP[ix(v_MHj)]);
+                v_MHl = vb(a_MHS[ix((v_MHj >> (3u64 & 63)))]);
+                a_MHS[ix((v_MHj >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(vb(v_MHx) << (((v_MHj & 7u64) << (3u64 & 63)) & 63)));
               }
             }
-            v_MHl = vb(a_MHS[ix(vb(33u64 >> (3u64 & 63)))]);
-            a_MHS[ix(vb(33u64 >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(31u64 << (vb(vb(33u64 & 7u64) << (3u64 & 63)) & 63)));
-            v_MHl = vb(a_MHS[ix(vb(135u64 >> (3u64 & 63)))]);
-            a_MHS[ix(vb(135u64 >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(128u64 << (vb(vb(135u64 & 7u64) << (3u64 & 63)) & 63)));
+            v_MHl = vb(a_MHS[ix((33u64 >> (3u64 & 63)))]);
+            a_MHS[ix((33u64 >> (3u64 & 63)))] = vb(vb(v_MHl) ^ (31u64 << (((33u64 & 7u64) << (3u64 & 63)) & 63)));
+            v_MHl = vb(a_MHS[ix((135u64 >> (3u64 & 63)))]);
+            a_MHS[ix((135u64 >> (3u64 & 63)))] = vb(vb(v_MHl) ^ (128u64 << (((135u64 & 7u64) << (3u64 & 63)) & 63)));
           } else {
           }
           a_MHfRC[ix(0u64)] = 1u64;
@@ -6205,8 +6205,8 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
               v_MHfa22 = vb(vb(v_MHfb22) ^ vb(vb(!vb(v_MHfb23)) & vb(v_MHfb24)));
               v_MHfa23 = vb(vb(v_MHfb23) ^ vb(vb(!vb(v_MHfb24)) & vb(v_MHfb20)));
               v_MHfa24 = vb(vb(v_MHfb24) ^ vb(vb(!vb(v_MHfb20)) & vb(v_MHfb21)));
-              v_MHfrc = vb(a_MHfRC[ix(vb(v_MHfir))]);
-              v_MHfa0 = vb(vb(v_MHfa0) ^ vb(v_MHfrc));
+              v_MHfrc = a_MHfRC[ix(v_MHfir)];
+              v_MHfa0 = vb(vb(v_MHfa0) ^ v_MHfrc);
             }
           }
           a_MHS[ix(0u64)] = vb(v_MHfa0);
@@ -6234,28 +6234,28 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
           a_MHS[ix(22u64)] = vb(v_MHfa22);
           a_MHS[ix(23u64)] = vb(v_MHfa23);
           a_MHS[ix(24u64)] = vb(v_MHfa24);
-          if vb(vb(1u64.wrapping_sub(vb(vb(vb(v_MHb).wrapping_sub(0u64)) >> (63u64 & 63)))) & vb(vb(vb(v_MHb).wrapping_sub(0u64)) >> (63u64 & 63))) != 0 {
+          if ((1u64.wrapping_sub(((v_MHb.wrapping_sub(0u64)) >> (63u64 & 63)))) & ((v_MHb.wrapping_sub(0u64)) >> (63u64 & 63))) != 0 {
             {
               let lo_6: u64 = 0u64;
               let hi_6: u64 = 136u64;
               let n_6: u64 = if hi_6 > lo_6 { hi_6 - lo_6 } else { 0 };
               for k_6 in 0..n_6 {
                 v_MHj = lo_6.wrapping_add(k_6);
-                v_MHl = vb(a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))]);
-                a_MErO[ix(vb(vb(vb(v_MHb).wrapping_mul(136u64)).wrapping_add(vb(v_MHj))))] = vb(vb(vb(v_MHl) >> (vb(vb(vb(v_MHj) & 7u64) << (3u64 & 63)) & 63)) & 255u64);
+                v_MHl = vb(a_MHS[ix((v_MHj >> (3u64 & 63)))]);
+                a_MErO[ix(((v_MHb.wrapping_mul(136u64)).wrapping_add(v_MHj)))] = vb(vb(vb(v_MHl) >> (((v_MHj & 7u64) << (3u64 & 63)) & 63)) & 255u64);
               }
             }
           } else {
           }
-          if vb(1u64.wrapping_sub(vb(vb(vb(vb(v_MHb) ^ 0u64) | vb(0u64.wrapping_sub(vb(vb(v_MHb) ^ 0u64)))) >> (63u64 & 63)))) != 0 {
+          if (1u64.wrapping_sub((((v_MHb ^ 0u64) | (0u64.wrapping_sub((v_MHb ^ 0u64)))) >> (63u64 & 63)))) != 0 {
             {
               let lo_6: u64 = 0u64;
               let hi_6: u64 = 128u64;
               let n_6: u64 = if hi_6 > lo_6 { hi_6 - lo_6 } else { 0 };
               for k_6 in 0..n_6 {
                 v_MHj = lo_6.wrapping_add(k_6);
-                v_MHl = vb(a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))]);
-                a_MErO[ix(vb(v_MHj))] = vb(vb(vb(v_MHl) >> (vb(vb(vb(v_MHj) & 7u64) << (3u64 & 63)) & 63)) & 255u64);
+                v_MHl = vb(a_MHS[ix((v_MHj >> (3u64 & 63)))]);
+                a_MErO[ix(v_MHj)] = vb(vb(vb(v_MHl) >> (((v_MHj & 7u64) << (3u64 & 63)) & 63)) & 255u64);
               }
             }
           } else {
@@ -6268,17 +6268,17 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
         let n_3: u64 = if hi_3 > lo_3 { hi_3 - lo_3 } else { 0 };
         for k_3 in 0..n_3 {
           v_MErcg = lo_3.wrapping_add(k_3);
-          v_MErcb0 = vb(a_MErO[ix(vb(vb(vb(v_MErcg).wrapping_mul(2u64)).wrapping_add(0u64)))]);
-          v_MErcb1 = vb(a_MErO[ix(vb(vb(vb(v_MErcg).wrapping_mul(2u64)).wrapping_add(1u64)))]);
+          v_MErcb0 = vb(a_MErO[ix(((v_MErcg.wrapping_mul(2u64)).wrapping_add(0u64)))]);
+          v_MErcb1 = vb(a_MErO[ix(((v_MErcg.wrapping_mul(2u64)).wrapping_add(1u64)))]);
           v_MErcw = vb(vb(v_MErcb0) | vb(vb(v_MErcb1) << (8u64 & 63)));
           v_MErcu = vb(vb(vb(vb(vb(vb(v_MErcw) >> (0u64 & 63)) & 1u64).wrapping_add(vb(vb(vb(v_MErcw) >> (1u64 & 63)) & 1u64))).wrapping_add(3329u64)).wrapping_sub(vb(vb(vb(vb(v_MErcw) >> (2u64 & 63)) & 1u64).wrapping_add(vb(vb(vb(v_MErcw) >> (3u64 & 63)) & 1u64)))));
-          a_MEY[ix(vb(vb(vb(v_MEri) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MErcg) << (2u64 & 63)).wrapping_add(0u64)))))] = vb(vb(vb(v_MErcu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MErcu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MEY[ix(((v_MEri << (8u64 & 63)).wrapping_add(((v_MErcg << (2u64 & 63)).wrapping_add(0u64)))))] = vb(vb(vb(v_MErcu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MErcu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
           v_MErcu = vb(vb(vb(vb(vb(vb(v_MErcw) >> (4u64 & 63)) & 1u64).wrapping_add(vb(vb(vb(v_MErcw) >> (5u64 & 63)) & 1u64))).wrapping_add(3329u64)).wrapping_sub(vb(vb(vb(vb(v_MErcw) >> (6u64 & 63)) & 1u64).wrapping_add(vb(vb(vb(v_MErcw) >> (7u64 & 63)) & 1u64)))));
-          a_MEY[ix(vb(vb(vb(v_MEri) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MErcg) << (2u64 & 63)).wrapping_add(1u64)))))] = vb(vb(vb(v_MErcu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MErcu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MEY[ix(((v_MEri << (8u64 & 63)).wrapping_add(((v_MErcg << (2u64 & 63)).wrapping_add(1u64)))))] = vb(vb(vb(v_MErcu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MErcu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
           v_MErcu = vb(vb(vb(vb(vb(vb(v_MErcw) >> (8u64 & 63)) & 1u64).wrapping_add(vb(vb(vb(v_MErcw) >> (9u64 & 63)) & 1u64))).wrapping_add(3329u64)).wrapping_sub(vb(vb(vb(vb(v_MErcw) >> (10u64 & 63)) & 1u64).wrapping_add(vb(vb(vb(v_MErcw) >> (11u64 & 63)) & 1u64)))));
-          a_MEY[ix(vb(vb(vb(v_MEri) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MErcg) << (2u64 & 63)).wrapping_add(2u64)))))] = vb(vb(vb(v_MErcu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MErcu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MEY[ix(((v_MEri << (8u64 & 63)).wrapping_add(((v_MErcg << (2u64 & 63)).wrapping_add(2u64)))))] = vb(vb(vb(v_MErcu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MErcu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
           v_MErcu = vb(vb(vb(vb(vb(vb(v_MErcw) >> (12u64 & 63)) & 1u64).wrapping_add(vb(vb(vb(v_MErcw) >> (13u64 & 63)) & 1u64))).wrapping_add(3329u64)).wrapping_sub(vb(vb(vb(vb(v_MErcw) >> (14u64 & 63)) & 1u64).wrapping_add(vb(vb(vb(v_MErcw) >> (15u64 & 63)) & 1u64)))));
-          a_MEY[ix(vb(vb(vb(v_MEri) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MErcg) << (2u64 & 63)).wrapping_add(3u64)))))] = vb(vb(vb(v_MErcu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MErcu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MEY[ix(((v_MEri << (8u64 & 63)).wrapping_add(((v_MErcg << (2u64 & 63)).wrapping_add(3u64)))))] = vb(vb(vb(v_MErcu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MErcu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
         }
       }
     }
@@ -6289,8 +6289,8 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MEqpi = lo_1.wrapping_add(k_1);
-      v_MEqpx = vb(a_Mgo[ix(vb(32u64.wrapping_add(vb(v_MEqpi))))]);
-      a_MEqP[ix(vb(v_MEqpi))] = vb(v_MEqpx);
+      v_MEqpx = vb(a_Mgo[ix((32u64.wrapping_add(v_MEqpi)))]);
+      a_MEqP[ix(v_MEqpi)] = vb(v_MEqpx);
     }
   }
   {
@@ -6299,14 +6299,14 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MEqi = lo_1.wrapping_add(k_1);
-      a_MEqP[ix(32u64)] = vb(vb(v_MEqi).wrapping_add(3u64));
+      a_MEqP[ix(32u64)] = (v_MEqi.wrapping_add(3u64));
       {
         let lo_3: u64 = 0u64;
         let hi_3: u64 = 25u64;
         let n_3: u64 = if hi_3 > lo_3 { hi_3 - lo_3 } else { 0 };
         for k_3 in 0..n_3 {
           v_MHz = lo_3.wrapping_add(k_3);
-          a_MHS[ix(vb(v_MHz))] = 0u64;
+          a_MHS[ix(v_MHz)] = 0u64;
         }
       }
       {
@@ -6315,36 +6315,36 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
         let n_3: u64 = if hi_3 > lo_3 { hi_3 - lo_3 } else { 0 };
         for k_3 in 0..n_3 {
           v_MHb = lo_3.wrapping_add(k_3);
-          if vb(vb(vb(v_MHb).wrapping_sub(0u64)) >> (63u64 & 63)) != 0 {
+          if ((v_MHb.wrapping_sub(0u64)) >> (63u64 & 63)) != 0 {
             {
               let lo_6: u64 = 0u64;
               let hi_6: u64 = 136u64;
               let n_6: u64 = if hi_6 > lo_6 { hi_6 - lo_6 } else { 0 };
               for k_6 in 0..n_6 {
                 v_MHj = lo_6.wrapping_add(k_6);
-                v_MHx = vb(a_MEqP[ix(vb(vb(vb(v_MHb).wrapping_mul(136u64)).wrapping_add(vb(v_MHj))))]);
-                v_MHl = vb(a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))]);
-                a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(vb(v_MHx) << (vb(vb(vb(v_MHj) & 7u64) << (3u64 & 63)) & 63)));
+                v_MHx = vb(a_MEqP[ix(((v_MHb.wrapping_mul(136u64)).wrapping_add(v_MHj)))]);
+                v_MHl = vb(a_MHS[ix((v_MHj >> (3u64 & 63)))]);
+                a_MHS[ix((v_MHj >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(vb(v_MHx) << (((v_MHj & 7u64) << (3u64 & 63)) & 63)));
               }
             }
           } else {
           }
-          if vb(1u64.wrapping_sub(vb(vb(vb(vb(v_MHb) ^ 0u64) | vb(0u64.wrapping_sub(vb(vb(v_MHb) ^ 0u64)))) >> (63u64 & 63)))) != 0 {
+          if (1u64.wrapping_sub((((v_MHb ^ 0u64) | (0u64.wrapping_sub((v_MHb ^ 0u64)))) >> (63u64 & 63)))) != 0 {
             {
               let lo_6: u64 = 0u64;
               let hi_6: u64 = 33u64;
               let n_6: u64 = if hi_6 > lo_6 { hi_6 - lo_6 } else { 0 };
               for k_6 in 0..n_6 {
                 v_MHj = lo_6.wrapping_add(k_6);
-                v_MHx = vb(a_MEqP[ix(vb(v_MHj))]);
-                v_MHl = vb(a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))]);
-                a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(vb(v_MHx) << (vb(vb(vb(v_MHj) & 7u64) << (3u64 & 63)) & 63)));
+                v_MHx = vb(a_MEqP[ix(v_MHj)]);
+                v_MHl = vb(a_MHS[ix((v_MHj >> (3u64 & 63)))]);
+                a_MHS[ix((v_MHj >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(vb(v_MHx) << (((v_MHj & 7u64) << (3u64 & 63)) & 63)));
               }
             }
-            v_MHl = vb(a_MHS[ix(vb(33u64 >> (3u64 & 63)))]);
-            a_MHS[ix(vb(33u64 >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(31u64 << (vb(vb(33u64 & 7u64) << (3u64 & 63)) & 63)));
-            v_MHl = vb(a_MHS[ix(vb(135u64 >> (3u64 & 63)))]);
-            a_MHS[ix(vb(135u64 >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(128u64 << (vb(vb(135u64 & 7u64) << (3u64 & 63)) & 63)));
+            v_MHl = vb(a_MHS[ix((33u64 >> (3u64 & 63)))]);
+            a_MHS[ix((33u64 >> (3u64 & 63)))] = vb(vb(v_MHl) ^ (31u64 << (((33u64 & 7u64) << (3u64 & 63)) & 63)));
+            v_MHl = vb(a_MHS[ix((135u64 >> (3u64 & 63)))]);
+            a_MHS[ix((135u64 >> (3u64 & 63)))] = vb(vb(v_MHl) ^ (128u64 << (((135u64 & 7u64) << (3u64 & 63)) & 63)));
           } else {
           }
           a_MHfRC[ix(0u64)] = 1u64;
@@ -6487,8 +6487,8 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
               v_MHfa22 = vb(vb(v_MHfb22) ^ vb(vb(!vb(v_MHfb23)) & vb(v_MHfb24)));
               v_MHfa23 = vb(vb(v_MHfb23) ^ vb(vb(!vb(v_MHfb24)) & vb(v_MHfb20)));
               v_MHfa24 = vb(vb(v_MHfb24) ^ vb(vb(!vb(v_MHfb20)) & vb(v_MHfb21)));
-              v_MHfrc = vb(a_MHfRC[ix(vb(v_MHfir))]);
-              v_MHfa0 = vb(vb(v_MHfa0) ^ vb(v_MHfrc));
+              v_MHfrc = a_MHfRC[ix(v_MHfir)];
+              v_MHfa0 = vb(vb(v_MHfa0) ^ v_MHfrc);
             }
           }
           a_MHS[ix(0u64)] = vb(v_MHfa0);
@@ -6516,28 +6516,28 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
           a_MHS[ix(22u64)] = vb(v_MHfa22);
           a_MHS[ix(23u64)] = vb(v_MHfa23);
           a_MHS[ix(24u64)] = vb(v_MHfa24);
-          if vb(vb(1u64.wrapping_sub(vb(vb(vb(v_MHb).wrapping_sub(0u64)) >> (63u64 & 63)))) & vb(vb(vb(v_MHb).wrapping_sub(0u64)) >> (63u64 & 63))) != 0 {
+          if ((1u64.wrapping_sub(((v_MHb.wrapping_sub(0u64)) >> (63u64 & 63)))) & ((v_MHb.wrapping_sub(0u64)) >> (63u64 & 63))) != 0 {
             {
               let lo_6: u64 = 0u64;
               let hi_6: u64 = 136u64;
               let n_6: u64 = if hi_6 > lo_6 { hi_6 - lo_6 } else { 0 };
               for k_6 in 0..n_6 {
                 v_MHj = lo_6.wrapping_add(k_6);
-                v_MHl = vb(a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))]);
-                a_MEqO[ix(vb(vb(vb(v_MHb).wrapping_mul(136u64)).wrapping_add(vb(v_MHj))))] = vb(vb(vb(v_MHl) >> (vb(vb(vb(v_MHj) & 7u64) << (3u64 & 63)) & 63)) & 255u64);
+                v_MHl = vb(a_MHS[ix((v_MHj >> (3u64 & 63)))]);
+                a_MEqO[ix(((v_MHb.wrapping_mul(136u64)).wrapping_add(v_MHj)))] = vb(vb(vb(v_MHl) >> (((v_MHj & 7u64) << (3u64 & 63)) & 63)) & 255u64);
               }
             }
           } else {
           }
-          if vb(1u64.wrapping_sub(vb(vb(vb(vb(v_MHb) ^ 0u64) | vb(0u64.wrapping_sub(vb(vb(v_MHb) ^ 0u64)))) >> (63u64 & 63)))) != 0 {
+          if (1u64.wrapping_sub((((v_MHb ^ 0u64) | (0u64.wrapping_sub((v_MHb ^ 0u64)))) >> (63u64 & 63)))) != 0 {
             {
               let lo_6: u64 = 0u64;
               let hi_6: u64 = 128u64;
               let n_6: u64 = if hi_6 > lo_6 { hi_6 - lo_6 } else { 0 };
               for k_6 in 0..n_6 {
                 v_MHj = lo_6.wrapping_add(k_6);
-                v_MHl = vb(a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))]);
-                a_MEqO[ix(vb(v_MHj))] = vb(vb(vb(v_MHl) >> (vb(vb(vb(v_MHj) & 7u64) << (3u64 & 63)) & 63)) & 255u64);
+                v_MHl = vb(a_MHS[ix((v_MHj >> (3u64 & 63)))]);
+                a_MEqO[ix(v_MHj)] = vb(vb(vb(v_MHl) >> (((v_MHj & 7u64) << (3u64 & 63)) & 63)) & 255u64);
               }
             }
           } else {
@@ -6550,17 +6550,17 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
         let n_3: u64 = if hi_3 > lo_3 { hi_3 - lo_3 } else { 0 };
         for k_3 in 0..n_3 {
           v_MEqcg = lo_3.wrapping_add(k_3);
-          v_MEqcb0 = vb(a_MEqO[ix(vb(vb(vb(v_MEqcg).wrapping_mul(2u64)).wrapping_add(0u64)))]);
-          v_MEqcb1 = vb(a_MEqO[ix(vb(vb(vb(v_MEqcg).wrapping_mul(2u64)).wrapping_add(1u64)))]);
+          v_MEqcb0 = vb(a_MEqO[ix(((v_MEqcg.wrapping_mul(2u64)).wrapping_add(0u64)))]);
+          v_MEqcb1 = vb(a_MEqO[ix(((v_MEqcg.wrapping_mul(2u64)).wrapping_add(1u64)))]);
           v_MEqcw = vb(vb(v_MEqcb0) | vb(vb(v_MEqcb1) << (8u64 & 63)));
           v_MEqcu = vb(vb(vb(vb(vb(vb(v_MEqcw) >> (0u64 & 63)) & 1u64).wrapping_add(vb(vb(vb(v_MEqcw) >> (1u64 & 63)) & 1u64))).wrapping_add(3329u64)).wrapping_sub(vb(vb(vb(vb(v_MEqcw) >> (2u64 & 63)) & 1u64).wrapping_add(vb(vb(vb(v_MEqcw) >> (3u64 & 63)) & 1u64)))));
-          a_MEE[ix(vb(vb(vb(v_MEqi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MEqcg) << (2u64 & 63)).wrapping_add(0u64)))))] = vb(vb(vb(v_MEqcu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEqcu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MEE[ix(((v_MEqi << (8u64 & 63)).wrapping_add(((v_MEqcg << (2u64 & 63)).wrapping_add(0u64)))))] = vb(vb(vb(v_MEqcu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEqcu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
           v_MEqcu = vb(vb(vb(vb(vb(vb(v_MEqcw) >> (4u64 & 63)) & 1u64).wrapping_add(vb(vb(vb(v_MEqcw) >> (5u64 & 63)) & 1u64))).wrapping_add(3329u64)).wrapping_sub(vb(vb(vb(vb(v_MEqcw) >> (6u64 & 63)) & 1u64).wrapping_add(vb(vb(vb(v_MEqcw) >> (7u64 & 63)) & 1u64)))));
-          a_MEE[ix(vb(vb(vb(v_MEqi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MEqcg) << (2u64 & 63)).wrapping_add(1u64)))))] = vb(vb(vb(v_MEqcu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEqcu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MEE[ix(((v_MEqi << (8u64 & 63)).wrapping_add(((v_MEqcg << (2u64 & 63)).wrapping_add(1u64)))))] = vb(vb(vb(v_MEqcu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEqcu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
           v_MEqcu = vb(vb(vb(vb(vb(vb(v_MEqcw) >> (8u64 & 63)) & 1u64).wrapping_add(vb(vb(vb(v_MEqcw) >> (9u64 & 63)) & 1u64))).wrapping_add(3329u64)).wrapping_sub(vb(vb(vb(vb(v_MEqcw) >> (10u64 & 63)) & 1u64).wrapping_add(vb(vb(vb(v_MEqcw) >> (11u64 & 63)) & 1u64)))));
-          a_MEE[ix(vb(vb(vb(v_MEqi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MEqcg) << (2u64 & 63)).wrapping_add(2u64)))))] = vb(vb(vb(v_MEqcu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEqcu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MEE[ix(((v_MEqi << (8u64 & 63)).wrapping_add(((v_MEqcg << (2u64 & 63)).wrapping_add(2u64)))))] = vb(vb(vb(v_MEqcu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEqcu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
           v_MEqcu = vb(vb(vb(vb(vb(vb(v_MEqcw) >> (12u64 & 63)) & 1u64).wrapping_add(vb(vb(vb(v_MEqcw) >> (13u64 & 63)) & 1u64))).wrapping_add(3329u64)).wrapping_sub(vb(vb(vb(vb(v_MEqcw) >> (14u64 & 63)) & 1u64).wrapping_add(vb(vb(vb(v_MEqcw) >> (15u64 & 63)) & 1u64)))));
-          a_MEE[ix(vb(vb(vb(v_MEqi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MEqcg) << (2u64 & 63)).wrapping_add(3u64)))))] = vb(vb(vb(v_MEqcu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEqcu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MEE[ix(((v_MEqi << (8u64 & 63)).wrapping_add(((v_MEqcg << (2u64 & 63)).wrapping_add(3u64)))))] = vb(vb(vb(v_MEqcu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEqcu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
         }
       }
     }
@@ -6577,29 +6577,29 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
         let n_3: u64 = if hi_3 > lo_3 { hi_3 - lo_3 } else { 0 };
         for k_3 in 0..n_3 {
           v_MEnl = lo_3.wrapping_add(k_3);
-          v_MEnlen = vb(128u64 >> (vb(v_MEnl) & 63));
+          v_MEnlen = (128u64 >> (v_MEnl & 63));
           {
             let lo_5: u64 = 0u64;
-            let hi_5: u64 = vb(1u64 << (vb(v_MEnl) & 63));
+            let hi_5: u64 = (1u64 << (v_MEnl & 63));
             let n_5: u64 = if hi_5 > lo_5 { hi_5 - lo_5 } else { 0 };
             for k_5 in 0..n_5 {
               v_MEnb = lo_5.wrapping_add(k_5);
-              v_MEnz = vb(a_MZ[ix(vb(vb(1u64 << (vb(v_MEnl) & 63)).wrapping_add(vb(v_MEnb))))]);
-              v_MEns = vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MEnlen) << (1u64 & 63)).wrapping_mul(vb(v_MEnb)))));
+              v_MEnz = a_MZ[ix(((1u64 << (v_MEnl & 63)).wrapping_add(v_MEnb)))];
+              v_MEns = ((v_MEi << (8u64 & 63)).wrapping_add(((v_MEnlen << (1u64 & 63)).wrapping_mul(v_MEnb))));
               {
                 let lo_7: u64 = 0u64;
-                let hi_7: u64 = vb(v_MEnlen);
+                let hi_7: u64 = v_MEnlen;
                 let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
                 for k_7 in 0..n_7 {
                   v_MEnj = lo_7.wrapping_add(k_7);
-                  v_MEnx = vb(a_MEY[ix(vb(vb(vb(v_MEns).wrapping_add(vb(v_MEnj))).wrapping_add(vb(v_MEnlen))))]);
-                  v_MEny = vb(a_MEY[ix(vb(vb(v_MEns).wrapping_add(vb(v_MEnj))))]);
-                  v_MEnu = vb(vb(v_MEnz).wrapping_mul(vb(v_MEnx)));
+                  v_MEnx = vb(a_MEY[ix(((v_MEns.wrapping_add(v_MEnj)).wrapping_add(v_MEnlen)))]);
+                  v_MEny = vb(a_MEY[ix((v_MEns.wrapping_add(v_MEnj)))]);
+                  v_MEnu = vb(v_MEnz.wrapping_mul(vb(v_MEnx)));
                   v_MEnt = vb(vb(v_MEnu).wrapping_sub(vb(vb(vb(vb(v_MEnu).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
                   v_MEnu = vb(vb(vb(v_MEny).wrapping_add(3329u64)).wrapping_sub(vb(v_MEnt)));
-                  a_MEY[ix(vb(vb(vb(v_MEns).wrapping_add(vb(v_MEnj))).wrapping_add(vb(v_MEnlen))))] = vb(vb(vb(v_MEnu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEnu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+                  a_MEY[ix(((v_MEns.wrapping_add(v_MEnj)).wrapping_add(v_MEnlen)))] = vb(vb(vb(v_MEnu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEnu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
                   v_MEnu = vb(vb(v_MEny).wrapping_add(vb(v_MEnt)));
-                  a_MEY[ix(vb(vb(v_MEns).wrapping_add(vb(v_MEnj))))] = vb(vb(vb(v_MEnu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEnu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+                  a_MEY[ix((v_MEns.wrapping_add(v_MEnj)))] = vb(vb(vb(v_MEnu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEnu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
                 }
               }
             }
@@ -6620,7 +6620,7 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
         let n_3: u64 = if hi_3 > lo_3 { hi_3 - lo_3 } else { 0 };
         for k_3 in 0..n_3 {
           v_MEmi = lo_3.wrapping_add(k_3);
-          v_MEmg = vb(a_MG[ix(vb(v_MEmi))]);
+          v_MEmg = a_MG[ix(v_MEmi)];
           v_MEmc0 = 0u64;
           v_MEmc1 = 0u64;
           {
@@ -6629,18 +6629,18 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
             let n_5: u64 = if hi_5 > lo_5 { hi_5 - lo_5 } else { 0 };
             for k_5 in 0..n_5 {
               v_MEmj = lo_5.wrapping_add(k_5);
-              v_MEma0 = vb(a_MEA[ix(vb(vb(vb(vb(vb(v_MEmj).wrapping_mul(3u64)).wrapping_add(vb(v_MEi))) << (8u64 & 63)).wrapping_add(vb(vb(v_MEmi) << (1u64 & 63)))))]);
-              v_MEma1 = vb(a_MEA[ix(vb(vb(vb(vb(vb(vb(v_MEmj).wrapping_mul(3u64)).wrapping_add(vb(v_MEi))) << (8u64 & 63)).wrapping_add(vb(vb(v_MEmi) << (1u64 & 63)))).wrapping_add(1u64)))]);
-              v_MEmb0 = vb(a_MEY[ix(vb(vb(vb(v_MEmj) << (8u64 & 63)).wrapping_add(vb(vb(v_MEmi) << (1u64 & 63)))))]);
-              v_MEmb1 = vb(a_MEY[ix(vb(vb(vb(vb(v_MEmj) << (8u64 & 63)).wrapping_add(vb(vb(v_MEmi) << (1u64 & 63)))).wrapping_add(1u64)))]);
+              v_MEma0 = vb(a_MEA[ix(((((v_MEmj.wrapping_mul(3u64)).wrapping_add(v_MEi)) << (8u64 & 63)).wrapping_add((v_MEmi << (1u64 & 63)))))]);
+              v_MEma1 = vb(a_MEA[ix((((((v_MEmj.wrapping_mul(3u64)).wrapping_add(v_MEi)) << (8u64 & 63)).wrapping_add((v_MEmi << (1u64 & 63)))).wrapping_add(1u64)))]);
+              v_MEmb0 = vb(a_MEY[ix(((v_MEmj << (8u64 & 63)).wrapping_add((v_MEmi << (1u64 & 63)))))]);
+              v_MEmb1 = vb(a_MEY[ix((((v_MEmj << (8u64 & 63)).wrapping_add((v_MEmi << (1u64 & 63)))).wrapping_add(1u64)))]);
               v_MEmt = vb(vb(v_MEma1).wrapping_mul(vb(v_MEmb1)));
               v_MEmt = vb(vb(v_MEmt).wrapping_sub(vb(vb(vb(vb(v_MEmt).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
-              v_MEmc0 = vb(vb(vb(v_MEmc0).wrapping_add(vb(vb(v_MEmt).wrapping_mul(vb(v_MEmg))))).wrapping_add(vb(vb(v_MEma0).wrapping_mul(vb(v_MEmb0)))));
+              v_MEmc0 = vb(vb(vb(v_MEmc0).wrapping_add(vb(vb(v_MEmt).wrapping_mul(v_MEmg)))).wrapping_add(vb(vb(v_MEma0).wrapping_mul(vb(v_MEmb0)))));
               v_MEmc1 = vb(vb(vb(v_MEmc1).wrapping_add(vb(vb(v_MEma0).wrapping_mul(vb(v_MEmb1))))).wrapping_add(vb(vb(v_MEma1).wrapping_mul(vb(v_MEmb0)))));
             }
           }
-          a_MEU[ix(vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(vb(v_MEmi) << (1u64 & 63)))))] = vb(vb(v_MEmc0).wrapping_sub(vb(vb(vb(vb(v_MEmc0).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
-          a_MEU[ix(vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MEmi) << (1u64 & 63)).wrapping_add(1u64)))))] = vb(vb(v_MEmc1).wrapping_sub(vb(vb(vb(vb(v_MEmc1).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
+          a_MEU[ix(((v_MEi << (8u64 & 63)).wrapping_add((v_MEmi << (1u64 & 63)))))] = vb(vb(v_MEmc0).wrapping_sub(vb(vb(vb(vb(v_MEmc0).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
+          a_MEU[ix(((v_MEi << (8u64 & 63)).wrapping_add(((v_MEmi << (1u64 & 63)).wrapping_add(1u64)))))] = vb(vb(v_MEmc1).wrapping_sub(vb(vb(vb(vb(v_MEmc1).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
         }
       }
       {
@@ -6649,27 +6649,27 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
         let n_3: u64 = if hi_3 > lo_3 { hi_3 - lo_3 } else { 0 };
         for k_3 in 0..n_3 {
           v_MEnl = lo_3.wrapping_add(k_3);
-          v_MEnlen = vb(2u64 << (vb(v_MEnl) & 63));
+          v_MEnlen = (2u64 << (v_MEnl & 63));
           {
             let lo_5: u64 = 0u64;
-            let hi_5: u64 = vb(64u64 >> (vb(v_MEnl) & 63));
+            let hi_5: u64 = (64u64 >> (v_MEnl & 63));
             let n_5: u64 = if hi_5 > lo_5 { hi_5 - lo_5 } else { 0 };
             for k_5 in 0..n_5 {
               v_MEnb = lo_5.wrapping_add(k_5);
-              v_MEnz = vb(a_MZ[ix(vb(vb(vb(128u64 >> (vb(v_MEnl) & 63)).wrapping_sub(1u64)).wrapping_sub(vb(v_MEnb))))]);
-              v_MEns = vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MEnlen) << (1u64 & 63)).wrapping_mul(vb(v_MEnb)))));
+              v_MEnz = a_MZ[ix((((128u64 >> (v_MEnl & 63)).wrapping_sub(1u64)).wrapping_sub(v_MEnb)))];
+              v_MEns = ((v_MEi << (8u64 & 63)).wrapping_add(((v_MEnlen << (1u64 & 63)).wrapping_mul(v_MEnb))));
               {
                 let lo_7: u64 = 0u64;
-                let hi_7: u64 = vb(v_MEnlen);
+                let hi_7: u64 = v_MEnlen;
                 let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
                 for k_7 in 0..n_7 {
                   v_MEnj = lo_7.wrapping_add(k_7);
-                  v_MEnx = vb(a_MEU[ix(vb(vb(v_MEns).wrapping_add(vb(v_MEnj))))]);
-                  v_MEny = vb(a_MEU[ix(vb(vb(vb(v_MEns).wrapping_add(vb(v_MEnj))).wrapping_add(vb(v_MEnlen))))]);
+                  v_MEnx = vb(a_MEU[ix((v_MEns.wrapping_add(v_MEnj)))]);
+                  v_MEny = vb(a_MEU[ix(((v_MEns.wrapping_add(v_MEnj)).wrapping_add(v_MEnlen)))]);
                   v_MEnu = vb(vb(v_MEnx).wrapping_add(vb(v_MEny)));
-                  a_MEU[ix(vb(vb(v_MEns).wrapping_add(vb(v_MEnj))))] = vb(vb(vb(v_MEnu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEnu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
-                  v_MEnu = vb(vb(v_MEnz).wrapping_mul(vb(vb(vb(v_MEny).wrapping_add(3329u64)).wrapping_sub(vb(v_MEnx)))));
-                  a_MEU[ix(vb(vb(vb(v_MEns).wrapping_add(vb(v_MEnj))).wrapping_add(vb(v_MEnlen))))] = vb(vb(v_MEnu).wrapping_sub(vb(vb(vb(vb(v_MEnu).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
+                  a_MEU[ix((v_MEns.wrapping_add(v_MEnj)))] = vb(vb(vb(v_MEnu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEnu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+                  v_MEnu = vb(v_MEnz.wrapping_mul(vb(vb(vb(v_MEny).wrapping_add(3329u64)).wrapping_sub(vb(v_MEnx)))));
+                  a_MEU[ix(((v_MEns.wrapping_add(v_MEnj)).wrapping_add(v_MEnlen)))] = vb(vb(v_MEnu).wrapping_sub(vb(vb(vb(vb(v_MEnu).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
                 }
               }
             }
@@ -6682,9 +6682,9 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
         let n_3: u64 = if hi_3 > lo_3 { hi_3 - lo_3 } else { 0 };
         for k_3 in 0..n_3 {
           v_MEnj = lo_3.wrapping_add(k_3);
-          v_MEnx = vb(a_MEU[ix(vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(v_MEnj))))]);
+          v_MEnx = vb(a_MEU[ix(((v_MEi << (8u64 & 63)).wrapping_add(v_MEnj)))]);
           v_MEnu = vb(vb(v_MEnx).wrapping_mul(3303u64));
-          a_MEU[ix(vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(v_MEnj))))] = vb(vb(v_MEnu).wrapping_sub(vb(vb(vb(vb(v_MEnu).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
+          a_MEU[ix(((v_MEi << (8u64 & 63)).wrapping_add(v_MEnj)))] = vb(vb(v_MEnu).wrapping_sub(vb(vb(vb(vb(v_MEnu).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
         }
       }
       {
@@ -6693,10 +6693,10 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
         let n_3: u64 = if hi_3 > lo_3 { hi_3 - lo_3 } else { 0 };
         for k_3 in 0..n_3 {
           v_MEsi = lo_3.wrapping_add(k_3);
-          v_MEsx = vb(a_MEU[ix(vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(v_MEsi))))]);
-          v_MEsy = vb(a_MEE[ix(vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(v_MEsi))))]);
+          v_MEsx = vb(a_MEU[ix(((v_MEi << (8u64 & 63)).wrapping_add(v_MEsi)))]);
+          v_MEsy = vb(a_MEE[ix(((v_MEi << (8u64 & 63)).wrapping_add(v_MEsi)))]);
           v_MEsu = vb(vb(v_MEsx).wrapping_add(vb(v_MEsy)));
-          a_MEU[ix(vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(v_MEsi))))] = vb(vb(vb(v_MEsu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEsu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MEU[ix(((v_MEi << (8u64 & 63)).wrapping_add(v_MEsi)))] = vb(vb(vb(v_MEsu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEsu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
         }
       }
     }
@@ -6707,15 +6707,15 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MEdg = lo_1.wrapping_add(k_1);
-      v_MEdb0 = vb(a_Mgi[ix(vb(vb(vb(v_MEdg).wrapping_mul(1u64)).wrapping_add(0u64)))]);
-      a_MEM[ix(vb(vb(vb(v_MEdg) << (3u64 & 63)).wrapping_add(0u64)))] = vb(vb(v_MEdb0) & 1u64);
-      a_MEM[ix(vb(vb(vb(v_MEdg) << (3u64 & 63)).wrapping_add(1u64)))] = vb(vb(vb(v_MEdb0) >> (1u64 & 63)) & 1u64);
-      a_MEM[ix(vb(vb(vb(v_MEdg) << (3u64 & 63)).wrapping_add(2u64)))] = vb(vb(vb(v_MEdb0) >> (2u64 & 63)) & 1u64);
-      a_MEM[ix(vb(vb(vb(v_MEdg) << (3u64 & 63)).wrapping_add(3u64)))] = vb(vb(vb(v_MEdb0) >> (3u64 & 63)) & 1u64);
-      a_MEM[ix(vb(vb(vb(v_MEdg) << (3u64 & 63)).wrapping_add(4u64)))] = vb(vb(vb(v_MEdb0) >> (4u64 & 63)) & 1u64);
-      a_MEM[ix(vb(vb(vb(v_MEdg) << (3u64 & 63)).wrapping_add(5u64)))] = vb(vb(vb(v_MEdb0) >> (5u64 & 63)) & 1u64);
-      a_MEM[ix(vb(vb(vb(v_MEdg) << (3u64 & 63)).wrapping_add(6u64)))] = vb(vb(vb(v_MEdb0) >> (6u64 & 63)) & 1u64);
-      a_MEM[ix(vb(vb(vb(v_MEdg) << (3u64 & 63)).wrapping_add(7u64)))] = vb(vb(vb(v_MEdb0) >> (7u64 & 63)) & 1u64);
+      v_MEdb0 = vb(a_Mgi[ix(((v_MEdg.wrapping_mul(1u64)).wrapping_add(0u64)))]);
+      a_MEM[ix(((v_MEdg << (3u64 & 63)).wrapping_add(0u64)))] = vb(vb(v_MEdb0) & 1u64);
+      a_MEM[ix(((v_MEdg << (3u64 & 63)).wrapping_add(1u64)))] = vb(vb(vb(v_MEdb0) >> (1u64 & 63)) & 1u64);
+      a_MEM[ix(((v_MEdg << (3u64 & 63)).wrapping_add(2u64)))] = vb(vb(vb(v_MEdb0) >> (2u64 & 63)) & 1u64);
+      a_MEM[ix(((v_MEdg << (3u64 & 63)).wrapping_add(3u64)))] = vb(vb(vb(v_MEdb0) >> (3u64 & 63)) & 1u64);
+      a_MEM[ix(((v_MEdg << (3u64 & 63)).wrapping_add(4u64)))] = vb(vb(vb(v_MEdb0) >> (4u64 & 63)) & 1u64);
+      a_MEM[ix(((v_MEdg << (3u64 & 63)).wrapping_add(5u64)))] = vb(vb(vb(v_MEdb0) >> (5u64 & 63)) & 1u64);
+      a_MEM[ix(((v_MEdg << (3u64 & 63)).wrapping_add(6u64)))] = vb(vb(vb(v_MEdb0) >> (6u64 & 63)) & 1u64);
+      a_MEM[ix(((v_MEdg << (3u64 & 63)).wrapping_add(7u64)))] = vb(vb(vb(v_MEdb0) >> (7u64 & 63)) & 1u64);
     }
   }
   {
@@ -6724,8 +6724,8 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MEsi = lo_1.wrapping_add(k_1);
-      v_MEsx = vb(a_MEM[ix(vb(v_MEsi))]);
-      a_MEM[ix(vb(v_MEsi))] = vb(vb(vb(vb(v_MEsx).wrapping_mul(3329u64)).wrapping_add(1u64)) >> (1u64 & 63));
+      v_MEsx = vb(a_MEM[ix(v_MEsi)]);
+      a_MEM[ix(v_MEsi)] = vb(vb(vb(vb(v_MEsx).wrapping_mul(3329u64)).wrapping_add(1u64)) >> (1u64 & 63));
     }
   }
   {
@@ -6734,7 +6734,7 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MEmi = lo_1.wrapping_add(k_1);
-      v_MEmg = vb(a_MG[ix(vb(v_MEmi))]);
+      v_MEmg = a_MG[ix(v_MEmi)];
       v_MEmc0 = 0u64;
       v_MEmc1 = 0u64;
       {
@@ -6743,18 +6743,18 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
         let n_3: u64 = if hi_3 > lo_3 { hi_3 - lo_3 } else { 0 };
         for k_3 in 0..n_3 {
           v_MEmj = lo_3.wrapping_add(k_3);
-          v_MEma0 = vb(a_MET[ix(vb(vb(vb(v_MEmj) << (8u64 & 63)).wrapping_add(vb(vb(v_MEmi) << (1u64 & 63)))))]);
-          v_MEma1 = vb(a_MET[ix(vb(vb(vb(vb(v_MEmj) << (8u64 & 63)).wrapping_add(vb(vb(v_MEmi) << (1u64 & 63)))).wrapping_add(1u64)))]);
-          v_MEmb0 = vb(a_MEY[ix(vb(vb(vb(v_MEmj) << (8u64 & 63)).wrapping_add(vb(vb(v_MEmi) << (1u64 & 63)))))]);
-          v_MEmb1 = vb(a_MEY[ix(vb(vb(vb(vb(v_MEmj) << (8u64 & 63)).wrapping_add(vb(vb(v_MEmi) << (1u64 & 63)))).wrapping_add(1u64)))]);
+          v_MEma0 = vb(a_MET[ix(((v_MEmj << (8u64 & 63)).wrapping_add((v_MEmi << (1u64 & 63)))))]);
+          v_MEma1 = vb(a_MET[ix((((v_MEmj << (8u64 & 63)).wrapping_add((v_MEmi << (1u64 & 63)))).wrapping_add(1u64)))]);
+          v_MEmb0 = vb(a_MEY[ix(((v_MEmj << (8u64 & 63)).wrapping_add((v_MEmi << (1u64 & 63)))))]);
+          v_MEmb1 = vb(a_MEY[ix((((v_MEmj << (8u64 & 63)).wrapping_add((v_MEmi << (1u64 & 63)))).wrapping_add(1u64)))]);
           v_MEmt = vb(vb(v_MEma1).wrapping_mul(vb(v_MEmb1)));
           v_MEmt = vb(vb(v_MEmt).wrapping_sub(vb(vb(vb(vb(v_MEmt).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
-          v_MEmc0 = vb(vb(vb(v_MEmc0).wrapping_add(vb(vb(v_MEmt).wrapping_mul(vb(v_MEmg))))).wrapping_add(vb(vb(v_MEma0).wrapping_mul(vb(v_MEmb0)))));
+          v_MEmc0 = vb(vb(vb(v_MEmc0).wrapping_add(vb(vb(v_MEmt).wrapping_mul(v_MEmg)))).wrapping_add(vb(vb(v_MEma0).wrapping_mul(vb(v_MEmb0)))));
           v_MEmc1 = vb(vb(vb(v_MEmc1).wrapping_add(vb(vb(v_MEma0).wrapping_mul(vb(v_MEmb1))))).wrapping_add(vb(vb(v_MEma1).wrapping_mul(vb(v_MEmb0)))));
         }
       }
-      a_MEW[ix(vb(vb(v_MEmi) << (1u64 & 63)))] = vb(vb(v_MEmc0).wrapping_sub(vb(vb(vb(vb(v_MEmc0).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
-      a_MEW[ix(vb(vb(vb(v_MEmi) << (1u64 & 63)).wrapping_add(1u64)))] = vb(vb(v_MEmc1).wrapping_sub(vb(vb(vb(vb(v_MEmc1).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
+      a_MEW[ix((v_MEmi << (1u64 & 63)))] = vb(vb(v_MEmc0).wrapping_sub(vb(vb(vb(vb(v_MEmc0).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
+      a_MEW[ix(((v_MEmi << (1u64 & 63)).wrapping_add(1u64)))] = vb(vb(v_MEmc1).wrapping_sub(vb(vb(vb(vb(v_MEmc1).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
     }
   }
   {
@@ -6763,27 +6763,27 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MEnl = lo_1.wrapping_add(k_1);
-      v_MEnlen = vb(2u64 << (vb(v_MEnl) & 63));
+      v_MEnlen = (2u64 << (v_MEnl & 63));
       {
         let lo_3: u64 = 0u64;
-        let hi_3: u64 = vb(64u64 >> (vb(v_MEnl) & 63));
+        let hi_3: u64 = (64u64 >> (v_MEnl & 63));
         let n_3: u64 = if hi_3 > lo_3 { hi_3 - lo_3 } else { 0 };
         for k_3 in 0..n_3 {
           v_MEnb = lo_3.wrapping_add(k_3);
-          v_MEnz = vb(a_MZ[ix(vb(vb(vb(128u64 >> (vb(v_MEnl) & 63)).wrapping_sub(1u64)).wrapping_sub(vb(v_MEnb))))]);
-          v_MEns = vb(vb(vb(v_MEnlen) << (1u64 & 63)).wrapping_mul(vb(v_MEnb)));
+          v_MEnz = a_MZ[ix((((128u64 >> (v_MEnl & 63)).wrapping_sub(1u64)).wrapping_sub(v_MEnb)))];
+          v_MEns = ((v_MEnlen << (1u64 & 63)).wrapping_mul(v_MEnb));
           {
             let lo_5: u64 = 0u64;
-            let hi_5: u64 = vb(v_MEnlen);
+            let hi_5: u64 = v_MEnlen;
             let n_5: u64 = if hi_5 > lo_5 { hi_5 - lo_5 } else { 0 };
             for k_5 in 0..n_5 {
               v_MEnj = lo_5.wrapping_add(k_5);
-              v_MEnx = vb(a_MEW[ix(vb(vb(v_MEns).wrapping_add(vb(v_MEnj))))]);
-              v_MEny = vb(a_MEW[ix(vb(vb(vb(v_MEns).wrapping_add(vb(v_MEnj))).wrapping_add(vb(v_MEnlen))))]);
+              v_MEnx = vb(a_MEW[ix((v_MEns.wrapping_add(v_MEnj)))]);
+              v_MEny = vb(a_MEW[ix(((v_MEns.wrapping_add(v_MEnj)).wrapping_add(v_MEnlen)))]);
               v_MEnu = vb(vb(v_MEnx).wrapping_add(vb(v_MEny)));
-              a_MEW[ix(vb(vb(v_MEns).wrapping_add(vb(v_MEnj))))] = vb(vb(vb(v_MEnu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEnu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
-              v_MEnu = vb(vb(v_MEnz).wrapping_mul(vb(vb(vb(v_MEny).wrapping_add(3329u64)).wrapping_sub(vb(v_MEnx)))));
-              a_MEW[ix(vb(vb(vb(v_MEns).wrapping_add(vb(v_MEnj))).wrapping_add(vb(v_MEnlen))))] = vb(vb(v_MEnu).wrapping_sub(vb(vb(vb(vb(v_MEnu).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
+              a_MEW[ix((v_MEns.wrapping_add(v_MEnj)))] = vb(vb(vb(v_MEnu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEnu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+              v_MEnu = vb(v_MEnz.wrapping_mul(vb(vb(vb(v_MEny).wrapping_add(3329u64)).wrapping_sub(vb(v_MEnx)))));
+              a_MEW[ix(((v_MEns.wrapping_add(v_MEnj)).wrapping_add(v_MEnlen)))] = vb(vb(v_MEnu).wrapping_sub(vb(vb(vb(vb(v_MEnu).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
             }
           }
         }
@@ -6796,9 +6796,9 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MEnj = lo_1.wrapping_add(k_1);
-      v_MEnx = vb(a_MEW[ix(vb(v_MEnj))]);
+      v_MEnx = vb(a_MEW[ix(v_MEnj)]);
       v_MEnu = vb(vb(v_MEnx).wrapping_mul(3303u64));
-      a_MEW[ix(vb(v_MEnj))] = vb(vb(v_MEnu).wrapping_sub(vb(vb(vb(vb(v_MEnu).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
+      a_MEW[ix(v_MEnj)] = vb(vb(v_MEnu).wrapping_sub(vb(vb(vb(vb(v_MEnu).wrapping_mul(330282857u64)) >> (40u64 & 63)).wrapping_mul(3329u64))));
     }
   }
   {
@@ -6807,10 +6807,10 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MEsi = lo_1.wrapping_add(k_1);
-      v_MEsx = vb(a_MEW[ix(vb(v_MEsi))]);
-      v_MEsy = vb(a_MEE[ix(vb(vb(3u64 << (8u64 & 63)).wrapping_add(vb(v_MEsi))))]);
+      v_MEsx = vb(a_MEW[ix(v_MEsi)]);
+      v_MEsy = vb(a_MEE[ix(((3u64 << (8u64 & 63)).wrapping_add(v_MEsi)))]);
       v_MEsu = vb(vb(v_MEsx).wrapping_add(vb(v_MEsy)));
-      a_MEW[ix(vb(v_MEsi))] = vb(vb(vb(v_MEsu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEsu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+      a_MEW[ix(v_MEsi)] = vb(vb(vb(v_MEsu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEsu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
     }
   }
   {
@@ -6819,10 +6819,10 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MEsi = lo_1.wrapping_add(k_1);
-      v_MEsx = vb(a_MEW[ix(vb(v_MEsi))]);
-      v_MEsy = vb(a_MEM[ix(vb(v_MEsi))]);
+      v_MEsx = vb(a_MEW[ix(v_MEsi)]);
+      v_MEsy = vb(a_MEM[ix(v_MEsi)]);
       v_MEsu = vb(vb(v_MEsx).wrapping_add(vb(v_MEsy)));
-      a_MEW[ix(vb(v_MEsi))] = vb(vb(vb(v_MEsu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEsu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+      a_MEW[ix(v_MEsi)] = vb(vb(vb(v_MEsu).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_MEsu).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
     }
   }
   {
@@ -6837,8 +6837,8 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
         let n_3: u64 = if hi_3 > lo_3 { hi_3 - lo_3 } else { 0 };
         for k_3 in 0..n_3 {
           v_MEsi = lo_3.wrapping_add(k_3);
-          v_MEsx = vb(a_MEU[ix(vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(v_MEsi))))]);
-          a_MEU[ix(vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(v_MEsi))))] = vb(vb(vb(vb(vb(vb(v_MEsx) << (10u64 & 63)).wrapping_add(1664u64)).wrapping_mul(330282857u64)) >> (40u64 & 63)) & 1023u64);
+          v_MEsx = vb(a_MEU[ix(((v_MEi << (8u64 & 63)).wrapping_add(v_MEsi)))]);
+          a_MEU[ix(((v_MEi << (8u64 & 63)).wrapping_add(v_MEsi)))] = vb(vb(vb(vb(vb(vb(v_MEsx) << (10u64 & 63)).wrapping_add(1664u64)).wrapping_mul(330282857u64)) >> (40u64 & 63)) & 1023u64);
         }
       }
       {
@@ -6847,24 +6847,24 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
         let n_3: u64 = if hi_3 > lo_3 { hi_3 - lo_3 } else { 0 };
         for k_3 in 0..n_3 {
           v_MEeg = lo_3.wrapping_add(k_3);
-          v_MEec0 = vb(a_MEU[ix(vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MEeg) << (3u64 & 63)).wrapping_add(0u64)))))]);
-          v_MEec1 = vb(a_MEU[ix(vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MEeg) << (3u64 & 63)).wrapping_add(1u64)))))]);
-          v_MEec2 = vb(a_MEU[ix(vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MEeg) << (3u64 & 63)).wrapping_add(2u64)))))]);
-          v_MEec3 = vb(a_MEU[ix(vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MEeg) << (3u64 & 63)).wrapping_add(3u64)))))]);
-          v_MEec4 = vb(a_MEU[ix(vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MEeg) << (3u64 & 63)).wrapping_add(4u64)))))]);
-          v_MEec5 = vb(a_MEU[ix(vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MEeg) << (3u64 & 63)).wrapping_add(5u64)))))]);
-          v_MEec6 = vb(a_MEU[ix(vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MEeg) << (3u64 & 63)).wrapping_add(6u64)))))]);
-          v_MEec7 = vb(a_MEU[ix(vb(vb(vb(v_MEi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_MEeg) << (3u64 & 63)).wrapping_add(7u64)))))]);
-          a_Mc2[ix(vb(vb(vb(v_MEi).wrapping_mul(320u64)).wrapping_add(vb(vb(vb(v_MEeg).wrapping_mul(10u64)).wrapping_add(0u64)))))] = vb(vb(v_MEec0) & 255u64);
-          a_Mc2[ix(vb(vb(vb(v_MEi).wrapping_mul(320u64)).wrapping_add(vb(vb(vb(v_MEeg).wrapping_mul(10u64)).wrapping_add(1u64)))))] = vb(vb(vb(vb(v_MEec0) >> (8u64 & 63)) | vb(vb(v_MEec1) << (2u64 & 63))) & 255u64);
-          a_Mc2[ix(vb(vb(vb(v_MEi).wrapping_mul(320u64)).wrapping_add(vb(vb(vb(v_MEeg).wrapping_mul(10u64)).wrapping_add(2u64)))))] = vb(vb(vb(vb(v_MEec1) >> (6u64 & 63)) | vb(vb(v_MEec2) << (4u64 & 63))) & 255u64);
-          a_Mc2[ix(vb(vb(vb(v_MEi).wrapping_mul(320u64)).wrapping_add(vb(vb(vb(v_MEeg).wrapping_mul(10u64)).wrapping_add(3u64)))))] = vb(vb(vb(vb(v_MEec2) >> (4u64 & 63)) | vb(vb(v_MEec3) << (6u64 & 63))) & 255u64);
-          a_Mc2[ix(vb(vb(vb(v_MEi).wrapping_mul(320u64)).wrapping_add(vb(vb(vb(v_MEeg).wrapping_mul(10u64)).wrapping_add(4u64)))))] = vb(vb(vb(v_MEec3) >> (2u64 & 63)) & 255u64);
-          a_Mc2[ix(vb(vb(vb(v_MEi).wrapping_mul(320u64)).wrapping_add(vb(vb(vb(v_MEeg).wrapping_mul(10u64)).wrapping_add(5u64)))))] = vb(vb(v_MEec4) & 255u64);
-          a_Mc2[ix(vb(vb(vb(v_MEi).wrapping_mul(320u64)).wrapping_add(vb(vb(vb(v_MEeg).wrapping_mul(10u64)).wrapping_add(6u64)))))] = vb(vb(vb(vb(v_MEec4) >> (8u64 & 63)) | vb(vb(v_MEec5) << (2u64 & 63))) & 255u64);
-          a_Mc2[ix(vb(vb(vb(v_MEi).wrapping_mul(320u64)).wrapping_add(vb(vb(vb(v_MEeg).wrapping_mul(10u64)).wrapping_add(7u64)))))] = vb(vb(vb(vb(v_MEec5) >> (6u64 & 63)) | vb(vb(v_MEec6) << (4u64 & 63))) & 255u64);
-          a_Mc2[ix(vb(vb(vb(v_MEi).wrapping_mul(320u64)).wrapping_add(vb(vb(vb(v_MEeg).wrapping_mul(10u64)).wrapping_add(8u64)))))] = vb(vb(vb(vb(v_MEec6) >> (4u64 & 63)) | vb(vb(v_MEec7) << (6u64 & 63))) & 255u64);
-          a_Mc2[ix(vb(vb(vb(v_MEi).wrapping_mul(320u64)).wrapping_add(vb(vb(vb(v_MEeg).wrapping_mul(10u64)).wrapping_add(9u64)))))] = vb(vb(vb(v_MEec7) >> (2u64 & 63)) & 255u64);
+          v_MEec0 = vb(a_MEU[ix(((v_MEi << (8u64 & 63)).wrapping_add(((v_MEeg << (3u64 & 63)).wrapping_add(0u64)))))]);
+          v_MEec1 = vb(a_MEU[ix(((v_MEi << (8u64 & 63)).wrapping_add(((v_MEeg << (3u64 & 63)).wrapping_add(1u64)))))]);
+          v_MEec2 = vb(a_MEU[ix(((v_MEi << (8u64 & 63)).wrapping_add(((v_MEeg << (3u64 & 63)).wrapping_add(2u64)))))]);
+          v_MEec3 = vb(a_MEU[ix(((v_MEi << (8u64 & 63)).wrapping_add(((v_MEeg << (3u64 & 63)).wrapping_add(3u64)))))]);
+          v_MEec4 = vb(a_MEU[ix(((v_MEi << (8u64 & 63)).wrapping_add(((v_MEeg << (3u64 & 63)).wrapping_add(4u64)))))]);
+          v_MEec5 = vb(a_MEU[ix(((v_MEi << (8u64 & 63)).wrapping_add(((v_MEeg << (3u64 & 63)).wrapping_add(5u64)))))]);
+          v_MEec6 = vb(a_MEU[ix(((v_MEi << (8u64 & 63)).wrapping_add(((v_MEeg << (3u64 & 63)).wrapping_add(6u64)))))]);
+          v_MEec7 = vb(a_MEU[ix(((v_MEi << (8u64 & 63)).wrapping_add(((v_MEeg << (3u64 & 63)).wrapping_add(7u64)))))]);
+          a_Mc2[ix(((v_MEi.wrapping_mul(320u64)).wrapping_add(((v_MEeg.wrapping_mul(10u64)).wrapping_add(0u64)))))] = vb(vb(v_MEec0) & 255u64);
+          a_Mc2[ix(((v_MEi.wrapping_mul(320u64)).wrapping_add(((v_MEeg.wrapping_mul(10u64)).wrapping_add(1u64)))))] = vb(vb(vb(vb(v_MEec0) >> (8u64 & 63)) | vb(vb(v_MEec1) << (2u64 & 63))) & 255u64);
+          a_Mc2[ix(((v_MEi.wrapping_mul(320u64)).wrapping_add(((v_MEeg.wrapping_mul(10u64)).wrapping_add(2u64)))))] = vb(vb(vb(vb(v_MEec1) >> (6u64 & 63)) | vb(vb(v_MEec2) << (4u64 & 63))) & 255u64);
+          a_Mc2[ix(((v_MEi.wrapping_mul(320u64)).wrapping_add(((v_MEeg.wrapping_mul(10u64)).wrapping_add(3u64)))))] = vb(vb(vb(vb(v_MEec2) >> (4u64 & 63)) | vb(vb(v_MEec3) << (6u64 & 63))) & 255u64);
+          a_Mc2[ix(((v_MEi.wrapping_mul(320u64)).wrapping_add(((v_MEeg.wrapping_mul(10u64)).wrapping_add(4u64)))))] = vb(vb(vb(v_MEec3) >> (2u64 & 63)) & 255u64);
+          a_Mc2[ix(((v_MEi.wrapping_mul(320u64)).wrapping_add(((v_MEeg.wrapping_mul(10u64)).wrapping_add(5u64)))))] = vb(vb(v_MEec4) & 255u64);
+          a_Mc2[ix(((v_MEi.wrapping_mul(320u64)).wrapping_add(((v_MEeg.wrapping_mul(10u64)).wrapping_add(6u64)))))] = vb(vb(vb(vb(v_MEec4) >> (8u64 & 63)) | vb(vb(v_MEec5) << (2u64 & 63))) & 255u64);
+          a_Mc2[ix(((v_MEi.wrapping_mul(320u64)).wrapping_add(((v_MEeg.wrapping_mul(10u64)).wrapping_add(7u64)))))] = vb(vb(vb(vb(v_MEec5) >> (6u64 & 63)) | vb(vb(v_MEec6) << (4u64 & 63))) & 255u64);
+          a_Mc2[ix(((v_MEi.wrapping_mul(320u64)).wrapping_add(((v_MEeg.wrapping_mul(10u64)).wrapping_add(8u64)))))] = vb(vb(vb(vb(v_MEec6) >> (4u64 & 63)) | vb(vb(v_MEec7) << (6u64 & 63))) & 255u64);
+          a_Mc2[ix(((v_MEi.wrapping_mul(320u64)).wrapping_add(((v_MEeg.wrapping_mul(10u64)).wrapping_add(9u64)))))] = vb(vb(vb(v_MEec7) >> (2u64 & 63)) & 255u64);
         }
       }
     }
@@ -6875,8 +6875,8 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MEsi = lo_1.wrapping_add(k_1);
-      v_MEsx = vb(a_MEW[ix(vb(v_MEsi))]);
-      a_MEW[ix(vb(v_MEsi))] = vb(vb(vb(vb(vb(vb(v_MEsx) << (4u64 & 63)).wrapping_add(1664u64)).wrapping_mul(330282857u64)) >> (40u64 & 63)) & 15u64);
+      v_MEsx = vb(a_MEW[ix(v_MEsi)]);
+      a_MEW[ix(v_MEsi)] = vb(vb(vb(vb(vb(vb(v_MEsx) << (4u64 & 63)).wrapping_add(1664u64)).wrapping_mul(330282857u64)) >> (40u64 & 63)) & 15u64);
     }
   }
   {
@@ -6885,18 +6885,18 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MEeg = lo_1.wrapping_add(k_1);
-      v_MEec0 = vb(a_MEW[ix(vb(vb(vb(v_MEeg) << (3u64 & 63)).wrapping_add(0u64)))]);
-      v_MEec1 = vb(a_MEW[ix(vb(vb(vb(v_MEeg) << (3u64 & 63)).wrapping_add(1u64)))]);
-      v_MEec2 = vb(a_MEW[ix(vb(vb(vb(v_MEeg) << (3u64 & 63)).wrapping_add(2u64)))]);
-      v_MEec3 = vb(a_MEW[ix(vb(vb(vb(v_MEeg) << (3u64 & 63)).wrapping_add(3u64)))]);
-      v_MEec4 = vb(a_MEW[ix(vb(vb(vb(v_MEeg) << (3u64 & 63)).wrapping_add(4u64)))]);
-      v_MEec5 = vb(a_MEW[ix(vb(vb(vb(v_MEeg) << (3u64 & 63)).wrapping_add(5u64)))]);
-      v_MEec6 = vb(a_MEW[ix(vb(vb(vb(v_MEeg) << (3u64 & 63)).wrapping_add(6u64)))]);
-      v_MEec7 = vb(a_MEW[ix(vb(vb(vb(v_MEeg) << (3u64 & 63)).wrapping_add(7u64)))]);
-      a_Mc2[ix(vb(960u64.wrapping_add(vb(vb(vb(v_MEeg).wrapping_mul(4u64)).wrapping_add(0u64)))))] = vb(vb(vb(v_MEec0) | vb(vb(v_MEec1) << (4u64 & 63))) & 255u64);
-      a_Mc2[ix(vb(960u64.wrapping_add(vb(vb(vb(v_MEeg).wrapping_mul(4u64)).wrapping_add(1u64)))))] = vb(vb(vb(v_MEec2) | vb(vb(v_MEec3) << (4u64 & 63))) & 255u64);
-      a_Mc2[ix(vb(960u64.wrapping_add(vb(vb(vb(v_MEeg).wrapping_mul(4u64)).wrapping_add(2u64)))))] = vb(vb(vb(v_MEec4) | vb(vb(v_MEec5) << (4u64 & 63))) & 255u64);
-      a_Mc2[ix(vb(960u64.wrapping_add(vb(vb(vb(v_MEeg).wrapping_mul(4u64)).wrapping_add(3u64)))))] = vb(vb(vb(v_MEec6) | vb(vb(v_MEec7) << (4u64 & 63))) & 255u64);
+      v_MEec0 = vb(a_MEW[ix(((v_MEeg << (3u64 & 63)).wrapping_add(0u64)))]);
+      v_MEec1 = vb(a_MEW[ix(((v_MEeg << (3u64 & 63)).wrapping_add(1u64)))]);
+      v_MEec2 = vb(a_MEW[ix(((v_MEeg << (3u64 & 63)).wrapping_add(2u64)))]);
+      v_MEec3 = vb(a_MEW[ix(((v_MEeg << (3u64 & 63)).wrapping_add(3u64)))]);
+      v_MEec4 = vb(a_MEW[ix(((v_MEeg << (3u64 & 63)).wrapping_add(4u64)))]);
+      v_MEec5 = vb(a_MEW[ix(((v_MEeg << (3u64 & 63)).wrapping_add(5u64)))]);
+      v_MEec6 = vb(a_MEW[ix(((v_MEeg << (3u64 & 63)).wrapping_add(6u64)))]);
+      v_MEec7 = vb(a_MEW[ix(((v_MEeg << (3u64 & 63)).wrapping_add(7u64)))]);
+      a_Mc2[ix((960u64.wrapping_add(((v_MEeg.wrapping_mul(4u64)).wrapping_add(0u64)))))] = vb(vb(vb(v_MEec0) | vb(vb(v_MEec1) << (4u64 & 63))) & 255u64);
+      a_Mc2[ix((960u64.wrapping_add(((v_MEeg.wrapping_mul(4u64)).wrapping_add(1u64)))))] = vb(vb(vb(v_MEec2) | vb(vb(v_MEec3) << (4u64 & 63))) & 255u64);
+      a_Mc2[ix((960u64.wrapping_add(((v_MEeg.wrapping_mul(4u64)).wrapping_add(2u64)))))] = vb(vb(vb(v_MEec4) | vb(vb(v_MEec5) << (4u64 & 63))) & 255u64);
+      a_Mc2[ix((960u64.wrapping_add(((v_MEeg.wrapping_mul(4u64)).wrapping_add(3u64)))))] = vb(vb(vb(v_MEec6) | vb(vb(v_MEec7) << (4u64 & 63))) & 255u64);
     }
   }
   v_Mqacc = 0u64;
@@ -6906,8 +6906,8 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_Mqi = lo_1.wrapping_add(k_1);
-      v_Mqx = vb(a_ct[ix(vb(v_Mqi))]);
-      v_Mqy = vb(a_Mc2[ix(vb(v_Mqi))]);
+      v_Mqx = vb(a_ct[ix(v_Mqi)]);
+      v_Mqy = vb(a_Mc2[ix(v_Mqi)]);
       v_Mqacc = vb(vb(v_Mqacc) | vb(vb(v_Mqx) ^ vb(v_Mqy)));
     }
   }
@@ -6918,8 +6918,8 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_Mci = lo_1.wrapping_add(k_1);
-      v_Mcx = vb(a_Mgo[ix(vb(v_Mci))]);
-      a_ss[ix(vb(v_Mci))] = vb(v_Mcx);
+      v_Mcx = vb(a_Mgo[ix(v_Mci)]);
+      a_ss[ix(v_Mci)] = vb(v_Mcx);
     }
   }
   v_Mvm = vb(0u64.wrapping_sub(vb(1u64.wrapping_sub(vb(v_Meq)))));
@@ -6929,9 +6929,9 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_Mvi = lo_1.wrapping_add(k_1);
-      v_Mvx = vb(a_ss[ix(vb(v_Mvi))]);
-      v_Mvy = vb(a_Mkb[ix(vb(v_Mvi))]);
-      a_ss[ix(vb(v_Mvi))] = vb(vb(v_Mvx) ^ vb(vb(v_Mvm) & vb(vb(v_Mvy) ^ vb(v_Mvx))));
+      v_Mvx = vb(a_ss[ix(v_Mvi)]);
+      v_Mvy = vb(a_Mkb[ix(v_Mvi)]);
+      a_ss[ix(v_Mvi)] = vb(vb(v_Mvx) ^ vb(vb(v_Mvm) & vb(vb(v_Mvy) ^ vb(v_Mvx))));
     }
   }
   wipe(&mut a_MEahfC);
@@ -7012,34 +7012,34 @@ pub(crate) fn ek_check(a_ek: &mut [u64]) -> u64 {
         let n_3: u64 = if hi_3 > lo_3 { hi_3 - lo_3 } else { 0 };
         for k_3 in 0..n_3 {
           v_Mdg = lo_3.wrapping_add(k_3);
-          v_Mdb0 = vb(a_ek[ix(vb(vb(vb(v_Mi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_Mdg).wrapping_mul(12u64)).wrapping_add(0u64)))))]);
-          v_Mdb1 = vb(a_ek[ix(vb(vb(vb(v_Mi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_Mdg).wrapping_mul(12u64)).wrapping_add(1u64)))))]);
-          v_Mdb2 = vb(a_ek[ix(vb(vb(vb(v_Mi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_Mdg).wrapping_mul(12u64)).wrapping_add(2u64)))))]);
-          v_Mdb3 = vb(a_ek[ix(vb(vb(vb(v_Mi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_Mdg).wrapping_mul(12u64)).wrapping_add(3u64)))))]);
-          v_Mdb4 = vb(a_ek[ix(vb(vb(vb(v_Mi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_Mdg).wrapping_mul(12u64)).wrapping_add(4u64)))))]);
-          v_Mdb5 = vb(a_ek[ix(vb(vb(vb(v_Mi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_Mdg).wrapping_mul(12u64)).wrapping_add(5u64)))))]);
-          v_Mdb6 = vb(a_ek[ix(vb(vb(vb(v_Mi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_Mdg).wrapping_mul(12u64)).wrapping_add(6u64)))))]);
-          v_Mdb7 = vb(a_ek[ix(vb(vb(vb(v_Mi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_Mdg).wrapping_mul(12u64)).wrapping_add(7u64)))))]);
-          v_Mdb8 = vb(a_ek[ix(vb(vb(vb(v_Mi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_Mdg).wrapping_mul(12u64)).wrapping_add(8u64)))))]);
-          v_Mdb9 = vb(a_ek[ix(vb(vb(vb(v_Mi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_Mdg).wrapping_mul(12u64)).wrapping_add(9u64)))))]);
-          v_Mdb10 = vb(a_ek[ix(vb(vb(vb(v_Mi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_Mdg).wrapping_mul(12u64)).wrapping_add(10u64)))))]);
-          v_Mdb11 = vb(a_ek[ix(vb(vb(vb(v_Mi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_Mdg).wrapping_mul(12u64)).wrapping_add(11u64)))))]);
+          v_Mdb0 = vb(a_ek[ix(((v_Mi.wrapping_mul(384u64)).wrapping_add(((v_Mdg.wrapping_mul(12u64)).wrapping_add(0u64)))))]);
+          v_Mdb1 = vb(a_ek[ix(((v_Mi.wrapping_mul(384u64)).wrapping_add(((v_Mdg.wrapping_mul(12u64)).wrapping_add(1u64)))))]);
+          v_Mdb2 = vb(a_ek[ix(((v_Mi.wrapping_mul(384u64)).wrapping_add(((v_Mdg.wrapping_mul(12u64)).wrapping_add(2u64)))))]);
+          v_Mdb3 = vb(a_ek[ix(((v_Mi.wrapping_mul(384u64)).wrapping_add(((v_Mdg.wrapping_mul(12u64)).wrapping_add(3u64)))))]);
+          v_Mdb4 = vb(a_ek[ix(((v_Mi.wrapping_mul(384u64)).wrapping_add(((v_Mdg.wrapping_mul(12u64)).wrapping_add(4u64)))))]);
+          v_Mdb5 = vb(a_ek[ix(((v_Mi.wrapping_mul(384u64)).wrapping_add(((v_Mdg.wrapping_mul(12u64)).wrapping_add(5u64)))))]);
+          v_Mdb6 = vb(a_ek[ix(((v_Mi.wrapping_mul(384u64)).wrapping_add(((v_Mdg.wrapping_mul(12u64)).wrapping_add(6u64)))))]);
+          v_Mdb7 = vb(a_ek[ix(((v_Mi.wrapping_mul(384u64)).wrapping_add(((v_Mdg.wrapping_mul(12u64)).wrapping_add(7u64)))))]);
+          v_Mdb8 = vb(a_ek[ix(((v_Mi.wrapping_mul(384u64)).wrapping_add(((v_Mdg.wrapping_mul(12u64)).wrapping_add(8u64)))))]);
+          v_Mdb9 = vb(a_ek[ix(((v_Mi.wrapping_mul(384u64)).wrapping_add(((v_Mdg.wrapping_mul(12u64)).wrapping_add(9u64)))))]);
+          v_Mdb10 = vb(a_ek[ix(((v_Mi.wrapping_mul(384u64)).wrapping_add(((v_Mdg.wrapping_mul(12u64)).wrapping_add(10u64)))))]);
+          v_Mdb11 = vb(a_ek[ix(((v_Mi.wrapping_mul(384u64)).wrapping_add(((v_Mdg.wrapping_mul(12u64)).wrapping_add(11u64)))))]);
           v_Mdx = vb(vb(vb(v_Mdb0) | vb(vb(v_Mdb1) << (8u64 & 63))) & 4095u64);
-          a_MT[ix(vb(vb(vb(v_Mi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_Mdg) << (3u64 & 63)).wrapping_add(0u64)))))] = vb(vb(vb(v_Mdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_Mdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MT[ix(((v_Mi << (8u64 & 63)).wrapping_add(((v_Mdg << (3u64 & 63)).wrapping_add(0u64)))))] = vb(vb(vb(v_Mdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_Mdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
           v_Mdx = vb(vb(vb(vb(v_Mdb1) >> (4u64 & 63)) | vb(vb(v_Mdb2) << (4u64 & 63))) & 4095u64);
-          a_MT[ix(vb(vb(vb(v_Mi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_Mdg) << (3u64 & 63)).wrapping_add(1u64)))))] = vb(vb(vb(v_Mdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_Mdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MT[ix(((v_Mi << (8u64 & 63)).wrapping_add(((v_Mdg << (3u64 & 63)).wrapping_add(1u64)))))] = vb(vb(vb(v_Mdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_Mdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
           v_Mdx = vb(vb(vb(v_Mdb3) | vb(vb(v_Mdb4) << (8u64 & 63))) & 4095u64);
-          a_MT[ix(vb(vb(vb(v_Mi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_Mdg) << (3u64 & 63)).wrapping_add(2u64)))))] = vb(vb(vb(v_Mdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_Mdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MT[ix(((v_Mi << (8u64 & 63)).wrapping_add(((v_Mdg << (3u64 & 63)).wrapping_add(2u64)))))] = vb(vb(vb(v_Mdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_Mdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
           v_Mdx = vb(vb(vb(vb(v_Mdb4) >> (4u64 & 63)) | vb(vb(v_Mdb5) << (4u64 & 63))) & 4095u64);
-          a_MT[ix(vb(vb(vb(v_Mi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_Mdg) << (3u64 & 63)).wrapping_add(3u64)))))] = vb(vb(vb(v_Mdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_Mdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MT[ix(((v_Mi << (8u64 & 63)).wrapping_add(((v_Mdg << (3u64 & 63)).wrapping_add(3u64)))))] = vb(vb(vb(v_Mdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_Mdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
           v_Mdx = vb(vb(vb(v_Mdb6) | vb(vb(v_Mdb7) << (8u64 & 63))) & 4095u64);
-          a_MT[ix(vb(vb(vb(v_Mi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_Mdg) << (3u64 & 63)).wrapping_add(4u64)))))] = vb(vb(vb(v_Mdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_Mdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MT[ix(((v_Mi << (8u64 & 63)).wrapping_add(((v_Mdg << (3u64 & 63)).wrapping_add(4u64)))))] = vb(vb(vb(v_Mdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_Mdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
           v_Mdx = vb(vb(vb(vb(v_Mdb7) >> (4u64 & 63)) | vb(vb(v_Mdb8) << (4u64 & 63))) & 4095u64);
-          a_MT[ix(vb(vb(vb(v_Mi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_Mdg) << (3u64 & 63)).wrapping_add(5u64)))))] = vb(vb(vb(v_Mdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_Mdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MT[ix(((v_Mi << (8u64 & 63)).wrapping_add(((v_Mdg << (3u64 & 63)).wrapping_add(5u64)))))] = vb(vb(vb(v_Mdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_Mdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
           v_Mdx = vb(vb(vb(v_Mdb9) | vb(vb(v_Mdb10) << (8u64 & 63))) & 4095u64);
-          a_MT[ix(vb(vb(vb(v_Mi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_Mdg) << (3u64 & 63)).wrapping_add(6u64)))))] = vb(vb(vb(v_Mdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_Mdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MT[ix(((v_Mi << (8u64 & 63)).wrapping_add(((v_Mdg << (3u64 & 63)).wrapping_add(6u64)))))] = vb(vb(vb(v_Mdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_Mdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
           v_Mdx = vb(vb(vb(vb(v_Mdb10) >> (4u64 & 63)) | vb(vb(v_Mdb11) << (4u64 & 63))) & 4095u64);
-          a_MT[ix(vb(vb(vb(v_Mi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_Mdg) << (3u64 & 63)).wrapping_add(7u64)))))] = vb(vb(vb(v_Mdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_Mdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
+          a_MT[ix(((v_Mi << (8u64 & 63)).wrapping_add(((v_Mdg << (3u64 & 63)).wrapping_add(7u64)))))] = vb(vb(vb(v_Mdx).wrapping_sub(3329u64)).wrapping_add(vb(3329u64 & vb(((vb(vb(v_Mdx).wrapping_sub(3329u64)) as i64) >> (63u64 & 63)) as u64))));
         }
       }
       {
@@ -7048,26 +7048,26 @@ pub(crate) fn ek_check(a_ek: &mut [u64]) -> u64 {
         let n_3: u64 = if hi_3 > lo_3 { hi_3 - lo_3 } else { 0 };
         for k_3 in 0..n_3 {
           v_Meg = lo_3.wrapping_add(k_3);
-          v_Mec0 = vb(a_MT[ix(vb(vb(vb(v_Mi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_Meg) << (3u64 & 63)).wrapping_add(0u64)))))]);
-          v_Mec1 = vb(a_MT[ix(vb(vb(vb(v_Mi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_Meg) << (3u64 & 63)).wrapping_add(1u64)))))]);
-          v_Mec2 = vb(a_MT[ix(vb(vb(vb(v_Mi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_Meg) << (3u64 & 63)).wrapping_add(2u64)))))]);
-          v_Mec3 = vb(a_MT[ix(vb(vb(vb(v_Mi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_Meg) << (3u64 & 63)).wrapping_add(3u64)))))]);
-          v_Mec4 = vb(a_MT[ix(vb(vb(vb(v_Mi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_Meg) << (3u64 & 63)).wrapping_add(4u64)))))]);
-          v_Mec5 = vb(a_MT[ix(vb(vb(vb(v_Mi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_Meg) << (3u64 & 63)).wrapping_add(5u64)))))]);
-          v_Mec6 = vb(a_MT[ix(vb(vb(vb(v_Mi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_Meg) << (3u64 & 63)).wrapping_add(6u64)))))]);
-          v_Mec7 = vb(a_MT[ix(vb(vb(vb(v_Mi) << (8u64 & 63)).wrapping_add(vb(vb(vb(v_Meg) << (3u64 & 63)).wrapping_add(7u64)))))]);
-          a_MB[ix(vb(vb(vb(v_Mi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_Meg).wrapping_mul(12u64)).wrapping_add(0u64)))))] = vb(vb(v_Mec0) & 255u64);
-          a_MB[ix(vb(vb(vb(v_Mi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_Meg).wrapping_mul(12u64)).wrapping_add(1u64)))))] = vb(vb(vb(vb(v_Mec0) >> (8u64 & 63)) | vb(vb(v_Mec1) << (4u64 & 63))) & 255u64);
-          a_MB[ix(vb(vb(vb(v_Mi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_Meg).wrapping_mul(12u64)).wrapping_add(2u64)))))] = vb(vb(vb(v_Mec1) >> (4u64 & 63)) & 255u64);
-          a_MB[ix(vb(vb(vb(v_Mi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_Meg).wrapping_mul(12u64)).wrapping_add(3u64)))))] = vb(vb(v_Mec2) & 255u64);
-          a_MB[ix(vb(vb(vb(v_Mi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_Meg).wrapping_mul(12u64)).wrapping_add(4u64)))))] = vb(vb(vb(vb(v_Mec2) >> (8u64 & 63)) | vb(vb(v_Mec3) << (4u64 & 63))) & 255u64);
-          a_MB[ix(vb(vb(vb(v_Mi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_Meg).wrapping_mul(12u64)).wrapping_add(5u64)))))] = vb(vb(vb(v_Mec3) >> (4u64 & 63)) & 255u64);
-          a_MB[ix(vb(vb(vb(v_Mi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_Meg).wrapping_mul(12u64)).wrapping_add(6u64)))))] = vb(vb(v_Mec4) & 255u64);
-          a_MB[ix(vb(vb(vb(v_Mi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_Meg).wrapping_mul(12u64)).wrapping_add(7u64)))))] = vb(vb(vb(vb(v_Mec4) >> (8u64 & 63)) | vb(vb(v_Mec5) << (4u64 & 63))) & 255u64);
-          a_MB[ix(vb(vb(vb(v_Mi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_Meg).wrapping_mul(12u64)).wrapping_add(8u64)))))] = vb(vb(vb(v_Mec5) >> (4u64 & 63)) & 255u64);
-          a_MB[ix(vb(vb(vb(v_Mi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_Meg).wrapping_mul(12u64)).wrapping_add(9u64)))))] = vb(vb(v_Mec6) & 255u64);
-          a_MB[ix(vb(vb(vb(v_Mi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_Meg).wrapping_mul(12u64)).wrapping_add(10u64)))))] = vb(vb(vb(vb(v_Mec6) >> (8u64 & 63)) | vb(vb(v_Mec7) << (4u64 & 63))) & 255u64);
-          a_MB[ix(vb(vb(vb(v_Mi).wrapping_mul(384u64)).wrapping_add(vb(vb(vb(v_Meg).wrapping_mul(12u64)).wrapping_add(11u64)))))] = vb(vb(vb(v_Mec7) >> (4u64 & 63)) & 255u64);
+          v_Mec0 = vb(a_MT[ix(((v_Mi << (8u64 & 63)).wrapping_add(((v_Meg << (3u64 & 63)).wrapping_add(0u64)))))]);
+          v_Mec1 = vb(a_MT[ix(((v_Mi << (8u64 & 63)).wrapping_add(((v_Meg << (3u64 & 63)).wrapping_add(1u64)))))]);
+          v_Mec2 = vb(a_MT[ix(((v_Mi << (8u64 & 63)).wrapping_add(((v_Meg << (3u64 & 63)).wrapping_add(2u64)))))]);
+          v_Mec3 = vb(a_MT[ix(((v_Mi << (8u64 & 63)).wrapping_add(((v_Meg << (3u64 & 63)).wrapping_add(3u64)))))]);
+          v_Mec4 = vb(a_MT[ix(((v_Mi << (8u64 & 63)).wrapping_add(((v_Meg << (3u64 & 63)).wrapping_add(4u64)))))]);
+          v_Mec5 = vb(a_MT[ix(((v_Mi << (8u64 & 63)).wrapping_add(((v_Meg << (3u64 & 63)).wrapping_add(5u64)))))]);
+          v_Mec6 = vb(a_MT[ix(((v_Mi << (8u64 & 63)).wrapping_add(((v_Meg << (3u64 & 63)).wrapping_add(6u64)))))]);
+          v_Mec7 = vb(a_MT[ix(((v_Mi << (8u64 & 63)).wrapping_add(((v_Meg << (3u64 & 63)).wrapping_add(7u64)))))]);
+          a_MB[ix(((v_Mi.wrapping_mul(384u64)).wrapping_add(((v_Meg.wrapping_mul(12u64)).wrapping_add(0u64)))))] = vb(vb(v_Mec0) & 255u64);
+          a_MB[ix(((v_Mi.wrapping_mul(384u64)).wrapping_add(((v_Meg.wrapping_mul(12u64)).wrapping_add(1u64)))))] = vb(vb(vb(vb(v_Mec0) >> (8u64 & 63)) | vb(vb(v_Mec1) << (4u64 & 63))) & 255u64);
+          a_MB[ix(((v_Mi.wrapping_mul(384u64)).wrapping_add(((v_Meg.wrapping_mul(12u64)).wrapping_add(2u64)))))] = vb(vb(vb(v_Mec1) >> (4u64 & 63)) & 255u64);
+          a_MB[ix(((v_Mi.wrapping_mul(384u64)).wrapping_add(((v_Meg.wrapping_mul(12u64)).wrapping_add(3u64)))))] = vb(vb(v_Mec2) & 255u64);
+          a_MB[ix(((v_Mi.wrapping_mul(384u64)).wrapping_add(((v_Meg.wrapping_mul(12u64)).wrapping_add(4u64)))))] = vb(vb(vb(vb(v_Mec2) >> (8u64 & 63)) | vb(vb(v_Mec3) << (4u64 & 63))) & 255u64);
+          a_MB[ix(((v_Mi.wrapping_mul(384u64)).wrapping_add(((v_Meg.wrapping_mul(12u64)).wrapping_add(5u64)))))] = vb(vb(vb(v_Mec3) >> (4u64 & 63)) & 255u64);
+          a_MB[ix(((v_Mi.wrapping_mul(384u64)).wrapping_add(((v_Meg.wrapping_mul(12u64)).wrapping_add(6u64)))))] = vb(vb(v_Mec4) & 255u64);
+          a_MB[ix(((v_Mi.wrapping_mul(384u64)).wrapping_add(((v_Meg.wrapping_mul(12u64)).wrapping_add(7u64)))))] = vb(vb(vb(vb(v_Mec4) >> (8u64 & 63)) | vb(vb(v_Mec5) << (4u64 & 63))) & 255u64);
+          a_MB[ix(((v_Mi.wrapping_mul(384u64)).wrapping_add(((v_Meg.wrapping_mul(12u64)).wrapping_add(8u64)))))] = vb(vb(vb(v_Mec5) >> (4u64 & 63)) & 255u64);
+          a_MB[ix(((v_Mi.wrapping_mul(384u64)).wrapping_add(((v_Meg.wrapping_mul(12u64)).wrapping_add(9u64)))))] = vb(vb(v_Mec6) & 255u64);
+          a_MB[ix(((v_Mi.wrapping_mul(384u64)).wrapping_add(((v_Meg.wrapping_mul(12u64)).wrapping_add(10u64)))))] = vb(vb(vb(vb(v_Mec6) >> (8u64 & 63)) | vb(vb(v_Mec7) << (4u64 & 63))) & 255u64);
+          a_MB[ix(((v_Mi.wrapping_mul(384u64)).wrapping_add(((v_Meg.wrapping_mul(12u64)).wrapping_add(11u64)))))] = vb(vb(vb(v_Mec7) >> (4u64 & 63)) & 255u64);
         }
       }
     }
@@ -7079,8 +7079,8 @@ pub(crate) fn ek_check(a_ek: &mut [u64]) -> u64 {
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_Mqi = lo_1.wrapping_add(k_1);
-      v_Mqx = vb(a_ek[ix(vb(v_Mqi))]);
-      v_Mqy = vb(a_MB[ix(vb(v_Mqi))]);
+      v_Mqx = vb(a_ek[ix(v_Mqi)]);
+      v_Mqy = vb(a_MB[ix(v_Mqi)]);
       v_Mqacc = vb(vb(v_Mqacc) | vb(vb(v_Mqx) ^ vb(v_Mqy)));
     }
   }
@@ -7176,7 +7176,7 @@ pub(crate) fn dk_check(a_dk: &mut [u64]) -> u64 {
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MHz = lo_1.wrapping_add(k_1);
-      a_MHS[ix(vb(v_MHz))] = 0u64;
+      a_MHS[ix(v_MHz)] = 0u64;
     }
   }
   {
@@ -7185,36 +7185,36 @@ pub(crate) fn dk_check(a_dk: &mut [u64]) -> u64 {
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_MHb = lo_1.wrapping_add(k_1);
-      if vb(vb(vb(v_MHb).wrapping_sub(8u64)) >> (63u64 & 63)) != 0 {
+      if ((v_MHb.wrapping_sub(8u64)) >> (63u64 & 63)) != 0 {
         {
           let lo_4: u64 = 0u64;
           let hi_4: u64 = 136u64;
           let n_4: u64 = if hi_4 > lo_4 { hi_4 - lo_4 } else { 0 };
           for k_4 in 0..n_4 {
             v_MHj = lo_4.wrapping_add(k_4);
-            v_MHx = vb(a_dk[ix(vb(vb(1152u64.wrapping_add(vb(vb(v_MHb).wrapping_mul(136u64)))).wrapping_add(vb(v_MHj))))]);
-            v_MHl = vb(a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))]);
-            a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(vb(v_MHx) << (vb(vb(vb(v_MHj) & 7u64) << (3u64 & 63)) & 63)));
+            v_MHx = vb(a_dk[ix(((1152u64.wrapping_add((v_MHb.wrapping_mul(136u64)))).wrapping_add(v_MHj)))]);
+            v_MHl = vb(a_MHS[ix((v_MHj >> (3u64 & 63)))]);
+            a_MHS[ix((v_MHj >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(vb(v_MHx) << (((v_MHj & 7u64) << (3u64 & 63)) & 63)));
           }
         }
       } else {
       }
-      if vb(1u64.wrapping_sub(vb(vb(vb(vb(v_MHb) ^ 8u64) | vb(0u64.wrapping_sub(vb(vb(v_MHb) ^ 8u64)))) >> (63u64 & 63)))) != 0 {
+      if (1u64.wrapping_sub((((v_MHb ^ 8u64) | (0u64.wrapping_sub((v_MHb ^ 8u64)))) >> (63u64 & 63)))) != 0 {
         {
           let lo_4: u64 = 0u64;
           let hi_4: u64 = 96u64;
           let n_4: u64 = if hi_4 > lo_4 { hi_4 - lo_4 } else { 0 };
           for k_4 in 0..n_4 {
             v_MHj = lo_4.wrapping_add(k_4);
-            v_MHx = vb(a_dk[ix(vb(vb(1152u64.wrapping_add(1088u64)).wrapping_add(vb(v_MHj))))]);
-            v_MHl = vb(a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))]);
-            a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(vb(v_MHx) << (vb(vb(vb(v_MHj) & 7u64) << (3u64 & 63)) & 63)));
+            v_MHx = vb(a_dk[ix(((1152u64.wrapping_add(1088u64)).wrapping_add(v_MHj)))]);
+            v_MHl = vb(a_MHS[ix((v_MHj >> (3u64 & 63)))]);
+            a_MHS[ix((v_MHj >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(vb(v_MHx) << (((v_MHj & 7u64) << (3u64 & 63)) & 63)));
           }
         }
-        v_MHl = vb(a_MHS[ix(vb(96u64 >> (3u64 & 63)))]);
-        a_MHS[ix(vb(96u64 >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(6u64 << (vb(vb(96u64 & 7u64) << (3u64 & 63)) & 63)));
-        v_MHl = vb(a_MHS[ix(vb(135u64 >> (3u64 & 63)))]);
-        a_MHS[ix(vb(135u64 >> (3u64 & 63)))] = vb(vb(v_MHl) ^ vb(128u64 << (vb(vb(135u64 & 7u64) << (3u64 & 63)) & 63)));
+        v_MHl = vb(a_MHS[ix((96u64 >> (3u64 & 63)))]);
+        a_MHS[ix((96u64 >> (3u64 & 63)))] = vb(vb(v_MHl) ^ (6u64 << (((96u64 & 7u64) << (3u64 & 63)) & 63)));
+        v_MHl = vb(a_MHS[ix((135u64 >> (3u64 & 63)))]);
+        a_MHS[ix((135u64 >> (3u64 & 63)))] = vb(vb(v_MHl) ^ (128u64 << (((135u64 & 7u64) << (3u64 & 63)) & 63)));
       } else {
       }
       a_MHfRC[ix(0u64)] = 1u64;
@@ -7357,8 +7357,8 @@ pub(crate) fn dk_check(a_dk: &mut [u64]) -> u64 {
           v_MHfa22 = vb(vb(v_MHfb22) ^ vb(vb(!vb(v_MHfb23)) & vb(v_MHfb24)));
           v_MHfa23 = vb(vb(v_MHfb23) ^ vb(vb(!vb(v_MHfb24)) & vb(v_MHfb20)));
           v_MHfa24 = vb(vb(v_MHfb24) ^ vb(vb(!vb(v_MHfb20)) & vb(v_MHfb21)));
-          v_MHfrc = vb(a_MHfRC[ix(vb(v_MHfir))]);
-          v_MHfa0 = vb(vb(v_MHfa0) ^ vb(v_MHfrc));
+          v_MHfrc = a_MHfRC[ix(v_MHfir)];
+          v_MHfa0 = vb(vb(v_MHfa0) ^ v_MHfrc);
         }
       }
       a_MHS[ix(0u64)] = vb(v_MHfa0);
@@ -7386,28 +7386,28 @@ pub(crate) fn dk_check(a_dk: &mut [u64]) -> u64 {
       a_MHS[ix(22u64)] = vb(v_MHfa22);
       a_MHS[ix(23u64)] = vb(v_MHfa23);
       a_MHS[ix(24u64)] = vb(v_MHfa24);
-      if vb(vb(1u64.wrapping_sub(vb(vb(vb(v_MHb).wrapping_sub(8u64)) >> (63u64 & 63)))) & vb(vb(vb(v_MHb).wrapping_sub(8u64)) >> (63u64 & 63))) != 0 {
+      if ((1u64.wrapping_sub(((v_MHb.wrapping_sub(8u64)) >> (63u64 & 63)))) & ((v_MHb.wrapping_sub(8u64)) >> (63u64 & 63))) != 0 {
         {
           let lo_4: u64 = 0u64;
           let hi_4: u64 = 136u64;
           let n_4: u64 = if hi_4 > lo_4 { hi_4 - lo_4 } else { 0 };
           for k_4 in 0..n_4 {
             v_MHj = lo_4.wrapping_add(k_4);
-            v_MHl = vb(a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))]);
-            a_Mh[ix(vb(vb(vb(vb(v_MHb).wrapping_sub(8u64)).wrapping_mul(136u64)).wrapping_add(vb(v_MHj))))] = vb(vb(vb(v_MHl) >> (vb(vb(vb(v_MHj) & 7u64) << (3u64 & 63)) & 63)) & 255u64);
+            v_MHl = vb(a_MHS[ix((v_MHj >> (3u64 & 63)))]);
+            a_Mh[ix((((v_MHb.wrapping_sub(8u64)).wrapping_mul(136u64)).wrapping_add(v_MHj)))] = vb(vb(vb(v_MHl) >> (((v_MHj & 7u64) << (3u64 & 63)) & 63)) & 255u64);
           }
         }
       } else {
       }
-      if vb(1u64.wrapping_sub(vb(vb(vb(vb(v_MHb) ^ 8u64) | vb(0u64.wrapping_sub(vb(vb(v_MHb) ^ 8u64)))) >> (63u64 & 63)))) != 0 {
+      if (1u64.wrapping_sub((((v_MHb ^ 8u64) | (0u64.wrapping_sub((v_MHb ^ 8u64)))) >> (63u64 & 63)))) != 0 {
         {
           let lo_4: u64 = 0u64;
           let hi_4: u64 = 32u64;
           let n_4: u64 = if hi_4 > lo_4 { hi_4 - lo_4 } else { 0 };
           for k_4 in 0..n_4 {
             v_MHj = lo_4.wrapping_add(k_4);
-            v_MHl = vb(a_MHS[ix(vb(vb(v_MHj) >> (3u64 & 63)))]);
-            a_Mh[ix(vb(v_MHj))] = vb(vb(vb(v_MHl) >> (vb(vb(vb(v_MHj) & 7u64) << (3u64 & 63)) & 63)) & 255u64);
+            v_MHl = vb(a_MHS[ix((v_MHj >> (3u64 & 63)))]);
+            a_Mh[ix(v_MHj)] = vb(vb(vb(v_MHl) >> (((v_MHj & 7u64) << (3u64 & 63)) & 63)) & 255u64);
           }
         }
       } else {
@@ -7420,8 +7420,8 @@ pub(crate) fn dk_check(a_dk: &mut [u64]) -> u64 {
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_Mci = lo_1.wrapping_add(k_1);
-      v_Mcx = vb(a_dk[ix(vb(2336u64.wrapping_add(vb(v_Mci))))]);
-      a_Mg[ix(vb(v_Mci))] = vb(v_Mcx);
+      v_Mcx = vb(a_dk[ix((2336u64.wrapping_add(v_Mci)))]);
+      a_Mg[ix(v_Mci)] = vb(v_Mcx);
     }
   }
   v_Mqacc = 0u64;
@@ -7431,8 +7431,8 @@ pub(crate) fn dk_check(a_dk: &mut [u64]) -> u64 {
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_Mqi = lo_1.wrapping_add(k_1);
-      v_Mqx = vb(a_Mh[ix(vb(v_Mqi))]);
-      v_Mqy = vb(a_Mg[ix(vb(v_Mqi))]);
+      v_Mqx = vb(a_Mh[ix(v_Mqi)]);
+      v_Mqy = vb(a_Mg[ix(v_Mqi)]);
       v_Mqacc = vb(vb(v_Mqacc) | vb(vb(v_Mqx) ^ vb(v_Mqy)));
     }
   }

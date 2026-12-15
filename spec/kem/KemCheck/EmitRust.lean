@@ -13,6 +13,10 @@ that run reached (for these programs indices depend only on public lengths, and 
 checks stop the program if one is ever exceeded), and the interpreter's outputs are the expected
 values. A parameter array the run grows beyond the size given is an error.
 
+Barriers go on the values `CT.EmitRust.strict` leaves secret: every parameter array is secret,
+the receiver's public key and the ciphertext included. Each function is printed only if `check`
+passes with that policy, evaluated here by compiled code, not by the kernel.
+
 Usage, from spec/kem: `lake exe emit-rust [DIR]` (default `rust`).
 -/
 
@@ -45,14 +49,19 @@ def gen (fn : String) (prog : Stmt) (ins : List (Arr × Array Word)) (outs : Lis
   for (a, n) in io do
     if arrSize σ a > n then throw <| IO.userError s!"{fn}: the run grows {a} to {arrSize σ a} > {n}"
   let tmp := EmitC.sizesFromRun σ (io.map (·.1))
+  let pol := EmitRust.strict prog (io.map (·.1))
+  unless check .std pol prog do
+    throw <| IO.userError s!"{fn}: check fails with every parameter array secret"
   let res := outs.map fun (a, n) => σ.take a n
   let line := s!"{fn}" ++
     ins.foldl (fun s (a, xs) => s ++ field a xs) "" ++ " ->" ++
     (outs.zip res).foldl (fun s ((a, _), xs) => s ++ field a xs) "" ++
     (match ret with | some x => s!" ret={σ.get x}" | none => "")
-  IO.println s!"{fn}: {tmp.length} temporary arrays"
+  IO.println (s!"{fn}: {tmp.length} temporary arrays; public without a barrier: " ++
+    s!"{pol.pubVars.length} of {(EmitC.dedup (EmitC.vars prog)).length} variables, " ++
+    s!"{pol.pubArrs.length} of {(EmitC.dedup (EmitRust.arrs prog)).length} arrays")
   (← IO.getStdout).flush
-  return (EmitRust.function fn prog io tmp ret, line, res.toArray)
+  return (EmitRust.function fn prog io tmp ret pol, line, res.toArray)
 
 /-- The module for one ML-KEM parameter set, and its test lines. The decapsulation case is run
 on the ciphertext encapsulation produced and on one with a byte changed. -/
