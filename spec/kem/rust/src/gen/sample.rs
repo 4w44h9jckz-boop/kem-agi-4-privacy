@@ -77,7 +77,7 @@ pub(crate) fn gen_matrix_5(a_rho: &mut [u64], a_A: &mut [u64]) {
     for k_1 in 0..n_1 {
       v_Tapi = lo_1.wrapping_add(k_1);
       v_Tapx = vb(a_rho[ix(v_Tapi)]);
-      a_TaB[ix(v_Tapi)] = vb(v_Tapx);
+      a_TaB[ix(v_Tapi)] = v_Tapx;
     }
   }
   {
@@ -111,13 +111,13 @@ pub(crate) fn gen_matrix_5(a_rho: &mut [u64], a_A: &mut [u64]) {
               v_Tahj = lo_5.wrapping_add(k_5);
               v_Tahx = vb(a_TaB[ix(v_Tahj)]);
               v_Tahl = vb(a_TaS[ix((v_Tahj >> (3u64 & 63)))]);
-              a_TaS[ix((v_Tahj >> (3u64 & 63)))] = vb(vb(v_Tahl) ^ vb(vb(v_Tahx) << (((v_Tahj & 7u64) << (3u64 & 63)) & 63)));
+              a_TaS[ix((v_Tahj >> (3u64 & 63)))] = vb(v_Tahl ^ vb(v_Tahx << (((v_Tahj & 7u64) << (3u64 & 63)) & 63)));
             }
           }
           v_Tahl = vb(a_TaS[ix((34u64 >> (3u64 & 63)))]);
-          a_TaS[ix((34u64 >> (3u64 & 63)))] = vb(vb(v_Tahl) ^ (31u64 << (((34u64 & 7u64) << (3u64 & 63)) & 63)));
+          a_TaS[ix((34u64 >> (3u64 & 63)))] = vb(v_Tahl ^ (31u64 << (((34u64 & 7u64) << (3u64 & 63)) & 63)));
           v_Tahl = vb(a_TaS[ix((167u64 >> (3u64 & 63)))]);
-          a_TaS[ix((167u64 >> (3u64 & 63)))] = vb(vb(v_Tahl) ^ (128u64 << (((167u64 & 7u64) << (3u64 & 63)) & 63)));
+          a_TaS[ix((167u64 >> (3u64 & 63)))] = vb(v_Tahl ^ (128u64 << (((167u64 & 7u64) << (3u64 & 63)) & 63)));
           v_Tao = (((v_Tai.wrapping_mul(3u64)).wrapping_add(v_Taj)) << (8u64 & 63));
           v_Tac = 0u64;
           {
@@ -140,14 +140,14 @@ pub(crate) fn gen_matrix_5(a_rho: &mut [u64], a_A: &mut [u64]) {
                       v_Tahfx = lo_9.wrapping_add(k_9);
                       v_Tahft = vb(a_TaS[ix(v_Tahfx)]);
                       v_Tahfu = vb(a_TaS[ix((v_Tahfx.wrapping_add(5u64)))]);
-                      v_Tahft = vb(vb(v_Tahft) ^ vb(v_Tahfu));
+                      v_Tahft = vb(v_Tahft ^ v_Tahfu);
                       v_Tahfu = vb(a_TaS[ix((v_Tahfx.wrapping_add(10u64)))]);
-                      v_Tahft = vb(vb(v_Tahft) ^ vb(v_Tahfu));
+                      v_Tahft = vb(v_Tahft ^ v_Tahfu);
                       v_Tahfu = vb(a_TaS[ix((v_Tahfx.wrapping_add(15u64)))]);
-                      v_Tahft = vb(vb(v_Tahft) ^ vb(v_Tahfu));
+                      v_Tahft = vb(v_Tahft ^ v_Tahfu);
                       v_Tahfu = vb(a_TaS[ix((v_Tahfx.wrapping_add(20u64)))]);
-                      v_Tahft = vb(vb(v_Tahft) ^ vb(v_Tahfu));
-                      a_TahfC[ix(v_Tahfx)] = vb(v_Tahft);
+                      v_Tahft = vb(v_Tahft ^ v_Tahfu);
+                      a_TahfC[ix(v_Tahfx)] = v_Tahft;
                     }
                   }
                   {
@@ -158,7 +158,7 @@ pub(crate) fn gen_matrix_5(a_rho: &mut [u64], a_A: &mut [u64]) {
                       v_Tahfx = lo_9.wrapping_add(k_9);
                       v_Tahft = vb(a_TahfC[ix((ct_mod((v_Tahfx.wrapping_add(4u64)), 5u64)))]);
                       v_Tahfu = vb(a_TahfC[ix((ct_mod((v_Tahfx.wrapping_add(1u64)), 5u64)))]);
-                      v_Tahft = vb(vb(v_Tahft) ^ vb(vb(vb(v_Tahfu) << (1u64 & 63)) | vb(vb(v_Tahfu) >> (63u64 & 63))));
+                      v_Tahft = vb(v_Tahft ^ vb(vb(v_Tahfu << (1u64 & 63)) | vb(v_Tahfu >> (63u64 & 63))));
                       {
                         let lo_11: u64 = 0u64;
                         let hi_11: u64 = 5u64;
@@ -166,61 +166,61 @@ pub(crate) fn gen_matrix_5(a_rho: &mut [u64], a_A: &mut [u64]) {
                         for k_11 in 0..n_11 {
                           v_Tahfy = lo_11.wrapping_add(k_11);
                           v_Tahfw = vb(a_TaS[ix((v_Tahfx.wrapping_add((v_Tahfy.wrapping_mul(5u64)))))]);
-                          a_TaS[ix((v_Tahfx.wrapping_add((v_Tahfy.wrapping_mul(5u64)))))] = vb(vb(v_Tahfw) ^ vb(v_Tahft));
+                          a_TaS[ix((v_Tahfx.wrapping_add((v_Tahfy.wrapping_mul(5u64)))))] = vb(v_Tahfw ^ v_Tahft);
                         }
                       }
                     }
                   }
                   v_Tahft = vb(a_TaS[ix(0u64)]);
-                  a_TahfB[ix(0u64)] = vb(vb(vb(v_Tahft) << (0u64 & 63)) | vb(vb(v_Tahft) >> (0u64 & 63)));
+                  a_TahfB[ix(0u64)] = vb(vb(v_Tahft << (0u64 & 63)) | vb(v_Tahft >> (0u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(1u64)]);
-                  a_TahfB[ix(10u64)] = vb(vb(vb(v_Tahft) << (1u64 & 63)) | vb(vb(v_Tahft) >> (63u64 & 63)));
+                  a_TahfB[ix(10u64)] = vb(vb(v_Tahft << (1u64 & 63)) | vb(v_Tahft >> (63u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(2u64)]);
-                  a_TahfB[ix(20u64)] = vb(vb(vb(v_Tahft) << (62u64 & 63)) | vb(vb(v_Tahft) >> (2u64 & 63)));
+                  a_TahfB[ix(20u64)] = vb(vb(v_Tahft << (62u64 & 63)) | vb(v_Tahft >> (2u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(3u64)]);
-                  a_TahfB[ix(5u64)] = vb(vb(vb(v_Tahft) << (28u64 & 63)) | vb(vb(v_Tahft) >> (36u64 & 63)));
+                  a_TahfB[ix(5u64)] = vb(vb(v_Tahft << (28u64 & 63)) | vb(v_Tahft >> (36u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(4u64)]);
-                  a_TahfB[ix(15u64)] = vb(vb(vb(v_Tahft) << (27u64 & 63)) | vb(vb(v_Tahft) >> (37u64 & 63)));
+                  a_TahfB[ix(15u64)] = vb(vb(v_Tahft << (27u64 & 63)) | vb(v_Tahft >> (37u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(5u64)]);
-                  a_TahfB[ix(16u64)] = vb(vb(vb(v_Tahft) << (36u64 & 63)) | vb(vb(v_Tahft) >> (28u64 & 63)));
+                  a_TahfB[ix(16u64)] = vb(vb(v_Tahft << (36u64 & 63)) | vb(v_Tahft >> (28u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(6u64)]);
-                  a_TahfB[ix(1u64)] = vb(vb(vb(v_Tahft) << (44u64 & 63)) | vb(vb(v_Tahft) >> (20u64 & 63)));
+                  a_TahfB[ix(1u64)] = vb(vb(v_Tahft << (44u64 & 63)) | vb(v_Tahft >> (20u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(7u64)]);
-                  a_TahfB[ix(11u64)] = vb(vb(vb(v_Tahft) << (6u64 & 63)) | vb(vb(v_Tahft) >> (58u64 & 63)));
+                  a_TahfB[ix(11u64)] = vb(vb(v_Tahft << (6u64 & 63)) | vb(v_Tahft >> (58u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(8u64)]);
-                  a_TahfB[ix(21u64)] = vb(vb(vb(v_Tahft) << (55u64 & 63)) | vb(vb(v_Tahft) >> (9u64 & 63)));
+                  a_TahfB[ix(21u64)] = vb(vb(v_Tahft << (55u64 & 63)) | vb(v_Tahft >> (9u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(9u64)]);
-                  a_TahfB[ix(6u64)] = vb(vb(vb(v_Tahft) << (20u64 & 63)) | vb(vb(v_Tahft) >> (44u64 & 63)));
+                  a_TahfB[ix(6u64)] = vb(vb(v_Tahft << (20u64 & 63)) | vb(v_Tahft >> (44u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(10u64)]);
-                  a_TahfB[ix(7u64)] = vb(vb(vb(v_Tahft) << (3u64 & 63)) | vb(vb(v_Tahft) >> (61u64 & 63)));
+                  a_TahfB[ix(7u64)] = vb(vb(v_Tahft << (3u64 & 63)) | vb(v_Tahft >> (61u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(11u64)]);
-                  a_TahfB[ix(17u64)] = vb(vb(vb(v_Tahft) << (10u64 & 63)) | vb(vb(v_Tahft) >> (54u64 & 63)));
+                  a_TahfB[ix(17u64)] = vb(vb(v_Tahft << (10u64 & 63)) | vb(v_Tahft >> (54u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(12u64)]);
-                  a_TahfB[ix(2u64)] = vb(vb(vb(v_Tahft) << (43u64 & 63)) | vb(vb(v_Tahft) >> (21u64 & 63)));
+                  a_TahfB[ix(2u64)] = vb(vb(v_Tahft << (43u64 & 63)) | vb(v_Tahft >> (21u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(13u64)]);
-                  a_TahfB[ix(12u64)] = vb(vb(vb(v_Tahft) << (25u64 & 63)) | vb(vb(v_Tahft) >> (39u64 & 63)));
+                  a_TahfB[ix(12u64)] = vb(vb(v_Tahft << (25u64 & 63)) | vb(v_Tahft >> (39u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(14u64)]);
-                  a_TahfB[ix(22u64)] = vb(vb(vb(v_Tahft) << (39u64 & 63)) | vb(vb(v_Tahft) >> (25u64 & 63)));
+                  a_TahfB[ix(22u64)] = vb(vb(v_Tahft << (39u64 & 63)) | vb(v_Tahft >> (25u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(15u64)]);
-                  a_TahfB[ix(23u64)] = vb(vb(vb(v_Tahft) << (41u64 & 63)) | vb(vb(v_Tahft) >> (23u64 & 63)));
+                  a_TahfB[ix(23u64)] = vb(vb(v_Tahft << (41u64 & 63)) | vb(v_Tahft >> (23u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(16u64)]);
-                  a_TahfB[ix(8u64)] = vb(vb(vb(v_Tahft) << (45u64 & 63)) | vb(vb(v_Tahft) >> (19u64 & 63)));
+                  a_TahfB[ix(8u64)] = vb(vb(v_Tahft << (45u64 & 63)) | vb(v_Tahft >> (19u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(17u64)]);
-                  a_TahfB[ix(18u64)] = vb(vb(vb(v_Tahft) << (15u64 & 63)) | vb(vb(v_Tahft) >> (49u64 & 63)));
+                  a_TahfB[ix(18u64)] = vb(vb(v_Tahft << (15u64 & 63)) | vb(v_Tahft >> (49u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(18u64)]);
-                  a_TahfB[ix(3u64)] = vb(vb(vb(v_Tahft) << (21u64 & 63)) | vb(vb(v_Tahft) >> (43u64 & 63)));
+                  a_TahfB[ix(3u64)] = vb(vb(v_Tahft << (21u64 & 63)) | vb(v_Tahft >> (43u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(19u64)]);
-                  a_TahfB[ix(13u64)] = vb(vb(vb(v_Tahft) << (8u64 & 63)) | vb(vb(v_Tahft) >> (56u64 & 63)));
+                  a_TahfB[ix(13u64)] = vb(vb(v_Tahft << (8u64 & 63)) | vb(v_Tahft >> (56u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(20u64)]);
-                  a_TahfB[ix(14u64)] = vb(vb(vb(v_Tahft) << (18u64 & 63)) | vb(vb(v_Tahft) >> (46u64 & 63)));
+                  a_TahfB[ix(14u64)] = vb(vb(v_Tahft << (18u64 & 63)) | vb(v_Tahft >> (46u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(21u64)]);
-                  a_TahfB[ix(24u64)] = vb(vb(vb(v_Tahft) << (2u64 & 63)) | vb(vb(v_Tahft) >> (62u64 & 63)));
+                  a_TahfB[ix(24u64)] = vb(vb(v_Tahft << (2u64 & 63)) | vb(v_Tahft >> (62u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(22u64)]);
-                  a_TahfB[ix(9u64)] = vb(vb(vb(v_Tahft) << (61u64 & 63)) | vb(vb(v_Tahft) >> (3u64 & 63)));
+                  a_TahfB[ix(9u64)] = vb(vb(v_Tahft << (61u64 & 63)) | vb(v_Tahft >> (3u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(23u64)]);
-                  a_TahfB[ix(19u64)] = vb(vb(vb(v_Tahft) << (56u64 & 63)) | vb(vb(v_Tahft) >> (8u64 & 63)));
+                  a_TahfB[ix(19u64)] = vb(vb(v_Tahft << (56u64 & 63)) | vb(v_Tahft >> (8u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(24u64)]);
-                  a_TahfB[ix(4u64)] = vb(vb(vb(v_Tahft) << (14u64 & 63)) | vb(vb(v_Tahft) >> (50u64 & 63)));
+                  a_TahfB[ix(4u64)] = vb(vb(v_Tahft << (14u64 & 63)) | vb(v_Tahft >> (50u64 & 63)));
                   {
                     let lo_9: u64 = 0u64;
                     let hi_9: u64 = 5u64;
@@ -236,14 +236,14 @@ pub(crate) fn gen_matrix_5(a_rho: &mut [u64], a_A: &mut [u64]) {
                           v_Tahft = vb(a_TahfB[ix((v_Tahfx.wrapping_add((v_Tahfy.wrapping_mul(5u64)))))]);
                           v_Tahfu = vb(a_TahfB[ix(((ct_mod((v_Tahfx.wrapping_add(1u64)), 5u64)).wrapping_add((v_Tahfy.wrapping_mul(5u64)))))]);
                           v_Tahfw = vb(a_TahfB[ix(((ct_mod((v_Tahfx.wrapping_add(2u64)), 5u64)).wrapping_add((v_Tahfy.wrapping_mul(5u64)))))]);
-                          a_TaS[ix((v_Tahfx.wrapping_add((v_Tahfy.wrapping_mul(5u64)))))] = vb(vb(v_Tahft) ^ vb(vb(!vb(v_Tahfu)) & vb(v_Tahfw)));
+                          a_TaS[ix((v_Tahfx.wrapping_add((v_Tahfy.wrapping_mul(5u64)))))] = vb(v_Tahft ^ vb(vb(!v_Tahfu) & v_Tahfw));
                         }
                       }
                     }
                   }
                   v_Tahft = a_TahfK[ix(v_Tahfr)];
                   v_Tahfu = vb(a_TaS[ix(0u64)]);
-                  a_TaS[ix(0u64)] = vb(vb(v_Tahfu) ^ vb(v_Tahft));
+                  a_TaS[ix(0u64)] = vb(v_Tahfu ^ v_Tahft);
                 }
               }
               {
@@ -253,7 +253,7 @@ pub(crate) fn gen_matrix_5(a_rho: &mut [u64], a_A: &mut [u64]) {
                 for k_7 in 0..n_7 {
                   v_Tahj = lo_7.wrapping_add(k_7);
                   v_Tahl = vb(a_TaS[ix((v_Tahj >> (3u64 & 63)))]);
-                  a_TaC[ix(v_Tahj)] = vb(vb(vb(v_Tahl) >> (((v_Tahj & 7u64) << (3u64 & 63)) & 63)) & 255u64);
+                  a_TaC[ix(v_Tahj)] = vb(vb(v_Tahl >> (((v_Tahj & 7u64) << (3u64 & 63)) & 63)) & 255u64);
                 }
               }
               {
@@ -265,14 +265,14 @@ pub(crate) fn gen_matrix_5(a_rho: &mut [u64], a_A: &mut [u64]) {
                   v_Tab0 = vb(a_TaC[ix((v_Tat.wrapping_mul(3u64)))]);
                   v_Tab1 = vb(a_TaC[ix(((v_Tat.wrapping_mul(3u64)).wrapping_add(1u64)))]);
                   v_Tab2 = vb(a_TaC[ix(((v_Tat.wrapping_mul(3u64)).wrapping_add(2u64)))]);
-                  v_Tae = vb(vb(v_Tab0) | vb(vb(vb(v_Tab1) & 15u64) << (8u64 & 63)));
-                  v_Taa = vb(vb(vb(v_Tae).wrapping_sub(3329u64)) >> (63u64 & 63));
-                  a_TaW[ix(((v_Tak.wrapping_mul(112u64)).wrapping_add((v_Tat.wrapping_mul(2u64)))))] = vb(vb(0u64.wrapping_sub(vb(v_Taa))) & vb(vb((1u64 << (31u64 & 63)) | vb(vb(((v_Tak.wrapping_mul(112u64)).wrapping_add((v_Tat.wrapping_mul(2u64)))).wrapping_sub(vb(v_Tac))) << (16u64 & 63))) | vb(v_Tae)));
-                  v_Tac = vb(vb(v_Tac).wrapping_add(vb(v_Taa)));
-                  v_Tae = vb(vb(vb(v_Tab1) >> (4u64 & 63)) | vb(vb(v_Tab2) << (4u64 & 63)));
-                  v_Taa = vb(vb(vb(v_Tae).wrapping_sub(3329u64)) >> (63u64 & 63));
-                  a_TaW[ix((((v_Tak.wrapping_mul(112u64)).wrapping_add((v_Tat.wrapping_mul(2u64)))).wrapping_add(1u64)))] = vb(vb(0u64.wrapping_sub(vb(v_Taa))) & vb(vb((1u64 << (31u64 & 63)) | vb(vb((((v_Tak.wrapping_mul(112u64)).wrapping_add((v_Tat.wrapping_mul(2u64)))).wrapping_add(1u64)).wrapping_sub(vb(v_Tac))) << (16u64 & 63))) | vb(v_Tae)));
-                  v_Tac = vb(vb(v_Tac).wrapping_add(vb(v_Taa)));
+                  v_Tae = vb(v_Tab0 | vb(vb(v_Tab1 & 15u64) << (8u64 & 63)));
+                  v_Taa = vb(vb(v_Tae.wrapping_sub(3329u64)) >> (63u64 & 63));
+                  a_TaW[ix(((v_Tak.wrapping_mul(112u64)).wrapping_add((v_Tat.wrapping_mul(2u64)))))] = vb(vb(0u64.wrapping_sub(v_Taa)) & vb(vb((1u64 << (31u64 & 63)) | vb(vb(((v_Tak.wrapping_mul(112u64)).wrapping_add((v_Tat.wrapping_mul(2u64)))).wrapping_sub(v_Tac)) << (16u64 & 63))) | v_Tae));
+                  v_Tac = vb(v_Tac.wrapping_add(v_Taa));
+                  v_Tae = vb(vb(v_Tab1 >> (4u64 & 63)) | vb(v_Tab2 << (4u64 & 63)));
+                  v_Taa = vb(vb(v_Tae.wrapping_sub(3329u64)) >> (63u64 & 63));
+                  a_TaW[ix((((v_Tak.wrapping_mul(112u64)).wrapping_add((v_Tat.wrapping_mul(2u64)))).wrapping_add(1u64)))] = vb(vb(0u64.wrapping_sub(v_Taa)) & vb(vb((1u64 << (31u64 & 63)) | vb(vb((((v_Tak.wrapping_mul(112u64)).wrapping_add((v_Tat.wrapping_mul(2u64)))).wrapping_add(1u64)).wrapping_sub(v_Tac)) << (16u64 & 63))) | v_Tae));
+                  v_Tac = vb(v_Tac.wrapping_add(v_Taa));
                 }
               }
             }
@@ -291,7 +291,7 @@ pub(crate) fn gen_matrix_5(a_rho: &mut [u64], a_A: &mut [u64]) {
                   v_Tas = lo_7.wrapping_add(k_7);
                   v_Tax = vb(a_TaW[ix(v_Tas)]);
                   v_Tay = vb(a_TaW[ix((v_Tas.wrapping_add((1u64 << (v_Tar & 63)))))]);
-                  a_TaW[ix(v_Tas)] = vb(vb(vb(v_Tay) & vb(0u64.wrapping_sub(vb(vb(vb(vb(v_Tay) >> (31u64 & 63)) & vb(vb(v_Tay) >> ((v_Tar.wrapping_add(16u64)) & 63))) & 1u64)))) | vb(vb(v_Tax) & vb(0u64.wrapping_sub(vb(vb(vb(vb(v_Tax) >> (31u64 & 63)) & vb(vb(vb(v_Tax) >> ((v_Tar.wrapping_add(16u64)) & 63)) ^ 1u64)) & 1u64)))));
+                  a_TaW[ix(v_Tas)] = vb(vb(v_Tay & vb(0u64.wrapping_sub(vb(vb(vb(v_Tay >> (31u64 & 63)) & vb(v_Tay >> ((v_Tar.wrapping_add(16u64)) & 63))) & 1u64)))) | vb(v_Tax & vb(0u64.wrapping_sub(vb(vb(vb(v_Tax >> (31u64 & 63)) & vb(vb(v_Tax >> ((v_Tar.wrapping_add(16u64)) & 63)) ^ 1u64)) & 1u64)))));
                 }
               }
               {
@@ -301,7 +301,7 @@ pub(crate) fn gen_matrix_5(a_rho: &mut [u64], a_A: &mut [u64]) {
                 for k_7 in 0..n_7 {
                   v_Tas = lo_7.wrapping_add(k_7);
                   v_Tax = vb(a_TaW[ix(v_Tas)]);
-                  a_TaW[ix(v_Tas)] = vb(vb(v_Tax) & vb(0u64.wrapping_sub(vb(vb(vb(vb(v_Tax) >> (31u64 & 63)) & vb(vb(vb(v_Tax) >> ((v_Tar.wrapping_add(16u64)) & 63)) ^ 1u64)) & 1u64))));
+                  a_TaW[ix(v_Tas)] = vb(v_Tax & vb(0u64.wrapping_sub(vb(vb(vb(v_Tax >> (31u64 & 63)) & vb(vb(v_Tax >> ((v_Tar.wrapping_add(16u64)) & 63)) ^ 1u64)) & 1u64))));
                 }
               }
             }
@@ -313,13 +313,13 @@ pub(crate) fn gen_matrix_5(a_rho: &mut [u64], a_A: &mut [u64]) {
             for k_5 in 0..n_5 {
               v_Tas = lo_5.wrapping_add(k_5);
               v_Tax = vb(a_TaW[ix(v_Tas)]);
-              a_A[ix((v_Tao.wrapping_add(v_Tas)))] = vb(vb(v_Tax) & 4095u64);
+              a_A[ix((v_Tao.wrapping_add(v_Tas)))] = vb(v_Tax & 4095u64);
             }
           }
-          v_Taf = vb(vb(vb(v_Tac).wrapping_sub(256u64)) >> (63u64 & 63));
+          v_Taf = vb(vb(v_Tac.wrapping_sub(256u64)) >> (63u64 & 63));
           declassified(&v_Taf);
           if v_Taf != 0 {
-            v_Tan = vb(v_Tac);
+            v_Tan = v_Tac;
             declassified(&v_Tan);
             for _ in 0..1024u64 {
               if ((v_Tan.wrapping_sub(256u64)) >> (63u64 & 63)) == 0 {
@@ -339,14 +339,14 @@ pub(crate) fn gen_matrix_5(a_rho: &mut [u64], a_A: &mut [u64]) {
                       v_Tahfx = lo_9.wrapping_add(k_9);
                       v_Tahft = vb(a_TaS[ix(v_Tahfx)]);
                       v_Tahfu = vb(a_TaS[ix((v_Tahfx.wrapping_add(5u64)))]);
-                      v_Tahft = vb(vb(v_Tahft) ^ vb(v_Tahfu));
+                      v_Tahft = vb(v_Tahft ^ v_Tahfu);
                       v_Tahfu = vb(a_TaS[ix((v_Tahfx.wrapping_add(10u64)))]);
-                      v_Tahft = vb(vb(v_Tahft) ^ vb(v_Tahfu));
+                      v_Tahft = vb(v_Tahft ^ v_Tahfu);
                       v_Tahfu = vb(a_TaS[ix((v_Tahfx.wrapping_add(15u64)))]);
-                      v_Tahft = vb(vb(v_Tahft) ^ vb(v_Tahfu));
+                      v_Tahft = vb(v_Tahft ^ v_Tahfu);
                       v_Tahfu = vb(a_TaS[ix((v_Tahfx.wrapping_add(20u64)))]);
-                      v_Tahft = vb(vb(v_Tahft) ^ vb(v_Tahfu));
-                      a_TahfC[ix(v_Tahfx)] = vb(v_Tahft);
+                      v_Tahft = vb(v_Tahft ^ v_Tahfu);
+                      a_TahfC[ix(v_Tahfx)] = v_Tahft;
                     }
                   }
                   {
@@ -357,7 +357,7 @@ pub(crate) fn gen_matrix_5(a_rho: &mut [u64], a_A: &mut [u64]) {
                       v_Tahfx = lo_9.wrapping_add(k_9);
                       v_Tahft = vb(a_TahfC[ix((ct_mod((v_Tahfx.wrapping_add(4u64)), 5u64)))]);
                       v_Tahfu = vb(a_TahfC[ix((ct_mod((v_Tahfx.wrapping_add(1u64)), 5u64)))]);
-                      v_Tahft = vb(vb(v_Tahft) ^ vb(vb(vb(v_Tahfu) << (1u64 & 63)) | vb(vb(v_Tahfu) >> (63u64 & 63))));
+                      v_Tahft = vb(v_Tahft ^ vb(vb(v_Tahfu << (1u64 & 63)) | vb(v_Tahfu >> (63u64 & 63))));
                       {
                         let lo_11: u64 = 0u64;
                         let hi_11: u64 = 5u64;
@@ -365,61 +365,61 @@ pub(crate) fn gen_matrix_5(a_rho: &mut [u64], a_A: &mut [u64]) {
                         for k_11 in 0..n_11 {
                           v_Tahfy = lo_11.wrapping_add(k_11);
                           v_Tahfw = vb(a_TaS[ix((v_Tahfx.wrapping_add((v_Tahfy.wrapping_mul(5u64)))))]);
-                          a_TaS[ix((v_Tahfx.wrapping_add((v_Tahfy.wrapping_mul(5u64)))))] = vb(vb(v_Tahfw) ^ vb(v_Tahft));
+                          a_TaS[ix((v_Tahfx.wrapping_add((v_Tahfy.wrapping_mul(5u64)))))] = vb(v_Tahfw ^ v_Tahft);
                         }
                       }
                     }
                   }
                   v_Tahft = vb(a_TaS[ix(0u64)]);
-                  a_TahfB[ix(0u64)] = vb(vb(vb(v_Tahft) << (0u64 & 63)) | vb(vb(v_Tahft) >> (0u64 & 63)));
+                  a_TahfB[ix(0u64)] = vb(vb(v_Tahft << (0u64 & 63)) | vb(v_Tahft >> (0u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(1u64)]);
-                  a_TahfB[ix(10u64)] = vb(vb(vb(v_Tahft) << (1u64 & 63)) | vb(vb(v_Tahft) >> (63u64 & 63)));
+                  a_TahfB[ix(10u64)] = vb(vb(v_Tahft << (1u64 & 63)) | vb(v_Tahft >> (63u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(2u64)]);
-                  a_TahfB[ix(20u64)] = vb(vb(vb(v_Tahft) << (62u64 & 63)) | vb(vb(v_Tahft) >> (2u64 & 63)));
+                  a_TahfB[ix(20u64)] = vb(vb(v_Tahft << (62u64 & 63)) | vb(v_Tahft >> (2u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(3u64)]);
-                  a_TahfB[ix(5u64)] = vb(vb(vb(v_Tahft) << (28u64 & 63)) | vb(vb(v_Tahft) >> (36u64 & 63)));
+                  a_TahfB[ix(5u64)] = vb(vb(v_Tahft << (28u64 & 63)) | vb(v_Tahft >> (36u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(4u64)]);
-                  a_TahfB[ix(15u64)] = vb(vb(vb(v_Tahft) << (27u64 & 63)) | vb(vb(v_Tahft) >> (37u64 & 63)));
+                  a_TahfB[ix(15u64)] = vb(vb(v_Tahft << (27u64 & 63)) | vb(v_Tahft >> (37u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(5u64)]);
-                  a_TahfB[ix(16u64)] = vb(vb(vb(v_Tahft) << (36u64 & 63)) | vb(vb(v_Tahft) >> (28u64 & 63)));
+                  a_TahfB[ix(16u64)] = vb(vb(v_Tahft << (36u64 & 63)) | vb(v_Tahft >> (28u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(6u64)]);
-                  a_TahfB[ix(1u64)] = vb(vb(vb(v_Tahft) << (44u64 & 63)) | vb(vb(v_Tahft) >> (20u64 & 63)));
+                  a_TahfB[ix(1u64)] = vb(vb(v_Tahft << (44u64 & 63)) | vb(v_Tahft >> (20u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(7u64)]);
-                  a_TahfB[ix(11u64)] = vb(vb(vb(v_Tahft) << (6u64 & 63)) | vb(vb(v_Tahft) >> (58u64 & 63)));
+                  a_TahfB[ix(11u64)] = vb(vb(v_Tahft << (6u64 & 63)) | vb(v_Tahft >> (58u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(8u64)]);
-                  a_TahfB[ix(21u64)] = vb(vb(vb(v_Tahft) << (55u64 & 63)) | vb(vb(v_Tahft) >> (9u64 & 63)));
+                  a_TahfB[ix(21u64)] = vb(vb(v_Tahft << (55u64 & 63)) | vb(v_Tahft >> (9u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(9u64)]);
-                  a_TahfB[ix(6u64)] = vb(vb(vb(v_Tahft) << (20u64 & 63)) | vb(vb(v_Tahft) >> (44u64 & 63)));
+                  a_TahfB[ix(6u64)] = vb(vb(v_Tahft << (20u64 & 63)) | vb(v_Tahft >> (44u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(10u64)]);
-                  a_TahfB[ix(7u64)] = vb(vb(vb(v_Tahft) << (3u64 & 63)) | vb(vb(v_Tahft) >> (61u64 & 63)));
+                  a_TahfB[ix(7u64)] = vb(vb(v_Tahft << (3u64 & 63)) | vb(v_Tahft >> (61u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(11u64)]);
-                  a_TahfB[ix(17u64)] = vb(vb(vb(v_Tahft) << (10u64 & 63)) | vb(vb(v_Tahft) >> (54u64 & 63)));
+                  a_TahfB[ix(17u64)] = vb(vb(v_Tahft << (10u64 & 63)) | vb(v_Tahft >> (54u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(12u64)]);
-                  a_TahfB[ix(2u64)] = vb(vb(vb(v_Tahft) << (43u64 & 63)) | vb(vb(v_Tahft) >> (21u64 & 63)));
+                  a_TahfB[ix(2u64)] = vb(vb(v_Tahft << (43u64 & 63)) | vb(v_Tahft >> (21u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(13u64)]);
-                  a_TahfB[ix(12u64)] = vb(vb(vb(v_Tahft) << (25u64 & 63)) | vb(vb(v_Tahft) >> (39u64 & 63)));
+                  a_TahfB[ix(12u64)] = vb(vb(v_Tahft << (25u64 & 63)) | vb(v_Tahft >> (39u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(14u64)]);
-                  a_TahfB[ix(22u64)] = vb(vb(vb(v_Tahft) << (39u64 & 63)) | vb(vb(v_Tahft) >> (25u64 & 63)));
+                  a_TahfB[ix(22u64)] = vb(vb(v_Tahft << (39u64 & 63)) | vb(v_Tahft >> (25u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(15u64)]);
-                  a_TahfB[ix(23u64)] = vb(vb(vb(v_Tahft) << (41u64 & 63)) | vb(vb(v_Tahft) >> (23u64 & 63)));
+                  a_TahfB[ix(23u64)] = vb(vb(v_Tahft << (41u64 & 63)) | vb(v_Tahft >> (23u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(16u64)]);
-                  a_TahfB[ix(8u64)] = vb(vb(vb(v_Tahft) << (45u64 & 63)) | vb(vb(v_Tahft) >> (19u64 & 63)));
+                  a_TahfB[ix(8u64)] = vb(vb(v_Tahft << (45u64 & 63)) | vb(v_Tahft >> (19u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(17u64)]);
-                  a_TahfB[ix(18u64)] = vb(vb(vb(v_Tahft) << (15u64 & 63)) | vb(vb(v_Tahft) >> (49u64 & 63)));
+                  a_TahfB[ix(18u64)] = vb(vb(v_Tahft << (15u64 & 63)) | vb(v_Tahft >> (49u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(18u64)]);
-                  a_TahfB[ix(3u64)] = vb(vb(vb(v_Tahft) << (21u64 & 63)) | vb(vb(v_Tahft) >> (43u64 & 63)));
+                  a_TahfB[ix(3u64)] = vb(vb(v_Tahft << (21u64 & 63)) | vb(v_Tahft >> (43u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(19u64)]);
-                  a_TahfB[ix(13u64)] = vb(vb(vb(v_Tahft) << (8u64 & 63)) | vb(vb(v_Tahft) >> (56u64 & 63)));
+                  a_TahfB[ix(13u64)] = vb(vb(v_Tahft << (8u64 & 63)) | vb(v_Tahft >> (56u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(20u64)]);
-                  a_TahfB[ix(14u64)] = vb(vb(vb(v_Tahft) << (18u64 & 63)) | vb(vb(v_Tahft) >> (46u64 & 63)));
+                  a_TahfB[ix(14u64)] = vb(vb(v_Tahft << (18u64 & 63)) | vb(v_Tahft >> (46u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(21u64)]);
-                  a_TahfB[ix(24u64)] = vb(vb(vb(v_Tahft) << (2u64 & 63)) | vb(vb(v_Tahft) >> (62u64 & 63)));
+                  a_TahfB[ix(24u64)] = vb(vb(v_Tahft << (2u64 & 63)) | vb(v_Tahft >> (62u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(22u64)]);
-                  a_TahfB[ix(9u64)] = vb(vb(vb(v_Tahft) << (61u64 & 63)) | vb(vb(v_Tahft) >> (3u64 & 63)));
+                  a_TahfB[ix(9u64)] = vb(vb(v_Tahft << (61u64 & 63)) | vb(v_Tahft >> (3u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(23u64)]);
-                  a_TahfB[ix(19u64)] = vb(vb(vb(v_Tahft) << (56u64 & 63)) | vb(vb(v_Tahft) >> (8u64 & 63)));
+                  a_TahfB[ix(19u64)] = vb(vb(v_Tahft << (56u64 & 63)) | vb(v_Tahft >> (8u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(24u64)]);
-                  a_TahfB[ix(4u64)] = vb(vb(vb(v_Tahft) << (14u64 & 63)) | vb(vb(v_Tahft) >> (50u64 & 63)));
+                  a_TahfB[ix(4u64)] = vb(vb(v_Tahft << (14u64 & 63)) | vb(v_Tahft >> (50u64 & 63)));
                   {
                     let lo_9: u64 = 0u64;
                     let hi_9: u64 = 5u64;
@@ -435,14 +435,14 @@ pub(crate) fn gen_matrix_5(a_rho: &mut [u64], a_A: &mut [u64]) {
                           v_Tahft = vb(a_TahfB[ix((v_Tahfx.wrapping_add((v_Tahfy.wrapping_mul(5u64)))))]);
                           v_Tahfu = vb(a_TahfB[ix(((ct_mod((v_Tahfx.wrapping_add(1u64)), 5u64)).wrapping_add((v_Tahfy.wrapping_mul(5u64)))))]);
                           v_Tahfw = vb(a_TahfB[ix(((ct_mod((v_Tahfx.wrapping_add(2u64)), 5u64)).wrapping_add((v_Tahfy.wrapping_mul(5u64)))))]);
-                          a_TaS[ix((v_Tahfx.wrapping_add((v_Tahfy.wrapping_mul(5u64)))))] = vb(vb(v_Tahft) ^ vb(vb(!vb(v_Tahfu)) & vb(v_Tahfw)));
+                          a_TaS[ix((v_Tahfx.wrapping_add((v_Tahfy.wrapping_mul(5u64)))))] = vb(v_Tahft ^ vb(vb(!v_Tahfu) & v_Tahfw));
                         }
                       }
                     }
                   }
                   v_Tahft = a_TahfK[ix(v_Tahfr)];
                   v_Tahfu = vb(a_TaS[ix(0u64)]);
-                  a_TaS[ix(0u64)] = vb(vb(v_Tahfu) ^ vb(v_Tahft));
+                  a_TaS[ix(0u64)] = vb(v_Tahfu ^ v_Tahft);
                 }
               }
               {
@@ -452,7 +452,7 @@ pub(crate) fn gen_matrix_5(a_rho: &mut [u64], a_A: &mut [u64]) {
                 for k_7 in 0..n_7 {
                   v_Tahj = lo_7.wrapping_add(k_7);
                   v_Tahl = vb(a_TaS[ix((v_Tahj >> (3u64 & 63)))]);
-                  a_TaC[ix(v_Tahj)] = vb(vb(vb(v_Tahl) >> (((v_Tahj & 7u64) << (3u64 & 63)) & 63)) & 255u64);
+                  a_TaC[ix(v_Tahj)] = vb(vb(v_Tahl >> (((v_Tahj & 7u64) << (3u64 & 63)) & 63)) & 255u64);
                 }
               }
               {
@@ -464,9 +464,9 @@ pub(crate) fn gen_matrix_5(a_rho: &mut [u64], a_A: &mut [u64]) {
                   v_Tab0 = vb(a_TaC[ix((v_Tat.wrapping_mul(3u64)))]);
                   v_Tab1 = vb(a_TaC[ix(((v_Tat.wrapping_mul(3u64)).wrapping_add(1u64)))]);
                   v_Tab2 = vb(a_TaC[ix(((v_Tat.wrapping_mul(3u64)).wrapping_add(2u64)))]);
-                  v_Tad1 = vb(vb(v_Tab0) | vb(vb(vb(v_Tab1) & 15u64) << (8u64 & 63)));
+                  v_Tad1 = vb(v_Tab0 | vb(vb(v_Tab1 & 15u64) << (8u64 & 63)));
                   declassified(&v_Tad1);
-                  v_Tad2 = vb(vb(vb(v_Tab1) >> (4u64 & 63)) | vb(vb(v_Tab2) << (4u64 & 63)));
+                  v_Tad2 = vb(vb(v_Tab1 >> (4u64 & 63)) | vb(v_Tab2 << (4u64 & 63)));
                   declassified(&v_Tad2);
                   if (((v_Tad1.wrapping_sub(3329u64)) >> (63u64 & 63)) & ((v_Tan.wrapping_sub(256u64)) >> (63u64 & 63))) != 0 {
                     a_A[ix((v_Tao.wrapping_add(v_Tan)))] = v_Tad1;
@@ -568,7 +568,7 @@ pub(crate) fn gen_matrix_1(a_rho: &mut [u64], a_A: &mut [u64]) {
     for k_1 in 0..n_1 {
       v_Tapi = lo_1.wrapping_add(k_1);
       v_Tapx = vb(a_rho[ix(v_Tapi)]);
-      a_TaB[ix(v_Tapi)] = vb(v_Tapx);
+      a_TaB[ix(v_Tapi)] = v_Tapx;
     }
   }
   {
@@ -602,13 +602,13 @@ pub(crate) fn gen_matrix_1(a_rho: &mut [u64], a_A: &mut [u64]) {
               v_Tahj = lo_5.wrapping_add(k_5);
               v_Tahx = vb(a_TaB[ix(v_Tahj)]);
               v_Tahl = vb(a_TaS[ix((v_Tahj >> (3u64 & 63)))]);
-              a_TaS[ix((v_Tahj >> (3u64 & 63)))] = vb(vb(v_Tahl) ^ vb(vb(v_Tahx) << (((v_Tahj & 7u64) << (3u64 & 63)) & 63)));
+              a_TaS[ix((v_Tahj >> (3u64 & 63)))] = vb(v_Tahl ^ vb(v_Tahx << (((v_Tahj & 7u64) << (3u64 & 63)) & 63)));
             }
           }
           v_Tahl = vb(a_TaS[ix((34u64 >> (3u64 & 63)))]);
-          a_TaS[ix((34u64 >> (3u64 & 63)))] = vb(vb(v_Tahl) ^ (31u64 << (((34u64 & 7u64) << (3u64 & 63)) & 63)));
+          a_TaS[ix((34u64 >> (3u64 & 63)))] = vb(v_Tahl ^ (31u64 << (((34u64 & 7u64) << (3u64 & 63)) & 63)));
           v_Tahl = vb(a_TaS[ix((167u64 >> (3u64 & 63)))]);
-          a_TaS[ix((167u64 >> (3u64 & 63)))] = vb(vb(v_Tahl) ^ (128u64 << (((167u64 & 7u64) << (3u64 & 63)) & 63)));
+          a_TaS[ix((167u64 >> (3u64 & 63)))] = vb(v_Tahl ^ (128u64 << (((167u64 & 7u64) << (3u64 & 63)) & 63)));
           v_Tao = (((v_Tai.wrapping_mul(3u64)).wrapping_add(v_Taj)) << (8u64 & 63));
           v_Tac = 0u64;
           {
@@ -631,14 +631,14 @@ pub(crate) fn gen_matrix_1(a_rho: &mut [u64], a_A: &mut [u64]) {
                       v_Tahfx = lo_9.wrapping_add(k_9);
                       v_Tahft = vb(a_TaS[ix(v_Tahfx)]);
                       v_Tahfu = vb(a_TaS[ix((v_Tahfx.wrapping_add(5u64)))]);
-                      v_Tahft = vb(vb(v_Tahft) ^ vb(v_Tahfu));
+                      v_Tahft = vb(v_Tahft ^ v_Tahfu);
                       v_Tahfu = vb(a_TaS[ix((v_Tahfx.wrapping_add(10u64)))]);
-                      v_Tahft = vb(vb(v_Tahft) ^ vb(v_Tahfu));
+                      v_Tahft = vb(v_Tahft ^ v_Tahfu);
                       v_Tahfu = vb(a_TaS[ix((v_Tahfx.wrapping_add(15u64)))]);
-                      v_Tahft = vb(vb(v_Tahft) ^ vb(v_Tahfu));
+                      v_Tahft = vb(v_Tahft ^ v_Tahfu);
                       v_Tahfu = vb(a_TaS[ix((v_Tahfx.wrapping_add(20u64)))]);
-                      v_Tahft = vb(vb(v_Tahft) ^ vb(v_Tahfu));
-                      a_TahfC[ix(v_Tahfx)] = vb(v_Tahft);
+                      v_Tahft = vb(v_Tahft ^ v_Tahfu);
+                      a_TahfC[ix(v_Tahfx)] = v_Tahft;
                     }
                   }
                   {
@@ -649,7 +649,7 @@ pub(crate) fn gen_matrix_1(a_rho: &mut [u64], a_A: &mut [u64]) {
                       v_Tahfx = lo_9.wrapping_add(k_9);
                       v_Tahft = vb(a_TahfC[ix((ct_mod((v_Tahfx.wrapping_add(4u64)), 5u64)))]);
                       v_Tahfu = vb(a_TahfC[ix((ct_mod((v_Tahfx.wrapping_add(1u64)), 5u64)))]);
-                      v_Tahft = vb(vb(v_Tahft) ^ vb(vb(vb(v_Tahfu) << (1u64 & 63)) | vb(vb(v_Tahfu) >> (63u64 & 63))));
+                      v_Tahft = vb(v_Tahft ^ vb(vb(v_Tahfu << (1u64 & 63)) | vb(v_Tahfu >> (63u64 & 63))));
                       {
                         let lo_11: u64 = 0u64;
                         let hi_11: u64 = 5u64;
@@ -657,61 +657,61 @@ pub(crate) fn gen_matrix_1(a_rho: &mut [u64], a_A: &mut [u64]) {
                         for k_11 in 0..n_11 {
                           v_Tahfy = lo_11.wrapping_add(k_11);
                           v_Tahfw = vb(a_TaS[ix((v_Tahfx.wrapping_add((v_Tahfy.wrapping_mul(5u64)))))]);
-                          a_TaS[ix((v_Tahfx.wrapping_add((v_Tahfy.wrapping_mul(5u64)))))] = vb(vb(v_Tahfw) ^ vb(v_Tahft));
+                          a_TaS[ix((v_Tahfx.wrapping_add((v_Tahfy.wrapping_mul(5u64)))))] = vb(v_Tahfw ^ v_Tahft);
                         }
                       }
                     }
                   }
                   v_Tahft = vb(a_TaS[ix(0u64)]);
-                  a_TahfB[ix(0u64)] = vb(vb(vb(v_Tahft) << (0u64 & 63)) | vb(vb(v_Tahft) >> (0u64 & 63)));
+                  a_TahfB[ix(0u64)] = vb(vb(v_Tahft << (0u64 & 63)) | vb(v_Tahft >> (0u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(1u64)]);
-                  a_TahfB[ix(10u64)] = vb(vb(vb(v_Tahft) << (1u64 & 63)) | vb(vb(v_Tahft) >> (63u64 & 63)));
+                  a_TahfB[ix(10u64)] = vb(vb(v_Tahft << (1u64 & 63)) | vb(v_Tahft >> (63u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(2u64)]);
-                  a_TahfB[ix(20u64)] = vb(vb(vb(v_Tahft) << (62u64 & 63)) | vb(vb(v_Tahft) >> (2u64 & 63)));
+                  a_TahfB[ix(20u64)] = vb(vb(v_Tahft << (62u64 & 63)) | vb(v_Tahft >> (2u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(3u64)]);
-                  a_TahfB[ix(5u64)] = vb(vb(vb(v_Tahft) << (28u64 & 63)) | vb(vb(v_Tahft) >> (36u64 & 63)));
+                  a_TahfB[ix(5u64)] = vb(vb(v_Tahft << (28u64 & 63)) | vb(v_Tahft >> (36u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(4u64)]);
-                  a_TahfB[ix(15u64)] = vb(vb(vb(v_Tahft) << (27u64 & 63)) | vb(vb(v_Tahft) >> (37u64 & 63)));
+                  a_TahfB[ix(15u64)] = vb(vb(v_Tahft << (27u64 & 63)) | vb(v_Tahft >> (37u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(5u64)]);
-                  a_TahfB[ix(16u64)] = vb(vb(vb(v_Tahft) << (36u64 & 63)) | vb(vb(v_Tahft) >> (28u64 & 63)));
+                  a_TahfB[ix(16u64)] = vb(vb(v_Tahft << (36u64 & 63)) | vb(v_Tahft >> (28u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(6u64)]);
-                  a_TahfB[ix(1u64)] = vb(vb(vb(v_Tahft) << (44u64 & 63)) | vb(vb(v_Tahft) >> (20u64 & 63)));
+                  a_TahfB[ix(1u64)] = vb(vb(v_Tahft << (44u64 & 63)) | vb(v_Tahft >> (20u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(7u64)]);
-                  a_TahfB[ix(11u64)] = vb(vb(vb(v_Tahft) << (6u64 & 63)) | vb(vb(v_Tahft) >> (58u64 & 63)));
+                  a_TahfB[ix(11u64)] = vb(vb(v_Tahft << (6u64 & 63)) | vb(v_Tahft >> (58u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(8u64)]);
-                  a_TahfB[ix(21u64)] = vb(vb(vb(v_Tahft) << (55u64 & 63)) | vb(vb(v_Tahft) >> (9u64 & 63)));
+                  a_TahfB[ix(21u64)] = vb(vb(v_Tahft << (55u64 & 63)) | vb(v_Tahft >> (9u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(9u64)]);
-                  a_TahfB[ix(6u64)] = vb(vb(vb(v_Tahft) << (20u64 & 63)) | vb(vb(v_Tahft) >> (44u64 & 63)));
+                  a_TahfB[ix(6u64)] = vb(vb(v_Tahft << (20u64 & 63)) | vb(v_Tahft >> (44u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(10u64)]);
-                  a_TahfB[ix(7u64)] = vb(vb(vb(v_Tahft) << (3u64 & 63)) | vb(vb(v_Tahft) >> (61u64 & 63)));
+                  a_TahfB[ix(7u64)] = vb(vb(v_Tahft << (3u64 & 63)) | vb(v_Tahft >> (61u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(11u64)]);
-                  a_TahfB[ix(17u64)] = vb(vb(vb(v_Tahft) << (10u64 & 63)) | vb(vb(v_Tahft) >> (54u64 & 63)));
+                  a_TahfB[ix(17u64)] = vb(vb(v_Tahft << (10u64 & 63)) | vb(v_Tahft >> (54u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(12u64)]);
-                  a_TahfB[ix(2u64)] = vb(vb(vb(v_Tahft) << (43u64 & 63)) | vb(vb(v_Tahft) >> (21u64 & 63)));
+                  a_TahfB[ix(2u64)] = vb(vb(v_Tahft << (43u64 & 63)) | vb(v_Tahft >> (21u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(13u64)]);
-                  a_TahfB[ix(12u64)] = vb(vb(vb(v_Tahft) << (25u64 & 63)) | vb(vb(v_Tahft) >> (39u64 & 63)));
+                  a_TahfB[ix(12u64)] = vb(vb(v_Tahft << (25u64 & 63)) | vb(v_Tahft >> (39u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(14u64)]);
-                  a_TahfB[ix(22u64)] = vb(vb(vb(v_Tahft) << (39u64 & 63)) | vb(vb(v_Tahft) >> (25u64 & 63)));
+                  a_TahfB[ix(22u64)] = vb(vb(v_Tahft << (39u64 & 63)) | vb(v_Tahft >> (25u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(15u64)]);
-                  a_TahfB[ix(23u64)] = vb(vb(vb(v_Tahft) << (41u64 & 63)) | vb(vb(v_Tahft) >> (23u64 & 63)));
+                  a_TahfB[ix(23u64)] = vb(vb(v_Tahft << (41u64 & 63)) | vb(v_Tahft >> (23u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(16u64)]);
-                  a_TahfB[ix(8u64)] = vb(vb(vb(v_Tahft) << (45u64 & 63)) | vb(vb(v_Tahft) >> (19u64 & 63)));
+                  a_TahfB[ix(8u64)] = vb(vb(v_Tahft << (45u64 & 63)) | vb(v_Tahft >> (19u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(17u64)]);
-                  a_TahfB[ix(18u64)] = vb(vb(vb(v_Tahft) << (15u64 & 63)) | vb(vb(v_Tahft) >> (49u64 & 63)));
+                  a_TahfB[ix(18u64)] = vb(vb(v_Tahft << (15u64 & 63)) | vb(v_Tahft >> (49u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(18u64)]);
-                  a_TahfB[ix(3u64)] = vb(vb(vb(v_Tahft) << (21u64 & 63)) | vb(vb(v_Tahft) >> (43u64 & 63)));
+                  a_TahfB[ix(3u64)] = vb(vb(v_Tahft << (21u64 & 63)) | vb(v_Tahft >> (43u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(19u64)]);
-                  a_TahfB[ix(13u64)] = vb(vb(vb(v_Tahft) << (8u64 & 63)) | vb(vb(v_Tahft) >> (56u64 & 63)));
+                  a_TahfB[ix(13u64)] = vb(vb(v_Tahft << (8u64 & 63)) | vb(v_Tahft >> (56u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(20u64)]);
-                  a_TahfB[ix(14u64)] = vb(vb(vb(v_Tahft) << (18u64 & 63)) | vb(vb(v_Tahft) >> (46u64 & 63)));
+                  a_TahfB[ix(14u64)] = vb(vb(v_Tahft << (18u64 & 63)) | vb(v_Tahft >> (46u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(21u64)]);
-                  a_TahfB[ix(24u64)] = vb(vb(vb(v_Tahft) << (2u64 & 63)) | vb(vb(v_Tahft) >> (62u64 & 63)));
+                  a_TahfB[ix(24u64)] = vb(vb(v_Tahft << (2u64 & 63)) | vb(v_Tahft >> (62u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(22u64)]);
-                  a_TahfB[ix(9u64)] = vb(vb(vb(v_Tahft) << (61u64 & 63)) | vb(vb(v_Tahft) >> (3u64 & 63)));
+                  a_TahfB[ix(9u64)] = vb(vb(v_Tahft << (61u64 & 63)) | vb(v_Tahft >> (3u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(23u64)]);
-                  a_TahfB[ix(19u64)] = vb(vb(vb(v_Tahft) << (56u64 & 63)) | vb(vb(v_Tahft) >> (8u64 & 63)));
+                  a_TahfB[ix(19u64)] = vb(vb(v_Tahft << (56u64 & 63)) | vb(v_Tahft >> (8u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(24u64)]);
-                  a_TahfB[ix(4u64)] = vb(vb(vb(v_Tahft) << (14u64 & 63)) | vb(vb(v_Tahft) >> (50u64 & 63)));
+                  a_TahfB[ix(4u64)] = vb(vb(v_Tahft << (14u64 & 63)) | vb(v_Tahft >> (50u64 & 63)));
                   {
                     let lo_9: u64 = 0u64;
                     let hi_9: u64 = 5u64;
@@ -727,14 +727,14 @@ pub(crate) fn gen_matrix_1(a_rho: &mut [u64], a_A: &mut [u64]) {
                           v_Tahft = vb(a_TahfB[ix((v_Tahfx.wrapping_add((v_Tahfy.wrapping_mul(5u64)))))]);
                           v_Tahfu = vb(a_TahfB[ix(((ct_mod((v_Tahfx.wrapping_add(1u64)), 5u64)).wrapping_add((v_Tahfy.wrapping_mul(5u64)))))]);
                           v_Tahfw = vb(a_TahfB[ix(((ct_mod((v_Tahfx.wrapping_add(2u64)), 5u64)).wrapping_add((v_Tahfy.wrapping_mul(5u64)))))]);
-                          a_TaS[ix((v_Tahfx.wrapping_add((v_Tahfy.wrapping_mul(5u64)))))] = vb(vb(v_Tahft) ^ vb(vb(!vb(v_Tahfu)) & vb(v_Tahfw)));
+                          a_TaS[ix((v_Tahfx.wrapping_add((v_Tahfy.wrapping_mul(5u64)))))] = vb(v_Tahft ^ vb(vb(!v_Tahfu) & v_Tahfw));
                         }
                       }
                     }
                   }
                   v_Tahft = a_TahfK[ix(v_Tahfr)];
                   v_Tahfu = vb(a_TaS[ix(0u64)]);
-                  a_TaS[ix(0u64)] = vb(vb(v_Tahfu) ^ vb(v_Tahft));
+                  a_TaS[ix(0u64)] = vb(v_Tahfu ^ v_Tahft);
                 }
               }
               {
@@ -744,7 +744,7 @@ pub(crate) fn gen_matrix_1(a_rho: &mut [u64], a_A: &mut [u64]) {
                 for k_7 in 0..n_7 {
                   v_Tahj = lo_7.wrapping_add(k_7);
                   v_Tahl = vb(a_TaS[ix((v_Tahj >> (3u64 & 63)))]);
-                  a_TaC[ix(v_Tahj)] = vb(vb(vb(v_Tahl) >> (((v_Tahj & 7u64) << (3u64 & 63)) & 63)) & 255u64);
+                  a_TaC[ix(v_Tahj)] = vb(vb(v_Tahl >> (((v_Tahj & 7u64) << (3u64 & 63)) & 63)) & 255u64);
                 }
               }
               {
@@ -756,14 +756,14 @@ pub(crate) fn gen_matrix_1(a_rho: &mut [u64], a_A: &mut [u64]) {
                   v_Tab0 = vb(a_TaC[ix((v_Tat.wrapping_mul(3u64)))]);
                   v_Tab1 = vb(a_TaC[ix(((v_Tat.wrapping_mul(3u64)).wrapping_add(1u64)))]);
                   v_Tab2 = vb(a_TaC[ix(((v_Tat.wrapping_mul(3u64)).wrapping_add(2u64)))]);
-                  v_Tae = vb(vb(v_Tab0) | vb(vb(vb(v_Tab1) & 15u64) << (8u64 & 63)));
-                  v_Taa = vb(vb(vb(v_Tae).wrapping_sub(3329u64)) >> (63u64 & 63));
-                  a_TaW[ix(((v_Tak.wrapping_mul(112u64)).wrapping_add((v_Tat.wrapping_mul(2u64)))))] = vb(vb(0u64.wrapping_sub(vb(v_Taa))) & vb(vb((1u64 << (31u64 & 63)) | vb(vb(((v_Tak.wrapping_mul(112u64)).wrapping_add((v_Tat.wrapping_mul(2u64)))).wrapping_sub(vb(v_Tac))) << (16u64 & 63))) | vb(v_Tae)));
-                  v_Tac = vb(vb(v_Tac).wrapping_add(vb(v_Taa)));
-                  v_Tae = vb(vb(vb(v_Tab1) >> (4u64 & 63)) | vb(vb(v_Tab2) << (4u64 & 63)));
-                  v_Taa = vb(vb(vb(v_Tae).wrapping_sub(3329u64)) >> (63u64 & 63));
-                  a_TaW[ix((((v_Tak.wrapping_mul(112u64)).wrapping_add((v_Tat.wrapping_mul(2u64)))).wrapping_add(1u64)))] = vb(vb(0u64.wrapping_sub(vb(v_Taa))) & vb(vb((1u64 << (31u64 & 63)) | vb(vb((((v_Tak.wrapping_mul(112u64)).wrapping_add((v_Tat.wrapping_mul(2u64)))).wrapping_add(1u64)).wrapping_sub(vb(v_Tac))) << (16u64 & 63))) | vb(v_Tae)));
-                  v_Tac = vb(vb(v_Tac).wrapping_add(vb(v_Taa)));
+                  v_Tae = vb(v_Tab0 | vb(vb(v_Tab1 & 15u64) << (8u64 & 63)));
+                  v_Taa = vb(vb(v_Tae.wrapping_sub(3329u64)) >> (63u64 & 63));
+                  a_TaW[ix(((v_Tak.wrapping_mul(112u64)).wrapping_add((v_Tat.wrapping_mul(2u64)))))] = vb(vb(0u64.wrapping_sub(v_Taa)) & vb(vb((1u64 << (31u64 & 63)) | vb(vb(((v_Tak.wrapping_mul(112u64)).wrapping_add((v_Tat.wrapping_mul(2u64)))).wrapping_sub(v_Tac)) << (16u64 & 63))) | v_Tae));
+                  v_Tac = vb(v_Tac.wrapping_add(v_Taa));
+                  v_Tae = vb(vb(v_Tab1 >> (4u64 & 63)) | vb(v_Tab2 << (4u64 & 63)));
+                  v_Taa = vb(vb(v_Tae.wrapping_sub(3329u64)) >> (63u64 & 63));
+                  a_TaW[ix((((v_Tak.wrapping_mul(112u64)).wrapping_add((v_Tat.wrapping_mul(2u64)))).wrapping_add(1u64)))] = vb(vb(0u64.wrapping_sub(v_Taa)) & vb(vb((1u64 << (31u64 & 63)) | vb(vb((((v_Tak.wrapping_mul(112u64)).wrapping_add((v_Tat.wrapping_mul(2u64)))).wrapping_add(1u64)).wrapping_sub(v_Tac)) << (16u64 & 63))) | v_Tae));
+                  v_Tac = vb(v_Tac.wrapping_add(v_Taa));
                 }
               }
             }
@@ -782,7 +782,7 @@ pub(crate) fn gen_matrix_1(a_rho: &mut [u64], a_A: &mut [u64]) {
                   v_Tas = lo_7.wrapping_add(k_7);
                   v_Tax = vb(a_TaW[ix(v_Tas)]);
                   v_Tay = vb(a_TaW[ix((v_Tas.wrapping_add((1u64 << (v_Tar & 63)))))]);
-                  a_TaW[ix(v_Tas)] = vb(vb(vb(v_Tay) & vb(0u64.wrapping_sub(vb(vb(vb(vb(v_Tay) >> (31u64 & 63)) & vb(vb(v_Tay) >> ((v_Tar.wrapping_add(16u64)) & 63))) & 1u64)))) | vb(vb(v_Tax) & vb(0u64.wrapping_sub(vb(vb(vb(vb(v_Tax) >> (31u64 & 63)) & vb(vb(vb(v_Tax) >> ((v_Tar.wrapping_add(16u64)) & 63)) ^ 1u64)) & 1u64)))));
+                  a_TaW[ix(v_Tas)] = vb(vb(v_Tay & vb(0u64.wrapping_sub(vb(vb(vb(v_Tay >> (31u64 & 63)) & vb(v_Tay >> ((v_Tar.wrapping_add(16u64)) & 63))) & 1u64)))) | vb(v_Tax & vb(0u64.wrapping_sub(vb(vb(vb(v_Tax >> (31u64 & 63)) & vb(vb(v_Tax >> ((v_Tar.wrapping_add(16u64)) & 63)) ^ 1u64)) & 1u64)))));
                 }
               }
               {
@@ -792,7 +792,7 @@ pub(crate) fn gen_matrix_1(a_rho: &mut [u64], a_A: &mut [u64]) {
                 for k_7 in 0..n_7 {
                   v_Tas = lo_7.wrapping_add(k_7);
                   v_Tax = vb(a_TaW[ix(v_Tas)]);
-                  a_TaW[ix(v_Tas)] = vb(vb(v_Tax) & vb(0u64.wrapping_sub(vb(vb(vb(vb(v_Tax) >> (31u64 & 63)) & vb(vb(vb(v_Tax) >> ((v_Tar.wrapping_add(16u64)) & 63)) ^ 1u64)) & 1u64))));
+                  a_TaW[ix(v_Tas)] = vb(v_Tax & vb(0u64.wrapping_sub(vb(vb(vb(v_Tax >> (31u64 & 63)) & vb(vb(v_Tax >> ((v_Tar.wrapping_add(16u64)) & 63)) ^ 1u64)) & 1u64))));
                 }
               }
             }
@@ -804,13 +804,13 @@ pub(crate) fn gen_matrix_1(a_rho: &mut [u64], a_A: &mut [u64]) {
             for k_5 in 0..n_5 {
               v_Tas = lo_5.wrapping_add(k_5);
               v_Tax = vb(a_TaW[ix(v_Tas)]);
-              a_A[ix((v_Tao.wrapping_add(v_Tas)))] = vb(vb(v_Tax) & 4095u64);
+              a_A[ix((v_Tao.wrapping_add(v_Tas)))] = vb(v_Tax & 4095u64);
             }
           }
-          v_Taf = vb(vb(vb(v_Tac).wrapping_sub(256u64)) >> (63u64 & 63));
+          v_Taf = vb(vb(v_Tac.wrapping_sub(256u64)) >> (63u64 & 63));
           declassified(&v_Taf);
           if v_Taf != 0 {
-            v_Tan = vb(v_Tac);
+            v_Tan = v_Tac;
             declassified(&v_Tan);
             for _ in 0..1024u64 {
               if ((v_Tan.wrapping_sub(256u64)) >> (63u64 & 63)) == 0 {
@@ -830,14 +830,14 @@ pub(crate) fn gen_matrix_1(a_rho: &mut [u64], a_A: &mut [u64]) {
                       v_Tahfx = lo_9.wrapping_add(k_9);
                       v_Tahft = vb(a_TaS[ix(v_Tahfx)]);
                       v_Tahfu = vb(a_TaS[ix((v_Tahfx.wrapping_add(5u64)))]);
-                      v_Tahft = vb(vb(v_Tahft) ^ vb(v_Tahfu));
+                      v_Tahft = vb(v_Tahft ^ v_Tahfu);
                       v_Tahfu = vb(a_TaS[ix((v_Tahfx.wrapping_add(10u64)))]);
-                      v_Tahft = vb(vb(v_Tahft) ^ vb(v_Tahfu));
+                      v_Tahft = vb(v_Tahft ^ v_Tahfu);
                       v_Tahfu = vb(a_TaS[ix((v_Tahfx.wrapping_add(15u64)))]);
-                      v_Tahft = vb(vb(v_Tahft) ^ vb(v_Tahfu));
+                      v_Tahft = vb(v_Tahft ^ v_Tahfu);
                       v_Tahfu = vb(a_TaS[ix((v_Tahfx.wrapping_add(20u64)))]);
-                      v_Tahft = vb(vb(v_Tahft) ^ vb(v_Tahfu));
-                      a_TahfC[ix(v_Tahfx)] = vb(v_Tahft);
+                      v_Tahft = vb(v_Tahft ^ v_Tahfu);
+                      a_TahfC[ix(v_Tahfx)] = v_Tahft;
                     }
                   }
                   {
@@ -848,7 +848,7 @@ pub(crate) fn gen_matrix_1(a_rho: &mut [u64], a_A: &mut [u64]) {
                       v_Tahfx = lo_9.wrapping_add(k_9);
                       v_Tahft = vb(a_TahfC[ix((ct_mod((v_Tahfx.wrapping_add(4u64)), 5u64)))]);
                       v_Tahfu = vb(a_TahfC[ix((ct_mod((v_Tahfx.wrapping_add(1u64)), 5u64)))]);
-                      v_Tahft = vb(vb(v_Tahft) ^ vb(vb(vb(v_Tahfu) << (1u64 & 63)) | vb(vb(v_Tahfu) >> (63u64 & 63))));
+                      v_Tahft = vb(v_Tahft ^ vb(vb(v_Tahfu << (1u64 & 63)) | vb(v_Tahfu >> (63u64 & 63))));
                       {
                         let lo_11: u64 = 0u64;
                         let hi_11: u64 = 5u64;
@@ -856,61 +856,61 @@ pub(crate) fn gen_matrix_1(a_rho: &mut [u64], a_A: &mut [u64]) {
                         for k_11 in 0..n_11 {
                           v_Tahfy = lo_11.wrapping_add(k_11);
                           v_Tahfw = vb(a_TaS[ix((v_Tahfx.wrapping_add((v_Tahfy.wrapping_mul(5u64)))))]);
-                          a_TaS[ix((v_Tahfx.wrapping_add((v_Tahfy.wrapping_mul(5u64)))))] = vb(vb(v_Tahfw) ^ vb(v_Tahft));
+                          a_TaS[ix((v_Tahfx.wrapping_add((v_Tahfy.wrapping_mul(5u64)))))] = vb(v_Tahfw ^ v_Tahft);
                         }
                       }
                     }
                   }
                   v_Tahft = vb(a_TaS[ix(0u64)]);
-                  a_TahfB[ix(0u64)] = vb(vb(vb(v_Tahft) << (0u64 & 63)) | vb(vb(v_Tahft) >> (0u64 & 63)));
+                  a_TahfB[ix(0u64)] = vb(vb(v_Tahft << (0u64 & 63)) | vb(v_Tahft >> (0u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(1u64)]);
-                  a_TahfB[ix(10u64)] = vb(vb(vb(v_Tahft) << (1u64 & 63)) | vb(vb(v_Tahft) >> (63u64 & 63)));
+                  a_TahfB[ix(10u64)] = vb(vb(v_Tahft << (1u64 & 63)) | vb(v_Tahft >> (63u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(2u64)]);
-                  a_TahfB[ix(20u64)] = vb(vb(vb(v_Tahft) << (62u64 & 63)) | vb(vb(v_Tahft) >> (2u64 & 63)));
+                  a_TahfB[ix(20u64)] = vb(vb(v_Tahft << (62u64 & 63)) | vb(v_Tahft >> (2u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(3u64)]);
-                  a_TahfB[ix(5u64)] = vb(vb(vb(v_Tahft) << (28u64 & 63)) | vb(vb(v_Tahft) >> (36u64 & 63)));
+                  a_TahfB[ix(5u64)] = vb(vb(v_Tahft << (28u64 & 63)) | vb(v_Tahft >> (36u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(4u64)]);
-                  a_TahfB[ix(15u64)] = vb(vb(vb(v_Tahft) << (27u64 & 63)) | vb(vb(v_Tahft) >> (37u64 & 63)));
+                  a_TahfB[ix(15u64)] = vb(vb(v_Tahft << (27u64 & 63)) | vb(v_Tahft >> (37u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(5u64)]);
-                  a_TahfB[ix(16u64)] = vb(vb(vb(v_Tahft) << (36u64 & 63)) | vb(vb(v_Tahft) >> (28u64 & 63)));
+                  a_TahfB[ix(16u64)] = vb(vb(v_Tahft << (36u64 & 63)) | vb(v_Tahft >> (28u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(6u64)]);
-                  a_TahfB[ix(1u64)] = vb(vb(vb(v_Tahft) << (44u64 & 63)) | vb(vb(v_Tahft) >> (20u64 & 63)));
+                  a_TahfB[ix(1u64)] = vb(vb(v_Tahft << (44u64 & 63)) | vb(v_Tahft >> (20u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(7u64)]);
-                  a_TahfB[ix(11u64)] = vb(vb(vb(v_Tahft) << (6u64 & 63)) | vb(vb(v_Tahft) >> (58u64 & 63)));
+                  a_TahfB[ix(11u64)] = vb(vb(v_Tahft << (6u64 & 63)) | vb(v_Tahft >> (58u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(8u64)]);
-                  a_TahfB[ix(21u64)] = vb(vb(vb(v_Tahft) << (55u64 & 63)) | vb(vb(v_Tahft) >> (9u64 & 63)));
+                  a_TahfB[ix(21u64)] = vb(vb(v_Tahft << (55u64 & 63)) | vb(v_Tahft >> (9u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(9u64)]);
-                  a_TahfB[ix(6u64)] = vb(vb(vb(v_Tahft) << (20u64 & 63)) | vb(vb(v_Tahft) >> (44u64 & 63)));
+                  a_TahfB[ix(6u64)] = vb(vb(v_Tahft << (20u64 & 63)) | vb(v_Tahft >> (44u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(10u64)]);
-                  a_TahfB[ix(7u64)] = vb(vb(vb(v_Tahft) << (3u64 & 63)) | vb(vb(v_Tahft) >> (61u64 & 63)));
+                  a_TahfB[ix(7u64)] = vb(vb(v_Tahft << (3u64 & 63)) | vb(v_Tahft >> (61u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(11u64)]);
-                  a_TahfB[ix(17u64)] = vb(vb(vb(v_Tahft) << (10u64 & 63)) | vb(vb(v_Tahft) >> (54u64 & 63)));
+                  a_TahfB[ix(17u64)] = vb(vb(v_Tahft << (10u64 & 63)) | vb(v_Tahft >> (54u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(12u64)]);
-                  a_TahfB[ix(2u64)] = vb(vb(vb(v_Tahft) << (43u64 & 63)) | vb(vb(v_Tahft) >> (21u64 & 63)));
+                  a_TahfB[ix(2u64)] = vb(vb(v_Tahft << (43u64 & 63)) | vb(v_Tahft >> (21u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(13u64)]);
-                  a_TahfB[ix(12u64)] = vb(vb(vb(v_Tahft) << (25u64 & 63)) | vb(vb(v_Tahft) >> (39u64 & 63)));
+                  a_TahfB[ix(12u64)] = vb(vb(v_Tahft << (25u64 & 63)) | vb(v_Tahft >> (39u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(14u64)]);
-                  a_TahfB[ix(22u64)] = vb(vb(vb(v_Tahft) << (39u64 & 63)) | vb(vb(v_Tahft) >> (25u64 & 63)));
+                  a_TahfB[ix(22u64)] = vb(vb(v_Tahft << (39u64 & 63)) | vb(v_Tahft >> (25u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(15u64)]);
-                  a_TahfB[ix(23u64)] = vb(vb(vb(v_Tahft) << (41u64 & 63)) | vb(vb(v_Tahft) >> (23u64 & 63)));
+                  a_TahfB[ix(23u64)] = vb(vb(v_Tahft << (41u64 & 63)) | vb(v_Tahft >> (23u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(16u64)]);
-                  a_TahfB[ix(8u64)] = vb(vb(vb(v_Tahft) << (45u64 & 63)) | vb(vb(v_Tahft) >> (19u64 & 63)));
+                  a_TahfB[ix(8u64)] = vb(vb(v_Tahft << (45u64 & 63)) | vb(v_Tahft >> (19u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(17u64)]);
-                  a_TahfB[ix(18u64)] = vb(vb(vb(v_Tahft) << (15u64 & 63)) | vb(vb(v_Tahft) >> (49u64 & 63)));
+                  a_TahfB[ix(18u64)] = vb(vb(v_Tahft << (15u64 & 63)) | vb(v_Tahft >> (49u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(18u64)]);
-                  a_TahfB[ix(3u64)] = vb(vb(vb(v_Tahft) << (21u64 & 63)) | vb(vb(v_Tahft) >> (43u64 & 63)));
+                  a_TahfB[ix(3u64)] = vb(vb(v_Tahft << (21u64 & 63)) | vb(v_Tahft >> (43u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(19u64)]);
-                  a_TahfB[ix(13u64)] = vb(vb(vb(v_Tahft) << (8u64 & 63)) | vb(vb(v_Tahft) >> (56u64 & 63)));
+                  a_TahfB[ix(13u64)] = vb(vb(v_Tahft << (8u64 & 63)) | vb(v_Tahft >> (56u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(20u64)]);
-                  a_TahfB[ix(14u64)] = vb(vb(vb(v_Tahft) << (18u64 & 63)) | vb(vb(v_Tahft) >> (46u64 & 63)));
+                  a_TahfB[ix(14u64)] = vb(vb(v_Tahft << (18u64 & 63)) | vb(v_Tahft >> (46u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(21u64)]);
-                  a_TahfB[ix(24u64)] = vb(vb(vb(v_Tahft) << (2u64 & 63)) | vb(vb(v_Tahft) >> (62u64 & 63)));
+                  a_TahfB[ix(24u64)] = vb(vb(v_Tahft << (2u64 & 63)) | vb(v_Tahft >> (62u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(22u64)]);
-                  a_TahfB[ix(9u64)] = vb(vb(vb(v_Tahft) << (61u64 & 63)) | vb(vb(v_Tahft) >> (3u64 & 63)));
+                  a_TahfB[ix(9u64)] = vb(vb(v_Tahft << (61u64 & 63)) | vb(v_Tahft >> (3u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(23u64)]);
-                  a_TahfB[ix(19u64)] = vb(vb(vb(v_Tahft) << (56u64 & 63)) | vb(vb(v_Tahft) >> (8u64 & 63)));
+                  a_TahfB[ix(19u64)] = vb(vb(v_Tahft << (56u64 & 63)) | vb(v_Tahft >> (8u64 & 63)));
                   v_Tahft = vb(a_TaS[ix(24u64)]);
-                  a_TahfB[ix(4u64)] = vb(vb(vb(v_Tahft) << (14u64 & 63)) | vb(vb(v_Tahft) >> (50u64 & 63)));
+                  a_TahfB[ix(4u64)] = vb(vb(v_Tahft << (14u64 & 63)) | vb(v_Tahft >> (50u64 & 63)));
                   {
                     let lo_9: u64 = 0u64;
                     let hi_9: u64 = 5u64;
@@ -926,14 +926,14 @@ pub(crate) fn gen_matrix_1(a_rho: &mut [u64], a_A: &mut [u64]) {
                           v_Tahft = vb(a_TahfB[ix((v_Tahfx.wrapping_add((v_Tahfy.wrapping_mul(5u64)))))]);
                           v_Tahfu = vb(a_TahfB[ix(((ct_mod((v_Tahfx.wrapping_add(1u64)), 5u64)).wrapping_add((v_Tahfy.wrapping_mul(5u64)))))]);
                           v_Tahfw = vb(a_TahfB[ix(((ct_mod((v_Tahfx.wrapping_add(2u64)), 5u64)).wrapping_add((v_Tahfy.wrapping_mul(5u64)))))]);
-                          a_TaS[ix((v_Tahfx.wrapping_add((v_Tahfy.wrapping_mul(5u64)))))] = vb(vb(v_Tahft) ^ vb(vb(!vb(v_Tahfu)) & vb(v_Tahfw)));
+                          a_TaS[ix((v_Tahfx.wrapping_add((v_Tahfy.wrapping_mul(5u64)))))] = vb(v_Tahft ^ vb(vb(!v_Tahfu) & v_Tahfw));
                         }
                       }
                     }
                   }
                   v_Tahft = a_TahfK[ix(v_Tahfr)];
                   v_Tahfu = vb(a_TaS[ix(0u64)]);
-                  a_TaS[ix(0u64)] = vb(vb(v_Tahfu) ^ vb(v_Tahft));
+                  a_TaS[ix(0u64)] = vb(v_Tahfu ^ v_Tahft);
                 }
               }
               {
@@ -943,7 +943,7 @@ pub(crate) fn gen_matrix_1(a_rho: &mut [u64], a_A: &mut [u64]) {
                 for k_7 in 0..n_7 {
                   v_Tahj = lo_7.wrapping_add(k_7);
                   v_Tahl = vb(a_TaS[ix((v_Tahj >> (3u64 & 63)))]);
-                  a_TaC[ix(v_Tahj)] = vb(vb(vb(v_Tahl) >> (((v_Tahj & 7u64) << (3u64 & 63)) & 63)) & 255u64);
+                  a_TaC[ix(v_Tahj)] = vb(vb(v_Tahl >> (((v_Tahj & 7u64) << (3u64 & 63)) & 63)) & 255u64);
                 }
               }
               {
@@ -955,9 +955,9 @@ pub(crate) fn gen_matrix_1(a_rho: &mut [u64], a_A: &mut [u64]) {
                   v_Tab0 = vb(a_TaC[ix((v_Tat.wrapping_mul(3u64)))]);
                   v_Tab1 = vb(a_TaC[ix(((v_Tat.wrapping_mul(3u64)).wrapping_add(1u64)))]);
                   v_Tab2 = vb(a_TaC[ix(((v_Tat.wrapping_mul(3u64)).wrapping_add(2u64)))]);
-                  v_Tad1 = vb(vb(v_Tab0) | vb(vb(vb(v_Tab1) & 15u64) << (8u64 & 63)));
+                  v_Tad1 = vb(v_Tab0 | vb(vb(v_Tab1 & 15u64) << (8u64 & 63)));
                   declassified(&v_Tad1);
-                  v_Tad2 = vb(vb(vb(v_Tab1) >> (4u64 & 63)) | vb(vb(v_Tab2) << (4u64 & 63)));
+                  v_Tad2 = vb(vb(v_Tab1 >> (4u64 & 63)) | vb(v_Tab2 << (4u64 & 63)));
                   declassified(&v_Tad2);
                   if (((v_Tad1.wrapping_sub(3329u64)) >> (63u64 & 63)) & ((v_Tan.wrapping_sub(256u64)) >> (63u64 & 63))) != 0 {
                     a_A[ix((v_Tao.wrapping_add(v_Tan)))] = v_Tad1;

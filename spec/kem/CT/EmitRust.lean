@@ -12,10 +12,11 @@ printer is not verified. The emitted code is tested against the interpreter, aga
 implementations and under valgrind (`spec/kem/rust/`); the Lean theorems cover the program, not
 the compiled Rust.
 
-Every read of a secret variable or array and the result of every operation on a secret value
-pass through the value barrier `vb` (see `prelude`), so the compiler cannot use what it could
-infer about a secret value: for example that a mask is 0 or all ones, which would let it turn a
-selection into a branch. Which values are secret is given by a policy (`strict`): every value
+Every load from a secret array and the result of every operation on a secret value pass
+through the value barrier `vb` (see `prelude`), so the compiler cannot use what it could infer
+about a secret value: for example that a mask is 0 or all ones, which would let it turn a
+selection into a branch. A variable read has no barrier: what a variable holds came out of a
+barrier, or is a constant or a public value, so its read tells the compiler nothing more. Which values are secret is given by a policy (`strict`): every value
 the function computes from its parameters, so with the receiver's public key and the
 ciphertext secret too. A value the policy makes public is the same for every input, such as a
 loop counter, an index or a table of constants; it is printed without a barrier, so the compiler
@@ -67,12 +68,12 @@ input, up to the values a `declassify` publishes. -/
 def strict (s : Stmt) (params : List Arr) : Policy :=
   CT.Infer.infer ⟨dedup (vars s), (dedup (arrs s)).filter (!params.contains ·)⟩ s
 
-/-- An expression. A variable read is printed without a barrier if `p` makes the variable
-public, an operation if `p` makes all its operands public; the rest go through `vb`. -/
+/-- An expression. An operation is printed without a barrier if `p` makes all its operands
+public; the other operations go through `vb`. Variable reads have none. -/
 def exp (p : Policy) (e : Exp) : String :=
   match e with
   | .const w => s!"{w.toNat}u64"
-  | .var x => guard (p.pv x) (rVar x)
+  | .var x => rVar x
   | .un .not a => op (expPub p e) s!"!{exp p a}"
   | .un .neg a => op (expPub p e) s!"{exp p a}.wrapping_neg()"
   | .bin o a b =>
