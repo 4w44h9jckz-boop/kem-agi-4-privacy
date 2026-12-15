@@ -9,7 +9,11 @@ import KemImpl.BIKE
 import KemImpl.BIKE.Decode
 import KemImpl.BIKE.Proofs
 import KemImpl.BIKE.Ring
+import KemImpl.Correct.Codec
 import KemImpl.Correct.Keccak
+import KemImpl.Correct.Sponge
+import KemImpl.Correct.SpongeBytes
+import KemImpl.Correct.SpongeSpec
 import KemImpl.Correct.Views
 import KemImpl.Frodo
 import KemImpl.Frodo.AES
