@@ -246,16 +246,19 @@ proves, of the programs and not of the Rust:
   publishes on purpose (`spec/kem/REVIEW.md`, items 2 to 4)
 - encapsulation's trace is the same for any two receivers' public keys, unless a bit that is set
   with probability below 2^-257 per key is set for one of them (`spec/kem/KemImpl/RecipientKey.lean`)
+- the programs return what ML-KEM and X-Wing return, on every input where each entry of the
+  matrix samples within 1,029 SHAKE128 blocks (`spec/kem/KemImpl/Correct/Main.lean`)
 
-It does not prove that the Rust computes ML-KEM and X-Wing, nor that the printer and rustc keep
-the trace. Those are tested (`bench/results/2026-12-11-kem-ct-rust-2.json`, and
+It does not prove that the printer and rustc keep the programs' meaning and trace. That the Rust
+computes ML-KEM and X-Wing, and keeps the trace, is tested (`bench/results/2026-12-15-kem-ct-rust.json`, and
 `spec/kem/rust/README.md`): NIST's ACVP vectors and liboqs's, draft-06's X-Wing vectors, 1,000
 random rounds per KEM against libcrux, valgrind's memcheck with the secret inputs marked undefined,
 and the same tests built for wasm32-wasip1. Here, the tests compare it with SymCrypt's ML-KEM-1024
 and with Jazzline's and libcrux-kem's X-Wing, and `kemdiff` with Go, BoringSSL and noble.
 
 That is a trade. SymCrypt's code has a Lean proof that it computes FIPS 203, and Jazzline's an
-EasyCrypt proof that it computes X-Wing; `kem-ct` has neither. SymCrypt's proofs say nothing about
+EasyCrypt proof that it computes X-Wing; `kem-ct` has a Lean proof that the programs it is
+printed from compute both, and the step from those programs to Rust is tested. SymCrypt's proofs say nothing about
 timing, and Jazzline's three theorems are about the values computed; `kem-ct`'s programs are
 proved constant time, on the receiver's key too, in the language they are written in. It is also
 slower: scanning an entry that is not the receiver's takes 13 times as long for X-Wing and 5.5

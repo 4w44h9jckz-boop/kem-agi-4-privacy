@@ -27,10 +27,16 @@ Lean proves these of the programs, in the constant-time language of `CT/`, not o
 - encapsulation's trace is the same for any two receivers' public keys, unless that bit is set
   for one of them, and so is the trace of FIPS 203's key check that `encaps_derand` runs first
   (`KemImpl/RecipientKey.lean`), so a sender's timing does not say whom it pays
+- the programs compute ML-KEM and X-Wing: they return what the Lean specifications return, on
+  every input where each entry of the matrix samples within 1,029 SHAKE128 blocks (`mlkem_refines`,
+  `xwing_refines`, `KemImpl/Correct/Main.lean`; `README.md`, "Functional correctness")
 
 Not proved:
-- that the programs compute ML-KEM and X-Wing. `check-mlkem` and `check-xwing` run them against
-  the Lean specifications on the vectors, and this crate's tests run the Rust against them
+- that the Rust computes ML-KEM and X-Wing. That follows from the Lean result only if the
+  printer keeps the programs' meaning; this crate's tests run the Rust against the Lean
+  interpreter and the vectors
+- that the key checks (`ekCheckProg`, `dkCheckProg`) compute FIPS 203's checks: `check-mlkem`
+  runs them on the vectors
 - that the printer is correct and that rustc keeps the trace. The barrier stops the compiler from
   using what it can infer about a secret value, such as that a mask is 0 or all ones. On x86-64 and
   AArch64 it is an empty `asm` statement; elsewhere, WebAssembly included, it is

@@ -42,10 +42,14 @@ each directory's README, `bench/README.md` and `spec/TUTORIAL.md`.
 - the table of obligations in Security Considerations (the row "the implementation matches its
   KEM, is memory safe and constant time") names SymCrypt's ML-KEM-1024 for `0x03` and Jazzline's
   X-Wing for `0x01`. Since `c233c93` the wallet runs `kem-ct` for both (`spec/kem/rust`): constant
-  time proved in spec/kem's language, on the receiver's key too, and functional correctness tested,
-  not proved (`wallet/README.md`; `bench/results/2026-12-11-kem-ct-rust-2.json`,
-  `2026-12-11-kem-differential.json`). Whether the row names the implementation the wallet runs,
-  or the proved ones it compares with, and its new text, are the authors' decisions.
+  time proved in spec/kem's language, on the receiver's key too; functional correctness proved for
+  the Lean programs (`mlkem_refines`, `xwing_refines`, `spec/kem/KemImpl/Correct/Main.lean`) and
+  tested for the Rust printed from them (`wallet/README.md`;
+  `bench/results/2026-12-15-kem-ct-families-2.json`, `2026-12-15-kem-ct-rust.json`,
+  `2026-12-11-kem-differential.json`). The row's current text says that the Rust computing the KEM
+  is "tested, not proved" and cites `2026-12-11-kem-ct-rust-5.json`; both are still true of the
+  Rust, but the row could add the Lean result. Whether the row names the implementation the wallet
+  runs, or the proved ones it compares with, and its new text, are the authors' decisions.
 
 ## What the texts may say about the Lean proofs
 
