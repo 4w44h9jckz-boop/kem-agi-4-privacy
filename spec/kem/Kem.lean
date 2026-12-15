@@ -11,6 +11,12 @@ import KemImpl.BIKE.Proofs
 import KemImpl.BIKE.Ring
 import KemImpl.Correct.Codec
 import KemImpl.Correct.Keccak
+import KemImpl.Correct.PolyCalls
+import KemImpl.Correct.PolyCommon
+import KemImpl.Correct.PolyDot
+import KemImpl.Correct.PolyInvNtt
+import KemImpl.Correct.PolyMap
+import KemImpl.Correct.PolyNtt
 import KemImpl.Correct.Sponge
 import KemImpl.Correct.SpongeBytes
 import KemImpl.Correct.SpongeSpec
