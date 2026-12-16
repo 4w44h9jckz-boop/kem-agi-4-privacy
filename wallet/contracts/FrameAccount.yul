@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-// FrameAccount: an EIP-8141 account whose ECDSA signing key can rotate.
+// FrameAccount: an EIP-8141 account whose ECDSA signing key can rotate, to another
+// secp256k1 key or to a chain of WOTS+ one-time keys (WotsValidator.yul).
 // Written in Yul because Solidity has no syntax for the frame opcodes
 // (execution-specs devnets/frames/1, commit 21f50fe, fork bogota):
 //   APPROVE   0xaa  stack: offset, length, scope   (exits the call)
@@ -14,7 +15,10 @@
 // approves the frame's allowed scope if the transaction carries a SECP256K1
 // signature over the canonical signature hash (msg empty) whose resolved signer
 // is the current signer. The protocol has already checked that signature.
-// If a canary is set and has been claimed, it refuses instead.
+// If a canary is set and has been claimed, it refuses instead. If no signer
+// matches, the one-time-key validator decides (WotsValidator.yul, at 0x...8141a1
+// in genesis, by DELEGATECALL): it approves only a WOTS+ signature under the
+// commitment that wotsEnable put in slot 0 in place of the signer.
 //
 // Called normally (SENDER frames call it as itself):
 //   rotate(address)                   only from the account itself
@@ -22,6 +26,8 @@
 //   signer()                          the current signer
 //   isValidSignature(bytes32,bytes)   EIP-1271 against the current signer
 //   empty calldata                    accepts ether
+//   any other selector                WotsValidator.yul's (wotsEnable,
+//                                     wotsAdvance, wotsCommitment), by DELEGATECALL
 object "FrameAccount" {
     code {
         // The initial signer: the last 32 bytes of the init code.
@@ -46,6 +52,7 @@ object "FrameAccount" {
                             }
                         }
                     }
+                    if delegatecall(gas(), 0x00000000000000000000000000000000008141a1, 0, 0, 0, 0) { stop() }
                     revert(0, 0)
                 }
                 stop()
@@ -96,7 +103,13 @@ object "FrameAccount" {
                 default { mstore(0, shl(224, 0xffffffff)) }
                 return(0, 32)
             }
-            default { revert(0, 0) }
+            default {
+                calldatacopy(0, 0, calldatasize())
+                let ok := delegatecall(gas(), 0x00000000000000000000000000000000008141a1, 0, calldatasize(), 0, 0)
+                returndatacopy(0, 0, returndatasize())
+                if iszero(ok) { revert(0, returndatasize()) }
+                return(0, returndatasize())
+            }
 
             // Whether the configured canary (slot 1, id in slot 2) has been claimed.
             function canaryClaimed() -> claimed {

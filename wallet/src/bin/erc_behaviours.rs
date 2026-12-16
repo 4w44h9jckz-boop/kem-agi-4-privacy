@@ -10,7 +10,9 @@
 //!    a fixed implementation ships;
 //! E. a receiver lists spending scheme 0x02: the sender pays the account address,
 //!    and the receiver finds it, deploys the account and rotates its validator in one
-//!    transaction (an EIP-8141 frame transaction);
+//!    transaction (an EIP-8141 frame transaction): once to another secp256k1 key, and
+//!    once to WOTS+ one-time keys while writing the account's registry entry in the
+//!    same transaction; the old ECDSA key and a spent one-time key are then refused;
 //! F. keys off chain: a receiver registers a 31-byte commitment and hands its
 //!    meta-address to a sender off chain; the sender checks it and pays, refuses a
 //!    meta-address that does not match, and refuses the old one after a new commitment.
@@ -19,9 +21,10 @@
 //! 2, 3 and 4 of `scenarios`.) Writes bench/results/<date>-erc-behaviour-tests.json.
 //! Keys come from `PQSAP_RUN_SEED` or are random, and are never printed.
 //!
-//! Usage: cargo run --release --bin erc_behaviours
+//! Usage: cargo run --release --bin erc_behaviours [A|B|C|D|E|F ...]
 
-use pqsap_wallet::chain::{self, hex0x, Account, Rpc};
+use alloy_sol_types::SolCall;
+use pqsap_wallet::chain::{self, hex0x, qty, Account, Rpc};
 use pqsap_wallet::demo::*;
 use pqsap_wallet::frame;
 use pqsap_wallet::spend::{address_of, frame_account_address, SPEND_ACCOUNT, SPEND_EOA};
@@ -29,7 +32,9 @@ use pqsap_wallet::kem::sub_seed;
 use pqsap_wallet::record;
 use pqsap_wallet::suite::decapsulations;
 use pqsap_wallet::suites::SUITES;
+use pqsap_wallet::spend::Address;
 use pqsap_wallet::wallet::{parse_st, to_st, DeliveryError, EntryUpdate, Receiver, Wallet, COMMITMENT_LEN};
+use pqsap_wallet::wots::KeyChain;
 use serde_json::{json, Value};
 use std::time::Instant;
 
@@ -206,10 +211,16 @@ fn leaking_implementation(seed: &[u8; 32]) -> Value {
 
 /// E. A receiver lists spending scheme 0x02 (ERC section 2.3 at 5f0ca25): the sender
 /// pays the account address, and the receiver finds it, deploys the account and
-/// rotates its validator in one transaction.
-fn account_spending_scheme(seed: &[u8; 32]) -> Value {
-    let mut r = Run::new("E: a receiver listing spending scheme 0x02 is paid at the account address, finds it, and deploys the account and rotates its validator in one transaction");
-    let w = world_with(seed, &["deployer", "receiver", "sender", "next"], &frame::genesis_alloc());
+/// rotates its validator in one transaction. It runs twice: with the account's
+/// replaceable secp256k1 signer (`account_secp256k1`), and with WOTS+ one-time keys
+/// (`account_wots`).
+struct PaidAccount {
+    p: pqsap_wallet::wallet::Payment,
+    key: Account,
+}
+
+/// E's first part, the same for both validators: register, pay, find.
+fn paid_account(seed: &[u8; 32], w: &World, r: &mut Run) -> Option<PaidAccount> {
     let recv = Wallet { receiver: Some(Receiver::from_seed(&sub_seed(seed, b"receiver keys"), &[XWING, SECOND]).listing_spends(&[SPEND_ACCOUNT, SPEND_EOA])), ..Default::default() };
     let registrant = account(seed, "receiver");
     let meta = recv.receiver.as_ref().unwrap().meta_address();
@@ -218,6 +229,7 @@ fn account_spending_scheme(seed: &[u8; 32]) -> Value {
     let read = lookup_bytes(&w.rpc, &w.c, &registrant.address);
     r.check("the registry holds a version 2 meta-address listing 0x02 first", read.first() == Some(&0x02) && lookup(&w.rpc, &w.c, &registrant.address).map(|m| m.spends.iter().map(|x| x.0).collect::<Vec<_>>()) == Some(vec![SPEND_ACCOUNT, SPEND_EOA]),
             json!({ "entry_bytes": read.len(), "version": read.first() }));
+    r.measure("registry_entry_bytes", json!(read.len()));
 
     let sender = Wallet::default();
     let sent = pay_registrant(&w.rpc, &w.c, &sender, &account(seed, "sender"), &registrant.address, ETHER, b"to the account").unwrap();
@@ -226,7 +238,7 @@ fn account_spending_scheme(seed: &[u8; 32]) -> Value {
     let p = found.into_iter().map(|x| x.1).find(|p| p.stealth == sent.stealth);
     let Some(p) = p else {
         r.check("the receiver finds the payment", false, json!({ "announcements": n }));
-        return r.done();
+        return None;
     };
     let key = Account::new(p.stealth_sk);
     let account_ok = frame_account_address(&key.address) == sent.stealth && address_of(&(k256::ProjectivePoint::GENERATOR * p.stealth_sk)) != sent.stealth;
@@ -234,6 +246,25 @@ fn account_spending_scheme(seed: &[u8; 32]) -> Value {
             json!({ "stealth": hex0x(&sent.stealth), "has_code": !w.rpc.code(&sent.stealth).is_empty(), "balance_wei": w.rpc.balance(&sent.stealth).to_string() }));
     r.check("the receiver finds it under spending scheme 0x02 and opens the note", p.spend == SPEND_ACCOUNT && p.note.bytes() == b"to the account",
             json!({ "spending_scheme": format!("0x{:02x}", p.spend), "suite": format!("0x{:02x}", p.suite) }));
+    Some(PaidAccount { p, key })
+}
+
+/// The frames of a mined frame transaction, with their labels and gas.
+fn frames_json(tx: &frame::FrameTx, m: &chain::Mined) -> Value {
+    let receipts = frame::frame_receipts(m);
+    json!(tx.frames.iter().zip(receipts.as_array().cloned().unwrap_or_default()).map(|(f, r)| {
+        let mut r = r.clone();
+        r["frame"] = json!(f.label);
+        r["execution_gas_limit"] = json!(f.execution_gas);
+        r["state_gas_limit"] = json!(f.state_gas);
+        r
+    }).collect::<Vec<_>>())
+}
+
+fn account_secp256k1(seed: &[u8; 32]) -> Value {
+    let mut r = Run::new("E, secp256k1 validator: a receiver listing spending scheme 0x02 is paid at the account address, finds it, and deploys the account and rotates its validator in one transaction");
+    let w = world_with(seed, &["deployer", "receiver", "sender", "next"], &frame::genesis_alloc());
+    let Some(PaidAccount { p, key }) = paid_account(seed, &w, &mut r) else { return r.done() };
 
     // One frame transaction: deploy through the factory, verify the stealth key's
     // signature, and rotate to the next validator key. The account pays its own gas.
@@ -271,8 +302,201 @@ fn account_spending_scheme(seed: &[u8; 32]) -> Value {
     }
     r.check("control: the new validator key authorizes a transfer", new_ok, json!({}));
     r.measure("first_transaction_gas", json!(one.gas_used.to_string()));
-    r.measure("registry_entry_bytes", json!(read.len()));
-    r.notes.push("The account's validator here is a secp256k1 signer that can be replaced (wallet/contracts/FrameAccount.yul), so the rotation is to another secp256k1 key; a post-quantum validator would take the same frame, which this repository does not implement.".into());
+    r.notes.push("The validator here is the account's replaceable secp256k1 signer (wallet/contracts/FrameAccount.yul), so the rotation is to another secp256k1 key. The next run of E, the WOTS+ validator, rotates its account to hash-based one-time keys.".into());
+    r.done()
+}
+
+/// A WOTS+ frame transaction from `acct`: the VERIFY frame, the frame that
+/// advances the commitment, then `actions`; signed with `chain`'s current key.
+fn wots_tx(w: &World, acct: &Address, ch: &mut KeyChain, actions: Vec<frame::Frame>) -> (frame::FrameTx, frame::WotsLimit) {
+    let next = ch.commitment(ch.next + 1);
+    let frames = [vec![frame::wots_verify_frame(0), frame::wots_advance_frame(acct, &next)], actions].concat();
+    let (mut tx, lim) = frame::wots_choose_limit(&w.rpc, acct, &ch.key(ch.next), frames);
+    tx.sign_wots(ch);
+    (tx, lim)
+}
+
+/// One WOTS+ VERIFY frame: the model's figures and what the chain used.
+fn wots_verify_json(label: &str, tx: &frame::FrameTx, lim: &frame::WotsLimit, used: u64) -> Value {
+    json!({ "transaction": label, "chain_steps": lim.steps, "unrolled_blocks_entered": lim.blocks, "frames": tx.frames.len(),
+            "predicted_execution_gas": lim.predicted_gas, "execution_gas_used": used, "execution_gas_limit": tx.frames[0].execution_gas,
+            "limits_tried": lim.tries })
+}
+
+/// The model's VERIFY gas (`frame::wots_verify_gas`) over all digests, nibbles
+/// taken as uniform: its mean, its most, and the chance that a digest needs more
+/// than `limit`. Exact, by counting digests per (steps, block overhead) of the
+/// 64 message chains; the 3 checksum chains follow from the steps.
+fn wots_verify_gas_distribution(frames: u64, limit: u64) -> Value {
+    const PER_STEP: u64 = 74; // the cost of one step inside a block
+    let block = |s: usize| frame::WOTS_BLOCK_GAS.iter().filter(|(b, _)| s & b != 0).map(|(_, g)| *g).sum::<u64>();
+    let over = |s: usize| (block(s) - PER_STEP * s as u64) as usize;
+    let (smax, omax) = (15 * 64, over(15) * 64);
+    // p[s][o]: probability that the 64 message chains take s steps with block overhead o.
+    let mut p = vec![vec![0f64; omax + 1]; smax + 1];
+    p[0][0] = 1.0;
+    for i in 0..64 {
+        let mut q = vec![vec![0f64; omax + 1]; smax + 1];
+        for s in 0..=15 * i {
+            for o in 0..=over(15) * i {
+                if p[s][o] == 0.0 { continue; }
+                for t in 0..16 {
+                    q[s + t][o + over(t)] += p[s][o] / 16.0;
+                }
+            }
+        }
+        p = q;
+    }
+    let (mut mean, mut most, mut tail) = (0f64, 0u64, 0f64);
+    for (s, row) in p.iter().enumerate() {
+        let checksum: u64 = [s >> 8, (s >> 4) & 15, s & 15].iter().map(|d| block(15 - d)).sum();
+        for (o, &pr) in row.iter().enumerate() {
+            if pr == 0.0 { continue; }
+            let g = frame::WOTS_VERIFY_BASE + frame::WOTS_VERIFY_PER_FRAME * frames + PER_STEP * s as u64 + o as u64 + checksum;
+            mean += pr * g as f64;
+            most = most.max(g);
+            if g > limit { tail += pr; }
+        }
+    }
+    json!({ "frames": frames, "execution_gas_limit": limit, "mean_execution_gas": mean.round() as u64, "most_execution_gas": most,
+            "probability_a_digest_needs_more_than_the_limit": format!("{tail:.3e}"),
+            "model": "frame::wots_verify_gas: WOTS_VERIFY_BASE + WOTS_VERIFY_PER_FRAME * frames + the blocks of 8, 4, 2 and 1 steps each chain enters (613, 317, 177, 79 gas)" })
+}
+
+fn account_wots(seed: &[u8; 32]) -> Value {
+    let mut r = Run::new("E, WOTS+ validator: a receiver listing spending scheme 0x02 is paid at the account address, finds it, and in one transaction deploys the account, rotates its validator from the stealth secp256k1 key to WOTS+ one-time keys and writes the account's registry entry; the old ECDSA key and a spent one-time key are refused, and each fresh one-time key authorizes one update");
+    let w = world_with(seed, &["deployer", "receiver", "sender", "relayer"], &frame::genesis_alloc());
+    let Some(PaidAccount { p, key }) = paid_account(seed, &w, &mut r) else { return r.done() };
+    let acct = p.stealth;
+    // The account's one-time keys, from the receiver's seed and the account's address.
+    let mut ch = KeyChain::new(sub_seed(&sub_seed(seed, b"receiver keys"), &[b"wots+ chain ".as_slice(), &acct].concat()));
+    let c0 = ch.commitment(0);
+    // The entry the account writes: fresh viewing keys, X-Wing then ML-KEM-1024.
+    let entry1 = Receiver::from_seed(&sub_seed(seed, b"account keys 1"), &[XWING, SECOND]).meta_address().to_bytes();
+
+    // ONE frame transaction: deploy, verify the stealth key (secp256k1), rotate to
+    // the first WOTS+ commitment, write the account's registry entry.
+    let mut tx = frame::new_tx(&w.rpc, &acct, vec![frame::deploy_frame(&key.address), frame::self_verify_frame(),
+                                                   frame::wots_enable_frame(&acct, &c0), frame::register_frame(&w.c, &entry1)]);
+    tx.sign(&key);
+    r.measure("first_transaction_mempool_static_check", tx.mempool_static_check("see validation_trace"));
+    let one = match frame::send_frame(&w.rpc, &tx) {
+        Ok(m) => m,
+        Err(e) => {
+            r.check("the first transaction is mined", false, json!({ "error": e.to_string() }));
+            return r.done();
+        }
+    };
+    r.tx("ONE frame transaction: deploy the account, verify the stealth key, rotate to WOTS+ one-time keys, write the account's registry entry", &one);
+    r.measure("first_transaction_frames", frames_json(&tx, &one));
+    r.measure("first_transaction_gas", json!(one.gas_used.to_string()));
+    r.measure("first_transaction_validation_trace", one.receipt["validationTrace"].clone());
+    r.check("mined, every frame succeeded, paid by the account itself",
+            one.status && frame::frames_ok(&one) && one.receipt["payer"].as_str().map(|s| chain::unhex(s) == acct.to_vec()).unwrap_or(false),
+            json!({ "gas_used": one.gas_used.to_string(), "payer": one.receipt["payer"] }));
+    let entry_now = lookup_bytes(&w.rpc, &w.c, &acct);
+    r.check("the account is deployed, its key slot holds the first WOTS+ commitment, and the registry holds its entry",
+            !w.rpc.code(&acct).is_empty() && frame::current_commitment(&w.rpc, &acct) == Some(c0) && frame::current_signer(&w.rpc, &acct) != Some(key.address) && entry_now == entry1,
+            json!({ "entry_bytes": entry1.len() }));
+
+    // The broken ECDSA key: a frame transaction it signs, and an EIP-1271 write.
+    let forged = Receiver::from_seed(&sub_seed(seed, b"attacker keys"), &[XWING]).meta_address().to_bytes();
+    let mut t = frame::new_tx(&w.rpc, &acct, vec![frame::self_verify_frame(), frame::register_frame(&w.c, &forged)]);
+    t.sign(&key);
+    let refused = frame::send_frame(&w.rpc, &t);
+    r.check("an update signed by the old ECDSA key in a frame transaction is refused (not mined)",
+            refused.is_err() && lookup_bytes(&w.rpc, &w.c, &acct) == entry1, json!({ "refusal": refused.as_ref().err().map(|e| e.to_string()) }));
+    let digest = on_behalf_digest(&w.rpc, &w.c, &acct, &forged);
+    let sig = key.sign_rsv(&digest);
+    let answer = w.rpc.eth_call(&acct, &frame::isValidSignatureCall { hash: digest.into(), signature: sig.clone().into() }.abi_encode()).map(|o| hex0x(&o[..4])).unwrap_or_default();
+    let call = registerKeysOnBehalfCall { registrant: a(&acct), schemeId: alloy_primitives::U256::from(pqsap_wallet::wallet::SCHEME_ID), signature: sig.into(), stealthMetaAddress: forged.clone().into() }.abi_encode();
+    let mined = chain::send(&w.rpc, &account(seed, "relayer"), Some(&w.c.registry), 0, &call, 2_000_000).unwrap();
+    r.tx("forged registerKeysOnBehalf signed by the old ECDSA key", &mined);
+    r.check("an update signed by the old ECDSA key through registerKeysOnBehalf is mined and reverts: the account answers 0xffffffff to EIP-1271",
+            !mined.status && answer == "0xffffffff" && lookup_bytes(&w.rpc, &w.c, &acct) == entry1, json!({ "account_isValidSignature": answer }));
+
+    // A fresh one-time key (key 0) authorizes the next update: advance to key 1's
+    // commitment and replace the entry (ML-KEM-1024 alone, fresh keys).
+    let entry2 = Receiver::from_seed(&sub_seed(seed, b"account keys 2"), &[SECOND]).meta_address().to_bytes();
+    let (tx1, lim1) = wots_tx(&w, &acct, &mut ch, vec![frame::register_frame(&w.c, &entry2)]);
+    let static1 = tx1.mempool_static_check("see validation_trace");
+    let decoded = frame::eels_decode(&tx1);
+    let up = match frame::send_frame(&w.rpc, &tx1) {
+        Ok(m) => m,
+        Err(e) => {
+            r.check("the update signed by the first one-time key is mined", false, json!({ "error": e.to_string(), "data": e.data,
+                "rust_verify": pqsap_wallet::wots::verify(&c0, &tx1.sig_hash(), &tx1.signatures[0].signature),
+                "eels_sig_hash": decoded["sigHash"], "rust_sig_hash": hex0x(&tx1.sig_hash()) }));
+            return r.done();
+        }
+    };
+    r.tx("ONE frame transaction signed by one-time key 0: verify WOTS+, advance to key 1, replace the registry entry", &up);
+    let c1 = ch.commitment(1);
+    r.check("a fresh one-time key authorizes the next update: mined, every frame succeeded, the entry is replaced and the commitment is key 1's",
+            up.status && frame::frames_ok(&up) && lookup_bytes(&w.rpc, &w.c, &acct) == entry2 && frame::current_commitment(&w.rpc, &acct) == Some(c1)
+            && decoded["sigHash"].as_str() == Some(hex0x(&tx1.sig_hash()).as_str()),
+            json!({ "entry_bytes": entry2.len(), "gas_used": up.gas_used.to_string(), "eels_sig_hash_equals_wallet_sig_hash": decoded["sigHash"].as_str() == Some(hex0x(&tx1.sig_hash()).as_str()) }));
+    let sig0 = tx1.signatures[0].signature.clone();
+    let wots_verify_gas = |m: &chain::Mined| qty(&m.receipt["frameReceipts"][0]["gasUsed"][0]) as u64;
+    let g1 = wots_verify_gas(&up);
+    let trace1 = up.receipt["validationTrace"].clone();
+    r.measure("update_frames", frames_json(&tx1, &up));
+    r.measure("update_gas", json!(up.gas_used.to_string()));
+    r.measure("update_intrinsic", json!({ "intrinsic_execution_gas": decoded["staticValidation"]["intrinsicExecutionGas"], "calldata_floor_gas": decoded["staticValidation"]["calldataFloorGas"],
+                                          "signature_bytes": sig0.len() }));
+    r.measure("update_mempool_static_check", static1.clone());
+    r.measure("update_validation_trace", trace1.clone());
+
+    // Replays of the spent key 0.
+    let resent = frame::send_frame(&w.rpc, &tx1);
+    let c2 = ch.commitment(2);
+    let replay_frames = vec![frame::wots_verify_frame(tx1.frames[0].execution_gas), frame::wots_advance_frame(&acct, &c2), frame::register_frame(&w.c, &forged)];
+    let mut moved = frame::new_tx(&w.rpc, &acct, replay_frames.clone());
+    let i = moved.add_arbitrary();
+    moved.signatures[i].signature = sig0.clone();
+    let moved_res = frame::send_frame(&w.rpc, &moved);
+    let mut again = frame::new_tx(&w.rpc, &acct, replay_frames);
+    let i = again.add_arbitrary();
+    let h = again.sig_hash();
+    again.signatures[i].signature = ch.key(0).sign(&h);
+    let again_res = frame::send_frame(&w.rpc, &again);
+    r.check("a replay of the spent one-time signature is refused: the same transaction again, and its signature in a new transaction",
+            resent.is_err() && moved_res.is_err(),
+            json!({ "same_transaction": resent.as_ref().err().map(|e| e.to_string()), "signature_in_a_new_transaction": moved_res.as_ref().err().map(|e| e.to_string()) }));
+    r.check("the spent one-time key signing a new update is refused: its commitment is gone",
+            again_res.is_err() && lookup_bytes(&w.rpc, &w.c, &acct) == entry2 && frame::current_commitment(&w.rpc, &acct) == Some(c1),
+            json!({ "refusal": again_res.as_ref().err().map(|e| e.to_string()) }));
+
+    // Control: the next fresh key (key 1) authorizes a transfer.
+    let to = account(seed, "sender").address;
+    let to2 = account(seed, "relayer").address;
+    let transfer = |to: Address| frame::Frame { mode: frame::SENDER, flags: 0, target: Some(to), execution_gas: 30_000, state_gas: 0, value: 1, data: vec![], label: "transfer".into() };
+    let (tx2, lim2) = wots_tx(&w, &acct, &mut ch, vec![transfer(to), transfer(to2)]);
+    let ctl = frame::send_frame(&w.rpc, &tx2);
+    let ctl_ok = ctl.as_ref().map(|m| m.status && frame::frames_ok(m)).unwrap_or(false) && frame::current_commitment(&w.rpc, &acct) == Some(c2);
+    let g2 = ctl.as_ref().map(wots_verify_gas).unwrap_or(0);
+    if let Ok(m) = &ctl {
+        r.tx("control: two transfers authorized by one-time key 1, advancing to key 2", m);
+        r.measure("control_frames", frames_json(&tx2, m));
+    }
+    r.check("control: the next one-time key authorizes two transfers and the commitment moves to key 2", ctl_ok, json!({ "error": ctl.as_ref().err().map(|e| e.to_string()) }));
+
+    // The VERIFY frame's gas against EIP-8141's VERIFY limits.
+    let verify = json!([wots_verify_json("update (key 0)", &tx1, &lim1, g1), wots_verify_json("control (key 1)", &tx2, &lim2, g2)]);
+    r.measure("wots_verify_frames", verify.clone());
+    let dist = wots_verify_gas_distribution(3, frame::MAX_VERIFY_GAS - frame::ARBITRARY_SIG_GAS);
+    r.measure("wots_verify_gas_distribution", dist.clone());
+    let trace2 = ctl.as_ref().map(|m| m.receipt["validationTrace"].clone()).unwrap_or(Value::Null);
+    r.measure("control_validation_trace", trace2.clone());
+    r.check("the wallet's gas model for the WOTS+ VERIFY frame matches the gas each one used",
+            g1 == lim1.predicted_gas && g2 == lim2.predicted_gas, json!({ "verify_frames": verify }));
+    r.check("WOTS+ verification fits the VERIFY frame: the validation prefix [self_verify] within MAX_VERIFY_GAS (100,000, execution limits plus signature validation) and MAX_VERIFY_STATE_GAS",
+            static1["static_rules_pass"] == true && tx2.mempool_static_check("")["static_rules_pass"] == true && g1 <= tx1.frames[0].execution_gas && g2 <= tx2.frames[0].execution_gas,
+            json!({ "update": static1, "verify_frames": verify, "distribution": dist }));
+    r.check("WOTS+ verification keeps EIP-8141's validation trace rules as chain/devnode.py models them: no banned opcode, storage read only from the sender, calls only to code",
+            trace1["violations"] == json!(0) && trace2["violations"] == json!(0),
+            json!({ "update_violations": trace1["violations"], "control_violations": trace2["violations"], "rules": trace1["rules"] }));
+    r.notes.push("WOTS+ over keccak256 with n = 32, w = 16, len = 67 (wallet/src/wots.rs, wallet/contracts/WotsValidator.yul). Each signature is an ARBITRARY signature entry of 2,176 bytes over the canonical signature hash, which covers the next frame, wotsAdvance(next commitment).".into());
     r.done()
 }
 
@@ -351,16 +575,32 @@ fn keys_off_chain(seed: &[u8; 32]) -> Value {
 fn main() {
     let seed = run_seed();
     let t0 = Instant::now();
-    let mut out = vec![ecdsa_break(&sub_seed(&seed, b"A"))];
-    let (b, c) = canaries(&sub_seed(&seed, b"BC"));
-    out.push(b);
-    out.push(c);
-    out.push(leaking_implementation(&sub_seed(&seed, b"D")));
-    out.push(account_spending_scheme(&sub_seed(&seed, b"E")));
-    out.push(keys_off_chain(&sub_seed(&seed, b"F")));
+    // Test letters given as arguments run alone (B and C run together).
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let want = |t: &str| args.is_empty() || args.iter().any(|a| t.contains(a.as_str()));
+    let mut out = vec![];
+    if want("A") {
+        out.push(ecdsa_break(&sub_seed(&seed, b"A")));
+    }
+    if want("BC") {
+        let (b, c) = canaries(&sub_seed(&seed, b"BC"));
+        out.push(b);
+        out.push(c);
+    }
+    if want("D") {
+        out.push(leaking_implementation(&sub_seed(&seed, b"D")));
+    }
+    if want("E") {
+        out.push(account_secp256k1(&sub_seed(&seed, b"E")));
+        out.push(account_wots(&sub_seed(&seed, b"E WOTS+")));
+    }
+    if want("F") {
+        out.push(keys_off_chain(&sub_seed(&seed, b"F")));
+    }
     let pass = out.iter().all(|s| s["pass"] == true);
     let path = record::write("erc-behaviour-tests", json!({
-        "inputs": { "erc": "erc/erc-agile-kem-suites.md, Test Cases", "suites": SUITES.iter().map(|s| json!({"id": s.id(), "name": s.name()})).collect::<Vec<_>>(),
+        "inputs": { "tests": if args.is_empty() { "all".to_string() } else { args.join(",") },
+                    "erc": "erc/erc-agile-kem-suites.md, Test Cases", "suites": SUITES.iter().map(|s| json!({"id": s.id(), "name": s.name()})).collect::<Vec<_>>(),
                     "chain": "chain/devnode.py (execution-specs devnets/frames/1, fork bogota)", "keys": "from PQSAP_RUN_SEED or random; not recorded" },
         "machine": record::machine(),
         "seconds": t0.elapsed().as_secs_f64().round(),

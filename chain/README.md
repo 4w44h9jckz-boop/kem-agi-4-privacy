@@ -66,11 +66,14 @@ Each accepted `eth_sendRawTransaction` runs at once in its own block. Timestamps
 block, plus any `evm_increaseTime`. An invalid transaction is not mined. Its error message is
 `<EELS exception class>: <message>`, and `error.data` carries `{exception, message, txHash}`, plus
 `framesExecuted` for a frame transaction (index, mode, status, and for a failed VERIFY frame
-whether the default code ran), e.g.
+whether the default code ran) and its `validationTrace` (see [the mempool](#the-mempool-rules)).
+When a frame of the validation prefix failed, the message ends with where the innermost revert or
+halt happened, e.g.
 
 ```
 InvalidFrameError: signer does not match in secp256k1 scheme
 FrameTransactionExecutionError: VERIFY frame failed (last frame run: index 0 mode VERIFY status FAILURE)
+FrameTransactionExecutionError: VERIFY frame failed (last frame run: index 0 mode VERIFY status FAILURE) (first revert or halt: code 0x81413f0cf12e9b6a49b1d0439e081c577d57ffff pc 25 depth 0 Revert)
 NonceMismatchError: nonce too high
 InsufficientBalanceError: insufficient sender balance
 ```
@@ -94,7 +97,7 @@ with geth. Raise Hardhat's `timeout`, since under CPython a heavy transaction ta
 ## Run the test
 
 ```sh
-/root/deps/venv/bin/python chain/test_devnode.py            # 69 checks, ~2 s
+/root/deps/venv/bin/python chain/test_devnode.py            # 71 checks, ~2 s
 /root/deps/venv/bin/python chain/test_devnode.py --bench    # + heavy transactions, ~15 s
 /root/deps/venv/bin/python chain/test_devnode.py --check-predeploys /path/to/execution-specs   # predeploy bytes vs EELS sources
 ```
@@ -104,13 +107,13 @@ It checks:
 - genesis allocations from `--alloc` and `DEVNODE_ALLOC`, and the predeploys
 - a type 2 transfer, a contract that stores a word and emits a log, and the EIP-7997 CREATE2 factory
 - `eth_call` (read, a write that does not persist, an earlier block) and `eth_getLogs` (address, address list, topic, OR-list, null, block range, `blockHash`)
-- a frame transaction from a codeless EOA through the default code: a VERIFY frame with `APPROVE_PAYMENT|APPROVE_EXECUTION` and a SECP256K1 signature over the signature hash, then a SENDER frame calling the contract, with its frame receipt, payer, log and fee; `frametool decode` and `sighash` on it
-- a keyed-nonce (EIP-8250) frame transaction led by an expiry verifier frame
+- a frame transaction from a codeless EOA through the default code: a VERIFY frame with `APPROVE_PAYMENT|APPROVE_EXECUTION` and a SECP256K1 signature over the signature hash, then a SENDER frame calling the contract, with its frame receipt, payer, log, fee and validation trace; `frametool decode` and `sighash` on it
+- a keyed-nonce (EIP-8250) frame transaction led by an expiry verifier frame, whose `TIMESTAMP` the validation trace allows
 - refusals of a wrong signature, a default code refusal, an expired expiry frame, a nonce too high and an unaffordable value
 - `evm_snapshot`, `evm_revert`, `evm_mine`, `evm_increaseTime`, historical reads and `eth_feeHistory`
 
-It exits non-zero on any failure and prints the node's log. The last run, on 2026-12-03 with
-CPython 3.12, ended `69 passed, 0 failed in 2.0 s`, and `--check-predeploys` passed against EELS
+It exits non-zero on any failure and prints the node's log. The last run, on 2026-12-16 with
+CPython 3.12, ended `71 passed, 0 failed in 1.6 s`, and `--check-predeploys` passed against EELS
 at the pinned commit.
 
 The test builds and signs frame transactions with EELS's own dataclasses and RLP (`build_frame_tx`,
@@ -157,6 +160,30 @@ nonce). Batches and notifications work.
   block-wide `logIndex`, which `eth_getLogs` finds. `eth_getTransactionByHash` returns the frame
   transaction's fields (`nonceKeys`, `nonce`, `sender`, `frames`, `signatures`, fee caps), its
   `sigHash`, `gas` = `max_gas` and `gasPrice` = the effective price.
+- A frame transaction's receipt also carries `validationTrace`, described next.
+
+### The mempool rules
+
+EELS at the pinned commit implements none of EIP-8141's mempool rules, and the node rejects
+nothing on their account. It records instead what each frame of the validation prefix does, the
+frames run before a payer is set, and flags what the EIP's Validation Trace Rules forbid there.
+The receipt's `validationTrace` is `{frames, violations, rules}`; each frame has `index`, `mode`,
+`status`, `executionGasUsed`, `stateGasUsed`, an opcode count, the storage slots it read, its
+violations, `deployInstalledCode` for a first deploy frame, and `failedAt` (the reverts and halts,
+innermost first) when it failed. `violations` counts rule breaches plus failed prefix frames plus a
+deploy frame that installed no code. Flagged:
+- a banned opcode: GASPRICE, BLOCKHASH, COINBASE, TIMESTAMP (allowed in the canonical expiry
+  verifier), NUMBER, PREVRANDAO, GASLIMIT, BASEFEE, BLOBBASEFEE, SLOTNUM, GAS (allowed right before
+  a `CALL*`), CREATE and CREATE2 (allowed in the first deploy frame), SELFDESTRUCT, BALANCE,
+  SELFBALANCE, SSTORE (allowed to `tx.sender` in the first deploy frame); INVALID halts the frame,
+  which counts as a failure, and SETDELEGATE does not exist at this commit
+- an SLOAD outside `tx.sender`'s storage, at any call depth
+- a `CALL*` or `EXTCODE*` to an address that is neither a contract nor a precompile, or that holds
+  an EIP-7702 delegation
+
+The static limits (the prefix's execution limits plus signature gas within `MAX_VERIFY_GAS`, state
+limits within `MAX_VERIFY_STATE_GAS`, a recognized prefix) are checked by the wallet before it
+sends (`mempool_static_check` in `wallet/src/frame.rs`).
 
 ## Genesis
 
@@ -224,9 +251,11 @@ keeps an undo log for `evm_revert` and historical reads, so it never copies stat
 
 ## Known gaps
 
-- no mempool: EELS at this commit implements none of the EIP-8141 mempool rules (validation prefix
-  recognition, banned opcodes, paymaster rules, replacement, revalidation), so a transaction the
-  public mempool would reject is mined if consensus rules accept it
+- no mempool: EELS at this commit implements none of the EIP-8141 mempool rules, so a transaction
+  the public mempool would reject is mined if consensus rules accept it. The node traces the
+  validation prefix against the trace rules (above) but rejects nothing; it does not model
+  paymaster rules, replacement or revalidation, and it does not flag state writes other than
+  SSTORE, CREATE and CREATE2 (a value transfer from a deploy frame, for one)
 - one transaction per block and no pending pool, so `pending` equals `latest` for state queries
 - no `eth_sendTransaction` (no keys), filters or subscriptions, `debug_*` or `trace_*`,
   `eth_getProof`, or state overrides
