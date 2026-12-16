@@ -79,7 +79,7 @@ a run makes two.
 
 ## Results
 
-Record `bench/results/2026-12-16-checklist-2.json`, at `7da2bb4`, 96 seconds on one machine:
+Record `bench/results/2026-12-16-checklist-3.json`, at `b89feab`, 89 seconds on one machine:
 
 | Adapter | Checks passed | Gaps |
 |---|---|---|

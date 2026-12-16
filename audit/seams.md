@@ -138,7 +138,7 @@ The added code:
   `expand` (SHAKE256 with a label, `wallet/src/kem.rs`)
 - sender randomness from `rand::random()`; secret keys as `Vec<u8>`, not overwritten
 
-Bridged by: the wallet's tests and `kemdiff` (`2026-12-16-kem-differential.json`), which run the
+Bridged by: the wallet's tests and `kemdiff` (`2026-12-16-kem-differential-2.json`), which run the
 suites with these checks against other implementations, low-order keys and ciphertexts included.
 
 Check by hand: the items in `focus.md`, section 2, "The wallet code around the KEM".

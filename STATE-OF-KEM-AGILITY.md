@@ -676,7 +676,8 @@ with the secrets and the receiver's key marked undefined, which reports nothing 
 functions are reported (record `2026-12-15-kem-ct-rust.json`, at `c722a44`). In a differential
 test of 1,000 cases per KEM it gave the same bytes as BoringSSL, Go (ML-KEM only) and
 noble-post-quantum, and in process as SymCrypt (ML-KEM-1024 only) and libcrux for ML-KEM and as
-Jazzline's code and libcrux for X-Wing (record `2026-12-16-kem-differential.json`, at `c3eeb13`).
+Jazzline's code and libcrux for X-Wing (record `2026-12-16-kem-differential.json`, at `c3eeb13`,
+and again at `a2b30ea`, record `2026-12-16-kem-differential-2.json`).
 Each operation takes 5.9 to 8.8 times libcrux's time, by medians on a 4-core 2.30 GHz Xeon (record
 `2026-12-15-kem-ct-rust.json`).
 
@@ -714,7 +715,8 @@ canary is claimed.
 | retire | no X-Wing announcement after the claim; the old X-Wing payment is still found and marked public; no payment lost |
 
 All 19 checks passed in 52 seconds (record `2026-12-01-e2e.json`, at `4decb07`), and passed again
-at `c3eeb13`, with the wallet on `kem-ct` (record `2026-12-16-e2e.json`). It does not show a real
+at `c3eeb13`, with the wallet on `kem-ct` (record `2026-12-16-e2e.json`), and at `a2b30ea`, after
+the WOTS+ validator was added (record `2026-12-16-e2e-2.json`). It does not show a real
 break, how long any step takes in practice, or more than one receiver.
 
 ### 10.2 Railgun, with the post-quantum ciphertext in the memo
@@ -803,7 +805,8 @@ The companion wallet also runs eight scenarios (record `2026-11-30-wallet-scenar
    gap-limit scan, with nothing announced
 
 All eight pass again at `c3eeb13`, on `kem-ct`, with the same 255,862 gas for scenario 1 (record
-`2026-12-16-wallet-scenarios.json`).
+`2026-12-16-wallet-scenarios.json`), and at `a2b30ea` with the same gas (record
+`2026-12-16-wallet-scenarios-2.json`).
 
 ## 11. Day 0 for a KEM
 
@@ -990,7 +993,7 @@ wallet passes all 69 of its checks. The Railgun drill passes all 38 of its adapt
 declaration leaves step 11 open, since the drill's combiner has no proof of IND-CCA or anonymity
 and FrodoKEM-640 has no seeded inputs or second implementation there, and its adapter has no
 registry or canary operations, so step 7 is declared not applicable and step 12 open (record
-`2026-12-16-checklist-2.json`). The kit's descriptors follow a second draft in the companion
+`2026-12-16-checklist-3.json`). The kit's descriptors follow a second draft in the companion
 repository, `erc/erc-delivery-descriptor.md`, which puts what a sender needs to deliver a
 ciphertext to a receiver in one document, with KEM agility as an optional part; the kit's 8 KEM
 descriptors and 3 delivery profiles meet it, and each receiver's part matches the receiver's
@@ -1033,6 +1036,10 @@ it ran at, the command and its inputs, and none is overwritten by a later run.
 | `2026-12-16-mainnet-monitor.json` | `0737ce3` | the kit's monitor on mainnet's ERC-5564 announcer and ERC-6538 registry, counted by scheme id |
 | `2026-12-16-checklist-2.json` | `7da2bb4` | the checklist kit again, with descriptors in the delivery descriptor draft's format |
 | `2026-12-16-mainnet-monitor-2.json` | `7da2bb4` | the monitor again, with the same counts |
+| `2026-12-16-wallet-cargo-test-2.json` | `e2df343` | the wallet's 50 crate tests, the WOTS+ signer's among them |
+| `2026-12-16-vectors-regenerated.json` | `2d0b411` | the conformance vectors regenerated: only their `commit` field changed |
+| `2026-12-16-wallet-scenarios-2.json`, `2026-12-16-e2e-2.json`, `2026-12-16-kem-differential-2.json` | `a2b30ea` | the scenarios, dry run 1 and the differential test again, after the WOTS+ validator, with the same results and gas |
+| `2026-12-16-checklist-3.json` | `b89feab` | the checklist kit again, with the same results |
 | `2026-12-16-hidden-suite.json` | `0afc608` | envelopes with no suite id, padded: bytes, scan time, checks, and two tests that tell the suites apart |
 | `2026-12-16-delivery-descriptor.json` | `7da2bb4` | the delivery descriptor draft's vectors, ids and invalid cases, checked by two JSON Schema validators |
 

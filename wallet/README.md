@@ -105,8 +105,8 @@ vectors, and the suite, libcrux and Jazzline's code each pass both (`tests/xwing
 vectors extracted by `scripts/xwing_draft_vectors.py`).
 
 The conformance vectors in `erc/assets/vectors/` come from `cargo run --release --bin vectors` at
-`1f12ffc`, and `tests/vectors.rs` recomputes them. Regenerated at `c3eeb13`, they changed only in
-their `commit` field (`2026-12-16-wallet-cargo-test.json`), so they stay as generated at `1f12ffc`.
+`1f12ffc`, and `tests/vectors.rs` recomputes them. Regenerated at `2d0b411`, they changed only in
+their `commit` field (`2026-12-16-vectors-regenerated.json`), so they stay as generated at `1f12ffc`.
 
 ## Run
 
@@ -147,9 +147,13 @@ the `2026-12-11-*` records, `2026-12-15-kem-ct-rust.json` and `2026-12-03-libcru
 |---|---|---|
 | `2026-12-16-wallet-suites.json` | `c3eeb13` | the ERC's suites `0x01` and `0x03` on `kem-ct`, and decapsulation of X-Wing on `kem-ct`, Jazzline and libcrux-kem, and of ML-KEM-1024 on `kem-ct`, SymCrypt and libcrux |
 | `2026-12-16-erc-behaviour-tests-2.json` | `96aa4ea` | the ERC's behavior tests A to F, with E run twice: with the secp256k1 validator and with the WOTS+ one |
+| `2026-12-16-wallet-scenarios-2.json`, `2026-12-16-e2e-2.json` | `a2b30ea` | scenarios 1 to 8 and the end-to-end run, on the same suites, after the WOTS+ validator; the same gas as at `c3eeb13` |
+| `2026-12-16-wallet-cargo-test-2.json` | `e2df343` | `cargo test --release`: 50 tests, the conformance vectors, X-Wing's draft vectors and the WOTS+ signer among them |
+| `2026-12-16-vectors-regenerated.json` | `2d0b411` | regenerating the conformance vectors changed only their `commit` field |
 | `2026-12-16-wallet-scenarios.json`, `2026-12-16-erc-behaviour-tests.json`, `2026-12-16-e2e.json` | `c3eeb13` | scenarios 1 to 8, the ERC's behavior tests A to F, and the end-to-end run, on the same suites |
 | `2026-12-16-wallet-cargo-test.json` | `c3eeb13` | `cargo test --release`: 46 tests, the conformance vectors and X-Wing's draft vectors among them; regenerating the vectors changed only their `commit` field |
 | `2026-12-16-differential-trace.json` | `c3eeb13` | the crate against Lean's trace |
+| `2026-12-16-kem-differential-2.json` | `a2b30ea` | the same as `2026-12-16-kem-differential.json` (`c3eeb13`), after the WOTS+ validator, with no mismatch |
 | `2026-12-16-kem-differential.json` | `c3eeb13` | the wallet's KEMs, `kem-ct`'s X-Wing and ML-KEM-1024 among them, against Go's crypto/mlkem, BoringSSL and noble-post-quantum, and in process against SymCrypt, Jazzline and libcrux |
 | `2026-12-11-wallet-suites.json`, `2026-12-11-kem-differential.json` | `c233c93` | the same two runs before `2f5b88c` and `c722a44` put `kem-ct`'s barriers on secret values only |
 | `2026-11-30-wallet-scenarios-5.json`, `2026-11-30-erc-behaviour-tests-4.json`, `2026-11-30-e2e-4.json` | `ced7eea` | the same suites, X-Wing and ML-KEM-1024 from libcrux, which give the same public keys, ciphertexts and secrets as `kem-ct`'s, Jazzline's and SymCrypt's (tests `kem_ct_agrees_with_libcrux_and_jazzline` and `jazzline_agrees_with_libcrux` in `suites/xwing.rs`, `agrees_with_symcrypt` and `agrees_with_libcrux` in `suites/mlkem1024.rs`) |
@@ -196,7 +200,7 @@ The differential trace runs the specification's toy suites through the crate's g
 pool code on 364 fixed inputs, and prints what Lean's `#eval` prints for the same inputs
 (`tests/differential.rs`, and live in `scripts/differential.py`).
 
-The KEM differential test (`src/bin/kemdiff.rs`, `2026-12-16-kem-differential.json`) checks the
+The KEM differential test (`src/bin/kemdiff.rs`, `2026-12-16-kem-differential-2.json`) checks the
 wallet's KEMs, `kem-ct`'s X-Wing with the suite's checks, libcrux's ML-KEM-768 and `kem-ct`'s
 ML-KEM-1024, against three other implementations, on 1,000 labeled cases per KEM and the two
 receivers of the conformance vectors: Go 1.26.11's `crypto/mlkem` (`diff/go/`), BoringSSL at
@@ -475,8 +479,8 @@ keys and ciphertexts.
 
 `cargo run --release --bin e2e` takes one receiver through every step on one chain and one wallet
 state, with the Railgun legs (`railgun/e2e-leg.mjs`) on the same chain.
-`bench/results/2026-12-16-e2e.json` (`c3eeb13`, clean worktree) records all 19 checks passing, in
-54 seconds. Railgun's sender pays from the suite list the receiver delivers off chain, after checking
+`bench/results/2026-12-16-e2e-2.json` (`a2b30ea`, clean worktree) records all 19 checks passing, in
+48 seconds. Railgun's sender pays from the suite list the receiver delivers off chain, after checking
 it against the 31-byte commitment in the receiver's address (`railgun/README.md`, scenario 7);
 `2026-11-30-e2e-4.json` at `ced7eea` ran before that, and `2026-12-01-e2e.json` at `4decb07` was the
 first run with it.
