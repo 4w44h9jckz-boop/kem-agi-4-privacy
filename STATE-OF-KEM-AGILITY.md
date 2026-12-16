@@ -656,12 +656,15 @@ Lean only (no Mathlib), on Lean's three standard axioms:
   where each matrix entry samples within 1,029 SHAKE128 blocks (`mlkem_refines`, `xwing_refines`).
   An entry needs more than 1,029 blocks with probability 2^-275,393.57
   (record `2026-12-11-kem-loop-bounds-2.json`, at `e478505`).
+- ML-KEM's input-check programs, after the caller's checks on the lengths, return what FIPS
+  203's checks return on every input: the modulus check on the encapsulation key (Section 7.2)
+  and the hash check on the decapsulation key (Section 7.3) (`mlkem_inputChecks`).
 
-The full run has 1,545 theorems, none depending on `sorry`; 155 of them are constant-time
-theorems. Of the 1,545, 15 lemmas proved with `bv_decide` and 13 theorems built on them also rest
+The full run has 1,555 theorems, none depending on `sorry`; 155 of them are constant-time
+theorems. Of the 1,555, 15 lemmas proved with `bv_decide` and 13 theorems built on them also rest
 on an axiom that `bv_decide` adds for its compiled proof checker; none of the results above does
-(record `2026-12-15-kem-ct-families-2.json`, at `75113cf`). Not proved: FIPS 203's input checks
-on the keys, the other families' correctness, and the printers to C and Rust. So the Rust is
+(record `2026-12-16-kem-ct-families.json`, at `88ae0fc`). Not proved: the other families' correctness, and
+the printers to C and Rust. So the Rust is
 tested: against the Lean interpreter on 22 cases, NIST's ACVP vectors (80 per parameter set), the
 X-Wing draft's three vectors, 1,000 random rounds per KEM against libcrux, and valgrind's memcheck
 with the secrets and the receiver's key marked undefined, which reports nothing while two control
@@ -873,7 +876,7 @@ Implementations:
 - a released, verified X-Wing for every platform a wallet ships on, WebAssembly included
 - a released, verified ML-KEM with seeded key generation and fixed encapsulation randomness
 - a production implementation of a KEM off structured lattices (FrodoKEM, HQC)
-- for `kem-ct`: a verified printer, proofs for FIPS 203's input checks, and outside review
+- for `kem-ct`: a verified printer and outside review
 
 Proofs:
 - anonymity of salted FrodoKEM and of HQC, so that a second suite can rest on another family
@@ -1011,6 +1014,7 @@ it ran at, the command and its inputs, and none is overwritten by a later run.
 | `2026-12-12-lean-spec-check.json` | `80cbb4c` | the protocol and privacy proofs |
 | `2026-12-16-lean-spec-check.json` | `58bd67e` | the same, with unlinkability for `n` payments |
 | `2026-12-15-kem-ct-families-2.json` | `75113cf` | the KEM programs' proofs and vector checks |
+| `2026-12-16-kem-ct-families.json` | `88ae0fc` | the same, with ML-KEM's input checks proved |
 | `2026-12-15-kem-ct-rust.json` | `c722a44` | `kem-ct`'s tests and speed |
 | `2026-12-16-e2e.json` | `c3eeb13` | dry run 1 again, with the wallet on `kem-ct` |
 | `2026-12-16-erc-behaviour-tests.json` | `c3eeb13` | registry gas for a full entry and a commitment |

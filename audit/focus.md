@@ -96,7 +96,7 @@ document last. Each item names the claim (`claims.md`) and the seam (`seams.md`)
 | ML-KEM-768's wANO-PCA; the collision resistance of `keyFn` and `hk` | C6 | assumed |
 | a proof that the printer preserves the programs' meaning and trace | C9, C11 | open; tested |
 | a proof that the programs compute FIPS 203 and X-Wing | C11 | proved for the Lean programs; tested for the Rust |
-| a proof that the input checks compute FIPS 203's checks | C12 | open; tested |
+| a proof that the input checks compute FIPS 203's checks | C12 | proved for the Lean programs; tested for the Rust |
 | the low-order comparison in the wallet in constant time | C10 | open |
 | overwriting the wallet's secret keys | C13 | open |
 | a review by someone outside the repository | all | not done; no real keys before it |

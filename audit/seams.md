@@ -71,9 +71,10 @@ Bridged by: `mlkem_refines` and `xwing_refines` (`spec/kem/KemImpl/Correct/Main.
 the programs return what `KemSpec` returns, for ML-KEM-512, -768 and -1024 and X-Wing, on every
 input where each entry of the matrix samples within 1,029 SHAKE128 blocks (C11). Both also
 reproduce the same vectors, and decapsulating a flipped ciphertext gives the implicit-rejection key
-(`check-mlkem`, `check-xwing`, in `2026-12-15-kem-ct-families-2.json`); the Rust printed from the
-programs agrees with libcrux on 1,000 random rounds per KEM. The input checks (`ekCheckProg`,
-`dkCheckProg`) and the other families are tested only.
+(`check-mlkem`, `check-xwing`, in `2026-12-16-kem-ct-families.json`); the Rust printed from the
+programs agrees with libcrux on 1,000 random rounds per KEM. After the caller's checks on the lengths, the input checks
+(`ekCheckProg`, `dkCheckProg`) return what FIPS 203's checks return on every input
+(`mlkem_inputChecks`, C12). The other families are tested only.
 
 Check by hand: the statements in `spec/kem/KemSpec/Refine.lean` (`RefinesOn`, `MLKEM.domain`,
 `XWing.domain`) and `spec/kem/KemImpl/Correct/Refine.lean` (`progMLKEM`, `progXWing`): that the

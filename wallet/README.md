@@ -258,8 +258,8 @@ end.
 Suites `0x01` and `0x03` take X-Wing and ML-KEM-1024 from `kem-ct` (`spec/kem/rust`), since
 `c233c93`: Rust that `lake exe emit-rust` prints from spec/kem's constant-time programs, the same
 programs spec/kem prints as C. The same code runs on every target, WebAssembly included. Lean
-proves, of the programs and not of the Rust (`bench/results/2026-12-15-kem-ct-families-2.json`, at
-`75113cf`, where none of spec/kem's 1,545 theorems depends on `sorry`, and the theorems below rest
+proves, of the programs and not of the Rust (`bench/results/2026-12-16-kem-ct-families.json`, at
+`88ae0fc`, where none of spec/kem's 1,555 theorems depends on `sorry`, and the theorems below rest
 on Lean's three standard axioms only):
 - each program's trace (its branches, the addresses it reads and writes, its loop counts) is the
   same for any two values of its secret inputs, given its public inputs and the values it
@@ -271,10 +271,12 @@ on Lean's three standard axioms only):
   matrix samples within 1,029 SHAKE128 blocks, which an entry exceeds with probability
   2^-275,393.57 (`spec/kem/KemImpl/Correct/Main.lean`; both probabilities are computed in
   `bench/results/2026-12-11-kem-loop-bounds-2.json`)
+- after the caller's checks on the lengths, ML-KEM's input checks (`ekCheckProg`, `dkCheckProg`)
+  return what FIPS 203's checks return, on every input (`mlkem_inputChecks`,
+  `spec/kem/KemImpl/Correct/MLKEMChecks.lean`)
 
-It does not prove that the input checks (`ekCheckProg`, `dkCheckProg`) compute FIPS 203's checks,
-or that the printer and rustc keep the programs' meaning and trace. That the Rust computes ML-KEM
-and X-Wing, and keeps the trace, is tested (`bench/results/2026-12-15-kem-ct-rust.json`, and
+It does not prove that the printer and rustc keep the programs' meaning and trace. That the Rust
+computes ML-KEM and X-Wing, and keeps the trace, is tested (`bench/results/2026-12-15-kem-ct-rust.json`, and
 `spec/kem/rust/README.md`): NIST's ACVP vectors and liboqs's, draft-06's X-Wing vectors, 1,000
 random rounds per KEM against libcrux, valgrind's memcheck with the secret inputs marked undefined,
 and the same tests built for wasm32-wasip1. Here, the tests compare it with SymCrypt's ML-KEM-1024

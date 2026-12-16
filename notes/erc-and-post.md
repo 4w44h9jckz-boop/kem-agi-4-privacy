@@ -65,7 +65,10 @@ The suites draft's Cost section and `POST.md`'s keys-off-chain paragraph quote t
   `2026-12-11-kem-loop-bounds-2.json`, `2026-12-15-kem-ct-rust.json` and
   `2026-12-16-kem-differential.json`, and names the code the suites ran before, SymCrypt's
   ML-KEM-1024 and Jazzline's X-Wing, with their proofs. Whether the row keeps both, and its text,
-  are the authors' decisions.
+  are the authors' decisions. Since `88ae0fc` (PLAN 10.2), the input checks are proved for the Lean
+  programs too (`mlkem_inputChecks`, `bench/results/2026-12-16-kem-ct-families.json`), so the
+  row's "FIPS 203's input checks and" and its citation of `2026-12-15-kem-ct-families-2.json` are
+  out of date. That edit waits for the authors.
 
 - the suites draft's "The suite id is visible" (Security Considerations) and the post's costs of
   agility say hiding the suite needs trial decapsulation and padding to the largest ciphertext.
