@@ -391,6 +391,26 @@ different ids.
 Order: after 10.1. The suites draft is edited only after the owner approves this item's text, and
 filing either draft is the owner's act.
 
+Result, 2026-12-16 (`7da2bb4`, recorded in `2026-12-16-delivery-descriptor.json` and
+`2026-12-16-checklist-2.json`; docs at `d6d045e`): done, with three changes to the parts. The
+receiver's part has no id of its own: a receiver is named by its address, and the part only has
+to match it. The rules are in two sets: the draft's validity rules, for any descriptor, and the
+kit's step rules (4, 8, 10 and 11), for an adapter's profile only. A third profile,
+`railgun-v1.json`, names one KEM by id and has no agility part, so the draft is shown without it.
+The draft is `erc/erc-delivery-descriptor.md`, with three JSON schemas (draft 2020-12) and
+`vectors.py` under `erc/assets/delivery-descriptor/`. Neither way to show the claim wrong
+happened. No field of the format names a protocol; Railgun's binding, memo and address forms are
+values in its profile. A reformatted copy of the X-Wing descriptor and of the wallet's profile
+each gives the original id, and an independent JavaScript check (canonicalize 2.1.0,
+@noble/hashes 1.8.0, ajv 8.17.1) gives the same canonical bytes and ids as `kitlib.py` and
+jsonschema 4.26.0. All 8 KEM descriptors and 3 profiles meet the draft; the 5 receivers' parts
+under the ERC-5564 profile match their meta-addresses; 20 of 20 invalid descriptors are rejected,
+8 of them by the schemas, and the two validators agree on which. The profiles' ids: wallet
+`0xc3f9d371...69c3`, Railgun `0x23847207...b7ee`, Railgun v1 `0x41da2f55...fa7b`. In the kit, the
+wallet's profile passes all 12 step rules and Railgun's 7, failing the same five under step 11;
+the wallet passes 69 of 69, the control 60 of 69 (only its targets fail), and the drill 38 of 38.
+The suites draft is unchanged and waits for the owner's approval of this item's text.
+
 ### Later, not planned in detail
 
 - FrodoKEM's programs proved against `RefinesOn`, a second family whose code is proved correct in
