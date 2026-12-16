@@ -2,7 +2,7 @@
 
 This report is for a reader who wants to know where things stand: what has been deployed, what
 is standardized or drafted, what is proved and implemented, what this repository has shown, and
-what is still open. It draws on public sources, read between 2026-11-26 and 2026-12-16, and on
+what is still open. It draws on public sources, read between 2026-11-26 and 2026-12-12, and on
 this repository's records in `bench/results/`. Numbers from outside sources are quoted with their
 source and were not re-run here; numbers from this repository name the record that holds them,
 with its commit and command. A claim marked "not re-checked" was not read again in its primary
@@ -26,7 +26,7 @@ from a sender to a receiver quickly, without a new circuit or contract. This rep
 - ends with the open problems and what can be done now
 
 In short: ML-KEM, alone or in a hybrid with X25519, is the consensus KEM, and the web has mostly
-moved to it. Privacy protocols have not: their stored ciphertexts are still elliptic curve, and
+moved to it. Privacy protocols are behind: their stored ciphertexts are still elliptic curve, and
 apart from one chain that runs pre-standard Kyber, post-quantum encryption is in drafts and
 proofs of concept. The pieces for an agile design exist and work on a local chain. What is
 missing is a released, verified X-Wing for every platform a wallet runs on, a second suite that
