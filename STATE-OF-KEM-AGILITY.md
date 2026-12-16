@@ -414,7 +414,7 @@ profile, and holds `0x02` for a candidate:
 | `suite_id` | KEM | HPKE KEM id | `view_pk`, bytes | `ct`, bytes | `ss_kem`, bytes | specification |
 |---|---|---|---:|---:|---:|---|
 | `0x01` | X-Wing | `0x647A` | 1,216 | 1,120 | 32 | draft-connolly-cfrg-xwing-kem-06 |
-| `0x02` | held for ML-KEM-768 with salted FrodoKEM-640-AES, not assigned | | 10,804 | 10,840 | 32 | until its anonymity is proved |
+| `0x02` | held for ML-KEM-768 with salted FrodoKEM-640-AES, not assigned | | 10,804 | 10,840 | 32 | until its anonymity is shown from LWE and in the QROM |
 | `0x03` | ML-KEM-1024 | `0x0042` | 1,568 | 1,568 | 32 | FIPS 203 |
 
 X-Wing is pinned at draft-06, the version IANA's HPKE KEM registry cites for `0x647A`; draft-11
@@ -527,7 +527,7 @@ for links every payment to its receiver without decrypting anything.
 |---|---|---|
 | ML-KEM | claimed by FIPS 203 | round-3 Kyber is anonymous in the QROM (Maram and Xagawa, [ePrint 2022/1696](https://eprint.iacr.org/2022/1696)); FIPS 203 changed Kyber, so the result has to be carried over. As ERC-8441 reports, CRYPTREC's evaluation of ML-KEM (CRYPTREC-EX-3502-2025, Section 4) concludes that ML-KEM yields anonymity in the QROM when used with a symmetric scheme, under stated conditions (not read here) |
 | X-Wing | in the ROM, if ML-KEM-768 is IND-CCA, or if X25519's strong Diffie-Hellman holds and ML-KEM-768 is C2PRI | in the classical ROM, if ML-KEM-768 is IND-CCA, weakly anonymous and WCPR-CCA (Bao and Pan, [ePrint 2026/396](https://eprint.iacr.org/2026/396), Corollary 1, which also proves WCPR-CCA for ML-KEM-768). X25519's ciphertext does not depend on the receiver's key, so X-Wing's anonymity rests on ML-KEM-768's alone: the hybrid gives no fallback for anonymity. The QROM is open |
-| salted FrodoKEM-640-AES | claimed by its specification | not shown. Round-3 FrodoKEM is anonymous (Grubbs, Maram and Paterson, ePrint 2021/708); the salted variant, the one that allows a reused key, is not yet shown to be |
+| salted FrodoKEM-640-AES | claimed by its specification | machine-checked in the classical random oracle model over an abstract encryption, from its IND-CPA, pseudorandom ciphertexts, correctness error and spread (`SaltedFO.saltedFO_ano_bound`); those properties for FrodoKEM's LWE encryption, and the QROM, are not shown here. Round-3 FrodoKEM is anonymous (Grubbs, Maram and Paterson, ePrint 2021/708) |
 | HQC | claimed by its specification; NIST selected HQC in 2025 | no result checked here |
 | Classic McEliece | claimed by its specification | no unconditional anonymity proof, so it is not a candidate |
 
@@ -540,7 +540,7 @@ What is machine-checked. The companion repository checks parts of this in Lean 4
 on the cryptography library VCVio (at `0ac1b41`), in the standard model or the classical random
 oracle model as each item says. Every
 theorem rests only on Lean's three standard axioms, with no `sorry` (record
-`2026-12-16-lean-spec-check-4.json`, at `bed0452`):
+`2026-12-16-lean-spec-check-5.json`, at `8e42584`):
 - X-Wing's IND-CCA from either half: from ML-KEM-768's IND-CCA alone, or from X25519's strong
   Diffie-Hellman and ML-KEM-768's C2PRI, with the combiner a random oracle.
 - key-revealing ANO-CCA from IND-CCA and anonymity from the ciphertext alone, for any KEM.
@@ -564,6 +564,13 @@ theorem rests only on Lean's three standard axioms, with no `sorry` (record
   `2 * (delta * (qG1 + 1 + qG2 + qD1 + qD2) + gamma * (qD1 + qD2)) + 2 * (IND-CPA + (qG1 + qG2) / |Msg| + (qH1 + qD1 + qH2 + qD2) / |Seed|)`
   for `qG`, `qH` and `qD` queries to its two oracles and decapsulation before and after the
   challenge (`SaltedFO.saltedFO_indcca`).
+- salted FrodoKEM's ciphertext-only anonymity in the classical random oracle model, from the same
+  and its encryption's pseudorandom ciphertexts: at most
+  `2 * (delta * (qG + 1 + qD) + gamma * qD) + 2 * (delta * (qG + qD) + gamma * qD) + 2 * (qG / |Msg| + qH / |Seed|)`
+  plus, for each bit, an IND-CPA and a pseudorandom-ciphertext advantage of named reductions,
+  each decapsulation query counted once more for each oracle (`SaltedFO.saltedFO_wano`); and its
+  key-revealing anonymity with every term bounded (`SaltedFO.saltedFO_ano_bound`). IND-CPA
+  follows from pseudorandom ciphertexts (`SaltedFO.cpa_le_prct`).
 
 What is assumed or open:
 - ML-KEM's own IND-CCA and ANO-CCA are cited, not proved. Perfect correctness stands in for
@@ -573,10 +580,10 @@ What is assumed or open:
 - X25519 is modeled as a group with a generator, not as the curve with its encodings. Raw X25519
   is not IND-CCA: decapsulating `2*c` returns `2*ss` for a challenge `c`.
 - unlinkability against an adversary who sees the scans is not proved.
-- salted FrodoKEM's ciphertext-only anonymity is not proved, so neither is its key-revealing
-  anonymity, which is reduced to its IND-CCA (proved above) and that term. The decapsulation
-  simulation is proved for one key pair (`SaltedFO.decaps_sim_kg`); its use under both keys, the
-  anonymity game's challenge hops and LWE ciphertext pseudorandomness are not carried out.
+- salted FrodoKEM's encryption properties (IND-CPA, pseudorandom ciphertexts, correctness error,
+  spread) are assumed for its LWE encryption, not proved, and the transform's own correctness is
+  not stated. The model uses one random oracle for both SHAKE calls, takes the coins directly and
+  lets the public key stand in for its hash.
 
 ## 8. Sizes and costs
 
@@ -889,7 +896,8 @@ Implementations:
 - for `kem-ct`: a verified printer and outside review
 
 Proofs:
-- anonymity of salted FrodoKEM and of HQC, so that a second suite can rest on another family
+- anonymity of HQC, and salted FrodoKEM's from LWE and in the QROM, so that a second suite can
+  rest on another family
 - the QROM for X-Wing's IND-CCA and anonymity
 - ML-KEM's anonymity carried over from round-3 Kyber to FIPS 203 in a published, checked proof
 - unlinkability against an adversary who watches scans
@@ -1027,6 +1035,7 @@ it ran at, the command and its inputs, and none is overwritten by a later run.
 | `2026-12-16-lean-spec-check.json` | `58bd67e` | the same, with unlinkability for `n` payments |
 | `2026-12-16-lean-spec-check-3.json` | `6d13f15` | the same, with salted FrodoKEM's decapsulation simulation |
 | `2026-12-16-lean-spec-check-4.json` | `bed0452` | the same, with salted FrodoKEM's IND-CCA |
+| `2026-12-16-lean-spec-check-5.json` | `8e42584` | the same, with salted FrodoKEM's anonymity |
 | `2026-12-15-kem-ct-families-2.json` | `75113cf` | the KEM programs' proofs and vector checks |
 | `2026-12-16-kem-ct-families.json` | `88ae0fc` | the same, with ML-KEM's input checks proved |
 | `2026-12-15-kem-ct-rust.json` | `c722a44` | `kem-ct`'s tests and speed |

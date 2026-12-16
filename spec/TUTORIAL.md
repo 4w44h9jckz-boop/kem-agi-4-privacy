@@ -39,6 +39,7 @@ SHAKE128 blocks (`mlkem_refines` and `xwing_refines` in `spec/kem/KemImpl/Correc
 | `spec/vcvio/Privacy/FOTools.lean` | tools for those proofs: swapping independent draws, simulating one stateful handler by another, and a potential bound on a bad state | |
 | `spec/vcvio/Privacy/SaltedFOSim.lean`, `spec/vcvio/Privacy/SaltedFODecaps.lean` | salted FrodoKEM's decapsulation answered from the random oracle's table without the secret key, classical random oracle model, proved | |
 | `spec/vcvio/Privacy/SaltedFOCCA.lean` | salted FrodoKEM's IND-CCA from its encryption's IND-CPA, correctness error and spread, classical random oracle model, proved | |
+| `spec/vcvio/Privacy/SaltedFOANO.lean` | salted FrodoKEM's ciphertext-only and key-revealing anonymity from its encryption's pseudorandom ciphertexts, IND-CPA, correctness error and spread, classical random oracle model, proved | |
 | `spec/vcvio/Privacy/Toy.lean`, `spec/vcvio/SwapERC.lean` | toy suites of the ERC's type, and a measured swap into them (commit `346722b`) | |
 
 Everything in `spec/lean` is proved, for functional correctness only. The VCVio layer proves a
@@ -1234,7 +1235,7 @@ standard axioms, and none for `dhKEM_correct`.
 ## 7. Status: proved, assumed, stated
 
 From `spec/vcvio/README.md`, with the Lean names `spec/check_spec.py` records. The latest record is
-`bench/results/2026-12-16-lean-spec-check-4.json`, at `bed0452`.
+`bench/results/2026-12-16-lean-spec-check-5.json`, at `8e42584`.
 
 | Term | Status | Lean |
 |---|---|---|
@@ -1264,9 +1265,12 @@ From `spec/vcvio/README.md`, with the Lean names `spec/check_spec.py` records. T
 | SAP receiver unlinkability for one payment, the derivations a random oracle | proved for a suite's KEM in the standard model, when the tweak hides the spending key | `unlinkability`, `tweakHides_of_transitive`, `unlinkabilityBound_ofCited`, from `hop_ind`, `hop_hit`, `hop_tweak`, `hop_ano` |
 | The same for a KEM in the random oracle model, and for X-Wing's suite with its combiner as the oracle | proved; the oracle classical | `UnlinkROM.unlinkabilityR`, `UnlinkROM.xwing_unlinkability`, `UnlinkROM.xwingSuite_unlinkability`, from `nest_swap`, `hs_leR`, `hop_indR`, `hop_hitR`, `hop_tweakR`, `hop_anoR` |
 | Unlinkability for `n` payments to one of two receivers: at most the sum of `n` one-payment advantages, each with `Q + n - 1` derivation queries | proved, in both models | `UnlinkMulti.multi_le_sum`, `UnlinkMulti.multi_unlinkability`, `UnlinkMulti.multi_le_mul`, `UnlinkMulti.multi_unlinkabilityR`, `UnlinkMulti.xwingSuite_multi_unlinkability`, from `oneFixed_red` and `budget_sum` |
-| Salted FrodoKEM's transform (FO with implicit rejection, random oracle model): key-revealing ANO-CCA from its IND-CCA and ciphertext-only anonymity | proved; its ciphertext-only anonymity and its correctness assumed, neither proved nor cited; its IND-CCA proved (below) | `SaltedFO.saltedFO_ano` |
+| Salted FrodoKEM's transform (FO with implicit rejection, random oracle model): key-revealing ANO-CCA from its IND-CCA and ciphertext-only anonymity | proved; its IND-CCA and ciphertext-only anonymity proved (below); its correctness not stated | `SaltedFO.saltedFO_ano` |
 | Salted FrodoKEM's decapsulation answered from the random oracle's table without the secret key: within `delta * (qG + qD) + gamma * qD` in total variation, for `delta` the expected correctness error and `gamma` the spread | proved; the oracle classical | `SaltedFO.decaps_sim`, `SaltedFO.decaps_sim_kg`, from `x_agree`, `kernel_step`, `x_sim_fill`, `d_run`, `d_bad_le` |
 | Salted FrodoKEM's IND-CCA for an encryption that is delta-correct and gamma-spread: at most `2 * (delta * (qG1 + 1 + qG2 + qD1 + qD2) + gamma * (qD1 + qD2)) + 2 * (IND-CPA(cpaRed B) + (qG1 + qG2) / \|Msg\| + (qH1 + qD1 + qH2 + qD2) / \|Seed\|)` | proved; the oracle classical, the reduction to the encryption's one-time IND-CPA a VCVio program that never uses the secret key | `SaltedFO.saltedFO_indcca`, from `indExp_run`, `chal_hop`, `sf_hop`, `adv_le_bad`, `badG_eq`, `cpa_false_le`, `badH_le`, `badF_le` |
+| Salted FrodoKEM's ciphertext-only anonymity over the same encryption, for an adversary whose phases make `qG1`, `qH1`, `qD1` and `qG2`, `qH2`, `qD2` queries under either key: with `qG = qG1 + qD1 + qG2 + qD2`, `qD = qD1 + qD2` and `qH = qH1 + 2 * qD1 + qH2 + 2 * qD2`, at most `2 * (delta * (qG + 1 + qD) + gamma * qD) + 2 * (delta * (qG + qD) + gamma * qD) + 2 * (qG / \|Msg\| + qH / \|Seed\|)` plus, for each bit `b`, `IND-CPA(cpaRed (redANOR b A)) + PRCT(prctRed (redANOR b A))` | proved; the oracle classical; IND-CPA at most two pseudorandom-ciphertext advantages | `SaltedFO.saltedFO_wano`, from `rnd_hop`, `prct_real`, `prct_rnd`, `anoExp_rnd`, `red_boundG`, `red_boundH`, `red_boundD`; `SaltedFO.cpa_le_prct` |
+| Salted FrodoKEM's key-revealing ANO-CCA under the same hypotheses: at most `6 * (delta * (qG + 1 + qD) + gamma * qD) + 2 * (delta * (qG + qD) + gamma * qD) + 6 * (qG / \|Msg\| + qH / \|Seed\|)` plus, for each bit `b`, `3 * IND-CPA(cpaRed (redANOR b A)) + PRCT(prctRed (redANOR b A))` | proved; the oracle classical | `SaltedFO.saltedFO_ano_bound`, from `saltedFO_ano`, `saltedFO_indcca` and `saltedFO_wano` |
+| The encryption's IND-CPA, pseudorandom ciphertexts, delta-correctness and gamma-spread for FrodoKEM, from LWE | assumed, neither proved nor cited | hypotheses and named terms of the rows above |
 
 Everything in `spec/lean` is proved, from each KEM's and the AEAD's correctness, for functional
 correctness only.

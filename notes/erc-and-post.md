@@ -90,6 +90,14 @@ The suites draft's Cost section and `POST.md`'s keys-off-chain paragraph quote t
   receivers at `n` times the one-payment bound (`Privacy/UnlinkabilityMulti.lean`, record
   `2026-12-16-lean-spec-check.json`). The edit waits for the authors, with the other draft edits.
 
+- the suites draft holds `0x02` because "the salted FrodoKEM has none yet", an anonymity proof
+  (`erc/erc-agile-kem-suites.md` lines 94 and 590). Since `8e42584` (PLAN 10.6) its IND-CCA and
+  key-revealing anonymity are machine-checked in the classical random oracle model over an
+  abstract encryption, with the encryption's IND-CPA, pseudorandom ciphertexts, correctness error
+  and spread assumed for FrodoKEM's LWE encryption, and the QROM not covered
+  (`bench/results/2026-12-16-lean-spec-check-5.json`). Whether that meets Section 2.2, and how
+  the two lines read, is the authors' decision; the report keeps `0x02` held.
+
 ## Open in the delivery descriptor draft
 
 - `erc/erc-delivery-descriptor.md` (PLAN 10.8) states KEM agility as an optional part of a
@@ -106,7 +114,7 @@ The suites draft's Cost section and `POST.md`'s keys-off-chain paragraph quote t
 ## What the texts may say about the Lean proofs
 
 These hold for every text that cites `spec/vcvio/`: the draft, the post, the appendix and the
-slides. The current record is `bench/results/2026-12-16-lean-spec-check-4.json`, at `bed0452`.
+slides. The current record is `bench/results/2026-12-16-lean-spec-check-5.json`, at `8e42584`.
 - X-Wing's IND-CCA is machine-checked from either half in the CLASSICAL random oracle model. The
   quantum random oracle model is not modeled, so "X-Wing's post-quantum security is
   machine-checked" would be wrong; "machine-checked from ML-KEM-768's IND-CCA in the classical
@@ -143,6 +151,12 @@ slides. The current record is `bench/results/2026-12-16-lean-spec-check-4.json`,
   payments to one of two receivers the bound is `n` times the one-payment bound, each term with
   the adversary's derivation queries plus `n - 1` (`Privacy/UnlinkabilityMulti.lean`). The quantum
   random oracle model and an adversary who sees the scans are not covered.
+- salted FrodoKEM's IND-CCA and anonymity are machine-checked in the CLASSICAL random oracle
+  model over an abstract encryption, from its IND-CPA, pseudorandom ciphertexts, correctness
+  error and spread (`Privacy/SaltedFOCCA.lean`, `Privacy/SaltedFOANO.lean`). Those four are
+  assumed for FrodoKEM's LWE encryption, and the quantum random oracle model is not covered, so
+  "salted FrodoKEM's anonymity is machine-checked" needs "in the classical random oracle model,
+  with its encryption's properties assumed" next to it.
 - `POST.md` followed Bao and Pan's abstract from 2026-12-03 (the eprint PDF refused automated
   downloads then): X-Wing is anonymous if ML-KEM-768 is "weakly anonymous", X25519 needing no
   assumption; on 2026-12-12 it moved to their Corollary 1 (below). That first edit, the paragraph
@@ -212,9 +226,10 @@ slides. The current record is `bench/results/2026-12-16-lean-spec-check-4.json`,
   encapsulate `c1*`; the first half's wrong-key decapsulation must be pseudorandom, which ML-KEM's
   implicit rejection gives under a PRF assumption on its rejection hash.
 - ML-KEM-768's rejection pseudorandomness, from robustness and a PRF assumption on its rejection
-  hash; and salted FrodoKEM's ciphertext-only anonymity (`Privacy/SaltedFO.lean` reduces its
-  key-revealing anonymity to it and its IND-CCA, which is proved in the classical random oracle
-  model, `SaltedFO.saltedFO_indcca`).
+  hash; and salted FrodoKEM's encryption properties from LWE (IND-CPA, pseudorandom
+  ciphertexts, correctness error, spread), on which its IND-CCA and anonymity, proved in the
+  classical random oracle model (`SaltedFO.saltedFO_indcca`, `SaltedFO.saltedFO_wano`,
+  `SaltedFO.saltedFO_ano_bound`), rest.
 - non-interference, the reduction. Its two functional facts are machine-checked
   (`pay_noninterference`, `scan_noninterference`); the reduction that generates the other suites'
   keys itself is on paper.
