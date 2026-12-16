@@ -540,7 +540,7 @@ What is machine-checked. The companion repository checks parts of this in Lean 4
 on the cryptography library VCVio (at `0ac1b41`), in the standard model or the classical random
 oracle model as each item says. Every
 theorem rests only on Lean's three standard axioms, with no `sorry` (record
-`2026-12-16-lean-spec-check.json`, at `58bd67e`):
+`2026-12-16-lean-spec-check-3.json`, at `6d13f15`):
 - X-Wing's IND-CCA from either half: from ML-KEM-768's IND-CCA alone, or from X25519's strong
   Diffie-Hellman and ML-KEM-768's C2PRI, with the combiner a random oracle.
 - key-revealing ANO-CCA from IND-CCA and anonymity from the ciphertext alone, for any KEM.
@@ -569,7 +569,12 @@ What is assumed or open:
   is not IND-CCA: decapsulating `2*c` returns `2*ss` for a challenge `c`.
 - unlinkability against an adversary who sees the scans is not proved.
 - salted FrodoKEM's IND-CCA and ciphertext-only anonymity are not proved. Its key-revealing
-  anonymity is reduced to those two.
+  anonymity is reduced to those two. The first step toward IND-CCA is proved in the classical
+  random oracle model: decapsulation answered from the oracle's table, without the secret key, is
+  within `delta * (qG + qD) + gamma * qD` in total variation, for `qG` oracle queries, `qD`
+  decapsulation queries, `delta` the expected correctness error and `gamma` the spread
+  (`SaltedFO.decaps_sim_kg`). The challenge hops and the reduction to the encryption's IND-CPA
+  are not carried out.
 
 ## 8. Sizes and costs
 
@@ -1013,6 +1018,7 @@ it ran at, the command and its inputs, and none is overwritten by a later run.
 | `2026-12-11-kem-loop-bounds-2.json` | `e478505` | the sampler's probabilities |
 | `2026-12-12-lean-spec-check.json` | `80cbb4c` | the protocol and privacy proofs |
 | `2026-12-16-lean-spec-check.json` | `58bd67e` | the same, with unlinkability for `n` payments |
+| `2026-12-16-lean-spec-check-3.json` | `6d13f15` | the same, with salted FrodoKEM's decapsulation simulation |
 | `2026-12-15-kem-ct-families-2.json` | `75113cf` | the KEM programs' proofs and vector checks |
 | `2026-12-16-kem-ct-families.json` | `88ae0fc` | the same, with ML-KEM's input checks proved |
 | `2026-12-15-kem-ct-rust.json` | `c722a44` | `kem-ct`'s tests and speed |
