@@ -12,6 +12,9 @@ import Privacy.XWingSuite
 import Privacy.OpenAno
 import Privacy.HybridANOCCA
 import Privacy.SaltedFO
+import Privacy.FOTools
+import Privacy.SaltedFOSim
+import Privacy.SaltedFODecaps
 import Privacy.Unlinkability
 import Privacy.UnlinkabilityROM
 import Privacy.Toy

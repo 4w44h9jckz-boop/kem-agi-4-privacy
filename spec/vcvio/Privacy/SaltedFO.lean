@@ -27,11 +27,13 @@ and `AnoROM.redANOR` the reductions of `AnoROM.lean`. It is `AnoROM.ano_of_ind_w
 generation draws coins without querying the oracle.
 
 NOT PROVED: `saltedFO`'s IND-CCA and its ciphertext-only anonymity, which stay named terms
-(`KEMScheme.IND_CCA_Advantage`, `AnoROM.wanoAdvantageR`). The intended route, not carried out
-here, is the classical-ROM argument for implicit rejection: decapsulation answered from the
-oracle's table by checking plaintexts, with the correctness error `δ` and the `γ`-spread of `enc`
-as slack, and then the challenge ciphertext made uniform by the pseudorandomness of LWE
-ciphertexts. No paper's theorem is cited for either term. Not covered: the quantum random oracle
+(`KEMScheme.IND_CCA_Advantage`, `AnoROM.wanoAdvantageR`). The intended route is the classical-ROM
+argument for implicit rejection: decapsulation answered from the oracle's table by checking
+plaintexts, with the correctness error `δ` and the `γ`-spread of `enc` as slack, and then the
+challenge ciphertext made uniform by the pseudorandomness of LWE ciphertexts. Its first step is
+proved: `decaps_sim` (`SaltedFOSim.lean`, `SaltedFODecaps.lean`) bounds the total variation
+between decapsulation with the secret key and decapsulation from the oracle's table by
+`δ * (qG + qD) + γ * qD`. The challenge hops are not carried out. No paper's theorem is cited for either term. Not covered: the quantum random oracle
 model, and the correctness of `saltedFO`.
 -/
 import Privacy.AnoROM

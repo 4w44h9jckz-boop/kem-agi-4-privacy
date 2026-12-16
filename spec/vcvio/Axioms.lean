@@ -271,6 +271,15 @@ import Privacy
 -- Salted FrodoKEM's transform: key-revealing anonymity from IND-CCA and ciphertext-only anonymity (Privacy/SaltedFO.lean).
 #print axioms PQSAP.SaltedFO.saltedFO
 #print axioms PQSAP.SaltedFO.saltedFO_ano
+-- Salted FrodoKEM's transform: decapsulation answered from the oracle's table without the secret key (Privacy/SaltedFOSim.lean, Privacy/SaltedFODecaps.lean).
+#print axioms PQSAP.SaltedFO.realImpl
+#print axioms PQSAP.SaltedFO.simImpl
+#print axioms PQSAP.SaltedFO.x_agree
+#print axioms PQSAP.SaltedFO.kernel_step
+#print axioms PQSAP.SaltedFO.x_sim_fill
+#print axioms PQSAP.SaltedFO.d_run
+#print axioms PQSAP.SaltedFO.d_bad_le
+#print axioms PQSAP.SaltedFO.decaps_sim
 -- SAP receiver unlinkability (Privacy/Unlinkability.lean).
 #print axioms PQSAP.unlinkGame
 #print axioms PQSAP.unlinkAdvantage

@@ -42,6 +42,8 @@ assumption is an `axiom` or a `sorry`.
 | `Privacy/Unlinkability.lean` | SAP receiver unlinkability for one payment, proved for a suite's KEM in the standard model |
 | `Privacy/UnlinkabilityROM.lean` | the same for a KEM that queries a random oracle, and for X-Wing's suite, proved |
 | `Privacy/SaltedFO.lean` | salted FrodoKEM's transform as a KEM in the random oracle model; its key-revealing ANO-CCA from its IND-CCA and ciphertext-only anonymity, proved |
+| `Privacy/FOTools.lean` | generic tools for those proofs: swapping independent draws, simulating one stateful handler by another through a randomized filling of its state, and a potential bound on a bad state |
+| `Privacy/SaltedFOSim.lean`, `Privacy/SaltedFODecaps.lean` | salted FrodoKEM's decapsulation answered from the random oracle's table without the secret key, within `δ * (qG + qD) + γ * qD` in total variation, classical random oracle model, proved |
 | `Privacy/Toy.lean` | a toy family of `ERCSuite`s, and a measured swap into it (`SwapERC.lean`) |
 
 ## The suite type
@@ -88,7 +90,8 @@ hash by a random oracle, but cannot swap in another KEM.
 | SAP receiver unlinkability for one payment, the derivations a random oracle: at most `IND-CCA(redInd true) + IND-CCA(redInd false) + 2 (q₁ + q₂) / \|SS\| + ANO-CCA(redAno)` for `q₁` and `q₂` derivation queries | proved (`unlinkability`) for a suite's KEM in the standard model, when the tweak hides the spending key (`TweakHides`), which follows from the tweaks acting transitively on the spending keys (`tweakHides_of_transitive`); on the suite's own terms for ML-KEM-1024's and the toy suites (`unlinkabilityBound_ofCited`) |
 | the same bound for a KEM that queries a random oracle, every advantage in the random oracle model, the reductions passing the adversary's oracle queries through | proved (`UnlinkROM.unlinkabilityR`) for a KEM whose key generation makes no oracle query, under `TweakHides`; for X-Wing's suite with the combiner as the oracle (`UnlinkROM.xwing_unlinkability`), and on the suite's own terms, through its `ind_cca` and `ano_cca` fields (`UnlinkROM.xwingSuite_unlinkability`); the oracle is classical |
 | salted FrodoKEM's transform (`SaltedFO.saltedFO`, an abstract model of `spec/kem/KemSpec/Frodo.lean`'s encapsulation): key-revealing ANO-CCA at most twice IND-CCA plus ciphertext-only anonymity, random oracle model | proved (`SaltedFO.saltedFO_ano`) |
-| salted FrodoKEM's IND-CCA and ciphertext-only anonymity | not proved, not cited: named terms in `SaltedFO.saltedFO_ano`. The decapsulation simulation from the oracle's table, the correctness error, the spread of the encryption and LWE ciphertext pseudorandomness are not formalized |
+| salted FrodoKEM's decapsulation from the oracle's table without the secret key, at a key pair where decryption of an encryption with uniform coins fails with probability at most `δ` and encryption with uniform coins hits any fixed ciphertext with probability at most `γ`: within `δ * (qG + qD) + γ * qD` in total variation for `qG` queries at `(pk, u, salt)` points and `qD` decapsulation queries, classical random oracle model | proved (`SaltedFO.decaps_sim`) |
+| salted FrodoKEM's IND-CCA and ciphertext-only anonymity | not proved, not cited: named terms in `SaltedFO.saltedFO_ano`. Of the route, the decapsulation simulation is proved (`SaltedFO.decaps_sim`); the challenge hops, the reduction to the encryption's IND-CPA and LWE ciphertext pseudorandomness are not formalized |
 
 What every proof here leaves out: the curve and its encodings (X25519 is a module over `F` with a
 generator `g`), SHA3-256 itself (a function, or a random oracle), and ML-KEM's decryption failures
@@ -333,6 +336,24 @@ ANO-CCA(A) ≤ IND-CCA(redANOR true A) + wanoAdvantageR A + IND-CCA(redANOR fals
 
 Its IND-CCA and ciphertext-only anonymity are named terms, neither proved nor cited.
 
+`Privacy/SaltedFOSim.lean` and `Privacy/SaltedFODecaps.lean` prove the first step of the route to
+them, in the classical random oracle model. `SaltedFO.decaps_sim` answers decapsulation of
+`(c, salt)` from the oracle's table alone: an entry `(pk, u, salt) ↦ (r, k, _)` with
+`enc pk u r = c` gives `k`, and the rejection seed is used if there is none. For a key pair at
+which decryption of an encryption with uniform coins fails with probability at most `δ`, and
+encryption with uniform coins hits any fixed ciphertext with probability at most `γ`, every
+program making at most `qG` queries at `(pk, u, salt)` points and `qD` decapsulation queries sees
+the two answerings within
+
+```
+δ * (qG + qD) + γ * qD
+```
+
+in total variation. The proof joins the two games until a flag or a table entry with wrong
+decryption at `pk` (identical until bad), draws the oracle's values at points the program did not
+query only when it queries them, with the pending re-encryption checks as constraints on that draw
+(`kernel_step`), and bounds the bad event by a potential (`d_bad_le`).
+
 ## What remains
 
 The headers of `XWing.lean`, `XWingANO.lean`, `XWingPCA.lean`, `MLKEMCollision.lean`,
@@ -349,8 +370,9 @@ remains:
   (`MLKEMCollision.lean`), assumed; and a link from VCVio's model of FIPS 203's internal
   algorithms, with its primitives abstract, to the bytes of `spec/kem` or an implementation
 - unlinkability for several payments to one receiver
-- salted FrodoKEM's IND-CCA and ciphertext-only anonymity (`SaltedFO.lean`): the decapsulation
-  simulation, the correctness error and spread terms, and LWE ciphertext pseudorandomness
+- salted FrodoKEM's IND-CCA and ciphertext-only anonymity (`SaltedFO.lean`): the challenge hops
+  after the decapsulation simulation (`SaltedFO.decaps_sim`), the reduction to the encryption's
+  IND-CPA, and LWE ciphertext pseudorandomness
 
 `HybridINDCCA.lean` and `HybridINDCCASecond.lean` show reductions as VCVio programs, the
 decapsulation-oracle simulation and an identical-until-bad step in the standard model, and
