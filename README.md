@@ -61,13 +61,75 @@ addresses themselves come from the works cited in the report.
 Each directory's README walks through its part. The plan lives on the `PLAN` branch, which is
 never merged.
 
+## Steps for a privacy protocol
+
+These are steps a team that runs a privacy protocol can take now. Section 14.1 of
+`STATE-OF-KEM-AGILITY.md` gives the reasons and the sources; each step here also names the part of
+this repository that shows it, if any. Steps 1 to 3 need no new cryptography.
+
+Audit what is fixed:
+
+1. list every place the protocol fixes its KEM: a ciphertext field of fixed size in a contract,
+   encryption proved inside a circuit, an address format with a length limit, a registry entry
+   tied to one scheme. On day 0 these take weeks to months to change, and the rest of a swap does
+   not. `railgun/README.md` shows two in Railgun: its shield has no room for a KEM ciphertext, and
+   its engine limits an address to 127 characters.
+2. count the ciphertexts already stored on chain and how many are added a day. No later change
+   protects them. The census for ERC-5564, Umbra and Railgun is in `bench/data/`.
+3. give a test attacker a decrypted note without the spending key, and check that nothing it signs
+   or proves is accepted. If that holds, a KEM break costs privacy and leaves funds alone. Railgun
+   scenario 5 in `railgun/` is such a test.
+
+Change the format once:
+
+4. put a 1-byte suite id in front of every ciphertext, bind it into the key derivation, and have
+   wallets skip an unknown suite without an error. This is the draft's envelope (`erc/`); the
+   wallet skips the candidate suite `0x02` as unknown.
+5. carry the post-quantum ciphertext in a variable-length field that the contract binds by its
+   hash. In Railgun's memo this added 1,120 calldata bytes and 30,271 gas per output for a hybrid
+   with ML-KEM-768, with the circuit and contracts unchanged (`railgun/`).
+6. let a receiver's key or address carry an ordered list of suites. One ERC-6538 entry holds the
+   list in the draft (`erc/`, `wallet/`). A Railgun address carrying the list's keys is 17,420
+   characters, and 177 with a 31-byte commitment to them, which still needs a new address version.
+7. authorize registry updates from an account that can rotate its key, and have senders cache the
+   entries they trusted before a break of ECDSA. In dry run 1 one frame transaction rotates the
+   account key and replaces the entry, and a forged update signed by the old key is refused; the
+   new key there is another secp256k1 key, since this repository has no post-quantum validator.
+
+Ship:
+
+8. make a hybrid the default: X-Wing, or the protocol's current ECDH combined with ML-KEM-768 where
+   its curve is fixed, as the Railgun run does. When one half breaks, the other keeps the content
+   secret.
+9. ship the backup suite's implementation now and ask receivers to list it. In the dry run of 100
+   receivers, the 90 prepared ones switched with no transaction, and the 10 others each needed one
+   and stood out (`background/kohaku-drill.md`).
+10. keep to two suites. The suite id is visible, so each extra suite splits receivers into smaller
+    anonymity sets.
+11. use only KEMs with a published proof of IND-CCA and anonymity, and implementations with seeded
+    key generation and fixed encapsulation randomness. Test them on NIST's ACVP vectors and the
+    X-Wing draft's vectors, against a second implementation, and for timing that depends on the
+    receiver's key. `spec/kem/rust/` and `wallet/` run these tests on `kem-ct`, and `spec/kem/`
+    proves its programs constant time in Lean's leakage model, with the caveat above for the
+    receiver's key.
+
+Rehearse day 0:
+
+12. watch a canary for each listed suite, decide how often wallets read it, and let a claim
+    trigger only steps each wallet can undo locally. The draft's canaries (`erc/`) signal a break
+    from the chain alone.
+13. write the day-0 runbook and run it once on a test chain with the team playing the attacker.
+    The three dry runs here are templates.
+14. before moving ciphertexts out of permanent storage, decide where they go and how a wallet
+    restored from its seed finds its payments (Section 12 of the report).
+
 ## Status
 
 | Part | Where | Status |
 |---|---|---|
 | the post | `POST.md` | draft |
 | the ERC draft: a core for any privacy protocol (Sections 1 to 9) and an ERC-5564 profile (Section 10) | `erc/erc-agile-kem-suites.md` | not filed |
-| its reference implementation, vectors and behavior tests | `wallet/`, `erc/assets/vectors/` | suites `0x01` X-Wing and `0x03` ML-KEM-1024, with the candidate `0x02` skipped as unknown (built only behind the `candidate` feature); spending schemes `0x01` and `0x02`; meta-address versions 1 to 3; all nine behavior tests pass; vectors generated at `1f12ffc`; X-Wing pinned at draft-06, whose test vectors draft-11 shares |
+| its reference implementation, vectors and behavior tests | `wallet/`, `erc/assets/vectors/` | suites `0x01` X-Wing and `0x03` ML-KEM-1024, both on `kem-ct`, with the candidate `0x02` skipped as unknown (built only behind the `candidate` feature); spending schemes `0x01` and `0x02`; meta-address versions 1 to 3; all nine behavior tests and 46 crate tests pass (`bench/results/2026-12-16-erc-behaviour-tests.json` and `2026-12-16-wallet-cargo-test.json`, `c3eeb13`); vectors generated at `1f12ffc`; X-Wing pinned at draft-06, whose test vectors draft-11 shares |
 | KEM benchmarks: liboqs 0.16.0, X25519, secp256k1 ECDH | `bench/data/` | measured 2026-11-26 |
 | ciphertexts already on mainnet: ERC-5564, Umbra, Railgun | `bench/data/` | collected 2026-11-26 |
 | per-KEM costs, best and worst | `bench/analysis/` | derived |
@@ -75,10 +137,10 @@ never merged.
 | the suites' privacy terms, on VCVio | `spec/vcvio/` | X-Wing's IND-CCA proved from either half and its ANO-CCA from its IND-CCA and a strong form of ML-KEM-768's anonymity, or from ML-KEM-768's anonymity with a plaintext-checking oracle and the collision resistance of ML-KEM's shared-secret derivation, in the classical random oracle model; SAP unlinkability of one payment proved for suites in the standard model and for X-Wing's in the random oracle model; ML-KEM-768's open anonymity bounded by its IND-CCA, ANO-CCA and rejection pseudorandomness, the last assumed, and both proved on paper by Bao and Pan (ePrint 2026/396); ML-KEM's terms cited (`bench/results/2026-12-12-lean-spec-check.json`, `80cbb4c`) |
 | KEM specifications and constant-time programs, on core Lean | `spec/kem/` | ten families (ML-KEM, X25519 and X-Wing, NTRU, sntrup761, Kopis and Xiphos, CSIDH, FrodoKEM, HQC, Classic McEliece, BIKE), each with an executable specification checked on vectors and a constant-time program with a theorem per parameter set, from a checker proved sound; the ML-KEM-512, -768 and -1024 and X-Wing programs proved to compute their specifications on every input where each matrix entry samples within 1,029 SHAKE128 blocks; 1,545 theorems on the three standard axioms, none with `sorry` (`bench/results/2026-12-15-kem-ct-families-2.json`, `75113cf`). Not proved: the input checks, the other families' correctness, and the C and Rust printers |
 | `kem-ct`, the Rust printed from the ML-KEM-768, ML-KEM-1024 and X-Wing programs | `spec/kem/rust/` | runs the wallet's suites `0x01` and `0x03`; tested against the Lean interpreter, the vectors, 1,000 random rounds per KEM against libcrux and memcheck with secrets undefined (`bench/results/2026-12-15-kem-ct-rust.json`, `c722a44`). Not reviewed outside this repository |
-| KEM swaps in a wallet, scenarios 1 to 8 | `wallet/`, `chain/` | all pass |
+| KEM swaps in a wallet, scenarios 1 to 8 | `wallet/`, `chain/` | all pass (`bench/results/2026-12-16-wallet-scenarios.json`, `c3eeb13`) |
 | a local chain with EIP-8141 frame transactions | `chain/` | the execution specs at `21f50fe`, behind JSON-RPC |
 | a KEM swap in Railgun, scenarios 1 to 7 | `railgun/` | all pass, on Railgun's contracts at `36bcf5e`, fetched and never copied |
-| the end-to-end run, prepare to retire | `wallet/src/bin/e2e.rs`, `railgun/e2e-leg.mjs` | all pass, SAP and Railgun on one chain |
+| the end-to-end run, prepare to retire | `wallet/src/bin/e2e.rs`, `railgun/e2e-leg.mjs` | all pass, SAP and Railgun on one chain (`bench/results/2026-12-16-e2e.json`, `c3eeb13`) |
 | a dry run: 100 receivers leave a broken suite | [`kohaku-rs`, `experiment/kem-swap-drill`](https://github.com/4w44h9jckz-boop/kohaku-rs/tree/experiment/kem-swap-drill/crates/kem-swap-drill) | all 17 checks pass: no transaction from the 90 prepared receivers, one each from the 10 others, and the attacker reads the 100 payments made before the deny and none after (`bench/results/2026-12-03-kem-swap-drill.json`, copied from the fork, run at its `4ad502e`; `background/kohaku-drill.md`). Upstream is MIT; no pull request opened |
 
 ## Reproduce
@@ -104,9 +166,13 @@ inputs, and never overwrites an earlier one.
 - local chain: `chain/setup.sh` installs the execution specs (branch `devnets/frames/1`, commit
   `21f50fe`) into a venv, and `chain/test_devnode.py` checks the node.
 - wallet, in `wallet/` with Rust and the chain's venv: `cargo test --release`;
-  `cargo run --release --bin measure` (suites); `cargo run --release --bin scenarios` (PLAN.md
-  section 4); `cargo run --release --bin e2e` (section 5);
-  `python3 wallet/scripts/differential.py [path-to-lake]` (the crate against Lean's trace).
+  `cargo run --release --bin measure` (suites); `cargo run --release --bin scenarios` (the eight
+  scenarios); `cargo run --release --bin erc_behaviours` (the draft's behavior tests);
+  `cargo run --release --bin e2e` (prepare to retire); `cargo run --release --bin kemdiff -- run 1000`
+  (the KEMs against other implementations); `python3 wallet/scripts/differential.py [path-to-lake]`
+  (the crate against Lean's trace). `wallet/README.md` lists what each one needs.
+- records: `python3 audit/check.py` checks that every path, Lean declaration and record the audit
+  names exists, that each record passed, and which records ran on files that changed since.
 
 ## Notes on the data
 
