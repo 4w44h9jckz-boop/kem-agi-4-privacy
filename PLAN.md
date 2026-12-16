@@ -292,6 +292,23 @@ report's Section 13 item cites it.
 Would show the approach wrong: a payment is missed or misread, or decapsulating under the wrong
 suite passes the view tag and the AEAD more often than chance.
 
+Result, 2026-12-16 (`0afc608`, recorded in `2026-12-16-hidden-suite.json`; merged and cited at
+the branch head after `b76b4a7`): done, in a new crate `bench/hidden-suite/` that uses the wallet
+by path, with `wallet/src` unchanged. Two changes to the claim: the padding is to the longest
+ciphertext in the suite table, 1,568 bytes, since padding to the longest in the receiver's own
+list would show the list, and the KDF binds the whole padded field. An entry grows from 1,414
+bytes on average (1,190 and 1,638) to 1,637. With one thread on the shared machine, a wallet
+scans an entry that is not its own in 825 us instead of 437 listing X-Wing, 355 instead of 208
+listing ML-KEM-1024, and 1,147 instead of 584 listing both (medians over 25 rounds). Neither way
+to show the approach wrong happened: all 20,000 payments were found by their receiver under their
+suite, and the wrong suite passed the view tag at the rate of chance (40 of 9,984 and 204 of
+50,016 trials) and opened no note. Beyond the plan, the padded bytes still show the suite: an
+X25519 u-coordinate's top bit is 0 and ML-KEM's compressed values are not uniform, and two simple
+tests labeled 10,025 of 10,052 ML-KEM-1024 fields correctly and 179 of 9,948 X-Wing fields
+wrongly. Hiding the suite would also need ciphertexts that look alike as bytes; no such encoding
+was tried. The report (Sections 6, 13 and 15) and README cite the record; the suites draft's and
+the post's caveat wait for the authors.
+
 ### 10.4 Registry updates that survive a break of ECDSA
 
 Claim: a frame account whose validator is a hash-based one-time signature (WOTS+ over
