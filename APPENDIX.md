@@ -43,7 +43,7 @@ The main post says a note or announcement should commit only to the hash of the 
 | added calldata, bytes | 1,120 | 9,760 |
 | added gas, local chain | 30,271 | 269,482 |
 | added gas, Hardhat at the Osaka fork | 30,252 | 269,440 |
-| scanning a note addressed to you, ms (today 0.53) | 0.98 | 2.05 |
+| scanning a note addressed to you, ms, local chain (mean of 50; today 0.53) | 0.98 | 2.05 |
 
 Today's transfer, with one input and two outputs, costs 1,368,409 gas on the local chain and 1,069,469 on Hardhat, with 1,892 bytes of calldata. The added gas compares the same spend at the same state, with and without the envelope. Note that the difference between two mined transfers does not measure it: a transfer's place in the commitment tree alone moves its gas by tens of thousands. The circuit does not see the envelope, so proving takes about a second with or without it, within noise. All 30 checks pass on both chains.
 
@@ -84,5 +84,5 @@ It does not show:
 ## What is left for a real deployment
 
 - how often wallets read the canary contract, and how the code for a backup suite reaches wallets before day 0, since every run here shipped both suites in advance
-- Railgun's shield path and address format, which need changes that the main post's "no new circuit or contract upgrade" does not cover
+- Railgun's shield path and address format, which need changes that the main post's "no new circuit, trusted setup or contract upgrade" does not cover
 - the cost of being on a minority suite while others switch

@@ -47,8 +47,8 @@ The findings:
   pre-standard Kyber768 on its mainnet since 2022, post-quantum encryption in blockchain privacy
   protocols is in drafts, proofs of concept and pre-mainnet networks.
 - a design that keeps the KEM swappable exists as a draft standard and works on a local chain.
-  In a dry run, 90 of 100 receivers who had listed a backup suite left a broken suite with no
-  transaction, contracts and circuits unchanged.
+  In a dry run with 100 receivers, the 90 who had listed a backup suite left a broken suite with
+  no transaction, contracts and circuits unchanged.
 - what is missing:
   - a released, verified implementation of X-Wing for every platform a wallet runs on
   - a released, verified ML-KEM with the interface a wallet needs
@@ -372,8 +372,9 @@ the Kopis-based Xiphos (the Zcash draft), and isogenies in Monero's drafts.
 What is already stored cannot be removed. On 2026-11-26 Ethereum held at most 316,091 Railgun note
 ciphertexts (an upper bound read from its commitment tree), 25,556 Umbra announcements and 296
 ERC-5564 announcements, all elliptic curve except one ERC-5564 announcement under an unregistered
-`schemeId`. Railgun adds about 190 notes a day on average. The counts come from one indexer,
-Blockscout, with no check against a node (records `2026-11-26-railgun-commitment-tree-size.json`,
+`schemeId`. Railgun adds about 190 notes a day on average. The Umbra and ERC-5564 counts come from
+one indexer, Blockscout, with no check against a node, and the Railgun bound from one RPC node at
+one block (records `2026-11-26-railgun-commitment-tree-size.json`,
 `2026-11-26-privacy-ciphertext-census-umbra.json`, `2026-11-26-erc5564-announcements.json` and
 `2026-11-30-kem-privacy-costs.json`).
 
@@ -388,7 +389,8 @@ schemes.
 
 [ERC-8441](https://ercs.ethereum.org/ERCS/erc-8441) adds scheme 3: ML-KEM-768 with secp256k1 ECDH,
 with a combiner that hashes a domain separator, both shared secrets, the ephemeral elliptic curve
-key, the ML-KEM ciphertext and the receiver's two viewing keys. Its own measurements, on a local node at the Prague fork against the contracts' deployed bytecode:
+key, the ML-KEM ciphertext and the receiver's two viewing keys. Its own measurements, on a local
+node at the Prague fork against the contracts' deployed bytecode:
 
 | | scheme 1 | scheme 3 |
 |---|---:|---:|
@@ -403,8 +405,8 @@ every receiver.
 ### 6.2 The agile suites draft
 
 The companion repository holds an ERC draft, "agile KEM suites", not filed and not reviewed
-outside the repository. It has a core for any privacy protocol (Sections 1 to 9) and a profile for
-ERC-5564 (Section 10).
+outside the repository. It has a core for any privacy protocol (its Sections 1 to 9) and a profile
+for ERC-5564 (its Section 10).
 
 Suites. A suite id is one byte. The draft defines two suites, both mandatory in the ERC-5564
 profile, and holds `0x02` for a candidate:
@@ -645,17 +647,19 @@ Lean only (no Mathlib), on Lean's three standard axioms:
   An entry needs more than 1,029 blocks with probability 2^-275,393.57
   (record `2026-12-11-kem-loop-bounds-2.json`, at `e478505`).
 
-The full run has 1,545 theorems, none depending on `sorry`, and 155 constant-time theorems (record
-`2026-12-15-kem-ct-families-2.json`, at `75113cf`). Not proved: FIPS 203's input checks on the
-keys, the other families' correctness, and the printers to C and Rust. So the Rust is tested:
-against the Lean interpreter on 22 cases, NIST's ACVP vectors (80 per parameter set), the X-Wing
-draft's three vectors, 1,000 random rounds per KEM against libcrux, and valgrind's memcheck with
-the secrets and the receiver's key marked undefined, which reports nothing while two control
+The full run has 1,545 theorems, none depending on `sorry`; 155 of them are constant-time
+theorems. Of the 1,545, 15 lemmas proved with `bv_decide` and 13 theorems built on them also rest
+on an axiom that `bv_decide` adds for its compiled proof checker; none of the results above does
+(record `2026-12-15-kem-ct-families-2.json`, at `75113cf`). Not proved: FIPS 203's input checks
+on the keys, the other families' correctness, and the printers to C and Rust. So the Rust is
+tested: against the Lean interpreter on 22 cases, NIST's ACVP vectors (80 per parameter set), the
+X-Wing draft's three vectors, 1,000 random rounds per KEM against libcrux, and valgrind's memcheck
+with the secrets and the receiver's key marked undefined, which reports nothing while two control
 functions are reported (record `2026-12-15-kem-ct-rust.json`, at `c722a44`). In a differential
 test of 1,000 cases per KEM it gave the same bytes as BoringSSL, Go (ML-KEM only) and
-noble-post-quantum, and in process as SymCrypt and libcrux for ML-KEM and as Jazzline's code and
-libcrux for X-Wing (record `2026-12-11-kem-differential.json`, at `c233c93`). Each operation takes
-5.9 to 8.8 times libcrux's time, by medians on a 4-core 2.30 GHz Xeon (record
+noble-post-quantum, and in process as SymCrypt (ML-KEM-1024 only) and libcrux for ML-KEM and as
+Jazzline's code and libcrux for X-Wing (record `2026-12-16-kem-differential.json`, at `c3eeb13`).
+Each operation takes 5.9 to 8.8 times libcrux's time, by medians on a 4-core 2.30 GHz Xeon (record
 `2026-12-15-kem-ct-rust.json`).
 
 Thus ML-KEM nearly meets the bar: SymCrypt's proved code has the interface a wallet needs but is
@@ -691,8 +695,9 @@ canary is claimed.
 | migrate | one frame transaction of 935,239 gas verified Alice's old account key, rotated it and replaced the registry entry; a forged `registerKeysOnBehalf` signed by the rotated-out key was refused |
 | retire | no X-Wing announcement after the claim; the old X-Wing payment is still found and marked public; no payment lost |
 
-All 19 checks passed in 52 seconds (record `2026-12-01-e2e.json`, at `4decb07`). It does not show a
-real break, how long any step takes in practice, or more than one receiver.
+All 19 checks passed in 52 seconds (record `2026-12-01-e2e.json`, at `4decb07`), and passed again
+at `c3eeb13`, with the wallet on `kem-ct` (record `2026-12-16-e2e.json`). It does not show a real
+break, how long any step takes in practice, or more than one receiver.
 
 ### 10.2 Railgun, with the post-quantum ciphertext in the memo
 
@@ -778,6 +783,9 @@ The companion wallet also runs eight scenarios (record `2026-11-30-wallet-scenar
 8. payments with no public-key encryption at all, from a seed Alice and Bob shared once: payment
    `i` goes to Alice's spending key tweaked by `PRF(k_AB, "tweak", i)`, found by a 20-address
    gap-limit scan, with nothing announced
+
+All eight pass again at `c3eeb13`, on `kem-ct`, with the same 255,862 gas for scenario 1 (record
+`2026-12-16-wallet-scenarios.json`).
 
 ## 11. Day 0 for a KEM
 
@@ -897,14 +905,15 @@ makes.
 ### 14.1 A checklist for a privacy protocol
 
 The same reading, as steps for a team that runs a privacy protocol today. The first three need no
-new cryptography; each later one cites the section it rests on.
+new cryptography. Each step names the sections it rests on.
 
 Audit what is fixed:
 
 1. list every place the protocol fixes its KEM: a ciphertext field of fixed size in a contract
    (Railgun's shield takes `bytes32[3]` plus a 32-byte key), encryption proved inside a circuit, an
    address format with a length limit, and a registry entry tied to one scheme. On day 0 each of
-   these takes weeks to months to change, and the rest of the swap does not (Section 11).
+   these takes weeks to months to change, and the rest of the swap does not (Sections 6.1, 10.2
+   and 11).
 2. count the ciphertexts the protocol has already stored on chain and how many it adds a day. No
    later change protects them (Sections 2.2 and 5).
 3. give a test attacker a decrypted note without the spending key and check that nothing it signs
@@ -916,8 +925,8 @@ Change the format once:
 4. put a 1-byte suite id in front of every ciphertext, bind it into the key derivation, and have
    wallets skip an unknown suite without an error (Sections 6.2 and 10.2).
 5. carry the post-quantum ciphertext in a variable-length field that the contract binds by its
-   hash. In Railgun's memo this added 1,120 calldata bytes and 30,271 gas per output for an
-   ML-KEM-768 hybrid, with the circuit and contracts unchanged (Section 10.2).
+   hash. In Railgun's memo this added 1,120 calldata bytes and 30,271 gas per output on the local
+   chain for an ML-KEM-768 hybrid, with the circuit and contracts unchanged (Section 10.2).
 6. let a receiver's key or address carry an ordered list of suites, with a new address version
    where the length limit requires it. The list's keys made a Railgun address 17,420 characters,
    and a 31-byte commitment to them keeps it at 177 (Section 10.2).
@@ -967,12 +976,14 @@ it ran at, the command and its inputs, and none is overwritten by a later run.
 | `2026-12-03-libcrux-mlkem-fstar.json` | `1d8593d` | libcrux's F* proofs in full |
 | `2026-12-03-symcrypt-mlkem-lean.json` | `ad82ed2` | SymCrypt's Lean proofs |
 | `2026-12-03-jazzline-xwing.json`, `-2`, `-3` and `-4` | `c767a42`, `efc14e1`, `6c8ebbf`, `6c8ebbf` | Jazzline's build, CryptoLine and EasyCrypt runs |
-| `2026-12-11-kem-differential.json` | `c233c93` | `kem-ct` against six other implementations |
 | `2026-12-11-kem-loop-bounds-2.json` | `e478505` | the sampler's probabilities |
 | `2026-12-12-lean-spec-check.json` | `80cbb4c` | the protocol and privacy proofs |
 | `2026-12-15-kem-ct-families-2.json` | `75113cf` | the KEM programs' proofs and vector checks |
 | `2026-12-15-kem-ct-rust.json` | `c722a44` | `kem-ct`'s tests and speed |
+| `2026-12-16-e2e.json` | `c3eeb13` | dry run 1 again, with the wallet on `kem-ct` |
 | `2026-12-16-erc-behaviour-tests.json` | `c3eeb13` | registry gas for a full entry and a commitment |
+| `2026-12-16-kem-differential.json` | `c3eeb13` | `kem-ct` against six other implementations |
+| `2026-12-16-wallet-scenarios.json` | `c3eeb13` | the eight wallet scenarios again, on `kem-ct` |
 
 The draft standard is `erc/erc-agile-kem-suites.md` in the same repository, and copies of ERC-5564,
 ERC-6538 and ERC-8441 (CC0) are next to it.
