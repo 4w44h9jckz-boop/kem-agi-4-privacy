@@ -251,6 +251,18 @@ the wallet or Railgun fails a step the report says they meet.
 
 Not in scope: scoring deployed protocols. A team runs the kit on its own code.
 
+Result, 2026-12-16 (`7fa20d7`, recorded in `2026-12-16-checklist.json`): done, with two changes
+to the claim. Step 8 is tested too, and step 4 is also checked against the profile. The wallet
+passes all 69 of its checks; the Railgun drill passes all 38 of its adapter's, but its adapter has
+no registry or canary operations, so steps 7, 9 and 12 moved to its declaration (7 not
+applicable, 9 met without a count, 12 open), and its profile fails step 11's descriptor rules
+(both hybrids' claims are open, FrodoKEM-640 has no seeded inputs), so step 11 is declared open.
+The wallet declares step 12 open: how often a wallet reads the canary is not set. The control
+fails the 9 checks its four faults target and passes the other 60. The first run found that
+`pq.js` threw a TypeError on a key failing FIPS 203's modulus check; fixed at `cfb3fc0`. The
+mainnet count runs apart from the kit (`monitor.py --mainnet --record`), since Blockscout's API
+without a key allowed 10 requests before a wait of about 23 minutes.
+
 ### 10.2 FIPS 203's input checks in Lean
 
 Claim: `ekCheckProg` and `dkCheckProg` (`spec/kem/KemImpl/MLKEM.lean`) return true if and only
