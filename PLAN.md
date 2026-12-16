@@ -341,6 +341,39 @@ broken suite for a few settings; the report's Section 13 item cites it. With no 
 every block, the result must equal today's drill. The fork is attached only when this item
 starts.
 
+### 10.8 A KEM descriptor ERC, with the suites draft as its agility extension
+
+Claim: what a wallet, a contract or a checker needs to know about a KEM fits in one descriptor
+that does not depend on any protocol, and the suites draft's agility (suite ids, ordered lists,
+the KDF binding, deny lists and canaries) can be stated as an extension that refers to
+descriptors instead of fixing KEMs in its own table.
+
+Parts:
+- a base draft, `erc/erc-kem-descriptor.md`: a JSON descriptor of one KEM, with its name and
+  specification (with version), its kind (a primitive, or a hybrid with its components and
+  combiner), its NIST level (for a hybrid, the lowest of its post-quantum components'), its key,
+  ciphertext and secret sizes, the lengths and formats of its seeded inputs, its input checks,
+  and its security claims (property, model, status and source). Its id is the keccak256 of its
+  canonical encoding (RFC 8785), so a contract or another descriptor can name it in 32 bytes. A
+  hybrid names its components by id
+- the agility extension: a suite is a 1-byte id bound to a descriptor id, with the KDF binding and
+  the envelope layout; a receiver's list orders suites; the reserved and experimental ranges, the
+  deny list and the canaries stay as the suites draft states them. The suites draft's table
+  becomes a list of (id, descriptor id)
+- the kit's descriptors (10.1) are the first documents that follow the base draft, and its checks
+  of them are the base draft's validity rules
+- vectors: the canonical encoding and id of each descriptor in `checklist/descriptors/`
+
+Done when: the base draft and the extension are written, the kit's descriptors validate against
+the base draft's schema, and their ids are recorded with the vectors.
+
+Would show it wrong: a field the kit or the wallet needs that the descriptor cannot state without
+naming a protocol; two descriptors of the same KEM with different ids (the canonical encoding
+then fails its purpose).
+
+Order: after 10.1. The suites draft is edited only after the owner approves this item's text, and
+filing either draft is the owner's act.
+
 ### Later, not planned in detail
 
 - FrodoKEM's programs proved against `RefinesOn`, a second family whose code is proved correct in
@@ -352,6 +385,8 @@ starts.
 
 - whether the draft makes the tested steps of 10.1 MUST requirements, with a Conformance section
   that points to the kit (an ERC edit)
+- whether the suites draft is restated as an extension of the descriptor draft (10.8), and filed
+  as one ERC or two
 - whether to ask for a passing kit record before an audit or a grant
 - outside review of the draft, the code and the proofs, and following X-Wing's RFC
 
