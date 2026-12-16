@@ -117,7 +117,7 @@ wallet/scripts/fetch-jazzline.sh                        # Jazzline's jkem.s, out
 cd wallet && cargo test --release
 cd wallet && cargo run --release --bin measure          # bench/results/<date>-wallet-suites.json
 cd wallet && cargo run --release --bin scenarios        # bench/results/<date>-wallet-scenarios.json
-cd wallet && cargo run --release --bin erc_behaviours   # bench/results/<date>-erc-behaviour-tests.json
+cd wallet && cargo run --release --bin erc_behaviours   # bench/results/<date>-erc-behaviour-tests.json; test letters as arguments run alone
 cd wallet && cargo run --release --bin vectors          # erc/assets/vectors/
 cd wallet && cargo run --release --bin e2e              # bench/results/<date>-e2e.json
 python3 wallet/scripts/differential.py /root/.elan/bin/lake
@@ -146,6 +146,7 @@ the `2026-12-11-*` records, `2026-12-15-kem-ct-rust.json` and `2026-12-03-libcru
 | Record | Commit | What |
 |---|---|---|
 | `2026-12-16-wallet-suites.json` | `c3eeb13` | the ERC's suites `0x01` and `0x03` on `kem-ct`, and decapsulation of X-Wing on `kem-ct`, Jazzline and libcrux-kem, and of ML-KEM-1024 on `kem-ct`, SymCrypt and libcrux |
+| `2026-12-16-erc-behaviour-tests-2.json` | `96aa4ea` | the ERC's behavior tests A to F, with E run twice: with the secp256k1 validator and with the WOTS+ one |
 | `2026-12-16-wallet-scenarios.json`, `2026-12-16-erc-behaviour-tests.json`, `2026-12-16-e2e.json` | `c3eeb13` | scenarios 1 to 8, the ERC's behavior tests A to F, and the end-to-end run, on the same suites |
 | `2026-12-16-wallet-cargo-test.json` | `c3eeb13` | `cargo test --release`: 46 tests, the conformance vectors and X-Wing's draft vectors among them; regenerating the vectors changed only their `commit` field |
 | `2026-12-16-differential-trace.json` | `c3eeb13` | the crate against Lean's trace |
@@ -494,7 +495,8 @@ first run with it.
 
 The ERC's Test Cases list nine behavior tests. Scenarios 2, 3 and 4 are the first three, and
 `erc_behaviours` runs the other six, A to F, on a local chain with X-Wing and ML-KEM-1024 as the
-receivers' suites. All 27 checks pass (`2026-12-16-erc-behaviour-tests.json`, at `c3eeb13`).
+receivers' suites. All 41 checks pass (`2026-12-16-erc-behaviour-tests-2.json`, at `96aa4ea`).
+The 27 checks of `2026-12-16-erc-behaviour-tests.json` (`c3eeb13`) ran before E's WOTS+ run.
 
 - A, an entry changed after an ECDSA-break notice without surviving authentication: each forged
   change, a new key written with the broken key and then a removal leaving only X-Wing, pauses
@@ -508,22 +510,90 @@ receivers' suites. All 27 checks pass (`2026-12-16-erc-behaviour-tests.json`, at
   decapsulation counter shows; all are kept with a genuine payment, and the other suite is still
   scanned. Once a fixed implementation ships, the genuine payment is found and the crafted ones
   are skipped
-- E, a receiver listing spending scheme `0x02`: its version 2 entry lists `0x02` then `0x01`, and
-  X-Wing then ML-KEM-1024 (2,865 bytes, 10,107,671 gas). The sender paid under X-Wing at the
-  account address, which had no code yet, and the receiver found the payment under `0x02` and
-  opened its note. One frame transaction (196,497 gas), paid by the account, deployed it,
-  verified the stealth key and rotated the validator; the stealth key was then refused and the
-  new key authorized a transfer. The validator is a replaceable secp256k1 signer
-  (`contracts/FrameAccount.yul`); a post-quantum validator would take the same frame, and this
-  repository does not implement one
-- F, keys off chain: registering the 31-byte commitment to X-Wing then ML-KEM-1024 cost 129,593
-  gas, against 9,996,708 for another receiver's full 2,825-byte entry on the same chain (9,996,612
+- E, a receiver listing spending scheme `0x02`, run once per validator: its version 2 entry lists
+  `0x02` then `0x01`, and X-Wing then ML-KEM-1024 (2,865 bytes, 10,107,659 gas). The sender paid
+  under X-Wing at the account address, which had no code yet, and the receiver found the payment
+  under `0x02` and opened its note. With the account's replaceable secp256k1 signer
+  (`contracts/FrameAccount.yul`), one frame transaction (196,497 gas), paid by the account,
+  deployed it, verified the stealth key and rotated the validator to another secp256k1 key; the
+  stealth key was then refused and the new key authorized a transfer. With the WOTS+ validator
+  ([below](#the-wots-validator)), one frame transaction (10,183,356 gas) deployed the account,
+  verified the stealth key, rotated it to WOTS+ one-time keys and wrote the account's registry
+  entry. An update signed by the old ECDSA key was refused, both as a frame transaction and
+  through `registerKeysOnBehalf`, where the account answered `0xffffffff` to EIP-1271. One-time
+  key 0 then replaced the entry with ML-KEM-1024 alone (1,015,540 gas). Sent again, that
+  transaction was refused as already known; its signature in a new transaction, and a new
+  signature by key 0, were refused by the validator. Key 1 then authorized two transfers
+- F, keys off chain: registering the 31-byte commitment to X-Wing then ML-KEM-1024 cost 129,605
+  gas, against 9,996,600 for another receiver's full 2,825-byte entry on the same chain (9,996,612
   in scenario 1). The 31 bytes sit in one storage slot with their length (low byte 62), and the
   data slot `keccak256(slot)` is empty. With no matching meta, the sender did not use the entry;
   it refused another receiver's meta, took the receiver's own, delivered as `st:eth:0x...`, and
   paid under X-Wing, and the receiver found the payment. A new commitment, to ML-KEM-1024 then
   X-Wing, cost 31,685 gas; the sender then refused the old meta it still held and paid from the
   new one under ML-KEM-1024
+
+### The WOTS+ validator
+
+`contracts/WotsValidator.yul` verifies WOTS+ one-time signatures over keccak256, and `src/wots.rs`
+makes them. `FrameAccount.yul` delegates to the validator when no secp256k1 signer matches in a
+VERIFY frame, and for selectors it does not know; its secp256k1 paths run the same instructions as
+before. The devnode puts the validator in genesis at `0x...8141a1`.
+
+- n = 32 bytes, w = 16, len1 = 64, len2 = 3 and len = 67 (RFC 8391 Section 3.1.1). A signature
+  is the key's public seed and 67 chain values, 2,176 bytes, carried as an ARBITRARY signature
+  entry with an empty msg (100 gas of signature validation)
+- the hash is SPHINCS+'s simple tweakable hash, the form FIPS 205 standardizes, with keccak256:
+  `F(P, ADRS, X) = keccak256(P || ADRS || X)`, with a public seed `P` per key and FIPS 205's
+  32-byte address `ADRS`. The signed digest is `keccak256(P || ADRS(16) || commitment || sigHash)`
+- the sources claim 256 bits of classical and 128 bits of quantum security for WOTS+ with n = 32
+  (RFC 8391 Section 5; FIPS 205 Table 2 uses n = 32 and lg w = 4 for its category 5 sets), with
+  the hash modeled as a random function; unverified here. The account also relies on keccak256
+  over the signature hash, as every scheme that signs it does: if an attacker can choose what the
+  account signs, a collision costs 2^128 classically and about 2^85 quantum queries (Brassard,
+  Hoyer and Tapp, 1998), which Bernstein (2009) argues costs no less than the classical attack
+- the account's key slot holds one 32-byte commitment to the current public key. The VERIFY
+  frame approves only when the next frame is a SENDER frame calling `wotsAdvance(next)` on the
+  account with flags 0, value 0 and at least 20,000 execution gas, and no frame is POST_TX. The
+  signature hash covers that frame, so every approved transaction moves the commitment to the
+  next key, and a spent key's commitment is gone. VERIFY frames are static, so the write happens
+  in the next frame (10,945 gas)
+
+Gas of each frame, from `2026-12-16-erc-behaviour-tests-2.json`:
+
+| Transaction | Frame | Execution gas used (limit) | State gas used |
+|---|---|---|---|
+| the one transaction, 10,183,356 gas | deploy | 27,248 (60,000) | 142,290 |
+| | self_verify, secp256k1 stealth key | 5,599 (30,000) | 0 |
+| | `wotsEnable`, rotate to WOTS+ | 3,699 (30,000) | 0 |
+| | `registerKeys`, 2,825-byte entry | 1,126,216 (8,000,000) | 8,812,800 |
+| update by key 0, 1,015,540 gas | self_verify, WOTS+ | 68,405 (99,900) | 0 |
+| | `wotsAdvance` | 10,945 (20,000) | 0 |
+| | `registerKeys`, 1,606-byte entry | 1,114,981 (8,000,000) | 0 |
+| control by key 1, 167,760 gas | self_verify, WOTS+ | 69,909 (99,900) | 0 |
+| | `wotsAdvance` | 10,945 (20,000) | 0 |
+| | two transfers | 3,000 each (30,000) | 0 |
+
+The update's intrinsic execution gas was 75,093, and its calldata floor 266,133.
+
+The VERIFY frame fits EIP-8141's public-mempool limits. The wallet sets its execution limit to
+99,900, which with the signature's 100 gas is `MAX_VERIFY_GAS`, 100,000, and the validation prefix
+is the recognized `[self_verify]` with no state gas. Its gas depends on the digest: each chain
+runs its 15 - d_i steps in unrolled blocks of 8, 4, 2 and 1 steps, costing 613, 317, 177 and 79
+gas. The wallet's model of it (`frame::wots_verify_gas`) gave the gas each WOTS+ VERIFY frame
+used, to the unit: 68,405 for 480 chain steps and 69,909 for 495. Over all digests, for a
+three-frame transaction, the model gives a mean of 70,533 and a most of 108,805, for the all-zero
+digest, so the worst case does not fit. A digest needs more than 99,900 with probability
+6.615e-29; the wallet then lowers the limit by one, which changes the signature hash and the
+digest, and checks again before it signs anything.
+
+The VERIFY frames also keep the EIP's validation trace rules as `chain/devnode.py` reads them:
+they read only the account's own storage (slots 1 and 0), their GAS opcodes stand right before a
+DELEGATECALL, and the trace found no violation in the WOTS+ run's three validation prefixes.
+
+So the rotation fits one frame transaction, and verification fits the VERIFY frame for every
+digest but a fraction of 6.6e-29, which the wallet steers around before signing. This is the
+devnode's reading of the EIP, at execution-specs `21f50fe`; no client mempool has run it.
 
 ### What would show the claim wrong
 
@@ -546,7 +616,12 @@ and falling back needs no transaction from the receiver.
   pays 183,600 state gas for the new account, so no figure here is mainnet's
 - no mempool runs here. The mempool statements in scenarios 6 and 7 are the EIP's structural
   rules checked statically (`FrameTx::mempool_static_check`) and its trace rules read off the
-  account's code
+  account's code. Behavior test E also checks the trace rules on the devnode's trace of each
+  validation prefix (`chain/README.md`, The mempool rules), which flags and rejects nothing
+- a WOTS+ key signs once. `KeyChain` never signs twice with one index, so a WOTS+ transaction that
+  is dropped before it is mined leaves the account's commitment at a key the wallet has spent, and
+  replacing a pending transaction, for a fee bump, would sign twice with one key. Nothing here
+  handles either case
 - post-quantum viewing keys in ERC-6538 are expensive at bogota's state-gas price: about 10M gas
   for the 2.8 KB entry of the ERC's two suites, and 42M for the 12 KB entry with the candidate. A
-  version 3 commitment takes one slot instead (test F, 129,593 gas)
+  version 3 commitment takes one slot instead (test F, 129,605 gas)
