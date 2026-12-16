@@ -233,7 +233,7 @@ We ran liboqs 0.16.0's `speed_kem`, and OpenSSL for X25519 and secp256k1 ECDH, o
 | ML-KEM-512 | 1 | 800 | 768 | 8.1 | 149 |
 | ML-KEM-768 | 3 | 1,184 | 1,088 | 12.6 | 108 |
 | ML-KEM-1024 | 5 | 1,568 | 1,568 | 17.6 | 76 |
-| X-Wing, derived | 1, PQ half 3 | 1,216 | 1,120 | 54.9 | 105 |
+| X-Wing, derived | 3 | 1,216 | 1,120 | 54.9 | 105 |
 | ML-KEM-768 + HQC-1, derived | 1 | 3,425 | 5,521 | 4,843.6 | 22 |
 | ML-KEM-768 + FrodoKEM-640-AES, derived | 1 | 10,800 | 10,840 | 439.3 | 11 |
 | NTRU-HPS-2048-677 | 3 | 930 | 930 | 15.6 | 125 |
