@@ -6,8 +6,8 @@ For each KEM family the suites draft considers, we wrote an executable specifica
 
 We TL;DR:
 - the checker, its soundness proof, the run of the checker on each program, and the agreement of specification and implementation with the test vectors need no review
-- for ML-KEM-512, -768, -1024 and X-Wing, Lean also proves that the programs compute the specification: key generation, encapsulation and decapsulation return the specification's bytes on every input of the right lengths where SampleNTT finishes within the 1029 SHAKE128 blocks the programs read per matrix entry (`KemImpl/Correct/Main.lean`). For the other families, agreement rests on the vectors
-- a reviewer needs to check seven things: the leakage model, the theorem statements, the inputs each program takes as public, the seven values programs publish on purpose, that each specification says what its standard says, the step from the language to machine code, and the axioms the arithmetic lemmas add
+- for ML-KEM-512, -768, -1024 and X-Wing, Lean also proves that the programs compute the specification: key generation, encapsulation and decapsulation return the specification's bytes on every input of the right lengths where SampleNTT finishes within the 1,029 SHAKE128 blocks the programs read per matrix entry (`KemImpl/Correct/Main.lean`). For the other families, agreement rests on the vectors
+- a reviewer needs to check seven things: the leakage model, the theorem statements, the inputs each program takes as public, the values programs publish on purpose, that each specification says what its standard says, the step from the language to machine code, and the axioms the arithmetic lemmas add
 - the step to machine code is tested, not proved: printed as plain C, eight of the nine KEMs get memcheck reports under clang, and in ML-KEM-768 decapsulation the machine code reads an address that depends on whether the ciphertext was valid; printed with value barriers, memcheck reports nothing. ML-KEM and X-Wing are also printed as Rust with barriers (`rust/`), which the wallet runs; memcheck reports nothing there either. Compiled without the barriers, the Rust gets conditional jumps on the receiver's key in SampleNTT's compaction step (`rust/README.md`)
 - a second pass, looking for what those checks miss, found that ML-KEM, X-Wing and FrodoKEM-AES encapsulation took time that depends on the recipient's public key, which matters when the key is known only to the recipient's senders. ML-KEM's sampler now squeezes a fixed five SHAKE128 blocks per matrix entry and keeps the accepted candidates without branching on them, and a theorem shows ML-KEM's and X-Wing's traces independent of the key except for a bit that is set with probability below 2^-257, as it does for the other families; FrodoKEM-AES still depends on it. The same pass found that five programs read past an array in the printed C, without effect on any output (fixed); and that CSIDH's round bound left the action unfinished with probability 2^-72 (raised)
 - the constants the specifications take from their documents were recomputed or checked against the property their construction needs, with a control for each check; all hold, FrodoKEM's noise tables included. What is still taken on trust is listed
@@ -139,7 +139,7 @@ cmove  %rbx,%rax                 # or ss, depending on the comparison
 movups (%rax),%xmm0              # the address read depends on it
 ```
 
-Which buffer is read depends on whether the ciphertext was valid. This is the compiler behaviour reported for the Kyber reference implementation in 2024 ("Clangover"). The plain printing of eight of the nine KEMs gets memcheck reports with clang, and BIKE and HQC also with gcc; the README lists what was found in the machine code, and the record lists every report.
+Which buffer is read depends on whether the ciphertext was valid. This is the compiler behavior reported for the Kyber reference implementation in 2024 ("Clangover"). The plain printing of eight of the nine KEMs gets memcheck reports with clang, and BIKE and HQC also with gcc; the README lists what was found in the machine code, and the record lists every report.
 
 Printed with value barriers (every variable read and every computed value passed through an empty `asm` statement the compiler must assume changes it), all 32 programs pass memcheck with both compilers at both levels, and the negative controls are still reported.
 
@@ -151,7 +151,7 @@ What this does not show: it is one input on one machine, and memcheck does not s
 
 ### 7. Axioms in the arithmetic lemmas
 
-Besides the constant-time theorems, some files prove that word-level arithmetic agrees with the specification's integer arithmetic (modular reduction, compression, field multiplication). Several use `bv_decide`, which adds an axiom to each proof stating that a compiled certificate checker accepted it. `Checks/Axioms.lean` lists them: 15 lemmas call `bv_decide` and 13 theorems use those lemmas, and the build fails if any other declaration depends on such an axiom or if a listed one no longer does. No family's key generation, encapsulation or decapsulation is proved equal to its specification; that is tested on vectors.
+Besides the constant-time theorems, some files prove that word-level arithmetic agrees with the specification's integer arithmetic (modular reduction, compression, field multiplication). Several use `bv_decide`, which adds an axiom to each proof stating that a compiled certificate checker accepted it. `Checks/Axioms.lean` lists them: 15 lemmas call `bv_decide` and 13 theorems use those lemmas, and the build fails if any other declaration depends on such an axiom or if a listed one no longer does. Apart from ML-KEM and X-Wing (`mlkem_refines`, `xwing_refines`), no family's key generation, encapsulation or decapsulation is proved equal to its specification; for the others that is tested on vectors.
 
 ## Does encapsulation time depend on whom the sender pays?
 
@@ -202,7 +202,7 @@ In the language, a load from outside an array returns 0 and a store outside it g
 - BIKE encapsulation: the public key was read as 193 words of 8 bytes, 1544 bytes, from a 1541-byte key
 - BIKE key generation and decapsulation: the barrel shifter's first pass reads the doubled polynomial of n words up to word n + 2^J − 1, where J is the number of shifter steps (448 for BIKE-L1), and it was written only up to word 2n (386)
 
-The bytes read were masked off, or reached only scratch words the result never uses, so no output, vector or theorem changed; in C each read was undefined behaviour. The programs now stay in range: NTRU reads the last byte of a field only when the field reaches it (a branch on the public bit offset), BIKE reads only the key's bytes into its last word, and the doubled polynomial is zero-filled up to the last word read. All 32 programs then pass under both compilers. This covers the test inputs; the language still allows a read outside an array, and only the sanitizers catch one.
+The bytes read were masked off, or reached only scratch words the result never uses, so no output, vector or theorem changed; in C each read was undefined behavior. The programs now stay in range: NTRU reads the last byte of a field only when the field reaches it (a branch on the public bit offset), BIKE reads only the key's bytes into its last word, and the doubled polynomial is zero-filled up to the last word read. All 32 programs then pass under both compilers. This covers the test inputs; the language still allows a read outside an array, and only the sanitizers catch one.
 
 ## Constants and choices taken from the documents
 
@@ -215,7 +215,7 @@ A constant copied from a standard could be wrong by mistake, or chosen to weaken
 | NTRU `n` (509, 677, 821, 701) | prime, and 2 and 3 have order `n − 1`, so `Φₙ` is irreducible modulo 2 and 3 |
 | sntrup761 `p = 761, q = 4591, w = 286` | `p` and `q` prime, `2p ≥ 3w`, `q ≥ 16w + 1`, and `x⁷⁶¹ − x − 1` irreducible modulo 4591 (Rabin's test) |
 | HQC `n` (17669, 35851, 57637) | the smallest prime above `n1·n2` modulo which 2 is primitive, as the parameter's definition says |
-| HQC's field polynomial and Reed–Solomon generators | `x⁸ + x⁴ + x³ + x² + 1` primitive; the generators are proved equal to `(x + α)⋯(x + α^2δ)` (`KemImpl/HQC/Theorems.lean`) |
+| HQC's field polynomial and Reed-Solomon generators | `x⁸ + x⁴ + x³ + x² + 1` primitive; the generators are proved equal to `(x + α)⋯(x + α^2δ)` (`KemImpl/HQC/Theorems.lean`) |
 | BIKE `r` (12323, 24659, 40973) | prime, with 2 primitive |
 | Classic McEliece `f(z)`, `F(y)` | irreducible over GF(2) and over GF(2^m) |
 | CSIDH-512 and CSIDH-1024 `p` | prime, 3 modulo 8; the small primes are the smallest odd primes, and the last one (587, 983) is the smallest that makes `p` prime |

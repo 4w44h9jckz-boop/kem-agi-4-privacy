@@ -64,20 +64,19 @@ axiom, which `#print axioms` lists.
 
 ### What the model does not cover
 
-- **The program as it runs on a CPU.** The theorem is about this language. `CT/EmitC.lean`
-  prints programs as C, statement for statement, and `CT/EmitRust.lean` prints ML-KEM and X-Wing
-  as Rust (`rust/`), but neither printer is verified, and the C
-  compiler can add branches or table lookups (or remove them). `ctc/run.sh` covers part of this
-  gap by testing. It compiles the printed C with gcc and clang at -O2 and -O3 and compares the
-  output with the interpreter's. It then runs the binary under valgrind's memcheck with the
-  secret inputs marked undefined, so memcheck reports any branch or memory address in the binary
-  that depends on them. Two negative controls (a secret table index and a secret branch) must be
-  flagged. That is a test of one binary on one input, not a proof. Memcheck does not see
+- The program as it runs on a CPU. The theorem is about this language. `CT/EmitC.lean` prints
+  programs as C, statement for statement, and `CT/EmitRust.lean` prints ML-KEM and X-Wing as Rust
+  (`rust/`), but neither printer is verified, and the C compiler can add branches or table lookups
+  (or remove them). `ctc/run.sh` covers part of this gap by testing. It compiles the printed C
+  with gcc and clang at -O2 and -O3 and compares the output with the interpreter's. It then runs
+  the binary under valgrind's memcheck with the secret inputs marked undefined, so memcheck
+  reports any branch or memory address in the binary that depends on them. Two negative
+  controls (a secret table index and a secret branch) must be flagged. That is a test of one binary on one input, not a proof. Memcheck does not see
   variable-time instructions such as division.
-- **Microarchitectural effects outside the leakage model:** speculative execution, cache-line
+- Microarchitectural effects outside the leakage model: speculative execution, cache-line
   versus exact-index leakage (the model leaks the exact index, which is stricter), and
   frequency scaling.
-- **Power and electromagnetic side channels.** They need masking, which is a different model.
+- Power and electromagnetic side channels. They need masking, which is a different model.
   Nie et al. (ePrint 2026/3166) recover ML-KEM keys from one power trace of key generation on an
   ARM Cortex-M4, attacking the forward NTT of `s` and `e`. They profile on the target device
   itself, using the known-answer self-test that FIPS 140-3 requires at power-up, and report
@@ -89,14 +88,15 @@ axiom, which `#print axioms` lists.
   announcements computes the NTT of the same secret once per announcement. That last point is our
   reading; the paper does not discuss X-Wing. A hardware wallet that scans needs a masked
   implementation.
-- **Policies.** A policy that marks a secret as public makes the theorem say less. Each family's
+- Policies. A policy that marks a secret as public makes the theorem say less. Each family's
   policy is listed next to its theorem; review those lists.
 
 ## Specifications (`KemSpec/`)
 
 `KemSpec/Bytes.lean` has byte, hex and vector-file helpers. `KemSpec/Keccak.lean` is FIPS 202:
 Keccak-f[1600], with its ρ offsets and round constants computed as the standard's algorithms
-define them, plus SHA3-256, SHA3-512, SHAKE128 and SHAKE256. Each family adds `KemSpec/<Family>.lean`.
+define them, plus SHA3-256, SHA3-512, SHAKE128 and SHAKE256. Each family adds
+`KemSpec/<Family>.lean`.
 
 ## Implementations (`KemImpl/`)
 
@@ -166,7 +166,7 @@ fails if one fails.
   any of them fails the build until the file is regenerated, so it shows in the diff. It also
   pins the two functional-correctness theorems and the definitions they use.
 
-The package turns `autoImplicit` off, so a misspelt name in a statement is an error rather than
+The package turns `autoImplicit` off, so a misspelled name in a statement is an error rather than
 a new variable the statement quantifies over.
 
 `python3 check.py lake` checks what the build cannot: that `Kem.lean` imports every module and
@@ -175,8 +175,7 @@ policy lists in `KemImpl/RecipientKey.lean` and the table at the end of `REVIEW.
 code computes, that no Lean source uses `skipKernelTC`, `implemented_by`, `extern` or `unsafe`
 (the vector checks run compiled code, and these would let it differ from the definitions the
 theorems are about), and that the latest records in `bench/results` passed and ran on the current
-sources.
-The layout of these checks follows the `formal/` directory of leanSPHINCS.
+sources. The layout of these checks follows the `formal/` directory of leanSPHINCS.
 
 ## Checks (`KemCheck/`, `vectors/`)
 
@@ -296,13 +295,13 @@ FrodoKEM, X25519 and CSIDH are not. In the cases whose machine code was read:
 - ML-KEM-768 decapsulation, clang -O2: the final copy `ss ^ (m & (K ^ ss))`, which picks the
   real or the rejection key, becomes a `cmove` that picks one of the two buffers' addresses, and
   a load from it. The address read depends on whether the ciphertext was valid. This is the
-  compiler behaviour reported for the Kyber reference implementation in 2024 ("Clangover").
+  compiler behavior reported for the Kyber reference implementation in 2024 ("Clangover").
   X-Wing, NTRU and Kopis decapsulation get the same kind of report under clang -O2.
 - sntrup761 decapsulation, clang: the same pointer `cmove`, and conditional jumps on secret
   signs.
 - Classic McEliece decapsulation, clang: conditional jumps on secret bits.
 - BIKE, clang: the same pointer `cmove`.
-- HQC with gcc, and BIKE with gcc -O3: loops vectorised into shifts by a secret amount
+- HQC with gcc, and BIKE with gcc -O3: loops vectorized into shifts by a secret amount
   (`psllq %xmm, %xmm`). Memcheck reports a vector shift by an undefined amount; the model, like
   x86, treats shifts as constant time, so these reports are not leaks.
 - HQC key generation and decapsulation with gcc: the fixed-weight sampler's inner loop over
@@ -320,8 +319,8 @@ The barrier printing must pass: the record's check fails on any memcheck report 
 `emit-rust` prints ML-KEM-768, ML-KEM-1024 and X-Wing (key generation, the key checks,
 encapsulation and decapsulation) and the sampler as Rust in `rust/src/gen/`, with a value
 barrier on every operation on a value computed from a secret input, the receiver's key and the
-ciphertext included, and `check.py` fails if those files are stale. `rust/` is the crate around them, which
-the wallet's suites `0x01` and `0x03` run. `rust/record.py` runs its tests: against the
+ciphertext included, and `check.py` fails if those files are stale. `rust/` is the crate around
+them, which the wallet's suites `0x01` and `0x03` run. `rust/record.py` runs its tests: against the
 interpreter, the vectors and libcrux, under memcheck with two controls, and built for
 WebAssembly (`rust/README.md`). `--features plain` compiles a copy without the barriers, to
 compare: memcheck then reports conditional jumps on ρ in SampleNTT's compaction step, and the
@@ -329,29 +328,29 @@ barriers cost at most 7 percent of the time.
 
 ### Gaps
 
-- **Functional correctness** is proved for ML-KEM and X-Wing (see above), on the domain where
+- Functional correctness is proved for ML-KEM and X-Wing (see above), on the domain where
   SampleNTT finishes within the blocks the programs read, and not for the input checks or the
   printed C and Rust. The other families are tested on vectors; for them what is proved is
-  arithmetic: the word-level operations each family builds
-  on agree with the integer operations of the specification (modular reduction, compression,
-  field multiplication, carries, masks). These lemmas are in `KemImpl/MLKEM/Arith.lean`,
+  arithmetic: the word-level operations each family builds on agree with the integer operations
+  of the specification (modular reduction, compression, field multiplication, carries, masks).
+  These lemmas are in `KemImpl/MLKEM/Arith.lean`,
   `KemImpl/NTRU/Lemmas.lean`, `KemImpl/Kopis/Proofs.lean`,
   `KemImpl/X25519/{Proofs,MulProof,SqProof}.lean`, `KemImpl/Isogeny/Fp.lean`,
   `KemImpl/Frodo/Proofs.lean`, `KemImpl/HQC/Theorems.lean`, `KemImpl/McEliece/GF.lean` and
   `KemImpl/BIKE/Proofs.lean`.
-- **Axioms.** Several of those lemma files use `bv_decide`, which adds a native-computation
+- Axioms. Several of those lemma files use `bv_decide`, which adds a native-computation
   axiom to the lemmas that call it. `inventory.py` lists each theorem's axioms, and the record
   keeps the list.
-- **Classic McEliece** covers three of the parameter sets; the larger ones are not
+- Classic McEliece covers three of the parameter sets; the larger ones are not
   implemented.
-- **Xiphos** has only vectors made here, so its check compares two transcriptions of one draft.
-- **CSIDH** is a group action for key exchange, not a KEM. The MIKE KEM built on it is not
+- Xiphos has only vectors made here, so its check compares two transcriptions of one draft.
+- CSIDH is a group action for key exchange, not a KEM. The MIKE KEM built on it is not
   implemented.
-- **One binary, one input.** The C and memcheck check covers one parameter set per family on
+- One binary, one input. The C and memcheck check covers one parameter set per family on
   one input, compiled on one machine. So does the sanitizer check: the language returns 0 for a
   load outside an array, and only the sanitizers see such a load in the C, on those inputs.
-- **The receiver's key.** Encapsulation policies take the receiver's public key as public.
+- The receiver's key. Encapsulation policies take the receiver's public key as public.
   FrodoKEM-AES encapsulation depends on it (`check-recipient`, run on FrodoKEM-640-AES; the
-  other parameter sets share its code). The other 28 encapsulation programs provably do not, ML-KEM and
-  X-Wing up to a bit set with probability below 2^-257, and neither does ML-KEM's encapsulation key
-  check (`KemImpl/RecipientKey.lean`).
+  other parameter sets share its code). The other 28 encapsulation programs provably do not,
+  ML-KEM and X-Wing up to a bit set with probability below 2^-257, and neither does ML-KEM's
+  encapsulation key check (`KemImpl/RecipientKey.lean`).

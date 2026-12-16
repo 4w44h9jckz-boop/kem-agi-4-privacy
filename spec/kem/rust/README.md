@@ -9,8 +9,8 @@ Nobody outside this repository has reviewed it. Do not use it with real keys bef
 - `src/gen/` is generated: one Rust function per program, statement for statement. Every value is
   a `u64` with wrapping arithmetic, every operation on a secret value and every load from a
   secret array goes through a value barrier ("Where the barriers go"), and every index is
-  bounds-checked. `spec/kem/check.py` fails if these files are not
-  what the printer prints from the current programs (`python3 check.py --write` regenerates them).
+  bounds-checked. `spec/kem/check.py` fails if these files are not what the printer prints from
+  the current programs (`python3 check.py --write` regenerates them).
 - `src/ct.rs` and `src/lib.rs` are written by hand: the value barrier, the index conversion,
   division as Lean defines it, the overwriting of buffers, and the API (byte conversion, length
   checks, FIPS 203's key checks).
@@ -87,9 +87,9 @@ python3 spec/kem/rust/record.py <vector root>
 - with `--features plain`, the same programs without value barriers: the same bytes, memcheck's
   reports, and the speed (next section)
 
-It takes 5.9 to 8.8 times libcrux's time (`bench/results/2026-12-15-kem-ct-rust.json`). The wallet's tests
-compare it with SymCrypt's ML-KEM-1024 and with Jazzline's and libcrux-kem's X-Wing, and
-`wallet/src/bin/kemdiff.rs` with Go, BoringSSL and noble-post-quantum.
+It takes 5.9 to 8.8 times libcrux's time (`bench/results/2026-12-15-kem-ct-rust.json`). The
+wallet's tests compare it with SymCrypt's ML-KEM-1024 and with Jazzline's and libcrux-kem's
+X-Wing, and `wallet/src/bin/kemdiff.rs` with Go, BoringSSL and noble-post-quantum.
 
 ## Where the barriers go
 
@@ -111,10 +111,10 @@ rare branch publishes. Thus:
 
 This policy is stricter than the theorems' own for encapsulation and decapsulation, which take
 the receiver's key and the ciphertext as public. Memcheck marks them undefined too, and reports
-nothing. Note that two steps here are not proved. The `check` that accepts the policy runs as
-compiled Lean when the files are printed, not in the kernel. And nothing proves that the printer
-puts a barrier on every secret operation: a printer bug that dropped one would show only if
-rustc then branched on that value or used it as an address, on the path memcheck ran.
+nothing. Note that two steps here are not proved. The `check` that accepts the policy runs as compiled Lean
+when the files are printed, not in the kernel. And nothing proves that the printer puts a barrier
+on every secret operation: a printer bug that dropped one would show only if rustc then branched
+on that value or used it as an address, on the path memcheck ran.
 
 Until `2f5b88c` every read and every computed value had a barrier. That cost 2.02 to 2.12 times
 the time of the build without barriers for ML-KEM and 1.23 to 1.42 for X-Wing
@@ -132,10 +132,10 @@ with. Do not use it with keys.
 `record.py` checks it three ways (`bench/results/2026-12-15-kem-ct-rust.json`, rustc 1.97.0,
 x86-64):
 
-- **Output.** `tests/plain.rs` runs 1,000 random rounds per KEM and gets the same bytes from both
+- Output. `tests/plain.rs` runs 1,000 random rounds per KEM and gets the same bytes from both
   builds: key generation, encapsulation, decapsulation of the ciphertext and of a changed one,
   an encapsulation key with a coefficient out of range and a decapsulation key with a wrong hash.
-- **Memcheck.** The default build gives no report. Without the barriers there are 28 contexts,
+- Memcheck. The default build gives no report. Without the barriers there are 28 contexts,
   all at one statement: the compaction step of SampleNTT (`KemImpl/MLKEM/Sample.lean`), where
   slot `s` takes the candidate at `s + 2^r` if it moves and otherwise keeps its own. The
   statement is a select written with masks. rustc compiles each half of it into a `je` around a
@@ -148,7 +148,7 @@ x86-64):
   That holds for this compiler, target and profile only. Another rustc or other flags can branch
   elsewhere, and that is why the default build keeps the barrier on every operation on a secret
   value, not only at this statement.
-- **Speed.** Medians in µs on the inputs of `examples/speed.rs`:
+- Speed. Medians in µs on the inputs of `examples/speed.rs`:
 
   | | default | no barriers | libcrux | default / no barriers | no barriers / libcrux |
   |---|---:|---:|---:|---:|---:|
@@ -201,8 +201,9 @@ ML-KEM-768's encapsulation and 11.87 million for X-Wing's
 (`bench/results/2026-12-11-kem-ct-profile.json`). Against libcrux, ML-KEM's instruction ratio
 is 1.6 to 2.1 times its time ratio: libcrux ran its AVX2 code (`generate_keypair_avx2` is
 among the functions callgrind saw), which works on vectors of 16 coefficients and computes four
-Keccak states at once. For X-Wing the two ratios are close (5.9 to 6.8, against 5.6 to 6.0). X-Wing's decapsulation key is the 32-byte seed, so its decapsulation includes a key
-generation, in both crates (libcrux-kem 0.0.11 calls `expand_decap_key` in `decapsulate`).
+Keccak states at once. For X-Wing the two ratios are close (5.9 to 6.8, against 5.6 to 6.0).
+X-Wing's decapsulation key is the 32-byte seed, so its decapsulation includes a key generation,
+in both crates (libcrux-kem 0.0.11 calls `expand_decap_key` in `decapsulate`).
 
 By section, in millions of instructions per encapsulation:
 
@@ -220,7 +221,7 @@ By section, in millions of instructions per encapsulation:
 
 Four things account for most of it.
 
-- **SampleNTT's compaction.** Without barriers it is half of ML-KEM's instructions (48 to 55
+- SampleNTT's compaction. Without barriers it is half of ML-KEM's instructions (48 to 55
   percent across the six operations). It is there so that the work and the memory accesses of
   sampling `Â` do not depend on `ρ`, which is part of the receiver's key
   (`KemImpl/MLKEM/Sample.lean`, `KemImpl/RecipientKey.lean`). Each entry of `Â` squeezes 5
@@ -230,46 +231,46 @@ Four things account for most of it.
   more at a time while an entry has fewer than 256 coefficients, and writes each batch of
   accepted values at the count so far. Its work and its memory accesses depend on `ρ`, which is
   harmless when the encapsulation key is public.
-- **The barriers that are left.** SHAKE128 takes 1.7 to 1.8 times the instructions it takes
+- The barriers that are left. SHAKE128 takes 1.7 to 1.8 times the instructions it takes
   without barriers, against 1.0 to 1.1 for the compaction and X25519. Before `2f5b88c`, when
   every value had a barrier, SHAKE128 took 5.9 to 6.2 times and the array accesses with their
   bounds checks in ML-KEM-768's encapsulation 0.98 million instructions; now they take 0.26
   million, against 0.28 without barriers. The machine code has not been examined to see what
   the remaining barriers in SHAKE128 block.
-- **X25519.** A field element is 16 limbs of 16 bits (TweetNaCl's representation,
+- X25519. A field element is 16 limbs of 16 bits (TweetNaCl's representation,
   `KemImpl/X25519/Field.lean`), so a multiplication is 256 word products. One X25519 call is
   2.4 to 2.6 million instructions without barriers. libcrux-kem's whole X-Wing encapsulation,
   two X25519 calls and ML-KEM-768 included, is 1.27 million.
-- **Scalar code on heap arrays.** Every array is a `Vec<u64>`, every access is bounds-checked
+- Scalar code on heap arrays. Every array is a `Vec<u64>`, every access is bounds-checked
   and every loop steps a `u64` range. Without barriers the loop counters (`core::iter::range`)
   are 10 to 13 percent of ML-KEM's instructions and the array accesses 10 to 14 percent.
 
 Ways to make it faster, roughly from the cheapest change to the most expensive:
 
-1. **Barriers only on values that can be secret.** Done in `2f5b88c` and `c722a44` ("Where
+1. Barriers only on values that can be secret. Done in `2f5b88c` and `c722a44` ("Where
    the barriers go"), each through `scripts/optimize.py`: ML-KEM-768's encapsulation went from
    5.74 to 2.87 million instructions and X-Wing's from 11.87 to 7.93 million (the two profile
    records).
-2. **Fixed-size arrays and constant loop bounds** in the printed Rust, so that rustc can drop
+2. Fixed-size arrays and constant loop bounds in the printed Rust, so that rustc can drop
    the bounds checks it can prove unnecessary. Only the printer changes. The Lean programs and
    their theorems stay as they are, and rustc keeps every check it cannot remove.
-3. **Keccak on 25 scalar variables** instead of an array, as X25519 keeps its limbs. This
+3. Keccak on 25 scalar variables instead of an array, as X25519 keeps its limbs. This
    targets SHAKE128 and G, H and J. Most families share `KemImpl/Keccak.lean`, so this means
-   a new program, new constant-time theorems for every program that uses it, and
-   `check-keccak`'s vectors again.
-4. **A cheaper compaction.** It is what the recipient-key property costs, so a replacement
+   a new program, new constant-time theorems for every program that uses it, new proofs that
+   it computes Keccak-f and the sponge (`KemImpl/Correct/`), and `check-keccak`'s vectors again.
+4. A cheaper compaction. It is what the recipient-key property costs, so a replacement
    must keep the work and the memory accesses independent of `ρ`. Fewer squeezed blocks would
    shorten every round but make the rare branch, which publishes one bit, more likely. Packing
    two slots into a word would halve the loads and stores but complicate the moves. Any such
-   change is a change to SampleNTT, its correctness checks and its constant-time and
-   recipient-key theorems.
-5. **X25519 with fewer limbs.** Ten limbs in radix 2^25.5 (ref10's representation) fit 64-bit
+   change is a change to SampleNTT, its correctness checks and proof (`genMatrixOK`), and its
+   constant-time and recipient-key theorems.
+5. X25519 with fewer limbs. Ten limbs in radix 2^25.5 (ref10's representation) fit 64-bit
    words and need 100 products per multiplication. A 64 × 64 → 128-bit product in the
    language would allow 5 limbs of 51 bits and 25 products. Either needs new field arithmetic
-   and its proofs (`KemImpl/X25519/MulProof.lean`, `SqProof.lean`). The wide product would also
-   need a new operation, with its semantics, its leakage, both printers and its case in
-   `ct_sound`.
-6. **Vector instructions.** The language has 64-bit scalar words only, so this needs vector
+   and its proofs (`KemImpl/X25519/MulProof.lean`, `SqProof.lean`, and `run_x25519` in
+   `KemImpl/Correct/`). The wide product would also need a new operation, with its semantics,
+   its leakage, both printers and its case in `ct_sound`.
+6. Vector instructions. The language has 64-bit scalar words only, so this needs vector
    types in the language, the checker, the printers and the soundness proof. It is most of the
    gap to libcrux that the first five would leave.
 
@@ -294,6 +295,6 @@ more with none rising by more than 2 percent. Otherwise it stashes it (`git stas
 run adds a line to `target/optimize/log.jsonl`. It does not commit and does not re-run the
 records: both are the operator's steps.
 
-The Lean programs are not a surface yet. A change there could also make a parameter array
-public in a policy, or add a `declassify`, and the pinned statements show neither, so the driver
-needs a check for both first.
+The Lean programs stay frozen for now. A change there could also make a parameter array public
+in a policy, or add a `declassify`, and the pinned statements show neither, so the driver needs a
+check for both first.

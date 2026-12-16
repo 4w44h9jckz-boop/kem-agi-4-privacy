@@ -63,8 +63,7 @@ the standard model, with the derivations a random oracle, for a suite's KEM.
 - Missing: several payments to one receiver; the quantum random oracle model; an adversary that
   sees the receivers' scans (the game gives no scanning or decapsulation oracle). The tweak must
   hide the spending key (`TweakHides`), which follows from the tweaks acting transitively on the
-  spending keys. The draft's Reference Implementation paragraph still says "for X-Wing's suite it
-  is open" (`focus.md`, owner items).
+  spending keys.
 
 ### C5. X-Wing is IND-CCA if either half holds
 
@@ -227,7 +226,7 @@ Status: tested.
 
 Draft: Section 2.2 (SHOULD name an implementation verified for memory safety).
 
-Status: kem-ct: by construction and tested; the wallet: not addressed.
+Status: by construction and tested for kem-ct; not addressed for the wallet.
 
 - Code: `spec/kem/rust/src/ct.rs` `spec/kem/rust/src/lib.rs` `wallet/src/suites/xwing.rs` `wallet/src/suites/mlkem1024.rs` `wallet/src/demo.rs`
 - Records: `2026-12-15-kem-ct-rust.json` `2026-12-15-kem-ct-families-2.json`

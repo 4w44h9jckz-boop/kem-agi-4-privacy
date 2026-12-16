@@ -20,8 +20,8 @@ without any check in the repository failing.
   VCVio's definitions of the games, of the random-oracle runtime and its lemmas (the programming
   lemma, the hidden-seed lemma, identical-until-bad), its collision-resistance game
   (`crAdvantage`) and its model of FIPS 203's internal algorithms
-  (`LatticeCrypto/MLKEM/Internal.lean`, used by `MLKEMCollision.lean`) are trusted as stated. They are not reviewed
-  here.
+  (`LatticeCrypto/MLKEM/Internal.lean`, used by `MLKEMCollision.lean`) are trusted as stated.
+  They are not reviewed here.
 - `spec/lean` and `spec/kem` use no library beyond Lean's own.
 
 ## Definitions a person has to read
@@ -72,11 +72,11 @@ load and store, every loop's bounds, the operands of division and remainder, and
 declassified value. Multiplication, the high half of a product and shifts by any amount are
 taken to be constant time. That is an assumption about the target CPU, not something checked
 (`spec/kem/REVIEW.md`, item 1). Under `LeakModel.mulVar`, which adds multiplication, ML-KEM's and
-X-Wing's key generation, encapsulation and decapsulation do not pass; ML-KEM's two input checks do. Speculative execution, power, electromagnetic emission and cache
-effects finer than the exact index are outside the model. Power analysis is a practical threat to
-unmasked ML-KEM: Nie et al. (ePrint 2026/3166) recover keys from one power trace of key
-generation on a Cortex-M4, targeting the forward NTT of `s` and `e` (`spec/kem/README.md`,
-"Power and electromagnetic side channels").
+X-Wing's key generation, encapsulation and decapsulation do not pass; ML-KEM's two input checks
+do. Speculative execution, power, electromagnetic emission and cache effects finer than the exact
+index are outside the model. Power analysis is a practical threat to unmasked ML-KEM: Nie et al.
+(ePrint 2026/3166) recover keys from one power trace of key generation on a Cortex-M4, targeting
+the forward NTT of `s` and `e` (`spec/kem/README.md`, "Power and electromagnetic side channels").
 
 ## Code that is trusted without a proof
 

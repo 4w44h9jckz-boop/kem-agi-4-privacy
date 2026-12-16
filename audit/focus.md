@@ -14,8 +14,8 @@ document last. Each item names the claim (`claims.md`) and the seam (`seams.md`)
   the `black_box` fallback, and the volatile overwrites.
 - [ ] `spec/kem/rust/src/lib.rs`: the two calls to `ct::declassified`, both on the result of a
   key check, and that nothing else secret reaches a branch outside the generated code.
-- [ ] The barriers carry the result. Compiled without them, the Rust gets conditional jumps on the
-  receiver's key in SampleNTT's compaction (`2026-12-15-kem-ct-rust.json`,
+- [ ] Constant time in the Rust rests on the barriers. Compiled without them, it gets conditional
+  jumps on the receiver's key in SampleNTT's compaction (`2026-12-15-kem-ct-rust.json`,
   `memcheck_without_barriers`). Memcheck ran one input per operation, on the crate's own harness,
   on x86-64 with rustc 1.97.0. The wallet's binary, AArch64 and other compilers were not checked.
 - [ ] The published bit: SampleNTT publishes whether an entry's five SHAKE128 blocks fell short,
@@ -76,8 +76,7 @@ document last. Each item names the claim (`claims.md`) and the seam (`seams.md`)
   draft-06, for the paths no vector reaches.
 - [ ] The statements of `mlkem_refines` and `xwing_refines` (`spec/kem/KemSpec/Refine.lean`,
   `spec/kem/KemImpl/Correct/Refine.lean`): the domain, and where `progInputs` and `progOutput`
-  read and write. The proofs themselves are
-  checked by Lean.
+  read and write. Lean checks the proofs themselves.
 
 ## 6. The evidence (`evidence.md`)
 

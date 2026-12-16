@@ -34,10 +34,10 @@ helpers, with a trivial contract and a proof that does not check. On 2026-12-15,
 - `vb`: the inline `asm!` of the value barrier
 - `wipe`: the type `slice::IterMut<u64>` of its loop
 
-It admitted `declassified`. Thus the generated functions would need fixed-size arrays in place of
-`Vec`, a barrier that Anneal can model, and an indexed loop in `wipe` before a proof could start.
-Note that the barrier is there to stop the compiler from using what it knows about a value,
-which is the part an Anneal proof says nothing about.
+It admitted `declassified`. Thus before a proof could start, the generated functions would need
+fixed-size arrays in place of `Vec`, a barrier that Anneal can model, and an indexed loop in
+`wipe`. Note that the barrier is there to stop the compiler from using what it knows about a value, which
+is the part an Anneal proof says nothing about.
 
 ## Running it
 
