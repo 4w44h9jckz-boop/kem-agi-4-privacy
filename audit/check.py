@@ -36,7 +36,7 @@ RECORDS = {
     "2026-12-10-kem-constants.json": ["spec/kem/analysis/constants.py", "spec/kem/KemSpec", *PROOFS],
     "2026-12-16-kem-differential-2.json": ["wallet/src", "wallet/diff", "wallet/scripts", "wallet/Cargo.toml",
                                          "wallet/Cargo.lock", "spec/kem/rust/src"],
-    "2026-12-16-wallet-suites.json": ["wallet/src", "wallet/Cargo.toml", "wallet/Cargo.lock", "spec/kem/rust/src"],
+    "2026-12-16-wallet-suites-2.json": ["wallet/src", "wallet/Cargo.toml", "wallet/Cargo.lock", "spec/kem/rust/src"],
     "2026-12-16-wallet-cargo-test-2.json": ["wallet/src", "wallet/tests", "wallet/Cargo.toml", "wallet/Cargo.lock",
                                           "spec/kem/rust/src", "erc/assets/vectors", ":(exclude)*.md"],
     "2026-12-16-vectors-regenerated.json": ["wallet/src", "wallet/Cargo.toml", "wallet/Cargo.lock", "spec/kem/rust/src",
@@ -54,7 +54,7 @@ RECORDS = {
     "2026-12-16-mainnet-monitor-2.json": ["checklist/monitor.py", "checklist/kitlib.py"],
     "2026-12-16-delivery-descriptor.json": ["checklist/kitlib.py", "checklist/descriptors", "erc/assets/delivery-descriptor",
                                             "erc/assets/vectors/meta_address.json", ":(exclude)*.md"],
-    "2026-12-16-hidden-suite.json": ["bench/hidden-suite", "wallet/src", "wallet/Cargo.toml", "wallet/Cargo.lock",
+    "2026-12-16-hidden-suite-2.json": ["bench/hidden-suite", "wallet/src", "wallet/Cargo.toml", "wallet/Cargo.lock",
                                      "spec/kem/rust/src", ":(exclude)*.md"],
 }
 

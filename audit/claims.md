@@ -18,7 +18,7 @@ Status: proved for the model, over any KEM that is correct; tested for the code.
 
 - Lean: `spec/lean/PQSAP.lean` `scan_correct` `spend_correct` `hybrid_correct` `agile_scan_correct`; `spec/lean/Lists.lean` `pay_found` `pay_found_under_chosen`; `spec/vcvio/Privacy/Suite.lean` `erc_pay_found` `erc_pay_found_under_chosen` `ERCSuite.perfectlyCorrect`; `spec/vcvio/Privacy/XWing.lean` `hybridFn_correct` `dhKEM_correct`
 - Code: `wallet/src/sap.rs` `wallet/src/wallet.rs` `wallet/src/kem.rs`
-- Records: `2026-12-16-wallet-suites.json` `2026-12-15-kem-ct-rust.json` `2026-12-16-lean-spec-check-5.json`
+- Records: `2026-12-16-wallet-suites-2.json` `2026-12-15-kem-ct-rust.json` `2026-12-16-lean-spec-check-5.json`
 - Missing: ML-KEM's correctness (decapsulation returns the encapsulated secret; C11 is about the
   programs computing FIPS 203) is a hypothesis, and the model takes it as perfect, so ML-KEM's
   decryption failures are not in any theorem. X-Wing is correct if ML-KEM-768 is

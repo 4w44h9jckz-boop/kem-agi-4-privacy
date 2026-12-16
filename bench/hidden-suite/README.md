@@ -86,6 +86,12 @@ under every suite listed. Today's envelope through the hidden form's code took 4
 581 us, so the difference comes from the form. On its own entries the receiver listing both took
 911 us under X-Wing and 1,213 us under ML-KEM-1024, which it tries second.
 
+A second run at `13ffd48` on an otherwise idle machine (`2026-12-16-hidden-suite-2.json`) gave
+427, 202 and 594 us today against 812, 353 and 1,109 us in the hidden form. Of its 20,000
+payments (10,170 under X-Wing, 9,830 under ML-KEM-1024) each was found by its receiver under its
+suite with its note, none was missed or misread, and no wrong-suite or wrong-receiver trial opened
+a note.
+
 Checks on 20,000 payments, 9,948 under X-Wing and 10,052 under ML-KEM-1024: in both forms each
 payment was found by its receiver, under its suite, with its note. None was missed, found under
 another suite, or found by another receiver. With no padding the sender gave the wallet's

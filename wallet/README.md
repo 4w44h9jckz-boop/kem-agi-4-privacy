@@ -145,6 +145,7 @@ the `2026-12-11-*` records, `2026-12-15-kem-ct-rust.json` and `2026-12-03-libcru
 
 | Record | Commit | What |
 |---|---|---|
+| `2026-12-16-wallet-suites-2.json` | `13ffd48` | the same as `2026-12-16-wallet-suites.json`, on an otherwise idle machine; 10,000 correctness cases per suite, no failure |
 | `2026-12-16-wallet-suites.json` | `c3eeb13` | the ERC's suites `0x01` and `0x03` on `kem-ct`, and decapsulation of X-Wing on `kem-ct`, Jazzline and libcrux-kem, and of ML-KEM-1024 on `kem-ct`, SymCrypt and libcrux |
 | `2026-12-16-erc-behaviour-tests-2.json` | `96aa4ea` | the ERC's behavior tests A to F, with E run twice: with the secp256k1 validator and with the WOTS+ one |
 | `2026-12-16-wallet-scenarios-2.json`, `2026-12-16-e2e-2.json` | `a2b30ea` | scenarios 1 to 8 and the end-to-end run, on the same suites, after the WOTS+ validator; the same gas as at `c3eeb13` |
@@ -383,14 +384,15 @@ match derive the stealth address and open the note):
 
 | Suite | Entry not the receiver's | Entry the receiver's |
 |---|---|---|
-| X-Wing, `kem-ct` | 727 us | 851 us |
-| ML-KEM-1024, `kem-ct` | 308 us | 397 us |
+| X-Wing, `kem-ct` | 738 us | 843 us |
+| ML-KEM-1024, `kem-ct` | 318 us | 357 us |
 | X-Wing, Jazzline (`2026-12-03-wallet-suites-3.json`) | 102 us | 203 us |
 | ML-KEM-1024, SymCrypt (`2026-12-03-wallet-suites-3.json`) | 113 us | 221 us |
 | the candidate, salted FrodoKEM (`2026-11-30-wallet-suites-5.json`) | 453 us | 561 us |
 | the candidate, round-3 FrodoKEM (`2026-11-30-wallet-suites-3.json`) | 480 us | 584 us |
 
-The `kem-ct` rows are from `2026-12-16-wallet-suites.json`, at `c3eeb13`. At `c233c93`, before
+The `kem-ct` rows are from `2026-12-16-wallet-suites-2.json`, at `13ffd48`; at `c3eeb13` they were
+727 and 851 us for X-Wing and 308 and 397 us for ML-KEM-1024 (`2026-12-16-wallet-suites.json`). At `c233c93`, before
 `2f5b88c` and `c722a44` put `kem-ct`'s barriers on secret values only, they were 1,338 us and
 1,451 us for X-Wing, and 619 us and 732 us for ML-KEM-1024 (`2026-12-11-wallet-suites.json`, on a
 2.3 GHz machine).

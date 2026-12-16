@@ -14,7 +14,7 @@ commit it ran on, the command and its inputs. A record is evidence for the code 
 | `2026-12-11-kem-loop-bounds-2.json` | `e478505` | the probability that SampleNTT's five blocks fall short, and the other loop bounds | C9 |
 | `2026-12-10-kem-constants.json` | `b538f3b` | the constants of the specifications recomputed from their definitions | C11 (S3) |
 | `2026-12-16-kem-differential-2.json` | `a2b30ea` | the wallet's KEMs against Go, BoringSSL and noble-post-quantum, and in process against SymCrypt, Jazzline and libcrux | C11, C12 |
-| `2026-12-16-wallet-suites.json` | `c3eeb13` | suites `0x01` and `0x03` on kem-ct: correctness on 10,000 cases, sizes, timings | C1 |
+| `2026-12-16-wallet-suites-2.json` | `13ffd48` | suites `0x01` and `0x03` on kem-ct: correctness on 10,000 cases, sizes, timings | C1 |
 | `2026-12-16-wallet-cargo-test-2.json` | `e2df343` | the wallet's 50 tests, the conformance vectors, X-Wing's draft vectors and the WOTS+ signer among them | C3, C14 |
 | `2026-12-16-vectors-regenerated.json` | `2d0b411` | the conformance vectors regenerated: only their `commit` field changed | C14 |
 | `2026-12-16-differential-trace.json` | `c3eeb13` | the wallet's protocol code against the Lean model's trace, on the toy suites | C14 (S8) |

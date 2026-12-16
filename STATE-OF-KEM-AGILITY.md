@@ -1077,6 +1077,7 @@ it ran at, the command and its inputs, and none is overwritten by a later run.
 | `2026-12-16-wallet-scenarios-2.json`, `2026-12-16-e2e-2.json`, `2026-12-16-kem-differential-2.json` | `a2b30ea` | the scenarios, dry run 1 and the differential test again, after the WOTS+ validator, with the same results and gas |
 | `2026-12-16-checklist-3.json` | `b89feab` | the checklist kit again, with the same results |
 | `2026-12-16-hidden-suite.json` | `0afc608` | envelopes with no suite id, padded: bytes, scan time, checks, and two tests that tell the suites apart |
+| `2026-12-16-wallet-suites-2.json`, `2026-12-16-hidden-suite-2.json` | `13ffd48` | the suites' costs and the hidden-suite measurement again, on an otherwise idle machine |
 | `2026-12-16-delivery-descriptor.json` | `7da2bb4` | the delivery descriptor draft's vectors, ids and invalid cases, checked by two JSON Schema validators |
 
 The draft standard is `erc/erc-agile-kem-suites.md` in the same repository, the delivery descriptor
