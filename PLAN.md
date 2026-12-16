@@ -387,6 +387,22 @@ Would show it wrong: the proof needs a hypothesis beyond these four.
 
 Size: the largest item. It may take several sessions and land in stages, IND-CCA first.
 
+Result so far, 2026-12-16 (`963c4d1`; merged with 10.5 at `6d13f15` and recorded there in
+`2026-12-16-lean-spec-check-3.json`, every check passing): not done. The first step toward
+IND-CCA is proved, in `Privacy/SaltedFOSim.lean` and `Privacy/SaltedFODecaps.lean` with tools in
+`Privacy/FOTools.lean`. `SaltedFO.decaps_sim` says that at a key pair where decryption of an
+encryption with uniform coins fails with probability at most `delta` and encryption hits any fixed
+ciphertext with probability at most `gamma`, decapsulation answered from the random oracle's table
+without the encryption's secret key is within `delta * (qG + qD) + gamma * qD` in total variation,
+for a program with `qG` oracle queries at `(pk, u, salt)` points and `qD` decapsulation queries;
+`SaltedFO.decaps_sim_kg` averages it over key generation, with `delta` the expected correctness
+error. It uses only two of the four hypotheses so far, and none beyond them. Still to do: link
+VCVio's IND-CCA game for `saltedFO` to the simulated program; the challenge hops, with terms
+`qG/|Msg|` and `qH/|Seed|`; the reduction to the encryption's IND-CPA; ciphertext-only anonymity
+from the simulation for both keys and ciphertext pseudorandomness; then `saltedFO_ano` and the
+suite's terms. README, the report (Section 7), the tutorial and the audit cite the record at
+`41ebae5`; suite `0x02` stays held.
+
 ### 10.7 How fast a backup suite reaches wallets
 
 A measurement, not a claim: in the 100-receiver drill, how many payments are still made under a
