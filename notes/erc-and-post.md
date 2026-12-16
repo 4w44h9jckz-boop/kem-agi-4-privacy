@@ -73,6 +73,11 @@ The suites draft's Cost section and `POST.md`'s keys-off-chain paragraph quote t
   X-Wing and ML-KEM-1024: their ciphertexts differ as bytes (X25519's top bit, ML-KEM's compressed
   values), and two simple tests tell them apart after padding. Adding that caveat to the draft and
   the post is the authors' decision; the report and README carry it.
+- the suites draft's Reference Implementation paragraph on `spec/vcvio/` and its obligations
+  table (the unlinkability row) say unlinkability is machine-checked for one payment and cite the
+  2026-12-12 Lean record. Since `58bd67e` (PLAN 10.5) it holds for `n` payments to one of two
+  receivers at `n` times the one-payment bound (`Privacy/UnlinkabilityMulti.lean`, record
+  `2026-12-16-lean-spec-check.json`). The edit waits for the authors, with the other draft edits.
 
 ## Open in the delivery descriptor draft
 
@@ -90,7 +95,7 @@ The suites draft's Cost section and `POST.md`'s keys-off-chain paragraph quote t
 ## What the texts may say about the Lean proofs
 
 These hold for every text that cites `spec/vcvio/`: the draft, the post, the appendix and the
-slides. The current record is `bench/results/2026-12-12-lean-spec-check.json`, at `80cbb4c`.
+slides. The current record is `bench/results/2026-12-16-lean-spec-check.json`, at `58bd67e`.
 - X-Wing's IND-CCA is machine-checked from either half in the CLASSICAL random oracle model. The
   quantum random oracle model is not modeled, so "X-Wing's post-quantum security is
   machine-checked" would be wrong; "machine-checked from ML-KEM-768's IND-CCA in the classical
@@ -123,9 +128,10 @@ slides. The current record is `bench/results/2026-12-12-lean-spec-check.json`, a
 - SAP receiver unlinkability of one payment is machine-checked for suites in the standard model
   (ML-KEM-1024's, the toys'), with the derivations a random oracle and the tweak acting
   transitively on spending keys, and for X-Wing's suite in the classical random oracle model with
-  its combiner as the oracle (`Privacy/UnlinkabilityROM.lean`), on the terms above. Several
-  payments to one receiver, the quantum random oracle model and an adversary who sees the scans
-  are not covered.
+  its combiner as the oracle (`Privacy/UnlinkabilityROM.lean`), on the terms above. For `n`
+  payments to one of two receivers the bound is `n` times the one-payment bound, each term with
+  the adversary's derivation queries plus `n - 1` (`Privacy/UnlinkabilityMulti.lean`). The quantum
+  random oracle model and an adversary who sees the scans are not covered.
 - `POST.md` followed Bao and Pan's abstract from 2026-12-03 (the eprint PDF refused automated
   downloads then): X-Wing is anonymous if ML-KEM-768 is "weakly anonymous", X25519 needing no
   assumption; on 2026-12-12 it moved to their Corollary 1 (below). That first edit, the paragraph
@@ -194,8 +200,6 @@ slides. The current record is `bench/results/2026-12-12-lean-spec-check.json`, a
   Switching the first half's ciphertext needs answers to `(c1*, c2')` under the key that did not
   encapsulate `c1*`; the first half's wrong-key decapsulation must be pseudorandom, which ML-KEM's
   implicit rejection gives under a PRF assumption on its rejection hash.
-- SAP receiver unlinkability for several payments to one receiver (one payment is proved, for
-  X-Wing's suite in the random oracle model too).
 - ML-KEM-768's rejection pseudorandomness, from robustness and a PRF assumption on its rejection
   hash; and salted FrodoKEM's IND-CCA and ciphertext-only anonymity (`Privacy/SaltedFO.lean`
   reduces its key-revealing anonymity to those two).

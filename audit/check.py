@@ -26,7 +26,7 @@ PROOFS = [":(exclude)spec/kem/KemImpl/Correct", ":(exclude)spec/kem/KemSpec/Refi
 
 # record: the files it ran on, relative to the repository root
 RECORDS = {
-    "2026-12-12-lean-spec-check.json": ["spec/lean", "spec/vcvio", ":(exclude)*.md"],
+    "2026-12-16-lean-spec-check.json": ["spec/lean", "spec/vcvio", ":(exclude)*.md"],
     "2026-12-15-kem-ct-families-2.json": ["spec/kem", ":(exclude)*.md", ":(exclude)spec/kem/analysis",
                                         ":(exclude)spec/kem/check.py", ":(exclude)spec/kem/rust"],
     "2026-12-15-kem-ct-rust.json": ["spec/kem/rust", ":(exclude)spec/kem/rust/*.md", "spec/kem/CT",

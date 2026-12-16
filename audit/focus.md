@@ -58,7 +58,8 @@ document last. Each item names the claim (`claims.md`) and the seam (`seams.md`)
   quantum random oracle model.
 - [ ] The model leaves out the curve, encodings, decryption failures and X-Wing's key generation
   from one seed (S2).
-- [ ] Unlinkability is proved for one payment, with no scanning oracle.
+- [ ] Unlinkability is proved for `n` payments to one of two receivers at `n` times the one-payment
+  bound, with no scanning oracle.
 - [ ] Suite independence: the reduction is on paper (C2).
 
 ## 4. The leakage model (C9)
@@ -89,7 +90,7 @@ document last. Each item names the claim (`claims.md`) and the seam (`seams.md`)
 | Item | Claim | State |
 |---|---|---|
 | a proof that the note stays confidential | C8 | open |
-| unlinkability of several payments to one receiver | C4 | open |
+| unlinkability of several payments to one receiver | C4 | proved, by a hybrid over the payments |
 | the suite-independence reduction in Lean | C2 | on paper |
 | `rpAdvantage` for ML-KEM-768 | C6 | assumed |
 | ML-KEM-768's wANO-PCA; the collision resistance of `keyFn` and `hk` | C6 | assumed |

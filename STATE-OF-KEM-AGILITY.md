@@ -540,7 +540,7 @@ What is machine-checked. The companion repository checks parts of this in Lean 4
 on the cryptography library VCVio (at `0ac1b41`), in the standard model or the classical random
 oracle model as each item says. Every
 theorem rests only on Lean's three standard axioms, with no `sorry` (record
-`2026-12-12-lean-spec-check.json`, at `80cbb4c`):
+`2026-12-16-lean-spec-check.json`, at `58bd67e`):
 - X-Wing's IND-CCA from either half: from ML-KEM-768's IND-CCA alone, or from X25519's strong
   Diffie-Hellman and ML-KEM-768's C2PRI, with the combiner a random oracle.
 - key-revealing ANO-CCA from IND-CCA and anonymity from the ciphertext alone, for any KEM.
@@ -554,7 +554,9 @@ theorem rests only on Lean's three standard axioms, with no `sorry` (record
 - unlinkability of one stealth payment to its receiver, from the suite's IND-CCA and ANO-CCA,
   with the derivations a random oracle and the tweak acting transitively on spending keys: in the
   standard model for suites such as ML-KEM-1024's, and for X-Wing's suite with its combiner also a
-  random oracle.
+  random oracle. For `n` payments to one of two receivers, a hybrid over the payments gives `n`
+  times the one-payment bound, each term counting the adversary's derivation queries plus `n - 1`
+  for the payments the reduction computes.
 - on a list of suites, every payment under any deny list is found under the spending scheme
   chosen, and its key and note open.
 
@@ -565,8 +567,7 @@ What is assumed or open:
   "machine-checked from ML-KEM-768's IND-CCA in the classical random oracle model" is accurate.
 - X25519 is modeled as a group with a generator, not as the curve with its encodings. Raw X25519
   is not IND-CCA: decapsulating `2*c` returns `2*ss` for a challenge `c`.
-- unlinkability of several payments to one receiver, and against an adversary who sees the scans,
-  is not proved.
+- unlinkability against an adversary who sees the scans is not proved.
 - salted FrodoKEM's IND-CCA and ciphertext-only anonymity are not proved. Its key-revealing
   anonymity is reduced to those two.
 
@@ -878,7 +879,7 @@ Proofs:
 - anonymity of salted FrodoKEM and of HQC, so that a second suite can rest on another family
 - the QROM for X-Wing's IND-CCA and anonymity
 - ML-KEM's anonymity carried over from round-3 Kyber to FIPS 203 in a published, checked proof
-- unlinkability of several payments to one receiver, and against an adversary who watches scans
+- unlinkability against an adversary who watches scans
 - a link between the proofs about the algorithms and the verified code wallets run
 
 Protocol and deployment:
@@ -1008,6 +1009,7 @@ it ran at, the command and its inputs, and none is overwritten by a later run.
 | `2026-12-03-jazzline-xwing.json`, `-2`, `-3` and `-4` | `c767a42`, `efc14e1`, `6c8ebbf`, `6c8ebbf` | Jazzline's build, CryptoLine and EasyCrypt runs |
 | `2026-12-11-kem-loop-bounds-2.json` | `e478505` | the sampler's probabilities |
 | `2026-12-12-lean-spec-check.json` | `80cbb4c` | the protocol and privacy proofs |
+| `2026-12-16-lean-spec-check.json` | `58bd67e` | the same, with unlinkability for `n` payments |
 | `2026-12-15-kem-ct-families-2.json` | `75113cf` | the KEM programs' proofs and vector checks |
 | `2026-12-15-kem-ct-rust.json` | `c722a44` | `kem-ct`'s tests and speed |
 | `2026-12-16-e2e.json` | `c3eeb13` | dry run 1 again, with the wallet on `kem-ct` |

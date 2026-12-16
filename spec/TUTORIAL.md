@@ -34,6 +34,7 @@ SHAKE128 blocks (`mlkem_refines` and `xwing_refines` in `spec/kem/KemImpl/Correc
 | `spec/vcvio/Privacy/OpenAno.lean` | a KEM's anonymity with the challenge also decapsulated under both keys, from its IND-CCA, ANO-CCA and rejection pseudorandomness, proved; X-Wing's ANO-CCA with that bound in place | |
 | `spec/vcvio/Privacy/Unlinkability.lean` | SAP receiver unlinkability for one payment, proved for a suite's KEM in the standard model | |
 | `spec/vcvio/Privacy/UnlinkabilityROM.lean` | the same for a KEM that queries a random oracle, and for X-Wing's suite, proved | |
+| `spec/vcvio/Privacy/UnlinkabilityMulti.lean` | unlinkability for `n` payments to one of two receivers, by a hybrid over the payments, at `n` times the one-payment bound, in both models, proved | |
 | `spec/vcvio/Privacy/SaltedFO.lean` | salted FrodoKEM's transform in the random oracle model; its key-revealing ANO-CCA from its IND-CCA and ciphertext-only anonymity, proved | |
 | `spec/vcvio/Privacy/Toy.lean`, `spec/vcvio/SwapERC.lean` | toy suites of the ERC's type, and a measured swap into them (commit `346722b`) | |
 
@@ -1230,7 +1231,7 @@ standard axioms, and none for `dhKEM_correct`.
 ## 7. Status: proved, assumed, stated
 
 From `spec/vcvio/README.md`, with the Lean names `spec/check_spec.py` records. The latest record is
-`bench/results/2026-12-12-lean-spec-check.json`, at `80cbb4c`.
+`bench/results/2026-12-16-lean-spec-check.json`, at `58bd67e`.
 
 | Term | Status | Lean |
 |---|---|---|
@@ -1259,6 +1260,7 @@ From `spec/vcvio/README.md`, with the Lean names `spec/check_spec.py` records. T
 | The hybrid's ciphertext-only anonymity from its halves' (Bao and Pan's structure) | proved for X-Wing in the random oracle model, with the first half's anonymity strengthened; in the standard model, stated, not proved | `XWingROM.wano_eq`, `XWingROM.xwing_wano_pca`; `XWing.lean`'s header |
 | SAP receiver unlinkability for one payment, the derivations a random oracle | proved for a suite's KEM in the standard model, when the tweak hides the spending key | `unlinkability`, `tweakHides_of_transitive`, `unlinkabilityBound_ofCited`, from `hop_ind`, `hop_hit`, `hop_tweak`, `hop_ano` |
 | The same for a KEM in the random oracle model, and for X-Wing's suite with its combiner as the oracle | proved; the oracle classical | `UnlinkROM.unlinkabilityR`, `UnlinkROM.xwing_unlinkability`, `UnlinkROM.xwingSuite_unlinkability`, from `nest_swap`, `hs_leR`, `hop_indR`, `hop_hitR`, `hop_tweakR`, `hop_anoR` |
+| Unlinkability for `n` payments to one of two receivers: at most the sum of `n` one-payment advantages, each with `Q + n - 1` derivation queries | proved, in both models | `UnlinkMulti.multi_le_sum`, `UnlinkMulti.multi_unlinkability`, `UnlinkMulti.multi_le_mul`, `UnlinkMulti.multi_unlinkabilityR`, `UnlinkMulti.xwingSuite_multi_unlinkability`, from `oneFixed_red` and `budget_sum` |
 | Salted FrodoKEM's transform (FO with implicit rejection, random oracle model): key-revealing ANO-CCA from its IND-CCA and ciphertext-only anonymity | proved; those two terms and its correctness assumed, neither proved nor cited | `SaltedFO.saltedFO_ano` |
 
 Everything in `spec/lean` is proved, from each KEM's and the AEAD's correctness, for functional
