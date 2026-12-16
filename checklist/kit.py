@@ -422,6 +422,7 @@ def chain_checks(run, c):
         run.check(c.a.name, 2, "ciphertexts_counted", isinstance(x.get("stored"), int) and x["stored"] > 0, x)
         ids = [k for k in x.get("by_suite", {}) if k.startswith("0x")]
         run.check(c.a.name, 10, "at_most_two_suites_in_use", len(ids) <= 2, ids)
+        run.gap(c.a.name, 9, "no registry on chain: which suites receivers list is not counted")
     else:
         run.gap(c.a.name, 2, "the adapter has neither chain nor ciphertexts")
 

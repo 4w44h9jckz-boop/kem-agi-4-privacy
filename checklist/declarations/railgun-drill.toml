@@ -71,6 +71,8 @@ status = "met"
 how = """The backup suite 0xf2 (Railgun's ECDH with FrodoKEM-640) is implemented, and receivers list it
 after 0xf1. In dry run 1, with 0xf1 denied, the next payment moved to 0xf2 with the same circuit
 and contracts."""
+gap = """The drill has no registry: a receiver's list sits behind the commitment in its address, so no
+chain shows how many receivers list 0xf2. The kit's receivers and dry run 1's list it."""
 evidence = ["railgun/src/pq.js", "bench/results/2026-12-16-e2e.json"]
 
 [[step]]

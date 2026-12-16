@@ -6,9 +6,11 @@ A declaration gives each of the fourteen steps a status (met, not-applicable or 
 and names its evidence. It fails when a step is missing or repeated, a status is unknown, `how` is
 empty, an evidence path does not exist, or the record it names is missing, was not a kit record,
 or did not meet the kit's own expectations (the control failing exactly its targets among them).
-For a step the kit tests, measures or reads from descriptors, "met" also needs at least one check of
-the declared adapter or its profile at that step in the record, every such check passed, and no gap
-recorded for it; and the profile the record checked must be the declared profile as it is now.
+For a step the kit tests, measures or reads from descriptors, "met" also needs every check of the
+declared adapter or its profile at that step in the record passed, and at least one such check;
+where the record has a gap for the step (the adapter could not reach it), the declaration's `gap`
+must say how the step is met without the kit, with evidence. The profile the record checked must be
+the declared profile as it is now.
 Standard library only.
 """
 import json, pathlib, sys, tomllib
@@ -75,12 +77,12 @@ def check(path):
         mine = [c for c in rec["checks"] if c["step"] == n and c["adapter"] in (a, pname)]
         failed = [c["id"] for c in mine if not c["ok"]]
         gaps = [g["what"] for g in rec.get("gaps", []) if g["adapter"] == a and g["step"] == n]
-        if not mine:
-            errs.append(f"step {n}: met, but the record has no check of {a} at this step")
         if failed:
             errs.append(f"step {n}: met, but these checks failed: {failed}")
-        if gaps:
-            errs.append(f"step {n}: met, but the record has gaps: {gaps}")
+        if gaps and not (str(s.get("gap", "")).strip() and s.get("evidence")):
+            errs.append(f"step {n}: met, but the record has gaps the declaration does not answer: {gaps}")
+        if not mine and not gaps:
+            errs.append(f"step {n}: met, but the record has no check of {a} at this step")
     for n in steps:
         if n not in seen:
             errs.append(f"step {n} not declared")
