@@ -206,19 +206,34 @@ section 7 asks.
 ### 10.1 The checklist kit
 
 Claim: of the fourteen steps, 3 to 7, 11 and 12 can be tested against a protocol's own code
-through a small adapter; 2, 9 and 10 can be measured from the chain; and 1, 8, 13 and 14 can be
-declared with evidence that a script checks for completeness. This repository's wallet and
-Railgun code pass the kit.
+through a small adapter; 2, 9 and 10 can be measured from the chain; 8, 10 and 11 can also be
+checked against a descriptor of the protocol's KEMs and suites; and 1, 13 and 14 can be declared
+with evidence that a script checks for completeness. This repository's wallet and Railgun code
+pass the kit.
 
 Parts, in a new `checklist/`:
+- descriptors, in two layers. A KEM descriptor (`descriptors/kems/*.toml`) gives one KEM: its
+  sizes, the lengths of its seeded inputs (keygen and encapsulation), its NIST level, and, for a
+  hybrid, its components and combiner, its level being the lowest of its post-quantum components'.
+  It lists the KEM's security claims (IND-CCA, anonymity), each with a status (proved here, cited,
+  assumed or open) and where it is shown, and its implementations with their evidence. A protocol
+  descriptor (`descriptors/protocols/*.toml`) holds the agility: the suites, each a suite id bound
+  to a KEM descriptor with a role (default, backup, retired); how the id is bound into the key
+  derivation; where the id and ciphertext sit in the envelope; the reserved and experimental ids;
+  the limit on active suites; and the deny and canary rules. The kit checks the descriptors
+  (references resolve, a hybrid's level follows its components, at most two active suites, the
+  default is a hybrid, every active suite's KEM has both claims with a source) and drives its
+  tests from them: the KEM inputs of step 11, the relabels of step 4, and the adapter's answers
+  compared with the declared sizes and ids
 - `steps.toml`: each step's number, its kind (tested, measured or declared) and, for a tested
   step, the checks that must pass, each with its procedure and its pass condition
 - vectors for the checks that need no adapter: the envelope's suite binding and an unknown suite
   (step 4), the suite list's encoding (step 6) and the KEM (step 11), taken from
   `erc/assets/vectors/` and the ACVP and X-Wing sets the wallet already uses
 - the adapter: generate keys, register, pay, scan, spend, submit a transaction and decapsulate.
-  The wallet's is in Rust and Railgun's in JavaScript. The KEM's differential test reuses
-  `kemdiff`'s out-of-process protocol, so any implementation that speaks it can be compared
+  The wallet's is in Rust and Railgun's in JavaScript. The KEM requests take each KEM's own
+  inputs, so any implementation that answers them can be compared with the reference, the
+  noble-post-quantum copy that `kemdiff` also uses
 - `monitor.py` (steps 2, 9 and 10): from an announcer and a registry, the ciphertexts stored and
   added a day, the share of registry entries that list a backup suite, and the receivers per
   suite. It runs on the local chain after the scenarios, and on mainnet's ERC-5564 announcer and
@@ -226,9 +241,10 @@ Parts, in a new `checklist/`:
 - a declaration per protocol, which gives each step's evidence (a path, a record, or "not
   applicable" with a reason), and `check.py`, which refuses a missing step, a path that does not
   exist, or a record that did not pass
-- a broken adapter as a control. It leaves the suite id out of the key derivation, accepts a
-  spend from a decrypted note, ignores the pause rule and denies a suite on one canary, and each
-  flaw must fail the check it targets
+- a broken adapter as a control. It leaves the suite id out of the key derivation, derives the
+  spending key from the viewing key (ERC-5564's one-key form, so the viewing side can spend),
+  ignores the pause rule and denies a suite on one canary, and each flaw must fail the check it
+  targets
 
 Done when: the wallet's and Railgun's declarations pass `check.py`; the kit runs both adapters
 and the control; a record `bench/results/<date>-checklist.json` holds every check's result; and
