@@ -475,6 +475,24 @@ broken suite for a few settings; the report's Section 13 item cites it. With no 
 every block, the result must equal today's drill. The fork is attached only when this item
 starts.
 
+Result, 2026-12-16 (the fork's `bf04163`, recorded in `2026-12-16-kem-swap-drill-sweep.json` and
+committed there at `8ef8ce7`, pushed to `experiment/kem-swap-drill`; copied and cited here at
+`13ffd48`): done. The drill takes `--ship-delay` and `--read-interval`, plus `--until-shipped
+refuse|pay`, which the plan did not name: under the wallet's own rule a read denies the broken
+suite and a wallet with no other suite refuses, so a late backup delays the switch without adding
+payments under the broken suite, and `pay` models a wallet that keeps paying until its backup
+ships. A run with a fixed seed over delays 0, 10 and 100 and intervals 1, 10 and 100 (15
+settings, `pay` at delay 0 being the same run) passed every check on a clean tree. With no delay
+and a read every block, an 18th check found no difference from the `4ad502e` record outside gas,
+wall-clock time and code hashes. Under `refuse`, 0, 3 and 53 payments after the last claim went
+under the broken suite for a read every 1, 10 and 100 blocks, at any delay; a backup 100 blocks
+late left 90 attempts to prepared receivers refused and the last receiver paid 210 blocks after
+the claim instead of 110. Under `pay`, a backup 100 blocks late gave 100 such payments with a read
+every block. The prepared receivers sent no transaction in any setting, and the attacker read
+every payment under the broken suite and none under X-Wing. The counts hold at one payment per
+block with four senders and one delay for every wallet. The README, the report (Sections 10.3,
+13 and 15) and `background/kohaku-drill.md` cite the record.
+
 ### 10.8 A delivery descriptor ERC, with KEM agility as its sub-part
 
 Claim: everything a sender needs to deliver a ciphertext to a receiver fits in one descriptor,
