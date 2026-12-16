@@ -9,6 +9,9 @@ keeping its ciphertexts out of centralized and permanent storage as a hedge for 
 - `APPENDIX.md`: the draft of an appendix post on the KEM swap dry runs
 - `erc/erc-agile-kem-suites.md`: an ERC draft for agile KEM suites, not filed
 - `spec/TUTORIAL.md`: the Lean specification and its proofs, for a reader new to Lean
+- `spec/kem/`: KEM specifications and constant-time programs in Lean, with a proof that the
+  ML-KEM and X-Wing programs compute their specifications, and the Rust the wallet runs, printed
+  from those programs; `spec/kem/REVIEW.md` is the place to start
 - `audit/`: for an auditor, from the cited papers to the wallet's bytes: each claim with its
   proof, code and records, where one layer meets the next without a proof, what the results rest
   on, and where to look first
@@ -31,6 +34,8 @@ never merged.
 | per-KEM costs, best and worst | `bench/analysis/` | derived |
 | the SAP specification, generic in the KEM, with the ERC's lists | `spec/lean/` | Lean 4.36.0, standard axioms only: every payment found and spendable under any deny list, the pause rule, non-interference, both spending schemes, the commitment check; a fourth suite added with 19 lines in one file |
 | the suites' privacy terms, on VCVio | `spec/vcvio/` | X-Wing's IND-CCA proved from either half and its ANO-CCA from its IND-CCA and a strong form of ML-KEM-768's anonymity, or from ML-KEM-768's anonymity with a plaintext-checking oracle and the collision resistance of ML-KEM's shared-secret derivation, in the classical random oracle model; SAP unlinkability of one payment proved for suites in the standard model and for X-Wing's in the random oracle model; ML-KEM-768's open anonymity bounded by its IND-CCA, ANO-CCA and rejection pseudorandomness, the last assumed, and both proved on paper by Bao and Pan (ePrint 2026/396); ML-KEM's terms cited (`bench/results/2026-12-12-lean-spec-check.json`, `80cbb4c`) |
+| KEM specifications and constant-time programs, on core Lean | `spec/kem/` | ten families (ML-KEM, X25519 and X-Wing, NTRU, sntrup761, Kopis and Xiphos, CSIDH, FrodoKEM, HQC, Classic McEliece, BIKE), each with an executable specification checked on vectors and a constant-time program with a theorem per parameter set, from a checker proved sound; the ML-KEM-512, -768 and -1024 and X-Wing programs proved to compute their specifications on every input where each matrix entry samples within 1,029 SHAKE128 blocks; 1,545 theorems on the three standard axioms, none with `sorry` (`bench/results/2026-12-15-kem-ct-families-2.json`, `75113cf`). Not proved: the input checks, the other families' correctness, and the C and Rust printers |
+| `kem-ct`, the Rust printed from the ML-KEM-768, ML-KEM-1024 and X-Wing programs | `spec/kem/rust/` | runs the wallet's suites `0x01` and `0x03`; tested against the Lean interpreter, the vectors, 1,000 random rounds per KEM against libcrux and memcheck with secrets undefined (`bench/results/2026-12-15-kem-ct-rust.json`, `c722a44`). Not reviewed outside this repository |
 | KEM swaps in a wallet, scenarios 1 to 8 | `wallet/`, `chain/` | all pass |
 | a local chain with EIP-8141 frame transactions | `chain/` | the execution specs at `21f50fe`, behind JSON-RPC |
 | a KEM swap in Railgun, scenarios 1 to 7 | `railgun/` | all pass, on Railgun's contracts at `36bcf5e`, fetched and never copied |
@@ -53,6 +58,10 @@ inputs, and never overwrites an earlier one.
 - specification: `cd spec/lean && lake build` with Lean 4.36.0, and `lake env lean Axioms.lean`
   for each theorem's axioms. `python3 spec/check_spec.py [path-to-lake] --swap 75ec0de --privacy --erc-swap 346722b`
   runs both layers, checks the output and the axioms, and records the result.
+- KEM programs: `cd spec/kem && lake build` with Lean 4.36.0 (core only, no Mathlib), then
+  `python3 check.py lake` for the generated files and records. `python3 record.py ...` runs every
+  vector check and both C printings and records the result; `python3 rust/record.py <vector root>`
+  does the same for `kem-ct` (`spec/kem/REVIEW.md`, "How to check it again").
 - local chain: `chain/setup.sh` installs the execution specs (branch `devnets/frames/1`, commit
   `21f50fe`) into a venv, and `chain/test_devnode.py` checks the node.
 - wallet, in `wallet/` with Rust and the chain's venv: `cargo test --release`;
