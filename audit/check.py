@@ -38,7 +38,7 @@ RECORDS = {
                                          "wallet/Cargo.lock", "spec/kem/rust/src"],
     "2026-12-16-wallet-suites.json": ["wallet/src", "wallet/Cargo.toml", "wallet/Cargo.lock", "spec/kem/rust/src"],
     "2026-12-16-wallet-cargo-test.json": ["wallet/src", "wallet/tests", "wallet/Cargo.toml", "wallet/Cargo.lock",
-                                          "spec/kem/rust/src", "erc/assets/vectors"],
+                                          "spec/kem/rust/src", "erc/assets/vectors", ":(exclude)*.md"],
     "2026-12-16-differential-trace.json": ["spec/lean/PQSAP.lean", "spec/lean/Trace.lean", "wallet/src/toy.rs",
                                            "wallet/src/sap.rs", "wallet/src/kem.rs", "wallet/scripts/differential.py"],
     "2026-12-16-erc-behaviour-tests.json": ["wallet/src", "wallet/Cargo.toml", "wallet/Cargo.lock", "chain",

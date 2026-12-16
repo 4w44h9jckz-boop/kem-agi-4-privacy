@@ -1,7 +1,8 @@
 # bench: KEM benchmarks, the census and the derived costs
 
-`bench/data/` measures and collects, and `bench/analysis/` derives. Every script writes a dated
-JSON record to `bench/results/` with its commit, command and inputs, and never overwrites one.
+`bench/data/` measures and collects, and `bench/analysis/` derives; nothing here is proved or
+tested. Every script writes a dated JSON record to `bench/results/` with its commit, command and
+inputs, and never overwrites one. The commands to re-run them are below the list.
 
 - `bench_kems.py` runs liboqs 0.16.0's `speed_kem` and, through `ecdh_speed.c`, X25519 and
   secp256k1 ECDH: `2026-11-26-bench-kems.json`
@@ -29,6 +30,7 @@ as a scale.
 python3 bench/data/bench_kems.py <liboqs-build-dir> 5a1a854
 python3 bench/data/fetch_privacy_ciphertext_census.py umbra     # or railgun-state; and fetch_erc5564_announcements.py
 python3 bench/analysis/kem_privacy_costs.py
+python3 bench/analysis/kem_best_worst_excluding.py bench/results/<date>-kem-privacy-costs.json Classic-McEliece
 python3 bench/data/count_rnd_archive.py <eth-rnd-archive checkout> 2026-11-01 bench/results/<date>-rnd-archive-pq-count.json
 ```
 

@@ -435,7 +435,8 @@ The frame's receipt shows status 0, and devnode's derived `status` is 0.
 
 ## Differences from the EIP text
 
-Compared with `/root/deps/eip-8141.md` (master):
+Compared with the EIP-8141 text on the EIPs repository's `master` branch
+([EIP-8141](https://eips.ethereum.org/EIPS/eip-8141)), as read when this file was written:
 
 1. Payload. EIP: `[chain_id, nonce, sender, frames, signatures, fees, blob_versioned_hashes]` with
    `fees = [max_fee, max_priority_fee_per_gas]`. Branch: `[chain_id, nonce_keys, nonce_seq, sender,

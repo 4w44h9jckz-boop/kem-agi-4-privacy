@@ -2,10 +2,16 @@
 
 A Rust crate that mirrors `spec/lean/PQSAP.lean`: a `Kem` trait, the stealth address protocol
 (SAP) written once over it, a suite registry, and the envelope
-`suite_id || kem_ciphertext || view_tag || sealed_note`. It runs the scenarios of section 4 of
-PLAN.md (on the `PLAN` branch) on a local chain with ERC-5564's announcer, ERC-6538's registry and
-EIP-8141 frame transactions, and it is the reference implementation of
-`erc/erc-agile-kem-suites.md` as of `1fd883a`.
+`suite_id || kem_ciphertext || view_tag || sealed_note`. It is the reference implementation of
+`erc/erc-agile-kem-suites.md` as of `1fd883a`, and it runs eight scenarios of a KEM swap
+([Scenarios](#scenarios)) on a local chain (`chain/`) with ERC-5564's announcer, ERC-6538's
+registry and EIP-8141 frame transactions.
+
+The crate is tested against Lean's trace of the model, the conformance vectors and other KEM
+implementations ([Results](#results)). The proofs it relies on are about the model (`spec/lean/`)
+and about the Lean programs that its KEM code, `kem-ct`, is printed from (`spec/kem/`); Results
+also covers the proofs of the code the suites ran before. `cargo test --release` in `wallet/` runs
+the tests; [Run](#run) lists the rest. `background/glossary.md` defines the terms.
 
 ## How it mirrors the specification
 
@@ -92,15 +98,15 @@ ones; the conformance vectors keep the old ones in their headers.
 
 It skips suite ids and spending scheme ids it does not know.
 
-X-Wing's version is the one the draft pins, draft-06.
-The crate implements draft-connolly-cfrg-xwing-kem-06, since libcrux has no later draft
-(libcrux-kem 0.0.11, and libcrux's main branch at `2433086`). Jazzline's files name no draft, and
-its code gives libcrux's bytes. Draft-06 and draft-11 carry the same three test vectors, and the
-suite, libcrux and Jazzline's code each pass both (`tests/xwing_drafts.rs`, vectors extracted by
-`scripts/xwing_draft_vectors.py`).
+The crate implements draft-connolly-cfrg-xwing-kem-06, the version the draft pins. libcrux has no
+later draft (libcrux-kem 0.0.11, and libcrux's main branch at `2433086`). Jazzline's files name
+no draft, and its code gives libcrux's bytes. Draft-06 and draft-11 carry the same three test
+vectors, and the suite, libcrux and Jazzline's code each pass both (`tests/xwing_drafts.rs`,
+vectors extracted by `scripts/xwing_draft_vectors.py`).
 
 The conformance vectors in `erc/assets/vectors/` come from `cargo run --release --bin vectors` at
-`1f12ffc`, and `tests/vectors.rs` recomputes them.
+`1f12ffc`, and `tests/vectors.rs` recomputes them. Regenerated at `c3eeb13`, they changed only in
+their `commit` field (`2026-12-16-wallet-cargo-test.json`), so they stay as generated at `1f12ffc`.
 
 ## Run
 
@@ -174,14 +180,16 @@ The other records are clean, and each is for its own commit:
 | `wallet-scenarios-2`, `wallet-suites-3`, `e2e-2`, `erc-behaviour-tests` | `6db4049`, `82aee85` | `ade613c`'s draft: round-3 FrodoKEM, the removals rule |
 | `wallet-suites`, `-2`, `wallet-scenarios`, `e2e` | before the ERC | round-3 |
 
-The protocol records (the scenarios, the behavior tests and the end-to-end run) ran before suites
-`0x01` and `0x03` moved to `kem-ct` at `c233c93`, with libcrux's X-Wing and ML-KEM-1024;
-`audit/evidence.md` ("Records that predate the code they describe") lists what has changed since.
+The `2026-12-16-*` records ran on `kem-ct` at `c3eeb13`, from a clean worktree. The protocol
+records before them (the scenarios, the behavior tests and the end-to-end run of 2026-11-30 and
+2026-12-01) ran before suites `0x01` and `0x03` moved to `kem-ct` at `c233c93`;
+`audit/evidence.md` ("The wallet's records on kem-ct") says what was re-run.
 
 The specification's one hypothesis, that decapsulating an honest encapsulation returns the
-encapsulated secret, held on all 10^4 random cases for each suite, and for the candidate in
-`wallet-suites-5.json`. That is evidence and not a proof: ML-KEM and FrodoKEM have small
-decryption failure probabilities, which the specification's perfect correctness leaves out.
+encapsulated secret, held on all 10^4 random cases for each suite
+(`2026-12-16-wallet-suites.json`), and for the candidate in `2026-11-30-wallet-suites-5.json`.
+That is evidence and not a proof: ML-KEM and FrodoKEM have small decryption failure
+probabilities, which the specification's perfect correctness leaves out.
 
 The differential trace runs the specification's toy suites through the crate's generic SAP and
 pool code on 364 fixed inputs, and prints what Lean's `#eval` prints for the same inputs
@@ -250,15 +258,19 @@ end.
 Suites `0x01` and `0x03` take X-Wing and ML-KEM-1024 from `kem-ct` (`spec/kem/rust`), since
 `c233c93`: Rust that `lake exe emit-rust` prints from spec/kem's constant-time programs, the same
 programs spec/kem prints as C. The same code runs on every target, WebAssembly included. Lean
-proves, of the programs and not of the Rust:
+proves, of the programs and not of the Rust (`bench/results/2026-12-15-kem-ct-families-2.json`, at
+`75113cf`, where none of spec/kem's 1,545 theorems depends on `sorry`, and the theorems below rest
+on Lean's three standard axioms only):
 - each program's trace (its branches, the addresses it reads and writes, its loop counts) is the
   same for any two values of its secret inputs, given its public inputs and the values it
   publishes on purpose (`spec/kem/REVIEW.md`, items 2 to 4)
 - encapsulation's trace is the same for any two receivers' public keys, unless a bit that is set
-  with probability below 2^-257 per key is set for one of them
+  with probability 2^-261.24 per matrix entry, below 2^-257 per key, is set for one of them
   (`spec/kem/KemImpl/RecipientKey.lean`)
 - the programs return what ML-KEM and X-Wing return, on every input where each entry of the
-  matrix samples within 1,029 SHAKE128 blocks (`spec/kem/KemImpl/Correct/Main.lean`)
+  matrix samples within 1,029 SHAKE128 blocks, which an entry exceeds with probability
+  2^-275,393.57 (`spec/kem/KemImpl/Correct/Main.lean`; both probabilities are computed in
+  `bench/results/2026-12-11-kem-loop-bounds-2.json`)
 
 It does not prove that the input checks (`ekCheckProg`, `dkCheckProg`) compute FIPS 203's checks,
 or that the printer and rustc keep the programs' meaning and trace. That the Rust computes ML-KEM
@@ -456,7 +468,7 @@ keys and ciphertexts.
      the seed, and the key of the previous construction, under which the sender held each
      payment's key too (`wallet-scenarios-3.json` and earlier, until `074fdbb`)
 
-### The end-to-end run (PLAN.md section 5)
+### The end-to-end run
 
 `cargo run --release --bin e2e` takes one receiver through every step on one chain and one wallet
 state, with the Railgun legs (`railgun/e2e-leg.mjs`) on the same chain.
@@ -511,7 +523,11 @@ receivers' suites. All 27 checks pass (`2026-12-16-erc-behaviour-tests.json`, at
   X-Wing, cost 31,685 gas; the sender then refused the old meta it still held and paid from the
   new one under ML-KEM-1024
 
-### Against the plan's falsifiers
+### What would show the claim wrong
+
+The claim, and what would show it wrong, were fixed before the work: swapping the KEM needs only
+the new suite's KEM and its correctness test, with the SAP code and its checked proof unchanged,
+and falling back needs no transaction from the receiver.
 
 | Would show it wrong | Result |
 |---|---|

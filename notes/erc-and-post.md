@@ -1,7 +1,6 @@
 # Notes on the suites draft, the post and its appendix
 
-Open items for `erc/erc-agile-kem-suites.md`, `POST.md` and `APPENDIX.md`, kept by the session
-that writes them and builds `wallet/`, `chain/`, `railgun/` and `spec/`. Every earlier note was
+Open items for `erc/erc-agile-kem-suites.md`, `POST.md` and `APPENDIX.md`. Every earlier note was
 checked against the draft and the post on 2026-12-03 and dropped once they carried it, or once it
 was out of date; this file's history keeps them.
 
@@ -19,6 +18,12 @@ whether it should. Its numbers come from these records, each with its commit, co
 | dry run 3: every row of the table, the code hashes and suite tables, 17 checks | `bench/results/2026-12-03-kem-swap-drill.json` in the `kohaku-rs` fork, branch `experiment/kem-swap-drill` | `4ad502e` |
 | dry run 3: 19 Lean lines for a fourth toy suite | `spec/lean/Swap.lean`, checked in `bench/results/2026-12-03-lean-spec-check-5.json` | `75ec0de`, `dee6c33` |
 | dry run 3: 74 and 1 lines to add ML-KEM-1024 | `bench/results/2026-11-30-wallet-scenarios-5.json`, scenario 3 | `ced7eea` |
+
+The end-to-end run was re-run on `kem-ct` at `c3eeb13` (`bench/results/2026-12-16-e2e.json`): 19
+checks in 54 seconds, 10,178,714 gas to register and 935,239 to migrate. Dry run 1 still quotes the
+2026-12-01 run; whether it moves to the new record is the authors' decision. The envelope sizes and
+the 74 and 1 lines are the same in `2026-12-16-wallet-suites.json` and
+`2026-12-16-wallet-scenarios.json`.
 
 The walk through this repository that `APPENDIX.md` held before the dry runs replaced it is now in
 each directory's README, `bench/README.md` and `spec/TUTORIAL.md`.
@@ -52,16 +57,15 @@ The suites draft's Cost section and `POST.md`'s keys-off-chain paragraph quote t
   rewrites every header, its commit and each file's SHA3-256 in `erc/assets/vectors/README.md`, so
   it waits for the next regeneration, or for filing, whichever comes first.
 - the table of obligations in Security Considerations (the row "the implementation matches its
-  KEM, is memory safe and constant time") names SymCrypt's ML-KEM-1024 for `0x03` and Jazzline's
-  X-Wing for `0x01`. Since `c233c93` the wallet runs `kem-ct` for both (`spec/kem/rust`): constant
-  time proved in spec/kem's language, on the receiver's key too; functional correctness proved for
-  the Lean programs (`mlkem_refines`, `xwing_refines`, `spec/kem/KemImpl/Correct/Main.lean`) and
-  tested for the Rust printed from them (`wallet/README.md`;
-  `bench/results/2026-12-15-kem-ct-families-2.json`, `2026-12-15-kem-ct-rust.json`,
-  `2026-12-11-kem-differential.json`). The row's current text says that the Rust computing the KEM
-  is "tested, not proved" and cites `2026-12-11-kem-ct-rust-5.json`; both are still true of the
-  Rust, but the row could add the Lean result. Whether the row names the implementation the wallet
-  runs, or the proved ones it compares with, and its new text, are the authors' decisions.
+  KEM, is memory safe and constant time") names `kem-ct`, which the wallet runs for `0x01` and
+  `0x03` since `c233c93` (`spec/kem/rust`). Since `c3eeb13` it adds the Lean result: the programs
+  compute ML-KEM and X-Wing (`mlkem_refines`, `xwing_refines`,
+  `spec/kem/KemImpl/Correct/Main.lean`), while the input checks and the printer to Rust are not
+  proved, so the Rust is tested. It cites `bench/results/2026-12-15-kem-ct-families-2.json`,
+  `2026-12-11-kem-loop-bounds-2.json`, `2026-12-15-kem-ct-rust.json` and
+  `2026-12-16-kem-differential.json`, and names the code the suites ran before, SymCrypt's
+  ML-KEM-1024 and Jazzline's X-Wing, with their proofs. Whether the row keeps both, and its text,
+  are the authors' decisions.
 
 ## What the texts may say about the Lean proofs
 
@@ -113,8 +117,9 @@ slides. The current record is `bench/results/2026-12-12-lean-spec-check.json`, a
   `src/kem.rs`, Go 1.26.11's `crypto/hpke` and `crypto/mlkem/mlkemtest`, BoringSSL's README at
   `c22d9ea`, liboqs 0.16.0's README, tink-go v2.7.0 from the Go module proxy, noble-post-quantum's
   README and its 0.7.1 package, and ethers 6.17.0's and viem 2.58.8's dependencies on npm.
-- The section was corrected on 2026-12-03 and waits for the owner to copy it to HackMD. It no longer
-  says libcrux's ML-KEM is verified without qualification, nor that no X-Wing is verified. Sources:
+- the section "Implementations today" was corrected on 2026-12-03 and waits for the owner to copy
+  it to HackMD. It no longer says libcrux's ML-KEM is verified without qualification, nor that no
+  X-Wing is verified. Sources:
   libcrux at `2433086` (the commit of libcrux-ml-kem 0.0.12): `verification_status.md` (`ind_cpa`
   0/21, `sampling` 0/5), the extraction Makefile's `ADMIT_MODULES` (lines 3-4) and
   `mlkem-hax.yml` line 73 (`./hax.py prove --admit`), all unchanged on main at `1d6a3dd`;
@@ -139,15 +144,17 @@ slides. The current record is `bench/results/2026-12-12-lean-spec-check.json`, a
   bring these in line, and they were edited: `POST.md`'s X-Wing line now gives Corollary 1's
   conditions (ML-KEM-768 IND-CCA, weakly anonymous and pseudorandom under the wrong key, nothing on
   X25519), and waits for the owner to copy it to HackMD; the suites draft's "Anonymity of each
-  suite" (lines 581-583) now cites Corollary 1, names both machine-checked routes and Theorem 4,
-  and drops "whether a published proof covers this form is open"; its obligations table (lines
-  649-651) now has X-Wing's unlinkability proved in the random oracle model, the second route,
-  and `kem-ct` as what suites `0x01` and `0x03` run; its Reference Implementation paragraph on
-  `spec/vcvio/` names both routes, X-Wing's unlinkability and the 2026-12-12 Lean record. At the
-  same time Section 2 gained a sentence letting suite `0x01`'s decapsulation fail on a low-order
-  X25519 ciphertext, as BoringSSL, noble-post-quantum and libcrux do and the wallet does.
-  - the suites draft's lines 112 (Lemma 1) and 472 agree with the full text.
-- On 2026-12-12, at the owner's word, `POST.md`'s "Ciphertext is necessary" gained paragraphs on
+  suite" (Security Considerations) now cites Corollary 1, names both machine-checked routes and
+  Theorem 4, and drops "whether a published proof covers this form is open"; its obligations table
+  (Security Considerations, "Adding a suite") now has X-Wing's unlinkability proved in the random
+  oracle model, the second route, and `kem-ct` as what suites `0x01` and `0x03` run; its Reference
+  Implementation paragraph on `spec/vcvio/` names both routes, X-Wing's unlinkability and the
+  2026-12-12 Lean record. At the same time Section 2 gained a sentence letting suite `0x01`'s
+  decapsulation fail on a low-order X25519 ciphertext, as BoringSSL, noble-post-quantum and
+  libcrux do and the wallet does.
+  - the suites draft's Section 2.2 (Lemma 1) and its Rationale, "Why these two suites, and why the
+    anonymity requirement", agree with the full text.
+- on 2026-12-12, at the owner's word, `POST.md`'s "Ciphertext is necessary" gained paragraphs on
   which payments need a ciphertext onchain and which fit a way around, the TLDR's first item says
   so, and "When no PKE is left" gained a sentence on Merkle's puzzles. They wait for the owner to
   copy them to HackMD. Sources, read that day: BIP352 (status Complete), BIP47 (Deployed) and
@@ -155,7 +162,7 @@ slides. The current record is `bench/results/2026-12-12-lean-spec-check.json`, a
   (updated 2026-12-10; it lists no NIKE) and Barak and Mahmoody's arXiv record 0801.3669 (v4,
   whose title is "Merkle's Key Agreement Protocol is Optimal"; its venue was not checked).
   Impagliazzo and Rudich's STOC 1989 paper is not cited, since its ACM page refused the fetch.
-- Two findings about Jazzline's code are the authors' to hear, and telling them is the owner's
+- two findings about Jazzline's code are the authors' to hear, and telling them is the owner's
   act: `jkem.s` uses the MMX registers and returns without `emms`, against the x86-64 psABI, so
   x87 floating point fails after a call (`wallet/src/suites/jazzline.rs`, test
   `x87_state_after_a_call`; the wallet issues `emms` itself); and the proofs need an EasyCrypt

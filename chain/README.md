@@ -5,6 +5,10 @@ the `bogota` fork, in process. It mines one block per transaction. The fork impl
 frame transactions (type `0x06`) with EIP-8250 keyed nonces, EIP-7906 `POST_TX` frames and EIP-8272
 recent roots. No client accepts frame transactions over RPC today.
 
+`test_devnode.py` tests the node ([Run the test](#run-the-test)); nothing here is proved. The
+wallet's scenarios and end-to-end run (`wallet/`) and the Railgun scenarios (`railgun/`) start it
+themselves. [Install](#install) and [Start the node](#start-the-node) show how to run it by hand.
+
 | File | What |
 |---|---|
 | `devnode.py` | the node, compatible with Hardhat and ethers v6 |

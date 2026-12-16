@@ -1,8 +1,10 @@
 # railgun: swapping Railgun's note KEM
 
-This directory covers section 6 of PLAN.md (on the `PLAN` branch). It swaps Railgun's note
-encryption to a hybrid post-quantum suite, then swaps the post-quantum half again, on Railgun's own
-contracts and circuits, with neither changed.
+This directory swaps Railgun's note encryption to a hybrid post-quantum suite, then swaps the
+post-quantum half again, on Railgun's own contracts and circuits, with neither changed.
+`scenarios.js` tests seven scenarios with real Groth16 proofs, on the local chain (`chain/`) and on
+Hardhat ([Run](#run), [Results](#results)), and `spec/differential.py` compares the pool code with
+the Lean model's trace; no proof covers this directory's code.
 
 Railgun's contracts carry `UNLICENSED`. `fetch.sh` clones them at commit `36bcf5e` into
 `/root/deps/railgun-contract`, outside the repository, and builds them there. The scripts load the
@@ -157,12 +159,14 @@ commitment.
 
 ### Against what would show the claim wrong
 
-| PLAN.md section 6 | Result |
+The first three rows were fixed before the work, with the claim that closes this section.
+
+| Would show it wrong | Result |
 |---|---|
 | scenario 2 or 3 needs a contract or circuit change | no: `memo` has no length limit, the wallet contract no other check, and `Transact` emits it verbatim |
 | scenario 4's altered envelope verifies | no |
 | scenario 5 yields a valid proof | no |
-| the fallback was needed | no: every transfer was proved with the real circuit artifacts and mined |
+| the fallback was needed (checking only the bound parameters' hash and the shape of the proof's public inputs, if the circuit could not run) | no: every transfer was proved with the real circuit artifacts and mined |
 
 Thus Railgun can swap its note KEM to a hybrid post-quantum suite, and swap the post-quantum
 half again, with no circuit or contract change. Only shields to another user need a contract

@@ -8,8 +8,10 @@ cd wallet && cargo run --release --bin vectors
 ```
 
 That command, at commit `1f12ffc` with a clean worktree, wrote the files below, and running it
-again reproduces them byte for byte. Each file's `header` repeats the command and the commit.
-`wallet/tests/vectors.rs` recomputes every value from its inputs.
+again at that commit reproduces them byte for byte. Each file's `header` repeats the command and
+the commit. `wallet/tests/vectors.rs` recomputes every value from its inputs. At `c3eeb13` those
+tests pass, and running the command changed only each file's `commit` field
+(`bench/results/2026-12-16-wallet-cargo-test.json`), so the files stay as generated at `1f12ffc`.
 
 Every key and random value comes from a public label,
 `SHAKE256("erc-agile-kem-suites/vectors/v1/" || label)`. They are test values only.

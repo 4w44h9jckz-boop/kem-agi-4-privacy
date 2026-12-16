@@ -1,6 +1,6 @@
 # Railgun at `36bcf5e`: the contracts, the baseline transfer, and what a KEM swap touches
 
-Findings for section 6 of PLAN.md (on the `PLAN` branch), collected 2026-11-30. References are
+Findings for the KEM swap in Railgun (`README.md`), collected 2026-11-30. References are
 `file:line` in the fetched checkout of `https://github.com/Railgun-Privacy/contract` at
 `36bcf5ed7cf94bfafb6e1a303e1832c769c16780` (`contracts/...`, `helpers/...`, `test/...`), in the MIT
 engine `@railgun-community/engine` 9.9.1 under `railgun/node_modules` (`engine:dist/...`), and in
@@ -69,10 +69,11 @@ npx hardhat test test/logic/railgunlogic.ts test/logic/railgunsmartwallet.ts tes
 The ciphertext structs:
 - `CommitmentCiphertext` (`contracts/logic/Globals.sol:38-44`): `bytes32[4] ciphertext`,
   `bytes32 blindedSenderViewingKey`, `bytes32 blindedReceiverViewingKey`, `bytes annotationData`
-  ("only for sender to decrypt"), `bytes memo` ("added to note ciphertext for decryption"). Four
-  fixed words, two fixed keys, two variable fields, none of which the contract parses. The comment
-  orders the words as IV and tag, the encoded MPK (sender MPK XOR receiver MPK), random and amount,
-  token. The engine orders the data words as encoded MPK, token, random || value
+  (for the sender alone to decrypt, by its comment), `bytes memo` (appended to the note ciphertext
+  for decryption, by its comment). Four fixed words, two fixed keys, two variable fields, none of
+  which the contract parses. The comment orders the words as IV and tag, the encoded MPK (sender
+  MPK XOR receiver MPK), random and amount, token. The engine orders the data words as encoded MPK,
+  token, random || value
   (`engine:dist/note/transact-note.js:154-159`, `:276-281`), the test helper as the comment does
   (`helpers/logic/note.ts:318-326`)
 - `ShieldCiphertext` (`Globals.sol:46-49`): `bytes32[3] encryptedBundle` (shared IV 16, tag 16,
@@ -88,9 +89,9 @@ The ciphertext structs:
 The proof's public inputs. `Verifier.verify` (`contracts/logic/Verifier.sol:87-125`) picks the
 verifying key by (`nullifiers.length`, `commitments.length`) (`:88-95`, "Verifier: Key not set"
 otherwise) and forms `2 + n + c` inputs (`:98-112`): `merkleRoot`, `hashBoundParams(boundParams)`,
-the nullifiers, the commitments. `hashBoundParams` is `uint256(keccak256(abi.encode(_boundParams)))
-% SNARK_SCALAR_FIELD` (`Verifier.sol:63-65`) over the whole struct, so every output's
-`annotationData` and `memo` is hashed. `Snark.verify` requires each input below the field
+the nullifiers, the commitments. `hashBoundParams` reduces the keccak256 of the whole ABI-encoded
+struct modulo the SNARK scalar field (`Verifier.sol:63-65`), so every output's `annotationData`
+and `memo` is hashed. `Snark.verify` requires each input below the field
 (`contracts/logic/Snark.sol:156-162`), which the reduction guarantees. `unshieldPreimage` is bound
 by requiring its hash to be the last commitment (`contracts/logic/RailgunLogic.sol:446-464`). In
 the circuit, `boundParamsHash` is a public signal (`circuits:src/library/joinsplit.circom:10`), and
@@ -128,13 +129,13 @@ Every check on `memo`, `annotationData` and ciphertext lengths:
 - the only length checks are on the array: `commitmentCiphertext.length` equals
   `commitments.length - 1` with an unshield (`RailgunLogic.sol:440-444`) and `commitments.length`
   without (`:465-469`); `sumCommitments` (`:400-414`) sizes the event arrays from it
-- the gas checks, `tx.gasprice >= minGasPrice` (`RailgunLogic.sol:425`, type-0 only) and the
-  precompile calls' `sub(gas(), 2000)` (`Snark.sol:50`, `:75`, `:132`), do not touch them. The proxy
-  (`contracts/proxy/Proxy.sol:59-89`) forwards calldata whole
+- the gas checks, a gas price of at least `minGasPrice` (`RailgunLogic.sol:425`, type-0 only) and
+  the precompile calls, which pass all gas but 2,000 (`Snark.sol:50`, `:75`, `:132`), do not touch
+  them. The proxy (`contracts/proxy/Proxy.sol:59-89`) forwards calldata whole
 - there is no relay adapt at this commit: `contracts/adapt/Relay.sol` was removed in `7bc4ffc`
   ("Remove deprecated contracts", 2026-07-30). Its last version
-  (`7bc4ffc^:contracts/adapt/Relay.sol`) checked only `gasleft() > minGasLimit` (`:312`) and hashed
-  nullifiers and action data into `adaptParams`
+  (`7bc4ffc^:contracts/adapt/Relay.sol`) checked only that the gas left exceeds `minGasLimit`
+  (`:312`), and hashed nullifiers and action data into `adaptParams`
 
 Shields. A shield has no proof. `shield` (`RailgunSmartWallet.sol:21-91`) validates the preimage
 (`:54-57`: value non-zero, npk in the field, `RailgunLogic.sol:219-233`), checks the blocklist
@@ -148,8 +149,8 @@ between `shieldKey` and the receiver's viewing key. The wallet SDK, and the base
 shield private key as keccak256 of the EOA's signature over `RAILGUN_SHIELD`
 (`shield-note.js:32-35`). Value, token and npk are public in the preimage. Neither
 `ShieldCiphertext`, `ShieldRequest` nor `shield(ShieldRequest[])` has a variable-length field, so a
-KEM ciphertext for a shield to another user needs a contract change (scenario 6, as the plan
-expected). A shield to oneself needs no KEM, since the random can come from one's own key.
+KEM ciphertext for a shield to another user needs a contract change (scenario 6, as expected
+before the work). A shield to oneself needs no KEM, since the random can come from one's own key.
 
 ## 2. How the repository's tests prove
 
@@ -364,8 +365,10 @@ contract change, since `ShieldCiphertext` is fixed at 128 bytes.
 
 ## 5. Fallback
 
-Not needed. The circuit artifacts were obtained (the IPFS tarball, integrity checked) and run, in
-the checkout's own tests and in the baseline.
+Had Railgun's circuit artifacts not run here, scenarios 1 to 4 would have computed the bound
+parameters' hash over both ciphertexts and checked that the proof's public inputs keep their
+shape, a weaker result. It was not needed, since the circuit artifacts were obtained (the IPFS
+tarball, integrity checked) and run, in the checkout's own tests and in the baseline.
 
 ## Third-party code
 
