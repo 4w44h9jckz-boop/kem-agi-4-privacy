@@ -571,8 +571,9 @@ An entry is what a scanner downloads per payment: the KEM ciphertext, a 1-byte v
 80-byte sealed note, counted without the 1-byte suite id. Scanning costs one decapsulation per
 entry and key held, so at 10^6 entries a day the scan time in microseconds per entry equals the
 receiver's core-seconds per day. A blob carries 126,945 bytes of entries (31 bytes in each of
-4,095 field elements, one kept for a header). Hybrid rows add a 3.7 microsecond stand-in for the
-combiner to the measured parts (records `2026-11-26-bench-kems.json` and
+4,095 field elements, one kept for a header). A hybrid's level is the lower of its post-quantum
+halves' levels, as in the record; X-Wing's X25519 half has none, so its row gives ML-KEM-768's.
+Hybrid rows add a 3.7 microsecond stand-in for the combiner to the measured parts (records `2026-11-26-bench-kems.json` and
 `2026-11-30-kem-privacy-costs.json`, at `40a0570`).
 
 | KEM | Level | Public key, bytes | Ciphertext, bytes | Scan, microseconds per entry | Entries per blob |
@@ -582,7 +583,7 @@ combiner to the measured parts (records `2026-11-26-bench-kems.json` and
 | ML-KEM-512 | 1 | 800 | 768 | 8.1 | 149 |
 | ML-KEM-768 | 3 | 1,184 | 1,088 | 12.6 | 108 |
 | ML-KEM-1024 | 5 | 1,568 | 1,568 | 17.6 | 76 |
-| X-Wing | 1, ML-KEM half 3 | 1,216 | 1,120 | 54.9 | 105 |
+| X-Wing | 3 | 1,216 | 1,120 | 54.9 | 105 |
 | ML-KEM-768 + HQC-1 | 1 | 3,425 | 5,521 | 4,843.6 | 22 |
 | ML-KEM-768 + FrodoKEM-640-AES | 1 | 10,800 | 10,840 | 439.3 | 11 |
 | NTRU-HPS-2048-677 | 3 | 930 | 930 | 15.6 | 125 |
