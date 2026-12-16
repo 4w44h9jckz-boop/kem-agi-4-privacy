@@ -62,3 +62,50 @@ cd bench/hidden-suite && cargo run --release -- 20000 25 64   # bench/results/<d
 The build needs what the wallet's build needs (Jazzline's `jkem.s` and liboqs; see
 `wallet/README.md`). `CARGO_TARGET_DIR=../../wallet/target` reuses the wallet's compiled
 dependencies. Keys are random and are not recorded.
+
+## Results
+
+`bench/results/2026-12-16-hidden-suite.json`, at `0afc608`, with a 52-byte note, on one thread of
+a shared 4-CPU 2.10 GHz Xeon whose load average from other jobs was about 2.5 during the run.
+
+Bytes per entry: today 1,190 under X-Wing and 1,638 under ML-KEM-1024, 1,414 on average over a
+stream half under each suite; the hidden form 1,637 under either.
+
+Scan time per entry not the receiver's, over a stream half under each suite: the median over 25
+rounds of 64 entries of each kind, with the lowest and highest round in brackets.
+
+| Suites listed | Today, `Wallet::scan` | Hidden form |
+|---|---:|---:|
+| X-Wing | 437 us (334 to 489) | 825 us (680 to 965) |
+| ML-KEM-1024 | 208 us (162 to 227) | 355 us (274 to 417) |
+| both | 584 us (455 to 699) | 1,147 us (936 to 1,286) |
+
+Today the wallet skips an entry under a suite it does not list in about 55 us (it computes the
+spending key's point before it looks for a viewing key). The hidden form decapsulates every entry
+under every suite listed. Today's envelope through the hidden form's code took 428, 200 and
+581 us, so the difference comes from the form. On its own entries the receiver listing both took
+911 us under X-Wing and 1,213 us under ML-KEM-1024, which it tries second.
+
+Checks on 20,000 payments, 9,948 under X-Wing and 10,052 under ML-KEM-1024: in both forms each
+payment was found by its receiver, under its suite, with its note. None was missed, found under
+another suite, or found by another receiver. With no padding the sender gave the wallet's
+envelope in all 400 cases. Trials in the hidden form:
+
+| Key tried | Trials | View tag passes | Expected by chance | Notes opened | Addresses matched |
+|---|---:|---:|---:|---:|---:|
+| the receiver's envelope, the other suite's key | 9,984 | 40 | 39.0 | 0 | 0 |
+| another receiver's envelope, the other suite | 50,016 | 204 | 195.4 | 0 | 0 |
+| another receiver's envelope, the same suite | 40,000 | 172 | 156.3 | 0 | 0 |
+
+The wrong suite passed the view tag at the rate of chance (z-scores 0.16, 0.62 and 1.26) and
+opened no note.
+
+Beyond the plan, the padded field still shows its suite. X-Wing's ciphertext ends with an X25519
+u-coordinate, whose top bit is 0: byte 1,119's top bit was set in none of the 9,948 X-Wing fields
+and in 5,020 of the 10,052 ML-KEM-1024 fields. In bytes 1,120 to 1,407, X-Wing's random padding
+and part of ML-KEM-1024's compressed `c1`, the 11-bit groups of ML-KEM-1024 take the values with
+two preimages under Compress_11 more often: 0.770 of groups against 0.625. The two tests together
+classified 10,025 of the ML-KEM-1024 fields as ML-KEM-1024, and 179 of the X-Wing fields. So
+dropping the id and padding with random bytes does not hide which of these two suites a payment
+uses. Hiding it would also need the two ciphertexts to look alike as bytes, for instance with each
+encoded as uniform bytes, and neither suite encodes its ciphertext that way.
