@@ -278,6 +278,22 @@ docs move the input checks from tested to proved.
 Would show it wrong: a program's result differs from FIPS 203's check on some input (the
 counterexample then goes into the vectors); the proof needs an axiom beyond the three.
 
+Result, 2026-12-16 (`88ae0fc`, recorded in `2026-12-16-kem-ct-families.json`): done, in
+`spec/kem/KemImpl/Correct/MLKEMChecks.lean`, pinned in `Checks/Statements.lean`. One change to the
+claim: a program's lengths are fixed when it is built, so it reads a key of the right length and
+the type checks on the lengths are the caller's. `mlkem_ekCheck` and `mlkem_dkCheck` say that on
+a key of the right length the program sets `Mok` to 1 if FIPS 203's modulus check (Section 7.2)
+or hash check (Section 7.3) passes and to 0 if not; `mlkem_inputChecks` says that the length
+checks followed by the program (`progCheckEk`, `progCheckDk`, written by hand in Lean as
+`spec/kem/rust/src/lib.rs` writes them in Rust) return what `checkEncapsKey` and
+`checkDecapsInput` return, on every input, for ML-KEM-512, -768 and -1024. The specification is
+unchanged. Neither way to show it wrong happened: no counterexample, and the three theorems rest on
+Lean's three standard axioms. The record lists 1,555 theorems, none with `sorry`; the same 28
+`bv_decide` lemmas and theorems as before are the only ones on a further axiom. Audit claim C12,
+the README, the report (Sections 7, 13 and 15), the wallet README and the background note cite it at
+`4bdc549`; the Rust printed from the programs is still tested only, and the suites draft's
+obligations row waits for the authors.
+
 ### 10.3 The cost of hiding the suite id
 
 A measurement, not a claim. The suites' ciphertexts differ in length (1,120 bytes for X-Wing,
