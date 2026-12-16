@@ -656,6 +656,74 @@ info: KemImpl.Correct.xwing_refines : KemSpec.RefinesOn KemSpec.XWing.sizes
 #guard_msgs (whitespace := lax) in
 #check @KemImpl.Correct.xwing_refines
 
+/-! ## The input check programs compute FIPS 203's checks (`KemImpl/Correct/MLKEMChecks.lean`) -/
+/--
+info: def KemSpec.MLKEM.checkEncapsKey : KemSpec.MLKEM.Params → KemSpec.Bytes → Bool :=
+fun p ek =>
+  ByteArray.size ek == p.ekLen &&
+    have t := ByteArray.extract ek 0 (384 * p.k);
+    KemSpec.MLKEM.encodeVec 12 (KemSpec.MLKEM.decodeVec 12 p.k t) == t
+-/
+#guard_msgs (whitespace := lax) in
+#print KemSpec.MLKEM.checkEncapsKey
+/--
+info: def KemSpec.MLKEM.checkDecapsInput : KemSpec.MLKEM.Params → KemSpec.Bytes → KemSpec.Bytes → Bool :=
+fun p dk c =>
+  ByteArray.size c == p.ctLen && ByteArray.size dk == p.dkLen &&
+    KemSpec.MLKEM.H (ByteArray.extract dk (384 * p.k) (768 * p.k + 32)) ==
+      ByteArray.extract dk (768 * p.k + 32) (768 * p.k + 64)
+-/
+#guard_msgs (whitespace := lax) in
+#print KemSpec.MLKEM.checkDecapsInput
+/--
+info: def KemImpl.Correct.progCheckEk : KemSpec.MLKEM.Params → KemSpec.Bytes → Bool :=
+fun p ek =>
+  ByteArray.size ek == p.ekLen &&
+    (CT.run (KemImpl.MLKEM.ekCheckProg p) (KemImpl.Correct.progInputs [("ek", ek)])).get "Mok" == 1
+-/
+#guard_msgs (whitespace := lax) in
+#print KemImpl.Correct.progCheckEk
+/--
+info: def KemImpl.Correct.progCheckDk : KemSpec.MLKEM.Params → KemSpec.Bytes → KemSpec.Bytes → Bool :=
+fun p dk c =>
+  ByteArray.size c == p.ctLen && ByteArray.size dk == p.dkLen &&
+    (CT.run (KemImpl.MLKEM.dkCheckProg p) (KemImpl.Correct.progInputs [("dk", dk)])).get "Mok" == 1
+-/
+#guard_msgs (whitespace := lax) in
+#print KemImpl.Correct.progCheckDk
+/--
+info: KemImpl.Correct.mlkem_ekCheck : ∀ (p : KemSpec.MLKEM.Params),
+  p = KemSpec.MLKEM.mlkem512 ∨ p = KemSpec.MLKEM.mlkem768 ∨ p = KemSpec.MLKEM.mlkem1024 →
+    ∀ (ek : KemSpec.Bytes),
+      ByteArray.size ek = p.ekLen →
+        (CT.run (KemImpl.MLKEM.ekCheckProg p) (KemImpl.Correct.progInputs [("ek", ek)])).get "Mok" =
+          if KemSpec.MLKEM.checkEncapsKey p ek = true then 1 else 0
+-/
+#guard_msgs (whitespace := lax) in
+#check @KemImpl.Correct.mlkem_ekCheck
+/--
+info: KemImpl.Correct.mlkem_dkCheck : ∀ (p : KemSpec.MLKEM.Params),
+  p = KemSpec.MLKEM.mlkem512 ∨ p = KemSpec.MLKEM.mlkem768 ∨ p = KemSpec.MLKEM.mlkem1024 →
+    ∀ (dk : KemSpec.Bytes),
+      ByteArray.size dk = p.dkLen →
+        (CT.run (KemImpl.MLKEM.dkCheckProg p) (KemImpl.Correct.progInputs [("dk", dk)])).get "Mok" =
+          if
+              KemSpec.MLKEM.H (ByteArray.extract dk (384 * p.k) (768 * p.k + 32)) =
+                ByteArray.extract dk (768 * p.k + 32) (768 * p.k + 64) then
+            1
+          else 0
+-/
+#guard_msgs (whitespace := lax) in
+#check @KemImpl.Correct.mlkem_dkCheck
+/--
+info: KemImpl.Correct.mlkem_inputChecks : ∀ (p : KemSpec.MLKEM.Params),
+  p = KemSpec.MLKEM.mlkem512 ∨ p = KemSpec.MLKEM.mlkem768 ∨ p = KemSpec.MLKEM.mlkem1024 →
+    (∀ (ek : KemSpec.Bytes), KemImpl.Correct.progCheckEk p ek = KemSpec.MLKEM.checkEncapsKey p ek) ∧
+      ∀ (dk c : KemSpec.Bytes), KemImpl.Correct.progCheckDk p dk c = KemSpec.MLKEM.checkDecapsInput p dk c
+-/
+#guard_msgs (whitespace := lax) in
+#check @KemImpl.Correct.mlkem_inputChecks
+
 /-! ## Each program is constant time (one theorem per program and parameter set) -/
 
 -- CT.Check
