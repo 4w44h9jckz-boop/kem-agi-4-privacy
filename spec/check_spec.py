@@ -168,8 +168,20 @@ TERMS = [
               "SaltedFO.badH_le", "SaltedFO.badG_eq", "SaltedFO.cpa_false_le", "SaltedFO.badF_le", "SaltedFO.saltedFO_indcca"],
      "lean_defined": ["SaltedFO.gameP", "SaltedFO.chalF", "SaltedFO.fGame", "SaltedFO.badF", "SaltedFO.cpaExp",
                       "SaltedFO.cpaAdvantage", "SaltedFO.cpaRed"]},
-    {"term": "salted FrodoKEM's ciphertext-only anonymity, and its correctness",
-     "status": "assumed, neither proved nor cited: wanoAdvantageR is a named term of saltedFO_ano. Its IND-CCA is proved (previous term). Of the route to ciphertext-only anonymity, the decapsulation simulation is proved for one key pair (decaps_sim); its use under both keys, the anonymity game's challenge hops and LWE ciphertext pseudorandomness are not carried out"},
+    {"term": "salted FrodoKEM's transform over an abstract PKE that is delta-correct and gamma-spread at every key pair it outputs: ciphertext-only ANO-CCA (wanoAdvantageR) <= 2 * (delta * (qG + 1 + qD) + gamma * qD) + 2 * (delta * (qG + qD) + gamma * qD) + 2 * (qG / |Msg| + qH / |Seed|) + the sum over b of IND-CPA(cpaRed (redANOR b)) + PRCT(prctRed (redANOR b)), where PRCT is the advantage against the encryption's pseudorandom ciphertexts, qG = qG1 + qD1 + qG2 + qD2, qD = qD1 + qD2 and qH = qH1 + 2 * qD1 + qH2 + 2 * qD2, for an anonymity adversary whose two phases make qG1, qH1, qD1 and qG2, qH2, qD2 queries to the first oracle, the second oracle and decapsulation under either key, in the classical random oracle model; and IND-CPA <= the sum of two PRCT advantages",
+     "status": "proved (Privacy/SaltedFOANO.lean, saltedFO_wano, cpa_le_prct): AnoROM.hopR makes each fixed-bit game the IND-CCA game with a uniform key against redANOR b, which decapsulates under the other key itself; rnd_hop moves that game to rndFO, saltedFO with a uniform challenge, by decaps_sim_kg for each game, sf_hop and badF_le from the IND-CCA proof, and prctRed, a VCVio program that simulates the oracle and decapsulation without the secret key (prct_real, prct_rnd); against rndFO the anonymity game does not depend on the bit (anoExp_rnd). No term for a collision of the two public keys enters. redANOR's query bounds come from the adversary's (red_boundG, red_boundH, red_boundD). The model is SaltedFO.lean's. Classical random oracle",
+     "lean": ["SaltedFO.redANOR_rnd", "SaltedFO.anoExp_rnd", "SaltedFO.indExp_runR", "SaltedFO.sr_run",
+              "SaltedFO.gameR_boundG", "SaltedFO.gameR_boundD", "SaltedFO.cpa_le_prct", "SaltedFO.prct_real",
+              "SaltedFO.prct_rnd", "SaltedFO.rnd_hop", "SaltedFO.redANOR_pre_bound", "SaltedFO.redANOR_post_bound",
+              "SaltedFO.red_boundG", "SaltedFO.red_boundH", "SaltedFO.red_boundD", "SaltedFO.saltedFO_wano"],
+     "lean_defined": ["SaltedFO.rndFO", "SaltedFO.toRndI", "SaltedFO.toRndA", "SaltedFO.gameR",
+                      "SaltedFO.PRCTAdversary", "SaltedFO.prctExp", "SaltedFO.prctAdvantage", "SaltedFO.cpaToPrct",
+                      "SaltedFO.prctRed", "SaltedFO.isGA", "SaltedFO.isHA", "SaltedFO.isDA"]},
+    {"term": "salted FrodoKEM's transform under the same hypotheses: key-revealing ANO-CCA <= 6 * (delta * (qG + 1 + qD) + gamma * qD) + 2 * (delta * (qG + qD) + gamma * qD) + 6 * (qG / |Msg| + qH / |Seed|) + the sum over b of 3 * IND-CPA(cpaRed (redANOR b)) + PRCT(prctRed (redANOR b)), in the classical random oracle model",
+     "status": "proved (Privacy/SaltedFOANO.lean, saltedFO_ano_bound): saltedFO_ano's bound with its two IND-CCA terms bounded by saltedFO_indcca at redANOR's query bounds and its ciphertext-only term by saltedFO_wano. Classical random oracle",
+     "lean": ["SaltedFO.saltedFO_ano_bound"]},
+    {"term": "salted FrodoKEM's encryption: IND-CPA, pseudorandom ciphertexts, delta-correctness and gamma-spread, from LWE; and saltedFO's correctness",
+     "status": "assumed, neither proved nor cited: delta-correctness and gamma-spread are hypotheses of saltedFO_indcca, saltedFO_wano and saltedFO_ano_bound, IND-CPA and pseudorandom ciphertexts enter them as the named advantages of cpaRed and prctRed, and saltedFO's correctness is not stated"},
 ]
 EXPECTED_ERC_SWAP_FILE = "spec/vcvio/Privacy/Toy.lean"
 STANDARD = {"propext", "Classical.choice", "Quot.sound"}

@@ -305,6 +305,36 @@ import Privacy
 #print axioms PQSAP.SaltedFO.cpaExp
 #print axioms PQSAP.SaltedFO.cpaAdvantage
 #print axioms PQSAP.SaltedFO.cpaRed
+-- Salted FrodoKEM's transform: ciphertext-only and key-revealing anonymity from pseudorandom ciphertexts, IND-CPA, correctness error and spread, classical random oracle model (Privacy/SaltedFOANO.lean).
+#print axioms PQSAP.SaltedFO.rndFO
+#print axioms PQSAP.SaltedFO.toRndI
+#print axioms PQSAP.SaltedFO.toRndA
+#print axioms PQSAP.SaltedFO.redANOR_rnd
+#print axioms PQSAP.SaltedFO.anoExp_rnd
+#print axioms PQSAP.SaltedFO.gameR
+#print axioms PQSAP.SaltedFO.indExp_runR
+#print axioms PQSAP.SaltedFO.sr_run
+#print axioms PQSAP.SaltedFO.gameR_boundG
+#print axioms PQSAP.SaltedFO.gameR_boundD
+#print axioms PQSAP.SaltedFO.PRCTAdversary
+#print axioms PQSAP.SaltedFO.prctExp
+#print axioms PQSAP.SaltedFO.prctAdvantage
+#print axioms PQSAP.SaltedFO.cpaToPrct
+#print axioms PQSAP.SaltedFO.cpa_le_prct
+#print axioms PQSAP.SaltedFO.prctRed
+#print axioms PQSAP.SaltedFO.prct_real
+#print axioms PQSAP.SaltedFO.prct_rnd
+#print axioms PQSAP.SaltedFO.rnd_hop
+#print axioms PQSAP.SaltedFO.isGA
+#print axioms PQSAP.SaltedFO.isHA
+#print axioms PQSAP.SaltedFO.isDA
+#print axioms PQSAP.SaltedFO.redANOR_pre_bound
+#print axioms PQSAP.SaltedFO.redANOR_post_bound
+#print axioms PQSAP.SaltedFO.red_boundG
+#print axioms PQSAP.SaltedFO.red_boundH
+#print axioms PQSAP.SaltedFO.red_boundD
+#print axioms PQSAP.SaltedFO.saltedFO_wano
+#print axioms PQSAP.SaltedFO.saltedFO_ano_bound
 -- SAP receiver unlinkability (Privacy/Unlinkability.lean).
 #print axioms PQSAP.unlinkGame
 #print axioms PQSAP.unlinkAdvantage
