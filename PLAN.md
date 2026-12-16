@@ -212,19 +212,14 @@ with evidence that a script checks for completeness. This repository's wallet an
 pass the kit.
 
 Parts, in a new `checklist/`:
-- descriptors, in two layers. A KEM descriptor (`descriptors/kems/*.json`, in the format of 10.8) gives one KEM: its
-  sizes, the lengths of its seeded inputs (keygen and encapsulation), its NIST level, and, for a
-  hybrid, its components and combiner, its level being the lowest of its post-quantum components'.
-  It lists the KEM's security claims (IND-CCA, anonymity), each with a status (proved here, cited,
-  assumed or open) and where it is shown, and its implementations with their evidence. A protocol
-  descriptor (`descriptors/protocols/*.json`) holds the agility: the suites, each a suite id bound
-  to a KEM descriptor with a role (default, backup, retired); how the id is bound into the key
-  derivation; where the id and ciphertext sit in the envelope; the reserved and experimental ids;
-  the limit on active suites; and the deny and canary rules. The kit checks the descriptors
-  (references resolve, a hybrid's level follows its components, at most two active suites, the
-  default is a hybrid, every active suite's KEM has both claims with a source) and drives its
-  tests from them: the KEM inputs of step 11, the relabels of step 4, and the adapter's answers
-  compared with the declared sizes and ids
+- descriptors, in the format of 10.8: one per KEM (`descriptors/kems/*.json`), and a delivery
+  profile per protocol (`descriptors/profiles/*.json`) with its agility sub-part, which names its
+  suites by KEM descriptor id with a role (default, backup, retired) and the implementation each
+  runs, with its evidence. The kit checks them (references resolve, a hybrid's level follows its
+  components, at most two active suites, the default is a hybrid, every active suite's KEM has
+  both claims with a source), asks each adapter for its test receivers' descriptors and checks
+  them against their addresses, and drives its tests from them: the KEM inputs of step 11, the
+  relabels of step 4, and the adapter's answers compared with the declared sizes and ids
 - `steps.toml`: each step's number, its kind (tested, measured or declared) and, for a tested
   step, the checks that must pass, each with its procedure and its pass condition
 - vectors for the checks that need no adapter: the envelope's suite binding and an unknown suite
@@ -341,35 +336,43 @@ broken suite for a few settings; the report's Section 13 item cites it. With no 
 every block, the result must equal today's drill. The fork is attached only when this item
 starts.
 
-### 10.8 A KEM descriptor ERC, with the suites draft as its agility extension
+### 10.8 A delivery descriptor ERC, with KEM agility as its sub-part
 
-Claim: what a wallet, a contract or a checker needs to know about a KEM fits in one descriptor
-that does not depend on any protocol, and the suites draft's agility (suite ids, ordered lists,
-the KDF binding, deny lists and canaries) can be stated as an extension that refers to
-descriptors instead of fixing KEMs in its own table.
+Claim: everything a sender needs to deliver a ciphertext to a receiver fits in one descriptor,
+built from modules that do not depend on each other's choices. That is the channel description
+`desc` of the privacy kit (`background/pq-privacy-kit.md`, "Where the KEM sits"), whose hash the
+address carries. KEM agility (suite ids, the receiver's order, the binding of the id, deny lists,
+canaries, the pause rule) is one sub-part, so a protocol with one KEM uses the descriptor without
+it.
 
 Parts:
-- a base draft, `erc/erc-kem-descriptor.md`: a JSON descriptor of one KEM, with its name and
-  specification (with version), its kind (a primitive, or a hybrid with its components and
-  combiner), its NIST level (for a hybrid, the lowest of its post-quantum components'), its key,
-  ciphertext and secret sizes, the lengths and formats of its seeded inputs, its input checks,
-  and its security claims (property, model, status and source). Its id is the keccak256 of its
-  canonical encoding (RFC 8785), so a contract or another descriptor can name it in 32 bytes. A
-  hybrid names its components by id
-- the agility extension: a suite is a 1-byte id bound to a descriptor id, with the KDF binding and
-  the envelope layout; a receiver's list orders suites; the reserved and experimental ranges, the
-  deny list and the canaries stay as the suites draft states them. The suites draft's table
-  becomes a list of (id, descriptor id)
-- the kit's descriptors (10.1) are the first documents that follow the base draft, and its checks
-  of them are the base draft's validity rules
-- vectors: the canonical encoding and id of each descriptor in `checklist/descriptors/`
+- KEM descriptors: one JSON document per KEM, with its name and specification (with version), its
+  kind (a primitive, or a hybrid with its components by id and its combiner), its NIST level (for
+  a hybrid, the lowest of its post-quantum components'), its sizes, the lengths and forms of its
+  seeded inputs, and its input checks. Its id is the keccak256 of that part's canonical encoding
+  (RFC 8785). Security claims (property, model, status, source) annotate it outside the id
+- the delivery descriptor, in two layers. A profile, shared by a protocol's receivers: the
+  notification channel (a log on the ledger, a field of the protocol's own event, or a channel
+  off the ledger), the envelope's layout, the note encryption, the one-time address derivation,
+  and how the address commits to the receiver's part. The receiver's part: the profile's id, the
+  receiver's keys per suite (each naming a KEM descriptor), its spending keys, and the commitment
+- the agility sub-part, in the profile: the suite id's width and binding, reserved and
+  experimental ranges, what a receiver does with an unknown suite, the limit on active suites,
+  roles (default, backup, retired), and the deny, canary and pause rules; in the receiver's part,
+  the ordered list. The suites draft's meta-address (versions 1 and 2) and its version 3
+  commitment are encodings of the receiver's part under the ERC-5564 profile
+- the checklist kit (10.1) carries the first descriptors that follow it: the KEM descriptors, the
+  wallet's and Railgun's profiles, and each test receiver's part, which the kit checks against
+  the address the adapter gives
+- vectors: the canonical encoding and id of each KEM descriptor and profile
 
-Done when: the base draft and the extension are written, the kit's descriptors validate against
-the base draft's schema, and their ids are recorded with the vectors.
+Done when: the draft is written with its JSON schema; the kit's descriptors validate against it;
+each adapter's receivers give a descriptor whose keys, order and commitment match their address;
+the ids are recorded with the vectors.
 
-Would show it wrong: a field the kit or the wallet needs that the descriptor cannot state without
-naming a protocol; two descriptors of the same KEM with different ids (the canonical encoding
-then fails its purpose).
+Would show it wrong: something a sender of the wallet or of Railgun needs that the descriptor
+cannot state without naming the protocol in a module; two encodings of one KEM or profile with
+different ids.
 
 Order: after 10.1. The suites draft is edited only after the owner approves this item's text, and
 filing either draft is the owner's act.
@@ -385,8 +388,8 @@ filing either draft is the owner's act.
 
 - whether the draft makes the tested steps of 10.1 MUST requirements, with a Conformance section
   that points to the kit (an ERC edit)
-- whether the suites draft is restated as an extension of the descriptor draft (10.8), and filed
-  as one ERC or two
+- whether the suites draft becomes the agility sub-part of the delivery descriptor draft (10.8),
+  and whether they are filed as one ERC or two
 - whether to ask for a passing kit record before an audit or a grant
 - outside review of the draft, the code and the proofs, and following X-Wing's RFC
 
