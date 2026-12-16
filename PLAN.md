@@ -343,6 +343,28 @@ The choice of WOTS+ over keccak256 is because it verifies with the EVM's own has
 XMSS would carry more keys per account, but SHAKE is not an EVM opcode. The authors may pick
 another scheme before the work starts.
 
+Result, 2026-12-16 (`96aa4ea`, recorded in `2026-12-16-erc-behaviour-tests-2.json`; merged at
+`99bad15` and cited at `e2df343`): done. `wallet/contracts/WotsValidator.yul` verifies WOTS+
+with n = 32, w = 16 and len = 67 over FIPS 205's tweakable hash with keccak256; the devnode puts
+it in genesis and `FrameAccount.yul` reaches it by DELEGATECALL, with its secp256k1 paths
+unchanged. The account's slot 0 holds a commitment to the current public key, and a VERIFY frame
+approves only if the next frame calls `wotsAdvance(next)`, so each approved transaction moves
+the commitment. Behavior test E ran with both validators and all 41 checks passed. One frame
+transaction of 10,183,356 gas deployed the account, verified the stealth secp256k1 key, rotated
+to WOTS+ and wrote the entry; an update signed by the stealth ECDSA key and one signed by a spent
+one-time key were refused. A WOTS+ VERIFY frame used 68,405 and 69,909 gas against a 99,900
+limit, and the frame that moves the commitment 10,945. Neither way to show the claim wrong
+happened, with one bound: the all-zero digest would need 108,805 gas, so a digest exceeds the
+limit with probability 6.615e-29, and the wallet then lowers the limit by one and re-signs. Not
+handled: a WOTS+ transaction that is dropped or replaced before inclusion leaves its signature
+public while the commitment has not moved, so signing again with the same key reuses a one-time
+key; the wallet has to rebroadcast the same signed transaction instead of signing a
+replacement. The trace rules
+are `chain/devnode.py`'s reading of EIP-8141 at execution-specs `21f50fe`; no client mempool
+has run it. `wallet/README.md`, the README's step 7, the report, the audit package and the
+background notes cite the record. The suites draft is unchanged; a note in
+`notes/erc-and-post.md` leaves citing the validator to the authors.
+
 ### 10.5 Several payments to one receiver
 
 Claim: for `n` payments to one of two receivers, the unlinkability advantage is at most `n`
