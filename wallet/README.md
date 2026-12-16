@@ -397,8 +397,8 @@ and expands its 4x4 matrix. With libcrux's ML-KEM-1024 the same scan took 38 us 
 
 ### Scenarios
 
-Every check passes. Gas varies by a few dozen between runs, with the zero bytes of random keys and
-ciphertexts.
+Every check passes. Gas varies by up to about 200 between runs, with the zero bytes of random
+keys and ciphertexts.
 
 1. A payment under X-Wing, scanned and spent. Registering an entry listing X-Wing then ML-KEM-1024
    (2,825 bytes) cost 9,996,612 gas, almost all of it EIP-8037 state gas; with the candidate as the

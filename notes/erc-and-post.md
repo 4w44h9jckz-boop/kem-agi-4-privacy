@@ -23,6 +23,18 @@ whether it should. Its numbers come from these records, each with its commit, co
 The walk through this repository that `APPENDIX.md` held before the dry runs replaced it is now in
 each directory's README, `bench/README.md` and `spec/TUTORIAL.md`.
 
+## Where the draft's and the post's gas figures come from
+
+The suites draft's Cost section and `POST.md`'s keys-off-chain paragraph quote these, updated on
+2026-12-16 to the re-run on `kem-ct`. Within that run the same 2,825-byte entry cost 9,996,612 to
+9,996,768 gas, hence "up to about 200 gas between runs".
+
+| Figure | Record | Commit |
+|---|---|---|
+| draft: 9,996,612 to register; 255,862 and 266,831 to pay; 10,181,680 for the first frame transaction | `bench/results/2026-12-16-wallet-scenarios.json`, scenarios 1, 2 and 6 | `c3eeb13` |
+| draft: 196,497 without the registry write and 10,107,671 for a version 2 entry (test E); 129,593, 9,996,708 and 31,685 for the commitment (test F), which `POST.md` also quotes | `bench/results/2026-12-16-erc-behaviour-tests.json` | `c3eeb13` |
+| draft: 41,929,926 and 731,912 with the candidate, which the default build leaves out | `bench/results/2026-11-30-wallet-scenarios-4.json` | `074fdbb` |
+
 ## Open in the suites draft
 
 - the suites draft pins X-Wing at draft-connolly-cfrg-xwing-kem-06 (the owner's choice,

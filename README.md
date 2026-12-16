@@ -4,6 +4,42 @@ Companion repository for a post on KEM agility for privacy protocols: swapping t
 carries a secret from a sender to a receiver, quickly and without a new circuit or contract, and
 keeping its ciphertexts out of centralized and permanent storage as a hedge for when a KEM breaks.
 
+## What this repository adds
+
+The Ethereum standards surveyed in `STATE-OF-KEM-AGILITY.md` tie each KEM to a scheme of its own.
+ERC-5564 specifies one scheme per `schemeId`, ERC-6538 keeps one entry per registrant and scheme,
+with no order across schemes, and ERC-8441 adds one post-quantum scheme, so a later KEM needs
+another ERC and a new entry from every receiver. This repository adds:
+
+- a draft standard for KEM agility in a privacy protocol (`erc/`): suite ids, the receiver's
+  ordered list of suites in one registry entry, the sender's deny list and pause rule, canaries
+  that signal a break from the chain alone, and an envelope that binds the suite id into the key
+  derivation. It comes with conformance vectors (`erc/assets/vectors/`), a reference
+  implementation (`wallet/`) and nine behavior tests.
+- dry runs of a swap that anyone can re-run: one receiver from prepare to retire, on a chain with
+  EIP-8141 frame transactions; a KEM swap inside Railgun, with the post-quantum ciphertext in its
+  memo and its circuit and contracts unchanged; and 100 receivers leaving a broken suite, in a
+  fork of Kohaku's `kohaku-rs`, where the 90 prepared receivers send no transaction.
+- machine-checked proofs about the suites and the protocol around them: every payment is found
+  and spendable under any deny list (`spec/lean/`); X-Wing's IND-CCA from either half and its
+  ANO-CCA from stated assumptions on ML-KEM-768, in the classical random oracle model; and the
+  unlinkability of one stealth payment from the suite's IND-CCA and ANO-CCA (`spec/vcvio/`).
+- a Lean specification of ML-KEM and X-Wing that a faster implementation can later be proved
+  against (`RefinesOn` in `spec/kem/KemSpec/Refine.lean`), and `kem-ct`, Rust printed from Lean
+  programs. Lean proves those programs constant time in its leakage model, with encapsulation's
+  timing independent of the receiver's public key except with probability 2^-261.24 per matrix
+  entry, and proves that they compute the specification on every input where each matrix entry
+  samples within 1,029 SHAKE128 blocks, which an entry exceeds with probability 2^-275,393.57.
+  libcrux (F*), SymCrypt (Lean) and Jazzline (EasyCrypt) verify ML-KEM or X-Wing code too; here
+  the specification, both proofs and the code come from one Lean development. The printer from
+  Lean to Rust has no proof, so its output is tested against the programs and six other
+  implementations.
+- re-runs of those projects' published proofs, and a census of the ciphertexts that ERC-5564,
+  Umbra and Railgun have already stored on Ethereum, each with its record in `bench/results/`.
+
+Nobody outside this repository has reviewed this work yet. The KEMs, X-Wing's combiner and stealth
+addresses themselves come from the works cited in the report.
+
 - `STATE-OF-KEM-AGILITY.md`: a report on where KEM agility for privacy protocols stands in
   December 2026: deployments, standards, proofs, implementations, the dry runs here and what is
   open

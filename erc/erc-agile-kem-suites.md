@@ -501,17 +501,17 @@ For the ERC-5564 profile, on a local chain running the execution specifications 
 
 | step | gas |
 |---|---|
-| registering an entry listing `0x01` and `0x03` (2,825 bytes) | 9,996,696 |
+| registering an entry listing `0x01` and `0x03` (2,825 bytes) | 9,996,612 |
 | paying under `0x01`: transfer to a fresh stealth address and announcement | 255,862 |
-| paying under `0x03`, with a 1,591-byte envelope (5-byte note) | 266,855 |
-| a `0x02`-spending-scheme account's first transaction: deploy, verify the signer, rotate the validator and write that entry | 10,181,656 |
-| the same first transaction without the registry write | 196,509 |
+| paying under `0x03`, with a 1,591-byte envelope (5-byte note) | 266,831 |
+| a `0x02`-spending-scheme account's first transaction: deploy, verify the signer, rotate the validator and write that entry | 10,181,680 |
+| the same first transaction without the registry write | 196,497 |
 
 State gas for the registry entry dominates, in the fourth row too.
-A version 2 entry listing spending schemes `0x02` then `0x01` and the same suites is 2,865 bytes and costs 10,107,659 gas. With the candidate of Section 2.1, a 12,061-byte entry costs 41,929,926 gas to register and a payment 731,912.
-Figures vary by a few dozen gas between runs, with the zero bytes of random keys and ciphertexts.
+A version 2 entry listing spending schemes `0x02` then `0x01` and the same suites is 2,865 bytes and costs 10,107,671 gas. With the candidate of Section 2.1, a 12,061-byte entry costs 41,929,926 gas to register and a payment 731,912.
+Figures vary by up to about 200 gas between runs, with the zero bytes of random keys and ciphertexts.
 These figures are not mainnet prices and will move with any repricing.
-A version 3 commitment replaces such an entry with 31 bytes in one storage slot: 129,605 gas to register, against 9,996,732 for the same entry in full on the same chain, and 31,685 gas to replace.
+A version 3 commitment replaces such an entry with 31 bytes in one storage slot: 129,593 gas to register, against 9,996,708 for the same entry in full on the same chain, and 31,685 gas to replace.
 
 ## Backwards Compatibility
 
