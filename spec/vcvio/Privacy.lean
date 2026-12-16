@@ -14,4 +14,5 @@ import Privacy.HybridANOCCA
 import Privacy.SaltedFO
 import Privacy.Unlinkability
 import Privacy.UnlinkabilityROM
+import Privacy.UnlinkabilityMulti
 import Privacy.Toy

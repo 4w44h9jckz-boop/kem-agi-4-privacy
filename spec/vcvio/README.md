@@ -5,9 +5,10 @@ Mathlib through VCVio's pin) that imports the core model in `spec/lean` by path.
 Section 2.2 of `erc/erc-agile-kem-suites.md`, which requires every suite's KEM to be IND-CCA and
 ANO-CCA with published proofs. It defines the ERC's suite type, `ERCSuite`, and proves, in the
 classical random oracle model, X-Wing's IND-CCA from either half, its ANO-CCA, and receiver
-unlinkability for one payment, each from named assumptions; ML-KEM's own IND-CCA and ANO-CCA are
-cited as assumptions. The table under "Proved, assumed and open" gives each term's status, and
-`spec/TUTORIAL.md` walks through the package for a reader new to Lean.
+unlinkability for one payment and, by a hybrid over the payments, for `n` payments, each from
+named assumptions; ML-KEM's own IND-CCA and ANO-CCA are cited as assumptions. The table under
+"Proved, assumed and open" gives each term's status, and `spec/TUTORIAL.md` walks through the
+package for a reader new to Lean.
 
 ```bash
 cd spec/vcvio && lake update && lake build
@@ -20,8 +21,8 @@ python3 spec/check_spec.py "$(command -v lake)" --privacy
 `lake update` fetches VCVio and Mathlib's prebuilt cache. `check_spec.py --privacy` builds the
 package (`PrivacyChecks/Axioms.lean` fails the build if any declaration under `Privacy/` rests on
 an axiom other than Lean's standard three), runs `Axioms.lean` and records the table of terms
-below in `bench/results/`. The latest record is `bench/results/2026-12-12-lean-spec-check.json`,
-at `80cbb4c`: every check passes, and every declaration rests only on Lean's standard axioms. No
+below in `bench/results/`. The latest record is `bench/results/2026-12-16-lean-spec-check.json`,
+at `58bd67e`: every check passes, and every declaration rests only on Lean's standard axioms. No
 assumption is an `axiom` or a `sorry`.
 
 | file | contents |
@@ -41,6 +42,7 @@ assumption is an `axiom` or a `sorry`.
 | `Privacy/MLKEMCollision.lean` | that collision term for ML-KEM, on VCVio's model of FIPS 203's internal algorithms, from the collision resistance of ML-KEM's shared-secret derivation, and X-Wing's ANO-CCA with it in place, proved |
 | `Privacy/Unlinkability.lean` | SAP receiver unlinkability for one payment, proved for a suite's KEM in the standard model |
 | `Privacy/UnlinkabilityROM.lean` | the same for a KEM that queries a random oracle, and for X-Wing's suite, proved |
+| `Privacy/UnlinkabilityMulti.lean` | SAP receiver unlinkability for `n` payments to one of two receivers, `n` times the one-payment bound by a hybrid over the payments, in both models and for X-Wing's suite, proved |
 | `Privacy/SaltedFO.lean` | salted FrodoKEM's transform as a KEM in the random oracle model; its key-revealing ANO-CCA from its IND-CCA and ciphertext-only anonymity, proved |
 | `Privacy/Toy.lean` | a toy family of `ERCSuite`s, and a measured swap into it (`SwapERC.lean`) |
 
@@ -87,6 +89,7 @@ hash by a random oracle, but cannot swap in another KEM.
 | the hybrid's ciphertext-only anonymity from its halves' (Bao and Pan's structure) | proved for X-Wing in the random oracle model, from the first half's `openAnoAdvantage` (`XWingROM.wano_eq`), or from its wANO-PCA and a decapsulation-collision term (`XWingROM.xwing_wano_pca`). Bao and Pan's Lemma 3 bounds it from wANO-PCA of both halves with no collision term; the reduction here needs one. In the standard model, with a PRF combiner, stated, not proved |
 | SAP receiver unlinkability for one payment, the derivations a random oracle: at most `IND-CCA(redInd true) + IND-CCA(redInd false) + 2 (q₁ + q₂) / \|SS\| + ANO-CCA(redAno)` for `q₁` and `q₂` derivation queries | proved (`unlinkability`) for a suite's KEM in the standard model, when the tweak hides the spending key (`TweakHides`), which follows from the tweaks acting transitively on the spending keys (`tweakHides_of_transitive`); on the suite's own terms for ML-KEM-1024's and the toy suites (`unlinkabilityBound_ofCited`) |
 | the same bound for a KEM that queries a random oracle, every advantage in the random oracle model, the reductions passing the adversary's oracle queries through | proved (`UnlinkROM.unlinkabilityR`) for a KEM whose key generation makes no oracle query, under `TweakHides`; for X-Wing's suite with the combiner as the oracle (`UnlinkROM.xwing_unlinkability`), and on the suite's own terms, through its `ind_cca` and `ano_cca` fields (`UnlinkROM.xwingSuite_unlinkability`); the oracle is classical |
+| SAP receiver unlinkability for `n` payments to one of two receivers: at most the sum over `i < n` of the one-payment bound for the reduction `redHyb A n i`, each term with `Q + n - 1` derivation queries for an adversary that makes `Q` in all | proved (`UnlinkMulti.multi_unlinkability`, and as `n` times a one-payment bound `UnlinkMulti.multi_le_mul`) for a suite's KEM in the standard model, from `unlinkability` with its assumptions and no other; on the suite's own terms for the cited suites (`UnlinkMulti.multi_unlinkability_ofCited`); in the random oracle model from `unlinkabilityR` (`UnlinkMulti.multi_unlinkabilityR`, `UnlinkMulti.multi_le_mulR`), and for X-Wing's suite (`UnlinkMulti.xwing_multi_unlinkability`, `UnlinkMulti.xwingSuite_multi_unlinkability`). No scanning oracle; the oracle is classical |
 | salted FrodoKEM's transform (`SaltedFO.saltedFO`, an abstract model of `spec/kem/KemSpec/Frodo.lean`'s encapsulation): key-revealing ANO-CCA at most twice IND-CCA plus ciphertext-only anonymity, random oracle model | proved (`SaltedFO.saltedFO_ano`) |
 | salted FrodoKEM's IND-CCA and ciphertext-only anonymity | not proved, not cited: named terms in `SaltedFO.saltedFO_ano`. The decapsulation simulation from the oracle's table, the correctness error, the spread of the encryption and LWE ciphertext pseudorandomness are not formalized |
 
@@ -318,6 +321,33 @@ make no oracle query. `UnlinkROM.xwing_unlinkability` instantiates it for `xwing
 `xwingSuite`'s model, and `UnlinkROM.xwingSuite_unlinkability` bounds the IND-CCA and ANO-CCA
 terms by the suite's fields.
 
+`Privacy/UnlinkabilityMulti.lean` extends both to `n` payments to one of the two receivers. The
+adversary sees the receivers' meta-addresses, then each payment's ciphertext, view tag and stealth
+key in turn (a step per payment, told its index), and guesses which receiver was paid all `n`
+times. Hybrid `k` pays receiver 1 for the first `k` payments and receiver 0 for the rest. The
+reduction for hybrid `i`, `redHyb A n i`, computes payments `0, ..., i - 1` to receiver 1 from the
+public keys, passes its own challenge on as payment `i`, and computes payments `i + 1, ..., n - 1`
+to receiver 0; its game is hybrid `i + 1` with receiver 1 paid and hybrid `i` with receiver 0
+(`UnlinkMulti.oneFixed_red`). VCVio's `Measure.boolDist_le_sum_range` sums the `n` steps
+(`UnlinkMulti.multi_le_sum`). For an adversary whose first phase, step `j` and guess make at most
+`q₀`, `qs j` and `qg` derivation queries, with `Q = q₀ + ∑_{j < n} qs j + qg`
+(`UnlinkMulti.multi_unlinkability`):
+
+```
+multiUnlinkAdvantage A n ≤ ∑_{i < n} (IND-CCA(redInd true (redHyb A n i))
+                                      + IND-CCA(redInd false (redHyb A n i))
+                                      + 2 (Q + n - 1) / |SS| + ANO-CCA(redAno (redHyb A n i)))
+```
+
+Each reduction makes the adversary's derivation queries and one for each of the `n - 1` payments
+it computes, `Q + n - 1` in all whatever `i` is (`UnlinkMulti.budget_sum`).
+`UnlinkMulti.multi_le_mul` states the result as `n` times a one-payment bound: if every
+one-payment adversary that makes `q` derivation queries has advantage at most `δ q`, an adversary
+against `n` payments has advantage at most `n * δ (Q + n - 1)`. The hybrid uses no assumption
+beyond the one-payment theorem's.
+`UnlinkMulti.multi_unlinkabilityR` and `UnlinkMulti.xwing_multi_unlinkability` do the same in the
+random oracle model, where the reductions' encapsulations also query the model's oracle.
+
 ## Salted FrodoKEM
 
 `Privacy/SaltedFO.lean` models salted FrodoKEM's encapsulation (`spec/kem/KemSpec/Frodo.lean`)
@@ -348,7 +378,6 @@ remains:
 - ML-KEM-768's wANO-PCA (`pcaAdvantage`) and the collision resistance of `keyFn` and `hk`
   (`MLKEMCollision.lean`), assumed; and a link from VCVio's model of FIPS 203's internal
   algorithms, with its primitives abstract, to the bytes of `spec/kem` or an implementation
-- unlinkability for several payments to one receiver
 - salted FrodoKEM's IND-CCA and ciphertext-only anonymity (`SaltedFO.lean`): the decapsulation
   simulation, the correctness error and spread terms, and LWE ciphertext pseudorandomness
 
