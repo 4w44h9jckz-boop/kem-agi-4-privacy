@@ -12,7 +12,7 @@ decoded as a meta-address (versions 1 and 2) to count the suites it lists; a ver
 commitment, whose list is off chain and is counted as such. It prints JSON; nothing is scored.
 Standard library only.
 """
-import argparse, json, os, ssl, sys, time, urllib.error, urllib.request
+import argparse, datetime, json, os, platform, shlex, ssl, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
 from collections import Counter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -38,8 +38,10 @@ def _open(req):
         try:
             return json.load(urllib.request.urlopen(req, context=_ctx() if req.full_url.startswith("https") else None, timeout=120))
         except urllib.error.HTTPError as e:
-            if wait is None or not (e.code == 429 or e.code >= 500):
-                raise
+            reset = e.headers.get("x-ratelimit-reset")
+            if wait is None or not (e.code == 429 or e.code >= 500) or (reset and int(reset) > 120_000):
+                raise RuntimeError(f"{urllib.parse.urlsplit(req.full_url).hostname}: HTTP {e.code}"
+                                   + (f", rate limit resets in {int(reset) // 1000} s" if reset else "")) from None
             time.sleep(wait)
 
 
@@ -190,5 +192,20 @@ if __name__ == "__main__":
     ap.add_argument("--registry")
     ap.add_argument("--from-block", type=int, default=0)
     ap.add_argument("--mainnet", action="store_true")
+    ap.add_argument("--record", help="also write a record here, with the commit and the command")
     a = ap.parse_args()
-    print(json.dumps(mainnet() if a.mainnet else local(a.rpc, a.announcer, a.registry, a.from_block), indent=2))
+    out = mainnet() if a.mainnet else local(a.rpc, a.announcer, a.registry, a.from_block)
+    print(json.dumps(out, indent=2))
+    if a.record:
+        repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        git = lambda *x: subprocess.run(["git", *x], cwd=repo, capture_output=True, text=True).stdout.strip()
+        rec = {"what": "checklist/monitor.py: announcements and registry entries counted by scheme id"
+                       + (" on mainnet's ERC-5564 announcer and ERC-6538 registry; aggregate counts only" if a.mainnet else ""),
+               "retrieved": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+               "commit": git("rev-parse", "HEAD"),
+               "uncommitted_changes_in_checked_code": git("status", "--porcelain", "--", "checklist/monitor.py", "checklist/kitlib.py").splitlines(),
+               "command": "python3 " + " ".join(shlex.quote(x) for x in sys.argv),
+               "machine": {"platform": platform.platform(), "python": platform.python_version()},
+               "result": out}
+        with open(a.record, "w") as f:
+            f.write(json.dumps(rec, indent=1) + "\n")
