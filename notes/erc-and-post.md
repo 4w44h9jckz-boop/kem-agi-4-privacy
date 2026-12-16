@@ -67,6 +67,19 @@ The suites draft's Cost section and `POST.md`'s keys-off-chain paragraph quote t
   ML-KEM-1024 and Jazzline's X-Wing, with their proofs. Whether the row keeps both, and its text,
   are the authors' decisions.
 
+## Open in the delivery descriptor draft
+
+- `erc/erc-delivery-descriptor.md` (PLAN 10.8) states KEM agility as an optional part of a
+  delivery profile. The suites draft is unchanged: it does not cite the descriptor draft, and its
+  ERC-5564 profile (Section 10) still states the envelope, meta-address and lists in its own
+  text. Whether the suites draft should refer to the descriptor draft, and whether the two are
+  filed as one ERC or two, are the authors' decisions; the suites draft is not edited until they
+  approve the descriptor draft's text.
+- the draft's ids hash RFC 8785 canonical JSON with keccak256. The vectors check two
+  canonicalizers and two JSON Schema validators (`bench/results/2026-12-16-delivery-descriptor.json`);
+  a canonicalizer that disagrees on numbers is the known risk, so the draft forbids floating point
+  numbers and `checklist/kitlib.py`'s canonicalizer rejects them.
+
 ## What the texts may say about the Lean proofs
 
 These hold for every text that cites `spec/vcvio/`: the draft, the post, the appendix and the

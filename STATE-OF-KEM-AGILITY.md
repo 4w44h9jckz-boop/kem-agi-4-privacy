@@ -970,10 +970,14 @@ wallet passes all 69 of its checks. The Railgun drill passes all 38 of its adapt
 declaration leaves step 11 open, since the drill's combiner has no proof of IND-CCA or anonymity
 and FrodoKEM-640 has no seeded inputs or second implementation there, and its adapter has no
 registry or canary operations, so step 7 is declared not applicable and step 12 open (record
-`2026-12-16-checklist.json`). On mainnet, the kit's monitor counts 328 ERC-5564 announcements and
+`2026-12-16-checklist-2.json`). The kit's descriptors follow a second draft in the companion
+repository, `erc/erc-delivery-descriptor.md`, which puts what a sender needs to deliver a
+ciphertext to a receiver in one document, with KEM agility as an optional part; the kit's 8 KEM
+descriptors and 3 delivery profiles meet it, and each receiver's part matches the receiver's
+address (record `2026-12-16-delivery-descriptor.json`). On mainnet, the kit's monitor counts 328 ERC-5564 announcements and
 16 current ERC-6538 registry entries by scheme id, and none is under `0x50514147`, the experimental
-scheme id under which the companion wallet's announcements carry a suite id (record
-`2026-12-16-mainnet-monitor.json`). A team runs the kit on its own code, and the repository
+scheme id under which the companion wallet's announcements carry a suite id (records
+`2026-12-16-mainnet-monitor.json` and `-2`, the second up to block 26,643,253). A team runs the kit on its own code, and the repository
 publishes no declaration for a deployed protocol.
 
 ## 15. How to check this report
@@ -1003,9 +1007,13 @@ it ran at, the command and its inputs, and none is overwritten by a later run.
 | `2026-12-16-wallet-scenarios.json` | `c3eeb13` | the eight wallet scenarios again, on `kem-ct` |
 | `2026-12-16-checklist.json` | `7fa20d7` | the checklist kit on the wallet, the control and the Railgun drill |
 | `2026-12-16-mainnet-monitor.json` | `0737ce3` | the kit's monitor on mainnet's ERC-5564 announcer and ERC-6538 registry, counted by scheme id |
+| `2026-12-16-checklist-2.json` | `7da2bb4` | the checklist kit again, with descriptors in the delivery descriptor draft's format |
+| `2026-12-16-mainnet-monitor-2.json` | `7da2bb4` | the monitor again, with the same counts |
+| `2026-12-16-delivery-descriptor.json` | `7da2bb4` | the delivery descriptor draft's vectors, ids and invalid cases, checked by two JSON Schema validators |
 
-The draft standard is `erc/erc-agile-kem-suites.md` in the same repository, and copies of ERC-5564,
-ERC-6538 and ERC-8441 (CC0) are next to it.
+The draft standard is `erc/erc-agile-kem-suites.md` in the same repository, the delivery descriptor
+draft is `erc/erc-delivery-descriptor.md`, and copies of ERC-5564, ERC-6538 and ERC-8441 (CC0) are
+next to them.
 
 ## References
 

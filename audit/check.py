@@ -46,10 +46,12 @@ RECORDS = {
     "2026-12-16-wallet-scenarios.json": ["wallet/src", "wallet/Cargo.toml", "wallet/Cargo.lock", "chain",
                                          ":(exclude)*.md"],
     "2026-12-16-e2e.json": ["wallet/src", "wallet/Cargo.toml", "wallet/Cargo.lock", "chain", ":(exclude)*.md"],
-    "2026-12-16-checklist.json": ["checklist", "wallet/src", "wallet/Cargo.toml", "wallet/Cargo.lock", "railgun/src",
-                                  "chain", "erc/assets/vectors", "wallet/tests/fixtures", ":(exclude)*.md",
-                                  ":(exclude)checklist/declarations", ":(exclude)checklist/check.py"],
-    "2026-12-16-mainnet-monitor.json": ["checklist/monitor.py", "checklist/kitlib.py"],
+    "2026-12-16-checklist-2.json": ["checklist", "wallet/src", "wallet/Cargo.toml", "wallet/Cargo.lock", "railgun/src",
+                                    "chain", "erc/assets/vectors", "wallet/tests/fixtures", "erc/assets/delivery-descriptor/schema",
+                                    ":(exclude)*.md", ":(exclude)checklist/declarations", ":(exclude)checklist/check.py"],
+    "2026-12-16-mainnet-monitor-2.json": ["checklist/monitor.py", "checklist/kitlib.py"],
+    "2026-12-16-delivery-descriptor.json": ["checklist/kitlib.py", "checklist/descriptors", "erc/assets/delivery-descriptor",
+                                            "erc/assets/vectors/meta_address.json", ":(exclude)*.md"],
 }
 
 failed = []
@@ -125,10 +127,12 @@ for rec, paths in RECORDS.items():
     ok = d.get("pass", d.get("all_pass", d.get("all_expectations_met", True)))
     report(ok is not False, f"{rec} passed (commit {commit[:7]})")
     kind = re.sub(r"-\d+$", "", rec[11:-5])
-    same = sorted(json.loads(q.read_text()).get("retrieved", "") + " " + q.name
-                  for q in results.glob(f"*-{kind}*.json")
-                  if re.fullmatch(rf"\d{{4}}-\d\d-\d\d-{re.escape(kind)}(-\d+)?\.json", q.name))
-    newest = same[-1].split(" ")[-1] if same else rec
+    # Newest by retrieval time, then by date and the -N suffix of the name (no suffix is 1).
+    order = lambda q: (json.loads(q.read_text()).get("retrieved", ""), q.name[:10],  # noqa: E731
+                       int(m.group(1)) if (m := re.search(r"-(\d+)\.json$", q.name[11:])) else 1)
+    same = sorted((q for q in results.glob(f"*-{kind}*.json")
+                   if re.fullmatch(rf"\d{{4}}-\d\d-\d\d-{re.escape(kind)}(-\d+)?\.json", q.name)), key=order)
+    newest = same[-1].name if same else rec
     if newest != rec:
         report(False, f"{rec} is the newest {kind} record", f"newer: {newest}")
     changed = git("diff", "--name-only", commit, "--", *paths).split()

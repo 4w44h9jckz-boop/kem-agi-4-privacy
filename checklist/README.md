@@ -24,9 +24,11 @@ a deployed protocol.
   suites or more, and the announcements per suite. It runs on a local chain (through the adapter's
   `chain`) and on mainnet's two singletons, where it counts by scheme id and attributes nothing.
 - `check.py`: checks each declaration against `steps.toml` and the kit's record.
-- `kitlib.py`: Keccak-256, the canonical JSON of the descriptors, and the descriptor rules.
+- `kitlib.py`: Keccak-256, the canonical JSON of the descriptors, the delivery descriptor draft's
+  validity rules, the checklist's rules for a profile, and the decoding of addresses by a
+  profile's forms.
 - `descriptors/`: a descriptor per KEM (`kems/`) and a delivery profile per protocol
-  (`profiles/`), in the format below.
+  (`profiles/`), in the format of the delivery descriptor draft (below).
 - `declarations/`: `wallet.toml` and `railgun-drill.toml`.
 - `adapters/`: the wallet's (Rust, its own crate, so `wallet/` is unchanged), Railgun's
   (JavaScript), and the reference KEMs (`noble.mjs`, noble-post-quantum as pinned in
@@ -57,6 +59,17 @@ python3 checklist/monitor.py --mainnet --record bench/results/DATE-mainnet-monit
 python3 checklist/check.py
 ```
 
+The kit validates descriptors with the `jsonschema` package (4.26.0 here). The draft's vectors
+and their JavaScript cross-check run apart from the kit:
+
+```bash
+(cd erc/assets/delivery-descriptor/crosscheck && npm ci)
+```
+
+```bash
+python3 erc/assets/delivery-descriptor/vectors.py --record bench/results/DATE-delivery-descriptor.json
+```
+
 `DIR` holds NIST ACVP-Server's ML-KEM `keyGen` and `encapDecap` `internalProjection.json` files,
 as `spec/kem/` uses them; the record lists their SHA3-256. Without `--acvp` the ACVP checks do not
 run. `--adapters` picks among `wallet`, `control` and `railgun`; another protocol's adapter runs
@@ -66,7 +79,7 @@ a run makes two.
 
 ## Results
 
-Record `bench/results/2026-12-16-checklist.json`, at `7fa20d7`, 90 seconds on one machine:
+Record `bench/results/2026-12-16-checklist-2.json`, at `7da2bb4`, 96 seconds on one machine:
 
 | Adapter | Checks passed | Gaps |
 |---|---|---|
@@ -81,9 +94,11 @@ checks), and the wallet's and the reference's X-Wing pass the 3 vectors of draft
 draft-11. Railgun's ML-KEM-768, which takes kemtool's 32-byte seeds instead of FIPS 203's inputs,
 encapsulates to the reference's keys and decapsulates the reference's ciphertexts.
 
-All 8 KEM descriptors pass. The wallet's profile passes all 24 rules. The Railgun drill's fails 5
-of its 24, all under step 11: IND-CCA and ANO-CCA are open for both hybrids, and FrodoKEM-640 has no
-seeded inputs.
+All 8 KEM descriptors and all 3 profiles meet the draft's schemas and validity rules. On the
+checklist's rules, the wallet's profile passes all 12. The Railgun drill's fails 5 of its 12, all
+under step 11: IND-CCA and ANO-CCA are open for both hybrids, and FrodoKEM-640 has no seeded
+inputs. In step 6, every test receiver's part (a `receiver/v1` descriptor built from `describe`)
+meets the draft's schema and matches the receiver's address, decoded by the profile's forms.
 
 `check.py` passes both declarations. The wallet meets 12 steps; step 12 is open, since how often a
 wallet reads the canary is not set here, and step 14 does not apply. The Railgun drill meets 10;
@@ -92,8 +107,8 @@ steps 11 and 12 are open, and steps 7 and 14 do not apply.
 The first run found that Railgun's `pq.js` threw a TypeError when kemtool refused a key that fails
 FIPS 203's modulus check, where it should refuse the key; it now raises a clear error (`cfb3fc0`).
 
-On mainnet (`bench/results/2026-12-16-mainnet-monitor.json`, read on 2026-12-16 with the head at
-block 26,643,055), ERC-5564's announcer holds 328 announcements between blocks 21,140,089 and
+On mainnet (`bench/results/2026-12-16-mainnet-monitor-2.json`, read on 2026-12-16 with the head at
+block 26,643,253), ERC-5564's announcer holds 328 announcements between blocks 21,140,089 and
 26,596,580, which is 762 days and 0.43 announcements a day, with 27,719 bytes of ephemeral keys and
 metadata: 325 under scheme id 1, 1 under scheme id 3 and 2 under one 32-byte scheme id. ERC-6538's
 registry holds 16 current entries, 15 under scheme id 1 and 1 under scheme id 3. None of either is
@@ -152,29 +167,19 @@ other's keys.
 
 ## Descriptors
 
-The descriptors follow the delivery descriptor of PLAN 10.8, a draft: everything a sender needs
-to deliver a ciphertext to a receiver, in independent parts, with KEM agility as one of them.
-
-A KEM descriptor (`"descriptor": "kem/v1"`) has a `kem` object with the KEM's name,
-specification, kind (primitive or hybrid), whether it is post-quantum, its NIST level, its sizes,
-its seeded inputs, its input checks, and for a hybrid its components by id, its combiner and its
-layout. Its id is the Keccak-256 of the RFC 8785 canonical JSON of `kem` (no floats appear).
-`claims` and `notes` sit outside the id: each claim gives a property (IND-CCA, ANO-CCA), a status
-(proved-here, cited, assumed or open), a source and, for proved-here, the files. So a new proof
-changes a claim without changing the KEM's id.
-
-A delivery profile (`"descriptor": "delivery-profile/v1"`) has a module for each part a sender
-needs: the notification channel and its fields, the envelope's layout, the derivation of the
-one-time key and the note key from the shared secret, the note's encryption, the one-time
-address, the address and how it commits to the receiver's list, and the agility part: the suite
-id's size, reserved and experimental ids, where the suite id is bound, what to do with an unknown
-suite, whose order the sender follows, at most two active suites, the deny, canary and pause
-rules, and the suites, each with its id, its KEM descriptor's id, its role (default, backup or
-retired), the component whose key the address lists for a hybrid with a fixed classical half, and
-its implementation with code and evidence. Its id is the Keccak-256 of its canonical JSON.
-
-The receiver's part is what an adapter's `describe` returns: the suites and keys in the
-receiver's order and the commitment its address carries. The kit checks it against the address.
+The descriptors follow the delivery descriptor draft, `erc/erc-delivery-descriptor.md`, whose
+schemas, vectors and cross-check are in `erc/assets/delivery-descriptor/`. A KEM descriptor
+(`kem/v1`) is identified by the Keccak-256 of the RFC 8785 encoding of its `kem` part; its
+`claims` (a property, a status of proved-here, cited, assumed or open, a source, and for
+proved-here the files) sit outside the id, so a new proof changes a claim and leaves the id. A
+delivery profile (`delivery-profile/v1`) is identified the same way by its `profile` part, which
+holds a module for each part a sender needs: the notification channel and its fields, the
+envelope's fields, the derivations, the note encryption, the one-time address, the match rule,
+the address forms and their commitment, and either one KEM or the agility part (the suite table
+with roles and KEM descriptor ids, the binding, the unknown-suite, order, deny, canary and pause
+rules). Its `implementations` sit outside the id. A receiver's part (`receiver/v1`) gives one
+receiver's keys in its order and the commitment its address carries; the kit builds one from each
+adapter's `describe` and checks it against the address.
 
 | Descriptor | Id (first bytes) |
 |---|---|
@@ -186,17 +191,21 @@ receiver's order and the commitment its address carries. The kit checks it again
 | `descriptors/kems/railgun-ecdh.json` (Railgun ECDH) | `0x89c614643e` |
 | `descriptors/kems/x-wing.json` (X-Wing) | `0xbdd62a2d25` |
 | `descriptors/kems/x25519.json` (X25519) | `0xec5914ef02` |
-| `descriptors/profiles/wallet.json` | `0x055e34aed6` |
-| `descriptors/profiles/railgun.json` | `0x3ccc5e3f0b` |
+| `descriptors/profiles/wallet.json` (the suites draft's ERC-5564 profile) | `0xc3f9d37179` |
+| `descriptors/profiles/railgun.json` (Railgun with hybrid suites) | `0x23847207df` |
+| `descriptors/profiles/railgun-v1.json` (Railgun's delivery to a version 1 address, one KEM) | `0x41da2f5533` |
 
-The rules the kit checks (`kitlib.py`): a KEM descriptor has every field and positive sizes, a
-level if and only if it is post-quantum, and for a hybrid known components, a level equal to the
-lowest of its post-quantum components', and sizes that add up under concatenation; a claim has a
-status and a source, and a proved-here claim files that exist. A profile has every module, distinct
-suite ids outside the reserved ones, one default, at most two active suites, a stated binding and
-unknown-suite rule, a post-quantum hybrid as default, both claims of every active suite proved,
-cited or assumed, seeded inputs for the key each active suite lists, and implementation files
-that exist.
+The kit applies two sets of rules (`kitlib.py`). The draft's validity rules apply to every
+descriptor: its schema; for a KEM, positive sizes, a level if and only if it is post-quantum, and
+for a hybrid known components, a level equal to the lowest of its post-quantum components' and
+sizes that add up under concatenation; for a profile, one KEM or the agility part, a known channel,
+one `kem_ct` envelope field, named address forms, a commitment over named forms, and under the
+agility part the suite id first in the envelope, distinct suite ids outside the reserved ones,
+known KEM descriptors, and listed and address components that exist with the right key lengths.
+The checklist's rules apply to the profiles of the kit's adapters: one default suite, at most two
+active suites, a post-quantum hybrid as default, both claims of every active suite proved, cited
+or assumed, seeded inputs for the key each active suite lists, and implementation files that
+exist.
 
 ## What it does not show
 
@@ -210,4 +219,4 @@ that exist.
   programs and is open for FrodoKEM.
 - the adapters run on local chains. The mainnet monitor reads ERC-5564's announcer and ERC-6538's
   registry and counts by scheme id; it reads no protocol's own contracts.
-- the descriptor format is a draft (PLAN 10.8) and its ids change with it.
+- the descriptor format is a draft (`erc/erc-delivery-descriptor.md`), and its ids change with it.
