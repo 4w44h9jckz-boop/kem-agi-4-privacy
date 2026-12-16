@@ -106,7 +106,7 @@ The suites draft's Cost section and `POST.md`'s keys-off-chain paragraph quote t
 ## What the texts may say about the Lean proofs
 
 These hold for every text that cites `spec/vcvio/`: the draft, the post, the appendix and the
-slides. The current record is `bench/results/2026-12-16-lean-spec-check-3.json`, at `6d13f15`.
+slides. The current record is `bench/results/2026-12-16-lean-spec-check-4.json`, at `bed0452`.
 - X-Wing's IND-CCA is machine-checked from either half in the CLASSICAL random oracle model. The
   quantum random oracle model is not modeled, so "X-Wing's post-quantum security is
   machine-checked" would be wrong; "machine-checked from ML-KEM-768's IND-CCA in the classical
@@ -212,9 +212,9 @@ slides. The current record is `bench/results/2026-12-16-lean-spec-check-3.json`,
   encapsulate `c1*`; the first half's wrong-key decapsulation must be pseudorandom, which ML-KEM's
   implicit rejection gives under a PRF assumption on its rejection hash.
 - ML-KEM-768's rejection pseudorandomness, from robustness and a PRF assumption on its rejection
-  hash; and salted FrodoKEM's IND-CCA and ciphertext-only anonymity (`Privacy/SaltedFO.lean`
-  reduces its key-revealing anonymity to those two; the decapsulation simulation from the
-  oracle's table is proved, `SaltedFO.decaps_sim_kg`).
+  hash; and salted FrodoKEM's ciphertext-only anonymity (`Privacy/SaltedFO.lean` reduces its
+  key-revealing anonymity to it and its IND-CCA, which is proved in the classical random oracle
+  model, `SaltedFO.saltedFO_indcca`).
 - non-interference, the reduction. Its two functional facts are machine-checked
   (`pay_noninterference`, `scan_noninterference`); the reduction that generates the other suites'
   keys itself is on paper.

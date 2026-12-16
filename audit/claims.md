@@ -18,7 +18,7 @@ Status: proved for the model, over any KEM that is correct; tested for the code.
 
 - Lean: `spec/lean/PQSAP.lean` `scan_correct` `spend_correct` `hybrid_correct` `agile_scan_correct`; `spec/lean/Lists.lean` `pay_found` `pay_found_under_chosen`; `spec/vcvio/Privacy/Suite.lean` `erc_pay_found` `erc_pay_found_under_chosen` `ERCSuite.perfectlyCorrect`; `spec/vcvio/Privacy/XWing.lean` `hybridFn_correct` `dhKEM_correct`
 - Code: `wallet/src/sap.rs` `wallet/src/wallet.rs` `wallet/src/kem.rs`
-- Records: `2026-12-16-wallet-suites.json` `2026-12-15-kem-ct-rust.json` `2026-12-16-lean-spec-check-3.json`
+- Records: `2026-12-16-wallet-suites.json` `2026-12-15-kem-ct-rust.json` `2026-12-16-lean-spec-check-4.json`
 - Missing: ML-KEM's correctness (decapsulation returns the encapsulated secret; C11 is about the
   programs computing FIPS 203) is a hypothesis, and the model takes it as perfect, so ML-KEM's
   decryption failures are not in any theorem. X-Wing is correct if ML-KEM-768 is
@@ -32,7 +32,7 @@ Status: the two functional facts proved; the reduction on paper; the KDF binding
 
 - Lean: `spec/lean/Lists.lean` `pay_noninterference` `scan_noninterference`
 - Code: `wallet/src/kem.rs` (`Bound`, `bind`) `wallet/tests/relabel.rs`
-- Records: `2026-12-16-lean-spec-check-3.json`
+- Records: `2026-12-16-lean-spec-check-4.json`
 - Missing: the reduction (a simulator for the other suites' keys and scanner answers) is on paper.
   The relabel tests show that an envelope relabeled to another suite decapsulates to a different
   secret; nothing proves that `ss` binds `suite_id` beyond SHA3-256 being collision resistant.
@@ -45,7 +45,7 @@ Status: proved for the model; tested for the code on the test chain.
 
 - Lean: `spec/lean/Lists.lean` `pay_not_denied` `no_payment_if_all_denied` `no_payment_if_all_spends_denied` `pay_eq` `pause` `pause_resumes` `payCommitted_matches` `payCommitted_none_of_mismatch` `pay_found_committed` `pause_committed` `ercSpending_separated`
 - Code: `wallet/src/wallet.rs` `wallet/src/sap.rs` `wallet/src/bin/erc_behaviours.rs`
-- Records: `2026-12-16-lean-spec-check-3.json` `2026-12-16-erc-behaviour-tests-2.json` `2026-12-16-wallet-scenarios-2.json` `2026-12-16-wallet-cargo-test-2.json`
+- Records: `2026-12-16-lean-spec-check-4.json` `2026-12-16-erc-behaviour-tests-2.json` `2026-12-16-wallet-scenarios-2.json` `2026-12-16-wallet-cargo-test-2.json`
 - Missing: the chain is the execution specification at a draft fork, with no mempool, so the gas
   and the mempool rules are not mainnet's (`wallet/README.md`, Caveats).
 
@@ -61,7 +61,7 @@ two receivers at `n` times the one-payment bound, in the classical random oracle
 X-Wing's suite and in the standard model, with the derivations a random oracle, for a suite's KEM.
 
 - Lean: `spec/vcvio/Privacy/Unlinkability.lean` `unlinkability` `unlinkabilityBound_ofCited` `tweakHides_of_transitive`; `spec/vcvio/Privacy/UnlinkabilityROM.lean` `unlinkabilityR` `xwing_unlinkability` `xwingSuite_unlinkability`; `spec/vcvio/Privacy/UnlinkabilityMulti.lean` `multi_le_sum` `multi_unlinkability` `multi_le_mul` `multi_unlinkability_ofCited` `multi_unlinkabilityR` `multi_le_mulR` `xwing_multi_unlinkability` `xwingSuite_multi_unlinkability`
-- Records: `2026-12-16-lean-spec-check-3.json`
+- Records: `2026-12-16-lean-spec-check-4.json`
 - Missing: the quantum random oracle model; an adversary that sees the receivers' scans (the
   game gives no scanning or decapsulation oracle). The tweak must hide the spending key
   (`TweakHides`), which follows from the tweaks acting transitively on the spending keys. For `n`
@@ -76,7 +76,7 @@ either half"); Security Considerations, "Anonymity of each suite".
 Status: proved in the classical random oracle model, the combiner the oracle.
 
 - Lean: `spec/vcvio/Privacy/XWingSuite.lean` `xwingSuite` `xwingSuite_ind_bound`; `spec/vcvio/Privacy/XWingROM.lean` `xwing_indcca_of_x25519` `preHit_le`; `spec/vcvio/Privacy/XWingMLKEM.lean` `xwing_indcca_of_mlkem` `mlHit_le`; `spec/vcvio/Privacy/HybridINDCCA.lean` `hybrid_indcca_of_first`; `spec/vcvio/Privacy/HybridINDCCASecond.lean` `hybrid_indcca_of_second`
-- Records: `2026-12-16-lean-spec-check-3.json`
+- Records: `2026-12-16-lean-spec-check-4.json`
 - Missing: the quantum random oracle model. The X25519 route assumes strong Diffie-Hellman and
   ML-KEM-768's C2PRI as named terms; the ML-KEM route assumes ML-KEM-768's IND-CCA (cited, C7).
   X25519 is a module over a field with a generator, not the curve and its encodings.
@@ -96,7 +96,7 @@ of `H` on honest keys, both assumed against named programs. The second route doe
 ML-KEM's correctness.
 
 - Lean: `spec/vcvio/Privacy/MLKEMCollision.lean` `xwing_anocca_mlkem` `dc_bound` `collides_imp` `decaps_eq` `keyFn`; `spec/vcvio/Privacy/XWingPCA.lean` `xwing_anocca_pca` `xwing_wano_pca` `hop_pca` `pcaAdvantage` `dcAdvantage`; `spec/vcvio/Privacy/XWingANO.lean` `xwing_anocca` `wano_eq` `openAnoAdvantage`; `spec/vcvio/Privacy/OpenAno.lean` `openAno_le` `xwing_anocca_std` `xwingSuite_ano_bound` `rpAdvantage`; `spec/vcvio/Privacy/AnoROM.lean` `ano_of_ind_wanoR`; `spec/vcvio/Privacy/HybridANOCCA.lean` `ano_of_ind_wano` `hybrid_anocca_of_first`
-- Records: `2026-12-16-lean-spec-check-3.json`
+- Records: `2026-12-16-lean-spec-check-4.json`
 - Cited, not machine-checked: Bao and Pan (ePrint 2026/396, full version, read 2026-12-11 from
   the Open Cryptology mirror's copy dated 2026-02-26) prove on paper, with `G` a classical random
   oracle and `J` a PRF:
@@ -128,7 +128,7 @@ Status: cited. The suite is built with `ERCSuite.ofCited`, so each property is i
 and appears by name in every bound.
 
 - Lean: `spec/vcvio/Privacy/XWing.lean` `mlkem1024Suite`; `spec/vcvio/Privacy/Suite.lean` `ERCSuite.ofCited` `SecModel.standard`; `spec/vcvio/Privacy/Unlinkability.lean` `unlinkabilityBound_ofCited`
-- Records: `2026-12-16-lean-spec-check-3.json`
+- Records: `2026-12-16-lean-spec-check-4.json`
 - Missing: Maram and Xagawa (ePrint 2022/1696) cover round-3 Kyber, not FIPS 203. For FIPS 203
   the draft relies on CRYPTREC-EX-3502-2025, Section 4, as ERC-8441 reports it, which holds under
   conditions (strong collision-freeness under chosen-ciphertext attack; a strongly
