@@ -1,5 +1,39 @@
 /-
-Privacy/SaltedFOCCA.lean -- IND-CCA of `saltedFO` in the classical random oracle model.
+Privacy/SaltedFOCCA.lean -- IND-CCA of `saltedFO` in the classical random oracle model, from the
+encryption's IND-CPA, `δ`-correctness and `γ`-spread.
+
+PROVED (`saltedFO_indcca`): let the encryption `(kgP, enc, dec)` be `δ`-correct
+(`expCorrErr enc dec kgP ≤ δ`) and `γ`-spread at every key pair `kgP` outputs, and let the
+adversary `B`'s first phase make at most `qG₁`, `qH₁` and `qD₁` queries to the first oracle (at
+`(pk, u, salt)` points), the second oracle (at `(c, salt, k)` points) and decapsulation, and its
+second phase at most `qG₂`, `qH₂` and `qD₂`, whatever their inputs. With the oracle lazily
+sampled,
+
+  IND-CCA(B) ≤ 2 * (δ * (qG₁ + 1 + qG₂ + qD₁ + qD₂) + γ * (qD₁ + qD₂))
+             + 2 * (IND-CPA(cpaRed B) + (qG₁ + qG₂) / |Msg| + (qH₁ + qD₁ + qH₂ + qD₂) / |Seed|).
+
+IND-CPA is the one-time IND-CPA advantage of the encryption with uniform coins (`cpaExp`,
+`cpaAdvantage`: VCVio's two-phase game with the bit fixed, at the `ProbComp` runtime), and
+`cpaRed B` is a VCVio program that runs `B` with the oracle simulated and decapsulation answered
+from the oracle's table, never using the secret key.
+
+The route:
+- `indExp_run`: VCVio's game with the bit fixed, run in the random oracle model, is key
+  generation followed by one program `gameP` over the adversary's oracles, with decapsulation by
+  the secret key. `decaps_sim_kg` (`SaltedFODecaps.lean`) moves it to decapsulation from the
+  table, for either bit, with `gameP`'s query bounds (`gameP_boundG`, `gameP_boundD`).
+- `chal_hop`, `sf_hop`: identical until bad (`post_hop`, from VCVio's until-bad lemma), the
+  challenge's two oracle values become fresh uniform values not written in the table, and the
+  real key a uniform one. The bad event `badF` is that the final table holds one of the
+  challenge's two oracle points. `adv_le_bad` collects the hops.
+- `badG_eq`, `cpa_false_le`: the first point is reached with the IND-CPA advantage of `cpaRed B`
+  plus `(qG₁ + qG₂) / |Msg|`. `badH_le`: the second is reached with probability at most
+  `(qH₁ + qD₁ + qH₂ + qD₂) / |Seed|`, its seed being uniform and unused. Both count the table's
+  entries (`run_keys`).
+
+The model is `SaltedFO.lean`'s. Not covered: ciphertext-only anonymity (`AnoROM.wanoAdvantageR`),
+which stays a named term of `saltedFO_ano`, the quantum random oracle model, and the correctness
+of `saltedFO`.
 -/
 import Privacy.SaltedFODecaps
 
@@ -969,6 +1003,423 @@ theorem adv_le_bad (kgP : ProbComp (PK × SK)) (enc : PK → Msg → Coins → C
       ((measureETVDist_comm _ _).trans_le (hD false))))).trans (le_of_eq ?_)
   push_cast
   ring
+
+/-! ## Counting the table's entries -/
+
+/-- The second oracle's queries. -/
+def isH : (ℕ ⊕ foDom PK Msg Salt C Seed) ⊕ (C × Salt) → Bool
+  | .inl (.inr (.inr _)) => true
+  | _ => false
+
+/-- A run of the oracle at `x` adds no entry other than `x`. -/
+theorem ro_new {x : foDom PK Msg Salt C Seed} {T : Cache PK Msg Salt C Seed Coins Key}
+    {z : (Coins × Seed × Key) × Cache PK Msg Salt C Seed Coins Key}
+    (hz : z ∈ support ((RO x).run T)) (y : foDom PK Msg Salt C Seed)
+    (hy : (z.2 y).isSome = true) : (T y).isSome = true ∨ y = x := by
+  by_cases h : y = x
+  · exact Or.inr h
+  · left
+    rw [randomOracle.run_eq] at hz
+    rcases hx : T x with _ | v
+    · rw [hx] at hz
+      simp only [mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at hz
+      obtain ⟨w, -, rfl⟩ := hz
+      rwa [QueryCache.cacheQuery_of_ne _ _ h] at hy
+    · rw [hx] at hz
+      simp only [support_pure, Set.mem_singleton_iff] at hz
+      subst hz
+      exact hy
+
+/-- A step adds at most one entry: the point of an oracle query, or a point of the second
+oracle at a decapsulation query. -/
+def AddsOne (t : (advSpec PK Msg Salt C Seed Coins Key).Domain)
+    (T T' : Cache PK Msg Salt C Seed Coins Key) : Prop :=
+  ∃ l : List (foDom PK Msg Salt C Seed), l.length ≤ 1 ∧ ∀ y, (T' y).isSome = true →
+    (T y).isSome = true ∨ (y ∈ l ∧ (t = .inl (.inr y) ∨ (isD t = true ∧ y.isRight = true)))
+
+theorem sim_adds (enc : PK → Msg → Coins → C) (pk : PK) (s : Seed)
+    (t : (advSpec PK Msg Salt C Seed Coins Key).Domain) (T : Cache PK Msg Salt C Seed Coins Key)
+    (z) (hz : z ∈ support ((simImpl enc pk s t).run T)) : AddsOne t T z.2 := by
+  rcases t with (n | x) | ct
+  · change z ∈ support ((ROM (.inl n)).run T) at hz
+    rw [roSim.run_apply_inl, support_map] at hz
+    obtain ⟨_, _, rfl⟩ := hz
+    exact ⟨[], by simp, fun y hy => Or.inl hy⟩
+  · change z ∈ support ((RO x).run T) at hz
+    refine ⟨[x], by simp, fun y hy => ?_⟩
+    rcases ro_new hz y hy with h | rfl
+    · exact Or.inl h
+    · exact Or.inr ⟨List.mem_singleton_self _, Or.inl rfl⟩
+  · rw [simDec_run, support_map] at hz
+    obtain ⟨w, hw, rfl⟩ := hz
+    refine ⟨[.inr (ct.1, ct.2, (search enc pk (tabOf T) ct.1 ct.2).getD s)], by simp,
+      fun y hy => ?_⟩
+    rcases ro_new hw y hy with h | rfl
+    · exact Or.inl h
+    · exact Or.inr ⟨List.mem_singleton_self _, Or.inr ⟨rfl, rfl⟩⟩
+
+theorem post_adds (enc : PK → Msg → Coins → C) (pk : PK) (s : Seed) (cs : C × Salt)
+    (t : (advSpec PK Msg Salt C Seed Coins Key).Domain) (T : Cache PK Msg Salt C Seed Coins Key)
+    (z) (hz : z ∈ support ((postImpl enc pk s cs t).run T)) : AddsOne t T z.2 := by
+  rcases t with t | ct
+  · exact sim_adds enc pk s (.inl t) T z hz
+  · change z ∈ support ((if ct = cs then pure none else simImpl enc pk s (.inr ct)).run T) at hz
+    by_cases hct : ct = cs
+    · simp only [hct, ↓reduceIte, StateT.run_pure, support_pure, Set.mem_singleton_iff] at hz
+      subst hz
+      exact ⟨[], by simp, fun y hy => Or.inl hy⟩
+    · simp only [hct, ↓reduceIte] at hz
+      exact sim_adds enc pk s _ T z hz
+
+theorem keysG_step {t : (advSpec PK Msg Salt C Seed Coins Key).Domain}
+    {T T' : Cache PK Msg Salt C Seed Coins Key} (h : AddsOne t T T') :
+    ∃ l : List (PK × Msg × Salt), l.length ≤ (if isG t = true then 1 else 0) ∧
+      ∀ p, (T' (.inl p)).isSome = true → p ∈ l ∨ (T (.inl p)).isSome = true := by
+  obtain ⟨l, hl, hy⟩ := h
+  by_cases hg : isG t = true
+  · refine ⟨l.filterMap Sum.getLeft?, ?_, fun p hp => ?_⟩
+    · simp only [hg, ↓reduceIte]
+      exact (List.length_filterMap_le _ _).trans hl
+    · rcases hy _ hp with h | ⟨hm, -⟩
+      · exact Or.inr h
+      · exact Or.inl (List.mem_filterMap.2 ⟨_, hm, rfl⟩)
+  · refine ⟨[], by simp, fun p hp => ?_⟩
+    rcases hy _ hp with h | ⟨-, e | ⟨-, e⟩⟩
+    · exact Or.inr h
+    · subst e
+      exact absurd rfl hg
+    · exact absurd e (by simp)
+
+theorem keysH_step {t : (advSpec PK Msg Salt C Seed Coins Key).Domain}
+    {T T' : Cache PK Msg Salt C Seed Coins Key} (h : AddsOne t T T') :
+    ∃ l : List (C × Salt × Seed), l.length ≤ (if (isH t || isD t) = true then 1 else 0) ∧
+      ∀ q, (T' (.inr q)).isSome = true → q ∈ l ∨ (T (.inr q)).isSome = true := by
+  obtain ⟨l, hl, hy⟩ := h
+  by_cases hg : (isH t || isD t) = true
+  · refine ⟨l.filterMap Sum.getRight?, ?_, fun q hq => ?_⟩
+    · simp only [hg, ↓reduceIte]
+      exact (List.length_filterMap_le _ _).trans hl
+    · rcases hy _ hq with h | ⟨hm, -⟩
+      · exact Or.inr h
+      · exact Or.inl (List.mem_filterMap.2 ⟨_, hm, rfl⟩)
+  · refine ⟨[], by simp, fun q hq => ?_⟩
+    rcases hy _ hq with h | ⟨-, e | ⟨e, -⟩⟩
+    · exact Or.inr h
+    · subst e
+      exact absurd rfl hg
+    · exact absurd (by simp [e]) hg
+
+/-- The first phase's table has at most `n` entries of the first oracle when the first phase
+makes at most `n` queries to it. -/
+theorem pre_keysG (kgP : ProbComp (PK × SK)) (enc : PK → Msg → Coins → C) (dec : SK → C → Msg)
+    (B : (saltedFO (Salt := Salt) (Seed := Seed) (Key := Key) kgP enc dec).IND_CCA_Adversary)
+    (pk : PK) (s : Seed) (n : ℕ)
+    (hq : IsQueryBoundP (B.preChallenge pk : OracleComp (advSpec PK Msg Salt C Seed Coins Key) _)
+      (fun t => isG t = true) n)
+    (z) (hz : z ∈ support (preRun kgP enc dec B pk s)) :
+    ∃ l : List (PK × Msg × Salt), l.length ≤ n ∧ ∀ p, (z.2 (.inl p)).isSome = true → p ∈ l := by
+  obtain ⟨l, hl, h⟩ := run_keys (simImpl enc pk s) isG (fun T p => (T (.inl p)).isSome = true)
+    (fun t S z hz => keysG_step (sim_adds enc pk s t S z hz)) _ n hq ∅ []
+    (fun p hp => by simp at hp) z hz
+  exact ⟨l, by simpa using hl, h⟩
+
+theorem pre_keysH (kgP : ProbComp (PK × SK)) (enc : PK → Msg → Coins → C) (dec : SK → C → Msg)
+    (B : (saltedFO (Salt := Salt) (Seed := Seed) (Key := Key) kgP enc dec).IND_CCA_Adversary)
+    (pk : PK) (s : Seed) (n : ℕ)
+    (hq : IsQueryBoundP (B.preChallenge pk : OracleComp (advSpec PK Msg Salt C Seed Coins Key) _)
+      (fun t => (isH t || isD t) = true) n)
+    (z) (hz : z ∈ support (preRun kgP enc dec B pk s)) :
+    ∃ l : List (C × Salt × Seed), l.length ≤ n ∧ ∀ q, (z.2 (.inr q)).isSome = true → q ∈ l := by
+  obtain ⟨l, hl, h⟩ := run_keys (simImpl enc pk s) (fun t => isH t || isD t)
+    (fun T q => (T (.inr q)).isSome = true)
+    (fun t S z hz => keysH_step (sim_adds enc pk s t S z hz)) _ n hq ∅ []
+    (fun q hq => by simp at hq) z hz
+  exact ⟨l, by simpa using hl, h⟩
+
+theorem post_keysG (enc : PK → Msg → Coins → C) (pk : PK) (s : Seed) (cs : C × Salt) {α : Type}
+    (oa : OracleComp (advSpec PK Msg Salt C Seed Coins Key) α) (n : ℕ)
+    (hq : IsQueryBoundP oa (fun t => isG t = true) n) (T : Cache PK Msg Salt C Seed Coins Key)
+    (l₀ : List (PK × Msg × Salt)) (hT : ∀ p, (T (.inl p)).isSome = true → p ∈ l₀)
+    (z) (hz : z ∈ support ((simulateQ (postImpl enc pk s cs) oa).run T)) :
+    ∃ l : List (PK × Msg × Salt), l.length ≤ n + l₀.length ∧
+      ∀ p, (z.2 (.inl p)).isSome = true → p ∈ l :=
+  run_keys (postImpl enc pk s cs) isG (fun T p => (T (.inl p)).isSome = true)
+    (fun t S z hz => keysG_step (post_adds enc pk s cs t S z hz)) oa n hq T l₀ hT z hz
+
+theorem post_keysH (enc : PK → Msg → Coins → C) (pk : PK) (s : Seed) (cs : C × Salt) {α : Type}
+    (oa : OracleComp (advSpec PK Msg Salt C Seed Coins Key) α) (n : ℕ)
+    (hq : IsQueryBoundP oa (fun t => (isH t || isD t) = true) n)
+    (T : Cache PK Msg Salt C Seed Coins Key)
+    (l₀ : List (C × Salt × Seed)) (hT : ∀ q, (T (.inr q)).isSome = true → q ∈ l₀)
+    (z) (hz : z ∈ support ((simulateQ (postImpl enc pk s cs) oa).run T)) :
+    ∃ l : List (C × Salt × Seed), l.length ≤ n + l₀.length ∧
+      ∀ q, (z.2 (.inr q)).isSome = true → q ∈ l :=
+  run_keys (postImpl enc pk s cs) (fun t => isH t || isD t) (fun T q => (T (.inr q)).isSome = true)
+    (fun t S z hz => keysH_step (post_adds enc pk s cs t S z hz)) oa n hq T l₀ hT z hz
+
+theorem boundHD {α : Type} (oa : OracleComp (advSpec PK Msg Salt C Seed Coins Key) α)
+    (nH nD : ℕ) (hH : IsQueryBoundP oa (fun t => isH t = true) nH)
+    (hD : IsQueryBoundP oa (fun t => isD t = true) nD) :
+    IsQueryBoundP oa (fun t => (isH t || isD t) = true) (nH + nD) :=
+  (isQueryBoundP_congr_pred fun t => by simp [Bool.or_eq_true]).1 (hH.or hD)
+
+/-! ## The second oracle's challenge point -/
+
+/-- **The second oracle's point is guessed with probability at most `(qH + qD) / |Seed|`.** The
+fresh game's table ends with the challenge's second oracle point with probability at most the
+number of queries to the second oracle and to decapsulation over `|Seed|`: the point's seed is
+uniform and never used. -/
+theorem badH_le [Fintype Seed] (kgP : ProbComp (PK × SK)) (enc : PK → Msg → Coins → C)
+    (dec : SK → C → Msg)
+    (B : (saltedFO (Salt := Salt) (Seed := Seed) (Key := Key) kgP enc dec).IND_CCA_Adversary)
+    (qH₁ qH₂ qD₁ qD₂ : ℕ)
+    (hH₁ : ∀ pk, IsQueryBoundP (B.preChallenge pk : OracleComp (advSpec PK Msg Salt C Seed Coins Key) _)
+      (fun t => isH t = true) qH₁)
+    (hH₂ : ∀ st cs K, IsQueryBoundP
+      (B.postChallenge st cs K : OracleComp (advSpec PK Msg Salt C Seed Coins Key) _)
+      (fun t => isH t = true) qH₂)
+    (hD₁ : ∀ pk, IsQueryBoundP (B.preChallenge pk : OracleComp (advSpec PK Msg Salt C Seed Coins Key) _)
+      (fun t => isD t = true) qD₁)
+    (hD₂ : ∀ st cs K, IsQueryBoundP
+      (B.postChallenge st cs K : OracleComp (advSpec PK Msg Salt C Seed Coins Key) _)
+      (fun t => isD t = true) qD₂) :
+    Pr{let x ← fGame kgP enc dec B}[(x.2.1.2 (.inr (enc x.1 x.2.2.1 x.2.2.2.2.1, x.2.2.2.1,
+      x.2.2.2.2.2.1))).isSome = true]
+      ≤ ((qH₁ + qD₁ + (qH₂ + qD₂) : ℕ) : ℝ≥0∞) / Fintype.card Seed := by
+  unfold fGame chalF
+  simp only [bind_assoc, pure_bind]
+  refine prEvent_bind_le_of_forall_le_of_support _ _ _ fun kp _ => ?_
+  refine prEvent_bind_le_of_forall_le_of_support _ _ _ fun s _ => ?_
+  refine prEvent_bind_le_of_forall_le_of_support _ _ _ fun z hz => ?_
+  obtain ⟨l₁, hl₁, hz₁⟩ :=
+    pre_keysH kgP enc dec B kp.1 s _ (boundHD _ _ _ (hH₁ kp.1) (hD₁ kp.1)) z hz
+  refine prEvent_bind_le_of_forall_le_of_support _ _ _ fun u _ => ?_
+  refine prEvent_bind_le_of_forall_le_of_support _ _ _ fun salt _ => ?_
+  rw [SampleableType.uniformSample_prod_eq_bind Coins (Seed × Key)]
+  simp only [bind_assoc, pure_bind]
+  refine prEvent_bind_le_of_forall_le_of_support _ _ _ fun a _ => ?_
+  rw [SampleableType.uniformSample_prod_eq_bind Seed Key]
+  simp only [bind_assoc, pure_bind]
+  refine prEvent_indep_le ($ᵗ Seed) (do
+      let k ← $ᵗ Key
+      let K ← $ᵗ Key
+      let zf ← (simulateQ (postImpl enc kp.1 s (enc kp.1 u a, salt))
+        (B.postChallenge z.1 (enc kp.1 u a, salt) K)).run z.2
+      pure (k, zf))
+    (fun sd v => (kp.1, v.2, u, salt, (a, sd, v.1))) _ (by simp only [bind_assoc, pure_bind]) _
+    fun v hv => ?_
+  simp only [mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at hv
+  obtain ⟨k, -, K, -, zf, hzf, rfl⟩ := hv
+  obtain ⟨l₂, hl₂, hz₂⟩ := post_keysH enc kp.1 s _ _ _
+    (boundHD _ _ _ (hH₂ z.1 (enc kp.1 u a, salt) K) (hD₂ z.1 (enc kp.1 u a, salt) K))
+    z.2 l₁ hz₁ zf hzf
+  calc _ ≤ Pr{let sd ← $ᵗ Seed}[sd ∈ l₂.map fun q => q.2.2] :=
+        prEvent_mono_of_support _ _ _ fun sd _ h => List.mem_map.2 ⟨_, hz₂ _ h, rfl⟩
+    _ ≤ (l₂.map fun q => q.2.2).length / Fintype.card Seed :=
+        SampleableType.prEvent_uniformSample_mem_le _
+    _ ≤ _ := by
+        rw [List.length_map]
+        gcongr
+        exact_mod_cast hl₂.trans (by omega)
+
+/-! ## The first oracle's challenge point and the encryption's IND-CPA -/
+
+/-- An adversary against the one-time IND-CPA security of an encryption with explicit coins, in
+the shape of VCVio's `IND_CPA_OneTime_Adversary`: it chooses two messages from the public key,
+then guesses from the challenge ciphertext. -/
+structure CPAAdversary (PK Msg C : Type) where
+  /-- The state carried from the first phase to the second. -/
+  State : Type
+  /-- The two challenge messages and a state, from the public key. -/
+  chooseMessages : PK → ProbComp (Msg × Msg × State)
+  /-- The guess, from the state and the challenge ciphertext. -/
+  distinguish : State → C → ProbComp Bool
+
+/-- The one-time IND-CPA experiment of `(kgP, enc)` with its bit fixed: the first message is
+encrypted if `b`, the second otherwise, with uniform coins. It is the body of VCVio's
+`IND_CPA_OneTime_Experiment` for the scheme that encrypts with uniform coins. -/
+noncomputable def cpaExp (kgP : ProbComp (PK × SK)) (enc : PK → Msg → Coins → C)
+    (A : CPAAdversary PK Msg C) (b : Bool) : ProbComp Bool := do
+  let kp ← kgP
+  let m ← A.chooseMessages kp.1
+  let r ← $ᵗ Coins
+  A.distinguish m.2.2 (enc kp.1 (if b then m.1 else m.2.1) r)
+
+/-- The one-time IND-CPA advantage: the distance between the experiments' probabilities of
+`true`, the form VCVio's `IND_CPA_OneTime_Advantage_eq_boolDist` gives its advantage at the
+`ProbComp` runtime. -/
+noncomputable def cpaAdvantage (kgP : ProbComp (PK × SK)) (enc : PK → Msg → Coins → C)
+    (A : CPAAdversary PK Msg C) : ℝ≥0∞ :=
+  𝒟[cpaExp kgP enc A true].boolDist 𝒟[cpaExp kgP enc A false]
+
+/-- **The reduction to IND-CPA.** It draws a rejection seed and runs the first phase with the
+random oracle simulated and decapsulation from the table, then chooses a uniform message `u`, a
+uniform salt and a second uniform message. On the challenge ciphertext `c` it runs the second
+phase on `(c, salt)` with a uniform key, the oracle simulated and decapsulation from the table,
+and answers whether the table holds the first oracle's point `(pk, u, salt)`. It never uses the
+secret key. -/
+noncomputable def cpaRed (kgP : ProbComp (PK × SK)) (enc : PK → Msg → Coins → C)
+    (dec : SK → C → Msg)
+    (B : (saltedFO (Salt := Salt) (Seed := Seed) (Key := Key) kgP enc dec).IND_CCA_Adversary) :
+    CPAAdversary PK Msg C where
+  State := PK × Seed × B.State × Cache PK Msg Salt C Seed Coins Key × Msg × Salt
+  chooseMessages pk := do
+    let s ← $ᵗ Seed
+    let z ← preRun kgP enc dec B pk s
+    let u ← $ᵗ Msg
+    let salt ← $ᵗ Salt
+    let u' ← $ᵗ Msg
+    return (u, u', (pk, s, z.1, z.2, u, salt))
+  distinguish st c := do
+    let K ← $ᵗ Key
+    let zf ← (simulateQ (postImpl enc st.1 st.2.1 (c, st.2.2.2.2.2))
+      (B.postChallenge st.2.2.1 (c, st.2.2.2.2.2) K)).run st.2.2.2.1
+    return (zf.2 (.inl (st.1, st.2.2.2.2.1, st.2.2.2.2.2))).isSome
+
+/-- With the first message encrypted, the reduction answers `true` with the probability that the
+fresh game's table ends with the first oracle's challenge point. -/
+theorem badG_eq (kgP : ProbComp (PK × SK)) (enc : PK → Msg → Coins → C) (dec : SK → C → Msg)
+    (B : (saltedFO (Salt := Salt) (Seed := Seed) (Key := Key) kgP enc dec).IND_CCA_Adversary) :
+    Pr{let x ← fGame kgP enc dec B}[(x.2.1.2 (.inl (x.1, x.2.2.1, x.2.2.2.1))).isSome = true]
+      = 𝒟[cpaExp kgP enc (cpaRed kgP enc dec B) true] {true} := by
+  rw [← prEvent_eq_evalDist_singleton]
+  unfold fGame chalF cpaExp cpaRed
+  simp only [bind_assoc, pure_bind, ↓reduceIte]
+  refine prEvent_bind_congr_support' _ _ _ _ _ fun kp _ => ?_
+  refine prEvent_bind_congr_support' _ _ _ _ _ fun s _ => ?_
+  refine prEvent_bind_congr_support' _ _ _ _ _ fun z _ => ?_
+  refine prEvent_bind_congr_support' _ _ _ _ _ fun u _ => ?_
+  refine prEvent_bind_congr_support' _ _ _ _ _ fun salt _ => ?_
+  symm
+  refine prEvent_bind_drop _ _ _ _ _ fun u' _ => ?_
+  rw [SampleableType.uniformSample_prod_eq_bind Coins (Seed × Key)]
+  simp only [bind_assoc, pure_bind]
+  refine prEvent_bind_congr_support' _ _ _ _ _ fun r _ => ?_
+  symm
+  refine prEvent_bind_drop _ _ _ _ _ fun b _ => ?_
+  refine prEvent_bind_congr_support' _ _ _ _ _ fun K _ => ?_
+  refine prEvent_bind_congr_support' _ _ _ _ _ fun zf _ => ?_
+  rfl
+
+/-- With the second message encrypted, the reduction answers `true` with probability at most
+`(qG₁ + qG₂) / |Msg|`: its message `u` is uniform and never used before the answer. -/
+theorem cpa_false_le [Fintype Msg] (kgP : ProbComp (PK × SK)) (enc : PK → Msg → Coins → C)
+    (dec : SK → C → Msg)
+    (B : (saltedFO (Salt := Salt) (Seed := Seed) (Key := Key) kgP enc dec).IND_CCA_Adversary)
+    (qG₁ qG₂ : ℕ)
+    (hG₁ : ∀ pk, IsQueryBoundP (B.preChallenge pk : OracleComp (advSpec PK Msg Salt C Seed Coins Key) _)
+      (fun t => isG t = true) qG₁)
+    (hG₂ : ∀ st cs K, IsQueryBoundP
+      (B.postChallenge st cs K : OracleComp (advSpec PK Msg Salt C Seed Coins Key) _)
+      (fun t => isG t = true) qG₂) :
+    𝒟[cpaExp kgP enc (cpaRed kgP enc dec B) false] {true}
+      ≤ ((qG₁ + qG₂ : ℕ) : ℝ≥0∞) / Fintype.card Msg := by
+  rw [← prEvent_eq_evalDist_singleton]
+  unfold cpaExp cpaRed
+  simp only [bind_assoc, pure_bind, Bool.false_eq_true, ↓reduceIte]
+  refine prEvent_bind_le_of_forall_le_of_support _ _ _ fun kp _ => ?_
+  refine prEvent_bind_le_of_forall_le_of_support _ _ _ fun s _ => ?_
+  refine prEvent_bind_le_of_forall_le_of_support _ _ _ fun z hz => ?_
+  obtain ⟨l₁, hl₁, hz₁⟩ := pre_keysG kgP enc dec B kp.1 s _ (hG₁ kp.1) z hz
+  refine prEvent_indep_le ($ᵗ Msg) (do
+      let salt ← $ᵗ Salt
+      let u' ← $ᵗ Msg
+      let r ← $ᵗ Coins
+      let K ← $ᵗ Key
+      let zf ← (simulateQ (postImpl enc kp.1 s (enc kp.1 u' r, salt))
+        (B.postChallenge z.1 (enc kp.1 u' r, salt) K)).run z.2
+      pure (salt, zf.2))
+    (fun u v => (v.2 (.inl (kp.1, u, v.1))).isSome) _ (by simp only [bind_assoc, pure_bind]) _
+    fun v hv => ?_
+  simp only [mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at hv
+  obtain ⟨salt, -, u', -, r, -, K, -, zf, hzf, rfl⟩ := hv
+  obtain ⟨l₂, hl₂, hz₂⟩ := post_keysG enc kp.1 s _ _ _ (hG₂ z.1 (enc kp.1 u' r, salt) K)
+    z.2 l₁ hz₁ zf hzf
+  calc _ ≤ Pr{let u ← $ᵗ Msg}[u ∈ l₂.map fun p => p.2.1] :=
+        prEvent_mono_of_support _ _ _ fun u _ h => List.mem_map.2 ⟨_, hz₂ _ h, rfl⟩
+    _ ≤ (l₂.map fun p => p.2.1).length / Fintype.card Msg :=
+        SampleableType.prEvent_uniformSample_mem_le _
+    _ ≤ _ := by
+        rw [List.length_map]
+        gcongr
+        exact_mod_cast hl₂.trans (by omega)
+
+/-- **The fresh game's bad event.** Its probability is at most the IND-CPA advantage of
+`cpaRed B`, plus `(qG₁ + qG₂) / |Msg|` for the first oracle's point, plus
+`(qH₁ + qD₁ + qH₂ + qD₂) / |Seed|` for the second's. -/
+theorem badF_le [Fintype Msg] [Fintype Seed] (kgP : ProbComp (PK × SK))
+    (enc : PK → Msg → Coins → C) (dec : SK → C → Msg)
+    (B : (saltedFO (Salt := Salt) (Seed := Seed) (Key := Key) kgP enc dec).IND_CCA_Adversary)
+    (qG₁ qG₂ qH₁ qH₂ qD₁ qD₂ : ℕ)
+    (hG₁ : ∀ pk, IsQueryBoundP (B.preChallenge pk : OracleComp (advSpec PK Msg Salt C Seed Coins Key) _)
+      (fun t => isG t = true) qG₁)
+    (hG₂ : ∀ st cs K, IsQueryBoundP
+      (B.postChallenge st cs K : OracleComp (advSpec PK Msg Salt C Seed Coins Key) _)
+      (fun t => isG t = true) qG₂)
+    (hH₁ : ∀ pk, IsQueryBoundP (B.preChallenge pk : OracleComp (advSpec PK Msg Salt C Seed Coins Key) _)
+      (fun t => isH t = true) qH₁)
+    (hH₂ : ∀ st cs K, IsQueryBoundP
+      (B.postChallenge st cs K : OracleComp (advSpec PK Msg Salt C Seed Coins Key) _)
+      (fun t => isH t = true) qH₂)
+    (hD₁ : ∀ pk, IsQueryBoundP (B.preChallenge pk : OracleComp (advSpec PK Msg Salt C Seed Coins Key) _)
+      (fun t => isD t = true) qD₁)
+    (hD₂ : ∀ st cs K, IsQueryBoundP
+      (B.postChallenge st cs K : OracleComp (advSpec PK Msg Salt C Seed Coins Key) _)
+      (fun t => isD t = true) qD₂) :
+    Pr{let x ← fGame kgP enc dec B}[badF enc x]
+      ≤ cpaAdvantage kgP enc (cpaRed kgP enc dec B) + ((qG₁ + qG₂ : ℕ) : ℝ≥0∞) / Fintype.card Msg
+        + ((qH₁ + qD₁ + (qH₂ + qD₂) : ℕ) : ℝ≥0∞) / Fintype.card Seed := by
+  unfold badF badP
+  refine (prEvent_or_le _ _ _).trans
+    (add_le_add ?_ (badH_le kgP enc dec B qH₁ qH₂ qD₁ qD₂ hH₁ hH₂ hD₁ hD₂))
+  rw [badG_eq]
+  refine (Measure.apply_true_le_add_boolDist _ 𝒟[cpaExp kgP enc (cpaRed kgP enc dec B) false]).trans
+    ?_
+  rw [add_comm]
+  exact add_le_add le_rfl (cpa_false_le kgP enc dec B qG₁ qG₂ hG₁ hG₂)
+
+/-- **IND-CCA of `saltedFO` in the classical random oracle model.** Let the encryption
+`(kgP, enc, dec)` be `δ`-correct (`expCorrErr enc dec kgP ≤ δ`) and `γ`-spread at every key pair
+`kgP` outputs, and let the adversary's first phase make at most `qG₁`, `qH₁` and `qD₁` queries to
+the first oracle, the second oracle and decapsulation, and its second phase at most `qG₂`, `qH₂`
+and `qD₂`, whatever its inputs. Its IND-CCA advantage against `saltedFO` with the oracle lazily
+sampled is at most
+`2 * (δ * (qG₁ + 1 + qG₂ + qD₁ + qD₂) + γ * (qD₁ + qD₂))`
+`+ 2 * (cpaAdvantage kgP enc (cpaRed B) + (qG₁ + qG₂) / |Msg| + (qH₁ + qD₁ + qH₂ + qD₂) / |Seed|)`.
+The first term is the decapsulation simulation's (`decaps_sim_kg`) for the game as one program,
+counted once for each bit. The second is the challenge's two oracle points: the first is reached
+with the IND-CPA advantage of `cpaRed B`, a reduction that simulates the oracle and decapsulation
+without the secret key, plus a guess of a uniform message; the second only by a guess of a
+uniform seed. -/
+theorem saltedFO_indcca [Fintype Msg] [Fintype Seed] (kgP : ProbComp (PK × SK))
+    (enc : PK → Msg → Coins → C) (dec : SK → C → Msg)
+    (B : (saltedFO (Salt := Salt) (Seed := Seed) (Key := Key) kgP enc dec).IND_CCA_Adversary)
+    (δ γ : ℝ≥0∞) (hδ : expCorrErr enc dec kgP ≤ δ)
+    (hγ : ∀ kp ∈ support kgP, ∀ u c, Pr{let r ← $ᵗ Coins}[enc kp.1 u r = c] ≤ γ)
+    (qG₁ qG₂ qH₁ qH₂ qD₁ qD₂ : ℕ)
+    (hG₁ : ∀ pk, IsQueryBoundP (B.preChallenge pk : OracleComp (advSpec PK Msg Salt C Seed Coins Key) _)
+      (fun t => isG t = true) qG₁)
+    (hG₂ : ∀ st cs K, IsQueryBoundP
+      (B.postChallenge st cs K : OracleComp (advSpec PK Msg Salt C Seed Coins Key) _)
+      (fun t => isG t = true) qG₂)
+    (hH₁ : ∀ pk, IsQueryBoundP (B.preChallenge pk : OracleComp (advSpec PK Msg Salt C Seed Coins Key) _)
+      (fun t => isH t = true) qH₁)
+    (hH₂ : ∀ st cs K, IsQueryBoundP
+      (B.postChallenge st cs K : OracleComp (advSpec PK Msg Salt C Seed Coins Key) _)
+      (fun t => isH t = true) qH₂)
+    (hD₁ : ∀ pk, IsQueryBoundP (B.preChallenge pk : OracleComp (advSpec PK Msg Salt C Seed Coins Key) _)
+      (fun t => isD t = true) qD₁)
+    (hD₂ : ∀ st cs K, IsQueryBoundP
+      (B.postChallenge st cs K : OracleComp (advSpec PK Msg Salt C Seed Coins Key) _)
+      (fun t => isD t = true) qD₂) :
+    (saltedFO kgP enc dec).IND_CCA_Advantage (ProbCompRuntime.rom (foSpec PK Msg Salt C Seed Coins Key)) B
+      ≤ 2 * (δ * ((qG₁ + 1 + qG₂ : ℕ) + (qD₁ + qD₂ : ℕ)) + γ * (qD₁ + qD₂ : ℕ))
+        + 2 * (cpaAdvantage kgP enc (cpaRed kgP enc dec B)
+          + ((qG₁ + qG₂ : ℕ) : ℝ≥0∞) / Fintype.card Msg
+          + ((qH₁ + qD₁ + (qH₂ + qD₂) : ℕ) : ℝ≥0∞) / Fintype.card Seed) := by
+  refine (adv_le_bad kgP enc dec B γ hγ qG₁ qG₂ qD₁ qD₂ hG₁ hG₂ hD₁ hD₂).trans ?_
+  gcongr
+  exact badF_le kgP enc dec B qG₁ qG₂ qH₁ qH₂ qD₁ qD₂ hG₁ hG₂ hH₁ hH₂ hD₁ hD₂
 
 end CCA
 

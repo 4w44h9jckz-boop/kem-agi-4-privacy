@@ -26,15 +26,14 @@ where ANO-CCA is VCVio's key-revealing game, wANO the ciphertext-only one (`AnoR
 and `AnoROM.redANOR` the reductions of `AnoROM.lean`. It is `AnoROM.ano_of_ind_wanoR`: key
 generation draws coins without querying the oracle.
 
-NOT PROVED: `saltedFO`'s IND-CCA and its ciphertext-only anonymity, which stay named terms
-(`KEMScheme.IND_CCA_Advantage`, `AnoROM.wanoAdvantageR`). The intended route is the classical-ROM
-argument for implicit rejection: decapsulation answered from the oracle's table by checking
-plaintexts, with the correctness error `δ` and the `γ`-spread of `enc` as slack, and then the
-challenge ciphertext made uniform by the pseudorandomness of LWE ciphertexts. Its first step is
-proved: `decaps_sim` (`SaltedFOSim.lean`, `SaltedFODecaps.lean`) bounds the total variation
-between decapsulation with the secret key and decapsulation from the oracle's table by
-`δ * (qG + qD) + γ * qD`. The challenge hops are not carried out. No paper's theorem is cited for either term. Not covered: the quantum random oracle
-model, and the correctness of `saltedFO`.
+NOT PROVED: `saltedFO`'s ciphertext-only anonymity, which stays a named term
+(`AnoROM.wanoAdvantageR`). Its IND-CCA is proved in `SaltedFOCCA.lean` (`saltedFO_indcca`), in
+the classical random oracle model, from the encryption's one-time IND-CPA, its correctness error
+`δ` and the `γ`-spread of `enc`. The intended route to ciphertext-only anonymity is decapsulation
+answered from the oracle's table under both keys (`decaps_sim`, `SaltedFODecaps.lean`, covers one
+key pair), the challenge hops, and then the challenge ciphertext made uniform by the
+pseudorandomness of LWE ciphertexts. No paper's theorem is cited for it. Not covered: the quantum
+random oracle model, and the correctness of `saltedFO`.
 -/
 import Privacy.AnoROM
 

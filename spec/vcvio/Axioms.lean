@@ -283,6 +283,28 @@ import Privacy
 #print axioms PQSAP.SaltedFO.corrErr
 #print axioms PQSAP.SaltedFO.expCorrErr
 #print axioms PQSAP.SaltedFO.decaps_sim_kg
+-- Salted FrodoKEM's transform: IND-CCA from the encryption's IND-CPA, correctness error and spread, classical random oracle model (Privacy/SaltedFOCCA.lean).
+#print axioms PQSAP.SaltedFO.indExp_run
+#print axioms PQSAP.SaltedFO.sf_run
+#print axioms PQSAP.SaltedFO.post_hop
+#print axioms PQSAP.SaltedFO.chal_hop
+#print axioms PQSAP.SaltedFO.sf_hop
+#print axioms PQSAP.SaltedFO.gameP_boundG
+#print axioms PQSAP.SaltedFO.gameP_boundD
+#print axioms PQSAP.SaltedFO.adv_le_bad
+#print axioms PQSAP.SaltedFO.run_keys
+#print axioms PQSAP.SaltedFO.badH_le
+#print axioms PQSAP.SaltedFO.badG_eq
+#print axioms PQSAP.SaltedFO.cpa_false_le
+#print axioms PQSAP.SaltedFO.badF_le
+#print axioms PQSAP.SaltedFO.saltedFO_indcca
+#print axioms PQSAP.SaltedFO.gameP
+#print axioms PQSAP.SaltedFO.chalF
+#print axioms PQSAP.SaltedFO.fGame
+#print axioms PQSAP.SaltedFO.badF
+#print axioms PQSAP.SaltedFO.cpaExp
+#print axioms PQSAP.SaltedFO.cpaAdvantage
+#print axioms PQSAP.SaltedFO.cpaRed
 -- SAP receiver unlinkability (Privacy/Unlinkability.lean).
 #print axioms PQSAP.unlinkGame
 #print axioms PQSAP.unlinkAdvantage
