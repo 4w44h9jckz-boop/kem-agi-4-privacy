@@ -161,8 +161,15 @@ TERMS = [
      "status": "proved (Privacy/SaltedFOSim.lean, Privacy/SaltedFODecaps.lean, decaps_sim at a key pair, decaps_sim_kg over key generation): identical until bad, the values at points the program did not query drawn late with the pending re-encryption checks as constraints, and a potential bound on the bad event",
      "lean": ["SaltedFO.x_agree", "SaltedFO.kernel_step", "SaltedFO.x_sim_fill", "SaltedFO.d_run", "SaltedFO.d_bad_le", "SaltedFO.decaps_sim", "SaltedFO.decaps_sim_kg"],
      "lean_defined": ["SaltedFO.realImpl", "SaltedFO.simImpl", "SaltedFO.corrErr", "SaltedFO.expCorrErr"]},
-    {"term": "salted FrodoKEM's IND-CCA and ciphertext-only anonymity, and its correctness",
-     "status": "assumed, neither proved nor cited: named terms of saltedFO_ano; of the intended route (decapsulation simulated from the oracle's table, the correctness error and gamma-spread, LWE ciphertext pseudorandomness) only the decapsulation simulation is carried out (previous term)"},
+    {"term": "salted FrodoKEM's transform over an abstract PKE that is delta-correct (expCorrErr at most delta) and gamma-spread at every key pair it outputs: IND-CCA <= 2 * (delta * (qG1 + 1 + qG2 + qD1 + qD2) + gamma * (qD1 + qD2)) + 2 * (IND-CPA(cpaRed) + (qG1 + qG2) / |Msg| + (qH1 + qD1 + qH2 + qD2) / |Seed|), for an adversary whose two phases make qG1, qH1, qD1 and qG2, qH2, qD2 queries to the first oracle, the second oracle and decapsulation, in the classical random oracle model",
+     "status": "proved (Privacy/SaltedFOCCA.lean, saltedFO_indcca): VCVio's game with the bit fixed as one program (indExp_run), decapsulation from the table (decaps_sim_kg), the challenge's two oracle values made fresh, identical until bad (chal_hop, sf_hop), the first oracle's point reduced to the encryption's one-time IND-CPA (cpaExp, cpaAdvantage) by cpaRed, a VCVio program that simulates the oracle and decapsulation without the secret key (badG_eq, cpa_false_le), and the second oracle's point guessed (badH_le). The model is SaltedFO.lean's. Classical random oracle",
+     "lean": ["SaltedFO.indExp_run", "SaltedFO.sf_run", "SaltedFO.post_hop", "SaltedFO.chal_hop", "SaltedFO.sf_hop",
+              "SaltedFO.gameP_boundG", "SaltedFO.gameP_boundD", "SaltedFO.adv_le_bad", "SaltedFO.run_keys",
+              "SaltedFO.badH_le", "SaltedFO.badG_eq", "SaltedFO.cpa_false_le", "SaltedFO.badF_le", "SaltedFO.saltedFO_indcca"],
+     "lean_defined": ["SaltedFO.gameP", "SaltedFO.chalF", "SaltedFO.fGame", "SaltedFO.badF", "SaltedFO.cpaExp",
+                      "SaltedFO.cpaAdvantage", "SaltedFO.cpaRed"]},
+    {"term": "salted FrodoKEM's ciphertext-only anonymity, and its correctness",
+     "status": "assumed, neither proved nor cited: wanoAdvantageR is a named term of saltedFO_ano. Its IND-CCA is proved (previous term). Of the route to ciphertext-only anonymity, the decapsulation simulation is proved for one key pair (decaps_sim); its use under both keys, the anonymity game's challenge hops and LWE ciphertext pseudorandomness are not carried out"},
 ]
 EXPECTED_ERC_SWAP_FILE = "spec/vcvio/Privacy/Toy.lean"
 STANDARD = {"propext", "Classical.choice", "Quot.sound"}
