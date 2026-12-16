@@ -23,7 +23,10 @@ read without the earlier work open next to it. They summarize public sources and
 8. `pq-deployments.md`: what browsers, clouds, messengers, SSH, VPNs and OpenPGP deployed, what
    governments ask for, what blockchain and privacy projects published, and how the KEM changes
    made so far went.
-9. `glossary.md`: the terms of all of the above and of the draft, in one list.
+9. `pq-privacy-kit.md`: the parts of a post-quantum private payment protocol, after a public note
+   on decomposing Zerocash and Zexe, where the KEM sits among them, and which keys rotate and what
+   that buys.
+10. `glossary.md`: the terms of all of the above and of the draft, in one list.
 
 ## What was copied in, and from where
 

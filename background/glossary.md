@@ -66,6 +66,10 @@ published in the announcement; in KEM-based schemes the KEM ciphertext takes its
 **experimental suite ids.** `0xf0` to `0xfe`, kept by the draft for tests that must not appear on
 public networks. `0xf1` and `0xf2` are used in `railgun/`, `0xf3` in the drill.
 
+**forward privacy.** A later compromise of a key or a device does not reveal payments made
+before it. It needs the old secret key deleted, and a break of the algorithm still opens stored
+ciphertexts. `pq-privacy-kit.md`.
+
 **frame transaction.** EIP-8141's transaction type `0x06`: a list of frames in `VERIFY`, `SENDER`
 or `DEFAULT` mode, so an account's own code can decide what signature it accepts and who pays.
 `frame-transactions.md`.
@@ -84,6 +88,10 @@ secret looks random, even to an adversary that can ask for other decapsulations.
 **KEM.** Key encapsulation mechanism: `KeyGen`, `Encaps` and `Decaps`, by which a sender and a
 receiver agree on a secret without interacting. `kems.md`.
 
+**key rotation.** Replacing a key with a new one and, once nothing still needs it, deleting the
+old one. For a viewing key under the draft it is a new list in the receiver's entry; the scanner
+keeps old keys, newest first (Section 7). `pq-privacy-kit.md`.
+
 **meta-address.** What a receiver publishes so that senders can pay it. In ERC-5564 it is the
 spending and viewing public keys, written `st:eth:0x…`. In the draft's ERC-5564 profile it is
 version 1 (one secp256k1 spending key and a suite list), version 2 (several spending schemes and a
@@ -100,6 +108,9 @@ and, for a broken authorization scheme, triggers the pause rule. Draft Sections 
 under a CRQC), a sender keeps the list it trusted before and pauses payments to a receiver whose
 published list changed in a way it cannot authenticate. A forged list can then at worst stop
 payments. Draft Section 5.
+
+**post-compromise privacy.** After a compromise ends and the owner rotates to keys made from
+fresh randomness, what follows is out of reach of whoever held the old ones. `pq-privacy-kit.md`.
 
 **profile.** The part of the draft that binds its core to one protocol: where a receiver's list
 lives, what the envelope binds, how a scanner recognizes a payment. Section 10 is the ERC-5564
