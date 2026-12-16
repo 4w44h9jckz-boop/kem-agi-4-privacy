@@ -1,0 +1,17 @@
+[package]
+name = "hidden-suite"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Envelopes with no suite id, padded to the longest ciphertext and scanned by trying each listed suite: bytes, scan time and checks (PLAN 10.3)"
+publish = false
+
+[[bin]]
+name = "hidden-suite"
+path = "src/main.rs"
+
+[dependencies]
+pqsap-wallet = { path = "../../wallet" }
+k256 = { version = "0.13", features = ["arithmetic", "ecdsa"] }
+rand = "0.8"
+serde_json = "1"
