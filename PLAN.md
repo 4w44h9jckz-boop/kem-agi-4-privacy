@@ -212,12 +212,12 @@ with evidence that a script checks for completeness. This repository's wallet an
 pass the kit.
 
 Parts, in a new `checklist/`:
-- descriptors, in two layers. A KEM descriptor (`descriptors/kems/*.toml`) gives one KEM: its
+- descriptors, in two layers. A KEM descriptor (`descriptors/kems/*.json`, in the format of 10.8) gives one KEM: its
   sizes, the lengths of its seeded inputs (keygen and encapsulation), its NIST level, and, for a
   hybrid, its components and combiner, its level being the lowest of its post-quantum components'.
   It lists the KEM's security claims (IND-CCA, anonymity), each with a status (proved here, cited,
   assumed or open) and where it is shown, and its implementations with their evidence. A protocol
-  descriptor (`descriptors/protocols/*.toml`) holds the agility: the suites, each a suite id bound
+  descriptor (`descriptors/protocols/*.json`) holds the agility: the suites, each a suite id bound
   to a KEM descriptor with a role (default, backup, retired); how the id is bound into the key
   derivation; where the id and ciphertext sit in the envelope; the reserved and experimental ids;
   the limit on active suites; and the deny and canary rules. The kit checks the descriptors
