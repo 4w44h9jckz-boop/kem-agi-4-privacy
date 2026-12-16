@@ -2,7 +2,7 @@
 
 This note records what other organizations have deployed for post-quantum key agreement, what
 governments ask for, what blockchain and privacy projects have published, and how the KEM
-changes made so far actually went. It closes with what that record means for payments encrypted
+changes made so far went. It closes with what that record means for payments encrypted
 to long-lived keys and stored onchain. Sources were read on 2026-12-09. Numbers from them are
 quoted with their source and were not re-measured here. A claim marked "not re-checked" was
 taken from a research summary and not read again in its primary source.
@@ -88,10 +88,10 @@ ML-KEM-768 alone (Logos, the Tachyon sketch), pre-standard Kyber768 alone (Abeli
 with the Kopis-based Xiphos (the Zcash draft, which keeps diversified addresses), and isogenies in
 Monero's drafts, chosen for Diffie-Hellman-like non-interactive use.
 
-## 4. How KEM changes actually went
+## 4. How KEM changes went
 
-The move from pre-standard Kyber to ML-KEM is the only change between two post-quantum KEMs with
-a full public record. OpenSSH's change from sntrup761 to ML-KEM is the other.
+Two changes between post-quantum KEMs have a full public record: the move from pre-standard Kyber
+to ML-KEM, and OpenSSH's change from sntrup761 to ML-KEM.
 
 - Chrome switched codepoints in one release. Google gave two reasons for not offering both:
   keeping Kyber "risks ossification", and it is "too big" to send two post-quantum key shares
@@ -124,22 +124,22 @@ transitions show the same spread:
 
 This section is our reading of the record above, not a claim any source makes.
 
-- **The first scheme is the one that counts.** TLS and SSH could switch quickly because their
+- The first scheme is the one that counts. TLS and SSH could switch quickly because their
   keys are ephemeral and every connection negotiates again. Signal and OpenPGP can ratchet
   forward or re-encrypt. A payment posted onchain can do neither, so the scheme used when it is
   posted protects it for as long as the chain exists. A KEM change protects future payments only.
-- **The scheme belongs in the receiver's key.** Every store-and-forward system above puts the
+- The scheme belongs in the receiver's key. Every store-and-forward system above puts the
   KEM's identity in the published key and gives a change a new identifier. The draft's suite ids
   do the same.
-- **Receivers are the slow side.** A receiver's registration plays the role the server plays on
+- Receivers are the slow side. A receiver's registration plays the role the server plays on
   the web. ERC-8441 measured 964,737 gas for a first registration. Wallets that register a new
   suite when they update, as Signal clients upload new prekeys, would shorten the slow side.
-- **The registration is the downgrade policy.** A sender has no handshake to protect. What the
+- The registration is the downgrade policy. A sender has no handshake to protect. What the
   receiver registered is the only authenticated statement of what it accepts, which matches the
   EU roadmap's warning about negotiation and the draft's sender rules.
-- **Long-lived keys point to level 5.** iMessage and OpenPGP define level-5 options for keys that
+- Long-lived keys point to level 5. iMessage and OpenPGP define level-5 options for keys that
   stay published; NSA allows only ML-KEM-1024. The draft already lists ML-KEM-1024 as suite
   `0x03`.
-- **A replacement KEM needs its anonymity checked.** TLS needs only IND-CCA from a KEM. A stealth
+- A replacement KEM needs its anonymity checked. TLS needs only IND-CCA from a KEM. A stealth
   payment also needs the ciphertext not to point at its receiver (`kems.md`), so each new suite
   needs that result before it is listed.

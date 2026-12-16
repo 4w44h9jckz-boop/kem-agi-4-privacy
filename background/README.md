@@ -36,6 +36,8 @@ read without the earlier work open next to it. They summarize public sources and
   in this repository.
 - `bench/results/2026-12-03-kem-swap-drill.json` is a byte-for-byte copy of the drill's record
   from the `kohaku-rs` fork (`kohaku-drill.md`).
+- the ERC-5564 announcer and the ERC-6538 registry in `wallet/contracts/` are the ERCs' CC0
+  reference implementations, with only their pragma widened (`README.md`, "Third-party code").
 
 Nothing else is copied: the notes are written here from their sources.
 

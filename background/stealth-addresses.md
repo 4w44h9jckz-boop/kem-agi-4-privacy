@@ -85,7 +85,7 @@ deployed contracts unchanged (`pq-stealth-schemes.md`).
 
 ## What is public, and for how long
 
-Everything above is on chain, permanently, in one place: every meta-address ever registered and
+Everything above is onchain, permanently, in one place: every meta-address ever registered and
 every announcement ever made. Under scheme 1, the privacy of every past payment rests on the
 discrete logarithm problem on secp256k1. An adversary who can later compute discrete logarithms,
 for example with a cryptographically relevant quantum computer (CRQC), can take each registered

@@ -20,14 +20,16 @@ Three different claims are made about cryptographic code, and a library may have
   little about it, and WebAssembly in a browser gives no guarantee at all.
 
 Separately, a **security proof** (IND-CCA, anonymity) is about the algorithm, not the code. The
-Lean proofs in `spec/vcvio/` are of this kind. A theorem that ties such a proof to the verified
-code wallets run is a further step, which this repository does not have yet.
+Lean proofs in `spec/vcvio/` are of this kind. A theorem that ties such a proof to the code
+wallets run is a further step, which this repository does not have yet: `spec/kem` proves that
+its programs compute ML-KEM and X-Wing, but nothing links them to VCVio's model of ML-KEM
+(`spec/vcvio/README.md`).
 
 ## Words that decide whether a proof means anything
 
 - **re-checkable**: anyone can run the proof checker on the published proof, with a pinned public
-  version of the tools, and see it pass. A proof that only its authors' machine accepts is a
-  claim, not evidence. This repository's scripts re-run each library's proofs from an empty cache
+  version of the tools, and see it pass. A proof that only its authors' machine accepts is only a
+  claim. This repository's scripts re-run each library's proofs from an empty cache
   and record the result in `bench/results/`.
 - **`sorry`** (Lean) and **`admit`** (F*, EasyCrypt, Coq): a hole the checker accepts without proof.
   A theorem whose dependencies contain one is not proved. In F*, a build can also *admit every
@@ -67,9 +69,11 @@ What each tool is:
 commit and command. In short: SymCrypt's proofs re-check from empty with no `sorry` in the public
 theorems; libcrux's build checks with every SMT query admitted, and 31 of 142 modules fail when
 checked in full; no public EasyCrypt runs Jazzline's three X-Wing correctness theorems, and the
-theories they load leave 59 Keccak lemmas unproved. None of the three is both released for wallets and
-proved constant time on every target a wallet ships. `kem-ct` has the opposite gap: its timing is
-proved, in its own language, and its function is only tested.
+theories they load leave 59 Keccak lemmas unproved. None of the three is both released for
+wallets and proved constant time on every target a wallet ships. `kem-ct` has a different gap:
+Lean proves its programs constant time in their own language and, for ML-KEM and X-Wing, that
+they compute the KEM on inputs where each matrix entry samples within 1,029 SHAKE128 blocks; the
+Rust printed from them, which the wallet runs, is only tested.
 
 ## Sources
 

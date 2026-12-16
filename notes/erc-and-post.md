@@ -92,9 +92,10 @@ slides. The current record is `bench/results/2026-12-12-lean-spec-check.json`, a
   are not covered.
 - `POST.md` followed Bao and Pan's abstract from 2026-12-03 (the eprint PDF refused automated
   downloads then): X-Wing is anonymous if ML-KEM-768 is "weakly anonymous", X25519 needing no
-  assumption; on 2026-12-12 it moved to their Corollary 1 (below). That edit, the paragraph on RFC 7696, NIST CSWP 39-upd1 and NIST IR 8547 after the
-  six steps, and the section "Implementations today" were made in `POST.md` on 2026-12-03 and wait
-  for the owner to copy them to HackMD. The section's sources, read that day: AWS's AWS-LC blog of
+  assumption; on 2026-12-12 it moved to their Corollary 1 (below). That first edit, the paragraph
+  on RFC 7696, NIST CSWP 39-upd1 and NIST IR 8547 after the six steps, and the section
+  "Implementations today" were made in `POST.md` on 2026-12-03 and wait for the owner to copy them
+  to HackMD. The section's sources, read that day: AWS's AWS-LC blog of
   2026-11-25, CMVP certificates #5595 and #5581, mlkem-native's README, the READMEs of
   libcrux-ml-kem 0.0.12 and libcrux-kem 0.0.11, OpenSSH's `mlkem_mldsa.sh`, aws-lc-rs's
   `src/kem.rs`, Go 1.26.11's `crypto/hpke` and `crypto/mlkem/mlkemtest`, BoringSSL's README at
@@ -111,13 +112,14 @@ slides. The current record is `bench/results/2026-12-12-lean-spec-check.json`, a
   ("the first formally verified implementation"), X-Wing's `jkem.jazz` (AVX2,
   `keypair_derand` and `enc_derand`), its licenses (Apache-2.0 for `x25519/`, CC0 for `specs/`,
   none for the X-Wing, ML-KEM and Keccak code), and the inventory of
-  `wallet/scripts/jazzline_proofs.py` (`bench/results/2026-12-03-jazzline-xwing.json`): the theories `X-Wing-Correction-Proof.ec` loads leave 59
-  lemmas unproved, all in the Keccak and ML-KEM Keccak proofs, and state SHA-3 calls' correctness
-  as axioms (`MLKEM_keccak_avx2.ec`, `MLKEM_keccak_ref.ec`); 20 more are marked "Proven by
-  Cryptoline". That inventory reads the files. The EasyCrypt runs since
-  (`2026-12-03-jazzline-xwing-3.json` under r2026.07, `-4` under `0df85113`, the Dockerfile's pin)
-  found that no public EasyCrypt runs the correctness theorems: `0df85113` cannot parse the
-  proofs' `bind circuit`, and r2026.07, the first release with `bind`, spells it differently.
+  `wallet/scripts/jazzline_proofs.py` (`bench/results/2026-12-03-jazzline-xwing.json`): the
+  theories `X-Wing-Correction-Proof.ec` loads leave 59 lemmas unproved, all in the Keccak and
+  ML-KEM Keccak proofs, and state SHA-3 calls' correctness as axioms (`MLKEM_keccak_avx2.ec`,
+  `MLKEM_keccak_ref.ec`); 20 more are marked "Proven by Cryptoline". That inventory reads the
+  files. The EasyCrypt runs since (`2026-12-03-jazzline-xwing-3.json` under r2026.07, `-4` under
+  `0df85113`, the Dockerfile's pin) found that no public EasyCrypt runs the correctness theorems:
+  `0df85113` cannot parse the proofs' `bind circuit`, and r2026.07, the first release with `bind`,
+  spells it differently.
   CryptoLine verifies all 12 shipped models, and `jkem.s` rebuilds byte for byte. The post gives
   neither this nor the full libcrux run's 31 failing modules (`wallet/README.md`), since it cannot
   cite this repository; the owner decides whether to add them.

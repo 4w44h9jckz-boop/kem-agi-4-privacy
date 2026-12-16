@@ -32,14 +32,14 @@ the ERC-5564 announcer, the ERC-6538 registry and the draft's canary contract:
 | harvest | the attacker reads every registry entry and tries every listed key on every announcement. |
 | baseline | without agility, leaving a fixed scheme needs a new entry from every receiver; the drill posts those 100 entries under a stand-in id and counts the transactions. |
 
-**The experimental suite** is `0xf3`, a Diffie-Hellman KEM over secp256k1, in the range
-`0xf0`-`0xfe` that the draft keeps for experiments that must not appear on public networks
-(`0xf1` and `0xf2` are Railgun's in `railgun/`). A default build of the wallet does not know it.
+The experimental suite is `0xf3`, a Diffie-Hellman KEM over secp256k1, in the range `0xf0` to
+`0xfe` that the draft keeps for experiments that must not appear on public networks (`0xf1` and
+`0xf2` are Railgun's in `railgun/`). A default build of the wallet does not know it.
 
-**The break is modelled, not performed.** The attacker gets a decapsulation oracle that answers
-for `0xf3` keys only and refuses every other query. It is not a break of X-Wing, which it never
-answers for, and not a break of secp256k1 discrete logarithms, which would also expose spending
-keys; it measures what the attacker reads, not what it could steal.
+The drill models the break and does not perform one. The attacker gets a decapsulation oracle
+that answers for `0xf3` keys only and refuses every other query. This is not a break of X-Wing,
+for which the oracle never answers, or of secp256k1 discrete logarithms, which would also expose
+spending keys. The drill measures what the attacker reads, not what it could steal.
 
 ## Results
 

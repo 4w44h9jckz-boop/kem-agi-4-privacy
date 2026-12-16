@@ -6,10 +6,10 @@ This note explains why the two problems are separated, and what is known about t
 
 ## Two deadlines
 
-- **privacy** fails retroactively. Announcements and registry entries are public and permanent,
+- privacy fails retroactively. Announcements and registry entries are public and permanent,
   so an adversary can store them today and read them once it has a cryptographically relevant
   quantum computer (CRQC). The announcement layer has to be post-quantum before a CRQC exists.
-- **theft** needs the CRQC to exist while the funds are still at a vulnerable address. Spending can
+- theft needs the CRQC to exist while the funds are still at a vulnerable address. Spending can
   move later, but it has to move before that point, and moving existing accounts off ECDSA needs
   account or protocol changes that do not exist yet (below).
 
@@ -56,12 +56,12 @@ A one-time key that is post-quantum only helps if the account can be authorized 
 public frame transaction experiments (`frame-transactions.md`) measured where Ethereum stands for
 the Hegota upgrade, as read on 2026-10-08:
 
-- **a new contract account can be post-quantum.** An account of 1,024 one-time Winternitz (WOTS,
+- a new contract account can be post-quantum. An account of 1,024 one-time Winternitz (WOTS,
   hash-based) keys under a Merkle root cost 73,481 gas per transfer, against 27,382 for ECDSA. Its
   signature is checked in the EVM, cannot be aggregated, and post-quantum verification in the EVM
   (150,000 to 200,000 gas by EIP-8288's figures) is above the 100,000 gas that public mempool
   nodes must carry for validation.
-- **an existing EOA cannot drop its ECDSA key through anything scheduled.** EIP-7702 delegation
+- an existing EOA cannot drop its ECDSA key through anything scheduled. EIP-7702 delegation
   adds code but leaves the key with full power. Two Considered proposals would together give an
   exit: EIP-8298 (`SETCODEFROM`) lets the account adopt ordinary code, after which EIP-3607 refuses
   the old key's transactions, and EIP-8151 makes `ecRecover` return zero for it, which closes
@@ -75,9 +75,10 @@ Another route keeps the ECDSA account but stops relying on ECDSA to prove owners
 [zkboo-bip32](https://github.com/zkboo/zkboo-bip32) library (LGPL-3.0) expresses BIP-32 and BIP-39
 key derivation as circuits for ZKBoo, an MPC-in-the-head proof system built from symmetric
 primitives, which the library's README describes as quantum-resistant. A holder can prove that it
-knows the seed, or an intermediate key, from which an account was derived, without revealing it. The HMAC-only statements are cheap; the ones with an
-elliptic-curve multiplication produce large proofs. The prover's memory is small enough to run on
-a hardware wallet's secure element, and the proof is not succinct.
+knows the seed, or an intermediate key, from which an account was derived, without revealing it.
+The HMAC-only statements are cheap; the ones with an elliptic-curve multiplication produce large
+proofs. The prover's memory is small enough to run on a hardware wallet's secure element, and the
+proof is not succinct.
 
 This is the building block for the "post-quantum recovery" idea in `pq-stealth-schemes.md`: if
 each spending key is derived from a seed that no stealth operation uses, its owner could later

@@ -44,7 +44,7 @@ appears on the ledger.
 | hash inside the proof | SHA-256; SHA3-256; an arithmetization-friendly hash such as Poseidon | SHA-256; the authors would not use Poseidon |
 | aggregation | none; later, in the mempool or by block producers | none at first |
 | redundancy | Sapling's proof in parallel, over both trees; a second post-quantum proof system | Sapling in parallel, if engineering allows |
-| devices and recovery | one device with seed recovery; several devices, synced on chain or through a third party | one device with seed recovery |
+| devices and recovery | one device with seed recovery; several devices, synced onchain or through a third party | one device with seed recovery |
 
 The Miers note quotes measurements by GordieHowe's authors, taken on December 11, 2026 on an AMD
 EPYC 9754, on a stand-in circuit of 150 SHA-256 compressions. The complete update circuit has not
@@ -67,8 +67,9 @@ Every notification option needs a KEM somewhere:
   for whoever later obtains the receiver's key
 - in a data-availability layer that deletes, such as Ethereum's blobs, which the network keeps for
   "around 18 days" (EIP-4844, quoted in `POST.md`), a ciphertext stays readable to anyone who
-  archived it within the window. Thus its forward privacy lasts only as long as the receiver keeps
-  the key (Miers note, Section 7.1)
+  archived it within the window. Thus its forward privacy is limited by the lifetime of the
+  receiver's key: an archived copy opens for whoever obtains the key before the receiver deletes it
+  (Miers note, Section 7.1)
 - off the ledger, the channel runs a KEM of its own. The Miers note points to Signal and MLS,
   which ratchet their keys and are adding post-quantum key exchange, and to a self-certifying
   address `(H1(msk, sk_addr), H3(desc))`, whose channel description `desc` can name a
@@ -165,7 +166,8 @@ An ERC-6538 entry written by an externally owned account is authorized by ECDSA,
 computer forges. The draft's pause rule bounds a forged list to stopping payments, as long as the
 sender's trusted list predates the forgery (Section 5). After the break, a receiver can change its
 list, to rotate or for any other reason, only with an authorization that survives the break. Thus
-this key has to rotate first, to a post-quantum validator, as in the migrate step above.
+this key has to rotate first, to a post-quantum validator, as the frame account's key rotated in
+the end-to-end run above.
 
 ### The seed and recovery
 
@@ -199,7 +201,8 @@ other change: the sender pauses unless the new list is authenticated by somethin
   definitions and proofs, is not out
 - an end-to-end formal specification, which the Miers note ranks high among priorities outside its
   scope. `spec/kem` gives one for the KEM module, with the programs proved to compute ML-KEM and
-  X-Wing (`spec/kem/README.md`, "Functional correctness"); GordieHowe's Lean results are stated
+  X-Wing on inputs where each matrix entry samples within 1,029 SHAKE128 blocks
+  (`spec/kem/README.md`, "Functional correctness"); GordieHowe's Lean results are stated
   per statement, and the payment circuit is not yet among them
 
 ## Sources

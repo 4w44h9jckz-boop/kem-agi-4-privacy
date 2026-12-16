@@ -2,8 +2,8 @@
 
 `stealth-addresses.md` ends with the problem: under ERC-5564's scheme 1, a future quantum
 computer reads every stored announcement. This note covers the schemes proposed to fix that,
-numbered as in a public ethresear.ch series, and the one that became
-a draft standard, ERC-8441's `schemeId` 3. The draft in `erc/` builds on it.
+numbered as in a public ethresear.ch series, and the one that became a draft standard, ERC-8441's
+`schemeId` 3. The draft in `erc/` builds on it.
 
 ## The numbering
 
@@ -34,10 +34,10 @@ spend, with the one-time key `k + h`.
 
 Two things the series points out:
 
-- **the KEM must hide its receiver.** The registry hands an adversary every candidate `ek`. If a
+- the KEM must hide its receiver. The registry hands an adversary every candidate `ek`. If a
   ciphertext showed which `ek` it was made for, payments would be linked without decrypting
   anything. This property is anonymity, ANO-CCA (`kems.md`).
-- **a naive view tag leaks.** If the view tag is the first byte of the same `h` that tweaks the
+- a naive view tag leaks. If the view tag is the first byte of the same `h` that tweaks the
   key, a quantum adversary who sees `P` (an ECDSA spend reveals it) can compute `p = log P` and
   `k_i = log K_i` for every registered `K_i`, then test `(p − k_i)[0]` against the tag. The right
   receiver always passes and a wrong one with probability about 1/256. The fix is to derive the
@@ -66,7 +66,7 @@ stealth_pk  = spending_pk + H(ss)·G
 announce(3, address(stealth_pk), epk || ct, view_tag(ss))
 ```
 
-The combiner has the shape of `KeyCombineCCA_H` in NIST SP 800-227: with the hash modelled as a
+The combiner has the shape of `KeyCombineCCA_H` in NIST SP 800-227: with the hash modeled as a
 random oracle, hashing both secrets with both ciphertexts gives an IND-CCA KEM if either half is.
 The offset `H` and the view tag are separate, domain-separated SHA-256 digests of `ss`, and an
 offset of 0 or at least the group order is refused rather than reduced, since reducing could make

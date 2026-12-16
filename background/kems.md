@@ -75,10 +75,10 @@ ss = SHA3-256(ss_M || ss_X || ct_X || pk_X || XWingLabel)
 
 where `ss_M` is ML-KEM-768's secret, and `ss_X`, `ct_X` and `pk_X` are X25519's secret, ephemeral
 public key and receiver key. It hashes neither ML-KEM's ciphertext nor its key, which relies on
-ML-KEM being C2PRI. Its public key is 1,216 bytes and its ciphertext 1,120. It is IND-CCA if
-either half is (in the random oracle model), which this repository proves in Lean
-(`spec/vcvio/`). The draft's versions 06 and 11 have the same test vectors; the ERC draft pins
-draft-06, as IANA's HPKE registry cites it.
+ML-KEM being C2PRI. Its public key is 1,216 bytes and its ciphertext 1,120. In the random oracle
+model it is IND-CCA if ML-KEM-768 is, or if X25519's strong Diffie-Hellman holds and ML-KEM-768
+is C2PRI; this repository proves both in Lean (`spec/vcvio/`). X-Wing's draft versions 06 and 11
+have the same test vectors; the ERC draft pins draft-06, as IANA's HPKE registry cites it.
 
 ERC-8441's scheme 3 combines ML-KEM-768 with secp256k1 ECDH in the same spirit, with a combiner
 that also hashes the ML-KEM ciphertext and both keys (the shape of NIST SP 800-227's
@@ -108,16 +108,16 @@ The draft's Security Considerations ("Anonymity of each suite") are the referenc
   concludes that ML-KEM yields anonymity in the QROM when used with a symmetric scheme, under
   stated conditions. This repository has not read the report.
 - X-Wing is anonymous in the classical random oracle model if ML-KEM-768 is IND-CCA, weakly
-  anonymous and WCPR-CCA, which they prove: decapsulating a ciphertext under the wrong key gives a
-  pseudorandom key. Without ML-KEM-768's IND-CCA, it is anonymous if ML-KEM-768 is weakly
-  anonymous under plaintext checking and C2PRI, and X25519's strong Diffie-Hellman holds (Bao and
-  Pan, ePrint 2026/396, Corollaries 1 and 2). X25519's ciphertext does not depend on the receiver's
-  key, so X-Wing's anonymity rests on ML-KEM-768's alone; the hybrid gives no fallback for it.
-  With IND-CCA, weak anonymity gives full anonymity (their Lemma 1). The quantum random oracle
-  model is open. `spec/vcvio` machine-checks two routes in the classical random oracle model,
-  neither using X25519: from ML-KEM-768's anonymity with the challenge also decapsulated under
-  both keys, and from its wANO-PCA and the collision resistance of its shared-secret derivation
-  (`spec/vcvio/README.md`).
+  anonymous and WCPR-CCA (Bao and Pan, ePrint 2026/396, Corollary 1). WCPR-CCA, which they prove
+  for ML-KEM-768, says that decapsulating a ciphertext under the wrong key gives a pseudorandom
+  key. Without ML-KEM-768's IND-CCA, X-Wing is anonymous if ML-KEM-768 is weakly anonymous under
+  plaintext checking and C2PRI, and X25519's strong Diffie-Hellman holds (Corollary 2). X25519's
+  ciphertext does not depend on the receiver's key, so X-Wing's anonymity rests on ML-KEM-768's
+  alone; the hybrid gives no fallback for it. With IND-CCA, weak anonymity gives full anonymity
+  (their Lemma 1). The quantum random oracle model is open. `spec/vcvio` machine-checks two routes
+  in the classical random oracle model, neither using X25519: from ML-KEM-768's anonymity with the
+  challenge also decapsulated under both keys, and from its wANO-PCA and the collision resistance
+  of its shared-secret derivation (`spec/vcvio/README.md`).
 - round-3 FrodoKEM is anonymous (Grubbs, Maram and Paterson, ePrint 2021/708); the salted variant
   is not yet shown to be.
 

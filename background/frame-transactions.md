@@ -2,7 +2,7 @@
 
 `chain/` runs a local chain with EIP-8141 frame transactions, and `wallet/` uses them for the
 smart account of spending scheme `0x02` and for the dry runs' registration and migration steps.
-`chain/FRAMES.md` documents the format exactly as the execution specification implements it.
+`chain/FRAMES.md` documents the format as the execution specification implements it.
 This note gives the background it assumes: what a frame transaction is, where the proposal
 stands, and what public experiments on a live testnet found that matters here.
 
@@ -27,11 +27,11 @@ signature over the canonical signature hash, which covers the whole transaction,
 
 For this repository that means:
 
-- a receiver's **smart account** (spending scheme `0x02`) can check any signature in its `VERIFY`
+- a receiver's smart account (spending scheme `0x02`) can check any signature in its `VERIFY`
   frame, including a post-quantum one, and rotate its validator;
-- one transaction can **register several suites** in the ERC-6538 registry, or **rotate a key and
-  replace the registry entry** together (dry run 1 in `APPENDIX.md`);
-- a stealth address that holds only tokens can have its gas **paid by a sponsor** in the same
+- one transaction can register several suites in the ERC-6538 registry, or rotate a key and
+  replace the registry entry together (dry run 1 in `APPENDIX.md`);
+- a stealth address that holds only tokens can have its gas paid by a sponsor in the same
   transaction, instead of first receiving ETH from some account (the funding problem of
   `stealth-addresses.md`). The sponsor is visible as the payer, so this moves the link rather
   than removing it, unless the sponsor serves many users.
@@ -61,19 +61,19 @@ The public repositories [exp-frames](https://github.com/4w44h9jckz-boop/exp-fram
 ethrex Hegota testnet (chain id 8141) and across four clients. Their posts are the source for the
 findings below; the numbers are theirs, not re-run here.
 
-- **the core works.** Four clients computed the same blocks, and a separate implementation
+- the core works. Four clients computed the same blocks, and a separate implementation
   reproduced the hashes, signatures and gas of 2,000 of their transactions. A token transfer cost
   2.41 times less gas than through ERC-4337.
-- **what a user relies on is less settled**: which transactions the public mempool carries, who
+- what a user relies on is less settled: which transactions the public mempool carries, who
   may sponsor them, whether inclusion lists protect them, and whether a post-quantum account can
   use them efficiently. The mempool admits a transaction only if its validation fits 100,000 gas,
   reads only the sender's storage and uses no environment opcodes, with one pending transaction
   per sender unless EIP-8250 ships.
-- **post-quantum accounts are possible but costly.** A hash-based (WOTS) account cost 73,481 gas per
+- post-quantum accounts are possible but costly. A hash-based (WOTS) account cost 73,481 gas per
   transfer against 27,382 for ECDSA, and lattice signature verification in the EVM is above the
   mempool's 100,000 gas. An existing EOA can leave ECDSA only if EIP-8151 and EIP-8298 ship
   together (`spending.md`).
-- **privacy withdrawals need no relayer.** A privacy pool can be the sender of its own withdrawal
+- privacy withdrawals need no relayer. A privacy pool can be the sender of its own withdrawal
   and pay the gas from the withdrawn funds. Over 30 days of mainnet, notes in Tornado Cash's and
   Privacy Pools' ETH pools paid relayers 224.5 ETH for 3.35 ETH of gas; with a pool paying for
   itself and a last frame that refunds unused gas, the same withdrawals would have cost 4.65 ETH.
