@@ -49,6 +49,7 @@ RECORDS = {
     "2026-12-16-checklist.json": ["checklist", "wallet/src", "wallet/Cargo.toml", "wallet/Cargo.lock", "railgun/src",
                                   "chain", "erc/assets/vectors", "wallet/tests/fixtures", ":(exclude)*.md",
                                   ":(exclude)checklist/declarations", ":(exclude)checklist/check.py"],
+    "2026-12-16-mainnet-monitor.json": ["checklist/monitor.py", "checklist/kitlib.py"],
 }
 
 failed = []
