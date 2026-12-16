@@ -13,3 +13,4 @@ pub mod suites;
 pub mod toy;
 pub mod record;
 pub mod wallet;
+pub mod wots;

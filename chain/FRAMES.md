@@ -312,8 +312,9 @@ status        : 0 FAILURE, 1 SUCCESS, 2 SKIPPED (transactions/frame_transaction.
 The receipt has no transaction-level status and no bloom. The transaction's logs are the frames'
 logs in frame order, and they feed the block bloom. devnode's `eth_getTransactionReceipt` adds the
 usual fields, `payer`, `frameReceipts[] = {index, status, statusName, gasUsed: [execution, state],
-logs}`, a derived `status` (1 if no frame has status FAILURE) and the frames' `logs` with a
-block-wide `logIndex`.
+logs}`, a derived `status` (1 if no frame has status FAILURE), the frames' `logs` with a
+block-wide `logIndex`, and `validationTrace`, its own record of the validation prefix (see
+[Mempool](#mempool)).
 
 ## 9. Opcodes
 
@@ -479,4 +480,7 @@ Compared with the EIP-8141 text on the EIPs repository's `master` branch
 
 EELS at this commit implements none of the EIP-8141 mempool rules (see `README.md`, Known gaps).
 The validation prefix exists only as the rollback point for failing POST_TX frames
-(`ValidationPrefixCheckpoint`, vm/frame_interpreter.py:158-191, :798-811).
+(`ValidationPrefixCheckpoint`, vm/frame_interpreter.py:158-191, :798-811). devnode traces the
+frames run before a payer is set against the EIP's Validation Trace Rules and puts the result in
+the receipt's `validationTrace` and in a refusal's `error.data`; it rejects nothing on that
+account (`README.md`, The mempool rules).

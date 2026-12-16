@@ -1,7 +1,7 @@
 //! EIP-8141 frame transactions as execution-specs implements them at
 //! devnets/frames/1 (commit 21f50fe, fork bogota), the frame account
-//! (contracts/FrameAccount.yul behind contracts/FrameAccountProxy.yul), and
-//! scenarios 6 and 7.
+//! (contracts/FrameAccount.yul behind contracts/FrameAccountProxy.yul, with
+//! contracts/WotsValidator.yul for WOTS+ one-time keys), and scenarios 6 and 7.
 //!
 //! Payload: rlp([chain_id, nonce_keys, nonce_seq, sender, frames, signatures,
 //! fees, blob_versioned_hashes]) with frames [mode, flags, target, [execution,
@@ -21,25 +21,47 @@ use serde_json::{json, Value};
 
 /// Where the devnode puts the shared FrameAccount implementation.
 pub const FRAME_ACCOUNT_IMPL: Address = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x81, 0x41, 0xa0];
+/// Where the devnode puts the WOTS+ validator FrameAccount delegates to.
+pub const FRAME_WOTS_VALIDATOR: Address = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x81, 0x41, 0xa1];
 
 pub const DEFAULT: u8 = 0;
 pub const VERIFY: u8 = 1;
 pub const SENDER: u8 = 2;
 pub const APPROVE_PAYMENT: u8 = 1;
 pub const APPROVE_EXECUTION: u8 = 2;
+pub const ARBITRARY: u8 = 0;
 pub const SECP256K1: u8 = 1;
+pub const P256: u8 = 2;
 
 /// EIP-8141 public-mempool limits (EIP text, Mempool, Constants).
 pub const MAX_VERIFY_GAS: u64 = 100_000;
 pub const MAX_VERIFY_STATE_GAS: u64 = 500_000;
 /// The intrinsic cost of validating one SECP256K1 signature (EIP text, Transaction Signatures).
 pub const SECP256K1_SIG_GAS: u64 = 2_800;
+/// The same for P256 and ARBITRARY entries (vm/gas.py:193, 204, 212 at 21f50fe).
+pub const P256_SIG_GAS: u64 = 6_700;
+pub const ARBITRARY_SIG_GAS: u64 = 100;
+
+/// The intrinsic signature validation gas of a scheme.
+pub fn sig_gas(scheme: u8) -> u64 {
+    match scheme {
+        ARBITRARY => ARBITRARY_SIG_GAS,
+        P256 => P256_SIG_GAS,
+        _ => SECP256K1_SIG_GAS,
+    }
+}
+
+/// The execution gas a WOTS+ frame must give `wotsAdvance` (WotsValidator.yul).
+pub const WOTS_ADVANCE_GAS: u64 = 20_000;
 
 sol! {
     function isValidSignature(bytes32 hash, bytes signature) returns (bytes4);
     function rotate(address next);
     function signer() returns (address);
     function setCanary(address canary, uint256 id);
+    function wotsEnable(bytes32 commitment);
+    function wotsAdvance(bytes32 next);
+    function wotsCommitment() returns (bytes32);
 }
 
 #[derive(Clone, Debug)]
@@ -120,6 +142,19 @@ impl FrameTx {
         let (v, r, s) = key.sign_digest(&self.sig_hash());
         self.signatures.last_mut().unwrap().signature = [vec![v], r.to_vec(), s.to_vec()].concat();
     }
+    /// Adds an empty ARBITRARY entry (empty msg, so the signature hash elides
+    /// its bytes) and returns its index.
+    pub fn add_arbitrary(&mut self) -> usize {
+        self.signatures.push(Sig { scheme: ARBITRARY, signer: vec![], msg: vec![], signature: vec![] });
+        self.signatures.len() - 1
+    }
+    /// Signs with `chain`'s current WOTS+ key into a new ARBITRARY entry. The
+    /// frames must already hold `wotsAdvance(chain.commitment(chain.next + 1))`.
+    pub fn sign_wots(&mut self, chain: &mut crate::wots::KeyChain) {
+        let i = self.add_arbitrary();
+        let h = self.sig_hash();
+        self.signatures[i].signature = chain.sign_next(&h);
+    }
     /// The frames up to and including the first frame that can set the payer.
     fn validation_prefix(&self) -> &[Frame] {
         let end = self.frames.iter().position(|f| f.mode == VERIFY && f.flags & APPROVE_PAYMENT != 0).map(|i| i + 1).unwrap_or(0);
@@ -146,7 +181,7 @@ impl FrameTx {
             })
             .collect();
         let recognized = shape == ["self_verify"] || shape == ["deploy", "self_verify"];
-        let exec: u64 = p.iter().map(|f| f.execution_gas).sum::<u64>() + SECP256K1_SIG_GAS * self.signatures.len() as u64;
+        let exec: u64 = p.iter().map(|f| f.execution_gas).sum::<u64>() + self.signatures.iter().map(|s| sig_gas(s.scheme)).sum::<u64>();
         let state: u64 = p.iter().map(|f| f.state_gas).sum();
         let verify_after = self.frames[p.len()..].iter().any(|f| f.mode == VERIFY);
         json!({
@@ -160,11 +195,12 @@ impl FrameTx {
     }
 }
 
-/// Code the devnode puts in genesis: the CREATE2 factory and the shared
-/// FrameAccount implementation.
+/// Code the devnode puts in genesis: the CREATE2 factory, the shared
+/// FrameAccount implementation and its WOTS+ validator.
 pub fn genesis_alloc() -> Vec<(Address, Vec<u8>)> {
     let runtime = |n: &str| unhex(chain::artifact(n)["runtime"].as_str().unwrap());
-    vec![(FRAME_FACTORY, runtime("Create2Factory")), (FRAME_ACCOUNT_IMPL, runtime("FrameAccount"))]
+    vec![(FRAME_FACTORY, runtime("Create2Factory")), (FRAME_ACCOUNT_IMPL, runtime("FrameAccount")),
+         (FRAME_WOTS_VALIDATOR, runtime("WotsValidator"))]
 }
 
 /// A frame transaction from `sender`, unsigned, with current fees and nonce.
@@ -197,6 +233,92 @@ pub fn self_verify_frame() -> Frame {
 pub fn rotate_frame(account: &Address, next: &Address) -> Frame {
     Frame { mode: SENDER, flags: 0, target: Some(*account), execution_gas: 50_000, state_gas: 0, value: 0,
             data: rotateCall { next: a(next) }.abi_encode(), label: "rotate signing key".into() }
+}
+
+/// A SENDER frame replacing the account's secp256k1 signer by a WOTS+ commitment.
+pub fn wots_enable_frame(account: &Address, commitment: &[u8; 32]) -> Frame {
+    Frame { mode: SENDER, flags: 0, target: Some(*account), execution_gas: 30_000, state_gas: 0, value: 0,
+            data: wotsEnableCall { commitment: (*commitment).into() }.abi_encode(), label: "rotate to WOTS+ keys".into() }
+}
+
+/// The VERIFY frame of a WOTS+ account, with `execution_gas` for the validator.
+pub fn wots_verify_frame(execution_gas: u64) -> Frame {
+    Frame { mode: VERIFY, flags: APPROVE_PAYMENT | APPROVE_EXECUTION, target: None, execution_gas, state_gas: 0, value: 0, data: vec![], label: "self_verify (WOTS+)".into() }
+}
+
+/// The SENDER frame that must follow a WOTS+ VERIFY frame: the next commitment.
+pub fn wots_advance_frame(account: &Address, next: &[u8; 32]) -> Frame {
+    Frame { mode: SENDER, flags: 0, target: Some(*account), execution_gas: WOTS_ADVANCE_GAS, state_gas: 0, value: 0,
+            data: wotsAdvanceCall { next: (*next).into() }.abi_encode(), label: "advance the WOTS+ commitment".into() }
+}
+
+/// Execution gas of WotsValidator's VERIFY frame for a digest `m`, in a
+/// transaction of `frames` frames with one signature entry, the VERIFY frame
+/// first. Each chain i runs 15 - d_i steps in unrolled blocks of 8, 4, 2 and 1
+/// steps, entered by the bits of 15 - d_i, costing `WOTS_BLOCK_GAS` each; the
+/// rest is `WOTS_VERIFY_BASE` plus `WOTS_VERIFY_PER_FRAME` for each frame the
+/// validator scans for POST_TX. The block costs come from the compiled code;
+/// the base was measured on the devnode, and `erc_behaviours` checks the model
+/// against the gas used by every WOTS+ VERIFY frame it sends.
+pub const WOTS_BLOCK_GAS: [(usize, u64); 4] = [(8, 613), (4, 317), (2, 177), (1, 79)];
+pub const WOTS_VERIFY_BASE: u64 = 30_325;
+pub const WOTS_VERIFY_PER_FRAME: u64 = 68;
+
+/// The block gas of the chains alone (see `wots_verify_gas`).
+pub fn wots_chain_gas(m: &[u8; 32]) -> u64 {
+    crate::wots::positions(m).iter()
+        .map(|d| WOTS_BLOCK_GAS.iter().filter(|(b, _)| (crate::wots::W - 1 - d) & b != 0).map(|(_, g)| g).sum::<u64>())
+        .sum()
+}
+
+pub fn wots_verify_gas(m: &[u8; 32], frames: usize) -> u64 {
+    WOTS_VERIFY_BASE + WOTS_VERIFY_PER_FRAME * frames as u64 + wots_chain_gas(m)
+}
+
+/// What `wots_choose_limit` settled on.
+pub struct WotsLimit {
+    /// Chain steps the verifier runs: sum of 15 - d_i.
+    pub steps: usize,
+    /// Unrolled blocks the verifier enters.
+    pub blocks: usize,
+    /// The model's execution gas for the VERIFY frame.
+    pub predicted_gas: u64,
+    /// How many limits were tried before one fit (1 when the first did).
+    pub tries: u64,
+}
+
+/// An unsigned transaction from `account` with `frames`, the first a WOTS+ VERIFY
+/// frame, whose execution gas limit this sets: the most the public mempool takes
+/// for a one-entry [self_verify] prefix (MAX_VERIFY_GAS less ARBITRARY_SIG_GAS),
+/// lowered by one while the signature `key` would make needs more than the
+/// limit. The signature hash covers the limit, so each try changes the chain
+/// steps; nothing is signed until one fits.
+pub fn wots_choose_limit(rpc: &Rpc, account: &Address, key: &crate::wots::OneTimeKey, frames: Vec<Frame>) -> (FrameTx, WotsLimit) {
+    let c = key.commitment();
+    let mut tx = new_tx(rpc, account, frames);
+    tx.signatures.clear();
+    tx.add_arbitrary();
+    let mut limit = MAX_VERIFY_GAS - ARBITRARY_SIG_GAS;
+    let mut tries = 1;
+    loop {
+        tx.frames[0].execution_gas = limit;
+        let m = crate::wots::digest(&key.pub_seed, &c, &tx.sig_hash());
+        let predicted_gas = wots_verify_gas(&m, tx.frames.len());
+        if predicted_gas <= limit {
+            tx.signatures.clear();
+            let blocks = crate::wots::positions(&m).iter()
+                .map(|d| ((crate::wots::W - 1 - d) as u32).count_ones() as usize).sum();
+            return (tx, WotsLimit { steps: crate::wots::verify_steps(&m), blocks, predicted_gas, tries });
+        }
+        limit -= 1;
+        tries += 1;
+    }
+}
+
+/// The account's WOTS+ commitment, or zero if its signer is a secp256k1 key.
+pub fn current_commitment(rpc: &Rpc, account: &Address) -> Option<[u8; 32]> {
+    let out = rpc.eth_call(account, &wotsCommitmentCall {}.abi_encode()).ok()?;
+    out.try_into().ok()
 }
 
 pub fn register_frame(c: &Contracts, meta: &[u8]) -> Frame {

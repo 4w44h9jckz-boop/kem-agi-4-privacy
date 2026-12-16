@@ -14,8 +14,9 @@ here at runtime (never written to disk or printed), and checks:
   5. a frame transaction from a codeless EOA through the default code: a
      VERIFY frame with APPROVE_EXECUTION|APPROVE_PAYMENT and a SECP256K1
      signature over the canonical signature hash, then a SENDER frame that
-     calls the contract; mined, with per-frame receipts;
-  6. the same with a keyed nonce (EIP-8250);
+     calls the contract; mined, with per-frame receipts and a validation
+     trace of the VERIFY prefix that breaks no mempool rule;
+  6. the same with a keyed nonce (EIP-8250) and an expiry verifier frame;
   7. a frame transaction with a wrong signature, refused with the EELS
      reason, and one whose VERIFY frame fails (also refused);
   8. evm_snapshot / evm_revert, evm_increaseTime, historical reads,
@@ -535,6 +536,9 @@ def run_test(node: Node, keys: Dict[str, Key], c: Checks) -> Dict[str, Any]:
     c.check(decoded["signatures"][0]["valid"] and decoded["signatures"][0]["resolvedSigner"] == hx(carol.address) and decoded["staticValidation"]["valid"],
             "frametool decode: signature valid, resolves to the sender")
     c.check(frametool("sighash", hx(raw))["sigHash"] == sighash, "frametool sighash")
+    vt = r.get("validationTrace", {})
+    c.check([f["mode"] for f in vt.get("frames", [])] == ["VERIFY"] and vt.get("violations") == 0,
+            "the receipt's validation trace covers the VERIFY prefix and finds no rule broken", vt)
     frame_receipt = r
 
     print("6. frame transaction with a keyed nonce (EIP-8250)")
@@ -548,6 +552,9 @@ def run_test(node: Node, keys: Dict[str, Key], c: Checks) -> Dict[str, Any]:
     r = wait_receipt(node, node.call("eth_sendRawTransaction", hx(raw)))
     c.check(r["status"] == "0x1" and r["frameReceipts"][0]["status"] == "0x1" and r["frameReceipts"][1]["gasUsed"][1] == hex(97_920),
             "keyed frame tx with an expiry frame mined; the approving VERIFY frame paid the first-use state gas", r.get("frameReceipts"))
+    vt = r.get("validationTrace", {})
+    c.check(len(vt.get("frames", [])) == 2 and vt.get("violations") == 0 and vt["frames"][0]["opcodes"].get("TIMESTAMP") == 1,
+            "the validation trace covers the expiry frame, whose TIMESTAMP the rules allow, and the VERIFY frame", vt)
     c.check(int(node.call("devnode_getKeyedNonce", hx(carol.address), hex(nonce_key)), 16) == seq + 1, "keyed sequence advanced")
     c.check(int(node.call("eth_getTransactionCount", hx(carol.address), "latest"), 16) == carol_nonce + 1, "account nonce untouched by a keyed tx")
 

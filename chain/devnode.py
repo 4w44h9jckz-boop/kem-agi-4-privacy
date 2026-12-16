@@ -44,6 +44,7 @@ from ethereum_types.numeric import U64, U256, Uint
 
 from ethereum.crypto.hash import Hash32, keccak256
 from ethereum.exceptions import EthereumException
+from ethereum.trace import OpException, OpStart, set_evm_trace
 from ethereum.merkle_patricia_trie import EMPTY_TRIE_ROOT, Trie, root, trie_get, trie_set
 from ethereum.state import EMPTY_CODE_HASH, Account, BlockDiff
 from ethereum.state_mpt import State, apply_changes_to_state, set_account, store_code
@@ -52,6 +53,9 @@ import ethereum.forks.bogota.fork as F
 import ethereum.forks.bogota.vm as V
 import ethereum.forks.bogota.vm.frame_interpreter as FI
 import ethereum.forks.bogota.vm.interpreter as VI
+from ethereum.forks.bogota.vm.instructions import Ops
+from ethereum.forks.bogota.vm.precompiled_contracts.mapping import PRE_COMPILED_CONTRACTS
+from ethereum.forks.bogota.vm.eoa_delegation import is_valid_delegation
 from ethereum.forks.bogota.block_access_lists import (
     BlockAccessListBuilder,
     hash_block_access_list,
@@ -72,6 +76,7 @@ from ethereum.forks.bogota.state_tracker import (
     TransactionState,
     extract_block_diff,
     get_account,
+    get_code,
     increment_nonce,
     set_account_balance,
 )
@@ -375,7 +380,17 @@ _original_execute_frame = FI.execute_frame
 
 def _recording_execute_frame(block_env, tx_env, frame, journal):  # type: ignore[no-untyped-def]
     index = int(tx_env.frame_context.current_frame_index)
-    outcome = _original_execute_frame(block_env, tx_env, frame, journal)
+    if tx_env.frame_context.payer is None:
+        # A frame of the validation prefix: trace it against the mempool rules.
+        tracer = _PrefixTracer(index, frame, tx_env)
+        previous = set_evm_trace(tracer)
+        try:
+            outcome = _original_execute_frame(block_env, tx_env, frame, journal)
+        finally:
+            set_evm_trace(previous)
+        _validation_trace.append(tracer.summary(outcome))
+    else:
+        outcome = _original_execute_frame(block_env, tx_env, frame, journal)
     entry: Dict[str, Any] = {
         "index": index,
         "mode": frame.mode.name,
@@ -390,6 +405,123 @@ def _recording_execute_frame(block_env, tx_env, frame, journal):  # type: ignore
 
 
 FI.execute_frame = _recording_execute_frame
+
+
+# ---------------------------------------------------------------------------
+# Validation trace: EELS implements no mempool, so devnode records what each
+# frame of the validation prefix (the frames run before a payer is set) does,
+# and flags what EIP-8141's Validation Trace Rules forbid there (the EIP text,
+# Mempool). It rejects nothing; the receipt carries the record.
+# ---------------------------------------------------------------------------
+_validation_trace: List[Dict[str, Any]] = []
+
+EXPIRY_VERIFIER = bytes.fromhex("81413f0cf12e9b6a49b1d0439e081c577d57ffff")
+_BANNED = {
+    Ops.GASPRICE, Ops.BLOCKHASH, Ops.COINBASE, Ops.TIMESTAMP, Ops.NUMBER, Ops.PREVRANDAO,
+    Ops.GASLIMIT, Ops.BASEFEE, Ops.BLOBBASEFEE, Ops.SLOTNUM, Ops.GAS, Ops.CREATE, Ops.CREATE2,
+    Ops.SELFDESTRUCT, Ops.BALANCE, Ops.SELFBALANCE, Ops.SSTORE,
+}
+_CALLS = {Ops.CALL, Ops.CALLCODE, Ops.DELEGATECALL, Ops.STATICCALL}
+_EXTCODE = {Ops.EXTCODESIZE, Ops.EXTCODECOPY, Ops.EXTCODEHASH}
+
+
+class _PrefixTracer:
+    """Records one validation-prefix frame's opcodes and rule breaches."""
+
+    def __init__(self, index: int, frame: Any, tx_env: Any) -> None:
+        self.index = index
+        self.mode = frame.mode.name
+        self.sender = tx_env.frame_context.tx.sender
+        # The first frame, in DEFAULT mode, is the deploy frame the rules except.
+        self.deploy = index == 0 and frame.mode == FT.FrameMode.DEFAULT
+        self.tx_env = tx_env
+        self.ops: Dict[str, int] = {}
+        self.violations: List[Dict[str, Any]] = []
+        self.sloads: List[Dict[str, Any]] = []
+        self.reverts: List[Dict[str, Any]] = []
+
+    def _flag(self, rule: str, evm: Any, op: str, **detail: Any) -> None:
+        if len(self.violations) < 50:
+            self.violations.append({"rule": rule, "op": op, "codeAddress": hexdata(evm.code_address or b""),
+                                    "pc": int(evm.pc), "depth": int(evm.depth), **detail})
+
+    def _contract_ok(self, address: Any) -> Tuple[bool, str]:
+        if address in PRE_COMPILED_CONTRACTS:
+            return True, ""
+        account = get_account(self.tx_env.state, address)
+        if account.code_hash == EMPTY_CODE_HASH:
+            return False, "not an existing contract or precompile"
+        if is_valid_delegation(get_code(self.tx_env.state, account.code_hash)):
+            return False, "an EIP-7702 delegation"
+        return True, ""
+
+    def __call__(self, evm: Any, event: Any) -> None:
+        if isinstance(event, OpException):
+            if len(self.reverts) < 8:
+                self.reverts.append({"codeAddress": hexdata(evm.code_address or b""), "pc": int(evm.pc),
+                                     "depth": int(evm.depth), "error": type(event.error).__name__})
+            return
+        if not isinstance(event, OpStart):
+            return
+        op = event.op
+        self.ops[op.name] = self.ops.get(op.name, 0) + 1
+        if op == Ops.SLOAD:
+            key = hexdata(int(evm.stack[-1]).to_bytes(32, "big"))
+            if len(self.sloads) < 50:
+                self.sloads.append({"address": hexdata(evm.current_target), "slot": key})
+            if evm.current_target != self.sender:
+                self._flag("reads storage outside tx.sender", evm, op.name, address=hexdata(evm.current_target), slot=key)
+        elif op in _CALLS or op in _EXTCODE:
+            target = Bytes20(int(evm.stack[-2 if op in _CALLS else -1]).to_bytes(32, "big")[12:])
+            ok, why = self._contract_ok(target)
+            if not ok:
+                self._flag(f"CALL* or EXTCODE* to {why}", evm, op.name, target=hexdata(target))
+        if op in _BANNED:
+            if op == Ops.GAS:
+                pc = int(evm.pc) + 1
+                if pc < len(evm.code) and evm.code[pc] in {o.value for o in _CALLS}:
+                    return
+            elif op == Ops.TIMESTAMP and evm.code_address == EXPIRY_VERIFIER:
+                return
+            elif op in (Ops.CREATE, Ops.CREATE2) and self.deploy:
+                return
+            elif op == Ops.SSTORE and self.deploy and evm.current_target == self.sender:
+                return
+            self._flag("banned opcode", evm, op.name)
+
+    def summary(self, outcome: Any) -> Dict[str, Any]:
+        receipt = outcome.receipt
+        out: Dict[str, Any] = {
+            "index": self.index,
+            "mode": self.mode,
+            "status": receipt.status.name,
+            "executionGasUsed": int(receipt.gas_used.execution),
+            "stateGasUsed": int(receipt.gas_used.state),
+            "opcodes": dict(sorted(self.ops.items())),
+            "sloads": self.sloads,
+            "violations": self.violations,
+        }
+        if self.deploy:
+            code_hash = get_account(self.tx_env.state, self.sender).code_hash
+            out["deployInstalledCode"] = code_hash != EMPTY_CODE_HASH
+        if receipt.status != FT.FrameStatus.SUCCESS and self.reverts:
+            # Where the frame's calls ended in a revert or halt, innermost first.
+            out["failedAt"] = self.reverts
+        return out
+
+
+def validation_trace_json(frames: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """The validation prefix's record: its frames and whether any rule was broken."""
+    return {
+        "frames": frames,
+        "violations": sum(len(f["violations"]) for f in frames)
+        + sum(1 for f in frames if f["status"] != "SUCCESS")
+        + sum(1 for f in frames if f.get("deployInstalledCode") is False),
+        "rules": "EIP-8141 Mempool, Validation Trace Rules: banned opcodes (GAS only right before a CALL*), "
+        "SLOAD only of tx.sender, CALL* and EXTCODE* only to existing contracts or precompiles and not to "
+        "EIP-7702 delegations, SSTORE, CREATE and CREATE2 only in a first deploy frame, which must install code "
+        "at tx.sender; a prefix frame that fails counts as a violation",
+    }
 
 
 def unlimited_contract_size() -> None:
@@ -558,6 +690,7 @@ class TxRecord:
     receipt: Any  # Receipt | FrameTransactionReceipt
     contract_address: Optional[Bytes20]
     logs: List[Tuple[Log, int]]  # (log, logIndex within block)
+    validation_trace: Optional[Dict[str, Any]] = None
 
 
 @dataclass
@@ -786,6 +919,7 @@ class DevChain:
         decoded = [decode_transaction(Bytes(raw)) for raw in raw_txs]
         env = self.block_env(self.state, number, timestamp, base_fee, parent)
         _frame_trace.clear()
+        _validation_trace.clear()
         output = F.apply_body(env, tuple(Bytes(r) for r in raw_txs), ())
 
         # The body is valid, so every signature recovers; read the senders'
@@ -864,6 +998,8 @@ class DevChain:
                     receipt=receipt,
                     contract_address=contract,
                     logs=[(lg, log_index + k) for k, lg in enumerate(tx_logs)],
+                    validation_trace=validation_trace_json(list(_validation_trace))
+                    if isinstance(tx, FT.FrameTransaction) else None,
                 )
             )
             log_index += len(tx_logs)
@@ -1311,10 +1447,16 @@ class Rpc:
             data: Dict[str, Any] = {"exception": type(e).__name__, "message": str(e), "txHash": hexdata(tx_hash)}
             if isinstance(tx, FT.FrameTransaction) and _frame_trace:
                 data["framesExecuted"] = list(_frame_trace)
+            if isinstance(tx, FT.FrameTransaction) and _validation_trace:
+                data["validationTrace"] = validation_trace_json(list(_validation_trace))
             text = exception_text(e)
             if isinstance(tx, FT.FrameTransaction) and isinstance(e, FrameTransactionExecutionError) and _frame_trace:
                 last = _frame_trace[-1]
                 text += f" (last frame run: index {last['index']} mode {last['mode']} status {last['status']})"
+                failed = next((f for f in _validation_trace if f["index"] == last["index"] and "failedAt" in f), None)
+                if failed is not None:
+                    at = failed["failedAt"][0]
+                    text += f" (first revert or halt: code {at['codeAddress']} pc {at['pc']} depth {at['depth']} {at['error']})"
             self.chain.log(f"rejected tx {hexdata(tx_hash)}: {text}")
             raise RpcError(-32000, text, data) from None
         return hexdata(tx_hash)
@@ -1400,6 +1542,8 @@ class Rpc:
                 )
                 cursor += n
             out["frameReceipts"] = frame_receipts
+            if t.validation_trace is not None:
+                out["validationTrace"] = t.validation_trace
         return out
 
     def rpc_eth__getTransactionByHash(self, tx_hash: str) -> Optional[Dict[str, Any]]:

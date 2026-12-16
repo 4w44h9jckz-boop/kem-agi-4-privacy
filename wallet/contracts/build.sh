@@ -16,7 +16,7 @@ json.dump({'contract':'$f','compiler':'$("$SOLC" --version | tail -1)','abi':c['
 print('$f', len(c['bin'])//2, 'bytes')"
 done
 # Yul contracts (the frame opcodes need verbatim): creation and runtime code via standard JSON.
-for f in FrameAccount FrameAccountProxy Create2Factory; do
+for f in FrameAccount FrameAccountProxy Create2Factory WotsValidator; do
   python3 - "$SOLC" "$f" <<'PY'
 import json, subprocess, sys
 solc, name = sys.argv[1], sys.argv[2]
