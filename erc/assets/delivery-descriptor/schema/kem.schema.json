@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "kem.schema.json",
+  "title": "KEM descriptor, kem/v1",
+  "description": "A KEM descriptor of the delivery descriptor draft. Its id is keccak256 of the RFC 8785 encoding of `kem`; `claims` and `notes` are outside the id.",
+  "type": "object",
+  "required": ["descriptor", "kem"],
+  "additionalProperties": false,
+  "properties": {
+    "descriptor": {"const": "kem/v1"},
+    "kem": {"$ref": "#/$defs/kem"},
+    "claims": {"type": "array", "items": {"$ref": "#/$defs/claim"}},
+    "notes": {"type": "array", "items": {"type": "string"}}
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^0x[0-9a-f]{64}$"},
+    "size": {"type": "integer", "minimum": 1, "maximum": 1048576},
+    "seeded": {
+      "type": "object",
+      "required": ["bytes", "form"],
+      "additionalProperties": false,
+      "properties": {"bytes": {"$ref": "#/$defs/size"}, "form": {"type": "string", "minLength": 1}}
+    },
+    "kem": {
+      "type": "object",
+      "required": ["name", "specification", "kind", "post_quantum", "level", "sizes"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "specification": {"type": "string", "minLength": 1},
+        "kind": {"enum": ["primitive", "hybrid"]},
+        "post_quantum": {"type": "boolean"},
+        "level": {"oneOf": [{"type": "null"}, {"enum": [1, 2, 3, 4, 5]}]},
+        "sizes": {
+          "type": "object",
+          "required": ["pk", "sk", "ct", "ss"],
+          "additionalProperties": false,
+          "properties": {"pk": {"$ref": "#/$defs/size"}, "sk": {"$ref": "#/$defs/size"}, "ct": {"$ref": "#/$defs/size"}, "ss": {"$ref": "#/$defs/size"}}
+        },
+        "seeded_inputs": {
+          "type": "object",
+          "required": ["keygen", "encaps"],
+          "additionalProperties": false,
+          "properties": {"keygen": {"$ref": "#/$defs/seeded"}, "encaps": {"$ref": "#/$defs/seeded"}}
+        },
+        "input_checks": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "components": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "required": ["name", "id"],
+            "additionalProperties": false,
+            "properties": {"name": {"type": "string", "minLength": 1}, "id": {"$ref": "#/$defs/id"}}
+          }
+        },
+        "combiner": {"type": "string", "minLength": 1},
+        "layout": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {"pk": {"type": "string"}, "sk": {"type": "string"}, "ct": {"type": "string"}}
+        }
+      },
+      "if": {"properties": {"kind": {"const": "hybrid"}}},
+      "then": {"required": ["components", "combiner"]},
+      "else": {"not": {"anyOf": [{"required": ["components"]}, {"required": ["combiner"]}]}}
+    },
+    "claim": {
+      "type": "object",
+      "required": ["property", "status", "source"],
+      "additionalProperties": false,
+      "properties": {
+        "property": {"type": "string", "minLength": 1},
+        "model": {"type": "string"},
+        "status": {"enum": ["proved-here", "cited", "assumed", "open"]},
+        "source": {"type": "string", "minLength": 1},
+        "where": {"type": "array", "items": {"type": "string", "minLength": 1}}
+      }
+    }
+  }
+}

@@ -1,19 +1,25 @@
-"""Shared code of the checklist kit: keccak256, descriptor ids and the descriptors' rules.
+"""Shared code of the checklist kit: keccak256, descriptor ids, and the descriptors' rules.
 
-A KEM descriptor (descriptors/kems/*.json) has two parts. `kem` defines the KEM: its name,
-specification, kind, level, sizes, seeded inputs, and for a hybrid its components and combiner.
-Its id is keccak256 of `kem`'s canonical encoding (RFC 8785; for these documents, which hold only
-strings, integers, booleans, lists and objects with ASCII keys, that is sorted keys and no
-whitespace). `claims` and `notes` annotate the KEM and are outside the id, so a new proof does not
-change it.
+The descriptors follow the delivery descriptor draft (erc/erc-delivery-descriptor.md), whose JSON
+schemas are in erc/assets/delivery-descriptor/schema/.
 
-A delivery profile (descriptors/profiles/*.json) holds what every sender of one protocol needs to
-deliver a ciphertext to a receiver: the notification channel, the envelope, the derivations, the
-note encryption, the one-time address, how the address commits to the receiver's part, and the
-agility sub-part (suite ids bound to KEM descriptor ids, roles, the binding, the rules). A
-receiver's part (`receiver_descriptor`) adds the receiver's keys in its order and the commitment.
+A KEM descriptor (descriptors/kems/*.json, "kem/v1") has the identified part `kem`: the KEM's name,
+specification, kind, level, sizes, seeded inputs, input checks, and for a hybrid its components and
+combiner. Its id is keccak256 of the RFC 8785 canonical encoding of `kem`. `claims` and `notes`
+annotate it outside the id, so a new proof does not change the id.
 
-Standard library only.
+A delivery profile (descriptors/profiles/*.json, "delivery-profile/v1") has the identified part
+`profile`, holding what every sender of one protocol needs to deliver a ciphertext to a receiver:
+the notification channel, the envelope's fields, the derivations, the note encryption, the one-time
+address, the match rule, the address forms and their commitment, and either one KEM (`kem`) or the
+agility part (`agility`: suite ids bound to KEM descriptor ids, roles, the binding and the rules).
+`implementations` and `notes` sit outside the id. A receiver's part ("receiver/v1") gives one
+receiver's keys under a profile, in its order, and the commitment its address carries.
+
+`check_kem` and `check_profile` are the draft's validity rules. `checklist_rules` adds the rules
+of the checklist's steps 4, 8, 10 and 11, which the kit applies to the profiles of its adapters.
+
+Standard library only, except `schema_errors`, which needs the jsonschema package.
 """
 import hashlib, json, pathlib
 
@@ -106,14 +112,47 @@ def load_profile(name):
     return d
 
 
-def profile_id(p):
-    return "0x" + keccak256(canonical({k: v for k, v in p.items() if not k.startswith("_")})).hex()
+def load_profiles():
+    return {p.stem: load_profile(p.stem) for p in sorted((ROOT / "descriptors" / "profiles").glob("*.json"))}
 
+
+def profile_id(doc) -> str:
+    return "0x" + keccak256(canonical(doc["profile"])).hex()
+
+
+def h2i(x):
+    return int(x, 16) if isinstance(x, str) else x
+
+
+def unhex(x: str) -> bytes:
+    return bytes.fromhex(x[2:] if x.startswith("0x") else x)
+
+
+# ------------------------------------------------------------------------------------ schemas
+
+SCHEMA_DIR = REPO / "erc" / "assets" / "delivery-descriptor" / "schema"
+SCHEMAS = {"kem/v1": "kem.schema.json", "delivery-profile/v1": "delivery-profile.schema.json", "receiver/v1": "receiver.schema.json"}
+
+
+def schema_errors(doc):
+    """The JSON Schema (draft 2020-12) errors of a descriptor, by its `descriptor` member."""
+    import jsonschema  # noqa: PLC0415
+    name = SCHEMAS.get(doc.get("descriptor"))
+    if name is None:
+        return [f"unknown descriptor format {doc.get('descriptor')!r}"]
+    schema = json.loads((SCHEMA_DIR / name).read_text())
+    v = jsonschema.Draft202012Validator(schema, format_checker=jsonschema.FormatChecker())
+    clean = {k: v_ for k, v_ in doc.items() if not k.startswith("_")}
+    return [f"{'/'.join(map(str, e.absolute_path)) or '(root)'}: {e.message[:200]}" for e in v.iter_errors(clean)]
+
+
+# ------------------------------------------------------------------------------------ KEM descriptors
 
 STATUSES = ("proved-here", "cited", "assumed", "open")
 ROLES = ("default", "backup", "retired")
+CHANNELS = ("ledger-log", "protocol-event", "data-availability", "off-ledger")
+HASHES = {"SHA3-256": "sha3_256", "SHA-256": "sha256", "keccak256": None}
 KEM_FIELDS = ("name", "specification", "kind", "post_quantum", "level", "sizes")
-PROFILE_MODULES = ("notification", "envelope", "derivation", "note_encryption", "one_time_address", "address", "agility")
 
 
 def check_kem(kid, d, kems):
@@ -139,6 +178,8 @@ def check_kem(kid, d, kems):
                 if k.get("layout", {}).get(part) == "concatenation":
                     total = sum(kems[c["id"]]["kem"]["sizes"][part] for c in comps)
                     r.append((k["sizes"][part] == total, f"{part} is the components' {part}s concatenated", f"{k['sizes'][part]} vs {total}"))
+    else:
+        r.append(("components" not in k and "combiner" not in k, "a primitive has no components or combiner", None))
     for c in d.get("claims", []):
         ok = c.get("status") in STATUSES and bool(c.get("property")) and bool(c.get("source"))
         if c.get("status") == "proved-here":
@@ -151,38 +192,99 @@ def claim(d, prop):
     return next((c for c in d.get("claims", []) if c.get("property") == prop), None)
 
 
-def suite_kem(p, s, kems):
-    """The KEM descriptor of the key a receiver lists for suite `s`: the suite's KEM, or the
-    component named by `listed_key` when the list carries one component's key."""
+# ------------------------------------------------------------------------------------ profiles
+
+def suite_kem(prof, s, kems):
+    """The KEM descriptor (its `kem` part) of the key a receiver lists for suite `s`: the suite's
+    KEM, or the component named by `listed_component` when the list carries one component's key."""
     k = kems[s["kem"]]["kem"]
-    if s.get("listed_key"):
-        c = next(c for c in k["components"] if c["name"] == s["listed_key"])
+    if s.get("listed_component"):
+        c = next(c for c in k["components"] if c["name"] == s["listed_component"])
         return kems[c["id"]]["kem"]
     return k
 
 
-def check_profile(p, kems):
-    """The draft's rules for a delivery profile and its agility sub-part: (ok, what, detail)."""
-    a = p.get("agility", {})
+def listed_kem(prof, kems):
+    """For a profile with one KEM: that KEM's `kem` part."""
+    return kems[prof["kem"]]["kem"]
+
+
+def check_profile(doc, kems):
+    """The draft's validity rules for a delivery profile: (ok, what, detail)."""
+    p = doc.get("profile", {})
+    r = [(doc.get("descriptor") == "delivery-profile/v1", "format delivery-profile/v1", doc.get("descriptor")),
+         (("kem" in p) != ("agility" in p), "one KEM or the agility part, not both", sorted(k for k in ("kem", "agility") if k in p))]
+    n = p.get("notification", {})
+    r.append((n.get("channel") in CHANNELS, "a known notification channel", n.get("channel")))
+    fields = p.get("envelope", {}).get("fields", [])
+    names = [f.get("name") for f in fields]
+    r.append((len(set(names)) == len(names), "envelope field names distinct", names))
+    r.append((sum(f.get("bytes") == "ct" for f in fields) == 1 and "kem_ct" in names
+              and next(f for f in fields if f.get("name") == "kem_ct").get("bytes") == "ct", "one kem_ct field, of the KEM's ct length", None))
+    r.append((all(f.get("bytes") != "rest" for f in fields[:-1]), "only the last envelope field takes the rest", None))
+    a = p.get("address", {})
+    forms = {f["name"]: f["fields"] for f in a.get("forms", []) if "name" in f}
+    r.append((len(forms) == len(a.get("forms", [])) and forms, "address forms named and distinct", list(forms)))
+    com = a.get("commitment")
+    if com:
+        r.append((com.get("hash") in HASHES and HASHES[com["hash"]] is not None, "a commitment hash the kit computes", com.get("hash")))
+        r.append((all(o in forms for o in com.get("over", [])) and com.get("over"), "the commitment is over named forms", com.get("over")))
+        clen = 1 + com.get("take", 0)
+        carried = [f for fs in forms.values() for f in fs if f.get("name") == "commitment"]
+        r.append((all(f.get("bytes") == clen for f in carried), f"a commitment field is {clen} bytes", None))
+    if "kem" in p:
+        r.append((p["kem"] in kems, "the KEM is a known descriptor, by id", p["kem"]))
+        if p["kem"] in kems:
+            want = kems[p["kem"]]["kem"]["sizes"]["pk"]
+            keyf = [f for fs in forms.values() for f in fs if f.get("name") == "kem_pk"]
+            r.append((keyf and all(f.get("bytes") == want for f in keyf), "an address form carries kem_pk, of the KEM's pk length", want))
+        r.append(("suite_id" not in names, "no suite id without the agility part", None))
+    if "agility" in p:
+        ag = p["agility"]
+        suites = ag.get("suites", [])
+        ids = [s.get("id") for s in suites]
+        width = ag.get("suite_id_bytes", 1)
+        r += [(fields[:1] and fields[0].get("name") == "suite_id" and fields[0].get("bytes") == width,
+               "the suite id is the envelope's first field, suite_id_bytes long", None),
+              (len(set(ids)) == len(ids) and ids, "suite ids present and distinct", ids),
+              (all(isinstance(i, str) and len(i) == 2 + 2 * width for i in ids), "suite ids are suite_id_bytes long", ids),
+              (not set(ids) & set(ag.get("reserved_ids", [])), "no suite uses a reserved id", None),
+              (all(s.get("role") in ROLES for s in suites), "every suite has a role", None),
+              (all(s.get("kem") in kems for s in suites), "every suite names a known KEM descriptor by id",
+               [s.get("id") for s in suites if s.get("kem") not in kems]),
+              (set(ag.get("mandatory_suites", [])) <= set(ids), "mandatory suites are listed suites", ag.get("mandatory_suites")),
+              (bool(ag.get("binding", {}).get("construction")) and bool(ag.get("binding", {}).get("where")), "the suite id's binding is stated", None),
+              (bool(ag.get("unknown_suite")), "what a receiver does with an unknown suite", None),
+              (any(f.get("name") == "suites" and f.get("list") for fs in forms.values() for f in fs), "an address form carries the suite list", None)]
+        for s in suites:
+            if s.get("kem") not in kems:
+                continue
+            k = kems[s["kem"]]["kem"]
+            r.append((s.get("name") == k["name"], f"suite {s['id']} names its KEM as the descriptor does", s.get("name")))
+            comps = [c["name"] for c in k.get("components", [])]
+            if s.get("listed_component"):
+                r.append((s["listed_component"] in comps, f"suite {s['id']}: the listed component is a component", s["listed_component"]))
+            for cname, field in s.get("address_components", {}).items():
+                c = next((c for c in k.get("components", []) if c["name"] == cname), None)
+                want = kems[c["id"]]["kem"]["sizes"]["pk"] if c and c["id"] in kems else None
+                have = [f.get("bytes") for fs in forms.values() for f in fs if f.get("name") == field]
+                r.append((c is not None and have and all(b == want for b in have),
+                          f"suite {s['id']}: {cname}'s key is the address field {field}, of its pk length", have))
+    return r
+
+
+def checklist_rules(doc, kems):
+    """The checklist's rules for a profile with the agility part (steps 4, 8, 10 and 11)."""
+    p = doc["profile"]
+    a = p.get("agility")
+    if a is None:
+        return [(False, "the agility part is present (step 4)", None)]
     suites = a.get("suites", [])
-    ids = [s["id"] for s in suites]
     active = [s for s in suites if s.get("role") in ("default", "backup")]
-    r = [(p.get("descriptor") == "delivery-profile/v1", "format delivery-profile/v1", p.get("descriptor")),
-         (all(m in p for m in PROFILE_MODULES), "has every module: " + ", ".join(PROFILE_MODULES), [m for m in PROFILE_MODULES if m not in p]),
-         (bool(p.get("notification", {}).get("channel")), "names its notification channel", p.get("notification", {}).get("channel")),
-         (bool(p.get("address", {}).get("commitment", {}).get("label")), "states how the address commits to the receiver's part", None),
-         (len(set(ids)) == len(ids), "suite ids distinct", ids),
-         (not set(ids) & set(a.get("reserved_ids", [])), "no suite uses a reserved id", None),
-         (all(s.get("role") in ROLES for s in suites), "every suite has a role", None),
-         (all(s.get("kem") in kems for s in suites), "every suite names a known KEM descriptor by id", [s["id"] for s in suites if s.get("kem") not in kems]),
-         (sum(s.get("role") == "default" for s in suites) == 1, "one default suite", None),
+    impls = {i.get("suite"): i for i in doc.get("implementations", [])}
+    r = [(sum(s.get("role") == "default" for s in suites) == 1, "one default suite (step 10)", None),
          (len(active) <= a.get("max_active_suites", 2) <= 2, "at most two active suites (step 10)", len(active)),
-         (bool(a.get("binding", {}).get("construction")), "the suite id's binding is stated (step 4)", None),
-         (p.get("envelope", {}).get("suite_id_offset") == 0, "the suite id is the envelope's first byte (step 4)", None),
-         (bool(a.get("unknown_suite")), "what a receiver does with an unknown suite (step 4)", None)]
-    for s in suites:
-        if s.get("kem") in kems:
-            r.append((s.get("name") == kems[s["kem"]]["kem"]["name"], f"suite {s['id']} names its KEM as the descriptor does", s.get("name")))
+         (p["envelope"]["fields"][0]["name"] == "suite_id", "the suite id is the envelope's first byte (step 4)", None)]
     dflt = next((s for s in suites if s.get("role") == "default"), None)
     if dflt and dflt.get("kem") in kems:
         k = kems[dflt["kem"]]["kem"]
@@ -195,50 +297,97 @@ def check_profile(p, kems):
                 r.append((c is not None and c["status"] != "open", f"suite {s['id']} ({d['kem']['name']}): {prop} is proved, cited or assumed, not open (step 11)",
                           c and c["status"]))
             r.append((bool(suite_kem(p, s, kems).get("seeded_inputs")), f"suite {s['id']}: seeded key generation and encapsulation (step 11)", None))
-        impl = s.get("implementation", {})
-        r.append((all((REPO / e).exists() for e in impl.get("evidence", [])) and all((REPO / c).exists() for c in impl.get("code", [])),
-                  f"suite {s['id']}: its implementation's code and evidence exist", impl.get("name")))
+        impl = impls.get(s["id"], {})
+        r.append((bool(impl) and all((REPO / e).exists() for e in impl.get("evidence", [])) and all((REPO / c).exists() for c in impl.get("code", [])),
+                  f"suite {s['id']}: its implementation's code and evidence exist (step 11)", impl.get("name")))
     return r
 
 
-def h2i(x):
-    return int(x, 16) if isinstance(x, str) else x
+# ------------------------------------------------------------------------------------ addresses
 
-
-def decode_list(encoding, b):
-    """The suites (id, pk) of a receiver's address under the profile's encoding, in order."""
-    at = {"erc-meta-address-v1": 1 + 33, "railgun-suite-list-v1": 1}[encoding]
-    if encoding == "erc-meta-address-v1" and b[0] != 0x01 or encoding == "railgun-suite-list-v1" and b[0] != 0x01:
-        raise ValueError("version")
+def decode_list(b, at):
+    """count(1) || count x (id(1) || u16be(len) || bytes), from offset `at`: ([(id, bytes)], end)."""
     n, at, out = b[at], at + 1, []
     for _ in range(n):
         sid, ln = b[at], int.from_bytes(b[at + 1:at + 3], "big")
+        if at + 3 + ln > len(b):
+            raise ValueError("entry past the end")
         out.append((sid, b[at + 3:at + 3 + ln]))
         at += 3 + ln
+    return out, at
+
+
+def decode_form(fields, b):
+    """The named values of bytes `b` under one address form; raises ValueError if they do not fit."""
+    out, at = {}, 0
+    for f in fields:
+        if "value" in f:
+            v = unhex(f["value"])
+            if b[at:at + len(v)] != v:
+                raise ValueError(f"{f['name']} is not {f['value']}")
+            at += len(v)
+        elif "bytes" in f:
+            if at + f["bytes"] > len(b):
+                raise ValueError(f"{f['name']} past the end")
+            out[f["name"]], at = b[at:at + f["bytes"]], at + f["bytes"]
+        elif f.get("list"):
+            out[f["name"]], at = decode_list(b, at)
     if at != len(b):
         raise ValueError("trailing bytes")
     return out
 
 
-def commitment(p, b):
-    c = p["address"]["commitment"]
-    h = hashlib.new(c["hash"].lower().replace("-", "_"), c["label"].encode() + b).digest()
-    return bytes([h2i(c["version_byte"])]) + h[:c["take"]]
+def decode_address(prof, b):
+    """(form name, values) of the first form of the profile that the bytes fit."""
+    for f in prof["address"]["forms"]:
+        try:
+            return f["name"], decode_form(f["fields"], b)
+        except (ValueError, IndexError):
+            continue
+    raise ValueError("the bytes fit no address form of the profile")
 
 
-def check_receiver(p, kems, address_bytes, described):
-    """A receiver's part against its address: the adapter's own account of the receiver's keys
-    (`described`: suites in order, each id and pk, and the commitment its address carries)
-    against the address bytes, under the profile."""
+def commitment(prof, b):
+    c = prof["address"]["commitment"]
+    h = hashlib.new(HASHES[c["hash"]], c["label"].encode() + b).digest()
+    return unhex(c["value"]) + h[:c["take"]]
+
+
+def receiver_document(pid, described):
+    """A receiver's part ("receiver/v1") from an adapter's `describe` answer."""
+    hx = lambda x: x if x.startswith("0x") else "0x" + x  # noqa: E731
+    rec = {"profile": pid, "suites": [{"id": f"0x{h2i(s['id']):02x}", "pk": hx(s["pk"])} for s in described["suites"]]}
+    if described.get("spending"):
+        rec["spending"] = [{"id": f"0x{h2i(s['id']):02x}", "pk": hx(s["pk"])} for s in described["spending"]]
+    if described.get("commitment"):
+        rec["commitment"] = hx(described["commitment"])
+    return {"descriptor": "receiver/v1", "receiver": rec}
+
+
+def check_receiver(doc, kems, address_bytes, rdoc):
+    """A receiver's part against the bytes of its address (or of the list its address commits to),
+    under the profile: the keys and their order, their lengths, the spending keys, the commitment."""
+    p = doc["profile"]
+    rec = rdoc["receiver"]
+    r = [(rec.get("profile") == profile_id(doc), "the receiver's part names the profile's id", rec.get("profile"))]
+    form, vals = decode_address(p, address_bytes)
+    r.append((True, f"the address fits form {form}", None))
     by_id = {h2i(s["id"]): s for s in p["agility"]["suites"]}
-    listed = decode_list(p["address"]["encoding"], address_bytes)
-    desc = [(h2i(s["id"]), bytes.fromhex(s["pk"])) for s in described["suites"]]
-    r = [(listed == desc, "the address lists the receiver's keys in the receiver's order", [x for x, _ in listed]),
-         (all(i in by_id for i, _ in listed), "every listed suite is in the profile", None)]
+    listed = [(i, bytes(pk)) for i, pk in vals.get("suites", [])]
+    desc = [(h2i(s["id"]), unhex(s["pk"])) for s in rec["suites"]]
+    r.append((listed == desc, "the address lists the receiver's keys in the receiver's order", [x for x, _ in listed]))
+    r.append((all(i in by_id for i, _ in listed), "every listed suite is in the profile", None))
     for i, pk in listed:
         if i in by_id:
             want = suite_kem(p, by_id[i], kems)["sizes"]["pk"]
             r.append((len(pk) == want, f"suite 0x{i:02x}: the key has the descriptor's length", f"{len(pk)} vs {want}"))
-    c = commitment(p, address_bytes).hex()
-    r.append((described.get("commitment") == c, "the commitment the address carries is the profile's construction over the list", described.get("commitment")))
+    if "spend_pk" in vals:
+        r.append((rec.get("spending") == [{"id": "0x01", "pk": "0x" + vals["spend_pk"].hex()}], "the spending key is the address's", None))
+    if "spending" in vals:
+        want = [{"id": f"0x{i:02x}", "pk": "0x" + bytes(k).hex()} for i, k in vals["spending"]]
+        r.append((rec.get("spending") == want, "the spending keys are the address's, in its order", None))
+    c = p["address"].get("commitment")
+    if c and form in c["over"]:
+        r.append((rec.get("commitment") == "0x" + commitment(p, address_bytes).hex(),
+                  "the commitment is the profile's construction over the address form", rec.get("commitment")))
     return r

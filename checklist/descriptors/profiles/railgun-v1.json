@@ -1,0 +1,51 @@
+{
+  "descriptor": "delivery-profile/v1",
+  "profile": {
+    "name": "Railgun note delivery to a version 1 address, one KEM",
+    "specification": "@railgun-community/engine 9.9.1: note encryption V2, getNoteBlindingKeys, getSharedSymmetricKey, encodeAddress",
+    "notification": {
+      "channel": "protocol-event",
+      "where": "the CommitmentCiphertext of an output, which Transact emits and the proof binds through boundParamsHash",
+      "fields": {
+        "blindedSenderViewingKey, blindedReceiverViewingKey": "kem_ct",
+        "ciphertext, memo, annotationData": "the engine's note ciphertext"
+      }
+    },
+    "envelope": {
+      "fields": [
+        {"name": "kem_ct", "bytes": "ct"},
+        {"name": "sealed_note", "bytes": "rest"}
+      ]
+    },
+    "derivation": {
+      "from": "the KEM's shared secret",
+      "note_key": "the shared secret itself, as the AES-256-GCM key of the engine's note encryption"
+    },
+    "note_encryption": {
+      "aead": "AES-256-GCM, the engine's note encryption V2",
+      "nonce": "as the engine draws it",
+      "associated_data": "as the engine forms it",
+      "bind": "the output's note commitment, through the match rule"
+    },
+    "one_time_address": {
+      "form": "none: the note commits to the receiver's master public key and the note's randomness"
+    },
+    "match": "the note commitment recomputed from the opened note equals the output's commitment",
+    "address": {
+      "where": "a Railgun address of version 1 (address-v1 in bech32m with prefix 0zk); network_id is the chain's id XORed with the engine's fixed mask",
+      "authorization": "none on chain: the receiver gives out a new address to change its keys",
+      "forms": [
+        {"name": "address-v1", "fields": [
+          {"name": "version", "value": "0x01"},
+          {"name": "master_pk", "bytes": 32},
+          {"name": "network_id", "bytes": 8},
+          {"name": "kem_pk", "bytes": 32}
+        ]}
+      ]
+    },
+    "kem": "0x89c614643e1baafba0419591f6f7b6ee79b4d35d3d9d5ff9e33f0c987eb19aa0"
+  },
+  "notes": [
+    "An example of a profile without the agility part. The railgun/ drill keeps this delivery for receivers without a suite list."
+  ]
+}

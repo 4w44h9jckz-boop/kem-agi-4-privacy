@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "receiver.schema.json",
+  "title": "Receiver's part, receiver/v1",
+  "description": "One receiver's keys under a delivery profile, in the receiver's order, with the commitment its address carries. It has no id of its own; the profile's commitment binds it.",
+  "type": "object",
+  "required": ["descriptor", "receiver"],
+  "additionalProperties": false,
+  "properties": {
+    "descriptor": {"const": "receiver/v1"},
+    "receiver": {
+      "type": "object",
+      "required": ["profile"],
+      "additionalProperties": false,
+      "properties": {
+        "profile": {"type": "string", "pattern": "^0x[0-9a-f]{64}$"},
+        "suites": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["id", "pk"],
+            "additionalProperties": false,
+            "properties": {"id": {"$ref": "#/$defs/hexbytes"}, "pk": {"$ref": "#/$defs/hexbytes"}}
+          }
+        },
+        "kem_pk": {"$ref": "#/$defs/hexbytes"},
+        "spending": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["id", "pk"],
+            "additionalProperties": false,
+            "properties": {"id": {"$ref": "#/$defs/hexbytes"}, "pk": {"$ref": "#/$defs/hexbytes"}}
+          }
+        },
+        "fields": {"type": "object", "additionalProperties": {"$ref": "#/$defs/hexbytes"}},
+        "commitment": {"$ref": "#/$defs/hexbytes"}
+      },
+      "oneOf": [{"required": ["suites"]}, {"required": ["kem_pk"]}]
+    }
+  },
+  "$defs": {
+    "hexbytes": {"type": "string", "pattern": "^0x([0-9a-f]{2})+$"}
+  }
+}

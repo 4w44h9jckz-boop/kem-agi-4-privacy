@@ -1,0 +1,177 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "delivery-profile.schema.json",
+  "title": "Delivery profile, delivery-profile/v1",
+  "description": "A delivery profile of the delivery descriptor draft. Its id is keccak256 of the RFC 8785 encoding of `profile`; `implementations` and `notes` are outside the id.",
+  "type": "object",
+  "required": ["descriptor", "profile"],
+  "additionalProperties": false,
+  "properties": {
+    "descriptor": {"const": "delivery-profile/v1"},
+    "profile": {"$ref": "#/$defs/profile"},
+    "implementations": {"type": "array", "items": {"$ref": "#/$defs/implementation"}},
+    "notes": {"type": "array", "items": {"type": "string"}}
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^0x[0-9a-f]{64}$"},
+    "hexbytes": {"type": "string", "pattern": "^0x([0-9a-f]{2})+$"},
+    "text": {"type": "string", "minLength": 1},
+    "texts": {"type": "object", "additionalProperties": {"type": "string", "minLength": 1}},
+    "envelope_field": {
+      "type": "object",
+      "required": ["name", "bytes"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+        "bytes": {"oneOf": [{"type": "integer", "minimum": 1}, {"enum": ["ct", "rest"]}]}
+      }
+    },
+    "address_field": {
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+        "value": {"$ref": "#/$defs/hexbytes"},
+        "bytes": {"type": "integer", "minimum": 1},
+        "list": {"const": true}
+      },
+      "oneOf": [{"required": ["value"]}, {"required": ["bytes"]}, {"required": ["list"]}]
+    },
+    "form": {
+      "type": "object",
+      "required": ["name", "fields"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
+        "fields": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/address_field"}}
+      }
+    },
+    "suite": {
+      "type": "object",
+      "required": ["id", "name", "kem", "role"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"$ref": "#/$defs/hexbytes"},
+        "name": {"$ref": "#/$defs/text"},
+        "kem": {"$ref": "#/$defs/id"},
+        "role": {"enum": ["default", "backup", "retired"]},
+        "listed_component": {"$ref": "#/$defs/text"},
+        "address_components": {"type": "object", "additionalProperties": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"}}
+      }
+    },
+    "agility": {
+      "type": "object",
+      "required": ["suite_id_bytes", "reserved_ids", "binding", "unknown_suite", "order", "max_active_suites", "deny", "suites"],
+      "additionalProperties": false,
+      "properties": {
+        "suite_id_bytes": {"type": "integer", "minimum": 1, "maximum": 4},
+        "reserved_ids": {"type": "array", "items": {"$ref": "#/$defs/hexbytes"}},
+        "experimental_ids": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"$ref": "#/$defs/hexbytes"}},
+        "binding": {
+          "type": "object",
+          "required": ["where", "construction"],
+          "additionalProperties": false,
+          "properties": {"where": {"$ref": "#/$defs/text"}, "construction": {"$ref": "#/$defs/text"}}
+        },
+        "unknown_suite": {"$ref": "#/$defs/text"},
+        "order": {"$ref": "#/$defs/text"},
+        "max_active_suites": {"type": "integer", "minimum": 1},
+        "deny": {"$ref": "#/$defs/text"},
+        "canary": {"$ref": "#/$defs/text"},
+        "pause": {"$ref": "#/$defs/text"},
+        "mandatory_suites": {"type": "array", "items": {"$ref": "#/$defs/hexbytes"}},
+        "suites": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/suite"}}
+      }
+    },
+    "profile": {
+      "type": "object",
+      "required": ["name", "specification", "notification", "envelope", "derivation", "note_encryption", "one_time_address", "match", "address"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"$ref": "#/$defs/text"},
+        "specification": {"$ref": "#/$defs/text"},
+        "notification": {
+          "type": "object",
+          "required": ["channel", "where", "fields"],
+          "additionalProperties": false,
+          "properties": {
+            "channel": {"enum": ["ledger-log", "protocol-event", "data-availability", "off-ledger"]},
+            "where": {"$ref": "#/$defs/text"},
+            "fields": {"$ref": "#/$defs/texts"},
+            "retention": {"$ref": "#/$defs/text"}
+          }
+        },
+        "envelope": {
+          "type": "object",
+          "required": ["fields"],
+          "additionalProperties": false,
+          "properties": {"fields": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/envelope_field"}}}
+        },
+        "derivation": {
+          "type": "object",
+          "required": ["from"],
+          "additionalProperties": {"type": "string", "minLength": 1}
+        },
+        "note_encryption": {
+          "type": "object",
+          "required": ["aead", "nonce", "associated_data", "bind"],
+          "additionalProperties": false,
+          "properties": {
+            "aead": {"$ref": "#/$defs/text"},
+            "nonce": {"$ref": "#/$defs/text"},
+            "associated_data": {"$ref": "#/$defs/text"},
+            "bind": {"$ref": "#/$defs/text"}
+          }
+        },
+        "one_time_address": {
+          "type": "object",
+          "required": ["form"],
+          "additionalProperties": false,
+          "properties": {
+            "form": {"$ref": "#/$defs/text"},
+            "spending_schemes": {"type": "object", "propertyNames": {"pattern": "^0x[0-9a-f]{2}$"}, "additionalProperties": {"type": "string", "minLength": 1}},
+            "reserved_spending_schemes": {"type": "array", "items": {"$ref": "#/$defs/hexbytes"}}
+          }
+        },
+        "match": {"$ref": "#/$defs/text"},
+        "address": {
+          "type": "object",
+          "required": ["where", "authorization", "forms"],
+          "additionalProperties": false,
+          "properties": {
+            "where": {"$ref": "#/$defs/text"},
+            "authorization": {"$ref": "#/$defs/text"},
+            "forms": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/form"}},
+            "commitment": {
+              "type": "object",
+              "required": ["value", "hash", "label", "take", "over"],
+              "additionalProperties": false,
+              "properties": {
+                "value": {"$ref": "#/$defs/hexbytes"},
+                "hash": {"enum": ["SHA3-256", "SHA-256", "keccak256"]},
+                "label": {"type": "string"},
+                "take": {"type": "integer", "minimum": 16, "maximum": 32},
+                "over": {"type": "array", "minItems": 1, "items": {"type": "string"}}
+              }
+            }
+          }
+        },
+        "kem": {"$ref": "#/$defs/id"},
+        "agility": {"$ref": "#/$defs/agility"}
+      },
+      "oneOf": [{"required": ["kem"]}, {"required": ["agility"]}]
+    },
+    "implementation": {
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": false,
+      "properties": {
+        "suite": {"$ref": "#/$defs/hexbytes"},
+        "name": {"$ref": "#/$defs/text"},
+        "code": {"type": "array", "items": {"type": "string"}},
+        "evidence": {"type": "array", "items": {"type": "string"}}
+      }
+    }
+  }
+}

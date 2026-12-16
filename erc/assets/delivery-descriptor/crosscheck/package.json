@@ -1,0 +1,10 @@
+{
+  "name": "delivery-descriptor-crosscheck",
+  "private": true,
+  "description": "An independent JavaScript check of the delivery descriptor draft's vectors and schemas",
+  "dependencies": {
+    "@noble/hashes": "1.8.0",
+    "ajv": "8.17.1",
+    "canonicalize": "2.1.0"
+  }
+}

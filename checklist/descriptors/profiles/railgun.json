@@ -1,102 +1,98 @@
 {
   "descriptor": "delivery-profile/v1",
-  "name": "Railgun with the hybrid suites of railgun/src/pq.js",
-  "notification": {
-    "channel": "a field of the protocol's own event",
-    "where": "the memo of an output's CommitmentCiphertext, which Transact emits and the proof binds through boundParamsHash",
-    "fields": {
-      "memo": "suite_id || kem_ct || the engine's own memo bytes",
-      "blindedSenderViewingKey, blindedReceiverViewingKey": "the ECDH half's ciphertext"
-    }
-  },
-  "envelope": {
-    "layout": "suite_id (1) || kem_ct (the suite's post-quantum ct) || the engine's memo",
-    "suite_id_offset": 0
-  },
-  "derivation": {
-    "from": "the combined secret (agility.binding)",
-    "note_key": "the combined secret itself, as the engine's AES-256-GCM key",
-    "code": "railgun/src/pq.js"
-  },
-  "note_encryption": {
-    "aead": "AES-256-GCM, the engine's note encryption V2",
-    "associated_data": "as the engine forms it"
-  },
-  "one_time_address": {
-    "form": "a note commitment to the receiver's master public key; no one-time address",
-    "code": "railgun/src/railgun.js"
-  },
-  "address": {
-    "where": "a Railgun address, version 2, with the suite list delivered off chain",
-    "encoding": "railgun-suite-list-v1",
-    "form": "0x01 || n || n x (suite_id || u16be(len) || pq_pk)",
-    "commitment": {
-      "version_byte": "0x03",
-      "hash": "SHA3-256",
-      "label": "pqsap/railgun/suites/v1",
-      "take": 30,
-      "use": "the last 31 bytes of the version 2 address"
-    }
-  },
-  "agility": {
-    "suite_id_bytes": 1,
-    "reserved_ids": [
-      "0x00",
-      "0xff"
-    ],
-    "experimental_ids": [
-      "0xf0",
-      "0xfe"
-    ],
-    "binding": {
-      "where": "the hybrid's combiner",
-      "construction": "SHA3-256('railgun-pq/v1' || suite_id || ss_ECDH || ss_PQ || both blinded keys || ct_PQ)",
-      "code": "railgun/src/pq.js"
-    },
-    "unknown_suite": "the receiver falls back to today's decryption, which finds nothing and raises no error",
-    "order": "the receiver's list; the sender takes the first suite it implements and has not denied",
-    "max_active_suites": 2,
-    "deny": "chooseSuite takes a deny list",
-    "suites": [
-      {
-        "id": "0xf1",
-        "name": "Railgun ECDH + ML-KEM-768",
-        "kem": "0x6cd41a6f2ecbf60a54dc21b04cb84c7fb3f4e41e6196d73c2d2dd3349f91d73f",
-        "role": "default",
-        "listed_key": "ML-KEM-768",
-        "implementation": {
-          "name": "libcrux-ml-kem 0.0.12 through wallet/src/bin/kemtool.rs",
-          "code": [
-            "railgun/src/pq.js",
-            "wallet/src/bin/kemtool.rs"
-          ],
-          "evidence": [
-            "bench/results/2026-12-01-railgun-scenarios-devnode-2.json",
-            "bench/results/2026-12-16-kem-differential.json"
-          ]
-        }
-      },
-      {
-        "id": "0xf2",
-        "name": "Railgun ECDH + FrodoKEM-640",
-        "kem": "0xb69a1bd491acc8ebf1f1413f886e3e407cef1392c190d2bb7ce1715078c5ae9d",
-        "role": "backup",
-        "listed_key": "FrodoKEM-640-AES (salted)",
-        "implementation": {
-          "name": "liboqs 0.16.0 FrodoKEM-640-AES through wallet/src/bin/kemtool.rs",
-          "code": [
-            "railgun/src/pq.js",
-            "wallet/src/oqs.rs"
-          ],
-          "evidence": [
-            "bench/results/2026-12-01-railgun-scenarios-devnode-2.json"
-          ]
-        }
+  "profile": {
+    "name": "Railgun with hybrid suites (the railgun/ drill)",
+    "specification": "railgun/README.md and railgun/src/pq.js in the companion repository, over @railgun-community/engine 9.9.1",
+    "notification": {
+      "channel": "protocol-event",
+      "where": "the CommitmentCiphertext of an output, which Transact emits and the proof binds through boundParamsHash",
+      "fields": {
+        "memo": "suite_id || kem_ct || the engine's own memo bytes",
+        "blindedSenderViewingKey, blindedReceiverViewingKey": "the ciphertext of the hybrid's ECDH component",
+        "ciphertext": "the engine's note ciphertext under the hybrid's key"
       }
-    ],
-    "test_alias": {
-      "id": "0xfe",
-      "alias_of": "0xf1"
+    },
+    "envelope": {
+      "fields": [
+        {"name": "suite_id", "bytes": 1},
+        {"name": "kem_ct", "bytes": "ct"},
+        {"name": "engine_memo", "bytes": "rest"}
+      ]
+    },
+    "derivation": {
+      "from": "the combined secret of the agility part's binding",
+      "note_key": "the combined secret itself, as the AES-256-GCM key of the engine's note encryption"
+    },
+    "note_encryption": {
+      "aead": "AES-256-GCM, the engine's note encryption V2",
+      "nonce": "as the engine draws it",
+      "associated_data": "as the engine forms it",
+      "bind": "the output's note commitment, through the match rule"
+    },
+    "one_time_address": {
+      "form": "none: the note commits to the receiver's master public key and the note's randomness"
+    },
+    "match": "the note commitment recomputed from the opened note equals the output's commitment",
+    "address": {
+      "where": "a Railgun address of version 2 (address-v2 in bech32m with prefix 0zk); the suite list is delivered off chain and checked against the address's commitment",
+      "authorization": "none on chain: the receiver gives out a new address to change its list",
+      "forms": [
+        {"name": "address-v2", "fields": [
+          {"name": "version", "value": "0x02"},
+          {"name": "master_pk", "bytes": 32},
+          {"name": "network_id", "bytes": 8},
+          {"name": "viewing_pk", "bytes": 32},
+          {"name": "commitment", "bytes": 31}
+        ]},
+        {"name": "suite-list", "fields": [
+          {"name": "version", "value": "0x01"},
+          {"name": "suites", "list": true}
+        ]}
+      ],
+      "commitment": {
+        "value": "0x03",
+        "hash": "SHA3-256",
+        "label": "pqsap/railgun/suites/v1",
+        "take": 30,
+        "over": ["suite-list"]
+      }
+    },
+    "agility": {
+      "suite_id_bytes": 1,
+      "reserved_ids": ["0x00", "0xff"],
+      "experimental_ids": ["0xf0", "0xfe"],
+      "binding": {
+        "where": "the hybrid's combiner",
+        "construction": "SHA3-256('railgun-pq/v1' || suite_id || ss_ECDH || ss_PQ || blindedSenderViewingKey || blindedReceiverViewingKey || kem_ct)"
+      },
+      "unknown_suite": "the receiver falls back to today's decryption, which finds nothing and raises no error",
+      "order": "the receiver's list; the sender takes the first suite it implements and has not denied",
+      "max_active_suites": 2,
+      "deny": "the sender skips denied suites (chooseSuite takes a deny list)",
+      "mandatory_suites": ["0xf1"],
+      "suites": [
+        {"id": "0xf1", "name": "Railgun ECDH + ML-KEM-768", "kem": "0x6cd41a6f2ecbf60a54dc21b04cb84c7fb3f4e41e6196d73c2d2dd3349f91d73f", "role": "default",
+         "listed_component": "ML-KEM-768", "address_components": {"Railgun ECDH": "viewing_pk"}},
+        {"id": "0xf2", "name": "Railgun ECDH + FrodoKEM-640", "kem": "0xb69a1bd491acc8ebf1f1413f886e3e407cef1392c190d2bb7ce1715078c5ae9d", "role": "backup",
+         "listed_component": "FrodoKEM-640-AES (salted)", "address_components": {"Railgun ECDH": "viewing_pk"}}
+      ]
     }
-  }
+  },
+  "implementations": [
+    {
+      "suite": "0xf1",
+      "name": "libcrux-ml-kem 0.0.12 through wallet/src/bin/kemtool.rs",
+      "code": ["railgun/src/pq.js", "wallet/src/bin/kemtool.rs"],
+      "evidence": ["bench/results/2026-12-01-railgun-scenarios-devnode-2.json", "bench/results/2026-12-16-kem-differential.json"]
+    },
+    {
+      "suite": "0xf2",
+      "name": "liboqs 0.16.0 FrodoKEM-640-AES through wallet/src/bin/kemtool.rs",
+      "code": ["railgun/src/pq.js", "wallet/src/oqs.rs"],
+      "evidence": ["bench/results/2026-12-01-railgun-scenarios-devnode-2.json"]
+    }
+  ],
+  "notes": [
+    "The suites combine Railgun's own key agreement with a post-quantum KEM, so their ids are in the experimental range."
+  ]
 }

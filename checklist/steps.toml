@@ -55,7 +55,7 @@ kinds = ["tested", "descriptor", "declared"]
 
 [[step.check]]
 id = "genuine_found"
-procedure = "a receiver that lists the default and the backup, and holds the profile's test alias (a copy of the default suite under another id, with the same keys), scans a payment to it"
+procedure = "a receiver that lists the default and the backup, and holds the adapter's test alias (a suite its hello marks with alias_of: the default suite's keys under another id), scans a payment to it"
 passes_if = "found, under the default suite"
 
 [[step.check]]
@@ -132,8 +132,8 @@ kinds = ["tested", "declared"]
 
 [[step.check]]
 id = "describe_matches_address_listed"
-procedure = "a receiver listing the default then the backup: its `describe` (suites and keys in order, and its commitment) against the list its address carries, under the profile (kitlib.check_receiver)"
-passes_if = "the order and keys are equal, every suite is in the profile, each key has its KEM descriptor's length, and the commitment is the profile's construction over the list"
+procedure = "a receiver listing the default then the backup: its receiver's part (a receiver/v1 descriptor built from `describe`: suites and keys in order, spending keys, commitment) against its address, decoded by the profile's address forms (kitlib.receiver_document, kitlib.check_receiver), and against the draft's receiver schema"
+passes_if = "the part names the profile's id and meets the schema; the order and keys are equal, every suite is in the profile, each key has its KEM descriptor's length, the spending keys are the address's, and the commitment is the profile's construction over the address form"
 
 [[step.check]]
 id = "describe_matches_address_reordered"

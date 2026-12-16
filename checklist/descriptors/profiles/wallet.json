@@ -1,117 +1,121 @@
 {
   "descriptor": "delivery-profile/v1",
-  "name": "ERC-5564 profile of erc/erc-agile-kem-suites.md, as wallet/ implements it",
-  "notification": {
-    "channel": "ledger log",
-    "where": "an ERC-5564 Announcement under scheme id 0x50514147 (experimental, unassigned)",
-    "fields": {
-      "ephemeralPubKey": "suite_id || kem_ct",
-      "metadata": "view_tag || sealed_note"
-    }
-  },
-  "envelope": {
-    "layout": "suite_id (1) || kem_ct (the suite's ct) || view_tag (1) || sealed_note",
-    "suite_id_offset": 0
-  },
-  "derivation": {
-    "from": "the bound secret ss (agility.binding)",
-    "tweak": "SHA3-256('pqsap/tweak/v1' || ss) as an integer in (0, n), never reduced",
-    "view_tag": "SHA3-256('pqsap/tag/v1' || ss)[0]",
-    "note_key": "SHA3-256('pqsap/note/v1' || ss)",
-    "code": "wallet/src/spend.rs"
-  },
-  "note_encryption": {
-    "aead": "ChaCha20-Poly1305",
-    "nonce": "12 zero bytes (each key is used once)",
-    "associated_data": "suite_id || kem_ct || view_tag || the one-time key's own address"
-  },
-  "one_time_address": {
-    "spending_schemes": {
-      "0x01": "the address of spend_pk + tweak * G",
-      "0x02": "the frame account whose initial signer is that address"
-    },
-    "reserved_spending_schemes": [
-      "0x00",
-      "0xff"
-    ],
-    "code": "wallet/src/spend.rs"
-  },
-  "address": {
-    "where": "an ERC-6538 registry entry under the same scheme id",
-    "encoding": "erc-meta-address-v1",
-    "form": "0x01 || spend_pk (33) || n || n x (suite_id || u16be(len) || view_pk); version 2 lists spending schemes",
-    "commitment": {
-      "version_byte": "0x03",
-      "hash": "SHA3-256",
-      "label": "pqsap/meta/v1",
-      "take": 30,
-      "use": "a version 3 entry; the meta-address is then delivered off chain and checked against it"
-    }
-  },
-  "agility": {
-    "suite_id_bytes": 1,
-    "reserved_ids": [
-      "0x00",
-      "0xff"
-    ],
-    "experimental_ids": [
-      "0xf0",
-      "0xfe"
-    ],
-    "binding": {
-      "where": "the key derivation",
-      "construction": "ss = SHA3-256('pqsap/kdf/v1' || suite_id || SHA3-256(view_pk) || u32be(len kem_ct) || kem_ct || ss_kem)",
-      "code": "wallet/src/kem.rs"
-    },
-    "unknown_suite": "a receiver skips the envelope without an error; a sender skips the list entry",
-    "order": "the receiver's; the sender takes the first suite it knows, has not denied, and whose key passes the suite's input checks",
-    "max_active_suites": 2,
-    "deny": "a sender does not encapsulate to a denied suite; a receiver still finds payments under it and marks them exposed",
-    "canary": "a suite is denied once every poster the wallet trusts for it has a claimed canary; a claim changes nothing else",
-    "pause": "after a notice that ECDSA is broken, a registry change the sender cannot authenticate pauses payments to that receiver and keeps the trusted entry",
-    "suites": [
-      {
-        "id": "0x01",
-        "name": "X-Wing",
-        "kem": "0xbdd62a2d25871394a0eae7495fc351c3e60d4a48136fc4c1496491c8533ae00d",
-        "role": "default",
-        "implementation": {
-          "name": "kem-ct (printed from spec/kem's Lean programs), with the suite's input checks",
-          "code": [
-            "wallet/src/suites/xwing.rs",
-            "spec/kem/rust/src/lib.rs"
-          ],
-          "evidence": [
-            "bench/results/2026-12-16-kem-differential.json",
-            "bench/results/2026-12-15-kem-ct-rust.json",
-            "bench/results/2026-12-15-kem-ct-families-2.json",
-            "bench/results/2026-12-16-wallet-cargo-test.json"
-          ]
-        }
-      },
-      {
-        "id": "0x03",
-        "name": "ML-KEM-1024",
-        "kem": "0xb703d33c06640f81ee8c06ab4527f986d769e3222ce731a82c34ae04223aed45",
-        "role": "backup",
-        "implementation": {
-          "name": "kem-ct (printed from spec/kem's Lean programs)",
-          "code": [
-            "wallet/src/suites/mlkem1024.rs",
-            "spec/kem/rust/src/lib.rs"
-          ],
-          "evidence": [
-            "bench/results/2026-12-16-kem-differential.json",
-            "bench/results/2026-12-15-kem-ct-rust.json",
-            "bench/results/2026-12-15-kem-ct-families-2.json",
-            "bench/results/2026-12-16-wallet-cargo-test.json"
-          ]
-        }
+  "profile": {
+    "name": "ERC-5564 profile of the agile KEM suites draft",
+    "specification": "draft ERC 'Agile KEM suites for privacy protocols', Sections 3 to 10 (erc/erc-agile-kem-suites.md in the companion repository)",
+    "notification": {
+      "channel": "ledger-log",
+      "where": "an Announcement event of ERC-5564's announcer at 0x55649E01B5Df198D18D95b5cc5051630cfD45564, under schemeId 0x50514147 (experimental, unassigned)",
+      "fields": {
+        "schemeId": "0x50514147",
+        "stealthAddress": "the one-time address",
+        "ephemeralPubKey": "suite_id || kem_ct",
+        "metadata": "view_tag || sealed_note (sealed_note may be empty)"
       }
-    ],
-    "test_alias": {
-      "id": "0x7e",
-      "alias_of": "0x01"
+    },
+    "envelope": {
+      "fields": [
+        {"name": "suite_id", "bytes": 1},
+        {"name": "kem_ct", "bytes": "ct"},
+        {"name": "view_tag", "bytes": 1},
+        {"name": "sealed_note", "bytes": "rest"}
+      ]
+    },
+    "derivation": {
+      "from": "ss, the suite-bound secret of the agility part's binding",
+      "tweak": "SHA3-256('pqsap/tweak/v1' || ss) as a big-endian integer, used only if it is in (0, n) and never reduced; otherwise the sender draws new randomness and a scanner skips the announcement",
+      "view_tag": "SHA3-256('pqsap/tag/v1' || ss)[0]",
+      "note_key": "SHA3-256('pqsap/note/v1' || ss)"
+    },
+    "note_encryption": {
+      "aead": "ChaCha20-Poly1305 (RFC 8439)",
+      "nonce": "12 zero bytes; each note_key seals one note",
+      "associated_data": "suite_id || kem_ct || view_tag || bind",
+      "bind": "address(spend_pk + tweak * G), 20 bytes, which is the stealthAddress under spending scheme 0x01"
+    },
+    "one_time_address": {
+      "form": "by the spending scheme the sender picks from the receiver's spending list",
+      "spending_schemes": {
+        "0x01": "the Ethereum address of spend_pk + tweak * G on secp256k1",
+        "0x02": "the frame account whose initial signer is the address of spend_pk + tweak * G"
+      },
+      "reserved_spending_schemes": ["0x00", "0xff"]
+    },
+    "match": "the one-time address computed from ss and the receiver's spending key equals the Announcement's stealthAddress",
+    "address": {
+      "where": "an ERC-6538 registry entry under schemeId 0x50514147; a meta-v3 entry means the meta-address is delivered off chain",
+      "authorization": "ERC-6538 registerKeys from the registrant, or registerKeysOnBehalf with the registrant's EIP-712 or EIP-1271 signature",
+      "forms": [
+        {"name": "meta-v1", "fields": [
+          {"name": "version", "value": "0x01"},
+          {"name": "spend_pk", "bytes": 33},
+          {"name": "suites", "list": true}
+        ]},
+        {"name": "meta-v2", "fields": [
+          {"name": "version", "value": "0x02"},
+          {"name": "spending", "list": true},
+          {"name": "suites", "list": true}
+        ]},
+        {"name": "meta-v3", "fields": [
+          {"name": "commitment", "bytes": 31}
+        ]}
+      ],
+      "commitment": {
+        "value": "0x03",
+        "hash": "SHA3-256",
+        "label": "pqsap/meta/v1",
+        "take": 30,
+        "over": ["meta-v1", "meta-v2"]
+      }
+    },
+    "agility": {
+      "suite_id_bytes": 1,
+      "reserved_ids": ["0x00", "0xff"],
+      "experimental_ids": ["0xf0", "0xfe"],
+      "binding": {
+        "where": "the key derivation",
+        "construction": "ss = SHA3-256('pqsap/kdf/v1' || suite_id || SHA3-256(view_pk) || u32be(len(kem_ct)) || kem_ct || ss_kem)"
+      },
+      "unknown_suite": "a receiver skips the envelope without an error; a sender skips the list entry",
+      "order": "the receiver's; the sender takes the first listed suite it implements, has not denied, and whose key passes the suite's input checks",
+      "max_active_suites": 2,
+      "deny": "a sender does not encapsulate to a denied suite; a receiver still finds payments under it and marks them exposed",
+      "canary": "a suite is denied once every poster the wallet trusts for it has a claimed canary; a claim changes nothing else",
+      "pause": "after a notice that ECDSA is broken, a registry change the sender cannot authenticate pauses payments to that receiver and keeps the trusted entry",
+      "mandatory_suites": ["0x01", "0x03"],
+      "suites": [
+        {"id": "0x01", "name": "X-Wing", "kem": "0xbdd62a2d25871394a0eae7495fc351c3e60d4a48136fc4c1496491c8533ae00d", "role": "default"},
+        {"id": "0x03", "name": "ML-KEM-1024", "kem": "0xb703d33c06640f81ee8c06ab4527f986d769e3222ce731a82c34ae04223aed45", "role": "backup"}
+      ]
     }
-  }
+  },
+  "implementations": [
+    {
+      "suite": "0x01",
+      "name": "kem-ct (printed from spec/kem's Lean programs), with the suite's input checks",
+      "code": ["wallet/src/suites/xwing.rs", "spec/kem/rust/src/lib.rs"],
+      "evidence": [
+        "bench/results/2026-12-16-kem-differential.json",
+        "bench/results/2026-12-15-kem-ct-rust.json",
+        "bench/results/2026-12-15-kem-ct-families-2.json",
+        "bench/results/2026-12-16-wallet-cargo-test.json"
+      ]
+    },
+    {
+      "suite": "0x03",
+      "name": "kem-ct (printed from spec/kem's Lean programs)",
+      "code": ["wallet/src/suites/mlkem1024.rs", "spec/kem/rust/src/lib.rs"],
+      "evidence": [
+        "bench/results/2026-12-16-kem-differential.json",
+        "bench/results/2026-12-15-kem-ct-rust.json",
+        "bench/results/2026-12-15-kem-ct-families-2.json",
+        "bench/results/2026-12-16-wallet-cargo-test.json"
+      ]
+    },
+    {
+      "name": "the wallet crate: derivations, note encryption, one-time addresses, meta-address forms",
+      "code": ["wallet/src/kem.rs", "wallet/src/spend.rs", "wallet/src/wallet.rs"],
+      "evidence": ["bench/results/2026-12-16-wallet-scenarios.json", "bench/results/2026-12-16-erc-behaviour-tests.json"]
+    }
+  ]
 }

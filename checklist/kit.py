@@ -10,7 +10,7 @@ the operations). The kit runs a check only when the adapter lists its operations
 record says which checks ran. `control` is the wallet with four faults (adapters/wallet), and the
 kit requires it to fail the checks those faults target and pass the rest.
 """
-import argparse, datetime, hashlib, json, os, pathlib, platform, shlex, subprocess, sys, time, tomllib
+import argparse, datetime, hashlib, importlib.metadata, json, os, pathlib, platform, shlex, subprocess, sys, time, tomllib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import kitlib as K  # noqa: E402
@@ -109,13 +109,17 @@ def sha3(path):
 
 # ------------------------------------------------------------------ descriptors
 
-def descriptor_checks(run, kems, profiles):
+def descriptor_checks(run, kems, profiles, adapter_profiles):
+    """Every KEM descriptor and profile against the draft's schemas and validity rules; the
+    profiles of the adapters also against the checklist's rules."""
     for kid, d in sorted(kems.items(), key=lambda x: x[1]["_path"]):
-        rules = K.check_kem(kid, d, kems)
-        failed = [w for ok, w, _ in rules if not ok]
+        failed = [w for ok, w, _ in K.check_kem(kid, d, kems) if not ok] + K.schema_errors(d)
         run.check("descriptors", 11, f"kem:{d['kem']['name']}", not failed, {"id": kid, "failed": failed} if failed else None)
-    for name, p in profiles.items():
-        for ok, what, detail in K.check_profile(p, kems):
+    for name, p in sorted(profiles.items()):
+        failed = [w for ok, w, _ in K.check_profile(p, kems) if not ok] + K.schema_errors(p)
+        run.check("descriptors", 0, f"profile:{name}", not failed, {"id": K.profile_id(p), "failed": failed} if failed else None)
+    for name, p in adapter_profiles.items():
+        for ok, what, detail in K.checklist_rules(p, kems):
             step = int(what.rsplit("(step ", 1)[1].rstrip(")")) if "(step " in what else 0
             run.check(f"profile:{name}", step, what, ok, detail if not ok else None)
 
@@ -127,12 +131,14 @@ class Ctx:
 
     def __init__(self, a, hello, p, kems):
         self.a, self.hello, self.p, self.kems = a, hello, p, kems
+        self.prof = p["profile"]
         self.ops = set(hello.get("ops", []))
-        ag = p["agility"]
+        ag = self.prof["agility"]
         suites = ag["suites"]
         self.dflt = K.h2i(next(s["id"] for s in suites if s["role"] == "default"))
         self.backup = K.h2i(next(s["id"] for s in suites if s["role"] == "backup"))
-        self.alias = K.h2i(ag["test_alias"]["id"]) if ag.get("test_alias") else None
+        # A test suite id the adapter's receivers can hold with another suite's keys (step 4).
+        self.alias = next((K.h2i(s["id"]) for s in hello.get("suites", []) if s.get("alias_of") is not None), None)
         known = {K.h2i(s["id"]) for s in hello.get("suites", [])} | {K.h2i(x) for x in ag.get("reserved_ids", [])}
         self.unknown = next(i for i in range(0x10, 0xf0) if i not in known)
         self.by_id = {K.h2i(s["id"]): s for s in suites}
@@ -141,7 +147,7 @@ class Ctx:
         return all(o in self.ops for o in ops)
 
     def ct_len(self, sid):
-        return K.suite_kem(self.p, self.by_id[sid], self.kems)["sizes"]["ct"]
+        return K.suite_kem(self.prof, self.by_id[sid], self.kems)["sizes"]["ct"]
 
 
 def step3(run, c):
@@ -204,8 +210,9 @@ def step6(run, c):
     r1 = c.a("receiver", suites=[c.dflt, c.backup])
     rr = c.a("receiver", suites=[c.backup, c.dflt])
     for tag, r in (("listed", r1), ("reordered", rr)):
-        rules = K.check_receiver(c.p, c.kems, bytes.fromhex(r.get("list", r["address"])), c.a("describe", rid=r["rid"]))
-        failed = [w for ok, w, _ in rules if not ok]
+        rdoc = K.receiver_document(K.profile_id(c.p), c.a("describe", rid=r["rid"]))
+        rules = K.check_receiver(c.p, c.kems, bytes.fromhex(r.get("list", r["address"])), rdoc)
+        failed = [w for ok, w, _ in rules if not ok] + K.schema_errors(rdoc)
         run.check(c.a.name, 6, f"describe_matches_address_{tag}", not failed, failed or None)
     ch = lambda r, deny=(): (c.a("choose", address=r["address"], deny=list(deny)).get("chosen") or {}).get("suite")
     run.check(c.a.name, 6, "first_listed_chosen", K.h2i(x := ch(r1)) == c.dflt, x)
@@ -223,7 +230,7 @@ def step6(run, c):
         run.check(c.a.name, 6, "pay_follows_choice", K.h2i(x.get("suite")) == c.backup, {k: x.get(k) for k in ("suite", "refused")})
         x = c.a("pay", address=r1["address"], deny=[c.dflt, c.backup])
         run.check(c.a.name, 6, "pay_refused_when_all_denied", "refused" in x, x)
-    if c.has("decode_meta") and c.p["address"]["encoding"] == "erc-meta-address-v1":
+    if c.has("decode_meta") and any(f["name"] == "meta-v1" for f in c.prof["address"]["forms"]):
         cases = json.loads((REPO / ERC_VECTORS["meta_address"]).read_text())["cases"]
         wrong = []
         for v in cases:
@@ -482,6 +489,7 @@ def main():
     kems = K.load_kems()
     steps = tomllib.loads((ROOT / "steps.toml").read_text())["step"]
     jobs = []
+    all_profiles = K.load_profiles()
     if args.adapter:
         p = json.loads(pathlib.Path(args.profile).read_text())
         p["_path"] = args.profile
@@ -496,7 +504,9 @@ def main():
     logdir.mkdir(parents=True, exist_ok=True)
     run = Run()
     print("[descriptors]", flush=True)
-    descriptor_checks(run, kems, profiles)
+    for n, p in profiles.items():
+        all_profiles.setdefault(n, p)
+    descriptor_checks(run, kems, all_profiles, profiles)
 
     acvp = pathlib.Path(args.acvp).resolve() if args.acvp else None
     fixtures = [f for f in XWING_FIXTURES if (REPO / f).exists()]
@@ -545,7 +555,8 @@ def main():
         expect["wallet_passes_every_check"] = {"ok": not any(not ch["ok"] for ch in run.checks if ch["adapter"] == "wallet")
                                                and "aborted" not in adapters["wallet"]}
     expect["reference_passes_its_vectors"] = {"ok": all(ch["ok"] for ch in run.checks if ch["adapter"] == "reference")}
-    expect["kem_descriptors_valid"] = {"ok": all(ch["ok"] for ch in run.checks if ch["adapter"] == "descriptors")}
+    expect["descriptors_meet_the_draft"] = {"ok": all(ch["ok"] for ch in run.checks if ch["adapter"] == "descriptors"),
+                                            "failed": [ch["id"] for ch in run.checks if ch["adapter"] == "descriptors" and not ch["ok"]]}
     expect["no_adapter_aborted"] = {"ok": not any("aborted" in i for i in adapters.values())}
     listed = {(st["n"], c["id"]) for st in steps for c in st.get("check", [])}
     unlisted = sorted({ch["id"] for ch in run.checks if not ch["adapter"].startswith(("descriptors", "profile:"))
@@ -570,7 +581,9 @@ def main():
             "inputs": {
                 "steps": "checklist/steps.toml",
                 "kem_descriptors": {d["_path"]: kid for kid, d in sorted(kems.items(), key=lambda x: x[1]["_path"])},
-                "profiles": {n: {"path": p["_path"], "id": K.profile_id(p)} for n, p in profiles.items()},
+                "profiles": {n: {"path": p["_path"], "id": K.profile_id(p)} for n, p in sorted(all_profiles.items())},
+                "schemas": {str((K.SCHEMA_DIR / f).relative_to(REPO)): sha3(K.SCHEMA_DIR / f) for f in sorted(K.SCHEMAS.values())},
+                "jsonschema": importlib.metadata.version("jsonschema"),
                 "acvp": ({"source": "NIST ACVP-Server, ML-KEM-keyGen-FIPS203 and ML-KEM-encapDecap-FIPS203 internalProjection.json",
                           "sha3_256": {f.name: sha3(f) for f in sorted(acvp.glob("*.json"))}} if acvp else None),
                 "xwing_fixtures": {f: sha3(REPO / f) for f in fixtures},
