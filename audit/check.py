@@ -46,6 +46,9 @@ RECORDS = {
     "2026-12-16-wallet-scenarios.json": ["wallet/src", "wallet/Cargo.toml", "wallet/Cargo.lock", "chain",
                                          ":(exclude)*.md"],
     "2026-12-16-e2e.json": ["wallet/src", "wallet/Cargo.toml", "wallet/Cargo.lock", "chain", ":(exclude)*.md"],
+    "2026-12-16-checklist.json": ["checklist", "wallet/src", "wallet/Cargo.toml", "wallet/Cargo.lock", "railgun/src",
+                                  "chain", "erc/assets/vectors", "wallet/tests/fixtures", ":(exclude)*.md",
+                                  ":(exclude)checklist/declarations", ":(exclude)checklist/check.py"],
 }
 
 failed = []
@@ -118,7 +121,7 @@ for rec, paths in RECORDS.items():
         continue
     d = json.loads(p.read_text())
     commit = d.get("commit", "")
-    ok = d.get("pass", d.get("all_pass", True))
+    ok = d.get("pass", d.get("all_pass", d.get("all_expectations_met", True)))
     report(ok is not False, f"{rec} passed (commit {commit[:7]})")
     kind = re.sub(r"-\d+$", "", rec[11:-5])
     same = sorted(json.loads(q.read_text()).get("retrieved", "") + " " + q.name

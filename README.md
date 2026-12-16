@@ -51,6 +51,9 @@ addresses themselves come from the works cited in the report.
 - `spec/kem/`: KEM specifications and constant-time programs in Lean, with a proof that the
   ML-KEM and X-Wing programs compute their specifications, and the Rust the wallet runs, printed
   from those programs; `spec/kem/REVIEW.md` is the place to start
+- `checklist/`: a kit that runs the checks a program can make for the steps below against a
+  protocol's own code through a small adapter, checks descriptors of the protocol's KEMs and
+  suites, and checks the protocol's declaration of how it meets each step; start at its README
 - `audit/`: for an auditor, from the cited papers to the wallet's bytes: each claim with its
   proof, code and records, where one layer meets the next without a proof, what the results rest
   on, and where to look first
@@ -65,7 +68,9 @@ never merged.
 
 These are steps a team that runs a privacy protocol can take now. Section 14.1 of
 `STATE-OF-KEM-AGILITY.md` gives the reasons and the sources; each step here also names the part of
-this repository that shows it, if any. Steps 1 to 3 need no new cryptography.
+this repository that shows it, if any. Steps 1 to 3 need no new cryptography. `checklist/` runs the
+checks a program can make for these steps against a protocol's own code, and checks a declaration
+for all fourteen (`bench/results/2026-12-16-checklist.json`).
 
 Audit what is fixed:
 
@@ -138,6 +143,7 @@ Rehearse day 0:
 | KEM specifications and constant-time programs, on core Lean | `spec/kem/` | ten families (ML-KEM, X25519 and X-Wing, NTRU, sntrup761, Kopis and Xiphos, CSIDH, FrodoKEM, HQC, Classic McEliece, BIKE), each with an executable specification checked on vectors and a constant-time program with a theorem per parameter set, from a checker proved sound; the ML-KEM-512, -768 and -1024 and X-Wing programs proved to compute their specifications on every input where each matrix entry samples within 1,029 SHAKE128 blocks; 1,545 theorems, none with `sorry`, all on the three standard axioms except 15 lemmas proved with `bv_decide` and 13 theorems built on them, which also rest on the axiom `bv_decide` adds for its compiled checker; the constant-time and correctness theorems are not among them (`bench/results/2026-12-15-kem-ct-families-2.json`, `75113cf`). Not proved: the input checks, the other families' correctness, and the C and Rust printers |
 | `kem-ct`, the Rust printed from the ML-KEM-768, ML-KEM-1024 and X-Wing programs | `spec/kem/rust/` | runs the wallet's suites `0x01` and `0x03`; tested against the Lean interpreter, the vectors, 1,000 random rounds per KEM against libcrux and memcheck with secrets undefined (`bench/results/2026-12-15-kem-ct-rust.json`, `c722a44`). Not reviewed outside this repository |
 | KEM swaps in a wallet, scenarios 1 to 8 | `wallet/`, `chain/` | all pass (`bench/results/2026-12-16-wallet-scenarios.json`, `c3eeb13`) |
+| the checklist kit for the fourteen steps | `checklist/` | the wallet passes all 69 of its checks and the Railgun drill all 38 of its adapter's; the control, the wallet with four faults, fails the 9 checks they target and passes the other 60; both declarations pass `check.py`, with the drill's step 11 open (`bench/results/2026-12-16-checklist.json`, `7fa20d7`) |
 | a local chain with EIP-8141 frame transactions | `chain/` | the execution specs at `21f50fe`, behind JSON-RPC |
 | a KEM swap in Railgun, scenarios 1 to 7 | `railgun/` | all pass, on Railgun's contracts at `36bcf5e`, fetched and never copied |
 | the end-to-end run, prepare to retire | `wallet/src/bin/e2e.rs`, `railgun/e2e-leg.mjs` | all pass, SAP and Railgun on one chain (`bench/results/2026-12-16-e2e.json`, `c3eeb13`) |

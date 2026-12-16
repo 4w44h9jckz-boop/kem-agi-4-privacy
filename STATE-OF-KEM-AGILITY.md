@@ -960,6 +960,19 @@ Rehearse day 0:
 14. before moving ciphertexts out of permanent storage, decide where they go and how a wallet
     restored from its seed finds its payments (Section 12).
 
+The companion repository's `checklist/` runs these checks against a protocol's own code, through
+an adapter that answers up to 22 kinds of request, one JSON object per line. Steps 3 to 8, 11 and 12
+are tested through the adapter; steps 2, 9 and 10 are measured from a chain; steps 4, 8, 10 and 11
+are also checked against descriptors of the protocol's KEMs and suites; and steps 1, 13 and 14 are
+declared, with evidence that a script checks for presence only. A control, the companion wallet
+with four faults, fails the 9 checks those faults target and passes the other 60. The
+wallet passes all 69 of its checks. The Railgun drill passes all 38 of its adapter's checks; its
+declaration leaves step 11 open, since the drill's combiner has no proof of IND-CCA or anonymity
+and FrodoKEM-640 has no seeded inputs or second implementation there, and its adapter has no
+registry or canary operations, so step 7 is declared not applicable and step 12 open (record
+`2026-12-16-checklist.json`). A team runs the kit on its own code, and the repository publishes no
+declaration for a deployed protocol.
+
 ## 15. How to check this report
 
 Every record named here is in `bench/results/` of the companion repository. Each holds the commit
@@ -985,6 +998,7 @@ it ran at, the command and its inputs, and none is overwritten by a later run.
 | `2026-12-16-erc-behaviour-tests.json` | `c3eeb13` | registry gas for a full entry and a commitment |
 | `2026-12-16-kem-differential.json` | `c3eeb13` | `kem-ct` against six other implementations |
 | `2026-12-16-wallet-scenarios.json` | `c3eeb13` | the eight wallet scenarios again, on `kem-ct` |
+| `2026-12-16-checklist.json` | `7fa20d7` | the checklist kit on the wallet, the control and the Railgun drill |
 
 The draft standard is `erc/erc-agile-kem-suites.md` in the same repository, and copies of ERC-5564,
 ERC-6538 and ERC-8441 (CC0) are next to it.
