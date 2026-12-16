@@ -425,6 +425,24 @@ from the simulation for both keys and ciphertext pseudorandomness; then `saltedF
 suite's terms. README, the report (Section 7), the tutorial and the audit cite the record at
 `41ebae5`; suite `0x02` stays held.
 
+Stage 2, 2026-12-16 (`bed0452`, recorded in `2026-12-16-lean-spec-check-4.json`, every check
+passing; merged at `90357d4` with the spec files unchanged, cited at `a45d416`): IND-CCA is
+proved, in `Privacy/SaltedFOCCA.lean`. `SaltedFO.saltedFO_indcca` bounds the IND-CCA advantage
+of an adversary whose two phases make `qG1`, `qH1`, `qD1` and `qG2`, `qH2`, `qD2` queries by
+`2 * (delta * (qG1 + 1 + qG2 + qD1 + qD2) + gamma * (qD1 + qD2)) + 2 * (IND-CPA(cpaRed B) +
+(qG1 + qG2) / |Msg| + (qH1 + qD1 + qH2 + qD2) / |Seed|)`, with IND-CPA the encryption's one-time
+IND-CPA with uniform coins, defined locally in VCVio's shape since VCVio's own module is not
+built in the pinned packages, and `cpaRed` a program that answers the oracle and decapsulation
+from the table without the secret key. It uses three of the four hypotheses and none beyond
+them. Not done: ciphertext-only anonymity. Running the one-key simulation under both keys fails
+at the second step, since a program cannot read the oracle's table, and a program that logs its
+own queries misses the other handler's entries when the two public keys are equal; the routes
+left are a two-key `decaps_sim` or a public-key collision term, then the anonymity game's
+challenge hops and ciphertext pseudorandomness. Bounding `saltedFO_ano`'s IND-CCA terms with the
+new theorem needs query bounds for `redANOR`'s phases, not written, and no salted FrodoKEM suite
+exists in `spec/vcvio`, so no suite terms are built and suite `0x02` stays held. README, the
+report (Section 7), the tutorial, the notes and the audit cite the record.
+
 ### 10.7 How fast a backup suite reaches wallets
 
 A measurement, not a claim: in the 100-receiver drill, how many payments are still made under a
