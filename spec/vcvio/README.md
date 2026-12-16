@@ -47,6 +47,7 @@ assumption is an `axiom` or a `sorry`.
 | `Privacy/FOTools.lean` | generic tools for those proofs: swapping independent draws, simulating one stateful handler by another through a randomized filling of its state, and a potential bound on a bad state |
 | `Privacy/SaltedFOSim.lean`, `Privacy/SaltedFODecaps.lean` | salted FrodoKEM's decapsulation answered from the random oracle's table without the secret key, within `δ * (qG + qD) + γ * qD` in total variation, classical random oracle model, proved |
 | `Privacy/SaltedFOCCA.lean` | salted FrodoKEM's IND-CCA from the encryption's IND-CPA, correctness error and spread, classical random oracle model, proved |
+| `Privacy/SaltedFOANO.lean` | salted FrodoKEM's ciphertext-only and key-revealing anonymity from the encryption's pseudorandom ciphertexts, IND-CPA, correctness error and spread, classical random oracle model, proved |
 | `Privacy/Toy.lean` | a toy family of `ERCSuite`s, and a measured swap into it (`SwapERC.lean`) |
 
 ## The suite type
@@ -96,7 +97,9 @@ hash by a random oracle, but cannot swap in another KEM.
 | salted FrodoKEM's transform (`SaltedFO.saltedFO`, an abstract model of `spec/kem/KemSpec/Frodo.lean`'s encapsulation): key-revealing ANO-CCA at most twice IND-CCA plus ciphertext-only anonymity, random oracle model | proved (`SaltedFO.saltedFO_ano`) |
 | salted FrodoKEM's decapsulation from the oracle's table without the secret key, at a key pair where decryption of an encryption with uniform coins fails with probability at most `δ` and encryption with uniform coins hits any fixed ciphertext with probability at most `γ`: within `δ * (qG + qD) + γ * qD` in total variation for `qG` queries at `(pk, u, salt)` points and `qD` decapsulation queries, classical random oracle model; over a key generation `γ`-spread at every key pair, with `δ` the expected correctness error (`expCorrErr`) | proved (`SaltedFO.decaps_sim`, `SaltedFO.decaps_sim_kg`) |
 | salted FrodoKEM's IND-CCA over an encryption that is delta-correct (`expCorrErr` at most delta) and gamma-spread, for an adversary whose two phases make `qG1`, `qH1`, `qD1` and `qG2`, `qH2`, `qD2` queries to the first oracle, the second oracle and decapsulation: at most `2 * (delta * (qG1 + 1 + qG2 + qD1 + qD2) + gamma * (qD1 + qD2)) + 2 * (IND-CPA(cpaRed B) + (qG1 + qG2) / \|Msg\| + (qH1 + qD1 + qH2 + qD2) / \|Seed\|)`, classical random oracle model | proved (`SaltedFO.saltedFO_indcca`), with the reduction `SaltedFO.cpaRed` to the encryption's one-time IND-CPA (`SaltedFO.cpaAdvantage`) |
-| salted FrodoKEM's ciphertext-only anonymity | not proved, not cited: a named term in `SaltedFO.saltedFO_ano`. The decapsulation simulation is proved for one key pair (`SaltedFO.decaps_sim`); its use under both keys, the anonymity game's challenge hops and LWE ciphertext pseudorandomness are not formalized |
+| salted FrodoKEM's ciphertext-only anonymity over the same encryption, for an anonymity adversary whose two phases make `qG1`, `qH1`, `qD1` and `qG2`, `qH2`, `qD2` queries to the first oracle, the second oracle and decapsulation under either key: with `qG = qG1 + qD1 + qG2 + qD2`, `qD = qD1 + qD2` and `qH = qH1 + 2 * qD1 + qH2 + 2 * qD2`, at most `2 * (delta * (qG + 1 + qD) + gamma * qD) + 2 * (delta * (qG + qD) + gamma * qD) + 2 * (qG / \|Msg\| + qH / \|Seed\|)` plus, for each bit `b`, `IND-CPA(cpaRed (redANOR b A)) + PRCT(prctRed (redANOR b A))`, classical random oracle model | proved (`SaltedFO.saltedFO_wano`), with the reduction `SaltedFO.prctRed` to the encryption's pseudorandom ciphertexts (`SaltedFO.prctAdvantage`); IND-CPA is at most two such advantages (`SaltedFO.cpa_le_prct`) |
+| salted FrodoKEM's key-revealing ANO-CCA under the same hypotheses: at most `6 * (delta * (qG + 1 + qD) + gamma * qD) + 2 * (delta * (qG + qD) + gamma * qD) + 6 * (qG / \|Msg\| + qH / \|Seed\|)` plus, for each bit `b`, `3 * IND-CPA(cpaRed (redANOR b A)) + PRCT(prctRed (redANOR b A))`, classical random oracle model | proved (`SaltedFO.saltedFO_ano_bound`): `SaltedFO.saltedFO_ano` with its three terms bounded |
+| the encryption's IND-CPA, pseudorandom ciphertexts, delta-correctness and gamma-spread for FrodoKEM, from LWE, and `saltedFO`'s correctness | not proved, not cited: hypotheses and named terms of the theorems above |
 
 What every proof here leaves out: the curve and its encodings (X25519 is a module over `F` with a
 generator `g`), SHA3-256 itself (a function, or a random oracle), and ML-KEM's decryption failures
@@ -366,8 +369,8 @@ coins directly, and the public key stands in for its hash. `SaltedFO.saltedFO_an
 ANO-CCA(A) ≤ IND-CCA(redANOR true A) + wanoAdvantageR A + IND-CCA(redANOR false A)
 ```
 
-Its ciphertext-only anonymity is a named term, neither proved nor cited. Its IND-CCA is proved in
-`Privacy/SaltedFOCCA.lean` (below).
+Its IND-CCA is proved in `Privacy/SaltedFOCCA.lean` and its ciphertext-only anonymity in
+`Privacy/SaltedFOANO.lean` (below).
 
 `Privacy/SaltedFOSim.lean` and `Privacy/SaltedFODecaps.lean` prove the first step of the route to
 them, in the classical random oracle model. `SaltedFO.decaps_sim` answers decapsulation of
@@ -412,6 +415,34 @@ that simulates the oracle and decapsulation without the secret key, plus a guess
 message (`badG_eq`, `cpa_false_le`). The second needs a guess of a uniform seed that nothing else
 uses (`badH_le`).
 
+`Privacy/SaltedFOANO.lean` proves ciphertext-only anonymity, in the classical random oracle model
+(`SaltedFO.saltedFO_wano`). Let the anonymity adversary's two phases make at most `qG1`, `qH1`,
+`qD1` and `qG2`, `qH2`, `qD2` queries to the first oracle, the second oracle and decapsulation
+under either key, and write `qG = qG1 + qD1 + qG2 + qD2`, `qD = qD1 + qD2` and
+`qH = qH1 + 2 * qD1 + qH2 + 2 * qD2`. Then
+
+```
+wANO(A) <= 2 * (delta * (qG + 1 + qD) + gamma * qD) + 2 * (delta * (qG + qD) + gamma * qD)
+         + 2 * (qG / |Msg| + qH / |Seed|)
+         + sum over b of (IND-CPA(cpaRed (redANOR b A)) + PRCT(prctRed (redANOR b A)))
+```
+
+PRCT is the advantage against the encryption's pseudorandom ciphertexts (`prctAdvantage`): the
+adversary chooses a message from the public key and tells its encryption with uniform coins from
+a uniform ciphertext. IND-CPA is at most two such advantages (`cpa_le_prct`). The proof uses
+`AnoROM.hopR` to write each fixed-bit game as the IND-CCA game with a uniform key against
+`redANOR b A`, which decapsulates under the other key itself. For any IND-CCA adversary,
+`rnd_hop` moves that game to `rndFO`, the transform with a uniform challenge ciphertext and salt:
+the decapsulation simulation for each game, the fresh-challenge hop and bad event of the IND-CCA
+proof, and the fresh challenge's ciphertext made uniform by `prctRed`, a VCVio program that
+simulates the oracle and decapsulation without the secret key. Against `rndFO` the anonymity game
+does not depend on the bit (`anoExp_rnd`). Each hop concerns one key pair, so no term for a
+collision of the two public keys enters. `red_boundG`, `red_boundH` and `red_boundD` derive
+`redANOR`'s query bounds from the adversary's: each decapsulation query under the other key adds
+one query to each oracle. With them, `SaltedFO.saltedFO_ano_bound` bounds the key-revealing
+advantage, its two IND-CCA terms by `saltedFO_indcca` and its ciphertext-only term by
+`saltedFO_wano`.
+
 ## What remains
 
 The headers of `XWing.lean`, `XWingANO.lean`, `XWingPCA.lean`, `MLKEMCollision.lean`,
@@ -427,8 +458,8 @@ remains:
 - ML-KEM-768's wANO-PCA (`pcaAdvantage`) and the collision resistance of `keyFn` and `hk`
   (`MLKEMCollision.lean`), assumed; and a link from VCVio's model of FIPS 203's internal
   algorithms, with its primitives abstract, to the bytes of `spec/kem` or an implementation
-- salted FrodoKEM's ciphertext-only anonymity (`SaltedFO.lean`): the decapsulation simulation
-  under both keys, the anonymity game's challenge hops, and LWE ciphertext pseudorandomness
+- salted FrodoKEM's encryption properties (`SaltedFO.lean`): IND-CPA, pseudorandom ciphertexts,
+  delta-correctness and gamma-spread from LWE, and the transform's correctness
 
 `HybridINDCCA.lean` and `HybridINDCCASecond.lean` show reductions as VCVio programs, the
 decapsulation-oracle simulation and an identical-until-bad step in the standard model, and

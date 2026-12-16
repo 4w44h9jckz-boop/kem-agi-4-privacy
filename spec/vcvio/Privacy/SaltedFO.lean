@@ -26,14 +26,13 @@ where ANO-CCA is VCVio's key-revealing game, wANO the ciphertext-only one (`AnoR
 and `AnoROM.redANOR` the reductions of `AnoROM.lean`. It is `AnoROM.ano_of_ind_wanoR`: key
 generation draws coins without querying the oracle.
 
-NOT PROVED: `saltedFO`'s ciphertext-only anonymity, which stays a named term
-(`AnoROM.wanoAdvantageR`). Its IND-CCA is proved in `SaltedFOCCA.lean` (`saltedFO_indcca`), in
-the classical random oracle model, from the encryption's one-time IND-CPA, its correctness error
-`δ` and the `γ`-spread of `enc`. The intended route to ciphertext-only anonymity is decapsulation
-answered from the oracle's table under both keys (`decaps_sim`, `SaltedFODecaps.lean`, covers one
-key pair), the challenge hops, and then the challenge ciphertext made uniform by the
-pseudorandomness of LWE ciphertexts. No paper's theorem is cited for it. Not covered: the quantum
-random oracle model, and the correctness of `saltedFO`.
+The three terms are bounded in other files, in the classical random oracle model. `saltedFO`'s
+IND-CCA is proved in `SaltedFOCCA.lean` (`saltedFO_indcca`), from the encryption's one-time
+IND-CPA, its correctness error `δ` and the `γ`-spread of `enc`. Its ciphertext-only anonymity is
+proved in `SaltedFOANO.lean` (`saltedFO_wano`), from the same and the pseudorandomness of the
+encryption's ciphertexts, and `saltedFO_ano_bound` there bounds the key-revealing advantage with
+all three terms bounded. No paper's theorem is cited for them. Not covered: the quantum random oracle
+model, the correctness of `saltedFO`, and LWE-based proofs of the encryption's properties.
 -/
 import Privacy.AnoROM
 

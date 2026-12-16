@@ -31,9 +31,9 @@ The route:
   `(qH₁ + qD₁ + qH₂ + qD₂) / |Seed|`, its seed being uniform and unused. Both count the table's
   entries (`run_keys`).
 
-The model is `SaltedFO.lean`'s. Not covered: ciphertext-only anonymity (`AnoROM.wanoAdvantageR`),
-which stays a named term of `saltedFO_ano`, the quantum random oracle model, and the correctness
-of `saltedFO`.
+The model is `SaltedFO.lean`'s. Ciphertext-only anonymity (`AnoROM.wanoAdvantageR`) is proved in
+`SaltedFOANO.lean` from these hops and the pseudorandomness of the encryption's ciphertexts. Not
+covered: the quantum random oracle model, and the correctness of `saltedFO`.
 -/
 import Privacy.SaltedFODecaps
 

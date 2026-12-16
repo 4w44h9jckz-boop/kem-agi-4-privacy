@@ -16,6 +16,7 @@ import Privacy.FOTools
 import Privacy.SaltedFOSim
 import Privacy.SaltedFODecaps
 import Privacy.SaltedFOCCA
+import Privacy.SaltedFOANO
 import Privacy.Unlinkability
 import Privacy.UnlinkabilityROM
 import Privacy.UnlinkabilityMulti
