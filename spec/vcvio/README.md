@@ -21,8 +21,8 @@ python3 spec/check_spec.py "$(command -v lake)" --privacy
 `lake update` fetches VCVio and Mathlib's prebuilt cache. `check_spec.py --privacy` builds the
 package (`PrivacyChecks/Axioms.lean` fails the build if any declaration under `Privacy/` rests on
 an axiom other than Lean's standard three), runs `Axioms.lean` and records the table of terms
-below in `bench/results/`. The latest record is `bench/results/2026-12-12-lean-spec-check.json`,
-at `80cbb4c`: every check passes, and every declaration rests only on Lean's standard axioms. No
+below in `bench/results/`. The latest record is `bench/results/2026-12-16-lean-spec-check.json`,
+at `58bd67e`: every check passes, and every declaration rests only on Lean's standard axioms. No
 assumption is an `axiom` or a `sorry`.
 
 | file | contents |

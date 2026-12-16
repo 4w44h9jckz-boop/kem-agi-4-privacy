@@ -61,7 +61,7 @@ two receivers at `n` times the one-payment bound, in the classical random oracle
 X-Wing's suite and in the standard model, with the derivations a random oracle, for a suite's KEM.
 
 - Lean: `spec/vcvio/Privacy/Unlinkability.lean` `unlinkability` `unlinkabilityBound_ofCited` `tweakHides_of_transitive`; `spec/vcvio/Privacy/UnlinkabilityROM.lean` `unlinkabilityR` `xwing_unlinkability` `xwingSuite_unlinkability`; `spec/vcvio/Privacy/UnlinkabilityMulti.lean` `multi_le_sum` `multi_unlinkability` `multi_le_mul` `multi_unlinkability_ofCited` `multi_unlinkabilityR` `multi_le_mulR` `xwing_multi_unlinkability` `xwingSuite_multi_unlinkability`
-- Records: `2026-12-12-lean-spec-check.json`
+- Records: `2026-12-16-lean-spec-check.json`
 - Missing: the quantum random oracle model; an adversary that sees the receivers' scans (the
   game gives no scanning or decapsulation oracle). The tweak must hide the spending key
   (`TweakHides`), which follows from the tweaks acting transitively on the spending keys. For `n`
