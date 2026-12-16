@@ -792,6 +792,28 @@ since a deny is each wallet's own decision; in practice the time is how often wa
 canary contract. The run does not show a break of a deployed KEM, or the privacy cost of the switch:
 the 10 unprepared receivers, and anyone left on a rarely used suite, stand out.
 
+A second run sweeps that time (record `2026-12-16-kem-swap-drill-sweep.json`, at the fork's
+`bf04163`, every check passing in 15 settings). It takes two parameters: the blocks between the
+last claim and the backup suite shipping to the 4 senders and the 10 unprepared receivers, and
+the blocks between a sender's canary reads, the four senders' reads spread over each interval.
+With no delay and a read every block it reproduces the first run's checks, metrics and block
+counts. Senders pay one receiver per block until every receiver has been paid under X-Wing.
+
+| Read every | Ship delay | Payments after the last claim under the broken suite | Last receiver paid under X-Wing, blocks after the claim |
+|---|---|---|---|
+| 1 block | 0 / 10 / 100 | 0 of 100 in each | 110 / 120 / 210 |
+| 10 blocks | 0 / 10 / 100 | 3 of 103 in each | 113 / 120 / 210 |
+| 100 blocks | 0 / 10 / 100 | 53 of 153 in each | 163 / 163 / 210 |
+
+These follow the wallet's rule: a read denies the broken suite, and a wallet with no other suite
+refuses to pay. So the read interval sets how many payments go under the broken suite, and a late
+backup only delays the switch: with the backup 100 blocks late and a read every block, 90
+attempts to prepared receivers were refused. A wallet that instead keeps paying until its backup
+ships made 10 and 100 such payments with the backup 10 and 100 blocks late and a read every
+block, and 153 with the backup 100 blocks late and a read every 100 blocks. The attacker read
+every payment under the broken suite and none under X-Wing in every setting. The counts hold at
+one payment per block, with four senders and one delay for every wallet.
+
 ### 10.4 Other scenarios
 
 The companion wallet also runs eight scenarios (record `2026-11-30-wallet-scenarios-5.json`, at
@@ -912,7 +934,8 @@ Protocol and deployment:
   Ethereum change removes the ECDSA key's power
 - where ciphertexts should live, and how a wallet restored from its seed finds payments if they
   leave permanent storage
-- how wallets ship a backup suite before day 0, and how often they read canaries
+- how fast real wallets read canaries and ship a backup suite; the drill measures what each
+  costs (Section 10.3, record `2026-12-16-kem-swap-drill-sweep.json`)
 - Railgun's shield path and address format, which need changes the memo route does not cover
 - X-Wing's RFC, and the version every implementation pins until then
 - outside review of the draft, the code and the proofs; the draft is not filed
@@ -1027,6 +1050,7 @@ it ran at, the command and its inputs, and none is overwritten by a later run.
 | `2026-12-01-e2e.json` | `4decb07` | dry run 1 |
 | `2026-12-01-railgun-scenarios-devnode-2.json`, `2026-12-01-railgun-scenarios-hardhat-2.json` | `9a8836a` | dry run 2 |
 | `2026-12-03-kem-swap-drill.json` | `4ad502e` (fork) | dry run 3 |
+| `2026-12-16-kem-swap-drill-sweep.json` | `bf04163` (fork) | dry run 3 over the ship delay and the canary read interval, 15 settings |
 | `2026-12-03-libcrux-mlkem-fstar.json` | `1d8593d` | libcrux's F* proofs in full |
 | `2026-12-03-symcrypt-mlkem-lean.json` | `ad82ed2` | SymCrypt's Lean proofs |
 | `2026-12-03-jazzline-xwing.json`, `-2`, `-3` and `-4` | `c767a42`, `efc14e1`, `6c8ebbf`, `6c8ebbf` | Jazzline's build, CryptoLine and EasyCrypt runs |

@@ -61,6 +61,35 @@ The devnode mines one block per transaction, so "0 blocks" holds by construction
 delay is how often wallets read the canary contract. The run also does not measure the privacy
 cost of being among the 10 unprepared receivers, or on a rarely used suite.
 
+### The sweep
+
+At the fork's `bf04163` the drill takes the ship delay of the backup suite and the canary read
+interval as parameters, both in blocks. The delay applies to every wallet that lacks the backup:
+the 4 senders and the 10 unprepared receivers. Sender `s` reads the canary contract after every
+block `b` with `b mod k = floor(s * k / 4)`. A third input says what a sender that has seen the
+break does before its backup ships: `refuse` is the wallet's rule, which denies the suite on the
+read and refuses while no other suite is known; `pay` keeps paying under the broken suite until
+the backup ships. Senders pay one receiver per block until every receiver has been paid under
+X-Wing. The run with a fixed seed (clean tree, 3,074 s) passed every check in 15 settings and is
+in this repository as `bench/results/2026-12-16-kem-swap-drill-sweep.json`, a copy of the one
+committed in the fork at `8ef8ce7`. With no delay and a read every block, an 18th check compared
+it with the `4ad502e` record and found no difference outside gas, wall-clock time and code
+hashes; the registry's code hash follows from its address, which follows from the seed.
+
+| Until shipped | Ship delay | Read every | After the last claim: under the broken suite / all | Refused attempts to prepared receivers | Last receiver paid under X-Wing, blocks after the claim |
+|---|---|---|---|---|---|
+| refuse | 0 | 1 / 10 / 100 | 0/100, 3/103, 53/153 | 0, 0, 0 | 110, 113, 163 |
+| refuse | 10 | 1 / 10 / 100 | 0/100, 3/103, 53/153 | 10, 7, 0 | 120, 120, 163 |
+| refuse | 100 | 1 / 10 / 100 | 0/100, 3/103, 53/153 | 90, 87, 37 | 210, 210, 210 |
+| pay | 10 | 1 / 10 / 100 | 10/110, 14/114, 53/153 | 0, 0, 0 | 120, 124, 163 |
+| pay | 100 | 1 / 10 / 100 | 100/200, 103/203, 153/253 | 0, 0, 0 | 210, 213, 263 |
+
+The attacker read every payment under the broken suite, the 100 before the break among them, and
+none under X-Wing, in every setting. The prepared receivers sent no transaction in any setting.
+The counts hold at one payment per block, with four senders and one delay for every wallet; the
+seed fixes accounts and receiver keys, while canary keys and encapsulation randomness come from
+the operating system, so bytes and gas vary between runs and counts and blocks do not.
+
 ## Reproduce
 
 In the fork, on branch `experiment/kem-swap-drill` at `4ad502e`. The wallet needs liboqs 0.16.0
@@ -69,6 +98,12 @@ Python environment that `chain/setup.sh` makes (found at `DEVNODE_PYTHON`). Then
 
 ```bash
 cd crates/kem-swap-drill && cargo run --release
+```
+
+The sweep, on the same branch at `8ef8ce7`:
+
+```bash
+cd crates/kem-swap-drill && cargo run --release -- --seed 0000000000000000000000000000000000000000000000000000000000000107 --ship-delay 0,10,100 --read-interval 1,10,100 --until-shipped refuse,pay
 ```
 
 `PQSAP_RUN_SEED` (64 hex digits) fixes the run's accounts and keys; otherwise they are random. The
