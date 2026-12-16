@@ -52,6 +52,8 @@ RECORDS = {
     "2026-12-16-mainnet-monitor-2.json": ["checklist/monitor.py", "checklist/kitlib.py"],
     "2026-12-16-delivery-descriptor.json": ["checklist/kitlib.py", "checklist/descriptors", "erc/assets/delivery-descriptor",
                                             "erc/assets/vectors/meta_address.json", ":(exclude)*.md"],
+    "2026-12-16-hidden-suite.json": ["bench/hidden-suite", "wallet/src", "wallet/Cargo.toml", "wallet/Cargo.lock",
+                                     "spec/kem/rust/src", ":(exclude)*.md"],
 }
 
 failed = []

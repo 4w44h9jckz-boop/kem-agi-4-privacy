@@ -67,6 +67,13 @@ The suites draft's Cost section and `POST.md`'s keys-off-chain paragraph quote t
   ML-KEM-1024 and Jazzline's X-Wing, with their proofs. Whether the row keeps both, and its text,
   are the authors' decisions.
 
+- the suites draft's "The suite id is visible" (Security Considerations) and the post's costs of
+  agility say hiding the suite needs trial decapsulation and padding to the largest ciphertext.
+  `bench/results/2026-12-16-hidden-suite.json` (PLAN 10.3) adds that this is not enough for
+  X-Wing and ML-KEM-1024: their ciphertexts differ as bytes (X25519's top bit, ML-KEM's compressed
+  values), and two simple tests tell them apart after padding. Adding that caveat to the draft and
+  the post is the authors' decision; the report and README carry it.
+
 ## Open in the delivery descriptor draft
 
 - `erc/erc-delivery-descriptor.md` (PLAN 10.8) states KEM agility as an optional part of a

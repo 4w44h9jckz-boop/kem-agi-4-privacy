@@ -498,8 +498,16 @@ sealed note, as `metadata`.
 
 The costs of agility:
 - a visible suite id narrows the receivers a payment could be for to those who accept its suite,
-  and makes a rare suite stand out. Hiding it needs trial decapsulation under every accepted suite
-  and padding to the largest one, since the ciphertext length also shows the suite.
+  and makes a rare suite stand out. The ciphertext length shows the suite too. The companion
+  repository measured a form with no id, the ciphertext padded to 1,568 bytes, and a scanner that
+  tries each suite it lists (record `2026-12-16-hidden-suite.json`): an entry grows from 1,414
+  bytes on average to 1,637, and a wallet listing X-Wing and ML-KEM-1024 scans an entry that is
+  not its own in 1,147 microseconds instead of 584. Of 20,000 payments none was missed or found
+  under the wrong suite. The padded bytes still show the suite, though. X-Wing's ciphertext ends
+  with an X25519 u-coordinate, whose top bit is always 0, and ML-KEM-1024's compressed values
+  are not uniform bytes; two simple tests labeled 10,025 of 10,052 ML-KEM-1024 fields correctly
+  and 179 of 9,948 X-Wing fields wrongly. Hiding the suite also needs ciphertexts that look alike
+  as bytes, which neither suite's encoding gives.
 - a contract that commits only to the envelope's hash cannot hold a malicious payer to a usable
   note. A protocol that needs that, such as an escrow, still has to prove the encryption.
 - every suite is one more constant-time decapsulation for a wallet to get right.
@@ -876,7 +884,8 @@ Proofs:
 Protocol and deployment:
 - registry updates whose authorization survives a break of ECDSA; until then a sender has to keep
   the entry it trusted before forgery became possible
-- the visible suite id, which narrows the receivers a payment could be for
+- the visible suite id, which narrows the receivers a payment could be for; padding without the
+  id does not hide it, since the two suites' ciphertexts differ as bytes (Section 6)
 - spending keys that survive a CRQC; for an existing externally owned account, no scheduled
   Ethereum change removes the ECDSA key's power
 - where ciphertexts should live, and how a wallet restored from its seed finds payments if they
@@ -1009,6 +1018,7 @@ it ran at, the command and its inputs, and none is overwritten by a later run.
 | `2026-12-16-mainnet-monitor.json` | `0737ce3` | the kit's monitor on mainnet's ERC-5564 announcer and ERC-6538 registry, counted by scheme id |
 | `2026-12-16-checklist-2.json` | `7da2bb4` | the checklist kit again, with descriptors in the delivery descriptor draft's format |
 | `2026-12-16-mainnet-monitor-2.json` | `7da2bb4` | the monitor again, with the same counts |
+| `2026-12-16-hidden-suite.json` | `0afc608` | envelopes with no suite id, padded: bytes, scan time, checks, and two tests that tell the suites apart |
 | `2026-12-16-delivery-descriptor.json` | `7da2bb4` | the delivery descriptor draft's vectors, ids and invalid cases, checked by two JSON Schema validators |
 
 The draft standard is `erc/erc-agile-kem-suites.md` in the same repository, the delivery descriptor

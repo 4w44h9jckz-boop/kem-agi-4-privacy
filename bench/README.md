@@ -20,6 +20,12 @@ inputs, and never overwrites one. The commands to re-run them are below the list
   unconditional anonymity proof, into `2026-11-30-kem-best-worst-without-classic-mceliece.json`
   (same commit)
 
+- `hidden-suite/` measures an envelope with no suite id, its ciphertext padded to 1,568 bytes,
+  scanned by trying each listed suite, against today's: bytes, scan time, checks on 20,000
+  payments, and two tests that tell the suites apart from the padded bytes:
+  `2026-12-16-hidden-suite.json` (commit `0afc608`). Its README gives the results and the
+  command.
+
 The four records of 2026-11-26 were collected by the same scripts before this repository existed,
 so their `commit` names that workspace (`8ae98b7`, and `abc5932` for Umbra). The post's tables
 round the derived records, e.g. ML-KEM-768's scan is 12.568 microseconds, and its download at a
