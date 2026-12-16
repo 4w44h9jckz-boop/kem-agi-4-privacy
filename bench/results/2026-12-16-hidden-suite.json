@@ -1,0 +1,836 @@
+{
+  "checks": {
+    "hidden": {
+      "found_by_another_receiver": 0,
+      "found_by_their_receiver_under_their_suite_with_their_note": 20000,
+      "found_under_another_suite": 0,
+      "missed": 0,
+      "note_not_as_sent": 0,
+      "payments": 20000
+    },
+    "hidden_trials": {
+      "another_receivers_envelope_other_suite": {
+        "aead_opens": 0,
+        "trials": 50016,
+        "view_tag_and_address_pass": 0,
+        "view_tag_passes": 204,
+        "view_tag_passes_expected_by_chance": 195.4,
+        "view_tag_rate": 0.004078694817658349,
+        "view_tag_z_score": 0.62
+      },
+      "another_receivers_envelope_same_suite": {
+        "aead_opens": 0,
+        "trials": 40000,
+        "view_tag_and_address_pass": 0,
+        "view_tag_passes": 172,
+        "view_tag_passes_expected_by_chance": 156.3,
+        "view_tag_rate": 0.0043,
+        "view_tag_z_score": 1.26
+      },
+      "receivers_envelope_right_suite": {
+        "aead_opens": 20000,
+        "trials": 20000,
+        "view_tag_and_address_pass": 20000,
+        "view_tag_passes": 20000
+      },
+      "receivers_envelope_wrong_suite": {
+        "aead_opens": 0,
+        "trials": 9984,
+        "view_tag_and_address_pass": 0,
+        "view_tag_passes": 40,
+        "view_tag_passes_expected_by_chance": 39.0,
+        "view_tag_rate": 0.004006410256410256,
+        "view_tag_z_score": 0.16
+      },
+      "statement": "every key each receiver holds, tried on every hidden envelope (after a match too); the AEAD is tried on every trial with bind = the announced stealth address; the address is compared after a view tag pass"
+    },
+    "payments_by_suite": {
+      "0x01": 9948,
+      "0x03": 10052
+    },
+    "today_by_wallet_scan": {
+      "found_by_another_receiver": 0,
+      "found_by_their_receiver_under_their_suite_with_their_note": 20000,
+      "found_under_another_suite": 0,
+      "missed": 0,
+      "note_not_as_sent": 0,
+      "payments": 20000
+    }
+  },
+  "command": "cd bench/hidden-suite && cargo run --release -- 20000 25 64",
+  "commit": "0afc6088e5e49caab6759f818bb0151839fb96b9",
+  "consistency": {
+    "cases": 400,
+    "equal": 400,
+    "statement": "with no padding, the hidden form's sender gives the wallet's send_under's stealth address, ciphertext, view tag and sealed note on the same seed"
+  },
+  "hidden_form": {
+    "ad": "suite_id || field || view_tag || bind",
+    "code": "bench/hidden-suite/src/lib.rs, over the wallet crate's suites, kem::bind, spend::Kdf, note_key and NoteAead; wallet/src unchanged",
+    "envelope": "field || view_tag || sealed_note, field = ct || pad, len(field) = the longest ct of the suites the wallet knows",
+    "pad": "SHAKE256 of the sender's seed under the label hidden/pad (kem::expand), apart from the KEM's coins",
+    "scan": "for each viewing key held, in order: decapsulate the key's suite's prefix of the field, derive ss with that suite's id, compare the view tag, then each spending scheme's one-time address; on a match, check the key and open the note",
+    "ss": "SHA3-256('pqsap/kdf/v1' || suite_id || SHA3-256(view_pk) || u32be(len(field)) || field || ss_kem): the whole padded field is bound"
+  },
+  "inputs": {
+    "check_payments": "each to a receiver drawn uniformly from the four, under a suite drawn uniformly from its list, spending scheme 0x01, a random 52-byte note; made in both forms with independent randomness",
+    "check_receivers_lists": [
+      [
+        "0x01",
+        "0x03"
+      ],
+      [
+        "0x03",
+        "0x01"
+      ],
+      [
+        "0x01"
+      ],
+      [
+        "0x03"
+      ]
+    ],
+    "entries_per_kind_per_round": 64,
+    "envelopes": 20000,
+    "keys": "random, not recorded",
+    "note_bytes": 52,
+    "pad_to_bytes": 1568,
+    "rounds": 25,
+    "suites": [
+      {
+        "ct_bytes": 1120,
+        "suite": "X-Wing",
+        "suite_id": "0x01"
+      },
+      {
+        "ct_bytes": 1568,
+        "suite": "ML-KEM-1024",
+        "suite_id": "0x03"
+      }
+    ]
+  },
+  "item": "PLAN.md 10.3, the cost of hiding the suite id: a measurement",
+  "load": {
+    "loadavg_at_start": "2.59 1.72 0.79 4/203 6043",
+    "loadavg_timing_end": "2.44 2.08 1.09 2/167 7238",
+    "loadavg_timing_start": "2.72 2.09 1.06 2/168 7200",
+    "note": "/proc/loadavg on a 4-CPU machine shared with other jobs; the run itself is one thread"
+  },
+  "machine": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "nproc": 4,
+    "os": "Linux 6.18.44-fc-v2641",
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)"
+  },
+  "observation_suite_shown_by_the_bytes": {
+    "by_suite": [
+      {
+        "byte_1119_top_bit_set": 0,
+        "classified_mlkem1024_by_share": 179,
+        "classified_mlkem1024_by_top_bit_or_share": 179,
+        "envelopes": 9948,
+        "mean_share_of_11_bit_groups_with_two_preimages": 0.625,
+        "suite": "0x01"
+      },
+      {
+        "byte_1119_top_bit_set": 5020,
+        "classified_mlkem1024_by_share": 9982,
+        "classified_mlkem1024_by_top_bit_or_share": 10025,
+        "envelopes": 10052,
+        "mean_share_of_11_bit_groups_with_two_preimages": 0.77,
+        "suite": "0x03"
+      }
+    ],
+    "expected_share_mlkem1024": 0.77,
+    "expected_share_random": 0.625,
+    "statement": "beyond the plan's criteria: two tests an observer can run on a hidden field. (a) Byte 1119's top bit: X-Wing's ciphertext ends with an X25519 u-coordinate, below 2^255, so the bit is 0; in ML-KEM-1024's c1 it is a bit of a compressed coefficient. (b) The share of the 11-bit groups wholly in bytes 1120 to 1407 (X-Wing's padding, ML-KEM-1024's c1) whose value has two preimages under Compress_11: about 1281/2048 for random bytes, 2*1281/3329 for compressed uniform values mod q; classified ML-KEM-1024 above the midpoint",
+    "threshold": 0.698,
+    "values_with_two_preimages": 1281
+  },
+  "retrieved": "2026-12-16T13:44:18Z",
+  "seconds": {
+    "checks": 134.0,
+    "timing": 30.0,
+    "total": 165.0
+  },
+  "summary": [
+    {
+      "bytes_per_entry": {
+        "0x01": 1190,
+        "0x03": 1638,
+        "stream_half_each": 1414.0
+      },
+      "form": "today",
+      "scan_us_per_entry_not_the_receivers_stream_half_each": {
+        "max": 488.578,
+        "median_over_rounds": 437.191,
+        "min": 334.184
+      },
+      "suites_listed": [
+        "0x01"
+      ]
+    },
+    {
+      "bytes_per_entry": {
+        "0x01": 1190,
+        "0x03": 1638,
+        "stream_half_each": 1414.0
+      },
+      "form": "today",
+      "scan_us_per_entry_not_the_receivers_stream_half_each": {
+        "max": 226.681,
+        "median_over_rounds": 207.992,
+        "min": 162.086
+      },
+      "suites_listed": [
+        "0x03"
+      ]
+    },
+    {
+      "bytes_per_entry": {
+        "0x01": 1190,
+        "0x03": 1638,
+        "stream_half_each": 1414.0
+      },
+      "form": "today",
+      "scan_us_per_entry_not_the_receivers_stream_half_each": {
+        "max": 698.515,
+        "median_over_rounds": 584.116,
+        "min": 454.955
+      },
+      "suites_listed": [
+        "0x01",
+        "0x03"
+      ]
+    },
+    {
+      "bytes_per_entry": {
+        "0x01": 1637,
+        "0x03": 1637,
+        "stream_half_each": 1637.0
+      },
+      "form": "hidden",
+      "scan_us_per_entry_not_the_receivers_stream_half_each": {
+        "max": 964.71,
+        "median_over_rounds": 824.626,
+        "min": 679.698
+      },
+      "suites_listed": [
+        "0x01"
+      ]
+    },
+    {
+      "bytes_per_entry": {
+        "0x01": 1637,
+        "0x03": 1637,
+        "stream_half_each": 1637.0
+      },
+      "form": "hidden",
+      "scan_us_per_entry_not_the_receivers_stream_half_each": {
+        "max": 416.85,
+        "median_over_rounds": 355.014,
+        "min": 274.272
+      },
+      "suites_listed": [
+        "0x03"
+      ]
+    },
+    {
+      "bytes_per_entry": {
+        "0x01": 1637,
+        "0x03": 1637,
+        "stream_half_each": 1637.0
+      },
+      "form": "hidden",
+      "scan_us_per_entry_not_the_receivers_stream_half_each": {
+        "max": 1285.859,
+        "median_over_rounds": 1147.358,
+        "min": 935.63
+      },
+      "suites_listed": [
+        "0x01",
+        "0x03"
+      ]
+    }
+  ],
+  "timing": {
+    "rows": [
+      {
+        "bytes_per_entry": {
+          "0x01": 1190,
+          "0x03": 1638,
+          "stream_half_each": 1414.0
+        },
+        "form": "today",
+        "scan_results_not_as_expected": 0,
+        "scan_us_per_entry": {
+          "not_receivers_0x01": {
+            "mean_us": 807.839,
+            "median_us": 802.457,
+            "n": 1600,
+            "p10_us": 637.038,
+            "p90_us": 864.184,
+            "round_means_us": {
+              "max": 893.928,
+              "median": 814.449,
+              "min": 624.139
+            },
+            "suite": "0x01"
+          },
+          "not_receivers_0x03": {
+            "mean_us": 57.147,
+            "median_us": 54.774,
+            "n": 1600,
+            "p10_us": 43.296,
+            "p90_us": 61.218,
+            "round_means_us": {
+              "max": 83.229,
+              "median": 56.471,
+              "min": 44.009
+            },
+            "suite": "0x03"
+          },
+          "receivers_0x01": {
+            "mean_us": 956.509,
+            "median_us": 953.503,
+            "n": 1600,
+            "p10_us": 755.906,
+            "p90_us": 1012.997,
+            "round_means_us": {
+              "max": 1091.584,
+              "median": 968.164,
+              "min": 744.332
+            },
+            "suite": "0x01"
+          }
+        },
+        "stream_of_entries_not_the_receivers_half_each_suite_mean_us": {
+          "max": 488.578,
+          "median_over_rounds": 437.191,
+          "min": 334.184,
+          "rounds": 25
+        },
+        "suites_listed": [
+          "0x01"
+        ]
+      },
+      {
+        "bytes_per_entry": {
+          "0x01": 1190,
+          "0x03": 1638,
+          "stream_half_each": 1414.0
+        },
+        "form": "today",
+        "scan_results_not_as_expected": 0,
+        "scan_us_per_entry": {
+          "not_receivers_0x01": {
+            "mean_us": 55.895,
+            "median_us": 54.741,
+            "n": 1600,
+            "p10_us": 43.185,
+            "p90_us": 60.419,
+            "round_means_us": {
+              "max": 78.11,
+              "median": 56.546,
+              "min": 43.918
+            },
+            "suite": "0x01"
+          },
+          "not_receivers_0x03": {
+            "mean_us": 352.959,
+            "median_us": 352.376,
+            "n": 1600,
+            "p10_us": 280.117,
+            "p90_us": 385.609,
+            "round_means_us": {
+              "max": 391.447,
+              "median": 359.666,
+              "min": 280.217
+            },
+            "suite": "0x03"
+          },
+          "receivers_0x03": {
+            "mean_us": 512.601,
+            "median_us": 507.408,
+            "n": 1600,
+            "p10_us": 400.743,
+            "p90_us": 553.762,
+            "round_means_us": {
+              "max": 692.762,
+              "median": 514.685,
+              "min": 398.168
+            },
+            "suite": "0x03"
+          }
+        },
+        "stream_of_entries_not_the_receivers_half_each_suite_mean_us": {
+          "max": 226.681,
+          "median_over_rounds": 207.992,
+          "min": 162.086,
+          "rounds": 25
+        },
+        "suites_listed": [
+          "0x03"
+        ]
+      },
+      {
+        "bytes_per_entry": {
+          "0x01": 1190,
+          "0x03": 1638,
+          "stream_half_each": 1414.0
+        },
+        "form": "today",
+        "scan_results_not_as_expected": 0,
+        "scan_us_per_entry": {
+          "not_receivers_0x01": {
+            "mean_us": 798.818,
+            "median_us": 795.974,
+            "n": 1600,
+            "p10_us": 623.352,
+            "p90_us": 888.267,
+            "round_means_us": {
+              "max": 1001.118,
+              "median": 809.326,
+              "min": 628.707
+            },
+            "suite": "0x01"
+          },
+          "not_receivers_0x03": {
+            "mean_us": 355.418,
+            "median_us": 350.245,
+            "n": 1600,
+            "p10_us": 276.58,
+            "p90_us": 387.953,
+            "round_means_us": {
+              "max": 462.62,
+              "median": 358.792,
+              "min": 281.204
+            },
+            "suite": "0x03"
+          },
+          "receivers_0x01": {
+            "mean_us": 978.076,
+            "median_us": 950.228,
+            "n": 1600,
+            "p10_us": 748.458,
+            "p90_us": 1107.599,
+            "round_means_us": {
+              "max": 1360.062,
+              "median": 959.037,
+              "min": 750.41
+            },
+            "suite": "0x01"
+          },
+          "receivers_0x03": {
+            "mean_us": 521.918,
+            "median_us": 508.335,
+            "n": 1600,
+            "p10_us": 401.469,
+            "p90_us": 560.543,
+            "round_means_us": {
+              "max": 680.792,
+              "median": 520.81,
+              "min": 400.611
+            },
+            "suite": "0x03"
+          }
+        },
+        "stream_of_entries_not_the_receivers_half_each_suite_mean_us": {
+          "max": 698.515,
+          "median_over_rounds": 584.116,
+          "min": 454.955,
+          "rounds": 25
+        },
+        "suites_listed": [
+          "0x01",
+          "0x03"
+        ]
+      },
+      {
+        "bytes_per_entry": {
+          "0x01": 1637,
+          "0x03": 1637,
+          "stream_half_each": 1637.0
+        },
+        "form": "hidden",
+        "scan_results_not_as_expected": 0,
+        "scan_us_per_entry": {
+          "not_receivers_0x01": {
+            "mean_us": 814.769,
+            "median_us": 796.007,
+            "n": 1600,
+            "p10_us": 638.994,
+            "p90_us": 880.437,
+            "round_means_us": {
+              "max": 1001.226,
+              "median": 809.743,
+              "min": 633.774
+            },
+            "suite": "0x01"
+          },
+          "not_receivers_0x03": {
+            "mean_us": 823.069,
+            "median_us": 795.024,
+            "n": 1600,
+            "p10_us": 663.232,
+            "p90_us": 867.442,
+            "round_means_us": {
+              "max": 948.427,
+              "median": 810.764,
+              "min": 648.051
+            },
+            "suite": "0x03"
+          },
+          "receivers_0x01": {
+            "mean_us": 957.02,
+            "median_us": 912.743,
+            "n": 1600,
+            "p10_us": 890.745,
+            "p90_us": 1021.527,
+            "round_means_us": {
+              "max": 1113.947,
+              "median": 934.914,
+              "min": 761.333
+            },
+            "suite": "0x01"
+          }
+        },
+        "stream_of_entries_not_the_receivers_half_each_suite_mean_us": {
+          "max": 964.71,
+          "median_over_rounds": 824.626,
+          "min": 679.698,
+          "rounds": 25
+        },
+        "suites_listed": [
+          "0x01"
+        ]
+      },
+      {
+        "bytes_per_entry": {
+          "0x01": 1637,
+          "0x03": 1637,
+          "stream_half_each": 1637.0
+        },
+        "form": "hidden",
+        "scan_results_not_as_expected": 0,
+        "scan_us_per_entry": {
+          "not_receivers_0x01": {
+            "mean_us": 356.518,
+            "median_us": 344.711,
+            "n": 1600,
+            "p10_us": 292.161,
+            "p90_us": 380.497,
+            "round_means_us": {
+              "max": 450.677,
+              "median": 354.167,
+              "min": 274.223
+            },
+            "suite": "0x01"
+          },
+          "not_receivers_0x03": {
+            "mean_us": 352.874,
+            "median_us": 344.059,
+            "n": 1600,
+            "p10_us": 289.554,
+            "p90_us": 377.229,
+            "round_means_us": {
+              "max": 438.229,
+              "median": 353.094,
+              "min": 273.058
+            },
+            "suite": "0x03"
+          },
+          "receivers_0x03": {
+            "mean_us": 462.469,
+            "median_us": 455.277,
+            "n": 1600,
+            "p10_us": 368.14,
+            "p90_us": 492.05,
+            "round_means_us": {
+              "max": 601.483,
+              "median": 465.73,
+              "min": 359.176
+            },
+            "suite": "0x03"
+          }
+        },
+        "stream_of_entries_not_the_receivers_half_each_suite_mean_us": {
+          "max": 416.85,
+          "median_over_rounds": 355.014,
+          "min": 274.272,
+          "rounds": 25
+        },
+        "suites_listed": [
+          "0x03"
+        ]
+      },
+      {
+        "bytes_per_entry": {
+          "0x01": 1637,
+          "0x03": 1637,
+          "stream_half_each": 1637.0
+        },
+        "form": "hidden",
+        "scan_results_not_as_expected": 0,
+        "scan_us_per_entry": {
+          "not_receivers_0x01": {
+            "mean_us": 1151.016,
+            "median_us": 1108.395,
+            "n": 1600,
+            "p10_us": 962.801,
+            "p90_us": 1237.663,
+            "round_means_us": {
+              "max": 1391.878,
+              "median": 1112.813,
+              "min": 966.865
+            },
+            "suite": "0x01"
+          },
+          "not_receivers_0x03": {
+            "mean_us": 1153.451,
+            "median_us": 1107.169,
+            "n": 1600,
+            "p10_us": 1078.15,
+            "p90_us": 1265.557,
+            "round_means_us": {
+              "max": 1304.469,
+              "median": 1145.747,
+              "min": 904.396
+            },
+            "suite": "0x03"
+          },
+          "receivers_0x01": {
+            "mean_us": 926.397,
+            "median_us": 910.674,
+            "n": 1600,
+            "p10_us": 733.275,
+            "p90_us": 996.9,
+            "round_means_us": {
+              "max": 1202.845,
+              "median": 919.819,
+              "min": 730.692
+            },
+            "suite": "0x01"
+          },
+          "receivers_0x03": {
+            "mean_us": 1230.17,
+            "median_us": 1213.262,
+            "n": 1600,
+            "p10_us": 1177.617,
+            "p90_us": 1297.607,
+            "round_means_us": {
+              "max": 1332.585,
+              "median": 1228.159,
+              "min": 988.99
+            },
+            "suite": "0x03"
+          }
+        },
+        "stream_of_entries_not_the_receivers_half_each_suite_mean_us": {
+          "max": 1285.859,
+          "median_over_rounds": 1147.358,
+          "min": 935.63,
+          "rounds": 25
+        },
+        "suites_listed": [
+          "0x01",
+          "0x03"
+        ]
+      },
+      {
+        "bytes_per_entry": {
+          "0x01": 1190,
+          "0x03": 1638,
+          "stream_half_each": 1414.0
+        },
+        "form": "today_through_the_hidden_forms_code",
+        "scan_results_not_as_expected": 0,
+        "scan_us_per_entry": {
+          "not_receivers_0x01": {
+            "mean_us": 826.301,
+            "median_us": 796.182,
+            "n": 1600,
+            "p10_us": 772.988,
+            "p90_us": 891.452,
+            "round_means_us": {
+              "max": 1017.251,
+              "median": 803.808,
+              "min": 623.335
+            },
+            "suite": "0x01"
+          },
+          "not_receivers_0x03": {
+            "mean_us": 50.997,
+            "median_us": 47.516,
+            "n": 1600,
+            "p10_us": 46.522,
+            "p90_us": 54.623,
+            "round_means_us": {
+              "max": 76.244,
+              "median": 49.591,
+              "min": 38.921
+            },
+            "suite": "0x03"
+          },
+          "receivers_0x01": {
+            "mean_us": 926.205,
+            "median_us": 905.676,
+            "n": 1600,
+            "p10_us": 820.031,
+            "p90_us": 974.545,
+            "round_means_us": {
+              "max": 1122.986,
+              "median": 923.508,
+              "min": 704.092
+            },
+            "suite": "0x01"
+          }
+        },
+        "stream_of_entries_not_the_receivers_half_each_suite_mean_us": {
+          "max": 533.749,
+          "median_over_rounds": 427.587,
+          "min": 331.128,
+          "rounds": 25
+        },
+        "suites_listed": [
+          "0x01"
+        ]
+      },
+      {
+        "bytes_per_entry": {
+          "0x01": 1190,
+          "0x03": 1638,
+          "stream_half_each": 1414.0
+        },
+        "form": "today_through_the_hidden_forms_code",
+        "scan_results_not_as_expected": 0,
+        "scan_us_per_entry": {
+          "not_receivers_0x01": {
+            "mean_us": 52.583,
+            "median_us": 47.457,
+            "n": 1600,
+            "p10_us": 38.203,
+            "p90_us": 53.142,
+            "round_means_us": {
+              "max": 144.121,
+              "median": 49.051,
+              "min": 39.039
+            },
+            "suite": "0x01"
+          },
+          "not_receivers_0x03": {
+            "mean_us": 347.688,
+            "median_us": 344.495,
+            "n": 1600,
+            "p10_us": 291.156,
+            "p90_us": 374.04,
+            "round_means_us": {
+              "max": 395.145,
+              "median": 350.251,
+              "min": 273.326
+            },
+            "suite": "0x03"
+          },
+          "receivers_0x03": {
+            "mean_us": 464.841,
+            "median_us": 454.861,
+            "n": 1600,
+            "p10_us": 364.959,
+            "p90_us": 491.997,
+            "round_means_us": {
+              "max": 672.46,
+              "median": 460.691,
+              "min": 358.15
+            },
+            "suite": "0x03"
+          }
+        },
+        "stream_of_entries_not_the_receivers_half_each_suite_mean_us": {
+          "max": 261.212,
+          "median_over_rounds": 199.818,
+          "min": 156.196,
+          "rounds": 25
+        },
+        "suites_listed": [
+          "0x03"
+        ]
+      },
+      {
+        "bytes_per_entry": {
+          "0x01": 1190,
+          "0x03": 1638,
+          "stream_half_each": 1414.0
+        },
+        "form": "today_through_the_hidden_forms_code",
+        "scan_results_not_as_expected": 0,
+        "scan_us_per_entry": {
+          "not_receivers_0x01": {
+            "mean_us": 806.032,
+            "median_us": 794.001,
+            "n": 1600,
+            "p10_us": 637.777,
+            "p90_us": 875.251,
+            "round_means_us": {
+              "max": 938.91,
+              "median": 803.768,
+              "min": 620.923
+            },
+            "suite": "0x01"
+          },
+          "not_receivers_0x03": {
+            "mean_us": 356.117,
+            "median_us": 344.445,
+            "n": 1600,
+            "p10_us": 270.139,
+            "p90_us": 381.996,
+            "round_means_us": {
+              "max": 490.316,
+              "median": 351.8,
+              "min": 275.417
+            },
+            "suite": "0x03"
+          },
+          "receivers_0x01": {
+            "mean_us": 914.372,
+            "median_us": 905.028,
+            "n": 1600,
+            "p10_us": 708.017,
+            "p90_us": 982.838,
+            "round_means_us": {
+              "max": 1166.624,
+              "median": 920.355,
+              "min": 705.359
+            },
+            "suite": "0x01"
+          },
+          "receivers_0x03": {
+            "mean_us": 464.649,
+            "median_us": 455.362,
+            "n": 1600,
+            "p10_us": 361.679,
+            "p90_us": 492.118,
+            "round_means_us": {
+              "max": 590.032,
+              "median": 461.843,
+              "min": 358.801
+            },
+            "suite": "0x03"
+          }
+        },
+        "stream_of_entries_not_the_receivers_half_each_suite_mean_us": {
+          "max": 694.282,
+          "median_over_rounds": 580.959,
+          "min": 448.772,
+          "rounds": 25
+        },
+        "suites_listed": [
+          "0x01",
+          "0x03"
+        ]
+      }
+    ],
+    "scan_entry_definition": "one ERC-5564 announcement entry, timed alone: today's by Wallet::scan (parse, spending keys' points, decapsulate under the named suite, bind, view tag, and on a match the address, key check and note); the hidden form's by Scanner::scan (the same steps for each key held, on the padded field)",
+    "stream_definition": "per round, the mean of the round means of the two kinds of entries not the receiver's, one under each suite"
+  },
+  "worktree_dirty": false
+}
