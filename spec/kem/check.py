@@ -136,8 +136,16 @@ CORRECT = [
     ("print", "KemImpl.Correct.progMLKEM"), ("print", "KemImpl.Correct.progXWing"),
     ("check", "KemImpl.Correct.mlkem_refines"), ("check", "KemImpl.Correct.xwing_refines"),
 ]
+# FIPS 203's input checks, how a caller runs the check programs, and the three theorems.
+CHECKS = [
+    ("print", "KemSpec.MLKEM.checkEncapsKey"), ("print", "KemSpec.MLKEM.checkDecapsInput"),
+    ("print", "KemImpl.Correct.progCheckEk"), ("print", "KemImpl.Correct.progCheckDk"),
+    ("check", "KemImpl.Correct.mlkem_ekCheck"), ("check", "KemImpl.Correct.mlkem_dkCheck"),
+    ("check", "KemImpl.Correct.mlkem_inputChecks"),
+]
 sections = MODEL + [
     ("The programs compute ML-KEM and X-Wing (`KemSpec/Refine.lean`, `KemImpl/Correct/`)", CORRECT),
+    ("The input check programs compute FIPS 203's checks (`KemImpl/Correct/MLKEMChecks.lean`)", CHECKS),
     ("Each program is constant time (one theorem per program and parameter set)",
      [("check", t["theorem"]) for t in sorted(ct, key=lambda t: (t["module"], t["theorem"]))]),
     ("Encapsulation's trace, and the key check's, do not depend on the recipient's key (`KemImpl/RecipientKey.lean`)",
@@ -185,7 +193,7 @@ for title, items in sections:
 regenerate("Checks/Statements.lean", "".join(out),
            f"Checks/Statements.lean pins {len(ct)} constant-time theorems, "
            f"{len(recip)} recipient-key theorems, {len(pinned)} definitions and theorems of the model "
-           f"and {len(CORRECT)} of functional correctness")
+           f"and {len(CORRECT) + len(CHECKS)} of functional correctness")
 
 # --------------------------------------------------------- KemImpl/RecipientKey.lean policies
 

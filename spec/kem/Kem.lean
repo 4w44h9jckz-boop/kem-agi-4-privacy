@@ -21,6 +21,7 @@ import KemImpl.Correct.KpkeKeyGen
 import KemImpl.Correct.KpkeLoops
 import KemImpl.Correct.KpkePrf
 import KemImpl.Correct.KpkeSpec
+import KemImpl.Correct.MLKEMChecks
 import KemImpl.Correct.MLKEMDecaps
 import KemImpl.Correct.MLKEMEncaps
 import KemImpl.Correct.MLKEMKeyGen
