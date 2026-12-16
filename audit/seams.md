@@ -137,7 +137,7 @@ The added code:
   `expand` (SHAKE256 with a label, `wallet/src/kem.rs`)
 - sender randomness from `rand::random()`; secret keys as `Vec<u8>`, not overwritten
 
-Bridged by: the wallet's tests and `kemdiff` (`2026-12-11-kem-differential.json`), which run the
+Bridged by: the wallet's tests and `kemdiff` (`2026-12-16-kem-differential.json`), which run the
 suites with these checks against other implementations, low-order keys and ciphertexts included.
 
 Check by hand: the items in `focus.md`, section 2, "The wallet code around the KEM".
@@ -149,7 +149,7 @@ What crosses: `spec/lean/PQSAP.lean` and `spec/lean/Lists.lean` model the protoc
 
 Bridged by: the structure mirrors the model by hand (`wallet/README.md`, "How it mirrors the
 specification"); `wallet/scripts/differential.py` runs both on the same inputs and compares their
-traces, on the toy suites only (`2026-11-30-differential-trace.json`, at `ddee102`).
+traces, on the toy suites only (`2026-12-16-differential-trace.json`, at `c3eeb13`).
 
 Check by hand: the byte encodings, which the model does not have (lengths, the meta-address, the
 envelope, the announcement), and whether the differential trace's inputs changed since its

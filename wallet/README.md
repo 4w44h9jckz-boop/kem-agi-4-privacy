@@ -135,16 +135,20 @@ printed or recorded.
 ## Results
 
 The numbers come from these records in `bench/results/`, on shared Xeons at 2.1 GHz (2.3 GHz for
-the two `2026-12-11-*` records and `2026-12-03-libcrux-mlkem-fstar-checked-admits.json`):
+the `2026-12-11-*` records, `2026-12-15-kem-ct-rust.json` and `2026-12-03-libcrux-mlkem-fstar-checked-admits.json`):
 
 | Record | Commit | What |
 |---|---|---|
-| `2026-12-11-wallet-suites.json` | `c233c93` | the ERC's suites `0x01` and `0x03` on `kem-ct`, and decapsulation of X-Wing on `kem-ct`, Jazzline and libcrux-kem, and of ML-KEM-1024 on `kem-ct`, SymCrypt and libcrux |
+| `2026-12-16-wallet-suites.json` | `c3eeb13` | the ERC's suites `0x01` and `0x03` on `kem-ct`, and decapsulation of X-Wing on `kem-ct`, Jazzline and libcrux-kem, and of ML-KEM-1024 on `kem-ct`, SymCrypt and libcrux |
+| `2026-12-16-wallet-scenarios.json`, `2026-12-16-erc-behaviour-tests.json`, `2026-12-16-e2e.json` | `c3eeb13` | scenarios 1 to 8, the ERC's behavior tests A to F, and the end-to-end run, on the same suites |
+| `2026-12-16-wallet-cargo-test.json` | `c3eeb13` | `cargo test --release`: 46 tests, the conformance vectors and X-Wing's draft vectors among them; regenerating the vectors changed only their `commit` field |
+| `2026-12-16-differential-trace.json` | `c3eeb13` | the crate against Lean's trace |
+| `2026-12-16-kem-differential.json` | `c3eeb13` | the wallet's KEMs, `kem-ct`'s X-Wing and ML-KEM-1024 among them, against Go's crypto/mlkem, BoringSSL and noble-post-quantum, and in process against SymCrypt, Jazzline and libcrux |
+| `2026-12-11-wallet-suites.json`, `2026-12-11-kem-differential.json` | `c233c93` | the same two runs before `2f5b88c` and `c722a44` put `kem-ct`'s barriers on secret values only |
 | `2026-11-30-wallet-scenarios-5.json`, `2026-11-30-erc-behaviour-tests-4.json`, `2026-11-30-e2e-4.json` | `ced7eea` | the same suites, X-Wing and ML-KEM-1024 from libcrux, which give the same public keys, ciphertexts and secrets as `kem-ct`'s, Jazzline's and SymCrypt's (tests `kem_ct_agrees_with_libcrux_and_jazzline` and `jazzline_agrees_with_libcrux` in `suites/xwing.rs`, `agrees_with_symcrypt` and `agrees_with_libcrux` in `suites/mlkem1024.rs`) |
 | `2026-11-30-erc-behaviour-tests-5.json` | `1f12ffc` | adds test F, keys off chain; written from a dirty worktree (its `worktree_dirty` field) |
-| `2026-12-01-e2e.json` | `4decb07` | Railgun's suite list checked against its commitment |
-| `2026-11-30-differential-trace.json` | `ddee102` | the crate against Lean's trace |
-| `2026-12-11-kem-differential.json` | `c233c93` | the wallet's KEMs, `kem-ct`'s X-Wing and ML-KEM-1024 among them, against Go's crypto/mlkem, BoringSSL and noble-post-quantum, and in process against SymCrypt, Jazzline and libcrux |
+| `2026-12-01-e2e.json` | `4decb07` | the first run with Railgun's suite list checked against its commitment |
+| `2026-11-30-differential-trace.json` | `ddee102` | the crate against Lean's trace, before the switch to `kem-ct` |
 | `2026-12-03-kem-differential-4.json` | `1ec914d` | the same with Jazzline's X-Wing and SymCrypt's ML-KEM-1024 as the subjects |
 | `2026-12-03-kem-differential-3.json` | `2269873` | the same with libcrux-kem's X-Wing |
 | `2026-12-03-kem-differential-2.json` | `1f34e1e` | the same with libcrux's X-Wing and ML-KEM-1024 |
@@ -183,7 +187,7 @@ The differential trace runs the specification's toy suites through the crate's g
 pool code on 364 fixed inputs, and prints what Lean's `#eval` prints for the same inputs
 (`tests/differential.rs`, and live in `scripts/differential.py`).
 
-The KEM differential test (`src/bin/kemdiff.rs`, `2026-12-11-kem-differential.json`) checks the
+The KEM differential test (`src/bin/kemdiff.rs`, `2026-12-16-kem-differential.json`) checks the
 wallet's KEMs, `kem-ct`'s X-Wing with the suite's checks, libcrux's ML-KEM-768 and `kem-ct`'s
 ML-KEM-1024, against three other implementations, on 1,000 labeled cases per KEM and the two
 receivers of the conformance vectors: Go 1.26.11's `crypto/mlkem` (`diff/go/`), BoringSSL at
@@ -269,7 +273,7 @@ EasyCrypt proof that it computes X-Wing; `kem-ct` has a Lean proof that the prog
 from compute both, and the step from those programs to Rust is tested. SymCrypt's proofs say nothing
 about timing, and Jazzline's three theorems are about the values computed; `kem-ct`'s programs are
 proved constant time, on the receiver's key too, in the language they are written in. It is also
-slower: scanning an entry that is not the receiver's takes 13 times as long for X-Wing and 5.5 times
+slower: scanning an entry that is not the receiver's takes 7 times as long for X-Wing and 2.7 times
 for ML-KEM-1024 (below). The suites ran SymCrypt's and Jazzline's code before `c233c93`; the tests
 and `kemdiff` still run both.
 
@@ -360,29 +364,30 @@ match derive the stealth address and open the note):
 
 | Suite | Entry not the receiver's | Entry the receiver's |
 |---|---|---|
-| X-Wing, `kem-ct` | 1,338 us | 1,451 us |
-| ML-KEM-1024, `kem-ct` | 619 us | 732 us |
+| X-Wing, `kem-ct` | 727 us | 851 us |
+| ML-KEM-1024, `kem-ct` | 308 us | 397 us |
 | X-Wing, Jazzline (`2026-12-03-wallet-suites-3.json`) | 102 us | 203 us |
 | ML-KEM-1024, SymCrypt (`2026-12-03-wallet-suites-3.json`) | 113 us | 221 us |
 | the candidate, salted FrodoKEM (`2026-11-30-wallet-suites-5.json`) | 453 us | 561 us |
 | the candidate, round-3 FrodoKEM (`2026-11-30-wallet-suites-3.json`) | 480 us | 584 us |
 
-The `kem-ct` rows are from `2026-12-11-wallet-suites.json`, at `c233c93`. `kem-ct` has changed
-since (`2f5b88c` and `c722a44` put its barriers on secret values only), and the wallet's timings
-have not been repeated on it (`audit/evidence.md`).
+The `kem-ct` rows are from `2026-12-16-wallet-suites.json`, at `c3eeb13`. At `c233c93`, before
+`2f5b88c` and `c722a44` put `kem-ct`'s barriers on secret values only, they were 1,338 us and
+1,451 us for X-Wing, and 619 us and 732 us for ML-KEM-1024 (`2026-12-11-wallet-suites.json`, on a
+2.3 GHz machine).
 
 X-Wing's decapsulation key is the 32-byte seed, so every decapsulation derives the ML-KEM-768 key
 pair and the X25519 public key again. On the same seed and ciphertexts, `kem-ct` decapsulates in
-1,331 us, Jazzline's code in 98.9 us and libcrux-kem's in 126.3 us
+716 us, Jazzline's code in 92.1 us and libcrux-kem's in 118.7 us
 (`xwing_decaps_by_implementation`). Before `9b82cf2` the suite kept libcrux's expanded 2,432-byte
 key, which spares the ML-KEM-768 key generation, and the scan took 102 us and 211 us
 (`2026-12-03-wallet-suites.json`). Keeping the expanded key would save `kem-ct` its key generation
-too, about a quarter of the time (ML-KEM-768's key generation takes 311 us in
-`2026-12-11-kem-ct-rust-2.json`); the crate does not offer that yet.
+too, about a fifth of the time (ML-KEM-768's key generation takes 127.5 us in
+`2026-12-15-kem-ct-rust.json`, on a 2.3 GHz machine); the crate does not offer that yet.
 
-On ML-KEM-1024, `kem-ct` decapsulates in 576 us, SymCrypt in 71.1 us and libcrux in 33.1 us
+On ML-KEM-1024, `kem-ct` decapsulates in 278 us, SymCrypt in 66.1 us and libcrux in 32.2 us
 (`mlkem1024_decaps_by_implementation`; the SymCrypt call imports the key each time, and the libcrux
-call does not check it). `kem-ct` checks the viewing key's hash when the scan parses it (12.3 us,
+call does not check it). `kem-ct` checks the viewing key's hash when the scan parses it (9.2 us,
 `view_sk_parse`) and again in `decaps`, as FIPS 203 asks of decapsulation.
 
 On SymCrypt, ML-KEM-1024 imported the viewing key twice per entry: once when the scan parsed it
@@ -396,10 +401,10 @@ Every check passes. Gas varies by a few dozen between runs, with the zero bytes 
 ciphertexts.
 
 1. A payment under X-Wing, scanned and spent. Registering an entry listing X-Wing then ML-KEM-1024
-   (2,825 bytes) cost 9,996,696 gas, almost all of it EIP-8037 state gas; with the candidate as the
+   (2,825 bytes) cost 9,996,612 gas, almost all of it EIP-8037 state gas; with the candidate as the
    second suite, 12,061 bytes and 41,929,926 gas (`wallet-scenarios-4.json`). Paying, a transfer
    plus the announcement, cost 255,862 gas.
-2. Deny X-Wing, fall back. The sender paid under ML-KEM-1024: 266,855 gas and a 1,591-byte
+2. Deny X-Wing, fall back. The sender paid under ML-KEM-1024: 266,831 gas and a 1,591-byte
    envelope with a 5-byte note. The receiver's nonce and entry were unchanged, it found the new
    payment and the earlier X-Wing one, and with both suites denied the sender refused to pay. Under
    the candidate the step cost 731,912 gas and a 10,863-byte envelope with the salted FrodoKEM
@@ -422,8 +427,8 @@ ciphertexts.
 6. A stealth frame account. The entry lists spending scheme `0x02` before `0x01`, so the sender
    paid the undeployed EIP-8141 account, and the receiver found the payment under `0x02`. One frame
    transaction, paid by the account, deployed it, verified the stealth key, rotated the signing key
-   and wrote the new ERC-6538 entry (X-Wing then ML-KEM-1024, 2,825 bytes): 10,181,656 gas, against
-   10,240,208 as three frame transactions, 58,552 saved. With the candidate's 10.8 KB entry it was
+   and wrote the new ERC-6538 entry (X-Wing then ML-KEM-1024, 2,825 bytes): 10,181,680 gas, against
+   10,240,112 as three frame transactions, 58,432 saved. With the candidate's 10.8 KB entry it was
    37,901,501 gas (`wallet-scenarios-4.json`). Two forged `registerKeysOnBehalf` calls, signed by
    the rotated-out key and by an unrelated key, were mined and reverted with
    `ERC6538Registry__InvalidSignature`: the account answered `0xffffffff` to EIP-1271, while the
@@ -439,7 +444,7 @@ ciphertexts.
 8. No public-key encryption (POST.md, "When no PKE is left"). Alice and Bob shared a seed once.
    Payment `i` went to Alice's spending key tweaked by `PRF(k_AB, "tweak", i)`, so only she can
    spend it. Four payments went to indices 0 and 7 under the first seed, then 0 and 19 under the
-   next; a 20-address gap-limit scan found each (44 ms, 312 ms, 44 ms and 836 ms of balance reads),
+   next; a 20-address gap-limit scan found each (44 ms, 306 ms, 44 ms and 836 ms of balance reads),
    and Alice swept it with her spending key plus the tweak.
    - two payments carried a memo in their calldata, sealed under `PRF(k_AB, "memo", i)`: 26 and 27
      bytes, which Alice opened. A payment cost 204,600 gas, or about 205,000 with a memo. Nothing
@@ -455,14 +460,15 @@ ciphertexts.
 
 `cargo run --release --bin e2e` takes one receiver through every step on one chain and one wallet
 state, with the Railgun legs (`railgun/e2e-leg.mjs`) on the same chain.
-`bench/results/2026-12-01-e2e.json` (`4decb07`, clean worktree) records every check passing, in 52
-seconds. Railgun's sender pays from the suite list the receiver delivers off chain, after checking
+`bench/results/2026-12-16-e2e.json` (`c3eeb13`, clean worktree) records all 19 checks passing, in
+54 seconds. Railgun's sender pays from the suite list the receiver delivers off chain, after checking
 it against the 31-byte commitment in the receiver's address (`railgun/README.md`, scenario 7);
-`2026-11-30-e2e-4.json` at `ced7eea` ran before that.
+`2026-11-30-e2e-4.json` at `ced7eea` ran before that, and `2026-12-01-e2e.json` at `4decb07` was the
+first run with it.
 
 | Step | What happened |
 |---|---|
-| prepare | the receiver's frame account registered X-Wing then ML-KEM-1024 in one frame transaction (10,178,678 gas), and Railgun was deployed with a receiver holding its experimental `0xf1` and `0xf2` |
+| prepare | the receiver's frame account registered X-Wing then ML-KEM-1024 in one frame transaction (10,178,714 gas), and Railgun was deployed with a receiver holding its experimental `0xf1` and `0xf2` |
 | pay | payments under X-Wing in the SAP, and under Railgun ECDH + ML-KEM-768 in Railgun, were scanned and spent |
 | detect | the X-Wing canary was claimed, and all three watching wallets saw it from the chain alone |
 | decide | each wallet denied X-Wing; no transaction was sent and no admin key exists |
@@ -474,12 +480,12 @@ it against the 31-byte commitment in the receiver's address (`railgun/README.md`
 
 The ERC's Test Cases list nine behavior tests. Scenarios 2, 3 and 4 are the first three, and
 `erc_behaviours` runs the other six, A to F, on a local chain with X-Wing and ML-KEM-1024 as the
-receivers' suites. All 27 checks pass (`erc-behaviour-tests-5.json`, at `1f12ffc`).
+receivers' suites. All 27 checks pass (`2026-12-16-erc-behaviour-tests.json`, at `c3eeb13`).
 
 - A, an entry changed after an ECDSA-break notice without surviving authentication: each forged
   change, a new key written with the broken key and then a removal leaving only X-Wing, pauses
   payments. When the registry shows the trusted entry again, payments resume, and the forger never
-  got one. The earlier `erc-behaviour-tests.json` ran `ade613c`'s rule, which accepted removals
+  got one. The earlier `2026-11-30-erc-behaviour-tests.json` ran `ade613c`'s rule, which accepted removals
 - B, one of three canaries claimed by its own poster: no wallet denies the suite, and senders
   still pay under it
 - C, all three claimed: every wallet denies the suite; the rest of the wallet state, the account
@@ -489,15 +495,15 @@ receivers' suites. All 27 checks pass (`erc-behaviour-tests-5.json`, at `1f12ffc
   scanned. Once a fixed implementation ships, the genuine payment is found and the crafted ones
   are skipped
 - E, a receiver listing spending scheme `0x02`: its version 2 entry lists `0x02` then `0x01`, and
-  X-Wing then ML-KEM-1024 (2,865 bytes, 10,107,695 gas). The sender paid under X-Wing at the
+  X-Wing then ML-KEM-1024 (2,865 bytes, 10,107,671 gas). The sender paid under X-Wing at the
   account address, which had no code yet, and the receiver found the payment under `0x02` and
-  opened its note. One frame transaction (196,509 gas), paid by the account, deployed it,
+  opened its note. One frame transaction (196,497 gas), paid by the account, deployed it,
   verified the stealth key and rotated the validator; the stealth key was then refused and the
   new key authorized a transfer. The validator is a replaceable secp256k1 signer
   (`contracts/FrameAccount.yul`); a post-quantum validator would take the same frame, and this
   repository does not implement one
-- F, keys off chain: registering the 31-byte commitment to X-Wing then ML-KEM-1024 cost 129,605
-  gas, against 9,996,732 for another receiver's full 2,825-byte entry on the same chain (9,996,696
+- F, keys off chain: registering the 31-byte commitment to X-Wing then ML-KEM-1024 cost 129,593
+  gas, against 9,996,708 for another receiver's full 2,825-byte entry on the same chain (9,996,612
   in scenario 1). The 31 bytes sit in one storage slot with their length (low byte 62), and the
   data slot `keccak256(slot)` is empty. With no matching meta, the sender did not use the entry;
   it refused another receiver's meta, took the receiver's own, delivered as `st:eth:0x...`, and
@@ -525,4 +531,4 @@ receivers' suites. All 27 checks pass (`erc-behaviour-tests-5.json`, at `1f12ffc
   account's code
 - post-quantum viewing keys in ERC-6538 are expensive at bogota's state-gas price: about 10M gas
   for the 2.8 KB entry of the ERC's two suites, and 42M for the 12 KB entry with the candidate. A
-  version 3 commitment takes one slot instead (test F, 129,605 gas)
+  version 3 commitment takes one slot instead (test F, 129,593 gas)

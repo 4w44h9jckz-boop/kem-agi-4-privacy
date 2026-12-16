@@ -80,8 +80,8 @@ document last. Each item names the claim (`claims.md`) and the seam (`seams.md`)
 
 ## 6. The evidence (`evidence.md`)
 
-- [ ] The wallet's protocol records predate suites `0x01` and `0x03` on kem-ct. Re-run them, and
-  `cargo test` in `wallet/`, before relying on C3 and C14.
+- [ ] The wallet's records and `cargo test` were re-run on kem-ct at `c3eeb13` (`evidence.md`).
+  Before relying on C3 and C14, check with `audit/check.py` that their inputs have not changed.
 - [ ] The conformance vectors come from the wallet alone; recompute some from the draft's text.
 
 ## Open items
