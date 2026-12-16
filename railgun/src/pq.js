@@ -75,10 +75,12 @@ function pqKem(name, timings) {
   return {
     keygen: async (seed) => {
       const r = await kt().request({ op: 'keygen', kem: name, seed: hex(seed) });
+      if (r.error) throw new Error(`kemtool refused keygen: ${r.error}`);
       return [unhex(r.pk), unhex(r.sk)];
     },
     encaps: async (pk, seed) => {
       const r = await kt().request({ op: 'encaps', kem: name, pk: hex(pk), seed: hex(seed) });
+      if (r.error) throw new Error(`kemtool refused the key: ${r.error}`);
       return [unhex(r.ss), unhex(r.ct)];
     },
     decaps: async (sk, ct) => {

@@ -241,8 +241,13 @@ const ops = {
       return { pk: hex(pk), sk: hex(sk) };
     }
     if (q.do === 'encaps') {
-      const [ss, ct] = await k.encaps(unhex(q.pk), unhex(q.m));
-      return ct && ct.length ? { ct: hex(ct), ss: hex(ss) } : { error: 'refused' };
+      try {
+        const [ss, ct] = await k.encaps(unhex(q.pk), unhex(q.m));
+        return { ct: hex(ct), ss: hex(ss) };
+      } catch (e) {
+        if (String(e.message).startsWith('kemtool refused')) return { error: e.message.slice(0, 200) };
+        throw e;
+      }
     }
     if (q.do === 'decaps') {
       const ss = await k.decaps(unhex(q.sk), unhex(q.ct));
@@ -284,6 +289,7 @@ async function main() {
   }
   PQ.closeKemTool();
   if (S) await S.node.stop();
+  process.exit(0); // the prover's workers would keep the process alive
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });

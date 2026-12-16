@@ -33,7 +33,14 @@ def _ctx():
 
 
 def _open(req):
-    return json.load(urllib.request.urlopen(req, context=_ctx() if req.full_url.startswith("https") else None, timeout=120))
+    """One request; a rate limit (429) or a server error is retried after 2, 8, 30 and 60 seconds."""
+    for wait in (2, 8, 30, 60, None):
+        try:
+            return json.load(urllib.request.urlopen(req, context=_ctx() if req.full_url.startswith("https") else None, timeout=120))
+        except urllib.error.HTTPError as e:
+            if wait is None or not (e.code == 429 or e.code >= 500):
+                raise
+            time.sleep(wait)
 
 
 class Rpc:
@@ -51,14 +58,8 @@ class Rpc:
         out, a = [], lo
         while a <= hi:
             b = min(hi, a + chunk - 1)
-            for wait in (0, 2, 8, 30):  # a public node answers 403 when asked too fast
-                time.sleep(wait or 0.25)
-                try:
-                    out += self.call("eth_getLogs", [{"address": address, "topics": [topic], "fromBlock": hex(a), "toBlock": hex(b)}])
-                    break
-                except urllib.error.HTTPError as e:
-                    if e.code != 403 or wait == 30:
-                        raise
+            time.sleep(0.25)
+            out += self.call("eth_getLogs", [{"address": address, "topics": [topic], "fromBlock": hex(a), "toBlock": hex(b)}])
             a = b + 1
         return out
 
@@ -82,6 +83,7 @@ def blockscout_logs(address, topic):
         out += new
         if len(page) < 1000 or not new:
             return out
+        time.sleep(1)
         lo = int(page[-1]["blockNumber"], 16)
 
 
@@ -140,11 +142,12 @@ def measure(ann_logs, set_logs, ts_first=None, ts_last=None):
     listed = [suites_listed(m) for (_, s), m in latest.items() if s in SUITE_SCHEMES]
     lists = [x for x in listed if isinstance(x, list)]
     per_suite = Counter(f"0x{i:02x}" for x in lists for i in set(x))
-    days = (ts_last - ts_first) / 86400 if ts_first is not None and ts_last is not None and ts_last > ts_first else None
+    secs = ts_last - ts_first if ts_first is not None and ts_last is not None else None
+    days = secs / 86400 if secs and secs >= 86400 else None  # no daily rate from less than a day
     return {
         "step_2": {"announcements": len(ann_logs), "by_scheme_id": dict(by_scheme), "ephemeral_key_and_metadata_bytes": stored,
                    "first_block": min(blocks) if blocks else None, "last_block": max(blocks) if blocks else None,
-                   "days_between_first_and_last": round(days, 2) if days else None,
+                   "seconds_between_first_and_last": secs, "days_between_first_and_last": round(days, 2) if days else None,
                    "announcements_per_day": round(len(ann_logs) / days, 3) if days else None},
         "step_9": {"registrants_by_scheme_id": dict(entries), "entries_under_suite_schemes": len(listed),
                    "listing_two_or_more_suites": sum(len(x) >= 2 for x in lists),

@@ -78,6 +78,11 @@ def bad(r):
     return "error" in r or "unsupported_or_bad_request" in r
 
 
+def refused(r):
+    """A refusal the protocol makes; a request the adapter failed on is not one."""
+    return "error" in r and "unsupported_or_bad_request" not in r
+
+
 def not_found(r):
     return r.get("found") is False and not bad(r)
 
@@ -320,7 +325,7 @@ def kem_checks(run, who, a, k, d, ref, acvp, fixtures):
         b = bytearray.fromhex(g1["pk"])
         b[0], b[1] = 0xFF, b[1] | 0x0F  # the first coefficient of the ML-KEM key is 4095 >= q
         badpk = b.hex()
-        run.check(who, 11, f"{tag}.key_failing_the_modulus_check_refused", bad(x := call(a, "encaps", pk=badpk, m=m)), x)
+        run.check(who, 11, f"{tag}.key_failing_the_modulus_check_refused", refused(x := call(a, "encaps", pk=badpk, m=m)), x)
     if ref is None or name not in ref["kems"]:
         run.gap(who, 11, f"{name}: no second implementation in the kit")
     elif k.get("native"):
@@ -332,7 +337,7 @@ def kem_checks(run, who, a, k, d, ref, acvp, fixtures):
         rt = call(r, "decaps", sk=g1["sk"], ct=tampered)
         run.check(who, 11, f"{tag}.implicit_rejection_equals_reference", rt.get("ss") == dt.get("ss"))
         if badpk:
-            run.check(who, 11, f"{tag}.reference_also_refuses_the_key", bad(call(r, "encaps", pk=badpk, m=m)))
+            run.check(who, 11, f"{tag}.reference_also_refuses_the_key", refused(call(r, "encaps", pk=badpk, m=m)))
     else:
         r = ref["adapter"]
         rn = ref["kems"][name]
@@ -380,9 +385,11 @@ def acvp_checks(run, who, call, name, tag, acvp, ct_len):
             elif f == "decapsulation":
                 ok = call("decaps", sk=t["dk"], ct=t["c"]).get("ss", "").upper() == t["k"].upper()
             elif f == "encapsulationKeyCheck":
-                ok = (not bad(call("encaps", pk=t["ek"], m="00" * 32))) == t["testPassed"]
+                x = call("encaps", pk=t["ek"], m="00" * 32)
+                ok = not bad(x) if t["testPassed"] else refused(x)
             elif f == "decapsulationKeyCheck":
-                ok = (not bad(call("decaps", sk=t["dk"], ct="00" * ct_len))) == t["testPassed"]
+                x = call("decaps", sk=t["dk"], ct="00" * ct_len)
+                ok = not bad(x) if t["testPassed"] else refused(x)
             else:
                 continue
             n[f][0] += ok
