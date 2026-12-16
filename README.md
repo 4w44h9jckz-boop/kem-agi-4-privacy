@@ -4,6 +4,9 @@ Companion repository for a post on KEM agility for privacy protocols: swapping t
 carries a secret from a sender to a receiver, quickly and without a new circuit or contract, and
 keeping its ciphertexts out of centralized and permanent storage as a hedge for when a KEM breaks.
 
+- `STATE-OF-KEM-AGILITY.md`: a report on where KEM agility for privacy protocols stands in
+  December 2026: deployments, standards, proofs, implementations, the dry runs here and what is
+  open
 - `POST.md`: the post's draft, copied from the authors' working copy; its link goes here once it
   is published
 - `APPENDIX.md`: the draft of an appendix post on the KEM swap dry runs
@@ -28,7 +31,7 @@ never merged.
 |---|---|---|
 | the post | `POST.md` | draft |
 | the ERC draft: a core for any privacy protocol (Sections 1 to 9) and an ERC-5564 profile (Section 10) | `erc/erc-agile-kem-suites.md` | not filed |
-| its reference implementation, vectors and behavior tests | `wallet/`, `erc/assets/vectors/` | suites `0x01` X-Wing and `0x03` ML-KEM-1024, with the candidate `0x02` skipped as unknown (built only behind the `candidate` feature); spending schemes `0x01` and `0x02`; meta-address versions 1 to 3; all nine behavior tests pass; vectors generated at `1f12ffc`. Open: the X-Wing version to pin |
+| its reference implementation, vectors and behavior tests | `wallet/`, `erc/assets/vectors/` | suites `0x01` X-Wing and `0x03` ML-KEM-1024, with the candidate `0x02` skipped as unknown (built only behind the `candidate` feature); spending schemes `0x01` and `0x02`; meta-address versions 1 to 3; all nine behavior tests pass; vectors generated at `1f12ffc`; X-Wing pinned at draft-06, whose test vectors draft-11 shares |
 | KEM benchmarks: liboqs 0.16.0, X25519, secp256k1 ECDH | `bench/data/` | measured 2026-11-26 |
 | ciphertexts already on mainnet: ERC-5564, Umbra, Railgun | `bench/data/` | collected 2026-11-26 |
 | per-KEM costs, best and worst | `bench/analysis/` | derived |
