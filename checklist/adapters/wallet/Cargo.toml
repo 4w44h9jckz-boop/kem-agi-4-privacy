@@ -1,0 +1,20 @@
+[package]
+name = "checklist-wallet-adapter"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "The checklist kit's adapter for the wallet crate, and the kit's broken control"
+publish = false
+
+[[bin]]
+name = "checklist-wallet-adapter"
+path = "src/main.rs"
+
+[dependencies]
+pqsap-wallet = { path = "../../../wallet" }
+kem-ct = { path = "../../../spec/kem/rust" }
+k256 = { version = "0.13", features = ["arithmetic", "ecdsa"] }
+sha3 = "0.10"
+rand = "0.8"
+hex = "0.4"
+serde_json = "1"

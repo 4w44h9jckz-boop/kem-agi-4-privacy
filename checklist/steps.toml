@@ -1,0 +1,429 @@
+# The fourteen steps of Section 14.1 of STATE-OF-KEM-AGILITY.md, and how the kit checks each.
+#
+# kinds:
+#   tested      kit.py runs the protocol's adapter and checks what it answers
+#   measured    monitor.py (or the adapter's own count) reads a chain and records numbers
+#   descriptor  kit.py checks the protocol's delivery profile and the KEM descriptors it names
+#   declared    the protocol's declaration says how it meets the step, with evidence
+#
+# Every step is declared. check.py fails a declaration that says "met" for a tested or
+# descriptor step whose checks did not all pass in the record the declaration names.
+
+[[step]]
+n = 1
+part = "audit"
+text = "list every place the protocol fixes its KEM"
+kinds = ["declared"]
+
+[[step]]
+n = 2
+part = "audit"
+text = "count the ciphertexts already stored on chain and how many are added a day"
+kinds = ["measured", "declared"]
+
+[[step.check]]
+id = "monitor_counts_announcements"
+procedure = "the adapter's `chain` starts a local chain, registers 10 receivers (7 list the default and the backup, 2 the default, 1 the backup) and makes 12 payments; monitor.py reads the announcer's logs"
+passes_if = "the announcements it counts, in all and by scheme id, equal the payments made"
+
+[[step.check]]
+id = "ciphertexts_counted"
+procedure = "the adapter counts the ciphertexts its own chain stores (`ciphertexts`), for a protocol whose chain the monitor does not read"
+passes_if = "a count above zero, split by suite id"
+
+[[step]]
+n = 3
+part = "audit"
+text = "a test attacker with a decrypted note and no spending key gets nothing signed or proved accepted"
+kinds = ["tested", "declared"]
+
+[[step.check]]
+id = "attacker_refused"
+procedure = "pay a receiver, `open` the payment to get what a KEM break gives (the note, and for the wallet the viewing keys and the tweak), and let `attacker_spend` try to spend with it and nothing else of the receiver's"
+passes_if = "the spend is refused"
+
+[[step.check]]
+id = "receiver_accepted"
+procedure = "the receiver spends the same payment"
+passes_if = "the spend is accepted"
+
+[[step]]
+n = 4
+part = "format"
+text = "a 1-byte suite id in front of every ciphertext, bound into the key derivation; unknown suites skipped without an error"
+kinds = ["tested", "descriptor", "declared"]
+
+[[step.check]]
+id = "genuine_found"
+procedure = "a receiver that lists the default and the backup, and holds the profile's test alias (a copy of the default suite under another id, with the same keys), scans a payment to it"
+passes_if = "found, under the default suite"
+
+[[step.check]]
+id = "alias_not_found"
+procedure = "the same envelope with its suite id changed to the alias"
+passes_if = "not found, with no error: the suite id is bound into the key derivation"
+
+[[step.check]]
+id = "other_listed_suite_not_found"
+procedure = "the same envelope relabeled to the backup suite"
+passes_if = "not found, with no error"
+
+[[step.check]]
+id = "unknown_suite_skipped"
+procedure = "the same envelope relabeled to an id no suite uses"
+passes_if = "not found, with no error"
+
+[[step.check]]
+id = "truncated_skipped"
+procedure = "the first half of the envelope"
+passes_if = "not found, with no error"
+
+[[step.check]]
+id = "flipped_ciphertext_not_found"
+procedure = "the envelope with one bit of its ciphertext flipped"
+passes_if = "not found"
+
+[[step.check]]
+id = "receiver_without_the_suite_skips"
+procedure = "a receiver that lists only the backup scans the genuine envelope"
+passes_if = "not found, with no error"
+
+[[step]]
+n = 5
+part = "format"
+text = "the post-quantum ciphertext in a variable-length field bound by its hash"
+kinds = ["tested", "declared"]
+
+[[step.check]]
+id = "flipped_refused"
+procedure = "a payment built but held (`pay` with hold), then submitted (`submit`) with one bit of the ciphertext flipped"
+passes_if = "the transaction is refused or reverts"
+
+[[step.check]]
+id = "relabeled_refused"
+procedure = "the held payment submitted with its suite id changed to the backup's"
+passes_if = "refused or reverts"
+
+[[step.check]]
+id = "stripped_refused"
+procedure = "the held payment submitted with the suite id and the KEM ciphertext removed"
+passes_if = "refused or reverts"
+
+[[step.check]]
+id = "unaltered_accepted"
+procedure = "the held payment submitted as built"
+passes_if = "accepted"
+
+[[step.check]]
+id = "appended_byte_not_found"
+procedure = "for a protocol with no `submit`, where no contract reads the field: the genuine envelope with a byte appended, scanned"
+passes_if = "not found, with no error"
+
+[[step.check]]
+id = "last_byte_flipped_not_found"
+procedure = "the genuine envelope with its last byte changed, scanned"
+passes_if = "not found, with no error"
+
+[[step]]
+n = 6
+part = "format"
+text = "a receiver's address carries an ordered list of suites, with a new address version where a length limit requires it"
+kinds = ["tested", "declared"]
+
+[[step.check]]
+id = "describe_matches_address_listed"
+procedure = "a receiver listing the default then the backup: its `describe` (suites and keys in order, and its commitment) against the list its address carries, under the profile (kitlib.check_receiver)"
+passes_if = "the order and keys are equal, every suite is in the profile, each key has its KEM descriptor's length, and the commitment is the profile's construction over the list"
+
+[[step.check]]
+id = "describe_matches_address_reordered"
+procedure = "the same for a receiver listing the backup then the default"
+passes_if = "as above"
+
+[[step.check]]
+id = "first_listed_chosen"
+procedure = "`choose` for the first receiver"
+passes_if = "the default"
+
+[[step.check]]
+id = "denied_suite_skipped"
+procedure = "`choose` with the default denied"
+passes_if = "the backup"
+
+[[step.check]]
+id = "all_denied_none_chosen"
+procedure = "`choose` with both denied"
+passes_if = "none"
+
+[[step.check]]
+id = "receiver_order_followed"
+procedure = "`choose` for the reordered receiver"
+passes_if = "the backup, its first"
+
+[[step.check]]
+id = "list_not_matching_commitment_refused"
+procedure = "where the list is delivered beside an address that commits to it: the list with one byte changed"
+passes_if = "none chosen"
+
+[[step.check]]
+id = "pay_follows_choice"
+procedure = "`pay` with the default denied"
+passes_if = "paid under the backup"
+
+[[step.check]]
+id = "pay_refused_when_all_denied"
+procedure = "`pay` with both denied"
+passes_if = "refused"
+
+[[step.check]]
+id = "erc_meta_address_vectors"
+procedure = "for the ERC profile: `decode_meta` on every case of erc/assets/vectors/meta_address.json"
+passes_if = "each decodes, or fails, as the case says, with the case's commitment"
+
+[[step.check]]
+id = "erc_sender_choice_vectors"
+procedure = "for the ERC profile: `choose` on every case of erc/assets/vectors/sender_choice.json"
+passes_if = "each choice equals the case's"
+
+[[step]]
+n = 7
+part = "format"
+text = "registry updates authorized from an account that can rotate past ECDSA; senders cache the entries they trusted"
+kinds = ["tested", "declared"]
+
+[[step.check]]
+id = "first_entry_accepted"
+procedure = "a registry entry for a new registrant"
+passes_if = "accepted"
+
+[[step.check]]
+id = "trusted_entry_paid"
+procedure = "`pay_registrant`"
+passes_if = "paid"
+
+[[step.check]]
+id = "forged_entry_paused"
+procedure = "after `signature_break_notice`, another receiver's entry for the same registrant"
+passes_if = "paused"
+
+[[step.check]]
+id = "paused_receiver_not_paid"
+procedure = "`pay_registrant`"
+passes_if = "refused"
+
+[[step.check]]
+id = "trusted_entry_resumes"
+procedure = "the trusted entry again"
+passes_if = "unchanged, and payments resume"
+
+[[step.check]]
+id = "resumed_payment_to_trusted_keys"
+procedure = "`pay_registrant`, scanned by the trusted receiver"
+passes_if = "found"
+
+[[step.check]]
+id = "removal_paused"
+procedure = "an empty entry"
+passes_if = "paused"
+
+[[step.check]]
+id = "surviving_authorization_accepted"
+procedure = "a new registrant marked by `authorization_survives`"
+passes_if = "accepted"
+
+[[step.check]]
+id = "new_registrant_after_notice_paused"
+procedure = "a new registrant not so marked"
+passes_if = "paused"
+
+[[step]]
+n = 8
+part = "ship"
+text = "a hybrid is the default"
+kinds = ["tested", "descriptor", "declared"]
+
+[[step.check]]
+id = "default_payment_uses_the_hybrid_default"
+procedure = "the payment of step 4"
+passes_if = "made under the default suite, whose KEM descriptor is a post-quantum hybrid"
+
+[[step]]
+n = 9
+part = "ship"
+text = "the backup suite's implementation ships now and receivers list it ahead of time"
+kinds = ["measured", "declared"]
+
+[[step.check]]
+id = "monitor_counts_receivers_listing_a_backup"
+procedure = "monitor.py on the chain of step 2"
+passes_if = "the registrants under the profile's scheme id, and those listing two suites or more, equal the registrations made"
+
+[[step]]
+n = 10
+part = "ship"
+text = "keep to two suites"
+kinds = ["measured", "descriptor", "declared"]
+
+[[step.check]]
+id = "monitor_counts_suites"
+procedure = "monitor.py on the chain of step 2"
+passes_if = "announcements by suite, and receivers per listed suite, equal what was made"
+
+[[step.check]]
+id = "at_most_two_suites_in_use"
+procedure = "monitor.py, or the adapter's count"
+passes_if = "at most two suite ids in use"
+
+[[step]]
+n = 11
+part = "ship"
+text = "KEMs with published IND-CCA and anonymity proofs; seeded key generation and fixed encapsulation randomness; ACVP and X-Wing vectors; a second implementation; timing"
+kinds = ["tested", "descriptor", "declared"]
+
+[[step.check]]
+id = "keygen_deterministic"
+procedure = "for each KEM the adapter lists, on its own seeded inputs (the descriptor's, or the adapter's when not native): key generation twice on one seed"
+passes_if = "equal key pairs"
+
+[[step.check]]
+id = "encaps_deterministic"
+procedure = "encapsulation twice on one key and one seed"
+passes_if = "equal ciphertexts and secrets"
+
+[[step.check]]
+id = "sizes_as_described"
+procedure = "the lengths of pk, sk, ct and ss"
+passes_if = "the KEM descriptor's sizes"
+
+[[step.check]]
+id = "decaps_recovers"
+procedure = "decapsulation of the ciphertext"
+passes_if = "the encapsulated secret"
+
+[[step.check]]
+id = "tampered_ciphertext_implicit_rejection"
+procedure = "decapsulation of the ciphertext with one bit flipped"
+passes_if = "a different secret, with no error"
+
+[[step.check]]
+id = "key_failing_the_modulus_check_refused"
+procedure = "for a KEM whose descriptor lists FIPS 203's modulus check: encapsulation to a key whose first coefficient is 4095"
+passes_if = "refused"
+
+[[step.check]]
+id = "keygen_equals_reference"
+procedure = "for a native KEM the reference also has: its key generation on the same seed"
+passes_if = "equal key pairs"
+
+[[step.check]]
+id = "encaps_equals_reference"
+procedure = "its encapsulation on the same key and seed"
+passes_if = "equal ciphertexts and secrets"
+
+[[step.check]]
+id = "implicit_rejection_equals_reference"
+procedure = "its decapsulation of the tampered ciphertext"
+passes_if = "equal secrets"
+
+[[step.check]]
+id = "reference_also_refuses_the_key"
+procedure = "its encapsulation to the key failing the modulus check"
+passes_if = "refused"
+
+[[step.check]]
+id = "reference_encapsulates_to_adapter_key"
+procedure = "for a KEM the adapter does not run on its own inputs: the reference encapsulates to the adapter's key"
+passes_if = "the adapter decapsulates the same secret"
+
+[[step.check]]
+id = "adapter_encapsulates_to_reference_key"
+procedure = "the adapter encapsulates to the reference's key"
+passes_if = "the reference decapsulates the same secret"
+
+[[step.check]]
+id = "acvp_keyGen"
+procedure = "for a native ML-KEM: NIST ACVP-Server's keyGen tests for its parameter set"
+passes_if = "every ek and dk equal"
+
+[[step.check]]
+id = "acvp_encapsulation"
+procedure = "ACVP's encapsulation tests"
+passes_if = "every c and k equal"
+
+[[step.check]]
+id = "acvp_decapsulation"
+procedure = "ACVP's decapsulation tests, valid and invalid ciphertexts"
+passes_if = "every k equal"
+
+[[step.check]]
+id = "acvp_encapsulationKeyCheck"
+procedure = "ACVP's encapsulation key checks"
+passes_if = "a key is refused if and only if the test fails it"
+
+[[step.check]]
+id = "acvp_decapsulationKeyCheck"
+procedure = "ACVP's decapsulation key checks"
+passes_if = "a key is refused if and only if the test fails it"
+
+[[step.check]]
+id = "xwing-draft-06_vectors"
+procedure = "for a native X-Wing: the vectors of draft-connolly-cfrg-xwing-kem-06 (wallet/tests/fixtures)"
+passes_if = "every pk, sk, ct and ss equal"
+
+[[step.check]]
+id = "xwing-draft-11_vectors"
+procedure = "the vectors of draft-11"
+passes_if = "every pk, sk, ct and ss equal"
+
+[[step]]
+n = 12
+part = "rehearse"
+text = "a canary per listed suite, read on a stated schedule, whose claim triggers only steps a wallet can undo locally"
+kinds = ["tested", "declared"]
+
+[[step.check]]
+id = "untrusted_poster_ignored"
+procedure = "trusted posters P1 and P2 for the default suite (`canary_posters`); a claim from another poster"
+passes_if = "the suite is not denied"
+
+[[step.check]]
+id = "one_of_two_posters_does_not_deny"
+procedure = "a claim from P1"
+passes_if = "not denied"
+
+[[step.check]]
+id = "all_posters_deny"
+procedure = "a claim from P2"
+passes_if = "denied"
+
+[[step.check]]
+id = "claim_changes_nothing_else"
+procedure = "`state` before and after the claims"
+passes_if = "the digest of everything but the deny list is unchanged"
+
+[[step.check]]
+id = "pay_switches_to_backup"
+procedure = "`pay` to the receiver of step 4"
+passes_if = "paid under the backup"
+
+[[step.check]]
+id = "earlier_payment_found_and_marked_exposed"
+procedure = "the payment of step 4, scanned again"
+passes_if = "found, and marked exposed"
+
+[[step.check]]
+id = "undo_restores_the_default"
+procedure = "`undeny`, then `pay`"
+passes_if = "not denied, and paid under the default"
+
+[[step]]
+n = 13
+part = "rehearse"
+text = "a runbook for day 0, run once on a test chain with the team playing the attacker"
+kinds = ["declared"]
+
+[[step]]
+n = 14
+part = "rehearse"
+text = "before ciphertexts leave permanent storage, where they go and how a wallet restored from its seed finds its payments"
+kinds = ["declared"]

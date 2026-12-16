@@ -1,0 +1,43 @@
+{
+  "descriptor": "kem/v1",
+  "kem": {
+    "name": "Railgun ECDH + FrodoKEM-640",
+    "specification": "railgun/src/pq.js",
+    "kind": "hybrid",
+    "post_quantum": true,
+    "level": 1,
+    "components": [
+      {
+        "name": "Railgun ECDH",
+        "id": "0x89c614643e1baafba0419591f6f7b6ee79b4d35d3d9d5ff9e33f0c987eb19aa0"
+      },
+      {
+        "name": "FrodoKEM-640-AES (salted)",
+        "id": "0x5de286191ae0f45cd05ebc41a25035627a4c9ba9b39304fd3c20db2765361ed3"
+      }
+    ],
+    "combiner": "SHA3-256('railgun-pq/v1' || suite_id || ss_ECDH || ss_PQ || blindedSenderViewingKey || blindedReceiverViewingKey || ct_PQ); 32 zero bytes if ECDH refuses a point",
+    "layout": {
+      "pk": "the viewing key in the Railgun address, the post-quantum key in the suite list",
+      "ct": "the blinded keys in CommitmentCiphertext, the post-quantum ciphertext in memo"
+    },
+    "sizes": {
+      "pk": 9648,
+      "sk": 19920,
+      "ct": 9816,
+      "ss": 32
+    }
+  },
+  "claims": [
+    {
+      "property": "IND-CCA",
+      "status": "open",
+      "source": "not stated or proved here for this combiner"
+    },
+    {
+      "property": "ANO-CCA",
+      "status": "open",
+      "source": "not stated or proved here for this combiner"
+    }
+  ]
+}

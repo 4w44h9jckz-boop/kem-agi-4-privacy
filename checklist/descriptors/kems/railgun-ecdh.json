@@ -1,0 +1,20 @@
+{
+  "descriptor": "kem/v1",
+  "kem": {
+    "name": "Railgun ECDH",
+    "specification": "the note key agreement of @railgun-community/engine 9.9.1 (getNoteBlindingKeys, getSharedSymmetricKey): ECDH between blinded Ed25519 viewing keys; the ciphertext is the two blinded keys",
+    "kind": "primitive",
+    "post_quantum": false,
+    "level": null,
+    "sizes": {
+      "pk": 32,
+      "sk": 32,
+      "ct": 64,
+      "ss": 32
+    }
+  },
+  "claims": [],
+  "notes": [
+    "encapsulation also takes the sender's viewing key pair and the note's randomness"
+  ]
+}

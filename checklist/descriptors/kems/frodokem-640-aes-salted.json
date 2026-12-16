@@ -1,0 +1,34 @@
+{
+  "descriptor": "kem/v1",
+  "kem": {
+    "name": "FrodoKEM-640-AES (salted)",
+    "specification": "draft-longa-cfrg-frodokem, as liboqs 0.16.0 implements it",
+    "kind": "primitive",
+    "post_quantum": true,
+    "level": 1,
+    "sizes": {
+      "pk": 9616,
+      "sk": 19888,
+      "ct": 9752,
+      "ss": 16
+    },
+    "input_checks": [
+      "ciphertext: its length"
+    ]
+  },
+  "claims": [
+    {
+      "property": "IND-CCA",
+      "status": "open",
+      "source": "not shown here for the salted variant"
+    },
+    {
+      "property": "ANO-CCA",
+      "status": "open",
+      "source": "round-3 FrodoKEM is anonymous (Grubbs, Maram and Paterson, ePrint 2021/708); the salted variant is not yet shown to be"
+    }
+  ],
+  "notes": [
+    "seeded inputs are not stated: the implementation used takes a 32-byte seed through wallet/src/bin/kemtool.rs"
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "descriptor": "kem/v1",
+  "kem": {
+    "name": "ML-KEM-1024",
+    "specification": "FIPS 203 (August 2024)",
+    "kind": "primitive",
+    "post_quantum": true,
+    "level": 5,
+    "sizes": {
+      "pk": 1568,
+      "sk": 3168,
+      "ct": 1568,
+      "ss": 32
+    },
+    "seeded_inputs": {
+      "keygen": {
+        "bytes": 64,
+        "form": "d || z (ML-KEM.KeyGen_internal)"
+      },
+      "encaps": {
+        "bytes": 32,
+        "form": "m (ML-KEM.Encaps_internal)"
+      }
+    },
+    "input_checks": [
+      "encapsulation key: FIPS 203 Section 7.2 modulus check",
+      "decapsulation key: FIPS 203 Section 7.3 hash check",
+      "ciphertext: its length"
+    ]
+  },
+  "claims": [
+    {
+      "property": "IND-CCA",
+      "model": "random oracle",
+      "status": "cited",
+      "source": "FIPS 203; Hofheinz, Hovelmanns and Kiltz (TCC 2017)",
+      "where": [
+        "audit/trust-base.md"
+      ]
+    },
+    {
+      "property": "ANO-CCA",
+      "model": "random oracle",
+      "status": "cited",
+      "source": "CRYPTREC-EX-3502-2025, Section 4, under conditions not proved here (Maram and Xagawa, ePrint 2022/1696, cover round-3 Kyber)",
+      "where": [
+        "audit/trust-base.md",
+        "audit/claims.md"
+      ]
+    }
+  ]
+}

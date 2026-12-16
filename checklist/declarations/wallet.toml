@@ -1,0 +1,116 @@
+# The wallet of this repository (wallet/), which implements the ERC-5564 profile of
+# erc/erc-agile-kem-suites.md. check.py checks this file against the kit's record.
+
+protocol = "wallet/ (the ERC-5564 profile of erc/erc-agile-kem-suites.md)"
+adapter = "wallet"
+profile = "checklist/descriptors/profiles/wallet.json"
+record = "bench/results/2026-12-16-checklist.json"
+
+[[step]]
+n = 1
+status = "met"
+how = """The suite table is the one place a KEM is named. ERC-5564's ephemeralPubKey and metadata and
+ERC-6538's entry are bytes of any length; the envelope's ciphertext length follows from its suite id;
+no circuit or contract reads a KEM ciphertext."""
+evidence = ["wallet/src/suites/mod.rs", "wallet/src/kem.rs", "erc/erc-agile-kem-suites.md"]
+
+[[step]]
+n = 2
+status = "met"
+how = """monitor.py counts announcements and their bytes per scheme id and per day. On the local chain
+its counts equal the payments made; on mainnet the record holds the singleton's counts by scheme id,
+with none under this profile's scheme id."""
+evidence = ["checklist/monitor.py"]
+
+[[step]]
+n = 3
+status = "met"
+how = """The spending key is not derived from a viewing key. The kit's attacker holds a payment's
+viewing keys, tweak and note, and tries each as a key alone and plus the tweak; none controls the
+one-time address."""
+evidence = ["wallet/src/spend.rs"]
+
+[[step]]
+n = 4
+status = "met"
+how = """The suite id is the envelope's first byte and enters the key derivation; a receiver skips an
+unknown, truncated or relabeled envelope without an error, including one relabeled to an alias
+suite it holds with the same keys."""
+evidence = ["wallet/src/kem.rs"]
+
+[[step]]
+n = 5
+status = "met"
+how = """No contract reads the field. The key derivation binds the ciphertext's length and bytes,
+and the note's associated data binds the envelope, so an altered field is not found."""
+evidence = ["wallet/src/kem.rs", "wallet/src/spend.rs"]
+
+[[step]]
+n = 6
+status = "met"
+how = """The meta-address lists suites in the receiver's order (versions 1 and 2), and a version 3
+entry commits to it in 31 bytes. The kit checked the receivers' descriptors against their
+addresses, the sender's choice, and the ERC's meta-address and sender-choice vectors."""
+evidence = ["wallet/src/wallet.rs", "erc/assets/vectors/meta_address.json", "erc/assets/vectors/sender_choice.json"]
+
+[[step]]
+n = 7
+status = "met"
+how = """Senders cache the entries they trusted; after a notice that ECDSA is broken, a change they
+cannot authenticate pauses payments and keeps the trusted entry. A registrant whose account
+survives the break (spending scheme 0x02, or a contract account registering through
+registerKeys or EIP-1271) is accepted."""
+evidence = ["wallet/src/wallet.rs", "erc/erc-agile-kem-suites.md", "bench/results/2026-12-16-erc-behaviour-tests.json"]
+
+[[step]]
+n = 8
+status = "met"
+how = "X-Wing (0x01) is the default suite, and a payment to a receiver listing it uses it."
+evidence = ["checklist/descriptors/kems/x-wing.json"]
+
+[[step]]
+n = 9
+status = "met"
+how = """Every wallet of the profile MUST implement the backup ML-KEM-1024 (0x03) to encapsulate and
+decapsulate, and a receiver SHOULD list suites on different hard problems. In dry run 3 the 90
+receivers who listed a second suite ahead of time switched with no transaction. monitor.py counts
+the receivers that list two suites or more."""
+evidence = ["wallet/src/suites/mlkem1024.rs", "erc/erc-agile-kem-suites.md", "bench/results/2026-12-03-kem-swap-drill.json"]
+
+[[step]]
+n = 10
+status = "met"
+how = "Two active suites, 0x01 and 0x03."
+evidence = ["checklist/descriptors/profiles/wallet.json"]
+
+[[step]]
+n = 11
+status = "met"
+how = """X-Wing's IND-CCA and ANO-CCA are proved here (with its stated terms); ML-KEM-1024's are cited.
+Both have seeded inputs. The kit checked them on ACVP (ML-KEM-1024), the X-Wing draft's vectors,
+and against noble-post-quantum. Encapsulation's timing does not depend on the receiver's key, by
+the theorems of spec/kem for both programs."""
+evidence = ["audit/claims.md", "spec/kem/README.md", "bench/results/2026-12-15-kem-ct-families-2.json"]
+
+[[step]]
+n = 12
+status = "open"
+how = """The N-poster canary rule is implemented and tested: a claim from one of two trusted posters
+or from an untrusted one denies nothing, all claims deny the suite, nothing else changes, and the
+deny is undone locally. How often a deployed wallet reads the canary is not set here."""
+evidence = ["wallet/src/wallet.rs", "erc/erc-agile-kem-suites.md"]
+
+[[step]]
+n = 13
+status = "met"
+how = """Section 11 of the report is the runbook. Dry run 1 ran detect, decide, switch, migrate and
+retire on a local chain, with a forged registry update refused."""
+evidence = ["STATE-OF-KEM-AGILITY.md", "bench/results/2026-12-16-e2e.json"]
+
+[[step]]
+n = 14
+status = "not-applicable"
+how = """The wallet moves no ciphertext out of the announcer's logs. A wallet restored from its seed
+(Receiver::from_seed) finds its payments by scanning them; if log history expires, this step
+applies."""
+evidence = ["wallet/src/wallet.rs"]

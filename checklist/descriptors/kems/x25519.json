@@ -1,0 +1,40 @@
+{
+  "descriptor": "kem/v1",
+  "kem": {
+    "name": "X25519",
+    "specification": "RFC 7748, as a KEM: the ciphertext is an ephemeral public key",
+    "kind": "primitive",
+    "post_quantum": false,
+    "level": null,
+    "sizes": {
+      "pk": 32,
+      "sk": 32,
+      "ct": 32,
+      "ss": 32
+    },
+    "seeded_inputs": {
+      "keygen": {
+        "bytes": 32,
+        "form": "the secret scalar"
+      },
+      "encaps": {
+        "bytes": 32,
+        "form": "the ephemeral secret scalar"
+      }
+    },
+    "input_checks": [
+      "X-Wing refuses a low-order point in the key or the ciphertext (wallet/src/suites/xwing.rs)"
+    ]
+  },
+  "claims": [
+    {
+      "property": "IND-CCA",
+      "model": "random oracle",
+      "status": "assumed",
+      "source": "strong Diffie-Hellman, as a named term in the X25519 route of X-Wing's proof",
+      "where": [
+        "audit/trust-base.md"
+      ]
+    }
+  ]
+}

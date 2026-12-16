@@ -1,0 +1,108 @@
+# The Railgun drill of this repository (railgun/): Railgun's contracts and circuits, fetched by
+# railgun/fetch.sh, with the hybrid suites of railgun/src/pq.js. It is a drill on a local chain,
+# not the deployed protocol, and this file describes the drill only.
+
+protocol = "railgun/ in this repository (a drill with the hybrid suites of railgun/src/pq.js)"
+adapter = "railgun"
+profile = "checklist/descriptors/profiles/railgun.json"
+record = "bench/results/2026-12-16-checklist.json"
+
+[[step]]
+n = 1
+status = "met"
+how = """Fixed: the shield's ciphertext, bytes32[3] plus a 32-byte key, and the address format's
+length limit. Not fixed: the transact memo, a bytes field the circuit binds by its hash. The
+note's encryption is not proved in the circuit."""
+evidence = ["railgun/README.md", "railgun/NOTES.md"]
+
+[[step]]
+n = 2
+status = "met"
+how = """The adapter counts the commitments on the drill's chain by the memo's suite id. The census
+of the stored ciphertexts is in an earlier record."""
+evidence = ["bench/results/2026-11-26-railgun-commitment-tree-size.json"]
+
+[[step]]
+n = 3
+status = "met"
+how = """An attacker with the receiver's decrypted note and its own keys cannot make a proof; the
+receiver then spends the note."""
+evidence = ["bench/results/2026-12-01-railgun-scenarios-devnode-2.json"]
+
+[[step]]
+n = 4
+status = "met"
+how = """The memo starts with the suite id, which the combiner hashes; a receiver skips an unknown,
+truncated or relabeled memo without an error, including one relabeled to an alias suite it holds
+with the same keys."""
+evidence = ["railgun/src/pq.js"]
+
+[[step]]
+n = 5
+status = "met"
+how = """The envelope rides in the transact memo, which the contract hashes into the proof's bound
+parameters: a flipped byte, a relabeled suite id and a stripped envelope each fail
+validateTransaction and revert; the unaltered transaction is accepted."""
+evidence = ["railgun/src/pq.js", "railgun/README.md"]
+
+[[step]]
+n = 6
+status = "met"
+how = """A version 2 address carries a 31-byte commitment to the receiver's ordered suite list, which
+is delivered with it; a sender refuses a list that does not match."""
+evidence = ["railgun/src/pq.js", "railgun/README.md"]
+
+[[step]]
+n = 7
+status = "not-applicable"
+how = """The drill has no registry: the address commits to its suite list, so there is no registry
+update to authorize. A new list needs a new address."""
+evidence = ["railgun/README.md"]
+
+[[step]]
+n = 8
+status = "met"
+how = "The default suite 0xf1 combines Railgun's ECDH with ML-KEM-768."
+evidence = ["checklist/descriptors/kems/railgun-ecdh-ml-kem-768.json"]
+
+[[step]]
+n = 9
+status = "met"
+how = """The backup suite 0xf2 (Railgun's ECDH with FrodoKEM-640) is implemented, and receivers list it
+after 0xf1. In dry run 1, with 0xf1 denied, the next payment moved to 0xf2 with the same circuit
+and contracts."""
+evidence = ["railgun/src/pq.js", "bench/results/2026-12-16-e2e.json"]
+
+[[step]]
+n = 10
+status = "met"
+how = "Two active suites, 0xf1 and 0xf2."
+evidence = ["checklist/descriptors/profiles/railgun.json"]
+
+[[step]]
+n = 11
+status = "open"
+how = """IND-CCA and ANO-CCA of the drill's combiner are not proved. FrodoKEM-640 has no seeded inputs
+of its own, no second implementation in the kit and no ACVP vectors, and its encapsulation's
+timing depends on the receiver's key. ML-KEM-768 interoperates with noble-post-quantum."""
+evidence = ["checklist/descriptors/kems/railgun-ecdh-ml-kem-768.json", "checklist/descriptors/kems/frodokem-640-aes-salted.json", "spec/kem/README.md"]
+
+[[step]]
+n = 12
+status = "open"
+how = "The drill has no canary rule of its own; the adapter has no canary operations."
+evidence = ["railgun/README.md"]
+
+[[step]]
+n = 13
+status = "met"
+how = """Section 11 of the report is the runbook. Dry run 1 ran it in Railgun on a local chain, and
+dry run 2 had an attacker alter envelopes and hold a decrypted note."""
+evidence = ["STATE-OF-KEM-AGILITY.md", "bench/results/2026-12-16-e2e.json", "bench/results/2026-12-01-railgun-scenarios-devnode-2.json"]
+
+[[step]]
+n = 14
+status = "not-applicable"
+how = """The drill moves no ciphertext out of the contract's events. A wallet restored from its seed
+finds its notes by scanning them."""
+evidence = ["railgun/README.md"]

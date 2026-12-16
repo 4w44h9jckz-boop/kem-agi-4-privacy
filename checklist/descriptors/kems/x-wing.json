@@ -1,0 +1,72 @@
+{
+  "descriptor": "kem/v1",
+  "kem": {
+    "name": "X-Wing",
+    "specification": "draft-connolly-cfrg-xwing-kem-06 (its test vectors equal draft-11's)",
+    "kind": "hybrid",
+    "post_quantum": true,
+    "level": 3,
+    "components": [
+      {
+        "name": "ML-KEM-768",
+        "id": "0xe9243f7cdefe7853926c48cbe249af0214675bcaa918bc7665e573056dc7fc5f"
+      },
+      {
+        "name": "X25519",
+        "id": "0xec5914ef0220c49330a3ceb967c820a0af0d99045f29f2fdec084fd3a0f35065"
+      }
+    ],
+    "combiner": "SHA3-256(ss_M || ss_X || ct_X || pk_X || 0x5c2e2f2f5e5c)",
+    "layout": {
+      "pk": "concatenation",
+      "ct": "concatenation",
+      "sk": "a 32-byte seed from which both key pairs are expanded"
+    },
+    "sizes": {
+      "pk": 1216,
+      "sk": 32,
+      "ct": 1120,
+      "ss": 32
+    },
+    "seeded_inputs": {
+      "keygen": {
+        "bytes": 32,
+        "form": "seed (GenerateKeyPairDerand)"
+      },
+      "encaps": {
+        "bytes": 64,
+        "form": "eseed (EncapsulateDerand)"
+      }
+    },
+    "input_checks": [
+      "the ML-KEM-768 part: FIPS 203 Section 7.2 modulus check",
+      "the X25519 parts of key and ciphertext: not a low-order point"
+    ]
+  },
+  "claims": [
+    {
+      "property": "IND-CCA",
+      "model": "classical random oracle",
+      "status": "proved-here",
+      "source": "from either half: strong Diffie-Hellman and ML-KEM-768's C2PRI (assumed), or ML-KEM-768's IND-CCA (cited)",
+      "where": [
+        "spec/vcvio/Privacy/XWingSuite.lean",
+        "spec/vcvio/Privacy/XWingROM.lean",
+        "spec/vcvio/Privacy/XWingMLKEM.lean",
+        "audit/claims.md#c5"
+      ]
+    },
+    {
+      "property": "ANO-CCA",
+      "model": "classical random oracle",
+      "status": "proved-here",
+      "source": "key-revealing, by two routes, from ML-KEM-768's cited and assumed terms (audit/claims.md C6); on paper, Bao and Pan, ePrint 2026/396",
+      "where": [
+        "spec/vcvio/Privacy/OpenAno.lean",
+        "spec/vcvio/Privacy/XWingPCA.lean",
+        "spec/vcvio/Privacy/MLKEMCollision.lean",
+        "audit/claims.md#c6"
+      ]
+    }
+  ]
+}

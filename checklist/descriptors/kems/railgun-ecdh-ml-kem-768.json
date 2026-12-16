@@ -1,0 +1,43 @@
+{
+  "descriptor": "kem/v1",
+  "kem": {
+    "name": "Railgun ECDH + ML-KEM-768",
+    "specification": "railgun/src/pq.js",
+    "kind": "hybrid",
+    "post_quantum": true,
+    "level": 3,
+    "components": [
+      {
+        "name": "Railgun ECDH",
+        "id": "0x89c614643e1baafba0419591f6f7b6ee79b4d35d3d9d5ff9e33f0c987eb19aa0"
+      },
+      {
+        "name": "ML-KEM-768",
+        "id": "0xe9243f7cdefe7853926c48cbe249af0214675bcaa918bc7665e573056dc7fc5f"
+      }
+    ],
+    "combiner": "SHA3-256('railgun-pq/v1' || suite_id || ss_ECDH || ss_PQ || blindedSenderViewingKey || blindedReceiverViewingKey || ct_PQ); 32 zero bytes if ECDH refuses a point",
+    "layout": {
+      "pk": "the viewing key in the Railgun address, the post-quantum key in the suite list",
+      "ct": "the blinded keys in CommitmentCiphertext, the post-quantum ciphertext in memo"
+    },
+    "sizes": {
+      "pk": 1216,
+      "sk": 2432,
+      "ct": 1152,
+      "ss": 32
+    }
+  },
+  "claims": [
+    {
+      "property": "IND-CCA",
+      "status": "open",
+      "source": "not stated or proved here for this combiner"
+    },
+    {
+      "property": "ANO-CCA",
+      "status": "open",
+      "source": "not stated or proved here for this combiner"
+    }
+  ]
+}
