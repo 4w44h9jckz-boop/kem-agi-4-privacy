@@ -599,10 +599,11 @@ Other costs:
   about 1,248 blob gas, 1/105 of a blob's 131,072, priced in a separate market.
 - a collector who copies every ciphertext as it appears stores about 0.4 TiB a year at 10^6 X-Wing
   entries a day, and 7.2 TiB for FrodoKEM-1344.
-- registering an ERC-6538 entry that lists X-Wing then ML-KEM-1024 (2,825 bytes) cost 9,996,732
-  gas, and an entry holding the 31-byte commitment instead cost 129,605 gas, on a local chain with
+- registering an ERC-6538 entry that lists X-Wing then ML-KEM-1024 (2,825 bytes) cost 9,996,708
+  gas, and an entry holding the 31-byte commitment instead cost 129,593 gas, on a local chain with
   the state gas proposed in [EIP-8037](https://eips.ethereum.org/EIPS/eip-8037), which mainnet
-  does not have (record `2026-11-30-erc-behaviour-tests-5.json`, at `1f12ffc`).
+  does not have (record `2026-12-16-erc-behaviour-tests.json`, at `c3eeb13`). Gas varies by up to
+  about 200 between runs, with the zero bytes of random keys.
 - with a 52-byte note, the draft's envelopes are 1,190 bytes under X-Wing and 1,638 under
   ML-KEM-1024.
 
@@ -893,6 +894,62 @@ makes.
 - implementers: offer seeded key generation and fixed encapsulation randomness, and publish proofs
   that anyone can re-run with pinned tools.
 
+### 14.1 A checklist for a privacy protocol
+
+The same reading, as steps for a team that runs a privacy protocol today. The first three need no
+new cryptography; each later one cites the section it rests on.
+
+Audit what is fixed:
+
+1. list every place the protocol fixes its KEM: a ciphertext field of fixed size in a contract
+   (Railgun's shield takes `bytes32[3]` plus a 32-byte key), encryption proved inside a circuit, an
+   address format with a length limit, and a registry entry tied to one scheme. On day 0 each of
+   these takes weeks to months to change, and the rest of the swap does not (Section 11).
+2. count the ciphertexts the protocol has already stored on chain and how many it adds a day. No
+   later change protects them (Sections 2.2 and 5).
+3. give a test attacker a decrypted note without the spending key and check that nothing it signs
+   or proves is accepted. If that holds, a KEM break costs privacy and leaves funds alone
+   (Sections 2.3 and 10.2).
+
+Change the format once:
+
+4. put a 1-byte suite id in front of every ciphertext, bind it into the key derivation, and have
+   wallets skip an unknown suite without an error (Sections 6.2 and 10.2).
+5. carry the post-quantum ciphertext in a variable-length field that the contract binds by its
+   hash. In Railgun's memo this added 1,120 calldata bytes and 30,271 gas per output for an
+   ML-KEM-768 hybrid, with the circuit and contracts unchanged (Section 10.2).
+6. let a receiver's key or address carry an ordered list of suites, with a new address version
+   where the length limit requires it. The list's keys made a Railgun address 17,420 characters,
+   and a 31-byte commitment to them keeps it at 177 (Section 10.2).
+7. authorize registry updates from an account that can rotate to a validator that survives a
+   break of ECDSA, and have senders cache the entries they trusted before forgery became possible
+   (Sections 6.2 and 11).
+
+Ship:
+
+8. make a hybrid the default: X-Wing, or the protocol's current ECDH combined with ML-KEM-768
+   where its curve is fixed. When one half breaks, the other keeps the content secret, so the
+   migration can be planned (Sections 10.2 and 11).
+9. ship the backup suite's implementation now and ask receivers to list it ahead of time. In the
+   drill, the 90 prepared receivers switched with no transaction, and the 10 unprepared each
+   needed one and stood out (Section 10.3).
+10. keep to two suites. The suite id is visible, so each extra suite splits receivers into smaller
+    anonymity sets (Sections 3 and 6.2).
+11. use only KEMs with a published proof of IND-CCA and anonymity for ciphertexts that hide their
+    receiver, and implementations with seeded key generation and fixed encapsulation randomness.
+    Test them on NIST's ACVP vectors and the X-Wing draft's vectors and against a second
+    implementation, and check that encapsulation's timing does not depend on the receiver's key
+    (Sections 7 and 9).
+
+Rehearse day 0:
+
+12. watch a canary for each listed suite, decide how often wallets read it, and let a claim
+    trigger only steps each wallet can undo locally (Sections 3 and 6.2).
+13. write the runbook of Section 11 for the protocol, and run it once on a test chain with the
+    team playing the attacker; the dry runs of Section 10 are one template.
+14. before moving ciphertexts out of permanent storage, decide where they go and how a wallet
+    restored from its seed finds its payments (Section 12).
+
 ## 15. How to check this report
 
 Every record named here is in `bench/results/` of the companion repository. Each holds the commit
@@ -903,7 +960,6 @@ it ran at, the command and its inputs, and none is overwritten by a later run.
 | `2026-11-26-bench-kems.json` | `8ae98b7`, in the workspace before the repository existed | KEM timings (liboqs 0.16.0 at `5a1a854`, OpenSSL) |
 | `2026-11-26-erc5564-announcements.json`, `2026-11-26-privacy-ciphertext-census-umbra.json`, `2026-11-26-railgun-commitment-tree-size.json` | `8ae98b7` and `abc5932`, in the same workspace | the census of stored ciphertexts |
 | `2026-11-30-kem-privacy-costs.json` | `40a0570` | the size and scan-cost table |
-| `2026-11-30-erc-behaviour-tests-5.json` | `1f12ffc` | registry gas for a full entry and a commitment |
 | `2026-11-30-wallet-scenarios-5.json` | `ced7eea` | the eight wallet scenarios |
 | `2026-12-01-e2e.json` | `4decb07` | dry run 1 |
 | `2026-12-01-railgun-scenarios-devnode-2.json`, `2026-12-01-railgun-scenarios-hardhat-2.json` | `9a8836a` | dry run 2 |
@@ -916,6 +972,7 @@ it ran at, the command and its inputs, and none is overwritten by a later run.
 | `2026-12-12-lean-spec-check.json` | `80cbb4c` | the protocol and privacy proofs |
 | `2026-12-15-kem-ct-families-2.json` | `75113cf` | the KEM programs' proofs and vector checks |
 | `2026-12-15-kem-ct-rust.json` | `c722a44` | `kem-ct`'s tests and speed |
+| `2026-12-16-erc-behaviour-tests.json` | `c3eeb13` | registry gas for a full entry and a commitment |
 
 The draft standard is `erc/erc-agile-kem-suites.md` in the same repository, and copies of ERC-5564,
 ERC-6538 and ERC-8441 (CC0) are next to it.
