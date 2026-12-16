@@ -7,8 +7,8 @@ ends with commands, exercises and the security proofs. Reading takes about two h
 
 It does not cover `spec/kem`, a separate package with its own `README.md` and `REVIEW.md`: the KEM
 specifications, the constant-time programs, and the proofs that the ML-KEM and X-Wing programs
-compute their specifications (`mlkem_refines` and `xwing_refines` in
-`spec/kem/KemImpl/Correct/Main.lean`).
+compute their specifications on every input where each matrix entry samples within 1,029
+SHAKE128 blocks (`mlkem_refines` and `xwing_refines` in `spec/kem/KemImpl/Correct/Main.lean`).
 
 ## 0. The map
 
@@ -31,7 +31,10 @@ compute their specifications (`mlkem_refines` and `xwing_refines` in
 | `spec/vcvio/Privacy/XWingANO.lean` | X-Wing's ANO-CCA in the random oracle model, from its IND-CCA and its first half's anonymity, proved | |
 | `spec/vcvio/Privacy/XWingPCA.lean` | the same from its IND-CCA, its first half's anonymity with a plaintext-checking oracle and a decapsulation-collision term, proved | |
 | `spec/vcvio/Privacy/MLKEMCollision.lean` | that collision term for ML-KEM, on VCVio's model of FIPS 203's internal algorithms, from the collision resistance of ML-KEM's shared-secret derivation, proved | |
+| `spec/vcvio/Privacy/OpenAno.lean` | a KEM's anonymity with the challenge also decapsulated under both keys, from its IND-CCA, ANO-CCA and rejection pseudorandomness, proved; X-Wing's ANO-CCA with that bound in place | |
 | `spec/vcvio/Privacy/Unlinkability.lean` | SAP receiver unlinkability for one payment, proved for a suite's KEM in the standard model | |
+| `spec/vcvio/Privacy/UnlinkabilityROM.lean` | the same for a KEM that queries a random oracle, and for X-Wing's suite, proved | |
+| `spec/vcvio/Privacy/SaltedFO.lean` | salted FrodoKEM's transform in the random oracle model; its key-revealing ANO-CCA from its IND-CCA and ciphertext-only anonymity, proved | |
 | `spec/vcvio/Privacy/Toy.lean`, `spec/vcvio/SwapERC.lean` | toy suites of the ERC's type, and a measured swap into them (commit `346722b`) | |
 
 Everything in `spec/lean` is proved, for functional correctness only. The VCVio layer proves a
@@ -403,11 +406,13 @@ sap a kc=0 ec=0 ssk=11 ct=0 tag=0 stealth=11 scan=true key=11 wrong=true
 
 `wallet/src/toy.rs` ports the toys to Rust and runs them through the crate's generic SAP and pool
 code; `wallet/tests/differential.rs` compares the lines with Lean's recorded output
-(`wallet/tests/fixtures/lean_trace.txt`), and `wallet/scripts/differential.py` reruns both. A match
-shows the crate computes what the specification computes on those inputs, and proves nothing about
-the Rust code. The `wrong=` column, a scan with a wrong key, is `true` on 57 lines because the toys
-are insecure: with `ec = 0`, the wrong key `kc + 1` decapsulates toy A's ciphertext `kc` to
-`kc - (kc + 1) = 0`, the right secret. Correctness says nothing about wrong keys.
+(`wallet/tests/fixtures/lean_trace.txt`), and `wallet/scripts/differential.py` reruns both; its
+latest record, `bench/results/2026-12-16-differential-trace.json` at `c3eeb13`, has 364 lines
+from each and none different. A match shows the crate computes what the specification computes
+on those inputs, and proves nothing about the Rust code. The `wrong=` column, a scan with a
+wrong key, is `true` on 57 lines because the toys are insecure: with `ec = 0`, the wrong key
+`kc + 1` decapsulates toy A's ciphertext `kc` to `kc - (kc + 1) = 0`, the right secret.
+Correctness says nothing about wrong keys.
 
 ### 2.13 A second protocol shape: `Option` and the pool
 
@@ -1234,7 +1239,7 @@ From `spec/vcvio/README.md`, with the Lean names `spec/check_spec.py` records. T
 | X25519 (a DH KEM over a module) is correct | proved | `dhKEM_correct` |
 | X25519's ciphertext does not depend on the receiver's key; the ciphertext-only ANO-CPA experiment is the same computation for both keys | proved, no hardness assumption | `dhKEM_ciphertext_eq`, `dhKEM_ciphertext_indep`, `dhKEM_ano_experiment_ciphertextOnly` |
 | X-Wing is correct if ML-KEM-768 is | proved | `xwingSuite` (by `hybridFn_correct`) |
-| ML-KEM's correctness | assumed (a hypothesis) | `hM` in `xwingSuite`, `mlkem1024Suite` |
+| ML-KEM's correctness | assumed (a hypothesis); `spec/kem` proves that its ML-KEM programs compute FIPS 203's algorithms, which does not give this perfect correctness | `hM` in `xwingSuite`, `mlkem1024Suite` |
 | ML-KEM-768's and ML-KEM-1024's IND-CCA and ANO-CCA | assumed, cited (FIPS 203 and HHK17; ePrint 2022/1696 and the FIPS 203 conditions of CRYPTREC-EX-3502-2025) | `mlkem1024Suite` through `ERCSuite.ofCited` |
 | X-Wing's IND-CCA, the suite's field, in the random oracle model, from either half: ML-KEM-768's IND-CCA alone, or X25519's strong Diffie-Hellman with ML-KEM-768's C2PRI | proved; the oracle classical | `xwingSuite`, `xwingSuite_ind_bound`, from `XWingROM.xwing_indcca_of_x25519` and `XWingROM.xwing_indcca_of_mlkem` with `min_add_le_add_max`; the model's equations `fn_keygen`, `fn_encaps`, `fn_decaps` |
 | X-Wing's ANO-CCA, the suite's field, in the random oracle model, from X-Wing's IND-CCA and ML-KEM-768's anonymity with the challenge ciphertext also decapsulated under both keys | proved; the oracle classical | `xwingSuite`'s `ano_cca`, from `xwing_ano_cca` and `XWingROM.xwing_anocca` |
@@ -1280,7 +1285,7 @@ lake env lean SwapERC.lean    # prints nothing when the check passes
 cd ../..
 
 # Everything at once, recorded in bench/results/<date>-lean-spec-check.json.
-python3 spec/check_spec.py /root/.elan/bin/lake --swap 75ec0de --privacy --erc-swap 346722b
+python3 spec/check_spec.py "$(command -v lake)" --swap 75ec0de --privacy --erc-swap 346722b
 ```
 
 The first `lake build` in `spec/vcvio` compiles VCVio and takes a while, and VCVio and Mathlib take

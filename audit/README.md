@@ -3,7 +3,9 @@
 This folder is for an auditor of the suites draft (`erc/erc-agile-kem-suites.md`) and its
 reference implementation. It does not repeat the material in the other folders. It says what is
 claimed, where each claim is proved or tested, where one layer meets the next without a proof,
-what the results rest on, and where to look first.
+what the results rest on, and where to look first. Nothing is proved or tested in this folder
+itself: the proofs and tests are in `spec/` and `wallet/`, and their results are records in
+`bench/results/`. `background/glossary.md` defines terms used across the repository.
 
 Nobody outside this repository has reviewed any of it. No key that protects real funds should go
 through this code before a review.
@@ -13,7 +15,7 @@ through this code before a review.
 | `claims.md` | each claim the draft and the code make, with the Lean theorem, the code and the record behind it, and what is missing |
 | `seams.md` | the places where one layer meets the next without a proof: paper to Lean, Lean model to bytes, Lean programs to Rust, Rust to machine code, crate to wallet |
 | `trust-base.md` | what every result rests on: Lean's kernel and axioms, the pinned libraries, the cited papers, the assumptions stated in Lean, the leakage model, the tools |
-| `evidence.md` | every record the claims cite, with its commit, and whether its inputs changed since |
+| `evidence.md` | every record the claims cite, with its commit, and the commands that re-run them |
 | `focus.md` | a checklist ordered by risk, and the open items |
 | `check.py` | checks this folder against the repository: paths, theorem names, records and their freshness |
 

@@ -33,8 +33,9 @@ The theorems are only as good as their statements. These are the definitions the
   `MLKEMCollision.lean` (`mlkem`, `keyFn`, `hk`) and `Unlinkability.lean` (`unlinkGame`)
 - the suite type and its model: `ERCSuite` and `SecModel` (`spec/vcvio/Privacy/Suite.lean`)
 - the protocol model: `spec/lean/PQSAP.lean`, `spec/lean/Lists.lean`
-- the leakage model and the theorem statements of the constant-time layer, pinned as Lean prints
-  them in `spec/kem/Checks/Statements.lean`; `spec/kem/REVIEW.md`, items 1 to 4
+- the leakage model, the constant-time theorem statements and the correctness statements
+  (`mlkem_refines`, `xwing_refines`, `RefinesOn` and the domains), pinned as Lean prints them in
+  `spec/kem/Checks/Statements.lean`; `spec/kem/REVIEW.md`, items 1 to 4
 - the specifications in `spec/kem/KemSpec` (item 5)
 
 ## Cited results
@@ -76,13 +77,14 @@ X-Wing's key generation, encapsulation and decapsulation do not pass; ML-KEM's t
 do. Speculative execution, power, electromagnetic emission and cache effects finer than the exact
 index are outside the model. Power analysis is a practical threat to unmasked ML-KEM: Nie et al.
 (ePrint 2026/3166) recover keys from one power trace of key generation on a Cortex-M4, targeting
-the forward NTT of `s` and `e` (`spec/kem/README.md`, "Power and electromagnetic side channels").
+the forward NTT of `s` and `e` (`spec/kem/README.md`, "What the model does not cover").
 
 ## Code that is trusted without a proof
 
 - the printer `spec/kem/CT/EmitRust.lean`, and the hand-written `spec/kem/rust/src/ct.rs` (the
   barrier, the index conversion, division as Lean defines it, the overwriting of buffers) and
   `spec/kem/rust/src/lib.rs` (the API, the byte conversion, the input checks)
+- the C printer `spec/kem/CT/EmitC.lean`, whose output the memcheck and sanitizer runs test
 - the wallet's own code (`wallet/src`), which is tested, not proved
 - the scripts that write the records (`spec/kem/record.py`, `spec/kem/rust/record.py`,
   `spec/check_spec.py`, `wallet/scripts/differential.py`) and `spec/kem/check.py`

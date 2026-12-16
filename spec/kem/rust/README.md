@@ -4,6 +4,13 @@ ML-KEM-768 and ML-KEM-1024 (FIPS 203) and X-Wing (draft-connolly-cfrg-xwing-kem-
 that `lake exe emit-rust` (`CT/EmitRust.lean`) prints from the constant-time programs in
 `spec/kem/KemImpl`. The wallet's suites `0x01` and `0x03` run it (`wallet/src/suites/`).
 
+Lean proves that the programs' traces depend only on their public inputs and on the values they
+publish on purpose, and that the programs return what the Lean specifications return on every
+input where each matrix entry samples within 1,029 SHAKE128 blocks ("What is proved, and of
+what"). The Rust itself is tested: `python3 spec/kem/rust/record.py <vector root>` runs the
+tests ("Tests") and writes a record; the latest is `bench/results/2026-12-15-kem-ct-rust.json`,
+at `c722a44`, and the generated files have not changed since.
+
 Nobody outside this repository has reviewed it. Do not use it with real keys before someone has.
 
 - `src/gen/` is generated: one Rust function per program, statement for statement. Every value is
@@ -89,7 +96,9 @@ python3 spec/kem/rust/record.py <vector root>
 
 It takes 5.9 to 8.8 times libcrux's time (`bench/results/2026-12-15-kem-ct-rust.json`). The
 wallet's tests compare it with SymCrypt's ML-KEM-1024 and with Jazzline's and libcrux-kem's
-X-Wing, and `wallet/src/bin/kemdiff.rs` with Go, BoringSSL and noble-post-quantum.
+X-Wing, and `wallet/src/bin/kemdiff.rs` with Go, BoringSSL and noble-post-quantum
+(`bench/results/2026-12-16-wallet-cargo-test.json` and `2026-12-16-kem-differential.json`, at
+`c3eeb13`).
 
 ## Where the barriers go
 
@@ -111,10 +120,10 @@ rare branch publishes. Thus:
 
 This policy is stricter than the theorems' own for encapsulation and decapsulation, which take
 the receiver's key and the ciphertext as public. Memcheck marks them undefined too, and reports
-nothing. Note that two steps here are not proved. The `check` that accepts the policy runs as compiled Lean
-when the files are printed, not in the kernel. And nothing proves that the printer puts a barrier
-on every secret operation: a printer bug that dropped one would show only if rustc then branched
-on that value or used it as an address, on the path memcheck ran.
+nothing. Note that two steps here are not proved. The `check` that accepts the policy runs as
+compiled Lean when the files are printed, not in the kernel. And nothing proves that the
+printer puts a barrier on every secret operation: a printer bug that dropped one would show only
+if rustc then branched on that value or used it as an address, on the path memcheck ran.
 
 Until `2f5b88c` every read and every computed value had a barrier. That cost 2.02 to 2.12 times
 the time of the build without barriers for ML-KEM and 1.23 to 1.42 for X-Wing
@@ -245,7 +254,11 @@ Four things account for most of it.
   and every loop steps a `u64` range. Without barriers the loop counters (`core::iter::range`)
   are 10 to 13 percent of ML-KEM's instructions and the array accesses 10 to 14 percent.
 
-Ways to make it faster, roughly from the cheapest change to the most expensive:
+A faster Lean program is proved correct against `RefinesOn` (`KemSpec/Refine.lean`): a proof
+that it refines the current one (`progMLKEM p`, `progXWing`) on the same domain gives, with
+`mlkem_refines` or `xwing_refines` and `RefinesOn.trans`, that it refines the specification. Its
+constant-time and recipient-key theorems are separate. Ways to make it faster, roughly from the
+cheapest change to the most expensive:
 
 1. Barriers only on values that can be secret. Done in `2f5b88c` and `c722a44` ("Where
    the barriers go"), each through `scripts/optimize.py`: ML-KEM-768's encapsulation went from

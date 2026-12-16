@@ -25,7 +25,7 @@ The two public keys together are the **stealth meta-address**. On Ethereum it is
 ERC-5564 (Final, 2022) has two parts: a scheme-independent announcer contract, and the first
 scheme, `schemeId` 1, on secp256k1.
 
-**The announcer** is a singleton at `0x55649E01B5Df198D18D95b5cc5051630cfD45564` on every chain
+The announcer is a singleton at `0x55649E01B5Df198D18D95b5cc5051630cfD45564` on every chain
 (deployed with `CREATE2`). It has one function and one event:
 
 ```solidity
@@ -44,7 +44,7 @@ the amount or token id. These bytes are the sender's claim: nothing checks them.
 its id. A scheme with `n`-byte public keys uses an `n`-byte meta-address (one key for both roles)
 or a `2n`-byte one (spending key, then viewing key).
 
-**Scheme 1** (secp256k1 with view tags). The sender:
+In scheme 1 (secp256k1 with view tags), the sender:
 
 1. draws an ephemeral key `p_eph` and computes `P_eph = p_eph·G`;
 2. computes the shared secret `s = p_eph·P_view` and hashes it, `s_h = h(s)`;
@@ -61,8 +61,8 @@ says lowers the security margin from 128 to 124 bits, for privacy only.
 
 The ERC's security section names two issues that every later scheme inherits:
 
-- **spam.** Anyone can announce, and scanning costs the receiver work that no gas pays for.
-- **funding.** A stealth address that receives tokens needs ETH for gas. Whoever funds it is
+- spam: anyone can announce, and scanning costs the receiver work that no gas pays for.
+- funding: a stealth address that receives tokens needs ETH for gas. Whoever funds it is
   linked to it, so the ERC suggests that senders attach a little ETH.
 
 ## ERC-6538: the registry

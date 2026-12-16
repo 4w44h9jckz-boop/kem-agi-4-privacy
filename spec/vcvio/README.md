@@ -2,22 +2,27 @@
 
 A Lake package on [VCVio](https://github.com/Verified-zkEVM/VCV-io) at `0ac1b41` (Lean 4.36.0,
 Mathlib through VCVio's pin) that imports the core model in `spec/lean` by path. It follows
-Section 2.2 of `erc/erc-agile-kem-suites.md`, which since `c43bf11` requires every suite's KEM to
-be IND-CCA and ANO-CCA with published proofs.
+Section 2.2 of `erc/erc-agile-kem-suites.md`, which requires every suite's KEM to be IND-CCA and
+ANO-CCA with published proofs. It defines the ERC's suite type, `ERCSuite`, and proves, in the
+classical random oracle model, X-Wing's IND-CCA from either half, its ANO-CCA, and receiver
+unlinkability for one payment, each from named assumptions; ML-KEM's own IND-CCA and ANO-CCA are
+cited as assumptions. The table under "Proved, assumed and open" gives each term's status, and
+`spec/TUTORIAL.md` walks through the package for a reader new to Lean.
 
 ```bash
-cd spec/vcvio && /root/.elan/bin/lake update && /root/.elan/bin/lake build
+cd spec/vcvio && lake update && lake build
 ```
 
 ```bash
-python3 spec/check_spec.py /root/.elan/bin/lake --privacy
+python3 spec/check_spec.py "$(command -v lake)" --privacy
 ```
 
 `lake update` fetches VCVio and Mathlib's prebuilt cache. `check_spec.py --privacy` builds the
 package (`PrivacyChecks/Axioms.lean` fails the build if any declaration under `Privacy/` rests on
 an axiom other than Lean's standard three), runs `Axioms.lean` and records the table of terms
 below in `bench/results/`. The latest record is `bench/results/2026-12-12-lean-spec-check.json`,
-at `80cbb4c`: every check passes, and every declaration rests only on Lean's standard axioms. No assumption is an `axiom` or a `sorry`.
+at `80cbb4c`: every check passes, and every declaration rests only on Lean's standard axioms. No
+assumption is an `axiom` or a `sorry`.
 
 | file | contents |
 |---|---|
@@ -64,7 +69,7 @@ hash by a random oracle, but cannot swap in another KEM.
 | X25519 (a DH KEM over a module) is correct | proved |
 | X25519's ciphertext does not depend on the receiver's key; the ciphertext-only ANO-CPA experiment is the same computation for both keys | proved, no hardness assumption |
 | X-Wing is correct if ML-KEM-768 is | proved |
-| ML-KEM's correctness | assumed (a hypothesis) |
+| ML-KEM's correctness | assumed (a hypothesis): perfect correctness of an abstract KEM. `spec/kem` proves that its ML-KEM programs compute FIPS 203's algorithms, which does not give this property |
 | ML-KEM-768's and ML-KEM-1024's IND-CCA and ANO-CCA | assumed, cited: FIPS 203 and HHK17; Maram and Xagawa (ePrint 2022/1696) and the FIPS 203 conditions of CRYPTREC-EX-3502-2025 |
 | X-Wing's IND-CCA, the suite record's field, in the random oracle model | proved (`xwingSuite`, from `XWingROM.xwing_indcca_of_x25519` and `XWingROM.xwing_indcca_of_mlkem`), from either half: ML-KEM-768's IND-CCA alone, or X25519's strong Diffie-Hellman with ML-KEM-768's C2PRI; the slack is the larger guessing term, at most `max (q₁ / \|F\|) ((q₁ + q₂) / \|SS\|)` (`xwingSuite_ind_bound`); the oracle is classical |
 | X-Wing's ANO-CCA, the suite record's field, in the random oracle model | proved (`xwingSuite`, from `XWingROM.xwing_anocca`), from X-Wing's IND-CCA and ML-KEM-768's anonymity with the challenge ciphertext also decapsulated under both keys (`openAnoAdvantage`), nothing on X25519; the oracle is classical. With `openAnoAdvantage` bounded as in the next row, it rests on X-Wing's IND-CCA and ML-KEM-768's IND-CCA, ANO-CCA and rejection pseudorandomness (`OpenAno.xwing_anocca_std`, and on the suite's terms `OpenAno.xwingSuite_ano_bound`). Bao and Pan (ePrint 2026/396, full version) prove it on paper in the classical random oracle model: from ML-KEM-768's IND-CCA, WCPR-CCA and weak anonymity (their Corollary 1), or, without ML-KEM-768's IND-CCA, from its wANO-PCA and C2PRI and X25519's strong Diffie-Hellman (Corollary 2) |

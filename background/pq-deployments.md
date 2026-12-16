@@ -36,8 +36,7 @@ ERC-5564's `schemeId` and the draft's suite ids play the same role.
 
 Not re-checked: Firefox has offered X25519MLKEM768 by default since late 2024, and Mozilla
 reported 52% of Firefox TLS handshakes protected on 3 Dec 2026 (its page refused our fetch).
-Apple's CryptoKit in OS 26 adds ML-KEM and an X-Wing HPKE ciphersuite, the only shipped X-Wing
-the research found, outside TLS.
+Apple's CryptoKit in OS 26 adds ML-KEM and an X-Wing HPKE ciphersuite.
 
 ## 2. What governments and standards bodies ask for
 
@@ -97,16 +96,16 @@ to ML-KEM, and OpenSSH's change from sntrup761 to ML-KEM.
   keeping Kyber "risks ossification", and it is "too big" to send two post-quantum key shares
   ([Google, 13 Sep 2024](https://security.googleblog.com/2024/09/a-new-path-for-kyber-on-web.html)).
   Go removed the draft one release after enabling it.
-- Servers carried the overlap: they had to accept both codepoints while old clients updated. The
+- servers carried the overlap: they had to accept both codepoints while old clients updated. The
   IETF marked the draft codepoints obsolete in RFC 10024 in August 2026, about two years after
   Chrome dropped them.
 - OpenSSH changed its default and kept sntrup761. It then added warnings when a connection
   negotiates key agreement that is not post-quantum, "due to the risk of 'store now, decrypt
   later' attacks" ([release notes](https://www.openssh.org/releasenotes.html)).
-- Signal let SPQR downgrade, so that a new client can still talk to an old one, and stops a
+- Signal lets SPQR downgrade, so that a new client can still talk to an old one, and stops a
   middleman from forcing it: the SPQR data is covered by "the message-wide authentication code"
   ([Signal](https://signal.org/blog/spqr/)).
-- No deployment checked has removed a post-quantum KEM. Only classical algorithms and pre-standard
+- no deployment checked has removed a post-quantum KEM. Only classical algorithms and pre-standard
   drafts were removed.
 
 The slow side is always the one that holds keys or serves others. Clients changed in a release;
@@ -124,22 +123,19 @@ transitions show the same spread:
 
 This section is our reading of the record above, not a claim any source makes.
 
-- The first scheme is the one that counts. TLS and SSH could switch quickly because their
-  keys are ephemeral and every connection negotiates again. Signal and OpenPGP can ratchet
-  forward or re-encrypt. A payment posted onchain can do neither, so the scheme used when it is
-  posted protects it for as long as the chain exists. A KEM change protects future payments only.
-- The scheme belongs in the receiver's key. Every store-and-forward system above puts the
-  KEM's identity in the published key and gives a change a new identifier. The draft's suite ids
-  do the same.
-- Receivers are the slow side. A receiver's registration plays the role the server plays on
-  the web. ERC-8441 measured 964,737 gas for a first registration. Wallets that register a new
+- TLS and SSH could switch quickly because their keys are ephemeral and every connection
+  negotiates again. Signal and OpenPGP can ratchet forward or re-encrypt. A payment posted
+  onchain can do neither, so the scheme used when it is posted protects it for as long as the
+  chain exists, and a KEM change protects future payments only.
+- every store-and-forward system above puts the KEM's identity in the published key and gives a
+  change a new identifier. The draft's suite ids do the same.
+- a receiver's registration plays the role the server plays on the web, so receivers are the
+  slow side. ERC-8441 measured 964,737 gas for a first registration. Wallets that register a new
   suite when they update, as Signal clients upload new prekeys, would shorten the slow side.
-- The registration is the downgrade policy. A sender has no handshake to protect. What the
-  receiver registered is the only authenticated statement of what it accepts, which matches the
+- a sender has no handshake to protect. What the receiver registered is the only authenticated
+  statement of what it accepts, so the registration sets the downgrade policy. This matches the
   EU roadmap's warning about negotiation and the draft's sender rules.
-- Long-lived keys point to level 5. iMessage and OpenPGP define level-5 options for keys that
-  stay published; NSA allows only ML-KEM-1024. The draft already lists ML-KEM-1024 as suite
-  `0x03`.
-- A replacement KEM needs its anonymity checked. TLS needs only IND-CCA from a KEM. A stealth
-  payment also needs the ciphertext not to point at its receiver (`kems.md`), so each new suite
-  needs that result before it is listed.
+- iMessage and OpenPGP define level-5 options for keys that stay published, and NSA allows only
+  ML-KEM-1024. The draft already lists ML-KEM-1024 as suite `0x03`.
+- TLS needs only IND-CCA from a KEM. A stealth payment also needs the ciphertext not to point at
+  its receiver (`kems.md`), so each new suite needs that anonymity result before it is listed.

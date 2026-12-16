@@ -6,30 +6,31 @@ commit it ran on, the command and its inputs. A record is evidence for the code 
 
 ## The records
 
-| Record | What it shows | Claims |
-|---|---|---|
-| `2026-12-12-lean-spec-check.json` | `spec/lean` and `spec/vcvio` build; every listed theorem and its axioms; the pins of VCVio and Mathlib | C1 to C7 |
-| `2026-12-15-kem-ct-families-2.json` | `spec/kem` builds with its checks; every vector check; the theorem inventory and axioms, the correctness theorems among them; the C printed from the programs under memcheck and the sanitizers | C9 to C11 |
-| `2026-12-15-kem-ct-rust.json` | kem-ct against the Lean interpreter, the vectors and libcrux; memcheck with and without the barriers; WebAssembly; speed | C9, C11, C13 |
-| `2026-12-11-kem-loop-bounds-2.json` | the probability that SampleNTT's five blocks fall short, and the other loop bounds | C9 |
-| `2026-12-10-kem-constants.json` | the constants of the specifications recomputed from their definitions | C11 (S3) |
-| `2026-12-16-kem-differential.json` | the wallet's KEMs against Go, BoringSSL and noble-post-quantum, and in process against SymCrypt, Jazzline and libcrux | C11, C12 |
-| `2026-12-16-wallet-suites.json` | suites `0x01` and `0x03` on kem-ct: correctness on 10,000 cases, sizes, timings | C1 |
-| `2026-12-16-wallet-cargo-test.json` | the wallet's 46 tests, the conformance vectors and X-Wing's draft vectors among them; the vectors regenerated | C3, C14 |
-| `2026-12-16-differential-trace.json` | the wallet's protocol code against the Lean model's trace, on the toy suites | C14 (S8) |
-| `2026-12-16-erc-behaviour-tests.json` | the draft's behavior tests on the test chain | C3, C14 |
-| `2026-12-16-wallet-scenarios.json` | the swap scenarios on the test chain | C3 |
-| `2026-12-16-e2e.json` | the end-to-end run on the test chain | C14 |
+| Record | Commit | What it shows | Claims |
+|---|---|---|---|
+| `2026-12-12-lean-spec-check.json` | `80cbb4c` | `spec/lean` and `spec/vcvio` build; every listed theorem and its axioms; the pins of VCVio and Mathlib | C1 to C7 |
+| `2026-12-15-kem-ct-families-2.json` | `75113cf` | `spec/kem` builds with its checks; every vector check; the theorem inventory and axioms, the correctness theorems among them; the C printed from the programs under memcheck and the sanitizers | C9 to C11 |
+| `2026-12-15-kem-ct-rust.json` | `c722a44` | kem-ct against the Lean interpreter, the vectors and libcrux; memcheck with and without the barriers; WebAssembly; speed | C9, C11, C13 |
+| `2026-12-11-kem-loop-bounds-2.json` | `e478505` | the probability that SampleNTT's five blocks fall short, and the other loop bounds | C9 |
+| `2026-12-10-kem-constants.json` | `b538f3b` | the constants of the specifications recomputed from their definitions | C11 (S3) |
+| `2026-12-16-kem-differential.json` | `c3eeb13` | the wallet's KEMs against Go, BoringSSL and noble-post-quantum, and in process against SymCrypt, Jazzline and libcrux | C11, C12 |
+| `2026-12-16-wallet-suites.json` | `c3eeb13` | suites `0x01` and `0x03` on kem-ct: correctness on 10,000 cases, sizes, timings | C1 |
+| `2026-12-16-wallet-cargo-test.json` | `c3eeb13` | the wallet's 46 tests, the conformance vectors and X-Wing's draft vectors among them; the vectors regenerated | C3, C14 |
+| `2026-12-16-differential-trace.json` | `c3eeb13` | the wallet's protocol code against the Lean model's trace, on the toy suites | C14 (S8) |
+| `2026-12-16-erc-behaviour-tests.json` | `c3eeb13` | the draft's behavior tests on the test chain | C3, C14 |
+| `2026-12-16-wallet-scenarios.json` | `c3eeb13` | the swap scenarios on the test chain | C3 |
+| `2026-12-16-e2e.json` | `c3eeb13` | the end-to-end run on the test chain | C14 |
 
 ## The wallet's records on kem-ct
 
-When this folder was written, the wallet's protocol records ran before suites `0x01` and `0x03`
-moved to kem-ct (`c233c93`), and its timing and differential records before `1592a91`,
-`2f5b88c` and `c722a44` changed `spec/kem/rust/src/lib.rs`. All of them were re-run at `c3eeb13`
-from a clean worktree, with `cargo test` in `wallet/` (`2026-12-16-*`): every check and test
-passed. The earlier records stay in `bench/results/`; `wallet/README.md` lists them.
+The wallet's records (`2026-12-16-*`) and `cargo test` in `wallet/` were re-run at `c3eeb13`
+from a clean worktree, after suites `0x01` and `0x03` moved to kem-ct (`c233c93`) and `1592a91`,
+`2f5b88c` and `c722a44` changed `spec/kem/rust/src/lib.rs`. Every check and test passed. The
+earlier records stay in `bench/results/`; `wallet/README.md` lists them.
 
 ## Re-running
+
+Each command runs from the repository root.
 
 The Lean protocol model and the privacy proofs (fetches VCVio and Mathlib's cache):
 
@@ -83,6 +84,14 @@ cd wallet && cargo run --release --bin measure
 
 ```bash
 cd wallet && cargo run --release --bin erc_behaviours
+```
+
+```bash
+cd wallet && cargo run --release --bin scenarios
+```
+
+```bash
+cd wallet && cargo run --release --bin e2e
 ```
 
 ```bash

@@ -19,10 +19,10 @@ ECDH fits the same shape: the receiver's viewing key is `ek`, the sender's ephem
 
 ## Two security properties, and why a stealth address needs both
 
-- **IND-CCA** (indistinguishability under chosen-ciphertext attack). Given `ek` and a challenge
+- IND-CCA (indistinguishability under chosen-ciphertext attack). Given `ek` and a challenge
   ciphertext, an adversary cannot tell its `ss` from random, even if it may ask for the
   decapsulation of any other ciphertext. This keeps `ss`, and so the stealth address, secret.
-- **ANO-CCA** (anonymity, also called key privacy or IK-CCA). Given two encapsulation keys and a
+- ANO-CCA (anonymity, also called key privacy or IK-CCA). Given two encapsulation keys and a
   challenge ciphertext made under one of them, an adversary cannot tell which, even with
   decapsulation queries under both keys.
 
@@ -34,10 +34,10 @@ draft's Section 2.2 admits a KEM as a suite only with published proofs of both.
 
 Two more properties come up in the repository:
 
-- **implicit rejection.** ML-KEM's `Decaps` never fails: on an invalid ciphertext it returns a
+- implicit rejection. ML-KEM's `Decaps` never fails: on an invalid ciphertext it returns a
   pseudorandom value derived from a secret `z`. So a scanner cannot treat a successful
   decapsulation as a match, and it has to compare the derived address.
-- **C2PRI** (ciphertext second-preimage resistance). It is hard to find a second ciphertext that
+- C2PRI (ciphertext second-preimage resistance). It is hard to find a second ciphertext that
   decapsulates to the same secret as a given one. X-Wing relies on it for ML-KEM so that its
   combiner can leave out ML-KEM's ciphertext (below).
 
@@ -69,7 +69,7 @@ its suite `0x01`, X-Wing, contains ML-KEM-768.
 X-Wing (IETF draft `draft-connolly-cfrg-xwing-kem`, not yet an RFC) is a fixed hybrid of
 ML-KEM-768 and X25519, with a 32-byte seed as its secret key:
 
-```
+```text
 ss = SHA3-256(ss_M || ss_X || ct_X || pk_X || XWingLabel)
 ```
 
@@ -89,18 +89,19 @@ that also hashes the ML-KEM ciphertext and both keys (the shape of NIST SP 800-2
 ML-KEM and X-Wing both rest on Module-LWE, so one break of structured lattices would take out both
 of the draft's suites. The candidates from other foundations:
 
-- **FrodoKEM**, on plain LWE (no ring structure). The salted variant, FrodoKEM-640-AES, has a
+- FrodoKEM, on plain LWE (no ring structure). The salted variant, FrodoKEM-640-AES, has a
   9,752-byte ciphertext and a 16-byte secret, and allows reusing a key pair, which a registry
   needs. ISO/IEC 18033-2 Amd 2:2026 standardizes FrodoKEM but not the 640 parameter set, so the
   draft follows the FrodoKEM Internet-Draft. The draft's candidate suite pairs it with
   ML-KEM-768 (Section 2.1); it stays a candidate until the salted variant is shown anonymous.
-- **HQC**, a code-based KEM that NIST selected for standardization in 2025.
-- **Classic McEliece**, also code-based. It is measured in `bench/` but left out of the
+- HQC, a code-based KEM that NIST selected for standardization in 2025.
+- Classic McEliece, also code-based. It is measured in `bench/` but left out of the
   comparison, since it has no unconditional anonymity proof.
 
 ## What is known about anonymity
 
-The draft's Security Considerations ("Anonymity of each suite") are the reference. In short:
+This summarizes the draft's Security Considerations ("Anonymity of each suite"), which give each
+result's conditions:
 
 - round-3 Kyber is anonymous in the QROM (Maram and Xagawa, ePrint 2022/1696). FIPS 203 changed
   Kyber, so the result needs to be carried over.
@@ -117,7 +118,8 @@ The draft's Security Considerations ("Anonymity of each suite") are the referenc
   (their Lemma 1). The quantum random oracle model is open. `spec/vcvio` machine-checks two routes
   in the classical random oracle model, neither using X25519: from ML-KEM-768's anonymity with the
   challenge also decapsulated under both keys, and from its wANO-PCA and the collision resistance
-  of its shared-secret derivation (`spec/vcvio/README.md`).
+  of its shared-secret derivation and of its hash of the encapsulation key
+  (`spec/vcvio/README.md`).
 - round-3 FrodoKEM is anonymous (Grubbs, Maram and Paterson, ePrint 2021/708); the salted variant
   is not yet shown to be.
 

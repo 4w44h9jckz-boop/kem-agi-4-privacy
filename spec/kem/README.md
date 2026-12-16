@@ -4,7 +4,13 @@ This package holds, for each KEM family the suites draft considers, an executabl
 specification written from the standard and an implementation in a small language whose
 leakage Lean models. Each implementation comes with a theorem that it is constant time. It
 uses core Lean only (no Mathlib), `leanprover/lean4:v4.36.0`. For ML-KEM and X-Wing there is
-also a theorem that the implementation computes the specification.
+also a theorem that the implementation computes the specification, on every input where each
+entry of the matrix `Â` samples within 1,029 SHAKE128 blocks; an entry needs more with
+probability 2^-275,393.57 (`analysis/bounds.py`). The other families' correctness and FIPS 203's
+input checks are tested on vectors, and the printed C and Rust against the interpreter and under
+memcheck. The last full run is `bench/results/2026-12-15-kem-ct-families-2.json`, at `75113cf`:
+every check passed, and of its 1,545 theorems none rests on an axiom beyond Lean's three
+standard ones except 28 that also rest on `bv_decide`'s ("What the build enforces").
 
 Nobody outside this repository has reviewed it. Do not use the programs, or the C and Rust
 printed from them, with real keys.
@@ -71,8 +77,8 @@ axiom, which `#print axioms` lists.
   with gcc and clang at -O2 and -O3 and compares the output with the interpreter's. It then runs
   the binary under valgrind's memcheck with the secret inputs marked undefined, so memcheck
   reports any branch or memory address in the binary that depends on them. Two negative
-  controls (a secret table index and a secret branch) must be flagged. That is a test of one binary on one input, not a proof. Memcheck does not see
-  variable-time instructions such as division.
+  controls (a secret table index and a secret branch) must be flagged. It tests one binary on one
+  input. Memcheck does not see variable-time instructions such as division.
 - Microarchitectural effects outside the leakage model: speculative execution, cache-line
   versus exact-index leakage (the model leaks the exact index, which is stricter), and
   frequency scaling.
@@ -123,7 +129,8 @@ ML-KEM-768 half.
 writes each input into its array, one byte per cell, runs the program and reads the outputs
 back. An optimized implementation, as a Lean function or as a program of `CT/`, is checked the
 same way: it is correct when its `DetKEM` refines `MLKEM.det p` or `XWing.det`, or refines
-`progMLKEM p` or `progXWing` once those are proved (`RefinesOn.trans`).
+`progMLKEM p` or `progXWing` on the same domain, since `mlkem_refines` and `xwing_refines` then
+give the rest (`RefinesOn.trans`).
 
 What `KemImpl/Correct/` proves. The building blocks are proved for any array and variable
 names that pass a decidable condition, which `decide` settles once the names are concrete:
@@ -135,7 +142,7 @@ names that pass a decidable condition, which `decide` settles once the names are
 | SampleNTT's SHAKE128 stream | `Xof.lean` | `run_xofAbsorbS`, `run_xofBlockS_shake` | `shake128` |
 | the matrix `Â` from `ρ` (SampleNTT on each entry) | `GenMatrix.lean` | `genMatrixOK` | `sampleNTT` where it finishes within `sampleBlocks + sampleFuel` blocks |
 | copy, ByteEncode_d, ByteDecode_d (1 ≤ d ≤ 12), SamplePolyCBD | `Codec.lean` | `run_copyS`, `run_encodeS`, `run_decodeS`, `run_cbdS` | FIPS 203 §4.2 |
-| NTT, inverse NTT, Compress, Decompress, add, subtract, dot product | `Poly*.lean` | `run_nttS`, `run_invNttS`, `run_compressS`, `run_decompressS`, `run_addS`, `run_subS`, `run_dotS` | FIPS 203 §4.3 |
+| NTT, inverse NTT, Compress, Decompress, add, subtract, dot product | `Poly*.lean` | `run_nttS`, `run_invNttS`, `run_compressS`, `run_decompressS`, `run_addS`, `run_subS`, `run_dotS` | FIPS 203 §4.3, §4.2.1, §2.4 |
 | X25519 | `X25519*.lean` | `run_x25519` | RFC 7748 |
 | K-PKE.KeyGen, Encrypt, Decrypt; PRF with SamplePolyCBD; ciphertext compare and select | `Kpke*.lean` | `run_kpkeKeyGenS`, `run_kpkeEncryptS`, `run_kpkeDecryptS`, `run_prfCbdS`, `run_memEq`, `run_cmovArr` | FIPS 203 §5 |
 | ML-KEM's `KeyGen_internal`, `Encaps_internal`, `Decaps_internal` | `MLKEM*.lean` | `run_keyGenS`, `run_encapsS`, `run_decapsS` | FIPS 203 §6 |
@@ -183,7 +190,7 @@ sources. The layout of these checks follows the `formal/` directory of leanSPHIN
 - `vectors/gen_kem.sh` builds liboqs's reference code for every KEM covered. It checks liboqs
   against the NIST KAT digests liboqs ships, then runs `vectors/kemvec.c`. That harness
   replaces liboqs's random number generator with SHAKE256 of a fixed label and records every
-  request, so a specification can replay key generation and encapsulation exactly. Each vector
+  request, so a specification can replay key generation and encapsulation byte for byte. Each vector
   also holds a ciphertext with its last byte flipped and the key decapsulation returns for it,
   to test implicit rejection.
 
@@ -219,11 +226,12 @@ the documents").
 
 ## Status
 
-Ten families, each with a specification, a constant-time implementation, a vector check and
-constant-time theorems for every parameter set listed. `check-<family>` runs the specification
-and the constant-time program on the vectors, so a PASS line means both reproduce them. The
-record in `bench/results` has the counts, the commit, the inputs and the hash of every vector
-file.
+Ten families (X25519 counts with X-Wing, and Xiphos with Kopis), each with a specification, a
+constant-time implementation, a vector check and constant-time theorems for every parameter set
+listed. `check-<family>` runs the specification and the constant-time program on the vectors, so
+a PASS line means both reproduce them. The record,
+`bench/results/2026-12-15-kem-ct-families-2.json`, has the counts, the commit, the inputs and the
+hash of every vector file.
 
 | Family | Written from | Parameter sets | Vectors |
 |---|---|---|---|
@@ -324,7 +332,8 @@ them, which the wallet's suites `0x01` and `0x03` run. `rust/record.py` runs its
 interpreter, the vectors and libcrux, under memcheck with two controls, and built for
 WebAssembly (`rust/README.md`). `--features plain` compiles a copy without the barriers, to
 compare: memcheck then reports conditional jumps on ρ in SampleNTT's compaction step, and the
-barriers cost at most 7 percent of the time.
+barriers cost at most 7 percent of the time (`bench/results/2026-12-15-kem-ct-rust.json`, at
+`c722a44`).
 
 ### Gaps
 
@@ -352,5 +361,6 @@ barriers cost at most 7 percent of the time.
 - The receiver's key. Encapsulation policies take the receiver's public key as public.
   FrodoKEM-AES encapsulation depends on it (`check-recipient`, run on FrodoKEM-640-AES; the
   other parameter sets share its code). The other 28 encapsulation programs provably do not,
-  ML-KEM and X-Wing up to a bit set with probability below 2^-257, and neither does ML-KEM's
-  encapsulation key check (`KemImpl/RecipientKey.lean`).
+  ML-KEM and X-Wing up to a bit set with probability 2^-261.24 per matrix entry (below 2^-257 for
+  some entry of a key), and neither does ML-KEM's encapsulation key check
+  (`KemImpl/RecipientKey.lean`).

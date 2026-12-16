@@ -19,7 +19,8 @@ Status: proved for the model, over any KEM that is correct; tested for the code.
 - Lean: `spec/lean/PQSAP.lean` `scan_correct` `spend_correct` `hybrid_correct` `agile_scan_correct`; `spec/lean/Lists.lean` `pay_found` `pay_found_under_chosen`; `spec/vcvio/Privacy/Suite.lean` `erc_pay_found` `erc_pay_found_under_chosen` `ERCSuite.perfectlyCorrect`; `spec/vcvio/Privacy/XWing.lean` `hybridFn_correct` `dhKEM_correct`
 - Code: `wallet/src/sap.rs` `wallet/src/wallet.rs` `wallet/src/kem.rs`
 - Records: `2026-12-16-wallet-suites.json` `2026-12-15-kem-ct-rust.json` `2026-12-12-lean-spec-check.json`
-- Missing: ML-KEM's correctness is a hypothesis, and the model takes it as perfect, so ML-KEM's
+- Missing: ML-KEM's correctness (decapsulation returns the encapsulated secret; C11 is about the
+  programs computing FIPS 203) is a hypothesis, and the model takes it as perfect, so ML-KEM's
   decryption failures are not in any theorem. X-Wing is correct if ML-KEM-768 is
   (`hybridFn_correct`). The Rust mirrors the model by hand (`seams.md`, S8).
 
@@ -44,7 +45,7 @@ Status: proved for the model; tested for the code on the test chain.
 
 - Lean: `spec/lean/Lists.lean` `pay_not_denied` `no_payment_if_all_denied` `no_payment_if_all_spends_denied` `pay_eq` `pause` `pause_resumes` `payCommitted_matches` `payCommitted_none_of_mismatch` `pay_found_committed` `pause_committed` `ercSpending_separated`
 - Code: `wallet/src/wallet.rs` `wallet/src/sap.rs` `wallet/src/bin/erc_behaviours.rs`
-- Records: `2026-12-16-erc-behaviour-tests.json` `2026-12-16-wallet-scenarios.json` `2026-12-16-wallet-cargo-test.json`
+- Records: `2026-12-12-lean-spec-check.json` `2026-12-16-erc-behaviour-tests.json` `2026-12-16-wallet-scenarios.json` `2026-12-16-wallet-cargo-test.json`
 - Missing: the chain is the execution specification at a draft fork, with no mempool, so the gas
   and the mempool rules are not mainnet's (`wallet/README.md`, Caveats).
 
@@ -199,8 +200,8 @@ for the Rust.
   asks that each entry of the matrix get its 256 coefficients from the first 1,029 SHAKE128 blocks:
   the programs squeeze 5 blocks and then up to 1,024 more, one at a time
   (`spec/kem/KemImpl/MLKEM/Sample.lean`). With SHAKE128's output taken as uniform, an entry needs
-  more than 5 blocks with probability 2^-261.24 and more than 1,029 with probability 2^-275393.57
-  (`2026-12-11-kem-loop-bounds-2.json`). The three axioms are Lean's standard ones
+  more than 5 blocks with probability 2^-261.24 and more than 1,029 with probability 2^-275,393.57
+  (`2026-12-11-kem-loop-bounds-2.json`). Both theorems rest only on Lean's three standard axioms
   (`2026-12-15-kem-ct-families-2.json`). The proof runs through Keccak-f, the sponge, the codecs,
   the polynomial and NTT builders, SampleNTT, K-PKE and ML-KEM's internal algorithms, and X25519
   (`spec/kem/README.md`, "Functional correctness").
@@ -212,7 +213,8 @@ for the Rust.
 Draft: Section 2 ("Every ML-KEM encapsulation key MUST pass FIPS 203's encapsulation key check";
 "Decapsulation of every suite rejects implicitly").
 
-Status: tested.
+Status: tested. Lean proves the two key checks constant time (C9), not that they compute FIPS
+203's checks.
 
 - Lean: `spec/kem/KemImpl/MLKEM.lean` `mlkem1024_ekcheck_ct` `mlkem1024_dkcheck_ct`
 - Code: `spec/kem/rust/src/lib.rs` `wallet/src/suites/xwing.rs:130` `wallet/src/suites/xwing.rs:157` `wallet/src/suites/mlkem1024.rs`

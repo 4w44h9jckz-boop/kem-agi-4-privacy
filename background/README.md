@@ -3,6 +3,8 @@
 The post, the appendix and the ERC draft assume a reader who knows stealth addresses, KEMs and
 the post-quantum proposals before them. These notes give that background, so the repository can be
 read without the earlier work open next to it. They summarize public sources and link each one.
+Nothing in this folder is proved, tested or run; the notes point to the records in
+`bench/results/` where this repository measured something.
 
 ## Reading order
 

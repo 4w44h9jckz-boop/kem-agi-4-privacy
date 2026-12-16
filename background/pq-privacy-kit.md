@@ -105,8 +105,8 @@ owner installs a new `vk` at every update, outside the proof, and a hardware wal
 after checking that the new commitment holds its next key. Under the draft's `0x02`, the stealth
 address is a smart account, and the receiver should rotate its validator in the account's first
 transaction, so that the secp256k1 key signs once (`spending.md`). `wallet/` ran this, and a
-registry write signed with the rotated-out key was refused
-(`bench/results/2026-11-30-wallet-scenarios-5.json`, at `ced7eea`).
+registry write signed with the rotated-out key was refused (scenario 6 in
+`bench/results/2026-12-16-wallet-scenarios.json`, at `c3eeb13`).
 
 Rotating this key at every update, as the Miers note does, gives post-compromise control of funds:
 a thief who does not spend before the owner's next update loses the ability to. Rotating it once,
@@ -141,7 +141,7 @@ every envelope sent to it". The draft already has the pieces to rotate them:
   while the receiver also holds older keys
 - the end-to-end run rotated a frame account's key and replaced its registry entry in one
   transaction of 935,239 gas, and a forged write signed by the old key was refused
-  (`bench/results/2026-12-01-e2e.json`, at `4decb07`)
+  (`bench/results/2026-12-16-e2e.json`, at `c3eeb13`)
 
 The draft does not say how long a list lives, how long a sender may cache it, or when the receiver
 may delete an old key. Those three choices set the forward-privacy window, since the receiver can
@@ -156,7 +156,7 @@ long-term identity key that signs the rotating ones.
 Where two parties are already in contact, payments can use a shared seed and no public-key
 ciphertext (`POST.md`, "When no PKE is left"). Scenario 8 in `wallet/` ratcheted the seed after
 every two payments, with `k <- SHA3-256("pqsap/no-pke/ratchet" || k)`, and Alice erased each old
-seed once its payments were swept (`bench/results/2026-11-30-wallet-scenarios-5.json`). Erasing
+seed once its payments were swept (`bench/results/2026-12-16-wallet-scenarios.json`). Erasing
 old seeds gives forward privacy. Each seed is a hash of the one before, so the ratchet gives no
 post-compromise privacy; that needs fresh randomness mixed in, as a KEM ratchet does.
 
@@ -197,8 +197,7 @@ other change: the sender pauses unless the new list is authenticated by somethin
   deleted. The draft sets none
 - the Lean model holds older viewing keys but does not model deletion, and no theorem states
   forward or post-compromise privacy
-- the Miers note argues its security properties informally (its Section 5); its full version, with
-  definitions and proofs, is not out
+- the Miers note argues its security properties informally (its Section 5)
 - an end-to-end formal specification, which the Miers note ranks high among priorities outside its
   scope. `spec/kem` gives one for the KEM module, with the programs proved to compute ML-KEM and
   X-Wing on inputs where each matrix entry samples within 1,029 SHAKE128 blocks

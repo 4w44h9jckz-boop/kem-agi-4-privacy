@@ -12,7 +12,9 @@ the printer (`CT/EmitRust.lean`) relies on for the meaning of the constant-time 
 names each body by its capture identity. `Proof.lean` proves it: each body is run step by step on
 symbolic `u64` arguments, and the two branches (`b != 0`, `i > usize::MAX`) are split by case.
 `cargo anneal verify` checks the proof in its sandbox, replays it in a second kernel and binds
-the result to hashes of the request, the capture and the specification.
+the result to hashes of the request, the capture and the specification. The latest run,
+`bench/results/2026-12-15-kem-ct-anneal.json` at `c722a44`, verified the three bodies, with the
+axioms `propext` and `Quot.sound` only.
 
 IMPORTANT: Anneal is at 0.2.0-alpha.18, which its documentation calls stage 0 and experimental.
 
@@ -36,8 +38,8 @@ helpers, with a trivial contract and a proof that does not check. On 2026-12-15,
 
 It admitted `declassified`. Thus before a proof could start, the generated functions would need
 fixed-size arrays in place of `Vec`, a barrier that Anneal can model, and an indexed loop in
-`wipe`. Note that the barrier is there to stop the compiler from using what it knows about a value, which
-is the part an Anneal proof says nothing about.
+`wipe`. Note that the barrier is there to stop the compiler from using what it knows about a
+value, which is the part an Anneal proof says nothing about.
 
 ## Running it
 
