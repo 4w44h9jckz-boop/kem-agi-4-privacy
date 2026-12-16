@@ -5,6 +5,11 @@ This tutorial is for a reader who knows some programming and what a key encapsul
 through `spec/lean` and `spec/vcvio`, introducing each Lean idea where the files first use it, and
 ends with commands, exercises and the security proofs. Reading takes about two hours.
 
+It does not cover `spec/kem`, a separate package with its own `README.md` and `REVIEW.md`: the KEM
+specifications, the constant-time programs, and the proofs that the ML-KEM and X-Wing programs
+compute their specifications (`mlkem_refines` and `xwing_refines` in
+`spec/kem/KemImpl/Correct/Main.lean`).
+
 ## 0. The map
 
 | File | What it holds | Built on |
@@ -40,10 +45,9 @@ rest. It bounds ML-KEM-768's anonymity with the challenge also decapsulated unde
 its IND-CCA, its ANO-CCA and its rejection pseudorandomness, the last assumed
 (`Privacy/OpenAno.lean`), bounds ML-KEM's decapsulation collisions by the collision resistance of
 its shared-secret derivation (`Privacy/MLKEMCollision.lean`), and proves unlinkability for X-Wing's
-suite in the random oracle model
-(`Privacy/UnlinkabilityROM.lean`). It does not prove the hybrid's ciphertext-only anonymity in
-the standard model. The quantum random oracle model is not modelled. Section 7 has
-the table.
+suite in the random oracle model (`Privacy/UnlinkabilityROM.lean`). It does not prove the
+hybrid's ciphertext-only anonymity in the standard model. The quantum random oracle model is not
+modeled. Section 7 has the table.
 
 ## 1. Getting set up
 
@@ -438,7 +442,7 @@ The proof is `scan_correct`'s, with the AEAD's correctness added. The last two `
 ## 3. Part two: the ERC's lists (`Lists.lean`)
 
 `Lists.lean` models the ERC draft's lists (`erc/erc-agile-kem-suites.md`, cited by section in its
-comments) on the agile SAP. Its header lists what is modelled and proved. It is still functional
+comments) on the agile SAP. Its header lists what is modeled and proved. It is still functional
 correctness, with no probability.
 
 ### 3.1 The data: lists and dependent pairs
@@ -694,7 +698,7 @@ def resolve : Registered E C -> Option E -> Option E
 
 `payCommitted_matches` shows a payment under a commitment comes from a matching meta-address,
 `pay_found_committed` that `pay_found` still holds, and `pause_committed` that the pause rule
-applies unchanged. `commit` is abstract, so collisions are not modelled. The file ends with
+applies unchanged. `commit` is abstract, so collisions are not modeled. The file ends with
 `#eval` checks on toy data.
 
 ## 4. The measured swap (`Swap.lean`, commit `75ec0de`)
@@ -773,14 +777,15 @@ specification has no `sorry` and no `axiom`.
 covers every declaration: it goes through each declaration of `PQSAP.lean` and `Lists.lean` and
 fails the build if one rests on any other axiom, or if the kernel's checking is turned off
 (`debug.skipKernelTC`). `spec/vcvio/PrivacyChecks/Axioms.lean` does the same for the privacy
-layer. The package also turns `autoImplicit` off: with it on, a misspelt name in a statement
+layer. The package also turns `autoImplicit` off: with it on, a misspelled name in a statement
 becomes a new variable the statement quantifies over, rather than an error.
 
 `spec/check_spec.py` deletes `spec/lean/.lake/build` so the `#eval` output prints again, runs
-`lake build` (with `Checks/Axioms.lean`) and `lake env lean Axioms.lean`, checks that the build has no warnings, that every
-`#eval` prints what it should and that every required theorem rests only on the standard axioms,
-and writes `bench/results/<date>-lean-spec-check.json`. It cannot check that the definitions model
-the ERC, or the modelling choices: perfect correctness, no bytes, encodings or curves, toy KEMs.
+`lake build` (with `Checks/Axioms.lean`) and `lake env lean Axioms.lean`, checks that the build
+has no warnings, that every `#eval` prints what it should and that every required theorem rests
+only on the standard axioms, and writes `bench/results/<date>-lean-spec-check.json`. It cannot
+check that the definitions model the ERC, or the modeling choices: perfect correctness, no bytes,
+encodings or curves, toy KEMs.
 
 ## 6. Part three: probability and security games (`spec/vcvio`)
 
@@ -1012,8 +1017,8 @@ field:
 
 ### 6.7 X25519 and X-Wing (`XWing.lean`)
 
-X25519 is modelled as a Diffie-Hellman KEM over a group `G` with scalars `F` and generator `g`; the
-curve, clamping and encodings are not modelled.
+X25519 is modeled as a Diffie-Hellman KEM over a group `G` with scalars `F` and generator `g`; the
+curve, clamping and encodings are not modeled.
 
 ```lean
 @[reducible] def dhKEM : KEM where
@@ -1044,9 +1049,9 @@ theorem dhKEM_ciphertext_eq (pk : G) :
 ```
 
 The ciphertext is computed without `pk`, an equality of programs.
-`dhKEM_ano_experiment_ciphertextOnly` lifts it (through `dhKEM_ciphertext_indep`) to VCVio's ANO-CPA
-experiment for adversaries that see only the ciphertext: weak anonymity. The key-revealing ANO-CCA the ERC requires is not proved for
-X25519.
+`dhKEM_ano_experiment_ciphertextOnly` lifts it (through `dhKEM_ciphertext_indep`) to VCVio's
+ANO-CPA experiment for adversaries that see only the ciphertext: weak anonymity. The
+key-revealing ANO-CCA the ERC requires is not proved for X25519.
 
 `hybridRO` is X-Wing's hybrid with the combiner a random oracle on both secrets and the second
 half's ciphertext and public key; `A →ₒ B` is an oracle from `A` to `B`:
@@ -1191,7 +1196,8 @@ secp256k1, `t ↦ t + p - p'`.
 On the suite's own terms, `UnlinkabilityBound` holds for every suite built with `ERCSuite.ofCited`
 (`unlinkabilityBound_ofCited`): ML-KEM-1024's and the toys'. The game runs the suite's KEM with its
 combiner as a function, so for X-Wing, whose terms are in the random oracle model, the bound needs
-the game run beside X-Wing's own oracle, which the file does not do.
+the game run beside X-Wing's own oracle. This file does not do that; `Privacy/UnlinkabilityROM.lean`
+does (`UnlinkROM.xwingSuite_unlinkability`, section 7).
 
 ### 6.9 The toy family and the ERC-level swap
 
@@ -1245,7 +1251,7 @@ From `spec/vcvio/README.md`, with the Lean names `spec/check_spec.py` records. T
 | For any KEM, key-revealing ANO-CCA is at most twice IND-CCA plus ciphertext-only anonymity | proved | `ano_of_ind_wano`, with the reduction `redANO`, from `hopANO_real`, `hopANO_rand` |
 | The hybrid's key-revealing ANO-CCA from its first half's IND-CCA, the combiner's PRF assumption and the hybrid's ciphertext-only anonymity | proved | `hybrid_anocca_of_first`, from `ano_of_ind_wano` and `hybrid_indcca_of_first` |
 | For any KEM that queries a random oracle, key-revealing ANO-CCA is at most twice IND-CCA plus ciphertext-only anonymity | proved | `AnoROM.ano_of_ind_wanoR`, with the reduction `AnoROM.redANOR` |
-| The hybrid's ciphertext-only anonymity from its halves' (Bao and Pan's structure) | proved for X-Wing in the random oracle model, with the first half's anonymity strengthened; in the standard model, stated, not proved | `XWingROM.wano_eq`; `XWing.lean`'s header |
+| The hybrid's ciphertext-only anonymity from its halves' (Bao and Pan's structure) | proved for X-Wing in the random oracle model, with the first half's anonymity strengthened; in the standard model, stated, not proved | `XWingROM.wano_eq`, `XWingROM.xwing_wano_pca`; `XWing.lean`'s header |
 | SAP receiver unlinkability for one payment, the derivations a random oracle | proved for a suite's KEM in the standard model, when the tweak hides the spending key | `unlinkability`, `tweakHides_of_transitive`, `unlinkabilityBound_ofCited`, from `hop_ind`, `hop_hit`, `hop_tweak`, `hop_ano` |
 | The same for a KEM in the random oracle model, and for X-Wing's suite with its combiner as the oracle | proved; the oracle classical | `UnlinkROM.unlinkabilityR`, `UnlinkROM.xwing_unlinkability`, `UnlinkROM.xwingSuite_unlinkability`, from `nest_swap`, `hs_leR`, `hop_indR`, `hop_hitR`, `hop_tweakR`, `hop_anoR` |
 | Salted FrodoKEM's transform (FO with implicit rejection, random oracle model): key-revealing ANO-CCA from its IND-CCA and ciphertext-only anonymity | proved; those two terms and its correctness assumed, neither proved nor cited | `SaltedFO.saltedFO_ano` |
@@ -1320,7 +1326,8 @@ in the application
 ```
 
 The lemma needs the public key `kc` to be positive, and `Nat.succ_pos` proves only `0 < kc + 1`.
-Is the theorem false or only hard? Replace it with a counterexample and a disproof:
+To see whether the theorem is false or only hard to prove, replace it with a counterexample and a
+disproof:
 
 ```lean
 -- The receiver with coins 0 gets 0 back instead of the sender's 7.
@@ -2045,7 +2052,9 @@ noncomputable def xwingModel : SecModel (hybridFn M (dhKEM F g) Key H) where
 
 `fnImpl Key H` answers the oracle with `H`, and the `fn_` theorems, `simp` proofs with VCVio's
 `uniformSample_prod_eq_bind`, prove that `xwingRO` so answered is the suite's KEM. The IND-CCA
-field uses both theorems:
+field uses both theorems. The file names its parts (`XWingIndAssumption`, `xwingIndAdvantage`,
+`xwingIndReduction`, `xwingIndSlack` and the proof `xwing_ind_cca`), which the ANO-CCA field
+reuses; inlined, the IND-CCA field reads:
 
 ```lean
 noncomputable def xwingSuite (hM : M.Correct) : ERCSuite where
@@ -2076,5 +2085,6 @@ is proved in the same model from X-Wing's IND-CCA, twice, and the first half's `
   quantum random oracle model (QROM), which sections 12 and 13 do not cover. Section 13 removes
   X25519 from the assumption; the classical oracle stays
 - `Unlinkability.lean`'s game runs the suite's KEM with the function `H`, so its bound covers
-  suites in the standard model, not X-Wing's
-- the curve, SHA3-256 and ML-KEM's decryption failures are not modelled
+  suites in the standard model, not X-Wing's; `UnlinkabilityROM.lean` proves unlinkability for
+  X-Wing's suite in the random oracle model (section 7)
+- the curve, SHA3-256 and ML-KEM's decryption failures are not modeled

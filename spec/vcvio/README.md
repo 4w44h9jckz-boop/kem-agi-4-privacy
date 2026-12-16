@@ -14,10 +14,10 @@ python3 spec/check_spec.py /root/.elan/bin/lake --privacy
 ```
 
 `lake update` fetches VCVio and Mathlib's prebuilt cache. `check_spec.py --privacy` builds the
-package (the build fails if any declaration under `Privacy/` rests on an axiom other than Lean's
-standard three: `PrivacyChecks/Axioms.lean`), runs `Axioms.lean` and records the table of terms below in `bench/results/`. The latest
-record is `bench/results/2026-12-12-lean-spec-check.json`, at `80cbb4c`: every check passes, and
-every declaration rests only on Lean's standard axioms. No assumption is an `axiom` or a `sorry`.
+package (`PrivacyChecks/Axioms.lean` fails the build if any declaration under `Privacy/` rests on
+an axiom other than Lean's standard three), runs `Axioms.lean` and records the table of terms
+below in `bench/results/`. The latest record is `bench/results/2026-12-12-lean-spec-check.json`,
+at `80cbb4c`: every check passes, and every declaration rests only on Lean's standard axioms. No assumption is an `axiom` or a `sorry`.
 
 | file | contents |
 |---|---|
@@ -83,14 +83,14 @@ hash by a random oracle, but cannot swap in another KEM.
 | SAP receiver unlinkability for one payment, the derivations a random oracle: at most `IND-CCA(redInd true) + IND-CCA(redInd false) + 2 (q₁ + q₂) / \|SS\| + ANO-CCA(redAno)` for `q₁` and `q₂` derivation queries | proved (`unlinkability`) for a suite's KEM in the standard model, when the tweak hides the spending key (`TweakHides`), which follows from the tweaks acting transitively on the spending keys (`tweakHides_of_transitive`); on the suite's own terms for ML-KEM-1024's and the toy suites (`unlinkabilityBound_ofCited`) |
 | the same bound for a KEM that queries a random oracle, every advantage in the random oracle model, the reductions passing the adversary's oracle queries through | proved (`UnlinkROM.unlinkabilityR`) for a KEM whose key generation makes no oracle query, under `TweakHides`; for X-Wing's suite with the combiner as the oracle (`UnlinkROM.xwing_unlinkability`), and on the suite's own terms, through its `ind_cca` and `ano_cca` fields (`UnlinkROM.xwingSuite_unlinkability`); the oracle is classical |
 | salted FrodoKEM's transform (`SaltedFO.saltedFO`, an abstract model of `spec/kem/KemSpec/Frodo.lean`'s encapsulation): key-revealing ANO-CCA at most twice IND-CCA plus ciphertext-only anonymity, random oracle model | proved (`SaltedFO.saltedFO_ano`) |
-| salted FrodoKEM's IND-CCA and ciphertext-only anonymity | not proved, not cited: named terms in `SaltedFO.saltedFO_ano`. The decapsulation simulation from the oracle's table, the correctness error, the spread of the encryption and LWE ciphertext pseudorandomness are not formalised |
+| salted FrodoKEM's IND-CCA and ciphertext-only anonymity | not proved, not cited: named terms in `SaltedFO.saltedFO_ano`. The decapsulation simulation from the oracle's table, the correctness error, the spread of the encryption and LWE ciphertext pseudorandomness are not formalized |
 
 What every proof here leaves out: the curve and its encodings (X25519 is a module over `F` with a
 generator `g`), SHA3-256 itself (a function, or a random oracle), and ML-KEM's decryption failures
 (perfect correctness stands in for them where correctness is used). `MLKEMCollision.lean` models
 ML-KEM's internal algorithms but keeps SHA-3, SHAKE and the encoding abstract. The random oracle
-is classical. A quantum adversary may
-query SHA3-256 in superposition, the quantum random oracle model, which is not modeled.
+is classical. A quantum adversary may query SHA3-256 in superposition, the quantum random oracle
+model, which is not modeled.
 
 ## The hybrid's IND-CCA from either half, standard model
 
@@ -155,8 +155,8 @@ only hypothesis is the first half's perfect correctness. The proof:
   one table entry (`pre_step`, `pre_keys`), and only `q` values of `r` can land on them (`hit_le`).
   `xwing_indcca_of_x25519_bound` puts `q / |F|` in place of `preHit A`
 
-The ML-KEM side, in `Privacy/XWingMLKEM.lean`, assumes nothing of X25519, which a quantum adversary
-breaks (`XWingROM.xwing_indcca_of_mlkem`):
+The ML-KEM side, in `Privacy/XWingMLKEM.lean` (`XWingROM.xwing_indcca_of_mlkem`), assumes nothing
+of X25519, which a quantum adversary breaks:
 
 ```
 Adv(A) ≤ Adv^{IND-CCA}_{K₁}(redMLKEM A) + mlHit A
@@ -244,15 +244,15 @@ key pairs, so its term is the chance that two honest keys with different seeds h
 the bound into `xwing_anocca_pca`.
 
 So X-Wing's anonymity has two machine-checked routes, both from X-Wing's IND-CCA with nothing on
-X25519, in the classical random oracle model. The suite's field takes ML-KEM-768's open
-anonymity, which `OpenAno.lean` bounds by its IND-CCA, ANO-CCA and rejection pseudorandomness for
-a perfectly correct KEM, and which Bao and Pan prove on paper (their Theorem 4). The second takes
+X25519, in the classical random oracle model. The first, which the suite's field uses, takes
+ML-KEM-768's open anonymity, which `OpenAno.lean` bounds by its IND-CCA, ANO-CCA and rejection
+pseudorandomness for a perfectly correct KEM, and which Bao and Pan prove on paper (their
+Theorem 4). The second takes
 ML-KEM's wANO-PCA, as Bao and Pan's Corollary 2 does, and the collision resistance of `keyFn` and
 `hk`; it uses neither ML-KEM's correctness nor its rejection pseudorandomness.
 
-The unlinkability
-game of `Unlinkability.lean` runs the suite's KEM with `H` as a function; `UnlinkabilityROM.lean`
-runs it in the random oracle model and covers X-Wing.
+The unlinkability game of `Unlinkability.lean` runs the suite's KEM with `H` as a function;
+`UnlinkabilityROM.lean` runs it in the random oracle model and covers X-Wing.
 
 ## ML-KEM's open anonymity
 
@@ -330,8 +330,9 @@ Its IND-CCA and ciphertext-only anonymity are named terms, neither proved nor ci
 
 ## What remains
 
-The tops of `XWing.lean`, `XWingANO.lean`, `XWingPCA.lean`, `MLKEMCollision.lean`, `OpenAno.lean`,
-`Unlinkability.lean`, `UnlinkabilityROM.lean` and `SaltedFO.lean` list it:
+The headers of `XWing.lean`, `XWingANO.lean`, `XWingPCA.lean`, `MLKEMCollision.lean`,
+`OpenAno.lean`, `Unlinkability.lean`, `UnlinkabilityROM.lean` and `SaltedFO.lean` list what
+remains:
 - the hybrid's ciphertext-only anonymity from its halves' in the standard model. The hop that
   switches the first half's ciphertext must answer decapsulation queries `(c₁*, c₂')` under the
   key that did not encapsulate `c₁*`; the first half's wrong-key decapsulations would need to be

@@ -147,8 +147,8 @@ keyed_nonces.py, with constants in transactions/frame_transaction.py:97-133.
   inclusion (vm/__init__.py:443-458, `consume_nonce_set` keyed_nonces.py:92-113). The legacy set
   increments the account nonce, and a keyed set writes `nonce_seq + 1` into each selected slot.
 - Its state gas is charged to the approving frame's state pool just before. Legacy set:
-  `NEW_ACCOUNT` (120 * 1530 = 183 600) if the sender account is not alive, else 0. Keyed set:
-  `KEYED_NONCE_FIRST_USE` (64 * 1530 = 97 920) per selected key whose slot is still 0
+  `NEW_ACCOUNT` (120 * 1530 = 183,600) if the sender account is not alive, else 0. Keyed set:
+  `KEYED_NONCE_FIRST_USE` (64 * 1530 = 97,920) per selected key whose slot is still 0
   (vm/__init__.py:444-457; vm/gas.py:43-66). Too little state gas halts the call frame (out of
   gas). A legacy nonce at `2**64-1` halts with `NonceOverflow`.
 - The nonce fields are priced as calldata: `nonce_calldata = rlp(nonce_keys) || rlp(nonce_seq)`
@@ -226,8 +226,8 @@ Since a failing VERIFY frame invalidates the transaction, each of these refusals
 transaction, and devnode reports it with `framesExecuted[i].defaultCode = true`.
 
 The minimal transaction for a codeless EOA is: frame 0 VERIFY, flags 3, `to` empty, execution
-limit >= 100 (warm sender access), state limit 0 (183 600 if the sender account does not exist
-yet, 97 920 per new key for keyed nonces); signature entry 0 SECP256K1, signer empty, msg empty,
+limit >= 100 (warm sender access), state limit 0 (183,600 if the sender account does not exist
+yet, 97,920 per new key for keyed nonces); signature entry 0 SECP256K1, signer empty, msg empty,
 `v || r || s` over `sigHash`; then SENDER frames.
 
 ### Static validity (`validate_frame_transaction`, transactions/frame_transaction.py:683-861)
@@ -268,34 +268,34 @@ Intrinsic cost (`calculate_frame_transaction_intrinsic_cost`, :922-994), all exe
 
 ```
 tokens(b)        = zero_bytes(b) + 4 * nonzero_bytes(b)        (transactions/__init__.py:831)
-charged bytes    = nonce_calldata ‖ every frame.data ‖ every sig.signer ‖ sig.msg ‖ sig.signature
+charged bytes    = nonce_calldata || every frame.data || every sig.signer || sig.msg || sig.signature
 base             = 12000                                         TX_FRAME_INTRINSIC (vm/gas.py:172)
-                 + 475 × len(frames)                             TX_PER_FRAME       (vm/gas.py:184)
-                 + Σ signature verification gas (2800 / 6700 / 100)
-                 + 6000 × frames with value > 0 and an explicit target ≠ sender   (TX_VALUE_COST)
-intrinsic        = base + 4 × Σ tokens(charged bytes)
-calldata_floor   = base + 16 × 4 × len(charged bytes)            (64 gas per byte)
-standard_gas_limit = intrinsic + Σ (execution + state limits)   (settlement anchor)
-max_gas          = max(standard_gas_limit, calldata_floor + Σ state limits)   (inclusion anchor)
+                 + 475 * len(frames)                             TX_PER_FRAME       (vm/gas.py:184)
+                 + sum of signature verification gas (2800 / 6700 / 100)
+                 + 6000 * frames with value > 0 and an explicit target != sender   (TX_VALUE_COST)
+intrinsic        = base + 4 * sum of tokens(charged bytes)
+calldata_floor   = base + 16 * 4 * len(charged bytes)            (64 gas per byte)
+standard_gas_limit = intrinsic + sum of (execution + state limits)   (settlement anchor)
+max_gas          = max(standard_gas_limit, calldata_floor + sum of state limits)   (inclusion anchor)
 ```
 
-- EIP-7825 cap: `max(intrinsic + sum of execution limits, calldata_floor) <= 2**24` (16 777 216),
+- EIP-7825 cap: `max(intrinsic + sum of execution limits, calldata_floor) <= 2**24` (16,777,216),
   else `TransactionGasLimitExceededError` (:846-853). State limits are not capped.
 - Inclusion reserves `max(intrinsic + sum of execution limits, floor)` execution gas and the sum of
   state limits as state gas against the block limit, each dimension on its own
   (frame_processing.py:131-151, vm/gas.py:1248).
-- Each frame draws execution gas from its own meter and state gas (EIP-8037: new account 183 600,
-  new storage slot 97 920, code deposit 1530 per byte) from its own pool, and neither funds the
+- Each frame draws execution gas from its own meter and state gas (EIP-8037: new account 183,600,
+  new storage slot 97,920, code deposit 1530 per byte) from its own pool, and neither funds the
   other. Refilling a slot that an earlier frame paid for lowers that frame's receipt.
 - Settlement (`settle_frame_transaction_gas`, vm/gas.py:1464-; frame_processing.py:292-307):
 
 ```
-unused             = Σ over frames (limit_exec − used_exec) + (limit_state − used_state)   (skipped frames: whole budget)
-before_refund      = standard_gas_limit − unused
+unused             = sum over frames of (limit_exec - used_exec) + (limit_state - used_state)   (skipped frames: whole budget)
+before_refund      = standard_gas_limit - unused
 refund             = min(refund_counter, before_refund // 5)
-tx_state_gas       = Σ receipt.gas_used.state
-gas_used (payer)   = max(before_refund − refund − tx_state_gas, calldata_floor) + tx_state_gas
-block execution    = max(before_refund − tx_state_gas, calldata_floor);  block state = tx_state_gas
+tx_state_gas       = sum of receipt.gas_used.state
+gas_used (payer)   = max(before_refund - refund - tx_state_gas, calldata_floor) + tx_state_gas
+block execution    = max(before_refund - tx_state_gas, calldata_floor);  block state = tx_state_gas
 ```
 
 ## 8. Receipt
@@ -459,7 +459,7 @@ Compared with `/root/deps/eip-8141.md` (master):
    a separate `max_fee_per_blob_gas`, 0 without blobs.
 5. Nonce. EIP: `tx.nonce == state[sender].nonce` is checked first, and `APPROVE(payment)`
    increments the account nonce. Branch: a nonce key set and `nonce_seq` (section 4), with keyed
-   sequences in the nonce manager; a key's first use costs 97 920 state gas at approval.
+   sequences in the nonce manager; a key's first use costs 97,920 state gas at approval.
 6. TXPARAM. EIP defines `0x00` to `0x04` and `0x07` to `0x0C`, with `0x04 = max_fee`. Branch:
    `0x04 = max_fee_per_gas`, and it adds `0x05 max_fee_per_blob_gas`, `0x06 max_cost` and `0x0D`
    to `0x10` (nonce views).

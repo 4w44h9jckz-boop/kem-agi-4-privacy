@@ -1,8 +1,8 @@
 # railgun: swapping Railgun's note KEM
 
-This directory covers PLAN.md section 6. It swaps Railgun's note encryption to a hybrid
-post-quantum suite, then swaps the post-quantum half again, on Railgun's own contracts and
-circuits, with neither changed.
+This directory covers section 6 of PLAN.md (on the `PLAN` branch). It swaps Railgun's note
+encryption to a hybrid post-quantum suite, then swaps the post-quantum half again, on Railgun's own
+contracts and circuits, with neither changed.
 
 Railgun's contracts carry `UNLICENSED`. `fetch.sh` clones them at commit `36bcf5e` into
 `/root/deps/railgun-contract`, outside the repository, and builds them there. The scripts load the
@@ -82,12 +82,12 @@ From these records in `bench/results/`, each from a clean worktree:
 Older scenario records stay there: `2026-11-30-railgun-scenarios-{devnode,hardhat}-3.json` with
 the salted FrodoKEM, and earlier ones with the round-3 FrodoKEM (9,720-byte ciphertext).
 
-The added gas compares the same spend from the same state, built with the envelope and with
-today's encryption. The difference between two mined transfers does not measure it, since tree
-position alone moved a transfer's gas by 65,522 on Hardhat between outputs at positions 5-6 and
-7-8. Before `9a8836a` this README used that difference (+95,320 and +102,668 for `0xf1`, and about
-4,000 off for `0xf2`); the records keep it as `mined_gas_minus_scenario_1`. The 2026-12-01 records without `-2` ran with
-seven shielded notes and do not give this figure.
+The added gas compares the same spend from the same state, built with the envelope and with today's
+encryption. The difference between two mined transfers does not measure it, since tree position
+alone moved a transfer's gas by 65,522 on Hardhat between outputs at positions 5-6 and 7-8. Before
+`9a8836a` this README used that difference (+95,320 and +102,668 for `0xf1`, and about 4,000 off for
+`0xf2`); the records keep it as `mined_gas_minus_scenario_1`. The 2026-12-01 records without `-2`
+ran with seven shielded notes and do not give this figure.
 
 | Per transfer (1 input, 2 outputs, one to the receiver) | Hardhat (Osaka) | devnode (bogota) |
 |---|---|---|
@@ -125,7 +125,7 @@ contract's gas-estimation path. These estimates agree with the added gas above (
 | 1, a transfer as today | proved with a real Groth16 proof (Railgun's 1x2 circuit artifacts), mined, and found by the receiver |
 | 2, ECDH + ML-KEM-768 | the contract's hash of the bound parameters, envelope included, equals the proof's public input; the unchanged contracts mined it; `Transact` emits the envelope verbatim; the receiver decrypts the note. Its keys in a wallet that knows only today's scheme skip it without error, and a post-quantum-aware bystander does not find it |
 | 3, ECDH + FrodoKEM-640 | as scenario 2, with a 9,753-byte envelope (9,721 with the round-3 FrodoKEM) |
-| 4, a relayer alters the envelope | a flipped byte of the KEM ciphertext, the suite id relabelled from `0xf1` to `0xf2`, and a stripped envelope each make `validateTransaction` return `Invalid Snark Proof`. Sent anyway, each reverted on the devnode and was refused at submission on Hardhat. The unaltered transaction then went through |
+| 4, a relayer alters the envelope | a flipped byte of the KEM ciphertext, the suite id relabeled from `0xf1` to `0xf2`, and a stripped envelope each make `validateTransaction` return `Invalid Snark Proof`. Sent anyway, each reverted on the devnode and was refused at submission on Hardhat. The unaltered transaction then went through |
 | 5, a decrypted opening, no spending key | an attacker with the receiver's decrypted note (value, random, token, note public key) and its own keys cannot make a proof: witness generation fails (`Assert Failed`). The receiver then spent the note |
 | 6, shields | `ShieldCiphertext` is `(bytes32[3] encryptedBundle, bytes32 shieldKey)`, with no room for a KEM ciphertext, so a shield to another user needs a contract change to put one in the `Shield` event. Calldata appended to a shield is accepted but does not reach the event (576 bytes of event data either way). A shield to oneself needs no KEM: the shielder derives the randomness from its own viewing key and finds the note by its public key |
 | 7, the receiver's address | below |

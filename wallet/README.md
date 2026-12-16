@@ -2,9 +2,10 @@
 
 A Rust crate that mirrors `spec/lean/PQSAP.lean`: a `Kem` trait, the stealth address protocol
 (SAP) written once over it, a suite registry, and the envelope
-`suite_id || kem_ciphertext || view_tag || sealed_note`. It runs PLAN.md section 4's scenarios on
-a local chain with ERC-5564's announcer, ERC-6538's registry and EIP-8141 frame transactions, and
-it is the reference implementation of `erc/erc-agile-kem-suites.md` as of `1fd883a`.
+`suite_id || kem_ciphertext || view_tag || sealed_note`. It runs the scenarios of section 4 of
+PLAN.md (on the `PLAN` branch) on a local chain with ERC-5564's announcer, ERC-6538's registry and
+EIP-8141 frame transactions, and it is the reference implementation of
+`erc/erc-agile-kem-suites.md` as of `1fd883a`.
 
 ## How it mirrors the specification
 
@@ -106,7 +107,7 @@ The conformance vectors in `erc/assets/vectors/` come from `cargo run --release 
 ```bash
 chain/setup.sh                                          # the execution specs, in a venv
 SOLC=/path/to/solc-0.8.30 wallet/contracts/build.sh     # only if the contracts change; contracts/build/ is committed
-wallet/scripts/fetch-jazzline.sh                       # Jazzline's jkem.s, outside the repository; every x86-64 build needs it
+wallet/scripts/fetch-jazzline.sh                        # Jazzline's jkem.s, outside the repository; every x86-64 build needs it
 cd wallet && cargo test --release
 cd wallet && cargo run --release --bin measure          # bench/results/<date>-wallet-suites.json
 cd wallet && cargo run --release --bin scenarios        # bench/results/<date>-wallet-scenarios.json
@@ -121,7 +122,7 @@ python3 wallet/scripts/libcrux_proofs.py --jobs 2 --check Libcrux_ml_kem.Ind_cpa
 python3 wallet/scripts/libcrux_admits.py                # bench/results/<date>-libcrux-mlkem-fstar-inventory.json
 python3 wallet/scripts/symcrypt_proofs.py               # bench/results/<date>-symcrypt-mlkem-lean.json; SymCrypt, Aeneas and Lean in /root/deps (the script lists them)
 python3 wallet/scripts/symcrypt_wallet_proof.py         # bench/results/<date>-symcrypt-wallet-lean.json, after symcrypt_proofs.py
-python3 wallet/scripts/jazzline_proofs.py              # bench/results/<date>-jazzline-xwing.json; the Jazzline artifact and its tools in /root/deps;
+python3 wallet/scripts/jazzline_proofs.py               # bench/results/<date>-jazzline-xwing.json; the Jazzline artifact and its tools in /root/deps;
                                                         # JAZZLINE_EASYCRYPT_SWITCH and JAZZLINE_EASYCRYPT_REF choose the EasyCrypt
 ```
 
@@ -133,7 +134,8 @@ printed or recorded.
 
 ## Results
 
-The numbers come from these records in `bench/results/`, on one shared 2.1 GHz Xeon:
+The numbers come from these records in `bench/results/`, on shared Xeons at 2.1 GHz (2.3 GHz for
+the two `2026-12-11-*` records and `2026-12-03-libcrux-mlkem-fstar-checked-admits.json`):
 
 | Record | Commit | What |
 |---|---|---|
@@ -168,6 +170,10 @@ The other records are clean, and each is for its own commit:
 | `wallet-scenarios-2`, `wallet-suites-3`, `e2e-2`, `erc-behaviour-tests` | `6db4049`, `82aee85` | `ade613c`'s draft: round-3 FrodoKEM, the removals rule |
 | `wallet-suites`, `-2`, `wallet-scenarios`, `e2e` | before the ERC | round-3 |
 
+The protocol records (the scenarios, the behavior tests and the end-to-end run) ran before suites
+`0x01` and `0x03` moved to `kem-ct` at `c233c93`, with libcrux's X-Wing and ML-KEM-1024;
+`audit/evidence.md` ("Records that predate the code they describe") lists what has changed since.
+
 The specification's one hypothesis, that decapsulating an honest encapsulation returns the
 encapsulated secret, held on all 10^4 random cases for each suite, and for the candidate in
 `wallet-suites-5.json`. That is evidence and not a proof: ML-KEM and FrodoKEM have small
@@ -177,20 +183,20 @@ The differential trace runs the specification's toy suites through the crate's g
 pool code on 364 fixed inputs, and prints what Lean's `#eval` prints for the same inputs
 (`tests/differential.rs`, and live in `scripts/differential.py`).
 
-The KEM differential test (`src/bin/kemdiff.rs`, `2026-12-11-kem-differential.json`) checks
-the wallet's KEMs, `kem-ct`'s X-Wing with the suite's checks, libcrux's ML-KEM-768 and `kem-ct`'s
-ML-KEM-1024, against three other implementations, on 1,000 labeled cases per KEM and the two receivers of the conformance vectors:
-Go 1.26.11's `crypto/mlkem` (`diff/go/`), BoringSSL at `c22d9ea` through its EVP KEM API
-(`diff/boringssl/`), and noble-post-quantum 0.7.1 in JavaScript, pinned by
-`diff/noble/package-lock.json`. Each recomputes the public key from the same keygen input, the
-shared secret, the secrets of two tampered ciphertexts (implicit rejection), and the ciphertext and
-secret from the same encapsulation input, and the wallet's KEM decapsulates 1,000 encapsulations per
-KEM that each made with its own randomness. Every check agrees, 3,002 cases in all. In the same
-process, SymCrypt's and libcrux's ML-KEM-1024 give the same results as `kem-ct` on all 1,001
-cases, Jazzline's and libcrux-kem's X-Wing (with the suite's checks) on all 1,001, and `kem-ct`'s
-ML-KEM-768 the same as libcrux's on all 1,000 (`kem-differential-4.json` is the run with
-Jazzline's X-Wing and SymCrypt's ML-KEM-1024 as the subjects, `-3` with libcrux-kem's X-Wing,
-`-2` with libcrux's ML-KEM-1024 too).
+The KEM differential test (`src/bin/kemdiff.rs`, `2026-12-11-kem-differential.json`) checks the
+wallet's KEMs, `kem-ct`'s X-Wing with the suite's checks, libcrux's ML-KEM-768 and `kem-ct`'s
+ML-KEM-1024, against three other implementations, on 1,000 labeled cases per KEM and the two
+receivers of the conformance vectors: Go 1.26.11's `crypto/mlkem` (`diff/go/`), BoringSSL at
+`c22d9ea` through its EVP KEM API (`diff/boringssl/`), and noble-post-quantum 0.7.1 in JavaScript,
+pinned by `diff/noble/package-lock.json`. Each recomputes the public key from the same keygen input,
+the shared secret, the secrets of two tampered ciphertexts (implicit rejection), and the ciphertext
+and secret from the same encapsulation input, and the wallet's KEM decapsulates 1,000 encapsulations
+per KEM that each made with its own randomness. Every check agrees, 3,002 cases in all. In the same
+process, SymCrypt's and libcrux's ML-KEM-1024 give the same results as `kem-ct` on all 1,001 cases,
+Jazzline's and libcrux-kem's X-Wing (with the suite's checks) on all 1,001, and `kem-ct`'s
+ML-KEM-768 the same as libcrux's on all 1,000 (`kem-differential-4.json` is the run with Jazzline's
+X-Wing and SymCrypt's ML-KEM-1024 as the subjects, `-3` with libcrux-kem's X-Wing, `-2` with
+libcrux's ML-KEM-1024 too).
 - each refuses an ML-KEM key that fails FIPS 203's modulus check, as the wallet's KEM does.
   BoringSSL imports such an X-Wing key and refuses it when it encapsulates; noble refuses at
   encapsulation
@@ -245,43 +251,47 @@ proves, of the programs and not of the Rust:
   same for any two values of its secret inputs, given its public inputs and the values it
   publishes on purpose (`spec/kem/REVIEW.md`, items 2 to 4)
 - encapsulation's trace is the same for any two receivers' public keys, unless a bit that is set
-  with probability below 2^-257 per key is set for one of them (`spec/kem/KemImpl/RecipientKey.lean`)
+  with probability below 2^-257 per key is set for one of them
+  (`spec/kem/KemImpl/RecipientKey.lean`)
 - the programs return what ML-KEM and X-Wing return, on every input where each entry of the
   matrix samples within 1,029 SHAKE128 blocks (`spec/kem/KemImpl/Correct/Main.lean`)
 
-It does not prove that the printer and rustc keep the programs' meaning and trace. That the Rust
-computes ML-KEM and X-Wing, and keeps the trace, is tested (`bench/results/2026-12-15-kem-ct-rust.json`, and
+It does not prove that the input checks (`ekCheckProg`, `dkCheckProg`) compute FIPS 203's checks,
+or that the printer and rustc keep the programs' meaning and trace. That the Rust computes ML-KEM
+and X-Wing, and keeps the trace, is tested (`bench/results/2026-12-15-kem-ct-rust.json`, and
 `spec/kem/rust/README.md`): NIST's ACVP vectors and liboqs's, draft-06's X-Wing vectors, 1,000
 random rounds per KEM against libcrux, valgrind's memcheck with the secret inputs marked undefined,
 and the same tests built for wasm32-wasip1. Here, the tests compare it with SymCrypt's ML-KEM-1024
 and with Jazzline's and libcrux-kem's X-Wing, and `kemdiff` with Go, BoringSSL and noble.
 
 That is a trade. SymCrypt's code has a Lean proof that it computes FIPS 203, and Jazzline's an
-EasyCrypt proof that it computes X-Wing; `kem-ct` has a Lean proof that the programs it is
-printed from compute both, and the step from those programs to Rust is tested. SymCrypt's proofs say nothing about
-timing, and Jazzline's three theorems are about the values computed; `kem-ct`'s programs are
+EasyCrypt proof that it computes X-Wing; `kem-ct` has a Lean proof that the programs it is printed
+from compute both, and the step from those programs to Rust is tested. SymCrypt's proofs say nothing
+about timing, and Jazzline's three theorems are about the values computed; `kem-ct`'s programs are
 proved constant time, on the receiver's key too, in the language they are written in. It is also
-slower: scanning an entry that is not the receiver's takes 13 times as long for X-Wing and 5.5
-times for ML-KEM-1024 (below). The suites ran SymCrypt's and Jazzline's code before `c233c93`;
-the tests and `kemdiff` still run both.
+slower: scanning an entry that is not the receiver's takes 13 times as long for X-Wing and 5.5 times
+for ML-KEM-1024 (below). The suites ran SymCrypt's and Jazzline's code before `c233c93`; the tests
+and `kemdiff` still run both.
 
-Before `c233c93`, suite `0x03` took ML-KEM-1024 from SymCrypt's Rust code (`src/suites/symcrypt.rs`), at commit
-`c2e575a` of its feature/verifiedcrypto branch. SymCrypt's release v103.13.0 (its main branch at
-`286762b`) ships a Rust ML-KEM too, but the proofs are on the branch, and the release's
-`SymCRust/src/mlkem` differs from the branch's. SymCrypt translates that code
-to Lean with Charon and Aeneas and proves each public function against its Lean transcription of
-FIPS 203 and FIPS 202. `scripts/symcrypt_proofs.py` re-checks those proofs from an empty build
+Before `c233c93`, suite `0x03` took ML-KEM-1024 from SymCrypt's Rust code
+(`src/suites/symcrypt.rs`), at commit `c2e575a` of its feature/verifiedcrypto branch. SymCrypt's
+release v103.13.0 (its main branch at `286762b`) ships a Rust ML-KEM too, but the proofs are on the
+branch, and the release's `SymCRust/src/mlkem` differs from the branch's. SymCrypt translates that
+code to Lean with Charon and Aeneas and proves each public function against its Lean transcription
+of FIPS 203 and FIPS 202. `scripts/symcrypt_proofs.py` re-checks those proofs from an empty build
 directory (`2026-12-03-symcrypt-mlkem-lean.json`): the build passes in 27 minutes, the Lean
 specification passes NIST's known-answer vectors (one per parameter set for `KeyGen_internal`,
-`Encaps_internal` and `Decaps`), and none of the eight public theorems (ML-KEM's six, one-shot
-SHA-3 and SHAKE) depends on `sorry`. Four declarations of Aeneas's Lean library do, two in its
-model of slices and two in its string iterators, and no theorem depends on them. `src/suites/symcrypt.rs` calls SymCrypt in the shape of SymCrypt's
-own workflows (`src/mlkem/workflow.rs`), and `symcrypt/WalletMlKem1024.lean` writes its three
-functions in Lean and proves, with SymCrypt's proofs of those workflows adapted
-(`scripts/symcrypt_wallet_proof.py`, `2026-12-03-symcrypt-wallet-lean.json`, no `sorry`):
+`Encaps_internal` and `Decaps`), and none of the eight public theorems (ML-KEM's six, one-shot SHA-3
+and SHAKE) depends on `sorry`. Four declarations of Aeneas's Lean library do, two in its model of
+slices and two in its string iterators, and no theorem depends on them. `src/suites/symcrypt.rs`
+calls SymCrypt in the shape of SymCrypt's own workflows (`src/mlkem/workflow.rs`), and
+`symcrypt/WalletMlKem1024.lean` writes its three functions in Lean and proves, with SymCrypt's
+proofs of those workflows adapted (`scripts/symcrypt_wallet_proof.py`,
+`2026-12-03-symcrypt-wallet-lean.json`, no `sorry`):
 - `keygen(d || z)` returns FIPS 203's `ML-KEM.KeyGen_internal(d, z)`, and fails only for lack of
   memory
-- every key `encaps` accepts passes the modulus check, and it returns `ML-KEM.Encaps_internal(ek, m)`
+- every key `encaps` accepts passes the modulus check, and it returns
+  `ML-KEM.Encaps_internal(ek, m)`
 - `decaps(dk, c)` returns `ML-KEM.Decaps(dk, c)`, hash check included
 
 That rests on:
@@ -297,10 +307,10 @@ That rests on:
   of the SIMD intrinsics, proved against axioms transcribed from the vendors' manuals
 - nothing about timing; `ek_valid` and `dk_valid` are tested, not proved
 
-From `9b82cf2` to `c233c93`, suite `0x01` took X-Wing from Jazzline (`src/suites/jazzline.rs`): `jkem.s`,
-the x86-64 assembly in the artifact of "Jazzline: Composable CryptoLine functional correctness
-proofs for Jasmin programs" (ACM CCS 2025, Zenodo 10.5281/zenodo.16604164). The artifact gives no
-license for its X-Wing, ML-KEM and Keccak code, so the repository does not include it:
+From `9b82cf2` to `c233c93`, suite `0x01` took X-Wing from Jazzline (`src/suites/jazzline.rs`):
+`jkem.s`, the x86-64 assembly in the artifact of "Jazzline: Composable CryptoLine functional
+correctness proofs for Jasmin programs" (ACM CCS 2025, Zenodo 10.5281/zenodo.16604164). The artifact
+gives no license for its X-Wing, ML-KEM and Keccak code, so the repository does not include it:
 `scripts/fetch-jazzline.sh` fetches the artifact and checks its hash, and `build.rs` checks
 `jkem.s`'s SHA-256 and assembles it. The code needs AVX2, BMI2, ADX and POPCNT. On other CPUs, and
 off x86-64, the suite ran libcrux-kem 0.0.11, which gives the same bytes on 2,000 random cases,
@@ -315,9 +325,9 @@ tampered ciphertexts among them (test `jazzline_agrees_with_libcrux`). Around ea
   and draft-06's decapsulation does not check the ciphertext. libcrux fails on both, and the suite
   gave the same results when it ran libcrux alone (`x25519_low_order`, test
   `low_order_points_are_libcrux_failures`)
-- issues `emms` after each call into Jazzline's code. The code keeps values in the MMX registers and returns without
-  `emms`, which the x86-64 psABI requires of every function that uses them, so x87 floating point
-  afterwards gives NaN (test `x87_state_after_a_call`)
+- issues `emms` after each call into Jazzline's code. The code keeps values in the MMX registers and
+  returns without `emms`, which the x86-64 psABI requires of every function that uses them, so x87
+  floating point afterwards gives NaN (test `x87_state_after_a_call`)
 
 The artifact proves in EasyCrypt that the EasyCrypt extraction of its Jasmin X-Wing computes the
 artifact's EasyCrypt specification of X-Wing (`xwing_kg_correct`, `xwing_enc_correct` and
@@ -352,10 +362,14 @@ match derive the stealth address and open the note):
 |---|---|---|
 | X-Wing, `kem-ct` | 1,338 us | 1,451 us |
 | ML-KEM-1024, `kem-ct` | 619 us | 732 us |
-| X-Wing, Jazzline (`wallet-suites-3.json`) | 102 us | 203 us |
-| ML-KEM-1024, SymCrypt (`wallet-suites-3.json`) | 113 us | 221 us |
-| the candidate, salted FrodoKEM (`wallet-suites-5.json`) | 453 us | 561 us |
-| the candidate, round-3 FrodoKEM (`wallet-suites-3.json`) | 480 us | 584 us |
+| X-Wing, Jazzline (`2026-12-03-wallet-suites-3.json`) | 102 us | 203 us |
+| ML-KEM-1024, SymCrypt (`2026-12-03-wallet-suites-3.json`) | 113 us | 221 us |
+| the candidate, salted FrodoKEM (`2026-11-30-wallet-suites-5.json`) | 453 us | 561 us |
+| the candidate, round-3 FrodoKEM (`2026-11-30-wallet-suites-3.json`) | 480 us | 584 us |
+
+The `kem-ct` rows are from `2026-12-11-wallet-suites.json`, at `c233c93`. `kem-ct` has changed
+since (`2f5b88c` and `c722a44` put its barriers on secret values only), and the wallet's timings
+have not been repeated on it (`audit/evidence.md`).
 
 X-Wing's decapsulation key is the 32-byte seed, so every decapsulation derives the ML-KEM-768 key
 pair and the X25519 public key again. On the same seed and ciphertexts, `kem-ct` decapsulates in
@@ -475,7 +489,7 @@ receivers' suites. All 27 checks pass (`erc-behaviour-tests-5.json`, at `1f12ffc
   scanned. Once a fixed implementation ships, the genuine payment is found and the crafted ones
   are skipped
 - E, a receiver listing spending scheme `0x02`: its version 2 entry lists `0x02` then `0x01`, and
-  X-Wing then ML-KEM-1024 (2,865 bytes, 10,107,659 gas). The sender paid under X-Wing at the
+  X-Wing then ML-KEM-1024 (2,865 bytes, 10,107,695 gas). The sender paid under X-Wing at the
   account address, which had no code yet, and the receiver found the payment under `0x02` and
   opened its note. One frame transaction (196,509 gas), paid by the account, deployed it,
   verified the stealth key and rotated the validator; the stealth key was then refused and the

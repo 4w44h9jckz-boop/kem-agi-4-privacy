@@ -1,9 +1,9 @@
 # Railgun at `36bcf5e`: the contracts, the baseline transfer, and what a KEM swap touches
 
-Findings for PLAN.md section 6, collected 2026-11-30. References are `file:line` in the fetched
-checkout of `https://github.com/Railgun-Privacy/contract` at `36bcf5ed7cf94bfafb6e1a303e1832c769c16780`
-(`contracts/...`, `helpers/...`, `test/...`), in the MIT engine `@railgun-community/engine` 9.9.1
-under `railgun/node_modules` (`engine:dist/...`), and in
+Findings for section 6 of PLAN.md (on the `PLAN` branch), collected 2026-11-30. References are
+`file:line` in the fetched checkout of `https://github.com/Railgun-Privacy/contract` at
+`36bcf5ed7cf94bfafb6e1a303e1832c769c16780` (`contracts/...`, `helpers/...`, `test/...`), in the MIT
+engine `@railgun-community/engine` 9.9.1 under `railgun/node_modules` (`engine:dist/...`), and in
 `https://github.com/Railgun-Privacy/circuits-v2` at `0aa2d13763a9fcfbb7b7ea9c02e004e71f1394bb`
 (`circuits:src/...`). Railgun's contracts carry `UNLICENSED`, and the circuits repository says "No
 License is provided for any party under any circumstances", so none of their code is copied here:
@@ -318,14 +318,14 @@ Where the hybrid key goes in engine 9.9.1:
   which have both. Shields use the same function (`shield-note.js:58-82`,
   `abstract-wallet.js:396-433`) but have no room for a KEM ciphertext
 
-Scenario 3, FrodoKEM-640: no contract or circuit check depends on the length either. A 9,721-byte
-memo passes `transact`, adding 9,728 calldata bytes and about 268,700 gas per output (estimate).
-The limits that exist are network rules. geth's transaction pool refuses transactions over
-128 KiB; a 1x2 with two FrodoKEM outputs is about 21 KB, and the engine caps a transaction at 5
-outputs (`transaction.js:131-134`), about 50 KB, though a batch of several Railgun transactions in
-one `transact` could approach the cap. EIP-7825 caps a transaction at 2^24 gas, far above 1.07 M +
-0.27 M per FrodoKEM output. The EIP-7623 calldata floor does not bind: about 43,460 tokens, or
-about 0.46 M gas, against 1.36 M used.
+Scenario 3, FrodoKEM-640 (the round-3 design then; `README.md` has the salted one's figures): no
+contract or circuit check depends on the length either. A 9,721-byte memo passes `transact`, adding
+9,728 calldata bytes and about 268,700 gas per output (estimate). The limits that exist are network
+rules. geth's transaction pool refuses transactions over 128 KiB; a 1x2 with two FrodoKEM outputs is
+about 21 KB, and the engine caps a transaction at 5 outputs (`transaction.js:131-134`), about 50 KB,
+though a batch of several Railgun transactions in one `transact` could approach the cap. EIP-7825
+caps a transaction at 2^24 gas, far above 1.07 M + 0.27 M per FrodoKEM output. The EIP-7623 calldata
+floor does not bind: about 43,460 tokens, or about 0.46 M gas, against 1.36 M used.
 
 Scenario 4, a relayer that alters `memo` after proving. The altered bytes change
 `abi.encode(boundParams)`, so `hashBoundParams` (`Verifier.sol:63-65`, called at `:102`) gives an
