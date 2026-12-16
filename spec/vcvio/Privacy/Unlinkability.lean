@@ -38,8 +38,10 @@ combiner as a function. `UnlinkabilityROM.lean` runs the game with a KEM that qu
 oracle beside the derivation oracle, and proves the same bound for X-Wing's suite with the
 combiner as the oracle (`UnlinkROM.xwing_unlinkability`, `UnlinkROM.xwingSuite_unlinkability`).
 
-NOT PROVED: several payments to one receiver, the quantum random oracle model, and an adversary
-that sees the receivers' scans.
+`UnlinkabilityMulti.lean` extends the bound to `n` payments to one of the two receivers, by a
+hybrid over the payments (`UnlinkMulti.multi_unlinkability`).
+
+NOT PROVED: the quantum random oracle model, and an adversary that sees the receivers' scans.
 -/
 import Privacy.XWingANO
 

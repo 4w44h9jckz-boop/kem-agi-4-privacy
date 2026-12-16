@@ -51,20 +51,22 @@ Status: proved for the model; tested for the code on the test chain.
 
 ## Privacy of the suites
 
-### C4. One payment does not reveal its receiver (unlinkability)
+### C4. Payments do not reveal their receiver (unlinkability)
 
 Draft: Section 2.2; Security Considerations, "What this ERC protects", and the third row of the
 obligations table.
 
-Status: proved, for one payment, in the classical random oracle model for X-Wing's suite and in
-the standard model, with the derivations a random oracle, for a suite's KEM.
+Status: proved, for one payment and, by a hybrid over the payments, for `n` payments to one of
+two receivers at `n` times the one-payment bound, in the classical random oracle model for
+X-Wing's suite and in the standard model, with the derivations a random oracle, for a suite's KEM.
 
-- Lean: `spec/vcvio/Privacy/Unlinkability.lean` `unlinkability` `unlinkabilityBound_ofCited` `tweakHides_of_transitive`; `spec/vcvio/Privacy/UnlinkabilityROM.lean` `unlinkabilityR` `xwing_unlinkability` `xwingSuite_unlinkability`
+- Lean: `spec/vcvio/Privacy/Unlinkability.lean` `unlinkability` `unlinkabilityBound_ofCited` `tweakHides_of_transitive`; `spec/vcvio/Privacy/UnlinkabilityROM.lean` `unlinkabilityR` `xwing_unlinkability` `xwingSuite_unlinkability`; `spec/vcvio/Privacy/UnlinkabilityMulti.lean` `multi_le_sum` `multi_unlinkability` `multi_le_mul` `multi_unlinkability_ofCited` `multi_unlinkabilityR` `multi_le_mulR` `xwing_multi_unlinkability` `xwingSuite_multi_unlinkability`
 - Records: `2026-12-12-lean-spec-check.json`
-- Missing: several payments to one receiver; the quantum random oracle model; an adversary that
-  sees the receivers' scans (the game gives no scanning or decapsulation oracle). The tweak must
-  hide the spending key (`TweakHides`), which follows from the tweaks acting transitively on the
-  spending keys.
+- Missing: the quantum random oracle model; an adversary that sees the receivers' scans (the
+  game gives no scanning or decapsulation oracle). The tweak must hide the spending key
+  (`TweakHides`), which follows from the tweaks acting transitively on the spending keys. For `n`
+  payments, each of the `n` terms counts `Q + n - 1` derivation queries: the adversary's `Q` and
+  one for each of the `n - 1` payments the reduction computes.
 
 ### C5. X-Wing is IND-CCA if either half holds
 

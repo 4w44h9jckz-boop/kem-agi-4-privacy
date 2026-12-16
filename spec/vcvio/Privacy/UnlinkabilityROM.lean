@@ -40,9 +40,12 @@ the same with the IND-CCA and ANO-CCA terms bounded by the suite's fields `ind_c
 (`openAnoAdvantage`), which `OpenAno.lean` bounds by ML-KEM's IND-CCA, ANO-CCA and rejection
 pseudorandomness.
 
-NOT PROVED: several payments to one receiver, the quantum random oracle model, and an adversary
-that sees the receivers' scans, as in `Unlinkability.lean`. The game runs X-Wing's combiner as
-the random oracle, not as SHA3-256.
+`UnlinkabilityMulti.lean` extends both bounds to `n` payments to one of the two receivers
+(`UnlinkMulti.multi_unlinkabilityR`, `UnlinkMulti.xwing_multi_unlinkability`,
+`UnlinkMulti.xwingSuite_multi_unlinkability`).
+
+NOT PROVED: the quantum random oracle model, and an adversary that sees the receivers' scans, as
+in `Unlinkability.lean`. The game runs X-Wing's combiner as the random oracle, not as SHA3-256.
 -/
 import Privacy.Unlinkability
 import Privacy.XWingSuite
