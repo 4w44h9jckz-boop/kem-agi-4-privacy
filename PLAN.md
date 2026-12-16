@@ -443,6 +443,27 @@ new theorem needs query bounds for `redANOR`'s phases, not written, and no salte
 exists in `spec/vcvio`, so no suite terms are built and suite `0x02` stays held. README, the
 report (Section 7), the tutorial, the notes and the audit cite the record.
 
+Result, 2026-12-16 (`8e42584`, recorded in `2026-12-16-lean-spec-check-5.json`, every check
+passing; merged at `19b7a54` with the spec files unchanged, cited at `225c3a3`): the claim holds,
+with no hypothesis beyond the four, so the way to show it wrong did not happen. In
+`Privacy/SaltedFOANO.lean`, `SaltedFO.saltedFO_wano` proves ciphertext-only anonymity and
+`SaltedFO.saltedFO_ano_bound` the key-revealing ANO-CCA with all three of `saltedFO_ano`'s terms
+bounded, in the classical random oracle model. The route was neither of the two stage 2 named:
+`AnoROM.hopR` turns each fixed-bit anonymity game into an IND-CCA game against `redANOR b A`,
+which decapsulates under the other key itself, so every hop is about one key pair; the challenge
+then becomes uniform through the decapsulation simulation, the fresh-challenge hop and a
+reduction `prctRed` to the encryption's pseudorandom ciphertexts, and with a uniform challenge
+the game does not depend on the bit (`anoExp_rnd`, by `rfl`). Pseudorandom ciphertexts also give
+IND-CPA (`cpa_le_prct`). `red_boundG`, `red_boundH` and `red_boundD` derive the reduction's query
+bounds from the adversary's, each decapsulation under the other key adding one query to each
+oracle. One part of done-when is not met: no candidate suite's terms are built, since an
+`ERCSuite` needs a perfectly correct core KEM and `saltedFO` is only `delta`-correct. Open: the
+four properties for FrodoKEM's LWE encryption, the QROM, the transform's correctness, and the
+model's simplifications (one oracle for both SHAKE calls, coins given directly, the public key
+for its hash). The report's Sections 6, 7 and 13 changed; suite `0x02` stays held in the report,
+and whether this meets the suites draft's Section 2.2 is left to its authors
+(`notes/erc-and-post.md`).
+
 ### 10.7 How fast a backup suite reaches wallets
 
 A measurement, not a claim: in the 100-receiver drill, how many payments are still made under a
