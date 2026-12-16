@@ -280,6 +280,9 @@ import Privacy
 #print axioms PQSAP.SaltedFO.d_run
 #print axioms PQSAP.SaltedFO.d_bad_le
 #print axioms PQSAP.SaltedFO.decaps_sim
+#print axioms PQSAP.SaltedFO.corrErr
+#print axioms PQSAP.SaltedFO.expCorrErr
+#print axioms PQSAP.SaltedFO.decaps_sim_kg
 -- SAP receiver unlinkability (Privacy/Unlinkability.lean).
 #print axioms PQSAP.unlinkGame
 #print axioms PQSAP.unlinkAdvantage

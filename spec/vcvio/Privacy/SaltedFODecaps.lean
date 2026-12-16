@@ -12,6 +12,13 @@ table search, without `sk`) are within
 in total variation, when every message's encryption under `pk` with uniform coins decrypts
 wrongly with probability at most `δ` and hits any fixed ciphertext with probability at most `γ`.
 
+PROVED (`decaps_sim_kg`): over a key generation `kg` that is `γ`-spread at every key pair it
+outputs, with a uniform rejection seed, the same holds with `δ` replaced by `expCorrErr enc dec kg`,
+the expected value over the key pair of the largest probability, over messages, that decryption
+of an encryption with uniform coins fails (the `δ` of `δ`-correctness):
+
+  expCorrErr enc dec kg * (qG + qD) + γ * qD
+
 The bad event of the deferred game `dImpl` is bounded by a potential (`FOTools.prEvent_le_of_potential`):
 the potential `δ * nG + γ * (checks at points no longer pending)` grows by at least the
 probability that a step raises the flag or adds an entry with wrong decryption at `pk`, and at
@@ -602,6 +609,54 @@ theorem decaps_sim (enc : PK → Msg → Coins → C) (dec : SK → C → Msg) (
     rw [prEvent_map]
   rw [hPr]
   exact d_bad_le enc dec sk pk s δ γ hδ hγ oa qG qD hG hD
+
+/-- The correctness error at a key pair: the largest probability, over messages, that decrypting
+an encryption with uniform coins fails. -/
+noncomputable def corrErr (enc : PK → Msg → Coins → C) (dec : SK → C → Msg) (pk : PK) (sk : SK) :
+    ℝ≥0∞ :=
+  ⨆ u : Msg, Pr{let r ← $ᵗ Coins}[dec sk (enc pk u r) ≠ u]
+
+/-- The expected correctness error of a key generation, the `δ` of `δ`-correctness. -/
+noncomputable def expCorrErr (enc : PK → Msg → Coins → C) (dec : SK → C → Msg)
+    (kg : ProbComp (PK × SK)) : ℝ≥0∞ :=
+  let : MeasurableSpace (PK × SK) := ⊤
+  ∫⁻ kp, corrErr enc dec kp.1 kp.2 ∂𝒟[kg]
+
+/-- **Decapsulation without the secret key, over key generation.** For a key generation `kg`
+whose encryption is `γ`-spread at every key pair it outputs, and a program `P pk` making at most
+`qG` queries to the first oracle and `qD` decapsulation queries, with a uniform rejection seed,
+decapsulation with the secret key and decapsulation from the table are within
+`expCorrErr enc dec kg * (qG + qD) + γ * qD` in total variation. -/
+theorem decaps_sim_kg (enc : PK → Msg → Coins → C) (dec : SK → C → Msg)
+    (kg : ProbComp (PK × SK)) (γ : ℝ≥0∞)
+    (hγ : ∀ kp ∈ support kg, ∀ u c, Pr{let r ← $ᵗ Coins}[enc kp.1 u r = c] ≤ γ)
+    {α : Type} [MeasurableSpace α]
+    (P : PK → OracleComp (advSpec PK Msg Salt C Seed Coins Key) α) (qG qD : ℕ)
+    (hG : ∀ pk, IsQueryBoundP (P pk) (fun t => isG t = true) qG)
+    (hD : ∀ pk, IsQueryBoundP (P pk) (fun t => isD t = true) qD) :
+    measureETVDist
+      (do let kp ← kg; let s ← $ᵗ Seed
+          (simulateQ (realImpl enc dec kp.2 kp.1 s) (P kp.1)).run' ∅)
+      (do let kp ← kg; let s ← $ᵗ Seed
+          (simulateQ (simImpl enc kp.1 s) (P kp.1)).run' ∅)
+      ≤ expCorrErr enc dec kg * (qG + qD) + γ * qD := by
+  let : MeasurableSpace (PK × SK) := ⊤
+  let : MeasurableSpace Seed := ⊤
+  refine (measureETVDist_bind_bind_le_lintegral kg _ _ measurable_from_top measurable_from_top
+    (fun kp => corrErr enc dec kp.1 kp.2 * (qG + qD) + γ * qD)
+    (evalDist.ae_of_forall_mem_support kg _ MeasurableSet.of_discrete fun kp hkp => ?_)).trans ?_
+  · refine (measureETVDist_bind_bind_le_lintegral ($ᵗ Seed) _ _ measurable_from_top
+      measurable_from_top (fun _ => corrErr enc dec kp.1 kp.2 * (qG + qD) + γ * qD)
+      (Filter.Eventually.of_forall fun s => ?_)).trans ?_
+    · refine (decaps_sim enc dec kp.2 kp.1 s (corrErr enc dec kp.1 kp.2) γ
+        (fun u => le_iSup (fun u => Pr{let r ← $ᵗ Coins}[dec kp.2 (enc kp.1 u r) ≠ u]) u)
+        (hγ kp hkp) (P kp.1) qG qD (hG kp.1) (hD kp.1)).trans (le_of_eq ?_)
+      ring
+    · rw [lintegral_const]
+      exact mul_le_of_le_one_right' (evalDist_apply_univ_le_one _)
+  · rw [lintegral_add_right _ measurable_const, lintegral_mul_const _ measurable_from_top,
+      lintegral_const]
+    exact add_le_add le_rfl (mul_le_of_le_one_right' (evalDist_apply_univ_le_one _))
 
 end Decaps
 

@@ -90,7 +90,7 @@ hash by a random oracle, but cannot swap in another KEM.
 | SAP receiver unlinkability for one payment, the derivations a random oracle: at most `IND-CCA(redInd true) + IND-CCA(redInd false) + 2 (q₁ + q₂) / \|SS\| + ANO-CCA(redAno)` for `q₁` and `q₂` derivation queries | proved (`unlinkability`) for a suite's KEM in the standard model, when the tweak hides the spending key (`TweakHides`), which follows from the tweaks acting transitively on the spending keys (`tweakHides_of_transitive`); on the suite's own terms for ML-KEM-1024's and the toy suites (`unlinkabilityBound_ofCited`) |
 | the same bound for a KEM that queries a random oracle, every advantage in the random oracle model, the reductions passing the adversary's oracle queries through | proved (`UnlinkROM.unlinkabilityR`) for a KEM whose key generation makes no oracle query, under `TweakHides`; for X-Wing's suite with the combiner as the oracle (`UnlinkROM.xwing_unlinkability`), and on the suite's own terms, through its `ind_cca` and `ano_cca` fields (`UnlinkROM.xwingSuite_unlinkability`); the oracle is classical |
 | salted FrodoKEM's transform (`SaltedFO.saltedFO`, an abstract model of `spec/kem/KemSpec/Frodo.lean`'s encapsulation): key-revealing ANO-CCA at most twice IND-CCA plus ciphertext-only anonymity, random oracle model | proved (`SaltedFO.saltedFO_ano`) |
-| salted FrodoKEM's decapsulation from the oracle's table without the secret key, at a key pair where decryption of an encryption with uniform coins fails with probability at most `δ` and encryption with uniform coins hits any fixed ciphertext with probability at most `γ`: within `δ * (qG + qD) + γ * qD` in total variation for `qG` queries at `(pk, u, salt)` points and `qD` decapsulation queries, classical random oracle model | proved (`SaltedFO.decaps_sim`) |
+| salted FrodoKEM's decapsulation from the oracle's table without the secret key, at a key pair where decryption of an encryption with uniform coins fails with probability at most `δ` and encryption with uniform coins hits any fixed ciphertext with probability at most `γ`: within `δ * (qG + qD) + γ * qD` in total variation for `qG` queries at `(pk, u, salt)` points and `qD` decapsulation queries, classical random oracle model; over a key generation `γ`-spread at every key pair, with `δ` the expected correctness error (`expCorrErr`) | proved (`SaltedFO.decaps_sim`, `SaltedFO.decaps_sim_kg`) |
 | salted FrodoKEM's IND-CCA and ciphertext-only anonymity | not proved, not cited: named terms in `SaltedFO.saltedFO_ano`. Of the route, the decapsulation simulation is proved (`SaltedFO.decaps_sim`); the challenge hops, the reduction to the encryption's IND-CPA and LWE ciphertext pseudorandomness are not formalized |
 
 What every proof here leaves out: the curve and its encodings (X25519 is a module over `F` with a
@@ -352,7 +352,10 @@ the two answerings within
 in total variation. The proof joins the two games until a flag or a table entry with wrong
 decryption at `pk` (identical until bad), draws the oracle's values at points the program did not
 query only when it queries them, with the pending re-encryption checks as constraints on that draw
-(`kernel_step`), and bounds the bad event by a potential (`d_bad_le`).
+(`kernel_step`), and bounds the bad event by a potential (`d_bad_le`). `SaltedFO.decaps_sim_kg`
+averages this over key generation, with a uniform rejection seed: `δ` becomes `expCorrErr`, the
+expected value over the key pair of the largest probability, over messages, that decryption of an
+encryption with uniform coins fails, which is the `δ` of `δ`-correctness.
 
 ## What remains
 
