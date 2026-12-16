@@ -17,7 +17,7 @@ commit it ran on, the command and its inputs. A record is evidence for the code 
 | `2026-12-16-wallet-suites.json` | `c3eeb13` | suites `0x01` and `0x03` on kem-ct: correctness on 10,000 cases, sizes, timings | C1 |
 | `2026-12-16-wallet-cargo-test.json` | `c3eeb13` | the wallet's 46 tests, the conformance vectors and X-Wing's draft vectors among them; the vectors regenerated | C3, C14 |
 | `2026-12-16-differential-trace.json` | `c3eeb13` | the wallet's protocol code against the Lean model's trace, on the toy suites | C14 (S8) |
-| `2026-12-16-erc-behaviour-tests.json` | `c3eeb13` | the draft's behavior tests on the test chain | C3, C14 |
+| `2026-12-16-erc-behaviour-tests-2.json` | `96aa4ea` | the draft's behavior tests on the test chain, E with a secp256k1 and a WOTS+ validator | C3, C14 |
 | `2026-12-16-wallet-scenarios.json` | `c3eeb13` | the swap scenarios on the test chain | C3 |
 | `2026-12-16-e2e.json` | `c3eeb13` | the end-to-end run on the test chain | C14 |
 

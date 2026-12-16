@@ -167,7 +167,9 @@ computer forges. The draft's pause rule bounds a forged list to stopping payment
 sender's trusted list predates the forgery (Section 5). After the break, a receiver can change its
 list, to rotate or for any other reason, only with an authorization that survives the break. Thus
 this key has to rotate first, to a post-quantum validator, as the frame account's key rotated in
-the end-to-end run above.
+the end-to-end run above. In behavior test E it rotates to WOTS+ one-time keys over keccak256 in
+the transaction that deploys the account and writes its entry
+(`bench/results/2026-12-16-erc-behaviour-tests-2.json`).
 
 ### The seed and recovery
 

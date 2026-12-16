@@ -951,7 +951,9 @@ Change the format once:
    and a 31-byte commitment to them keeps it at 177 (Section 10.2).
 7. authorize registry updates from an account that can rotate to a validator that survives a
    break of ECDSA, and have senders cache the entries they trusted before forgery became possible
-   (Sections 6.2 and 11).
+   (Sections 6.2 and 11). In behavior test E the account rotates to WOTS+ one-time keys over
+   keccak256 in the transaction that deploys it and writes its entry (record
+   `2026-12-16-erc-behaviour-tests-2.json`, at `96aa4ea`).
 
 Ship:
 
@@ -1024,6 +1026,7 @@ it ran at, the command and its inputs, and none is overwritten by a later run.
 | `2026-12-15-kem-ct-rust.json` | `c722a44` | `kem-ct`'s tests and speed |
 | `2026-12-16-e2e.json` | `c3eeb13` | dry run 1 again, with the wallet on `kem-ct` |
 | `2026-12-16-erc-behaviour-tests.json` | `c3eeb13` | registry gas for a full entry and a commitment |
+| `2026-12-16-erc-behaviour-tests-2.json` | `96aa4ea` | the same, with test E also run on a WOTS+ validator |
 | `2026-12-16-kem-differential.json` | `c3eeb13` | `kem-ct` against six other implementations |
 | `2026-12-16-wallet-scenarios.json` | `c3eeb13` | the eight wallet scenarios again, on `kem-ct` |
 | `2026-12-16-checklist.json` | `7fa20d7` | the checklist kit on the wallet, the control and the Railgun drill |

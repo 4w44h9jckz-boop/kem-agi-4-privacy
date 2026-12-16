@@ -30,9 +30,10 @@ entry:
   validator that survives the breaks it plans for, so that the secp256k1 key signs only once.
 
 `0x01` is not post-quantum at all. `0x02` becomes post-quantum after its first transaction, if a
-post-quantum validator is available to rotate to; the first signature is still ECDSA. The draft
-keeps the spending scheme separate from the KEM suite, so a new spending scheme can be added
-without touching the suites.
+post-quantum validator is available to rotate to; the first signature is still ECDSA. `wallet/`
+has one, WOTS+ over keccak256, which behavior test E rotates to in the account's first
+transaction. The draft keeps the spending scheme separate from the KEM suite, so a new spending
+scheme can be added without touching the suites.
 
 ## Scheme 6: a post-quantum signature for spending
 

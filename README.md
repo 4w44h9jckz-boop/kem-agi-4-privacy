@@ -101,8 +101,11 @@ Change the format once:
    characters, and 177 with a 31-byte commitment to them, which still needs a new address version.
 7. authorize registry updates from an account that can rotate its key, and have senders cache the
    entries they trusted before a break of ECDSA. In dry run 1 one frame transaction rotates the
-   account key and replaces the entry, and a forged update signed by the old key is refused; the
-   new key there is another secp256k1 key, since this repository has no post-quantum validator.
+   account key and replaces the entry, and a forged update signed by the old key is refused.
+   Behavior test E does the same with hash-based one-time keys, WOTS+ over keccak256: one frame
+   transaction deploys the account, rotates it from the stealth secp256k1 key and writes its
+   entry, and updates signed by the old ECDSA key or by a spent one-time key are refused
+   (`bench/results/2026-12-16-erc-behaviour-tests-2.json`).
 
 Ship:
 
@@ -137,7 +140,7 @@ Rehearse day 0:
 |---|---|---|
 | the post | `POST.md` | draft |
 | the ERC draft: a core for any privacy protocol (Sections 1 to 9) and an ERC-5564 profile (Section 10) | `erc/erc-agile-kem-suites.md` | not filed |
-| its reference implementation, vectors and behavior tests | `wallet/`, `erc/assets/vectors/` | suites `0x01` X-Wing and `0x03` ML-KEM-1024, both on `kem-ct`, with the candidate `0x02` skipped as unknown (built only behind the `candidate` feature); spending schemes `0x01` and `0x02`; meta-address versions 1 to 3; all nine behavior tests and 46 crate tests pass (`bench/results/2026-12-16-erc-behaviour-tests.json` and `2026-12-16-wallet-cargo-test.json`, `c3eeb13`); vectors generated at `1f12ffc`; X-Wing pinned at draft-06, whose test vectors draft-11 shares |
+| its reference implementation, vectors and behavior tests | `wallet/`, `erc/assets/vectors/` | suites `0x01` X-Wing and `0x03` ML-KEM-1024, both on `kem-ct`, with the candidate `0x02` skipped as unknown (built only behind the `candidate` feature); spending schemes `0x01` and `0x02`; meta-address versions 1 to 3; all nine behavior tests pass, E with a secp256k1 and with a WOTS+ validator (`bench/results/2026-12-16-erc-behaviour-tests-2.json`, `96aa4ea`), and 46 crate tests (`2026-12-16-wallet-cargo-test.json`, `c3eeb13`); vectors generated at `1f12ffc`; X-Wing pinned at draft-06, whose test vectors draft-11 shares |
 | KEM benchmarks: liboqs 0.16.0, X25519, secp256k1 ECDH | `bench/data/` | measured 2026-11-26 |
 | ciphertexts already on mainnet: ERC-5564, Umbra, Railgun | `bench/data/` | collected 2026-11-26 |
 | per-KEM costs, best and worst | `bench/analysis/` | derived |

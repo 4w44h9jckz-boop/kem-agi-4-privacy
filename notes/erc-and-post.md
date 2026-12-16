@@ -70,6 +70,14 @@ The suites draft's Cost section and `POST.md`'s keys-off-chain paragraph quote t
   row's "FIPS 203's input checks and" and its citation of `2026-12-15-kem-ct-families-2.json` are
   out of date. That edit waits for the authors.
 
+- the suites draft's Security Considerations say the validator a `0x02` account rotates to "has to
+  survive the break" (`erc/erc-agile-kem-suites.md`, near line 577). Since `96aa4ea` (PLAN 10.4)
+  `wallet/` has one, WOTS+ over keccak256, and behavior test E rotates to it in the transaction
+  that deploys the account and writes its entry (`bench/results/2026-12-16-erc-behaviour-tests-2.json`).
+  A WOTS+ key signs once, so a dropped or replaced transaction is a hazard the draft could name.
+  Citing it is the authors' decision. The gas figures in the table above stay with the `c3eeb13`
+  record, which the draft and the post quote.
+
 - the suites draft's "The suite id is visible" (Security Considerations) and the post's costs of
   agility say hiding the suite needs trial decapsulation and padding to the largest ciphertext.
   `bench/results/2026-12-16-hidden-suite.json` (PLAN 10.3) adds that this is not enough for
