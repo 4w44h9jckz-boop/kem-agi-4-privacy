@@ -205,24 +205,36 @@ for the Rust.
   (`2026-12-15-kem-ct-families-2.json`). The proof runs through Keccak-f, the sponge, the codecs,
   the polynomial and NTT builders, SampleNTT, K-PKE and ML-KEM's internal algorithms, and X25519
   (`spec/kem/README.md`, "Functional correctness").
-- Missing: the specifications are written from the standards by hand (`seams.md`, S3); the input
-  checks are not covered (C12); the printer is not verified (S5), so the Rust is tested only.
+- Missing: the specifications are written from the standards by hand (`seams.md`, S3); the
+  printer is not verified (S5), so the Rust is tested only.
 
 ### C12. Input checks and implicit rejection
 
 Draft: Section 2 ("Every ML-KEM encapsulation key MUST pass FIPS 203's encapsulation key check";
 "Decapsulation of every suite rejects implicitly").
 
-Status: tested. Lean proves the two key checks constant time (C9), not that they compute FIPS
-203's checks.
+Status: proved for the programs in the constant-time language, for ML-KEM-512, -768 and -1024:
+the two key checks compute FIPS 203's checks on every input, and they are constant time (C9);
+tested for the Rust and the wallet.
 
-- Lean: `spec/kem/KemImpl/MLKEM.lean` `mlkem1024_ekcheck_ct` `mlkem1024_dkcheck_ct`
+- Lean: `spec/kem/KemImpl/Correct/MLKEMChecks.lean` `mlkem_inputChecks` `mlkem_ekCheck` `mlkem_dkCheck` `progCheckEk` `progCheckDk`; `spec/kem/KemSpec/MLKEM.lean` `checkEncapsKey` `checkDecapsInput`; `spec/kem/KemImpl/MLKEM.lean` `mlkem1024_ekcheck_ct` `mlkem1024_dkcheck_ct`
 - Code: `spec/kem/rust/src/lib.rs` `wallet/src/suites/xwing.rs:130` `wallet/src/suites/xwing.rs:157` `wallet/src/suites/mlkem1024.rs`
-- Records: `2026-12-16-kem-differential.json` `2026-12-15-kem-ct-rust.json`
-- Missing: suite `0x01` maps a ciphertext whose X25519 part is a low-order point to 32 zero bytes,
-  not to a pseudorandom value (`focus.md`). Section 2 allows this failure, and the value does not
-  depend on the key, so it does not tell keys apart; the Lean model of X-Wing returns the
-  combiner's output instead.
+- Records: `2026-12-16-kem-ct-families.json` `2026-12-16-kem-differential.json` `2026-12-15-kem-ct-rust.json`
+- Proof: `mlkem_inputChecks` says that the type checks on the lengths followed by `ekCheckProg` or
+  `dkCheckProg` (`progCheckEk`, `progCheckDk`) return what the specification's `checkEncapsKey`
+  (Section 7.2: the length and the modulus check) and `checkDecapsInput` (Section 7.3: the
+  lengths of the ciphertext and the key, and the hash check) return, on every input.
+  `mlkem_ekCheck` and `mlkem_dkCheck` give the programs' result on keys of the right length: 1
+  if the check passes, 0 if not. The proofs run ByteDecode_12, ByteEncode_12 and SHA3-256
+  through the lemmas under C11, and the three theorems rest only on Lean's three standard axioms
+  (`2026-12-16-kem-ct-families.json`). Implicit rejection is part of `Decaps_internal` and of
+  X-Wing's `Decapsulate`, which C11 proves the programs compute on its domain.
+- Missing: the type checks on the lengths are the caller's, written by hand in Lean
+  (`progCheckEk`, `progCheckDk`) and in `spec/kem/rust/src/lib.rs`, and the Rust printed from the
+  programs is tested only (S5). Suite `0x01` maps a ciphertext whose X25519 part is a low-order
+  point to 32 zero bytes, not to a pseudorandom value (`focus.md`). Section 2 allows this
+  failure, and the value does not depend on the key, so it does not tell keys apart; the Lean
+  model of X-Wing returns the combiner's output instead.
 
 ### C13. Memory safety, panics and erasure
 
