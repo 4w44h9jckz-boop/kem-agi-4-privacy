@@ -261,7 +261,9 @@ The wallet declares step 12 open: how often a wallet reads the canary is not set
 fails the 9 checks its four faults target and passes the other 60. The first run found that
 `pq.js` threw a TypeError on a key failing FIPS 203's modulus check; fixed at `cfb3fc0`. The
 mainnet count runs apart from the kit (`monitor.py --mainnet --record`), since Blockscout's API
-without a key allowed 10 requests before a wait of about 23 minutes.
+without a key allowed 10 requests before a wait of about 23 minutes. Its record,
+`2026-12-16-mainnet-monitor.json` (`e9d8fea`), counts 328 announcements and 16 current registry
+entries by scheme id, none under `0x50514147`. `checklist/README.md` documents the kit.
 
 ### 10.2 FIPS 203's input checks in Lean
 
