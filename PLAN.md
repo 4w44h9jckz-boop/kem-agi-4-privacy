@@ -342,6 +342,21 @@ worse than linear in `n`.
 
 Not covered: an adversary who watches scans.
 
+Result, 2026-12-16 (`58bd67e`, recorded in `2026-12-16-lean-spec-check.json`): done, in
+`spec/vcvio/Privacy/UnlinkabilityMulti.lean`, 53 new declarations on the three standard axioms.
+The adversary sees each payment in turn and may query the derivation oracle in every phase.
+Hybrid `k` pays receiver 1 for the first `k` payments; for `i < n` the reduction computes the
+other `n - 1` payments from the public keys, and its one-payment game is hybrid `i + 1` or
+hybrid `i` as programs (`oneFixed_red`). `multi_unlinkability` bounds the advantage by the sum of
+`n` one-payment bounds, and `multi_le_mul` by `n * delta(Q + n - 1)`, where `Q` is the
+adversary's derivation queries over all phases and `n - 1` are the reduction's own. The same
+holds in the random oracle model (`multi_unlinkabilityR`) and for X-Wing's suite
+(`xwingSuite_multi_unlinkability`). Neither way to show it wrong happened: no assumption beyond
+the one-payment theorem's, and the factor is `n`. The guessing term `2n(Q + n - 1)/|SS|` has an
+`n^2` part from the reduction's derivations, which the claim's "derivation queries counted over
+all of them" allows. README, the report, the tutorial and the audit cite it at `d979cf6`; the
+suites draft's text waits for the authors.
+
 ### 10.6 Salted FrodoKEM's IND-CCA and anonymity
 
 Claim: in the classical random oracle model, `saltedFO` (`spec/vcvio/Privacy/SaltedFO.lean`) is
