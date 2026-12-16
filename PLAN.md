@@ -5,7 +5,8 @@ as a pull request. The work lands on `claude/ethereum-crops-architecture-d2zzrs`
 
 Sections 3 to 6 are done. Their claims and what would show them wrong are copied unchanged from
 the plan as fixed before the work (`9bf2a1f` on this branch, which also has their full scenario
-lists). Sections 8 and 9 are new.
+lists). Sections 8 and 9 record the work after that plan; later results are in
+`STATE-OF-KEM-AGILITY.md` and the directories' READMEs. Section 10 is the plan for what comes next.
 
 ## 1. What the repository shows
 
@@ -129,7 +130,7 @@ The fallback was not needed: Railgun's circuit ran.
 | the dry run: 100 receivers leave a broken suite | `kohaku-rs` fork, `experiment/kem-swap-drill` | `bench/results/2026-12-03-kem-swap-drill.json` there (`4ad502e`), 17 of 17 checks |
 | the appendix on the dry runs | `APPENDIX.md` | its numbers map to records in `notes/erc-and-post.md` |
 
-## 9. Next
+## 9. After the first plan
 
 ### The hybrid's anonymity from its halves
 
@@ -186,8 +187,8 @@ oracle while this game runs the combiner as a function; several payments to one 
 
 ### Smaller items
 
-- re-record the behavior tests from a clean worktree: `2026-11-30-erc-behaviour-tests-5.json`,
-  the source of the draft's version 3 cost figures, was written from a dirty one at `1f12ffc`
+- re-record the behavior tests from a clean worktree: done, `2026-12-16-erc-behaviour-tests.json`
+  at `c3eeb13`, which the draft now cites
 - regenerate the vectors so their headers cite the draft's current section numbers, at the next
   regeneration or before filing
 - the non-interference reduction, now on paper, machine-checked
@@ -195,7 +196,148 @@ oracle while this game runs the combiner as a function; several payments to one 
 Not covered: the quantum random oracle model. The proofs' oracle is classical, and no text may
 call them a post-quantum proof.
 
+## 10. Next: enforce the checklist, then the open problems
+
+The report's Section 14.1 lists fourteen steps for a privacy protocol, and its Section 13 the
+open problems. The items below run in this order, one at a time, and each starts after the authors
+have seen the previous result. What would show each claim wrong is fixed here before the work, as
+section 7 asks.
+
+### 10.1 The checklist kit
+
+Claim: of the fourteen steps, 3 to 7, 11 and 12 can be tested against a protocol's own code
+through a small adapter; 2, 9 and 10 can be measured from the chain; and 1, 8, 13 and 14 can be
+declared with evidence that a script checks for completeness. This repository's wallet and
+Railgun code pass the kit.
+
+Parts, in a new `checklist/`:
+- `steps.toml`: each step's number, its kind (tested, measured or declared) and, for a tested
+  step, the checks that must pass, each with its procedure and its pass condition
+- vectors for the checks that need no adapter: the envelope's suite binding and an unknown suite
+  (step 4), the suite list's encoding (step 6) and the KEM (step 11), taken from
+  `erc/assets/vectors/` and the ACVP and X-Wing sets the wallet already uses
+- the adapter: generate keys, register, pay, scan, spend, submit a transaction and decapsulate.
+  The wallet's is in Rust and Railgun's in JavaScript. The KEM's differential test reuses
+  `kemdiff`'s out-of-process protocol, so any implementation that speaks it can be compared
+- `monitor.py` (steps 2, 9 and 10): from an announcer and a registry, the ciphertexts stored and
+  added a day, the share of registry entries that list a backup suite, and the receivers per
+  suite. It runs on the local chain after the scenarios, and on mainnet's ERC-5564 announcer and
+  ERC-6538 registry
+- a declaration per protocol, which gives each step's evidence (a path, a record, or "not
+  applicable" with a reason), and `check.py`, which refuses a missing step, a path that does not
+  exist, or a record that did not pass
+- a broken adapter as a control. It leaves the suite id out of the key derivation, accepts a
+  spend from a decrypted note, ignores the pause rule and denies a suite on one canary, and each
+  flaw must fail the check it targets
+
+Done when: the wallet's and Railgun's declarations pass `check.py`; the kit runs both adapters
+and the control; a record `bench/results/<date>-checklist.json` holds every check's result; and
+the README and the report's Section 14.1 point to the kit.
+
+Would show it wrong: a step listed as tested needs more of the protocol than the adapter exposes
+(it then moves to declared, and the result says so); the control passes a check it should fail;
+the wallet or Railgun fails a step the report says they meet.
+
+Not in scope: scoring deployed protocols. A team runs the kit on its own code.
+
+### 10.2 FIPS 203's input checks in Lean
+
+Claim: `ekCheckProg` and `dkCheckProg` (`spec/kem/KemImpl/MLKEM.lean`) return true if and only
+if FIPS 203's checks pass, on every input: the modulus check on the encapsulation key (Section
+7.2) and the hash check on the decapsulation key (Section 7.3), for ML-KEM-512, -768 and -1024.
+
+Done when: the theorems are proved in `spec/kem/KemImpl/Correct/` on Lean's three standard
+axioms, pinned in `Checks/Statements.lean` and recorded by `record.py`; audit claim C12 and the
+docs move the input checks from tested to proved.
+
+Would show it wrong: a program's result differs from FIPS 203's check on some input (the
+counterexample then goes into the vectors); the proof needs an axiom beyond the three.
+
+### 10.3 The cost of hiding the suite id
+
+A measurement, not a claim. The suites' ciphertexts differ in length (1,120 bytes for X-Wing,
+1,568 for ML-KEM-1024), so hiding the suite needs padding to the longest as well as dropping the
+id.
+
+Done when: the wallet scans envelopes with no suite id, padded to the longest listed ciphertext,
+by trying each listed suite; a record gives the bytes per entry and the scan time per entry with
+one and with two suites, and checks that every payment is still found and none is misread; the
+report's Section 13 item cites it.
+
+Would show the approach wrong: a payment is missed or misread, or decapsulating under the wrong
+suite passes the view tag and the AEAD more often than chance.
+
+### 10.4 Registry updates that survive a break of ECDSA
+
+Claim: a frame account whose validator is a hash-based one-time signature (WOTS+ over
+keccak256, each signature committing to the next public key) deploys, rotates its key and
+replaces its registry entry in one frame transaction on the local chain, and an update signed by
+the broken ECDSA key or by a spent one-time key is refused.
+
+Done when: behavior test E runs with this validator as well as the secp256k1 one; a record gives
+its gas; `wallet/README.md` and the README's step 7 drop the caveat that the new key is another
+secp256k1 key. The draft is not edited without the authors.
+
+Would show it wrong: verification does not fit EIP-8141's VERIFY frame (its gas, or its rules on
+state access), or the rotation needs a second transaction.
+
+The choice of WOTS+ over keccak256 is because it verifies with the EVM's own hash; SLH-DSA or
+XMSS would carry more keys per account, but SHAKE is not an EVM opcode. The authors may pick
+another scheme before the work starts.
+
+### 10.5 Several payments to one receiver
+
+Claim: for `n` payments to one of two receivers, the unlinkability advantage is at most `n`
+times the one-payment bound of `unlinkability` (`spec/vcvio/Privacy/Unlinkability.lean`), by a
+hybrid over the payments, with the derivation queries counted over all of them; for suites in the
+standard model, and for X-Wing's in the random oracle model.
+
+Done when: proved in `spec/vcvio/Privacy/` on standard axioms only and recorded by
+`check_spec.py --privacy`.
+
+Would show it wrong: the hybrid needs an assumption beyond the one-payment theorem's, or a loss
+worse than linear in `n`.
+
+Not covered: an adversary who watches scans.
+
+### 10.6 Salted FrodoKEM's IND-CCA and anonymity
+
+Claim: in the classical random oracle model, `saltedFO` (`spec/vcvio/Privacy/SaltedFO.lean`) is
+IND-CCA and anonymous from the ciphertext alone if the public-key encryption under it is IND-CPA,
+`delta`-correct and `gamma`-spread and its ciphertexts are pseudorandom. With `saltedFO_ano`
+this gives its key-revealing anonymity too.
+
+Done when: both terms are proved in `spec/vcvio/` on standard axioms only and recorded; the
+candidate suite's terms are built from them; the report's Sections 7 and 13 change.
+
+Would show it wrong: the proof needs a hypothesis beyond these four.
+
+Size: the largest item. It may take several sessions and land in stages, IND-CCA first.
+
+### 10.7 How fast a backup suite reaches wallets
+
+A measurement, not a claim: in the 100-receiver drill, how many payments are still made under a
+broken suite when wallets take a given time to ship the backup suite and read canaries at a given
+interval.
+
+Done when: the drill takes both as parameters; a record gives the share of payments under the
+broken suite for a few settings; the report's Section 13 item cites it. With no delay and a read
+every block, the result must equal today's drill. The fork is attached only when this item
+starts.
+
+### Later, not planned in detail
+
+- FrodoKEM's programs proved against `RefinesOn`, a second family whose code is proved correct in
+  Lean
+- a theorem linking spec/kem's specification to the KEM the VCVio proofs assume
+- a verified printer from Lean to Rust
+
 ### The authors' decisions
+
+- whether the draft makes the tested steps of 10.1 MUST requirements, with a Conformance section
+  that points to the kit (an ERC edit)
+- whether to ask for a passing kit record before an audit or a grant
+- outside review of the draft, the code and the proofs, and following X-Wing's RFC
 
 - the X-Wing version to pin when the ERC is filed (the crate uses draft-06, whose test vectors
   equal draft-11's)
