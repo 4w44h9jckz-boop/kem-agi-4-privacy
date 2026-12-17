@@ -44,8 +44,9 @@ pseudorandomness.
 (`UnlinkMulti.multi_unlinkabilityR`, `UnlinkMulti.xwing_multi_unlinkability`,
 `UnlinkMulti.xwingSuite_multi_unlinkability`).
 
-NOT PROVED: the quantum random oracle model, and an adversary that sees the receivers' scans, as
-in `Unlinkability.lean`. The game runs X-Wing's combiner as the random oracle, not as SHA3-256.
+NOT PROVED: the quantum random oracle model, as in `Unlinkability.lean`. An adversary that may also
+query the receivers' scans is handled for one payment in `UnlinkabilityScanROM.lean`. The game
+runs X-Wing's combiner as the random oracle, not as SHA3-256.
 -/
 import Privacy.Unlinkability
 import Privacy.XWingSuite

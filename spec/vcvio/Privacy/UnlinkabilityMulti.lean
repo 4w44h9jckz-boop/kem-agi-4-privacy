@@ -52,8 +52,8 @@ each hybrid's IND-CCA and ANO-CCA terms bounded by the suite's fields `ind_cca` 
 For one payment the game is `unlinkGame` played by `redHyb A 1 0`, which runs `A`'s first phase,
 then its step on the challenge and its guess (`multiUnlinkAdvantage_one`).
 
-NOT PROVED: an adversary that sees the receivers' scans, and the quantum random oracle model, as
-in `Unlinkability.lean`.
+NOT PROVED: an adversary that sees the receivers' scans over `n` payments (one payment is in
+`UnlinkabilityScan.lean`), and the quantum random oracle model, as in `Unlinkability.lean`.
 -/
 import Privacy.UnlinkabilityROM
 

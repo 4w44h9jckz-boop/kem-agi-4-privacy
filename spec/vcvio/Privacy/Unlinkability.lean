@@ -41,7 +41,9 @@ combiner as the oracle (`UnlinkROM.xwing_unlinkability`, `UnlinkROM.xwingSuite_u
 `UnlinkabilityMulti.lean` extends the bound to `n` payments to one of the two receivers, by a
 hybrid over the payments (`UnlinkMulti.multi_unlinkability`).
 
-NOT PROVED: the quantum random oracle model, and an adversary that sees the receivers' scans.
+NOT PROVED: the quantum random oracle model. An adversary that may also query the receivers' scans
+is handled for one payment in `UnlinkabilityScan.lean` (`UnlinkScan.scan_unlinkability`), with
+scans of the challenge ciphertext refused after the challenge; for `n` payments it is not proved.
 -/
 import Privacy.XWingANO
 
