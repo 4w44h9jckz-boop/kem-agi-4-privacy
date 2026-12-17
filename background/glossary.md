@@ -1,8 +1,8 @@
 # Glossary
 
-Terms used across this repository, in alphabetical order. Where a term comes from the ERC draft
-(`erc/erc-agile-kem-suites.md`), the entry gives its section; the draft's text is the definition
-and this list only summarizes it.
+Terms used across this repository, in alphabetical order. Where a term comes from the KEM agility
+draft (`erc/erc-agile-kem-suites.md`), the entry gives its section; the draft's text is the
+definition and this list only summarizes it.
 
 ## ANO-CCA
 
