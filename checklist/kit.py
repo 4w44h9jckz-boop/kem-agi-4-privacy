@@ -2,22 +2,32 @@
 STATE-OF-KEM-AGILITY.md against a protocol's adapter, checks the protocol's delivery profile and
 the KEM descriptors it names, and writes one record.
 
-    python3 checklist/kit.py [--adapters wallet,control,railgun] [--acvp DIR] [--mainnet] [--record OUT.json]
+    python3 checklist/kit.py [--adapters wallet,control,railgun] [--acvp DIR] [--mainnet] [--mutants] [--record OUT.json]
     python3 checklist/kit.py --adapter NAME --cmd 'PROGRAM ARGS' --profile PATH   # another protocol's adapter
 
 An adapter is a program that answers one JSON object per line on stdin (checklist/README.md lists
 the operations). The kit runs a check only when the adapter lists its operations in `hello`; the
 record says which checks ran. `control` is the wallet with four faults (adapters/wallet), and the
 kit requires it to fail the checks those faults target and pass the rest.
+
+agility.py derives the checks of the profile's agility part from the profile and maps each of its
+members to checks (steps.toml's [[agility]] tables); for a profile with one KEM it reports what the
+agility part would change. With --mutants the kit also runs its checks against mutants.py's
+proxies, each breaking one member, and records which checks fail. leanclaims.py checks that the
+KEM descriptors' claims name Lean declarations that exist and are recorded with the standard axioms.
 """
 import argparse, datetime, hashlib, importlib.metadata, json, os, pathlib, platform, shlex, subprocess, sys, time, tomllib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import agility as AG  # noqa: E402
 import kitlib as K  # noqa: E402
+import leanclaims  # noqa: E402
 import monitor  # noqa: E402
+import mutants as MU  # noqa: E402
 
 REPO, ROOT = K.REPO, K.ROOT
-WALLET_BIN = str(REPO / "wallet/target/release/checklist-wallet-adapter")
+# The wallet adapter as the README builds it: CARGO_TARGET_DIR, or wallet/target.
+WALLET_BIN = str(pathlib.Path(os.environ.get("CARGO_TARGET_DIR") or REPO / "wallet/target") / "release/checklist-wallet-adapter")
 ADAPTERS = {
     "wallet": {"cmd": [WALLET_BIN], "profile": "wallet"},
     "control": {"cmd": [WALLET_BIN, "--broken"], "profile": "wallet"},
@@ -73,6 +83,9 @@ class Run:
         self.gaps.append({"adapter": adapter, "step": step, "what": what})
         print(f"  gap  {adapter} s{step}: {what}", flush=True)
 
+    def failed(self, adapter):
+        return sorted({ch["id"] for ch in self.checks if ch["adapter"] == adapter and not ch["ok"]})
+
 
 def bad(r):
     return "error" in r or "unsupported_or_bad_request" in r
@@ -93,8 +106,8 @@ def flip(h, at):
     return b.hex()
 
 
-def relabel(h, sid):
-    return f"{sid:02x}" + h[2:]
+def relabel(h, sid, width=1):
+    return AG.relabel(h, sid, width)
 
 
 def bare_id(ch):
@@ -133,14 +146,15 @@ class Ctx:
         self.a, self.hello, self.p, self.kems = a, hello, p, kems
         self.prof = p["profile"]
         self.ops = set(hello.get("ops", []))
-        ag = self.prof["agility"]
+        self.ag = ag = self.prof["agility"]
+        self.w = ag.get("suite_id_bytes", 1)
         suites = ag["suites"]
         self.dflt = K.h2i(next(s["id"] for s in suites if s["role"] == "default"))
         self.backup = K.h2i(next(s["id"] for s in suites if s["role"] == "backup"))
         # A test suite id the adapter's receivers can hold with another suite's keys (step 4).
         self.alias = next((K.h2i(s["id"]) for s in hello.get("suites", []) if s.get("alias_of") is not None), None)
-        known = {K.h2i(s["id"]) for s in hello.get("suites", [])} | {K.h2i(x) for x in ag.get("reserved_ids", [])}
-        self.unknown = next(i for i in range(0x10, 0xf0) if i not in known)
+        # The unknown suite id, from the profile (agility.py), avoiding the adapter's own ids.
+        self.unknown = AG.unknown_id(self.prof, [K.h2i(s["id"]) for s in hello.get("suites", [])])
         self.by_id = {K.h2i(s["id"]): s for s in suites}
 
     def has(self, *ops):
@@ -174,11 +188,11 @@ def step4(run, c):
     g = scan(e)
     run.check(c.a.name, 4, "genuine_found", g.get("found") is True and K.h2i(g.get("suite")) == c.dflt, g)
     if c.alias is not None:
-        run.check(c.a.name, 4, "alias_not_found", not_found(scan(relabel(e, c.alias))), {"alias": c.alias, "held_by_receiver": True})
-    run.check(c.a.name, 4, "other_listed_suite_not_found", not_found(x := scan(relabel(e, c.backup))), x)
-    run.check(c.a.name, 4, "unknown_suite_skipped", not_found(x := scan(relabel(e, c.unknown))), {"id": c.unknown, **x})
+        run.check(c.a.name, 4, "alias_not_found", not_found(scan(relabel(e, c.alias, c.w))), {"alias": c.alias, "held_by_receiver": True})
+    run.check(c.a.name, 4, "other_listed_suite_not_found", not_found(x := scan(relabel(e, c.backup, c.w))), x)
+    run.check(c.a.name, 4, "unknown_suite_skipped", not_found(x := scan(relabel(e, c.unknown, c.w))), {"id": c.unknown, **x})
     run.check(c.a.name, 4, "truncated_skipped", not_found(x := scan(e[: len(e) // 4 * 2])), x)
-    run.check(c.a.name, 4, "flipped_ciphertext_not_found", not_found(x := scan(flip(e, 1 + 7))), x)
+    run.check(c.a.name, 4, "flipped_ciphertext_not_found", not_found(x := scan(flip(e, c.w + 7))), x)
     run.check(c.a.name, 4, "receiver_without_the_suite_skips", not_found(x := scan(e, c.r2["rid"])), x)
 
 
@@ -189,9 +203,9 @@ def step5(run, c):
         e = h["envelope"]
         n = c.ct_len(K.h2i(h["suite"]))
         sub = lambda env: c.a("submit", pid=h["pid"], envelope=env)
-        run.check(c.a.name, 5, "flipped_refused", (x := sub(flip(e, 1 + 3))).get("accepted") is False, x)
-        run.check(c.a.name, 5, "relabeled_refused", (x := sub(relabel(e, c.backup))).get("accepted") is False, x)
-        run.check(c.a.name, 5, "stripped_refused", (x := sub(e[2 * (1 + n):])).get("accepted") is False, x)
+        run.check(c.a.name, 5, "flipped_refused", (x := sub(flip(e, c.w + 3))).get("accepted") is False, x)
+        run.check(c.a.name, 5, "relabeled_refused", (x := sub(relabel(e, c.backup, c.w))).get("accepted") is False, x)
+        run.check(c.a.name, 5, "stripped_refused", (x := sub(e[2 * (c.w + n):])).get("accepted") is False, x)
         run.check(c.a.name, 5, "unaltered_accepted", (x := sub(e)).get("accepted") is True, x)
         run.measured.setdefault(c.a.name, {})["s5_envelope_bytes"] = {"suite": h["suite"], "envelope": len(e) // 2, "kem_ct": n}
     elif c.has("scan") and hasattr(c, "pay1"):
@@ -422,13 +436,15 @@ def chain_checks(run, c):
                   and got["step_9"]["listing_two_or_more_suites"] == t["listing_two_or_more_suites"], got["step_9"])
         run.check(c.a.name, 10, "monitor_counts_suites", got["step_10"]["announcements_by_suite"] == t["announcements_by_suite"]
                   and got["step_10"]["receivers_per_listed_suite"] == t["receivers_per_listed_suite"], got["step_10"])
-        run.check(c.a.name, 10, "at_most_two_suites_in_use", got["step_10"]["suites_in_announcements"] <= 2, got["step_10"]["suites_in_announcements"])
+        run.check(c.a.name, 10, "suites_in_use_within_max_active", got["step_10"]["suites_in_announcements"] <= c.ag["max_active_suites"],
+                  {"in_use": got["step_10"]["suites_in_announcements"], "max_active_suites": c.ag["max_active_suites"]})
     elif c.has("ciphertexts"):
         x = c.a("ciphertexts")
         run.measured.setdefault(c.a.name, {})["ciphertexts"] = x
         run.check(c.a.name, 2, "ciphertexts_counted", isinstance(x.get("stored"), int) and x["stored"] > 0, x)
         ids = [k for k in x.get("by_suite", {}) if k.startswith("0x")]
-        run.check(c.a.name, 10, "at_most_two_suites_in_use", len(ids) <= 2, ids)
+        run.check(c.a.name, 10, "suites_in_use_within_max_active", len(ids) <= c.ag["max_active_suites"],
+                  {"in_use": ids, "max_active_suites": c.ag["max_active_suites"]})
         run.gap(c.a.name, 9, "no registry on chain: which suites receivers list is not counted")
     else:
         run.gap(c.a.name, 2, "the adapter has neither chain nor ciphertexts")
@@ -444,17 +460,20 @@ def guarded(run, who, step, f, *args):
         run.check(who, step, f"{f.__name__}_raised", False, f"{type(e).__name__}: {str(e)[:300]}")
 
 
-def run_adapter(run, name, cmd, profile, kems, ref, acvp, fixtures, logdir):
-    print(f"[{name}] {' '.join(cmd)}", flush=True)
-    log = open(logdir / f"{name}.stderr", "w")
+def run_adapter(run, name, cmd, profile, kems, ref, acvp, fixtures, logdir, mutant=None):
+    """Runs every check against one adapter, or against a mutant (mutants.py) wrapped around it."""
+    tag = f"{name} with mutant {mutant.key}" if mutant else name
+    print(f"[{tag}] {' '.join(cmd)}", flush=True)
+    log = open(logdir / (f"{name}.{mutant.key}.stderr" if mutant else f"{name}.stderr"), "w")
     a = Adapter(name, cmd, log)
+    if mutant:
+        a = mutant(a, profile["profile"])
     t0 = time.time()
     info = {"cmd": cmd, "profile": profile["_path"], "profile_id": K.profile_id(profile)}
     try:
         hello = a("hello")
         info["hello"] = hello
-        c = Ctx(a, hello, profile, kems)
-        if c.has("kem"):
+        if "kem" in hello.get("ops", []):
             for k in hello.get("kems", []):
                 dname = k.get("descriptor", k["name"])
                 d = next((x for x in kems.values() if x["kem"]["name"] == dname), None)
@@ -462,8 +481,19 @@ def run_adapter(run, name, cmd, profile, kems, ref, acvp, fixtures, logdir):
                     run.gap(name, 11, f"{dname}: no KEM descriptor")
                     continue
                 guarded(run, name, 11, kem_checks, run, name, a, k, d, ref, acvp, fixtures)
-        for n, f in ((3, step3), (4, step4), (5, step5), (6, step6), (8, step8), (12, step12), (7, step7), (2, chain_checks)):
-            guarded(run, name, n, f, run, c)
+        if "agility" not in profile["profile"]:
+            # One KEM: no suite id, list, order, deny, canary or pause to test.
+            info["not_applicable"] = ("the profile has one KEM: the kit's checks of steps 2 to 10 and 12 take the profile's suites, "
+                                      "so only step 11's run; the record's agility.one_kem_profiles says what the agility part would change")
+            print(f"  n/a  {name}: {info['not_applicable']}", flush=True)
+        else:
+            c = Ctx(a, hello, profile, kems)
+            info["unknown_suite_id"] = f"0x{c.unknown:02x}"
+            for n, f in ((3, step3), (4, step4), (5, step5), (6, step6)):
+                guarded(run, name, n, f, run, c)
+            AG.run_checks(run, c, guarded)
+            for n, f in ((8, step8), (12, step12), (7, step7), (2, chain_checks)):
+                guarded(run, name, n, f, run, c)
     except Exception as e:  # noqa: BLE001
         info["aborted"] = f"{type(e).__name__}: {e}"
         print(f"  ABORTED {info['aborted']}", flush=True)
@@ -482,12 +512,15 @@ def main():
     ap.add_argument("--profile", help="its delivery profile (JSON)")
     ap.add_argument("--acvp", help="directory with NIST ACVP-Server's ML-KEM keyGen and encapDecap internalProjection.json")
     ap.add_argument("--mainnet", action="store_true", help="also run monitor.py on the mainnet singletons")
+    ap.add_argument("--mutants", action="store_true", help="also run the checks against mutants.py's mutants of each adapter but the control")
     ap.add_argument("--record", help="write the record here")
     ap.add_argument("--logs", default=None, help="directory for the adapters' stderr")
     args = ap.parse_args()
     t0 = time.time()
     kems = K.load_kems()
-    steps = tomllib.loads((ROOT / "steps.toml").read_text())["step"]
+    steps_doc = tomllib.loads((ROOT / "steps.toml").read_text())
+    steps = steps_doc["step"]
+    amap = AG.mapping(steps_doc)
     jobs = []
     all_profiles = K.load_profiles()
     if args.adapter:
@@ -526,6 +559,33 @@ def main():
     adapters = {}
     for name, cmd, p in jobs:
         adapters[name] = run_adapter(run, name, cmd, p, kems, ref, acvp, fixtures, logdir)
+
+    # Mutation tests: each mutant of each adapter but the control, with every check but ACVP's.
+    mutation = None
+    if args.mutants:
+        mutation = {"what": "each mutant (mutants.py) is a proxy around the adapter that breaks one member of the agility part; "
+                            "the kit runs its checks against it, without ACVP's vectors. caught: a check mapped to the member fails. "
+                            "only_its_member: every check that fails, and passed without the mutant, is mapped to the member.",
+                    "mutants": {m.key: {"member": m.member, "does": " ".join(m.__doc__.split())} for m in MU.ALL},
+                    "runs": []}
+        for name, cmd, p in jobs:
+            if name == "control" or "agility" not in p["profile"]:
+                continue
+            hello = adapters[name].get("hello", {})
+            for m in MU.ALL:
+                ok_, why = MU.applicable(m, p["profile"], hello)
+                row = {"adapter": name, "mutant": m.key, "member": m.member}
+                if not ok_:
+                    mutation["runs"].append({**row, "not_applicable": why})
+                    print(f"[{name} with mutant {m.key}] not applicable: {why}", flush=True)
+                    continue
+                mrun = Run()
+                info = run_adapter(mrun, name, cmd, p, kems, ref, None, fixtures, logdir, mutant=m)
+                v = MU.verdict(amap[m.member].get("checks", []), mrun.failed(name), run.failed(name))
+                mutation["runs"].append({**row, **v, "checks_run": sum(ch["adapter"] == name for ch in mrun.checks),
+                                         "gaps": len([g for g in mrun.gaps if g["adapter"] == name]),
+                                         **({"aborted": info["aborted"]} if "aborted" in info else {}), "seconds": info["seconds"]})
+                print(f"  => caught {v['caught']}, only its member {v['only_its_member']}, failed {v['failed']}", flush=True)
     r.close()
     rlog.close()
 
@@ -562,9 +622,47 @@ def main():
     unlisted = sorted({ch["id"] for ch in run.checks if not ch["adapter"].startswith(("descriptors", "profile:"))
                        and not ch["id"].endswith("_raised") and (ch["step"], bare_id(ch)) not in listed})
     expect["every_check_is_listed_in_steps_toml"] = {"ok": not unlisted, "unlisted": unlisted}
+
+    # The agility part: each member's checks and their results, per adapter; a profile with one KEM
+    # gets the report of what the agility part would change.
+    agility = {"members": AG.members(), "mapping": amap, "adapters": {}, "one_kem_profiles": {}}
+    for name, cmd, p in jobs:
+        if "agility" in p["profile"]:
+            rules = [(ok_, w) for ok_, w, _ in K.check_profile(p, kems) + K.checklist_rules(p, kems)]
+            agility["adapters"][name] = AG.member_table(amap, p, name, run.checks, run.gaps, rules)
+    for n, p in sorted(all_profiles.items()):
+        if "agility" not in p["profile"]:
+            agility["one_kem_profiles"][n] = AG.one_kem_report(p, kems, amap)
+    merr = AG.mapping_errors(steps_doc) + [f"{m.member}: steps.toml names mutant {amap.get(m.member, {}).get('mutant')}, mutants.py has {m.key}"
+                                           for m in MU.ALL if amap.get(m.member, {}).get("mutant") != m.key]
+    expect["every_agility_member_mapped"] = {"ok": not merr, "errors": merr}
+    if "wallet" in agility["adapters"]:
+        st = {m: v["status"] for m, v in agility["adapters"]["wallet"].items()}
+        expect["wallet_meets_every_agility_member"] = {"ok": all(x == "passed" or x.startswith("declared") or x == "not in the profile" for x in st.values()),
+                                                       "status": st}
+    if mutation is not None:
+        tried = [x for x in mutation["runs"] if "not_applicable" not in x]
+        expect["every_mutant_fails_its_member_only"] = {
+            "ok": bool(tried) and all(x["caught"] and x["only_its_member"] and "aborted" not in x for x in tried),
+            "not_caught": [f"{x['adapter']}:{x['mutant']}" for x in tried if not x["caught"]],
+            "unrelated": {f"{x['adapter']}:{x['mutant']}": x["unrelated_failures"] for x in tried if x["unrelated_failures"]}}
+
+    # The KEM descriptors' claims and the Lean declarations they name (leanclaims.py).
+    recs = leanclaims.Records()
+    claims = leanclaims.check_claims(kems, recs)
+    lean = leanclaims.summary(claims, recs)
+    expect["lean_claims_hold"] = {"ok": not lean["claims_failed"], "failed": lean["claims_failed"],
+                                  "not_in_the_record_yet": len(lean["not_in_the_record_yet"])}
+    print("[lean claims] " + json.dumps({k: lean[k] for k in ("claims", "claims_failed", "by_status")}), flush=True)
     ok = all(v["ok"] for v in expect.values())
 
     print("\n" + json.dumps({"summary": by, "expectations": expect}, indent=1))
+    for name, tbl in agility["adapters"].items():
+        print(f"[agility] {name}: " + ", ".join(f"{m} {v['status']}" for m, v in tbl.items()))
+    if mutation is not None:
+        for x in mutation["runs"]:
+            print(f"[mutant] {x['adapter']} {x['mutant']} ({x['member']}): " + (x.get("not_applicable") or
+                  f"caught {x['caught']}, only its member {x['only_its_member']}, failed {x['failed']}"))
     if args.record:
         commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=REPO, capture_output=True, text=True).stdout.strip()
         dirty = subprocess.run(["git", "status", "--porcelain", "--", "checklist", "wallet/src", "railgun/src"], cwd=REPO,
@@ -572,7 +670,9 @@ def main():
         rec = {
             "what": "checklist kit (checklist/kit.py): the checks a program can make for the fourteen steps of STATE-OF-KEM-AGILITY.md "
                     "Section 14.1, run against the wallet, the control (the wallet with four faults) and Railgun's adapter, with "
-                    "noble-post-quantum as the second implementation",
+                    "noble-post-quantum as the second implementation; the checks of each profile's agility part by member "
+                    "(checklist/agility.py)" + ("; the mutation tests of checklist/mutants.py" if mutation is not None else "")
+                    + "; and the Lean declarations the KEM descriptors' claims name (checklist/leanclaims.py)",
             "date": datetime.date.today().isoformat(),
             "commit": commit,
             "uncommitted_changes_in_checked_code": dirty.splitlines(),
@@ -588,6 +688,7 @@ def main():
                           "sha3_256": {f.name: sha3(f) for f in sorted(acvp.glob("*.json"))}} if acvp else None),
                 "xwing_fixtures": {f: sha3(REPO / f) for f in fixtures},
                 "erc_vectors": {f: sha3(REPO / f) for f in ERC_VECTORS.values()},
+                "lean_records": lean["records"],
             },
             "steps": steps,
             "reference": {"cmd": REFERENCE, "hello": rh},
@@ -600,6 +701,9 @@ def main():
             "gaps": run.gaps,
             "measured": run.measured,
             "mainnet": mainnet,
+            "agility": agility,
+            "mutation": mutation,
+            "lean_claims": {**lean, "claims": claims},
             "seconds": round(time.time() - t0, 1),
         }
         pathlib.Path(args.record).write_text(json.dumps(rec, indent=1) + "\n")

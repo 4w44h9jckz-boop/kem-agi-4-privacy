@@ -48,11 +48,15 @@
       "property": "IND-CCA",
       "model": "classical random oracle",
       "status": "proved-here",
-      "source": "from either half: strong Diffie-Hellman and ML-KEM-768's C2PRI (assumed), or ML-KEM-768's IND-CCA (cited)",
+      "source": "from either half: strong Diffie-Hellman and ML-KEM-768's C2PRI (assumed), or ML-KEM-768's IND-CCA (cited); on X-Wing's specification with key generation from its 32-byte seed, from ML-KEM-768's IND-CCA, SHAKE256's pseudorandomness and ML-KEM-768's correctness error; on spec/kem's programs, the specification's terms plus 2 eps_dom (FIPS 203, Appendix B, cited)",
       "where": [
-        "spec/vcvio/Privacy/XWingSuite.lean",
-        "spec/vcvio/Privacy/XWingROM.lean",
-        "spec/vcvio/Privacy/XWingMLKEM.lean",
+        "spec/vcvio/Privacy/XWingSuite.lean#PQSAP.xwingSuite",
+        "spec/vcvio/Privacy/XWingSuite.lean#PQSAP.xwingSuite_ind_bound",
+        "spec/vcvio/Privacy/XWingROM.lean#PQSAP.XWingROM.xwing_indcca_of_x25519_bound",
+        "spec/vcvio/Privacy/XWingMLKEM.lean#PQSAP.XWingROM.xwing_indcca_of_mlkem_bound",
+        "spec/vcvio/Privacy/SpecSuites.lean#PQSAP.SpecSuites.xwingSpecSuite",
+        "spec/vcvio/Privacy/SpecSuites.lean#PQSAP.SpecSuites.xwingProg_indcca",
+        "spec/vcvio/Privacy/LinkXWing.lean#PQSAP.Link.xwing_ind",
         "audit/claims.md#c5"
       ]
     },
@@ -60,12 +64,54 @@
       "property": "ANO-CCA",
       "model": "classical random oracle",
       "status": "proved-here",
-      "source": "key-revealing, by two routes, from ML-KEM-768's cited and assumed terms (audit/claims.md C6); on paper, Bao and Pan, ePrint 2026/396",
+      "source": "key-revealing, by two routes, from ML-KEM-768's cited and assumed terms (audit/claims.md C6), nothing assumed of X25519; on X-Wing's specification with key generation from its seed, plus SHAKE256's pseudorandomness; on spec/kem's programs, the specification's terms plus 4 eps_dom; on paper, Bao and Pan, ePrint 2026/396",
       "where": [
-        "spec/vcvio/Privacy/OpenAno.lean",
-        "spec/vcvio/Privacy/XWingPCA.lean",
-        "spec/vcvio/Privacy/MLKEMCollision.lean",
+        "spec/vcvio/Privacy/XWingANO.lean#PQSAP.XWingROM.xwing_anocca",
+        "spec/vcvio/Privacy/OpenAno.lean#PQSAP.OpenAno.xwingSuite_ano_bound",
+        "spec/vcvio/Privacy/XWingPCA.lean#PQSAP.XWingROM.xwing_anocca_pca",
+        "spec/vcvio/Privacy/MLKEMCollision.lean#PQSAP.MLKEMColl.xwing_anocca_mlkem",
+        "spec/vcvio/Privacy/SpecSuites.lean#PQSAP.SpecSuites.xwingSpecSuite",
+        "spec/vcvio/Privacy/SpecSuites.lean#PQSAP.SpecSuites.xwingProg_anocca",
+        "spec/vcvio/Privacy/LinkXWing.lean#PQSAP.Link.xwing_ano",
         "audit/claims.md#c6"
+      ]
+    },
+    {
+      "property": "correctness error",
+      "status": "proved-here",
+      "source": "X-Wing is correct if ML-KEM-768 is; its specification's correctness error is at most delta_1 + delta_2 + SHAKE256's generator term, where delta_1 bounds ML-KEM-768's (FIPS 203, Table 1, 2^-164.8, cited) and delta_2 X25519's on byte strings (RFC 7748, assumed); the program's is within eps_dom of the specification's",
+      "where": [
+        "spec/vcvio/Privacy/XWing.lean#PQSAP.hybridFn_correct",
+        "spec/vcvio/Privacy/SuiteErr.lean#PQSAP.corrErr_hybridFn_le",
+        "spec/vcvio/Privacy/SpecSuites.lean#PQSAP.SpecSuites.xwingSpecSuite_corrBound",
+        "spec/vcvio/Privacy/LinkXWing.lean#PQSAP.Link.xwing_corr"
+      ]
+    },
+    {
+      "property": "program refines specification",
+      "status": "proved-here",
+      "source": "spec/kem's X-Wing program returns draft-06's X-Wing on every input of the right lengths whose matrix seed lets SampleNTT finish within 1029 SHAKE128 blocks (XWing.domain); X-Wing's specification is the hybrid of ML-KEM-768's specification, X25519 on byte strings and SHA3-256 with X-Wing's label",
+      "where": [
+        "spec/kem/KemImpl/Correct/Main.lean#KemImpl.Correct.xwing_refines",
+        "spec/vcvio/Privacy/LinkXWing.lean#PQSAP.Link.xwing_keyGen_eq_hybrid",
+        "spec/vcvio/Privacy/LinkXWing.lean#PQSAP.Link.xwing_encaps_eq_hybrid",
+        "spec/vcvio/Privacy/LinkXWing.lean#PQSAP.Link.xwing_decaps_eq_hybrid",
+        "audit/claims.md#c11"
+      ]
+    },
+    {
+      "property": "SAP receiver unlinkability",
+      "model": "classical random oracle",
+      "status": "proved-here",
+      "source": "of the suites draft's derivations over this KEM, the derivations a random oracle: one payment, n payments to one of two receivers, and one payment with a scan oracle, from the suite's IND-CCA and ANO-CCA terms, when the tweak hides the spending key (TweakHides); on the suite record and on X-Wing's specification with key generation from its seed",
+      "where": [
+        "spec/vcvio/Privacy/UnlinkabilityROM.lean#PQSAP.UnlinkROM.xwingSuite_unlinkability",
+        "spec/vcvio/Privacy/UnlinkabilityMulti.lean#PQSAP.UnlinkMulti.xwingSuite_multi_unlinkability",
+        "spec/vcvio/Privacy/UnlinkabilityScanROM.lean#PQSAP.UnlinkScan.xwingSuite_scan_unlinkability",
+        "spec/vcvio/Privacy/UnlinkabilitySpec.lean#PQSAP.SpecSuites.xwingSpecSuite_unlinkability",
+        "spec/vcvio/Privacy/UnlinkabilitySpec.lean#PQSAP.SpecSuites.xwingSpecSuite_multi_unlinkability",
+        "spec/vcvio/Privacy/UnlinkabilitySpec.lean#PQSAP.SpecSuites.xwingSpecSuite_scan_unlinkability",
+        "audit/claims.md#c4"
       ]
     }
   ]

@@ -47,6 +47,27 @@
         "audit/trust-base.md",
         "audit/claims.md"
       ]
+    },
+    {
+      "property": "correctness error",
+      "status": "cited",
+      "source": "FIPS 203, Table 1: 2^-164.8, a hypothesis delta_1 of X-Wing's suites, not proved here; the program's correctness error is within eps_dom of the specification's",
+      "where": [
+        "spec/vcvio/Privacy/SpecSuites.lean#PQSAP.SpecSuites.mlkem_corrErr_le",
+        "spec/vcvio/Privacy/LinkMLKEM.lean#PQSAP.Link.mlkem_corr"
+      ]
+    },
+    {
+      "property": "program refines specification",
+      "status": "proved-here",
+      "source": "spec/kem's ML-KEM program returns FIPS 203's ML-KEM.KeyGen_internal, Encaps_internal and Decaps_internal on every input of the right lengths whose matrix seed lets SampleNTT finish within 1029 SHAKE128 blocks (MLKEM.domain), and its input checks are FIPS 203's Sections 7.2 and 7.3; so the program's IND-CCA and ANO-CCA advantages are within 2 eps_dom and 4 eps_dom of the specification's (eps_dom from FIPS 203, Appendix B, cited)",
+      "where": [
+        "spec/kem/KemImpl/Correct/Main.lean#KemImpl.Correct.mlkem_refines",
+        "spec/kem/KemImpl/Correct/MLKEMChecks.lean#KemImpl.Correct.mlkem_inputChecks",
+        "spec/vcvio/Privacy/LinkMLKEM.lean#PQSAP.Link.mlkem_ind",
+        "spec/vcvio/Privacy/LinkMLKEM.lean#PQSAP.Link.mlkem_ano",
+        "audit/claims.md#c11"
+      ]
     }
   ]
 }

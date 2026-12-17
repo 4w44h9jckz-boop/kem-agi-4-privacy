@@ -19,13 +19,26 @@
   "claims": [
     {
       "property": "IND-CCA",
-      "status": "open",
-      "source": "not shown here for the salted variant"
+      "model": "classical random oracle",
+      "status": "proved-here",
+      "source": "salted FrodoKEM as the salted transform over FrodoPKE (a model of spec/kem/KemSpec/Frodo.lean), from decision LWE and the correctness error delta (the FrodoKEM specification gives 2^-138.7 for FrodoKEM-640, cited); A is taken as uniform, as FrodoKEM's own argument treats its expansion from seedA, and the spread is computed for FrodoKEM-640's table; the quantum random oracle model is not covered",
+      "where": [
+        "spec/vcvio/Privacy/FrodoLWE.lean#PQSAP.FrodoPKE.saltedFrodo_indcca",
+        "spec/vcvio/Privacy/FrodoLWE.lean#PQSAP.FrodoPKE.cpa_le_lwe",
+        "spec/vcvio/Privacy/FrodoPKE.lean#PQSAP.FrodoPKE.enc_spread",
+        "spec/vcvio/Privacy/SaltedFOCCA.lean#PQSAP.SaltedFO.saltedFO_indcca"
+      ]
     },
     {
       "property": "ANO-CCA",
-      "status": "open",
-      "source": "round-3 FrodoKEM is anonymous (Grubbs, Maram and Paterson, ePrint 2021/708); the salted variant is not yet shown to be"
+      "model": "classical random oracle",
+      "status": "proved-here",
+      "source": "key-revealing, for the same model of salted FrodoKEM, from decision LWE and the correctness error delta (cited), A taken as uniform; round-3 FrodoKEM is anonymous on paper (Grubbs, Maram and Paterson, ePrint 2021/708); the quantum random oracle model is not covered",
+      "where": [
+        "spec/vcvio/Privacy/FrodoLWE.lean#PQSAP.FrodoPKE.saltedFrodo_ano",
+        "spec/vcvio/Privacy/FrodoLWE.lean#PQSAP.FrodoPKE.prct_le_lwe",
+        "spec/vcvio/Privacy/SaltedFOANO.lean#PQSAP.SaltedFO.saltedFO_ano_bound"
+      ]
     }
   ],
   "notes": [

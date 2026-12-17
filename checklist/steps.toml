@@ -8,6 +8,10 @@
 #
 # Every step is declared. check.py fails a declaration that says "met" for a tested or
 # descriptor step whose checks did not all pass in the record the declaration names.
+#
+# The [[agility]] tables at the end map each member of a profile's agility part (Section 4 of
+# erc/erc-delivery-descriptor.md) to the checks that test it, the rules that read it from the
+# profile, or the step a protocol declares it under. agility.py reads them.
 
 [[step]]
 n = 1
@@ -70,7 +74,7 @@ passes_if = "not found, with no error"
 
 [[step.check]]
 id = "unknown_suite_skipped"
-procedure = "the same envelope relabeled to an id no suite uses"
+procedure = "the same envelope relabeled to the unknown id agility.py chooses from the profile: the smallest id that no suite of the profile or of the adapter uses, not reserved and outside the experimental range"
 passes_if = "not found, with no error"
 
 [[step.check]]
@@ -87,6 +91,21 @@ passes_if = "not found"
 id = "receiver_without_the_suite_skips"
 procedure = "a receiver that lists only the backup scans the genuine envelope"
 passes_if = "not found, with no error"
+
+[[step.check]]
+id = "envelope_starts_with_the_suite_id"
+procedure = "the envelope of the payment above (agility.py)"
+passes_if = "its first suite_id_bytes bytes are the suite it was paid under, and it is at least suite_id_bytes plus that suite's ciphertext long"
+
+[[step.check]]
+id = "reserved_suite_skipped"
+procedure = "the same envelope relabeled to each of the profile's reserved_ids (agility.py)"
+passes_if = "not found, with no error, for each"
+
+[[step.check]]
+id = "unknown_suite_listed_skipped"
+procedure = "the list of a receiver of the default and the backup, with an entry under the unknown id (a random key of the default's key length) put first; the kit encodes the address from the profile's form, or the adapter's `relist` gives the address that commits to the list (agility.py)"
+passes_if = "`choose` takes the default, with no error"
 
 [[step]]
 n = 5
@@ -251,18 +270,23 @@ passes_if = "made under the default suite, whose KEM descriptor is a post-quantu
 n = 9
 part = "ship"
 text = "the backup suite's implementation ships now and receivers list it ahead of time"
-kinds = ["measured", "declared"]
+kinds = ["tested", "measured", "declared"]
 
 [[step.check]]
 id = "monitor_counts_receivers_listing_a_backup"
 procedure = "monitor.py on the chain of step 2"
 passes_if = "the registrants under the profile's scheme id, and those listing two suites or more, equal the registrations made"
 
+[[step.check]]
+id = "mandatory_suites_both_directions"
+procedure = "for each of the profile's mandatory_suites: a receiver that lists only it, a payment to it and the receiver's scan (agility.py)"
+passes_if = "the adapter offers each in its hello, pays under it, and the scan finds the payment under it"
+
 [[step]]
 n = 10
 part = "ship"
 text = "keep to two suites"
-kinds = ["measured", "descriptor", "declared"]
+kinds = ["tested", "measured", "descriptor", "declared"]
 
 [[step.check]]
 id = "monitor_counts_suites"
@@ -270,9 +294,14 @@ procedure = "monitor.py on the chain of step 2"
 passes_if = "announcements by suite, and receivers per listed suite, equal what was made"
 
 [[step.check]]
-id = "at_most_two_suites_in_use"
+id = "suites_in_use_within_max_active"
 procedure = "monitor.py, or the adapter's count"
-passes_if = "at most two suite ids in use"
+passes_if = "no more suite ids in use than the profile's max_active_suites"
+
+[[step.check]]
+id = "implemented_suites_within_max_active"
+procedure = "a receiver asked for every suite the adapter's hello offers, aliases aside (agility.py)"
+passes_if = "it lists only suites of the profile, and those whose role is not retired number at most max_active_suites"
 
 [[step]]
 n = 11
@@ -427,3 +456,108 @@ n = 14
 part = "rehearse"
 text = "before ciphertexts leave permanent storage, where they go and how a wallet restored from its seed finds its payments"
 kinds = ["declared"]
+
+# ------------------------------------------------------------------ the agility part's members
+#
+# member    a member of the agility part, or suites.<member> of each suite, as the schema names them
+# checks    checks of the steps above that test it (agility.py's own checks among them)
+# rules     the draft's validity rules (kitlib.check_profile) and the checklist's rules
+#           (kitlib.checklist_rules) that read it, by a part of their text
+# declared  the step a protocol declares it under, where a program cannot test it
+# mutant    the mutant of mutants.py that breaks it
+
+[[agility]]
+member = "suite_id_bytes"
+checks = ["s4.envelope_starts_with_the_suite_id", "s4.truncated_skipped"]
+rules = ["the suite id is the envelope's first field, suite_id_bytes long", "suite ids are suite_id_bytes long"]
+mutant = "suite_id_moved"
+
+[[agility]]
+member = "reserved_ids"
+checks = ["s4.reserved_suite_skipped"]
+rules = ["no suite uses a reserved id"]
+mutant = "accept_reserved"
+
+[[agility]]
+member = "experimental_ids"
+checks = []
+declared = 6
+note = "the draft says experimental ids do not appear in a receiver's list on a public network; the kit runs on local chains, so the protocol declares this under step 6, and the unknown id the kit chooses lies outside the range"
+
+[[agility]]
+member = "binding"
+checks = ["s4.alias_not_found", "s4.other_listed_suite_not_found", "s5.relabeled_refused"]
+rules = ["the suite id's binding is stated"]
+mutant = "drop_binding"
+
+[[agility]]
+member = "unknown_suite"
+checks = ["s4.unknown_suite_skipped", "s4.unknown_suite_listed_skipped", "s4.reserved_suite_skipped", "s6.erc_sender_choice_vectors"]
+rules = ["what a receiver does with an unknown suite"]
+mutant = "accept_unknown"
+
+[[agility]]
+member = "order"
+checks = ["s6.first_listed_chosen", "s6.receiver_order_followed", "s6.denied_suite_skipped", "s6.pay_follows_choice", "s6.erc_sender_choice_vectors", "s8.default_payment_uses_the_hybrid_default"]
+mutant = "ignore_order"
+
+[[agility]]
+member = "max_active_suites"
+checks = ["s10.implemented_suites_within_max_active", "s10.suites_in_use_within_max_active"]
+rules = ["no more active suites than max_active_suites", "max_active_suites is at most two"]
+mutant = "too_many_suites"
+
+[[agility]]
+member = "deny"
+checks = ["s6.denied_suite_skipped", "s6.all_denied_none_chosen", "s6.pay_follows_choice", "s6.pay_refused_when_all_denied", "s6.erc_sender_choice_vectors", "s12.pay_switches_to_backup", "s12.earlier_payment_found_and_marked_exposed"]
+mutant = "pay_denied"
+
+[[agility]]
+member = "canary"
+checks = ["s12.untrusted_poster_ignored", "s12.one_of_two_posters_does_not_deny", "s12.all_posters_deny", "s12.claim_changes_nothing_else", "s12.pay_switches_to_backup", "s12.earlier_payment_found_and_marked_exposed", "s12.undo_restores_the_default"]
+declared = 12
+mutant = "ignore_canary"
+
+[[agility]]
+member = "pause"
+checks = ["s7.first_entry_accepted", "s7.trusted_entry_paid", "s7.forged_entry_paused", "s7.paused_receiver_not_paid", "s7.trusted_entry_resumes", "s7.resumed_payment_to_trusted_keys", "s7.removal_paused", "s7.surviving_authorization_accepted", "s7.new_registrant_after_notice_paused"]
+declared = 7
+mutant = "ignore_pause"
+
+[[agility]]
+member = "mandatory_suites"
+checks = ["s9.mandatory_suites_both_directions"]
+rules = ["mandatory suites are listed suites"]
+mutant = "drop_mandatory"
+
+[[agility]]
+member = "suites.id"
+checks = ["s4.genuine_found", "s6.describe_matches_address_listed", "s6.describe_matches_address_reordered"]
+rules = ["suite ids present and distinct", "suite ids are suite_id_bytes long"]
+
+[[agility]]
+member = "suites.name"
+checks = []
+rules = ["names its KEM as the descriptor does"]
+
+[[agility]]
+member = "suites.kem"
+checks = ["s11.keygen_deterministic", "s11.encaps_deterministic", "s11.sizes_as_described", "s11.decaps_recovers", "s11.tampered_ciphertext_implicit_rejection"]
+rules = ["every suite names a known KEM descriptor by id", "is proved, cited or assumed, not open", "seeded key generation and encapsulation"]
+
+[[agility]]
+member = "suites.role"
+checks = ["s8.default_payment_uses_the_hybrid_default", "s6.denied_suite_skipped", "s12.pay_switches_to_backup"]
+rules = ["every suite has a role", "one default suite", "the default suite is a post-quantum hybrid"]
+note = "no profile here has a retired suite, and the draft states no behavior for one beyond not counting it as active"
+
+[[agility]]
+member = "suites.listed_component"
+checks = ["s6.describe_matches_address_listed"]
+rules = ["the listed component is a component"]
+
+[[agility]]
+member = "suites.address_components"
+checks = []
+rules = ["key is the address field"]
+

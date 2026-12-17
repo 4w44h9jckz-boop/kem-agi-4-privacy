@@ -35,6 +35,25 @@
       "where": [
         "audit/trust-base.md"
       ]
+    },
+    {
+      "property": "ciphertext independent of the receiver's key",
+      "status": "proved-here",
+      "source": "the ciphertext X25519(e, 9) does not depend on the receiver's key, so the ciphertext-only anonymity experiment is the same computation for both keys; no hardness assumption; for X25519 on byte strings and for the Diffie-Hellman KEM over a module",
+      "where": [
+        "spec/vcvio/Privacy/SpecSuites.lean#PQSAP.SpecSuites.x25519KEM_ctIndep",
+        "spec/vcvio/Privacy/XWing.lean#PQSAP.dhKEM_ciphertext_indep",
+        "spec/vcvio/Privacy/XWing.lean#PQSAP.dhKEM_ano_experiment_ciphertextOnly"
+      ]
+    },
+    {
+      "property": "correctness error",
+      "status": "assumed",
+      "source": "RFC 7748; on byte strings a hypothesis delta_2 of X-Wing's suites, which is 0 if X25519 on byte strings is correct; the Diffie-Hellman KEM over a module is proved correct",
+      "where": [
+        "spec/vcvio/Privacy/SpecSuites.lean#PQSAP.SpecSuites.x25519KEM_corrErr_eq_zero",
+        "spec/vcvio/Privacy/XWing.lean#PQSAP.dhKEM_correct"
+      ]
     }
   ]
 }
