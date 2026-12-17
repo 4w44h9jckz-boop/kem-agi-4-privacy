@@ -759,6 +759,15 @@ timings; `spec/kem/rust/wasm_record.py` does both, run once the machine is idle.
 
 Would show it wrong: a vector or random case that differs; a change needed to the generated code.
 
+Result: holds, record `bench/results/2026-12-17-kem-ct-wasm.json` at b468a32 on an idle machine.
+The differential test, built for wasm32-wasip1 with no change to the generated code, passes
+10,000 random rounds per suite against libcrux in Node's WASI and natively with the same seed, and
+the two print the same lines. Timings, one run each: WebAssembly takes 3.17 to 3.72 times native
+time for ML-KEM and 9.19 to 17.8 for X-Wing; without the barriers, 1.33 to 1.59 for ML-KEM and
+1.57 to 4.33 for X-Wing; libcrux 2.24 to 3.83 and 4.34 to 5.62. Thus the barrier
+(`core::hint::black_box` there) is most of the cost on WebAssembly. README:
+`spec/kem/rust/README.md`, "On WebAssembly".
+
 ### 11.6 Unlinkability of payments on a pairwise channel
 
 A pairwise channel replaces the KEM in every payment after the first. Alice and Bob hold a 32-byte
