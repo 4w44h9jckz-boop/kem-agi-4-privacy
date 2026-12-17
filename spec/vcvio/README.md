@@ -1,16 +1,26 @@
 # spec/vcvio: the ERC's suite type and privacy terms, in VCVio
 
-A Lake package on [VCVio](https://github.com/Verified-zkEVM/VCV-io) at `0ac1b41` (Lean 4.36.0,
-Mathlib through VCVio's pin) that imports the core model in `spec/lean` and the byte-level
-specifications and programs of `spec/kem` by path. It follows
-Section 2.2 of `erc/erc-agile-kem-suites.md`, which requires every suite's KEM to be IND-CCA and
-ANO-CCA with published proofs. It defines the ERC's suite type, `ERCSuite`, and proves, in the
-classical random oracle model, X-Wing's IND-CCA from either half, its ANO-CCA, and receiver
-unlinkability for one payment, also against an adversary that queries the receivers' scans, and,
-by a hybrid over the payments, for `n` payments, each from named assumptions; ML-KEM's own
-IND-CCA and ANO-CCA are cited as assumptions. The table under
-"Proved, assumed and open" gives each term's status, and `spec/TUTORIAL.md` walks through the
-package for a reader new to Lean.
+## TLDR;
+
+In this README we describe a Lake package on [VCVio](https://github.com/Verified-zkEVM/VCV-io) at
+`0ac1b41` (Lean 4.36.0, Mathlib through VCVio's pin) that imports the core model in `spec/lean`
+and the byte-level specifications and programs of `spec/kem` by path. It follows Section 2.2 of
+`erc/erc-agile-kem-suites.md`, which requires every suite's KEM to be IND-CCA and ANO-CCA with
+published proofs.
+
+We TL;DR:
+- define the ERC's suite type, `ERCSuite`
+- prove, in the classical random oracle model and from named assumptions, X-Wing's IND-CCA from
+  either half and its ANO-CCA
+- prove, in the same model and from named assumptions, receiver unlinkability for one payment,
+  also against an adversary that queries the receivers' scans, and, by a hybrid over the
+  payments, for `n` payments
+- cite ML-KEM's own IND-CCA and ANO-CCA as assumptions
+
+The table under "Proved, assumed and open" gives each term's status, and `spec/TUTORIAL.md` walks
+through the package for a reader new to Lean.
+
+## Building and checking
 
 ```bash
 cd spec/vcvio && lake update && lake build
@@ -24,8 +34,10 @@ python3 spec/check_spec.py "$(command -v lake)" --privacy
 package (`PrivacyChecks/Axioms.lean` fails the build if any declaration under `Privacy/` rests on
 an axiom other than Lean's standard three), runs `Axioms.lean` and records the table of terms
 below in `bench/results/`. The latest record is `bench/results/2026-12-16-lean-spec-check-5.json`,
-at `8e42584`: every check passes, and every declaration rests only on Lean's standard axioms. No
-assumption is an `axiom` or a `sorry`.
+at `8e42584`, where every check passes and every declaration rests only on Lean's standard axioms.
+Note that no assumption is an `axiom` or a `sorry`.
+
+## Files
 
 | file | contents |
 |---|---|
@@ -72,15 +84,15 @@ assumption is an `axiom` or a `sorry`.
 `ERCSuite` bundles a KEM with explicit coins, its correctness, and its IND-CCA and ANO-CCA, in
 VCVio's games `KEMScheme.IND_CCA_Game` and the key-revealing `KEMScheme.ANO_CCA_Game`. Each
 property is an assumption's adversaries and advantage, a named reduction from the suite's game, a
-slack term and the proved bound. A suite cannot be built without naming them, though nothing
+slack term and the proved bound. A suite cannot be built without naming them. Note that nothing
 checks that they hold. A cited property is its own assumption, through the identity reduction
 (`ERCSuite.ofCited`), so its advantage appears by name in every bound built on the suite.
 
-The games run in the suite's model, `SecModel`: the scheme, the oracles it may query besides
+The games run in the suite's model, `SecModel`, i.e. the scheme, the oracles it may query besides
 coins, and the runtime. `ofCited` uses the standard model. X-Wing uses the random oracle model,
 where the scheme queries a random oracle for its combiner. A model carries a function `real` that
 answers its oracles as the suite does, and three equations that make key generation,
-encapsulation and decapsulation under `real` the suite's KEM. So a model can replace the suite's
+encapsulation and decapsulation under `real` the suite's KEM. Thus a model can replace the suite's
 hash by a random oracle, but cannot swap in another KEM.
 
 ## Proved, assumed and open
@@ -139,14 +151,14 @@ hash by a random oracle, but cannot swap in another KEM.
 | SAP receiver unlinkability for one payment, for `n` payments and with a scan oracle, for an `ERCSuiteErr` in the standard model | proved (`UnlinkErr.unlinkability`, `UnlinkErr.multi_unlinkability`, `UnlinkErr.scan_unlinkability`), with the bounds of the `ERCSuite` theorems; the correctness error does not enter |
 | SAP receiver unlinkability for `xwingSpecSuite` in the random oracle model, and for `mlkem1024SpecSuite` and `mlkem1024ProgSuite` in the standard model: one payment, `n` payments and with a scan oracle | proved on the suites' own terms (`Privacy/UnlinkabilitySpec.lean`); for the programs also on the specification's advantages (`mlkem1024ProgSuite_unlinkability_spec`) |
 
-What every proof here leaves out: the curve and its encodings (X25519 is a module over `F` with a
-generator `g`) and SHA3-256 itself (a function, or a random oracle). ML-KEM's decryption failures
-are a correctness error `corrErr` in `XWingErr.lean`, `XWingANOErr.lean`, `SuiteErr.lean`,
-`SeedPRG.lean`, `SpecSuites.lean` and the unlinkability theorems for `ERCSuiteErr`; elsewhere
-perfect correctness stands in for them where correctness is used.
-`MLKEMCollision.lean` models ML-KEM's internal algorithms but keeps SHA-3, SHAKE and the
-encoding abstract. The random oracle is classical. A quantum adversary may query SHA3-256 in superposition, the quantum random oracle
-model, which is not modeled.
+Note that every proof here leaves out the curve and its encodings (X25519 is a module over `F`
+with a generator `g`) and SHA3-256 itself (a function, or a random oracle). ML-KEM's decryption
+failures are a correctness error `corrErr` in `XWingErr.lean`, `XWingANOErr.lean`,
+`SuiteErr.lean`, `SeedPRG.lean`, `SpecSuites.lean` and the unlinkability theorems for
+`ERCSuiteErr`, and elsewhere perfect correctness stands in for them where correctness is used.
+`MLKEMCollision.lean` models ML-KEM's internal algorithms but keeps SHA-3, SHAKE and the encoding
+abstract. The random oracle is classical. A quantum adversary may query SHA3-256 in superposition,
+i.e. the quantum random oracle model, which is not modeled.
 
 ## The hybrid's IND-CCA from either half, standard model
 
@@ -158,10 +170,10 @@ shape, with `F` for its labeled SHA3-256 keyed by ML-KEM-768's secret.
 Adv(A) ≤ Adv₁(redFirst true A) + prfAdvantage F (redPRF A) + Adv₁(redFirst false A)
 ```
 
-`Adv₁` is the first half's IND-CCA advantage and `prfAdvantage` the combiner's one-point
+Here `Adv₁` is the first half's IND-CCA advantage and `prfAdvantage` the combiner's one-point
 pseudorandomness, which standard PRF security implies. The proof is four equalities of output
 distributions and two triangle inequalities. It uses the first half's perfect correctness and
-nothing about the second half. `spec/TUTORIAL.md`, section 10, walks through it.
+nothing about the second half, and `spec/TUTORIAL.md`, section 10, walks through it.
 
 The combiner does not read the first half's ciphertext, so the other direction also needs the
 first half's C2PRI. `Privacy/HybridINDCCASecond.lean` proves it (`hybrid_indcca_of_second`):
@@ -171,16 +183,16 @@ Adv(A) ≤ Adv₂(redSecond true A) + prfAdvantage (combSecond F) (redPRFSecond 
          + c2priAdvantage K₁ (redC2PRI A) + Adv₂(redSecond false A)
 ```
 
-`combSecond F` is the combiner keyed by the second half's secret. `c2priAdvantage` asks, given
-both keys and an honest `c₁*`, for `c₁' ≠ c₁*` with the same shared secret. The C2PRI term comes
-from an identical-until-bad step: a recording oracle (`flagImpl`) keeps the bad query, and VCVio's
-`prEvent_simulateQ_run_and_not_bad_eq` and `measureETVDist_map_le_prEvent_of_agree` bound the
-distance. The first half's IND-CCA is not assumed.
+Here `combSecond F` is the combiner keyed by the second half's secret, and `c2priAdvantage` asks,
+given both keys and an honest `c₁*`, for `c₁' ≠ c₁*` with the same shared secret. The C2PRI term
+comes from an identical-until-bad step: a recording oracle (`flagImpl`) keeps the bad query, and
+VCVio's `prEvent_simulateQ_run_and_not_bad_eq` and `measureETVDist_map_le_prEvent_of_agree` bound
+the distance. The first half's IND-CCA is not assumed.
 
-Neither theorem reaches X-Wing as built. `xwingSuite`'s combiner is a random oracle on X-Wing's
-input, not a PRF keyed by one half's secret, and X-Wing's X25519 half is a raw Diffie-Hellman
-KEM, which is not IND-CCA: decapsulating `2 • c*` returns `2 • ss*`. The second theorem covers a
-second half that is IND-CCA on its own, such as a hashed Diffie-Hellman KEM.
+Note that neither theorem reaches X-Wing as built. `xwingSuite`'s combiner is a random oracle on
+X-Wing's input, not a PRF keyed by one half's secret, and X-Wing's X25519 half is a raw
+Diffie-Hellman KEM, which is not IND-CCA: decapsulating `2 • c*` returns `2 • ss*`. The second
+theorem covers a second half that is IND-CCA on its own, e.g. a hashed Diffie-Hellman KEM.
 
 ## X-Wing in the random oracle model
 
@@ -192,10 +204,10 @@ key `H (ss₁, ss₂, c₂, pk₂)` with `H` VCVio's lazily sampled random oracl
 Adv(A) ≤ preHit A + strongDHAdvantage (redSDH A) + c2priAdvantage K₁ (redC2PRIrom A)
 ```
 
-`strongDHAdvantage` is X25519's strong Diffie-Hellman problem: given `x • g`, `y • g` and an
+Here `strongDHAdvantage` is X25519's strong Diffie-Hellman problem: given `x • g`, `y • g` and an
 oracle that says whether `B = x • A`, output `(x * y) • g`. `preHit A` is the chance that the
 adversary asks for the challenge's input `(ss₁*, x • Y, Y, X)` before the challenge exists. The
-only hypothesis is the first half's perfect correctness. The proof:
+only hypothesis is the first half's perfect correctness. The proof goes as follows:
 - `hop`: the game's two experiments differ only in the oracle's answer at the challenge input, so
   VCVio's programming lemma bounds their distance by the chance that a middle game ends with that
   input in the table
@@ -211,8 +223,8 @@ only hypothesis is the first half's perfect correctness. The proof:
   one table entry (`pre_step`, `pre_keys`), and only `q` values of `r` can land on them (`hit_le`).
   `xwing_indcca_of_x25519_bound` puts `q / |F|` in place of `preHit A`
 
-The ML-KEM side, in `Privacy/XWingMLKEM.lean` (`XWingROM.xwing_indcca_of_mlkem`), assumes nothing
-of X25519, which a quantum adversary breaks:
+On the other hand, the ML-KEM side, in `Privacy/XWingMLKEM.lean` (`XWingROM.xwing_indcca_of_mlkem`),
+assumes nothing of X25519, which a quantum adversary breaks:
 
 ```
 Adv(A) ≤ Adv^{IND-CCA}_{K₁}(redMLKEM A) + mlHit A
@@ -285,7 +297,7 @@ algorithms with the encoding and the primitives `G`, `H`, `J` abstract (`MLKEMCo
 Decapsulation computes one function, `keyFn`, of one input: `(m', H(ek))` when re-encryption
 returns the ciphertext and `(z, c)` otherwise, and `keyFn` gives the first half of `G(m', H(ek))`
 or `J(z, c)` (`MLKEMColl.decaps_eq`). Under one key different ciphertexts give different inputs,
-and under two keys equal inputs need equal `H(ek)` or equal `z`. So two pairs with one
+and under two keys equal inputs need equal `H(ek)` or equal `z`. Thus two pairs with one
 decapsulation give a collision of `keyFn`, or two keys that share `H(ek)` or `z`
 (`MLKEMColl.collides_imp`), and
 
@@ -293,19 +305,20 @@ decapsulation give a collision of `keyFn`, or two keys that share `H(ek)` or `z`
 dcAdvantage B ≤ crAdvantage keyFn (redCR B) + crAdvantage hk redKey + 2 / 2^256
 ```
 
-(`MLKEMColl.dc_bound`). `redCR B` runs `B` on two fresh key pairs and returns the first two
-distinct inputs in its list with one `keyFn` value; `redKey` returns the seeds `d` of two fresh
-key pairs, so its term is the chance that two honest keys with different seeds hash alike; and
+(`MLKEMColl.dc_bound`). Here `redCR B` runs `B` on two fresh key pairs and returns the first two
+distinct inputs in its list with one `keyFn` value. `redKey` returns the seeds `d` of two fresh
+key pairs, so its term is the chance that two honest keys with different seeds hash alike. Last,
 `2 / 2^256` is the chance that the seeds `d` or `z` repeat. `MLKEMColl.xwing_anocca_mlkem` puts
 the bound into `xwing_anocca_pca`.
 
-So X-Wing's anonymity has two machine-checked routes, both from X-Wing's IND-CCA with nothing on
-X25519, in the classical random oracle model. The first, which the suite's field uses, takes
-ML-KEM-768's open anonymity, which `OpenAno.lean` bounds by its IND-CCA, ANO-CCA and rejection
-pseudorandomness for a perfectly correct KEM, and which Bao and Pan prove on paper (their
-Theorem 4). The second takes
-ML-KEM's wANO-PCA, as Bao and Pan's Corollary 2 does, and the collision resistance of `keyFn` and
-`hk`; it uses neither ML-KEM's correctness nor its rejection pseudorandomness.
+Thus X-Wing's anonymity has two machine-checked routes, both from X-Wing's IND-CCA with nothing on
+X25519, in the classical random oracle model:
+- the first, which the suite's field uses, takes ML-KEM-768's open anonymity, which `OpenAno.lean`
+  bounds by its IND-CCA, ANO-CCA and rejection pseudorandomness for a perfectly correct KEM, and
+  which Bao and Pan prove on paper (their Theorem 4)
+- the second takes ML-KEM's wANO-PCA, as Bao and Pan's Corollary 2 does, and the collision
+  resistance of `keyFn` and `hk`. It uses neither ML-KEM's correctness nor its rejection
+  pseudorandomness
 
 The unlinkability game of `Unlinkability.lean` runs the suite's KEM with `H` as a function;
 `UnlinkabilityROM.lean` runs it in the random oracle model and covers X-Wing.
@@ -323,13 +336,13 @@ second half (`XWingErr.hyb_indcca_of_first`):
 Adv(A) ≤ Adv^{IND-CCA}_{K₁}(redFirst A) + mlHit A + K₁.corrErr
 ```
 
-`redFirst` draws `K₂`'s coins itself and answers its decapsulation with `K₂.decaps`. The only use
-of the first half's correctness is in answering decapsulation queries that reuse the challenge's
-`c₁*`: the reduction answers them with its challenge key, the game with `decaps(c₁*)`. All of them
-read that one value, so the error enters once, with factor 1 (`XWingErr.ml_real_le`). Nothing is
-assumed of `K₂`. `xwingRO` is `hybRO K₁ (dhKEM F g) Key` by definition, and
-`XWingErr.xwing_indcca_of_mlkem'` derives `XWingROM.xwing_indcca_of_mlkem`'s statement from the
-theorem.
+Here `redFirst` draws `K₂`'s coins itself and answers its decapsulation with `K₂.decaps`. The only
+use of the first half's correctness is in answering decapsulation queries that reuse the
+challenge's `c₁*`, which the reduction answers with its challenge key and the game with
+`decaps(c₁*)`. All of them read that one value, so the error enters once, with factor 1
+(`XWingErr.ml_real_le`). Nothing is assumed of `K₂`. `xwingRO` is `hybRO K₁ (dhKEM F g) Key` by
+definition, and `XWingErr.xwing_indcca_of_mlkem'` derives `XWingROM.xwing_indcca_of_mlkem`'s
+statement from the theorem.
 
 `Privacy/XWingANOErr.lean` does the same for ANO-CCA (`XWingErr.hyb_anocca`,
 `XWingErr.hyb_anocca_of_first`), with `K₂.CtIndep`: `K₂`'s ciphertext does not depend on the public
@@ -359,7 +372,7 @@ IND-CCA_seeded(A) ≤ IND-CCA(A) + 2 · prgAdvantage G (redPRGInd A)
 ANO-CCA_seeded(A) ≤ ANO-CCA(A) + 2 · (prgAdvantage G (redPRGAno₀ A) + prgAdvantage G (redPRGAno₁ A))
 ```
 
-Each reduction runs the game on the coins it is given and outputs its result; for ANO-CCA the two
+Each reduction runs the game on the coins it is given and outputs its result. For ANO-CCA the two
 key pairs are replaced one at a time, the reduction generating the other key pair itself. The
 factor 2 converts VCVio's advantage, `|Pr[win] - Pr[lose]|`, to a difference of two
 probabilities. `SeedPRG.hybSeeded_indcca` and `SeedPRG.hybSeeded_anocca` put these terms into the
@@ -394,8 +407,8 @@ the second key rejecting `c*` is not proved. `OpenAno.xwing_anocca_std` and
 ANO-CCA(A) ≤ IND-CCA(redANO true A) + wanoAdvantage A + IND-CCA(redANO false A)
 ```
 
-`wanoAdvantage` is the same game with a uniform key in place of the encapsulated one, so only the
-ciphertext can depend on the hidden bit. `redANO b` plays the anonymity game around its IND-CCA
+Here `wanoAdvantage` is the same game with a uniform key in place of the encapsulated one, so only
+the ciphertext can depend on the hidden bit. `redANO b` plays the anonymity game around its IND-CCA
 challenge, with key `b` as the challenge key, and generates the other key pair. For the hybrid,
 `hybrid_anocca_of_first` bounds both IND-CCA terms by `hybrid_indcca_of_first`.
 
@@ -418,8 +431,8 @@ depending on the receiver (an ANO-CCA hop). The reductions make no decapsulation
 (`tweakHides_of_transitive`). The suites draft, like ERC-8441, accepts the tweak `H(ss)` only if
 `0 < H(ss) < N` and skips the payment otherwise, so the deployed tweak is uniform on `[1, N - 1]`.
 That distribution is within `1/N` of the uniform one in statistical distance, so each payment adds
-at most `1/N` to the probability of a correct guess, about `2^-256`. The theorems here do not
-carry that term.
+at most `1/N` to the probability of a correct guess, about `2^-256`. Note that the theorems here do
+not carry that term.
 
 `Privacy/UnlinkabilityROM.lean` proves the same bound (`UnlinkROM.unlinkabilityR`) for a KEM that
 queries a random oracle `D →ₒ R`, with the adversary given that oracle beside the derivations and
@@ -475,8 +488,8 @@ The hops are the four above. `redIndS b` answers receiver `b`'s scans through it
 oracle and the other receiver's with the key pair it generated; `redAnoS` answers every scan
 through its decapsulation oracle. Each scan makes one derivation query, which the hidden-seed step
 counts. A refused scan would tell which receiver was paid. In a deployment it corresponds to a
-receiver that acts on the payment itself, for example by spending from the stealth address, which
-shows that it is the receiver; that is outside the model. `Privacy/UnlinkabilityScanROM.lean`
+receiver that acts on the payment itself, e.g. by spending from the stealth address, which shows
+that it is the receiver, and that is outside the model. `Privacy/UnlinkabilityScanROM.lean`
 proves the same bound in the random oracle model (`UnlinkScan.scan_unlinkabilityR`) and for
 X-Wing's suite, whose decapsulation in a scan queries the combiner's oracle
 (`UnlinkScan.xwing_scan_unlinkability`, `UnlinkScan.xwingSuite_scan_unlinkability`).
@@ -502,15 +515,17 @@ uniform secret since the inputs are distinct (`UnlinkChannel.hop_prf`). The `n` 
 then made fresh one payment at a time, each step VCVio's hidden-seed lemma with that payment's
 secret as the seed (`UnlinkChannel.hs_le`), and `TweakHides` removes the receiver
 (`UnlinkChannel.hop_tweak`). Step `j` also counts the derivation queries of the payments after
-`j`, which gives the `n (n - 1) / |SS|` term; with `q = Q + n` the guessing term is at most
+`j`, which gives the `n (n - 1) / |SS|` term. With `q = Q + n` the guessing term is at most
 `2 n q / |SS|` (`UnlinkChannel.chan_unlinkability_le`). There is no KEM term, and the PRF term
-appears once for the channel. `TweakHides` holds for a tweak uniform on `ZMod N`; the
-range-checked tweak of the drafts and of the suites draft is uniform on `[1, N - 1]`, which would
-add at most `n / (N - 1)`, not proved here. With
-SHA-256 as a random oracle `(K × X) →ₒ SS`, `H(k, ·)` for a uniform `k` is a PRF against a
-distinguisher that also queries the hash, with advantage at most `qH / |K|` for `qH` hash queries
-(`UnlinkChannel.romPrf_le`, VCVio's hidden-seed lemma with `k` as the seed). The channel game with
-the adversary given the hash is not proved; its first hop would be this lemma.
+appears once for the channel.
+
+`TweakHides` holds for a tweak uniform on `ZMod N`, while the range-checked tweak of the drafts
+and of the suites draft is uniform on `[1, N - 1]`, which would add at most `n / (N - 1)`, not
+proved here. With SHA-256 as a random oracle `(K × X) →ₒ SS`, `H(k, ·)` for a uniform `k` is a
+PRF against a distinguisher that also queries the hash, with advantage at most `qH / |K|` for
+`qH` hash queries (`UnlinkChannel.romPrf_le`, VCVio's hidden-seed lemma with `k` as the seed).
+The channel game with the adversary given the hash is not proved, and its first hop would be this
+lemma.
 
 ## Salted FrodoKEM
 
@@ -583,11 +598,11 @@ wANO(A) <= 2 * (delta * (qG + 1 + qD) + gamma * qD) + 2 * (delta * (qG + qD) + g
          + sum over b of (IND-CPA(cpaRed (redANOR b A)) + PRCT(prctRed (redANOR b A)))
 ```
 
-PRCT is the advantage against the encryption's pseudorandom ciphertexts (`prctAdvantage`): the
-adversary chooses a message from the public key and tells its encryption with uniform coins from
-a uniform ciphertext. IND-CPA is at most two such advantages (`cpa_le_prct`). The proof uses
-`AnoROM.hopR` to write each fixed-bit game as the IND-CCA game with a uniform key against
-`redANOR b A`, which decapsulates under the other key itself. For any IND-CCA adversary,
+Here PRCT is the advantage against the encryption's pseudorandom ciphertexts (`prctAdvantage`),
+i.e. the adversary chooses a message from the public key and tells its encryption with uniform
+coins from a uniform ciphertext. IND-CPA is at most two such advantages (`cpa_le_prct`). The
+proof uses `AnoROM.hopR` to write each fixed-bit game as the IND-CCA game with a uniform key
+against `redANOR b A`, which decapsulates under the other key itself. For any IND-CCA adversary,
 `rnd_hop` moves that game to `rndFO`, the transform with a uniform challenge ciphertext and salt:
 the decapsulation simulation for each game, the fresh-challenge hop and bad event of the IND-CCA
 proof, and the fresh challenge's ciphertext made uniform by `prctRed`, a VCVio program that
@@ -605,7 +620,7 @@ advantage, its two IND-CCA terms by `saltedFO_indcca` and its ciphertext-only te
 `(S' A + E', S' B + E'' + Encode m)`; decryption decodes `C - B' S`. `χ` is the image of a uniform
 16-bit string under a sampler `smp`, a parameter (FrodoKEM's is `Sample` with its table `T_X`),
 and the coins are those strings. `Encode` and `Decode` are parameters. `A` is uniform, where
-FrodoKEM expands it from `seedA`; FrodoKEM's own security argument treats that expansion as
+FrodoKEM expands it from `seedA`, and FrodoKEM's own security argument treats that expansion as
 ideal. The file states decision LWE (`lweExp`, `lweAdvantage`) for a uniform `κ × μ` matrix `A`
 and `ν × κ` secrets and `ν × μ` errors from `χ`: tell `(A, S A + E)` from `(A, U)`. It proves the
 spread (`enc_spread`): encryption with uniform coins hits any fixed ciphertext with probability
@@ -632,14 +647,16 @@ and with uniform samples gives a uniform ciphertext, a uniform matrix plus a fix
 uniform (`ct_real`, `ct_rand`). Both reductions use their samples, the public sampler and the
 adversary, nothing secret, and both LWE instances have a uniform matrix. PRCT's experiment with a
 uniform ciphertext keeps the real key, so its bound adds a key hop back. IND-CPA's bound has a key
-hop and a ciphertext hop for each message; `cpaAdvantage` is the distance between the two
+hop and a ciphertext hop for each message. `cpaAdvantage` is the distance between the two
 messages' experiments, twice `|Pr[b' = b] - 1/2|`, and the reductions are not merged by a random
-bit. `saltedFrodo_indcca` and `saltedFrodo_ano` put these and the spread into `saltedFO_indcca`
-and `saltedFO_ano_bound`: salted FrodoKEM's IND-CCA and key-revealing ANO-CCA, in the classical
+bit.
+
+`saltedFrodo_indcca` and `saltedFrodo_ano` put these and the spread into `saltedFO_indcca` and
+`saltedFO_ano_bound`. Thus salted FrodoKEM's IND-CCA and key-revealing ANO-CCA, in the classical
 random oracle model, rest on these two decision-LWE instances and on the correctness error delta,
 a hypothesis (`expCorrErr ≤ delta`). The FrodoKEM specification reports decryption failure
-probabilities of `2^-138.7`, `2^-199.6` and `2^-252.5` for FrodoKEM-640, -976 and -1344; they are
-cited here, not proved.
+probabilities of `2^-138.7`, `2^-199.6` and `2^-252.5` for FrodoKEM-640, -976 and -1344, which
+are cited here, not proved.
 
 ## The link to spec/kem
 
@@ -666,10 +683,12 @@ Appendix B, not proved.
 X25519 on byte strings (the key pair of `x` is `(X25519(x, 9), x)`), and combiner SHA3-256 of
 `ss_M ‖ ss_X ‖ ct_X ‖ pk_X ‖ label`, its key generation, encapsulation and decapsulation are the
 hybrid's on all inputs of the right lengths, the seed's SHAKE256 expansion giving the halves'
-key-generation coins. The privacy theorems of `XWing*.lean` are about `hybridRO`, with X25519 as
-the Diffie-Hellman KEM `dhKEM` and the combiner a random oracle, and with the halves' coins
-independent; the factorization alone does not close that gap. `Privacy/SpecSuites.lean`, below,
-does, for the theorems that take any second KEM and seeded key generation.
+key-generation coins.
+
+However, the privacy theorems of `XWing*.lean` are about `hybridRO`, with X25519 as the
+Diffie-Hellman KEM `dhKEM` and the combiner a random oracle, and with the halves' coins
+independent. The factorization alone does not close that gap. `Privacy/SpecSuites.lean`, below,
+closes it for the theorems that take any second KEM and seeded key generation.
 
 ## The suites on the specifications
 

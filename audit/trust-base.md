@@ -1,32 +1,34 @@
 # Trust base
 
-What every result in `claims.md` rests on. An error in any item here can make a claim false
-without any check in the repository failing.
+In this file we list what every result in `claims.md` rests on.
+
+IMPORTANT: an error in any item here can make a claim false without any check in the repository
+failing.
 
 ## Lean
 
 - Lean 4.36.0 (`lean-toolchain` in `spec/lean`, `spec/vcvio`, `spec/kem`) and its kernel. Proofs
-  that evaluate the checker use `decide +kernel`, which the kernel evaluates; no proof uses
-  `native_decide`.
-- Axioms: `propext`, `Classical.choice`, `Quot.sound`. Each package fails to build if a
+  that evaluate the checker use `decide +kernel`, which the kernel evaluates, and no proof uses
+  `native_decide`
+- axioms: `propext`, `Classical.choice`, `Quot.sound`. Each package fails to build if a
   declaration depends on another axiom: `spec/lean/Checks/Axioms.lean`,
   `spec/vcvio/PrivacyChecks/Axioms.lean`, `spec/kem/Checks/Axioms.lean`. In `spec/kem` the
   exceptions are the lemmas proved with `bv_decide`, which adds one axiom per proof saying that its
-  compiled SAT check succeeded; they are listed by name in `spec/kem/Checks/Axioms.lean`, and none
-  is used by the ML-KEM or X-Wing programs.
-- No `sorry`: the axiom checks would fail on `sorryAx`.
+  compiled SAT check succeeded. They are listed by name in `spec/kem/Checks/Axioms.lean`, and none
+  is used by the ML-KEM or X-Wing programs
+- no `sorry`: the axiom checks would fail on `sorryAx`
 - `spec/vcvio` depends on VCVio at `0ac1b41` and, through VCVio's pins, Mathlib at `fc4f59e`
   (`spec/vcvio/lake-manifest.json`; the record `2026-12-16-lean-spec-check-5.json` lists every pin).
   VCVio's definitions of the games, of the random-oracle runtime and its lemmas (the programming
   lemma, the hidden-seed lemma, identical-until-bad), its collision-resistance game
   (`crAdvantage`) and its model of FIPS 203's internal algorithms
   (`LatticeCrypto/MLKEM/Internal.lean`, used by `MLKEMCollision.lean`) are trusted as stated.
-  They are not reviewed here.
-- `spec/lean` and `spec/kem` use no library beyond Lean's own.
+  They are not reviewed here
+- `spec/lean` and `spec/kem` use no library beyond Lean's own
 
 ## Definitions a person has to read
 
-The theorems are only as good as their statements. These are the definitions they rest on:
+The theorems are only as good as their statements, and these are the definitions they rest on:
 - the security games: VCVio's `KEMScheme.IND_CCA_Game` and `KEMScheme.ANO_CCA_Game`, the games of
   `spec/vcvio/Privacy/XWingROM.lean` (strong Diffie-Hellman, C2PRI), `OpenAno.lean`
   (`openAnoAdvantage`, `rpAdvantage`), `XWingPCA.lean` (`pcaAdvantage`, `dcAdvantage`),
@@ -40,7 +42,7 @@ The theorems are only as good as their statements. These are the definitions the
 
 ## Cited results
 
-A cited result becomes a named advantage term in Lean. No cited proof was checked here.
+A cited result becomes a named advantage term in Lean. Note that no cited proof was checked here.
 
 | Source | Used for | Note |
 |---|---|---|
@@ -71,7 +73,7 @@ A cited result becomes a named advantage term in Lean. No cited proof was checke
 `LeakModel.std` (`spec/kem/CT/Lang.lean`): an attacker sees every branch, the exact index of every
 load and store, every loop's bounds, the operands of division and remainder, and every
 declassified value. Multiplication, the high half of a product and shifts by any amount are
-taken to be constant time. That is an assumption about the target CPU, not something checked
+taken to be constant time, which is an assumption about the target CPU that nothing checks
 (`spec/kem/REVIEW.md`, item 1). Under `LeakModel.mulVar`, which adds multiplication, ML-KEM's and
 X-Wing's key generation, encapsulation and decapsulation do not pass; ML-KEM's two input checks
 do. Speculative execution, power, electromagnetic emission and cache effects finer than the exact
@@ -92,8 +94,8 @@ the forward NTT of `s` and `e` (`spec/kem/README.md`, "What the model does not c
 ## Tools and machine
 
 From the records: rustc and cargo 1.97.0, valgrind 3.22.0, Node 22.23.5 for WebAssembly, Python
-3.13.18 and NumPy 2.5.3 for the loop bounds, on a shared Intel Xeon with 4 cores. Memcheck's
-verdicts hold for the machine code it ran.
+3.13.18 and NumPy 2.5.3 for the loop bounds, on a shared Intel Xeon with 4 cores. Note that
+memcheck's verdicts hold for the machine code it ran.
 
 ## Third-party code the wallet links
 

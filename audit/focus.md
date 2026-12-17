@@ -1,26 +1,27 @@
 # Where to look first
 
-Ordered by what a mistake would cost: a leaked viewing key or a linked payment first, a wrong
-document last. Each item names the claim (`claims.md`) and the seam (`seams.md`) it belongs to.
+We order the items by what a mistake would cost, i.e. a leaked viewing key or a linked payment
+first and a wrong document last. Each item names the claim (`claims.md`) and the seam (`seams.md`)
+it belongs to.
 
 ## 1. The code between the proofs and the bytes (C9, C10, S5, S6)
 
 - [ ] `spec/kem/CT/EmitRust.lean`: that each statement and operation prints with the meaning
-  `spec/kem/CT/Lang.lean` gives it. Shifts by 64 or more, division and remainder by zero, `mulhi`,
-  arithmetic shift right, and loads past the end of an array (0 in Lean, a panic in Rust).
-  And where the barriers go (`strict`, `exp`, `stmt`): every operation on a value computed from
-  a parameter array, and every load from such an array, must get one.
+  `spec/kem/CT/Lang.lean` gives it, in particular shifts by 64 or more, division and remainder by
+  zero, `mulhi`, arithmetic shift right, and loads past the end of an array (0 in Lean, a panic in
+  Rust). Also where the barriers go (`strict`, `exp`, `stmt`): every operation on a value computed
+  from a parameter array, and every load from such an array, must get one
 - [ ] `spec/kem/rust/src/ct.rs`: the barrier on x86-64 and AArch64 (`asm!` with `inout(reg)`),
-  the `black_box` fallback, and the volatile overwrites.
+  the `black_box` fallback, and the volatile overwrites
 - [ ] `spec/kem/rust/src/lib.rs`: the two calls to `ct::declassified`, both on the result of a
-  key check, and that nothing else secret reaches a branch outside the generated code.
-- [ ] Constant time in the Rust rests on the barriers. Compiled without them, it gets conditional
+  key check, and that nothing else secret reaches a branch outside the generated code
+- [ ] constant time in the Rust rests on the barriers. Compiled without them, it gets conditional
   jumps on the receiver's key in SampleNTT's compaction (`2026-12-15-kem-ct-rust.json`,
   `memcheck_without_barriers`). Memcheck ran one input per operation, on the crate's own harness,
-  on x86-64 with rustc 1.97.0. The wallet's binary, AArch64 and other compilers were not checked.
-- [ ] The published bit: SampleNTT publishes whether an entry's five SHAKE128 blocks fell short,
+  on x86-64 with rustc 1.97.0. The wallet's binary, AArch64 and other compilers were not checked
+- [ ] the published bit: SampleNTT publishes whether an entry's five SHAKE128 blocks fell short,
   with probability 2^-261.24 per entry (`spec/kem/KemImpl/MLKEM/Sample.lean`,
-  `2026-12-11-kem-loop-bounds-2.json`, which takes the XOF output as uniform).
+  `2026-12-11-kem-loop-bounds-2.json`, which takes the XOF output as uniform)
 
 ## 2. The wallet code around the KEM (C10, C12, C13, S7)
 
@@ -28,62 +29,62 @@ document last. Each item names the claim (`claims.md`) and the seam (`seams.md`)
   which stops at the first differing byte. A sender runs it on the receiver's key (`pk_ok`,
   `wallet/src/suites/xwing.rs:115`), so its time depends on the key, which the recipient-key
   theorems are meant to exclude. A comparison that reads all 32 bytes of all seven points, with no
-  early exit, removes the dependence.
+  early exit, removes the dependence
 - [ ] `wallet/src/suites/xwing.rs:157`: a ciphertext whose X25519 part is a low-order point
   decapsulates to 32 zero bytes, with which the scan finds nothing. Section 2 of the draft allows
   this failure (it MAY fail, as BoringSSL, noble-post-quantum and libcrux do). The zero value is
-  the same under every key, so it does not tell keys apart; the Lean model of X-Wing returns the
-  combiner's output instead, as draft-06's `Decapsulate` does.
-- [ ] Secret keys are `Vec<u8>` values, cloned and dropped without being overwritten (C13).
-- [ ] Sender randomness is `rand::random()` (`wallet/src/wallet.rs:466`, `wallet/src/suite.rs:189`):
-  `rand` 0.8's thread-local generator, seeded from the operating system. Reused randomness to one
-  receiver repeats `ss` and the note key under a fixed nonce (draft, "Sender randomness").
-- [ ] Key generation and encapsulation randomness derived from a wallet seed with labels
-  (`sub_seed`, `expand` in `wallet/src/kem.rs`): domain separation between suites and uses.
+  the same under every key, so it does not tell keys apart. The Lean model of X-Wing returns the
+  combiner's output instead, as draft-06's `Decapsulate` does
+- [ ] secret keys are `Vec<u8>` values, cloned and dropped without being overwritten (C13)
+- [ ] sender randomness is `rand::random()` (`wallet/src/wallet.rs:466`, `wallet/src/suite.rs:189`),
+  i.e. `rand` 0.8's thread-local generator, seeded from the operating system. Reused randomness to
+  one receiver repeats `ss` and the note key under a fixed nonce (draft, "Sender randomness")
+- [ ] key generation and encapsulation randomness derived from a wallet seed with labels
+  (`sub_seed`, `expand` in `wallet/src/kem.rs`): domain separation between suites and uses
 
 ## 3. The assumptions behind the privacy claims (C4 to C7, S1, S2)
 
 - [ ] `rpAdvantage` (`spec/vcvio/Privacy/OpenAno.lean`) is assumed in the suite's route to X-Wing's
-  anonymity; Bao and Pan prove a one-stage variant on paper (C6). Its header gives the expected
-  route: the second key rejects the challenge ciphertext, and implicit rejection's `J(z, ·)` is
-  pseudorandom there.
-- [ ] The second route (`XWingPCA.lean`, `MLKEMCollision.lean`) assumes ML-KEM-768's wANO-PCA and
+  anonymity, and Bao and Pan prove a one-stage variant on paper (C6). Its header gives the
+  expected route: the second key rejects the challenge ciphertext, and implicit rejection's
+  `J(z, ·)` is pseudorandom there
+- [ ] the second route (`XWingPCA.lean`, `MLKEMCollision.lean`) assumes ML-KEM-768's wANO-PCA and
   the collision resistance of `keyFn` and `hk` against the named programs `redCR` and `redKey`.
   Check that `MLKEMColl.mlkem` runs VCVio's ML-KEM.KeyGen_internal, Encaps_internal and
   Decaps_internal, that `kin` and `keyFn` follow FIPS 203's Algorithm 18, and that VCVio's model
-  of those algorithms matches FIPS 203.
+  of those algorithms matches FIPS 203
 - [ ] ML-KEM's anonymity is cited for round-3 Kyber (Maram and Xagawa) and, for FIPS 203, through
-  ERC-8441's report of CRYPTREC's conditions, which nothing here proves.
-- [ ] Every random-oracle proof is in the classical model; the cited anonymity results are in the
-  quantum random oracle model.
-- [ ] The model leaves out the curve, encodings, decryption failures and X-Wing's key generation
-  from one seed (S2).
-- [ ] Unlinkability is proved for `n` payments to one of two receivers at `n` times the one-payment
-  bound, with no scanning oracle.
-- [ ] Suite independence: the reduction is on paper (C2).
+  ERC-8441's report of CRYPTREC's conditions, which nothing here proves
+- [ ] every random-oracle proof is in the classical model, while the cited anonymity results are
+  in the quantum random oracle model
+- [ ] the model leaves out the curve, encodings, decryption failures and X-Wing's key generation
+  from one seed (S2)
+- [ ] unlinkability is proved for `n` payments to one of two receivers at `n` times the one-payment
+  bound, with no scanning oracle
+- [ ] suite independence: the reduction is on paper (C2)
 
 ## 4. The leakage model (C9)
 
-- [ ] Division and remainder are the only variable-time operations in `LeakModel.std`. ML-KEM's and
+- [ ] division and remainder are the only variable-time operations in `LeakModel.std`. ML-KEM's and
   X-Wing's main programs do not pass under `LeakModel.mulVar`. Check the target cores' multipliers
-  and shifters.
-- [ ] The exact index is observed, which is stricter than a cache line; speculation and power are
-  outside the model. A device that decapsulates X-Wing from the seed runs ML-KEM key generation,
-  the computation Nie et al. (ePrint 2026/3166) attack, once per announcement it scans.
+  and shifters
+- [ ] the exact index is observed, which is stricter than a cache line, and speculation and power
+  are outside the model. A device that decapsulates X-Wing from the seed runs ML-KEM key
+  generation, the computation Nie et al. (ePrint 2026/3166) attack, once per announcement it scans
 
 ## 5. The specifications (C11, S3, S4)
 
 - [ ] `spec/kem/KemSpec/MLKEM.lean` and `spec/kem/KemSpec/XWing.lean` against FIPS 203 and
-  draft-06, for the paths no vector reaches.
-- [ ] The statements of `mlkem_refines` and `xwing_refines` (`spec/kem/KemSpec/Refine.lean`,
+  draft-06, for the paths no vector reaches
+- [ ] the statements of `mlkem_refines` and `xwing_refines` (`spec/kem/KemSpec/Refine.lean`,
   `spec/kem/KemImpl/Correct/Refine.lean`): the domain, and where `progInputs` and `progOutput`
-  read and write. Lean checks the proofs themselves.
+  read and write. Lean checks the proofs themselves
 
 ## 6. The evidence (`evidence.md`)
 
-- [ ] The wallet's records and `cargo test` were re-run on kem-ct at `c3eeb13` (`evidence.md`).
-  Before relying on C3 and C14, check with `audit/check.py` that their inputs have not changed.
-- [ ] The conformance vectors come from the wallet alone; recompute some from the draft's text.
+- [ ] the wallet's records and `cargo test` were re-run on kem-ct at `c3eeb13` (`evidence.md`).
+  Before relying on C3 and C14, check with `audit/check.py` that their inputs have not changed
+- [ ] the conformance vectors come from the wallet alone, so recompute some from the draft's text
 
 ## Open items
 
