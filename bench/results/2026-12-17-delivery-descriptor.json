@@ -1,0 +1,371 @@
+{
+ "what": "the delivery descriptor draft's vectors and schemas: ids, reformatted copies, receiver's parts under the ERC-5564 profile, invalid descriptors; kitlib.py's rules and jsonschema, and an independent JavaScript cross-check",
+ "date": "2026-12-17",
+ "commit": "8ea3efc125fbb6fd184f0b623f9823bcd19b5a2a",
+ "uncommitted_changes_in_checked_code": [],
+ "command": "python3 erc/assets/delivery-descriptor/vectors.py --record bench/results/2026-12-17-delivery-descriptor.json",
+ "machine": {
+  "platform": "Linux-6.18.44-fc-v2771-x86_64-with-glibc2.39",
+  "python": "3.13.18",
+  "node": "v22.23.5"
+ },
+ "inputs": {
+  "descriptors": {
+   "checklist/descriptors/kems/frodokem-640-aes-salted.json": "55ac3c2f8d50b14a3bf6965632befed09890d0137029a0db43813585f2eb481b",
+   "checklist/descriptors/kems/ml-kem-1024.json": "37aab9b66eb8c34fa496eb7153dd6639be43864f46785e3a30eec0c930eca652",
+   "checklist/descriptors/kems/ml-kem-768.json": "10fbd2a635d2cee9fcfe766afbc20a9a3bb02ebd587f3d7f041b6a5e6bce20d8",
+   "checklist/descriptors/kems/railgun-ecdh-frodokem-640.json": "69e7ae672e7d3aa75dc6a0be5e4357378df60b5ceaa0468b09a4f3d49607373b",
+   "checklist/descriptors/kems/railgun-ecdh-ml-kem-768.json": "14921feac91946998a03fce26918e5f16892d7d9b48248a9db6896053d8e14dc",
+   "checklist/descriptors/kems/railgun-ecdh.json": "f4638e1d7105296fbea6ea52c54a34854b38b3eb047075e01a7e287c2dfd4c1d",
+   "checklist/descriptors/kems/x-wing.json": "45227096a255f5c9e4942ec4cc74ed15d6de3c31bcb26525344ba2b094bd4d50",
+   "checklist/descriptors/kems/x25519.json": "2a345b37f77cf4a70e56f6e16d4936a3693020f572ea948cc14f90195d3ddd9f",
+   "checklist/descriptors/profiles/railgun-v1.json": "0d8a01dcbe62cfdfb6c4b5e71bee7812a409adae5ca2a81cba8b562a85c1770e",
+   "checklist/descriptors/profiles/railgun.json": "3cf98dd6917abfcbaa748a2eb151a6995002e0bfc281a0b6073b7b6e90acb95b",
+   "checklist/descriptors/profiles/wallet.json": "848187ea7533312a6a5dd76466d37a67603b773223e57604c158179a8e5f9fea"
+  },
+  "schemas": {
+   "erc/assets/delivery-descriptor/schema/delivery-profile.schema.json": "4374fdd874c95ec0b0e479ff8fa489bc16911b6340ab1c9ec8da66cf92752c92",
+   "erc/assets/delivery-descriptor/schema/kem.schema.json": "d2a1c6fac83f7a47e5c2359c98559356007f18a951dd545a73dc58faf5b570ab",
+   "erc/assets/delivery-descriptor/schema/receiver.schema.json": "a05b7aa99f1f156e65021143d838fa168ed727bec19db2ca59f1b61c6497f94a"
+  },
+  "vectors.json": "b8b27e79469d6abdd803dce16173edb33e6d6df765cc6a8c9f66aabc7b4e4fbb",
+  "meta_address_vectors": {
+   "erc/assets/vectors/meta_address.json": "0f3d36252e0834dfe3239b23c3e238e6bd6d4598973a66344b0f8c6aa58a892b"
+  },
+  "jsonschema": "4.26.0",
+  "crosscheck_dependencies": {
+   "@noble/hashes": "1.8.0",
+   "ajv": "8.17.1",
+   "canonicalize": "2.1.0"
+  }
+ },
+ "pass": true,
+ "summary": {
+  "vectors_json_is_current": true,
+  "kitlib": true,
+  "crosscheck": true,
+  "jsonschema_and_ajv_agree_on_the_invalid_cases": true,
+  "kems": 8,
+  "profiles": 3,
+  "receivers": 5,
+  "invalid_rejected": "20 of 20"
+ },
+ "ids": {
+  "kems": {
+   "checklist/descriptors/kems/frodokem-640-aes-salted.json": "0x5de286191ae0f45cd05ebc41a25035627a4c9ba9b39304fd3c20db2765361ed3",
+   "checklist/descriptors/kems/ml-kem-1024.json": "0xb703d33c06640f81ee8c06ab4527f986d769e3222ce731a82c34ae04223aed45",
+   "checklist/descriptors/kems/ml-kem-768.json": "0xe9243f7cdefe7853926c48cbe249af0214675bcaa918bc7665e573056dc7fc5f",
+   "checklist/descriptors/kems/railgun-ecdh-frodokem-640.json": "0xb69a1bd491acc8ebf1f1413f886e3e407cef1392c190d2bb7ce1715078c5ae9d",
+   "checklist/descriptors/kems/railgun-ecdh-ml-kem-768.json": "0x6cd41a6f2ecbf60a54dc21b04cb84c7fb3f4e41e6196d73c2d2dd3349f91d73f",
+   "checklist/descriptors/kems/railgun-ecdh.json": "0x89c614643e1baafba0419591f6f7b6ee79b4d35d3d9d5ff9e33f0c987eb19aa0",
+   "checklist/descriptors/kems/x-wing.json": "0xbdd62a2d25871394a0eae7495fc351c3e60d4a48136fc4c1496491c8533ae00d",
+   "checklist/descriptors/kems/x25519.json": "0xec5914ef0220c49330a3ceb967c820a0af0d99045f29f2fdec084fd3a0f35065"
+  },
+  "profiles": {
+   "checklist/descriptors/profiles/railgun.json": "0x23847207dfbf5f37b1d4f9975012d69306d30809042a425414d7710f2b7cb7ee",
+   "checklist/descriptors/profiles/railgun-v1.json": "0x41da2f55338af191c675fcb60d716bd3ca52f649886554e38fb44eba565afa7b",
+   "checklist/descriptors/profiles/wallet.json": "0xc3f9d371790bb1e4f47129cd59894dc33b241f17a5ebf279419189b1baf469c3"
+  }
+ },
+ "kitlib": {
+  "kems": {
+   "checklist/descriptors/kems/frodokem-640-aes-salted.json": {
+    "rules_failed": [],
+    "schema_errors": []
+   },
+   "checklist/descriptors/kems/ml-kem-1024.json": {
+    "rules_failed": [],
+    "schema_errors": []
+   },
+   "checklist/descriptors/kems/ml-kem-768.json": {
+    "rules_failed": [],
+    "schema_errors": []
+   },
+   "checklist/descriptors/kems/railgun-ecdh-frodokem-640.json": {
+    "rules_failed": [],
+    "schema_errors": []
+   },
+   "checklist/descriptors/kems/railgun-ecdh-ml-kem-768.json": {
+    "rules_failed": [],
+    "schema_errors": []
+   },
+   "checklist/descriptors/kems/railgun-ecdh.json": {
+    "rules_failed": [],
+    "schema_errors": []
+   },
+   "checklist/descriptors/kems/x-wing.json": {
+    "rules_failed": [],
+    "schema_errors": []
+   },
+   "checklist/descriptors/kems/x25519.json": {
+    "rules_failed": [],
+    "schema_errors": []
+   }
+  },
+  "profiles": {
+   "checklist/descriptors/profiles/railgun.json": {
+    "rules_failed": [],
+    "schema_errors": []
+   },
+   "checklist/descriptors/profiles/railgun-v1.json": {
+    "rules_failed": [],
+    "schema_errors": []
+   },
+   "checklist/descriptors/profiles/wallet.json": {
+    "rules_failed": [],
+    "schema_errors": []
+   }
+  },
+  "same_id": [
+   {
+    "what": "X-Wing's kem part, reformatted",
+    "ok": true
+   },
+   {
+    "what": "the wallet profile's profile part, reformatted",
+    "ok": true
+   }
+  ],
+  "receivers": [
+   {
+    "case": "X-Wing then ML-KEM-1024",
+    "rules_failed": [],
+    "schema_errors": [],
+    "commitment_equals_vector": true
+   },
+   {
+    "case": "ML-KEM-1024 then X-Wing",
+    "rules_failed": [],
+    "schema_errors": [],
+    "commitment_equals_vector": true
+   },
+   {
+    "case": "version 2: spending schemes 0x02 then 0x01, one key; X-Wing then ML-KEM-1024",
+    "rules_failed": [],
+    "schema_errors": [],
+    "commitment_equals_vector": true
+   },
+   {
+    "case": "version 2: 0x01 and 0x02 with different keys; X-Wing",
+    "rules_failed": [],
+    "schema_errors": [],
+    "commitment_equals_vector": true
+   },
+   {
+    "case": "version 2: 0x01 alone (the same as version 1)",
+    "rules_failed": [],
+    "schema_errors": [],
+    "commitment_equals_vector": true
+   }
+  ],
+  "invalid": [
+   {
+    "case": "a classical KEM with a level",
+    "rules_failed": [
+     "a level if and only if post-quantum"
+    ],
+    "schema_errors": [],
+    "rejected": true
+   },
+   {
+    "case": "a hybrid whose level is above its post-quantum component's",
+    "rules_failed": [
+     "level is the lowest of the post-quantum components'"
+    ],
+    "schema_errors": [],
+    "rejected": true
+   },
+   {
+    "case": "a hybrid without a combiner",
+    "rules_failed": [
+     "a combiner"
+    ],
+    "schema_errors": [
+     "kem: 'combiner' is a required property"
+    ],
+    "rejected": true
+   },
+   {
+    "case": "a hybrid whose pk is not its components' concatenated",
+    "rules_failed": [
+     "pk is the components' pks concatenated"
+    ],
+    "schema_errors": [],
+    "rejected": true
+   },
+   {
+    "case": "a size of zero",
+    "rules_failed": [
+     "sizes pk, sk, ct, ss"
+    ],
+    "schema_errors": [
+     "kem/sizes/ct: 0 is less than the minimum of 1"
+    ],
+    "rejected": true
+   },
+   {
+    "case": "an unknown kind",
+    "rules_failed": [
+     "kind is primitive or hybrid"
+    ],
+    "schema_errors": [
+     "kem/kind: 'combined' is not one of ['primitive', 'hybrid']"
+    ],
+    "rejected": true
+   },
+   {
+    "case": "a claim without a source",
+    "rules_failed": [
+     "claim IND-CCA: a status, a source, and for proved-here the files"
+    ],
+    "schema_errors": [
+     "claims/0: 'source' is a required property"
+    ],
+    "rejected": true
+   },
+   {
+    "case": "one KEM and the agility part",
+    "rules_failed": [
+     "one KEM or the agility part, not both",
+     "an address form carries kem_pk, of the KEM's pk length",
+     "no suite id without the agility part"
+    ],
+    "schema_errors": [
+     "profile: {'name': 'ERC-5564 profile of the agile KEM suites draft', 'specification': \"draft ERC 'Agile KEM suites for privacy protocols', Sections 3 to 10 (erc/erc-agile-kem-suites.md in the companion reposito"
+    ],
+    "rejected": true
+   },
+   {
+    "case": "an unknown notification channel",
+    "rules_failed": [
+     "a known notification channel"
+    ],
+    "schema_errors": [
+     "profile/notification/channel: 'email' is not one of ['ledger-log', 'protocol-event', 'data-availability', 'off-ledger']"
+    ],
+    "rejected": true
+   },
+   {
+    "case": "the suite id not first in the envelope",
+    "rules_failed": [
+     "only the last envelope field takes the rest",
+     "the suite id is the envelope's first field, suite_id_bytes long"
+    ],
+    "schema_errors": [],
+    "rejected": true
+   },
+   {
+    "case": "two envelope fields that take the rest",
+    "rules_failed": [
+     "only the last envelope field takes the rest"
+    ],
+    "schema_errors": [],
+    "rejected": true
+   },
+   {
+    "case": "a suite under a reserved id",
+    "rules_failed": [
+     "no suite uses a reserved id",
+     "mandatory suites are listed suites"
+    ],
+    "schema_errors": [],
+    "rejected": true
+   },
+   {
+    "case": "two suites under one id",
+    "rules_failed": [
+     "suite ids present and distinct",
+     "mandatory suites are listed suites"
+    ],
+    "schema_errors": [],
+    "rejected": true
+   },
+   {
+    "case": "a suite naming an unknown KEM",
+    "rules_failed": [
+     "every suite names a known KEM descriptor by id"
+    ],
+    "schema_errors": [],
+    "rejected": true
+   },
+   {
+    "case": "a suite whose name differs from its KEM's",
+    "rules_failed": [
+     "suite 0x01 names its KEM as the descriptor does"
+    ],
+    "schema_errors": [],
+    "rejected": true
+   },
+   {
+    "case": "a mandatory suite that is not listed",
+    "rules_failed": [
+     "mandatory suites are listed suites"
+    ],
+    "schema_errors": [],
+    "rejected": true
+   },
+   {
+    "case": "a commitment over a form that does not exist",
+    "rules_failed": [
+     "the commitment is over named forms"
+    ],
+    "schema_errors": [],
+    "rejected": true
+   },
+   {
+    "case": "a commitment field of the wrong length",
+    "rules_failed": [
+     "a commitment field is 31 bytes"
+    ],
+    "schema_errors": [],
+    "rejected": true
+   },
+   {
+    "case": "no binding of the suite id",
+    "rules_failed": [
+     "the suite id's binding is stated"
+    ],
+    "schema_errors": [
+     "profile/agility: 'binding' is a required property"
+    ],
+    "rejected": true
+   },
+   {
+    "case": "a member the format does not define",
+    "rules_failed": [],
+    "schema_errors": [
+     "profile: Additional properties are not allowed ('extra' was unexpected)"
+    ],
+    "rejected": true
+   }
+  ]
+ },
+ "crosscheck": {
+  "kems": 8,
+  "profiles": 3,
+  "same_id": 2,
+  "receivers": 5,
+  "invalid_rejected_by_schema": 8,
+  "invalid_schema_valid": [
+   "a classical KEM with a level",
+   "a hybrid whose level is above its post-quantum component's",
+   "a hybrid whose pk is not its components' concatenated",
+   "the suite id not first in the envelope",
+   "two envelope fields that take the rest",
+   "a suite under a reserved id",
+   "two suites under one id",
+   "a suite naming an unknown KEM",
+   "a suite whose name differs from its KEM's",
+   "a mandatory suite that is not listed",
+   "a commitment over a form that does not exist",
+   "a commitment field of the wrong length"
+  ],
+  "ok": true,
+  "wrong": [],
+  "versions": {
+   "canonicalize": "2.1.0",
+   "ajv": "8.17.1",
+   "@noble/hashes": "1.8.0"
+  }
+ }
+}
