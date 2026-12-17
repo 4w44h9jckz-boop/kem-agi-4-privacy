@@ -177,6 +177,34 @@ x86-64):
   CPU model (17.8 against 23.9 µs for ML-KEM-768's encapsulation), so compare ratios within one
   record, not times across records.
 
+## On WebAssembly
+
+`python3 spec/kem/rust/wasm_record.py` builds `tests/differential.rs` for wasm32-wasip1 and runs it
+in Node's WASI and natively with the same seed. In `bench/results/2026-12-17-kem-ct-wasm.json` (at
+`b468a32`, on an idle 4-core Intel Xeon at 2.30 GHz, rustc 1.97.0, Node v22.23.5), 10,000 random
+rounds per suite against libcrux-ml-kem and libcrux-kem pass on both targets, and the two print
+the same lines. The script then times `examples/speed.rs` on both, one run each; the table gives
+medians in microseconds and the ratio of WebAssembly's time to native time:
+
+| operation | native, us | WebAssembly, us | ratio | ratio without barriers | ratio for libcrux |
+|---|---:|---:|---:|---:|---:|
+| ML-KEM-768 key generation | 134.8 | 427.2 | 3.17 | 1.38 | 2.24 |
+| ML-KEM-768 encapsulation | 128.0 | 448.0 | 3.5 | 1.59 | 2.89 |
+| ML-KEM-768 decapsulation | 144.7 | 487.4 | 3.37 | 1.33 | 3.53 |
+| ML-KEM-1024 key generation | 213.9 | 795.0 | 3.72 | 1.37 | 2.57 |
+| ML-KEM-1024 encapsulation | 223.4 | 756.0 | 3.38 | 1.41 | 3.3 |
+| ML-KEM-1024 decapsulation | 241.1 | 845.3 | 3.51 | 1.35 | 3.83 |
+| X-Wing key generation | 302.9 | 2,782.6 | 9.19 | 4.33 | 5.62 |
+| X-Wing encapsulation | 489.9 | 8,722.2 | 17.8 | 1.57 | 4.74 |
+| X-Wing decapsulation | 635.1 | 9,694.0 | 15.26 | 4.05 | 4.34 |
+
+Note that the barriers cost much more on WebAssembly than natively. Without them the crate takes
+1.33 to 1.59 times its native time for ML-KEM, and with them 3.17 to 3.72; X-Wing's encapsulation
+takes 1.57 times without them and 17.8 times with them. There the barrier is
+`core::hint::black_box`, which Rust documents as best effort, and the engine compiles the code
+again, so we claim nothing about constant time on WebAssembly. Not shown: engines other than
+Node's, a browser build (wasm32-unknown-unknown), and more than one run.
+
 ## Where the time goes
 
 `scripts/profile.py` runs `examples/profile.rs` under valgrind's callgrind and counts the

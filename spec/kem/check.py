@@ -257,7 +257,8 @@ results = here.parent.parent / "bench" / "results"
 PROOFS = [":(exclude)KemImpl/Correct", ":(exclude)KemSpec/Refine.lean", ":(exclude)KemSpec/FrodoRefine.lean",
           ":(exclude)CT/Logic.lean"]
 RECORDS = {  # record kind: what it ran on, relative to spec/kem
-    # (rust/wasm_record.py writes the kem-ct-wasm record and is not read by record.py or the crate)
+    # (rust/wasm_record.py writes the kem-ct-wasm record and is not read by record.py or the crate,
+    # and record.py is not read by wasm_record.py)
     "kem-ct-families": [".", ":(exclude)*.md", ":(exclude)analysis", ":(exclude)check.py",
                         ":(exclude)rust"],
     "kem-ct-rust": ["rust", ":(exclude)rust/*.md", ":(exclude)rust/anneal", ":(exclude)rust/wasm_record.py",
@@ -265,6 +266,7 @@ RECORDS = {  # record kind: what it ran on, relative to spec/kem
     "kem-ct-profile": ["rust", ":(exclude)rust/*.md", ":(exclude)rust/anneal", ":(exclude)rust/wasm_record.py",
                        "CT", "KemSpec", "KemImpl", "KemCheck/EmitRust.lean", *PROOFS],
     "kem-ct-anneal": ["rust/src", "rust/anneal", ":(exclude)rust/anneal/*.md"],
+    "kem-ct-wasm": ["rust", ":(exclude)rust/*.md", ":(exclude)rust/anneal", ":(exclude)rust/record.py"],
     "kem-loop-bounds": ["analysis/bounds.py", "KemImpl", *PROOFS],
     "kem-constants": ["analysis/constants.py", "KemSpec", *PROOFS],
 }
