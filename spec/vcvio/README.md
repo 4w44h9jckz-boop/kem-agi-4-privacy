@@ -657,11 +657,10 @@ replaces both halves' key coins by its SHAKE256 expansion. With the oracle answe
 SHA3-256, its key generation, encapsulation and decapsulation are `XWing.det`'s
 (`xwingSeeded_keyGen_spec`, `xwingSeeded_encaps_spec`, `xwingSeeded_decaps_spec`), and the
 generator term is SHAKE256's own advantage on 32-byte seeds against a distinguisher that draws
-the encapsulation coins itself (`prgAdvantage_xwingSeedG`). PLAN 11.1(c) asked for the
-correctness bound `δ₁ + δ₂`. That bound does not follow from the hypotheses: `δ₁` bounds
-ML-KEM-768's error over uniform `d ‖ z`, and a generator whose outputs all fail to decapsulate
-would leave `δ₁` small and the suite's error large. The generator term in the correctness bound
-is the same named assumption as in the IND-CCA and ANO-CCA fields.
+the encapsulation coins itself (`prgAdvantage_xwingSeedG`). The correctness bound carries the
+generator term because `δ₁` bounds ML-KEM-768's error over uniform `d ‖ z`: a generator whose
+outputs all fail to decapsulate would leave `δ₁` small and the suite's error large. It is the same
+named assumption as in the IND-CCA and ANO-CCA fields.
 
 `mlkem1024SpecSuite δ hδ` is ML-KEM-1024's specification with its IND-CCA and ANO-CCA cited, and
 `mlkem1024ProgSuite δ hδ` the programs, whose fields are the specification's advantages on
