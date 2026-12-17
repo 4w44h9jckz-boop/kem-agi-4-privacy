@@ -131,13 +131,13 @@ drill meets 10; steps 11 and 12 are open, and steps 7 and 14 do not apply.
 The first run found that Railgun's `pq.js` threw a TypeError when kemtool refused a key that fails
 FIPS 203's modulus check, where it should refuse the key; it now raises a clear error (`cfb3fc0`).
 
-On mainnet (`bench/results/2026-12-16-mainnet-monitor-2.json`, read on 2026-12-16 with the head at
-block 26,643,253), ERC-5564's announcer holds 328 announcements between blocks 21,140,089 and
-26,596,580, which is 762 days and 0.43 announcements a day, with 27,719 bytes of ephemeral keys and
-metadata: 325 under scheme id 1, 1 under scheme id 3 and 2 under one 32-byte scheme id. ERC-6538's
+On mainnet (`bench/results/2026-12-17-mainnet-monitor.json`, read on 2026-12-17 with the head at
+block 26,648,813), ERC-5564's announcer holds 329 announcements between blocks 21,140,089 and
+26,644,197, which is 769 days and 0.43 announcements a day, with 27,753 bytes of ephemeral keys and
+metadata: 326 under scheme id 1, 1 under scheme id 3 and 2 under one 32-byte scheme id. ERC-6538's
 registry holds 16 current entries, 15 under scheme id 1 and 1 under scheme id 3. None of either is
 under the suite scheme id `0x50514147`, so no entry lists two suites and no announcement carries a
-suite id. Over the last 9,000 blocks Blockscout's count of announcements equals a node's, 0 and 0.
+suite id. Over the last 9,000 blocks Blockscout's count of announcements equals a node's, 1 and 1.
 
 ## The control
 

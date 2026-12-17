@@ -1126,12 +1126,12 @@ The kit's descriptors follow a second draft in our companion repository,
 `erc/erc-delivery-descriptor.md`, which puts what a sender needs to deliver a ciphertext to a
 receiver in one document, with KEM agility as an optional part; the kit's 8 KEM descriptors and 3
 delivery profiles meet it, and each receiver's part matches the receiver's address (record
-`2026-12-16-delivery-descriptor.json`).
+`2026-12-17-delivery-descriptor.json`).
 
-On mainnet on 2026-12-16, the kit's monitor counts 328 ERC-5564 announcements (Section 5 gives 296
+On mainnet on 2026-12-17, the kit's monitor counts 329 ERC-5564 announcements (Section 5 gives 296
 on 2026-11-26) and 16 current ERC-6538 registry entries by scheme id, and none is under `0x50514147`, the experimental scheme id under which the
-companion wallet's announcements carry a suite id (records `2026-12-16-mainnet-monitor.json` and
-`-2`, the second up to block 26,643,253). A team runs the kit on its own code, and our repository
+companion wallet's announcements carry a suite id (records `2026-12-16-mainnet-monitor.json`,
+`2026-12-16-mainnet-monitor-2.json` and `2026-12-17-mainnet-monitor.json`, the last up to block 26,648,813). A team runs the kit on its own code, and our repository
 publishes no declaration for a deployed protocol.
 
 ## 15. How to check this report
@@ -1181,6 +1181,8 @@ it ran at, the command and its inputs, and none is overwritten by a later run.
 | `2026-12-16-hidden-suite.json` | `0afc608` | envelopes with no suite id, padded: bytes, scan time, checks, and two tests that tell the suites apart |
 | `2026-12-16-wallet-suites-2.json`, `2026-12-16-hidden-suite-2.json` | `13ffd48` | the suites' costs and the hidden-suite measurement again, on an otherwise idle machine |
 | `2026-12-16-delivery-descriptor.json` | `7da2bb4` | the delivery descriptor draft's vectors, ids and invalid cases, checked by two JSON Schema validators |
+| `2026-12-17-delivery-descriptor.json` | `8ea3efc` | the same, after the vectors were regenerated for the KEM descriptors' new claims, with the same ids and results |
+| `2026-12-17-mainnet-monitor.json` | `8ea3efc` | the monitor again: 329 announcements, one more under scheme id 1, and the same 16 registry entries |
 
 The draft standard is `erc/erc-agile-kem-suites.md` in the same repository, the delivery descriptor
 draft is `erc/erc-delivery-descriptor.md`, and copies of ERC-5564, ERC-6538 and ERC-8441 (CC0) are

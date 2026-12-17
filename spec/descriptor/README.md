@@ -255,13 +255,16 @@ Three more cases are run and recorded apart from the pass, because the draft and
 them differently (see below). These are the wallet profile with a keccak256 commitment, a
 receiver's part without its commitment, and a KEM descriptor with a size written `32.0`.
 
-The record of a run is `bench/results/2026-12-17-descriptor-lean-2.json` (at commit `c50dc09`).
-The 74 cases agree as in the earlier record, `bench/results/2026-12-17-descriptor-lean.json`. The
+The record of a run is `bench/results/2026-12-17-descriptor-lean-3.json` (at commit `6d09267`),
+run again after `vectors.json` was regenerated; its results equal those of
+`bench/results/2026-12-17-descriptor-lean-2.json` (at `c50dc09`). The 74 cases agree as in the
+first record, `bench/results/2026-12-17-descriptor-lean.json`. The
 11 ids equal `vectors.json`'s and kitlib's, the 11 canonical texts equal `vectors.json`'s byte for
 byte, and the 2 `same_id` texts, the 4 JSON texts, the 3 keccak256 inputs and the five KEM
 descriptors' sizes agree. Lean's keccak256 equals `spec/kem`'s sponge on all 14 inputs. Note that
-`vectors.json`'s invalid cases embed older copies of the KEM descriptors' `claims`. Claims are
-outside the id, thus the ids are unaffected, and both sides check the invalid cases as they are.
+the -2 run read a `vectors.json` whose invalid cases embedded older copies of the KEM descriptors'
+`claims`; claims are outside the id, thus the ids were unaffected, and the -3 run reads the
+regenerated file.
 
 ## Readings chosen
 
