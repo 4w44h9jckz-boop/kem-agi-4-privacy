@@ -52,6 +52,13 @@ theorem keyGen_eq (p : Params) (h : ShakeOK p) : KemImpl.Frodo.keyGen p = block 
 
 /-! ## Inputs -/
 
+theorem bytes_append_assoc (a b c : KemSpec.Bytes) : a ++ (b ++ c) = a ++ b ++ c := by
+  apply KemImpl.Correct.Sponge.bytes_ext
+  simp [ByteArray.data_append, Array.append_assoc]
+
+theorem ite_pos' {α : Type} {c : Prop} [Decidable c] (h : c) (a b : α) :
+    (if c then a else b) = a := by simp [h]
+
 theorem input_slice (σ : State) (A : Arr) (b : KemSpec.Bytes) (hb : bytesOf σ A 0 b.size = b)
     (off len : Nat) (h : off + len ≤ b.size) : bytesOf σ A off len = b.slice off len := by
   unfold KemSpec.Bytes.slice
@@ -333,12 +340,12 @@ theorem run_keyGen (p : Params) (h : ShakeOK p) (rand : KemSpec.Bytes)
     have hk : t / 2 < 8 * p.n := by omega
     rcases Nat.mod_two_eq_zero_or_one t with h0 | h1
     · rw [show 0 + (p.lenSec + p.pkBytes) + t = p.lenSec + p.pkBytes + 2 * (t / 2) by omega,
-        (w1 (t / 2) hk).1, if_pos h0]
+        (w1 (t / 2) hk).1, ite_pos' h0]
       apply toUInt8_eq_ofNat
       rw [UInt64.toNat_and, show (0xFF : UInt64).toNat = 2 ^ 8 - 1 from rfl,
         Nat.and_two_pow_sub_one_eq_mod, hSTv _ hk, Nat.mod_mod]
     · rw [show 0 + (p.lenSec + p.pkBytes) + t = p.lenSec + p.pkBytes + 2 * (t / 2) + 1 by omega,
-        (w1 (t / 2) hk).2, if_neg (by omega)]
+        (w1 (t / 2) hk).2, ite_neg' (by omega)]
       apply toUInt8_eq_ofNat
       rw [UInt64.toNat_shiftRight, show (8 : UInt64).toNat % 64 = 8 from rfl,
         Nat.shiftRight_eq_div_pow, hSTv _ hk]
@@ -346,5 +353,22 @@ theorem run_keyGen (p : Params) (h : ShakeOK p) (rand : KemSpec.Bytes)
       p.shake (bytesOf σ10 "pk" 0 p.pkBytes) p.lenSec := by
     rw [Nat.zero_add, x4, KPKE.bytesOf_of_arr hpkh14, m1]
   rw [skBytes_eq p h, bytesOf_append, bytesOf_append, bytesOf_append, P1, P2, P3, P4]
+
+/-- Key generation returns the specification's `(pk, sk)`. -/
+theorem keyGen_correct (p : Params) (h : ShakeOK p) (rand : KemSpec.Bytes)
+    (hr : rand.size = p.lenSec + p.lenSE + 16) :
+    progOutput (run (KemImpl.Frodo.keyGen p) (progInputs [("rand", rand)])) "pk" p.pkBytes =
+      (KemSpec.Frodo.keyGen p rand).1 ∧
+    progOutput (run (KemImpl.Frodo.keyGen p) (progInputs [("rand", rand)])) "sk" p.skBytes =
+      (KemSpec.Frodo.keyGen p rand).2 := by
+  have hnd : (([("rand", rand)] : List (Arr × KemSpec.Bytes)).map Prod.fst).Nodup := by simp
+  obtain ⟨Bc, hBc, hpk, hsk⟩ := run_keyGen p h rand hr (progInputs [("rand", rand)])
+    (bytesOf_progInputs _ "rand" rand hnd (by simp)) (isBytes_progInputs _ "rand" rand hnd (by simp))
+  have hBm := bm_eq p h.D h.nbar _ _ Bc hBc
+  rw [progOutput_eq, progOutput_eq, hsk, hpk, hBm]
+  simp only [KemSpec.Frodo.keyGen, KemSpec.Frodo.keyGenInternal, KemSpec.Frodo.gen, h.prg,
+    Params.lenA, h.nbar]
+  refine ⟨trivial, ?_⟩
+  rw [bytes_append_assoc]
 
 end KemImpl.Correct.FrodoProof
