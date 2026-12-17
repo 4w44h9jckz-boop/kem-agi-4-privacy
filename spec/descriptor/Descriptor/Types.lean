@@ -6,7 +6,7 @@ Descriptor/Types.lean -- the three formats of the delivery descriptor draft as L
 an `Option`. A few members the schema requires are also `Option` here (a claim's `source`, the
 agility part's `binding` and `unknown_suite`), so that the rule that names them can be stated as
 a check on the typed value. Byte strings are `Bytes`; text is `String`. Ids are the 32 bytes of
-the id, taken as given; this package does not compute them.
+the id. The rules take them as given, and `Descriptor/Jcs.lean` computes them from JSON.
 -/
 import Descriptor.Bytes
 
@@ -258,7 +258,7 @@ structure Part where
 /-! ## KEM descriptors by id -/
 
 /-- The KEM descriptors a reader knows, by id: each id with the identified part it names. The
-ids are given; this package does not compute them. -/
+rules take the ids as given; the executable computes them (`Descriptor/Jcs.lean`). -/
 abbrev Registry := List (Prod Bytes Kem)
 
 def Registry.lookup (reg : Registry) (id : Bytes) : Option Kem :=

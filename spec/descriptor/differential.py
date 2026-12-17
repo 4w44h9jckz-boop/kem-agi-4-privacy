@@ -15,9 +15,15 @@ executable and kitlib.py on the same inputs:
 It compares, for each case, the verdict (valid or not), the format verdict (Lean's reading and
 schema checks against the jsonschema package's errors), the numbered rules that fail (kitlib's
 checks mapped to the draft's rule numbers), and for each receiver the decoded receiver's part
-(form, suites, spending keys). Ids are taken from vectors.json and are not recomputed. The
-commitment's hash comes from Python's hashlib (and kitlib's keccak256): this script passes the
-digests to the Lean executable, which checks the commitment's construction around them.
+(form, suites, spending keys).
+
+The Lean executable computes the ids (RFC 8785 and spec/kem's keccak256). This script compares
+each descriptor file's id with vectors.json's and kitlib's, Lean's canonical text with
+vectors.json's `canonical` and kitlib's encoding byte for byte, the `same_id` texts' ids, and
+keccak256 of a few inputs with kitlib's. It also compares the sizes in Descriptor/Sizes.lean
+with the KEM descriptor files'. The commitment's hash comes from Python's hashlib (and kitlib's
+keccak256): this script passes the digests to the Lean executable, which checks the commitment's
+construction around them.
 """
 import argparse, copy, datetime, hashlib, json, os, pathlib, platform, re, shutil, subprocess, sys, tempfile
 import importlib.metadata
@@ -29,6 +35,21 @@ import kitlib as K  # noqa: E402
 
 VECTORS = REPO / "erc" / "assets" / "delivery-descriptor" / "vectors.json"
 EXE = HERE / ".lake" / "build" / "bin" / "differential"
+KEM = REPO / "spec" / "kem"
+
+# keccak256 inputs whose digests kitlib computes and the Lean executable recomputes: the empty
+# string, "abc", and 136 bytes (one rate, so the padding takes a block of its own).
+KECCAK_INPUTS = [b"", b"abc", bytes(range(136))]
+
+# JSON texts of Section 1's subset with what the descriptors do not hold: every escape of RFC 8785,
+# characters outside ASCII and outside the BMP, names that sort by code unit, nesting, and the
+# largest integer. The Lean executable's canonical text of each is compared with kitlib's.
+JCS_TEXTS = [
+    '{"b": "\\"q\\" \\\\ \\/ \\b\\f\\n\\r\\t", "a": "\\u0000\\u0001\\u001f\\u007f\\u2028"}',
+    '{"x": "caf\u00e9 \u20ac \U0001F600"}',
+    '{"aa": 1, "a": [{"z": null, "y": true, "x": false}], "b": {"": 0}, "10": 2, "9": 3, "A": 4, "_": 5}',
+    '[0, 10, 100, 9007199254740991, [], {}, ""]',
+]
 
 # kitlib's check labels, by the draft rule they check. "schema" marks a check the schema also
 # makes; "-" a check that cannot fail.
@@ -210,6 +231,84 @@ def digests(vec, receivers, profiles):
     return out
 
 
+def kit_id(doc):
+    """kitlib's id and canonical encoding of a descriptor's identified part."""
+    part = doc["kem"] if "kem" in doc else doc["profile"]
+    c = K.canonical(part)
+    return "0x" + K.keccak256(c).hex(), c
+
+
+def compare_ids(vec, kems, profiles, lean):
+    """The ids and canonical texts: Lean's against vectors.json's and kitlib's."""
+    by_path = {d["_path"]: d for d in list(kems.values()) + list(profiles.values())}
+    vec_by_file = {x["file"]: x for x in vec["kems"] + vec["profiles"]}
+    files = []
+    for f in sorted(lean["kems"] + lean["profiles"], key=lambda x: x["file"]):
+        kid, kcanon = kit_id(by_path[f["file"]])
+        v = vec_by_file.get(f["file"])
+        canon = f.get("lean_canonical")
+        row = {"file": f["file"], "lean_id": f.get("lean_id"), "vector_id": v and v["id"], "kitlib_id": kid,
+               "keccak_equals_sponge": f.get("keccak_equals_sponge"),
+               "canonical_equals_kitlib": canon is not None and canon.encode() == kcanon}
+        row["agree"] = (row["lean_id"] is not None and row["lean_id"] == row["vector_id"] == kid
+                        and row["keccak_equals_sponge"] is True and row["canonical_equals_kitlib"])
+        files.append(row)
+    canonical = []
+    for x in lean["registry"] + lean["profile_ids"]:
+        v = vec_by_file[x["file"]]
+        canon = x.get("lean_canonical")
+        row = {"file": x["file"], "lean_id": x.get("lean_id"), "vector_id": v["id"],
+               "canonical_bytes": len(v["canonical"].encode()),
+               "lean_canonical_equals_vector": canon is not None and canon.encode() == v["canonical"].encode(),
+               "lean_says_equal": x.get("canonical_equals_vector"), "lean_id_equals_vector": x.get("id_equals_vector")}
+        row["agree"] = (row["lean_canonical_equals_vector"] and row["lean_says_equal"] is True
+                        and row["lean_id_equals_vector"] is True and row["lean_id"] == v["id"])
+        canonical.append(row)
+    same = []
+    for c, lc in zip(vec["same_id"], lean["same_id"]):
+        kid = "0x" + K.keccak256(K.canonical(json.loads(c["text"]))).hex()
+        row = {"what": c["what"], "vector_id": c["id"], "lean_id": lc.get("lean_id"), "kitlib_id": kid}
+        row["agree"] = lc.get("lean_id") == c["id"] == kid and lc.get("id_equals_vector") is True
+        same.append(row)
+    return files, canonical, same
+
+
+def compare_keccak(extra, lean):
+    rows = []
+    for c, lc in zip(extra["keccak"], lean["keccak"]):
+        rows.append({"input": c["input"], "kitlib": c["digest"], "lean": lc["lean"], "lean_sponge": lc["lean_sponge"],
+                     "agree": c["digest"] == lc["lean"] == lc["lean_sponge"]})
+    return rows
+
+
+def compare_jcs(extra, lean):
+    rows = []
+    for t, lc in zip(extra["jcs"], lean["jcs"]):
+        kit = K.canonical(json.loads(t))
+        canon = lc.get("lean_canonical")
+        rows.append({"text": t, "kitlib": kit.decode(), "lean": canon,
+                     "agree": canon is not None and canon.encode() == kit})
+    return rows
+
+
+def compare_sizes(kems, lean):
+    """Descriptor/Sizes.lean's values against the KEM descriptor files, read by Python."""
+    by_path = {d["_path"]: d for d in kems.values()}
+    rows = []
+    for f in lean["kems"]:
+        if "sizes_lean" not in f:
+            continue
+        k = by_path[f["file"]]["kem"]
+        stated = dict(k["sizes"])
+        si = k.get("seeded_inputs")
+        stated["keygen"] = si["keygen"]["bytes"] if si else None
+        stated["encaps"] = si["encaps"]["bytes"] if si else None
+        rows.append({"file": f["file"], "lean": f["sizes_lean"], "file_sizes": stated,
+                     "lean_says_equal": f["sizes_equal_lean"],
+                     "agree": f["sizes_equal_lean"] is True and f["sizes_lean"] == stated})
+    return rows
+
+
 # ------------------------------------------------------------------------------------ running
 
 def lake():
@@ -228,7 +327,7 @@ def build():
 def run_lean(extra):
     with tempfile.TemporaryDirectory() as tmp:
         path = pathlib.Path(tmp) / "extra.json"
-        path.write_text(json.dumps(extra))
+        path.write_text(json.dumps(extra, ensure_ascii=False), encoding="utf-8")
         r = subprocess.run([str(EXE), str(REPO), str(path)], capture_output=True, text=True)
     if r.returncode != 0:
         raise SystemExit(f"the Lean executable failed: {r.stderr[-2000:]}")
@@ -297,7 +396,9 @@ def main():
     kems, profiles = K.load_kems(), K.load_profiles()
     by_file = {p["_path"]: p for p in profiles.values()}
     extra_recs, extra_docs = extra_cases(vec, profiles, kems)
-    extra = {"digests": digests(vec, extra_recs, profiles), "receivers": extra_recs, "descriptors": extra_docs}
+    extra = {"digests": digests(vec, extra_recs, profiles), "receivers": extra_recs, "descriptors": extra_docs,
+             "keccak": [{"input": "0x" + m.hex(), "digest": "0x" + K.keccak256(m).hex()} for m in KECCAK_INPUTS],
+             "jcs": JCS_TEXTS}
     lean = run_lean(extra)
 
     rows = []
@@ -336,8 +437,14 @@ def main():
     counted = [x for x in rows + recs if x["group"] != "disagreement"]
     side = [x for x in rows + recs if x["group"] == "disagreement"]
     registry_ok = all(x.get("canonical_is_file_part") for x in lean["registry"] + lean["profile_ids"])
+    id_files, id_canonical, id_same = compare_ids(vec, kems, profiles, lean)
+    keccak_rows = compare_keccak(extra, lean)
+    jcs_rows = compare_jcs(extra, lean)
+    size_rows = compare_sizes(kems, lean)
+    ids_ok = all(x["agree"] for x in id_files + id_canonical + id_same + keccak_rows + jcs_rows)
+    sizes_ok = len(size_rows) == 5 and all(x["agree"] for x in size_rows)
     passed = (all(x["agree"] for x in counted) and all(x["as_expected"] is not False for x in counted)
-              and registry_ok and not unmatched)
+              and registry_ok and not unmatched and ids_ok and sizes_ok)
     summary = {
         "lean_build_and_axiom_check": built,
         "descriptors": len(rows) - len([x for x in rows if x["group"] == "disagreement"]),
@@ -349,6 +456,16 @@ def main():
         "decoded_parts_are_the_vectors_parts": f"{sum(x.get('decoded_is_given_part') is True for x in counted)} of {sum('decoded_is_given_part' in x for x in counted)}",
         "as_expected": f"{sum(x['as_expected'] is not False for x in counted)} of {len(counted)}",
         "registry_canonical_is_file_part": registry_ok,
+        "ids_computed_by_lean": f"{sum(x['lean_id'] is not None for x in id_files)} files and "
+                                f"{sum(x['lean_id'] is not None for x in id_same)} same_id texts",
+        "file_ids_equal_vectors_and_kitlib": f"{sum(x['agree'] for x in id_files)} of {len(id_files)}",
+        "canonical_texts_equal_vectors": f"{sum(x['agree'] for x in id_canonical)} of {len(id_canonical)}",
+        "canonical_texts_equal_kitlib": f"{sum(x['canonical_equals_kitlib'] for x in id_files)} of {len(id_files)}",
+        "same_id_texts_agree": f"{sum(x['agree'] for x in id_same)} of {len(id_same)}",
+        "jcs_texts_equal_kitlib": f"{sum(x['agree'] for x in jcs_rows)} of {len(jcs_rows)}",
+        "keccak256_known_answers_agree": f"{sum(x['agree'] for x in keccak_rows)} of {len(keccak_rows)}",
+        "keccak256_equals_spec_kem_sponge": f"{sum(x['keccak_equals_sponge'] is True for x in id_files) + sum(x['lean'] == x['lean_sponge'] for x in keccak_rows)} of {len(id_files) + len(keccak_rows)}",
+        "sizes_equal_lean_values": f"{sum(x['agree'] for x in size_rows)} of {len(size_rows)}",
         "disagreement_cases": {x["case"]: {"lean_valid": x["lean"]["valid"], "kitlib_valid": x["kitlib"]["valid"],
                                            "lean_format_ok": x["lean"]["format_ok"], "jsonschema_ok": x["kitlib"]["schema_ok"]}
                                for x in side},
@@ -364,11 +481,15 @@ def main():
                   *sorted((REPO / "checklist" / "descriptors").rglob("*.json")), REPO / "checklist" / "kitlib.py",
                   *sorted(HERE.glob("*.lean")), *sorted((HERE / "Descriptor").glob("*.lean")),
                   *sorted((HERE / "DescriptorChecks").glob("*.lean")), HERE / "lakefile.lean",
-                  HERE / "lean-toolchain", HERE / "differential.py", REPO / "spec" / "lean" / "Lists.lean",
-                  REPO / "spec" / "lean" / "PQSAP.lean"]
+                  HERE / "lean-toolchain", HERE / "lake-manifest.json", HERE / "differential.py",
+                  REPO / "spec" / "lean" / "Lists.lean", REPO / "spec" / "lean" / "PQSAP.lean",
+                  *[KEM / "KemSpec" / f for f in ("Bytes.lean", "Keccak.lean", "MLKEM.lean", "X25519.lean", "XWing.lean",
+                                                  "XWing/Instance.lean", "Refine.lean", "Frodo.lean", "Frodo/AES.lean")]]
         rec = {
             "what": "the Lean specification of the delivery descriptor draft (spec/descriptor) against checklist/kitlib.py: "
-                    "verdicts, format verdicts, failing rules and decoded receiver's parts on the same inputs",
+                    "verdicts, format verdicts, failing rules and decoded receiver's parts on the same inputs; "
+                    "ids and canonical texts computed in Lean (RFC 8785, spec/kem's keccak256) against vectors.json and "
+                    "kitlib.py; the KEM descriptors' sizes as Lean values against the files",
             "retrieved": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "commit": commit,
             "worktree_dirty": bool(dirty),
@@ -386,6 +507,12 @@ def main():
             "receivers": recs,
             "lean_registry": lean["registry"],
             "lean_profile_ids": lean["profile_ids"],
+            "ids": id_files,
+            "canonical_texts": id_canonical,
+            "same_id": id_same,
+            "keccak256": keccak_rows,
+            "jcs_texts": jcs_rows,
+            "sizes": size_rows,
         }
         pathlib.Path(args.record).write_text(json.dumps(rec, indent=1) + "\n")
         print(f"record: {args.record}")

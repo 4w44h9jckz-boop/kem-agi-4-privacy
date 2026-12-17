@@ -12,3 +12,6 @@ import Descriptor.Receiver
 import Descriptor.Sender
 import Descriptor.Examples
 import Descriptor.Json
+import Descriptor.Keccak
+import Descriptor.Jcs
+import Descriptor.Sizes
