@@ -200,4 +200,387 @@ theorem run_pack (p : Params) (hD : p.D = 15 ∨ p.D = 16) (src dst : Arr) (dstO
   · rw [F1 i hi]; exact UInt8.toNat_lt _
 
 
+/-! ## Loads ORed into accumulators -/
+
+/-- `y := src[I k]; A k := A k ||| G k` for `k < n`, where `G k` reads only `y`. -/
+theorem run_orAcc (y : Var) (src : Arr) (I : Nat → Exp) (S : Nat → Stmt) (A : Nat → Var)
+    (G : Nat → Exp) (hAy : ∀ k, A k ≠ y) (hI : ∀ k, ∀ x ∈ (I k).vars, x ≠ y ∧ ∀ j, A j ≠ x)
+    (hG : ∀ k, ∀ x ∈ (G k).vars, x = y) (n : Nat)
+    (hS : ∀ k < n, ∀ τ, run (S k) τ = τ.set (A k) (τ.get (A k) ||| eval τ (G k))) (σ : State) :
+    (∀ x, x ≠ y → ∀ b,
+      ((run (block ((List.range n).map fun k => block [ld y src (I k), S k])) σ).get x).toNat.testBit b =
+      ((σ.get x).toNat.testBit b || (List.range n).any fun k =>
+        decide (A k = x) && (eval (σ.set y (σ.cell src (eval σ (I k)).toNat)) (G k)).toNat.testBit b)) ∧
+    (∀ x, x ≠ y → (∀ k < n, A k ≠ x) →
+      (run (block ((List.range n).map fun k => block [ld y src (I k), S k])) σ).get x = σ.get x) ∧
+    (∀ a, (run (block ((List.range n).map fun k => block [ld y src (I k), S k])) σ).arr a = σ.arr a) := by
+  induction n with
+  | zero => exact ⟨fun x _ b => by simp [run_block_nil], fun _ _ _ => rfl, fun _ => rfl⟩
+  | succ n ih =>
+    obtain ⟨ih1, ih2, ih3⟩ := ih (fun k hk => hS k (by omega))
+    rw [run_block_map_succ]
+    generalize run (block ((List.range n).map fun k => block [ld y src (I k), S k])) σ = ρ at ih1 ih2 ih3
+    have hIn : eval ρ (I n) = eval σ (I n) :=
+      eval_congr _ _ _ (fun x hx => ih2 x (hI n x hx).1 (fun k _ => (hI n x hx).2 k))
+    have hcell : ρ.cell src (eval σ (I n)).toNat = σ.cell src (eval σ (I n)).toNat := by
+      unfold State.cell; rw [ih3]
+    have hrun : run (block [ld y src (I n), S n]) ρ =
+        (ρ.set y (σ.cell src (eval σ (I n)).toNat)).set (A n)
+          (ρ.get (A n) ||| eval (σ.set y (σ.cell src (eval σ (I n)).toNat)) (G n)) := by
+      show run (S n) (ρ.set y (ρ.load src (eval ρ (I n)))) = _
+      rw [hS n (by omega), State.load_eq_cell, hIn, hcell, State.get_set_ne _ _ _ _ (Ne.symm (hAy n))]
+      congr 2
+      exact eval_congr _ _ _ (fun x hx => by rw [hG n x hx, State.get_set_self, State.get_set_self])
+    rw [hrun]
+    refine ⟨fun x hxy b => ?_, fun x hxy hA => ?_, fun a => ih3 a⟩
+    · rw [List.range_succ, List.any_append, List.any_cons, List.any_nil, Bool.or_false]
+      by_cases hx : A n = x
+      · subst hx
+        rw [State.get_set_self, UInt64.toNat_or, Nat.testBit_or, ih1 _ hxy]
+        simp [Bool.or_assoc]
+      · rw [State.get_set_ne _ _ _ _ hx, State.get_set_ne _ _ _ _ (Ne.symm hxy), ih1 x hxy]
+        simp [hx]
+    · rw [State.get_set_ne _ _ _ _ (hA n (by omega)), State.get_set_ne _ _ _ _ (Ne.symm hxy)]
+      exact ih2 x hxy (fun k hk => hA k (by omega))
+
+theorem testBit_u64_ge (x : UInt64) (b : Nat) (hb : 64 ≤ b) : x.toNat.testBit b = false :=
+  Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le x.toNat_lt (Nat.pow_le_pow_right (by decide) hb))
+
+theorem any_range_iff (n : Nat) (f : Nat → Bool) :
+    (List.range n).any f = true ↔ ∃ k < n, f k = true := by
+  simp [List.any_eq_true]
+
+theorem bit_eq (Y Z : Nat → Nat) (P Q : Prop) [Decidable P] [Decidable Q] (a a' c c' : Nat)
+    (hP : P ↔ Q) (ha : P → a = a') (hc : P → c = c') (hY : P → Y a = Z a) :
+    (decide P && (Y a).testBit c) = (decide Q && (Z a').testBit c') := by
+  by_cases h : P
+  · rw [hY h, ha h, hc h]; simp [h, hP.mp h]
+  · simp [h, show ¬ Q from fun hq => h (hP.mpr hq)]
+
+theorem testBit_mask (a : UInt64) (D i : Nat) (hD : D ≤ 64) :
+    (a &&& (2 ^ D - 1).toUInt64).toNat.testBit i = (decide (i < D) && a.toNat.testBit i) := by
+  rw [UInt64.toNat_and, Nat.testBit_and, w_toNat' _ (by
+    have := Nat.pow_le_pow_right (show 0 < 2 by decide) hD; omega), Nat.testBit_two_pow_sub_one,
+    Bool.and_comm]
+
+/-- A byte shifted left by `s ≥ 0`: bit `b` is bit `b - s` of the byte. -/
+theorem testBit_byteShift (σ : State) (y : Var) (s : Nat) (hs : s < 64) (b : Nat) (hb : b < 64) :
+    (eval σ (shiftBy (v y) (s : Int))).toNat.testBit b =
+      (decide (s ≤ b) && (σ.get y).toNat.testBit (b - s)) := by
+  rw [testBit_shiftBy _ _ _ (by omega) (by omega) b hb]
+  simp only [v_def, eval]
+  by_cases h : s ≤ b
+  · simp only [show (s : Int) ≤ b by omega, h, decide_true, Bool.true_and]
+    congr 1; omega
+  · simp [h, show ¬ (s : Int) ≤ b by omega]
+
+/-! ## Unpack -/
+
+def upS (D k : Nat) : Stmt :=
+  if k < 8 then "up_hi" ::= v "up_hi" ||| shiftBy (v "up_y") (8 * (7 - k))
+  else "up_lo" ::= v "up_lo" ||| shiftBy (v "up_y") (8 * (D - 1 - k))
+
+def upA (k : Nat) : Var := if k < 8 then "up_hi" else "up_lo"
+
+def upG (D k : Nat) : Exp :=
+  if k < 8 then shiftBy (v "up_y") ((8 * (7 - k) : Nat) : Int)
+  else shiftBy (v "up_y") ((8 * (D - 1 - k) : Nat) : Int)
+
+def upV (D e : Nat) : Exp :=
+  let hi := v "up_hi"
+  let lo := v "up_lo"
+  let L := 8 * (D - 8)
+  let s := D * (7 - e)
+  let val :=
+    if s ≥ L then shiftBy hi (-((s - L : Nat) : Int))
+    else if s + D ≤ L then shiftBy lo (-(s : Int))
+    else shiftBy hi (L - s) ||| shiftBy lo (-(s : Int))
+  val &&& cN (2 ^ D - 1)
+
+theorem run_unpack_eq (D : Nat) (src : Arr) (srcOff : Nat) (dst : Arr) (count : Nat) (σ : State) :
+    run (KemImpl.Frodo.unpack D src srcOff dst count) σ =
+      run (forR "i0" 0 (cN (count / 8)) (.seq (.seq (block ["up_hi" ::= 0, "up_lo" ::= 0])
+        (block ((List.range D).map fun k =>
+          block [ld "up_y" src (cN srcOff + v "i0" * cN D + cN k), upS D k])))
+        (stores dst (fun e => (v "i0" <<< 3) + cN e) (upV D) 8))) σ :=
+  run_forR_congr _ _ _ _ _ (fun τ => by rw [run_block_append, run_block_append]; rfl) σ
+
+theorem upS_run (D : Nat) (hD : D ≤ 16) (k : Nat) (hk : k < D) (τ : State) :
+    run (upS D k) τ = τ.set (upA k) (τ.get (upA k) ||| eval τ (upG D k)) := by
+  unfold upS upA upG
+  split
+  · rename_i h
+    show τ.set _ (τ.get "up_hi" ||| eval τ (shiftBy (v "up_y") _)) = _
+    rw [show ((8 * (7 - k) : Nat) : Int) = 8 * (7 - (k : Int)) by omega]
+  · rename_i h
+    show τ.set _ (τ.get "up_lo" ||| eval τ (shiftBy (v "up_y") _)) = _
+    rw [show ((8 * (D - 1 - k) : Nat) : Int) = 8 * ((D : Int) - 1 - (k : Int)) by omega]
+
+theorem vars_shiftBy (e : Exp) (s : Int) : (shiftBy e s).vars = e.vars := by
+  unfold shiftBy; split
+  · rfl
+  · split <;> simp [Exp.vars, cN]
+
+theorem byte_testBit_high (y : Nat) (hy : y < 256) (j : Nat) (hj : 8 ≤ j) : y.testBit j = false :=
+  Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le hy
+    (show 2 ^ 8 ≤ 2 ^ j from Nat.pow_le_pow_right (by decide) hj))
+
+theorem hi_closed (D : Nat) (hD : D ≤ 16) (hD8 : 8 ≤ D) (Y : Nat → Nat) (hY : ∀ k < D, Y k < 256)
+    (F : Nat → State) (hF : ∀ k < D, ((F k).get "up_y").toNat = Y k) (b : Nat) :
+    (false || (List.range D).any fun k =>
+      decide (upA k = "up_hi") && (eval (F k) (upG D k)).toNat.testBit b) =
+    (decide (b < 64) && (Y (7 - b / 8)).testBit (b % 8)) := by
+  rw [Bool.false_or]
+  by_cases hb : b < 64
+  · rw [Bool.eq_iff_iff, any_range_iff]
+    simp only [Bool.and_eq_true, decide_eq_true_eq, hb, true_and]
+    constructor
+    · rintro ⟨k, hk, hA, hbit⟩
+      have hk8 : k < 8 := by
+        unfold upA at hA; split at hA
+        · assumption
+        · exact absurd hA (by decide)
+      unfold upG at hbit
+      simp only [hk8, ↓reduceIte] at hbit
+      rw [testBit_byteShift _ _ _ (by omega) b hb, hF k hk] at hbit
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at hbit
+      obtain ⟨h1, h2⟩ := hbit
+      have h3 : b - 8 * (7 - k) < 8 := by
+        rcases Nat.lt_or_ge (b - 8 * (7 - k)) 8 with h | h
+        · exact h
+        · rw [byte_testBit_high _ (hY k hk) _ h] at h2
+          exact absurd h2 (by decide)
+      rw [show 7 - b / 8 = k by omega, show b % 8 = b - 8 * (7 - k) by omega]; exact h2
+    · intro h
+      refine ⟨7 - b / 8, by omega, by unfold upA; simp [show 7 - b / 8 < 8 by omega], ?_⟩
+      unfold upG
+      simp only [show 7 - b / 8 < 8 by omega, ↓reduceIte]
+      rw [testBit_byteShift _ _ _ (by omega) b hb, hF _ (by omega)]
+      simp only [Bool.and_eq_true, decide_eq_true_eq]
+      refine ⟨by omega, ?_⟩
+      rw [show b - 8 * (7 - (7 - b / 8)) = b % 8 by omega]; exact h
+  · simp only [hb, decide_false, Bool.false_and]
+    rw [← Bool.not_eq_true, any_range_iff]
+    rintro ⟨k, hk, h⟩
+    rw [testBit_u64_ge _ _ (by omega), Bool.and_false] at h
+    exact absurd h (by decide)
+
+theorem lo_closed (D : Nat) (hD : D ≤ 16) (Y : Nat → Nat) (hY : ∀ k < D, Y k < 256)
+    (F : Nat → State) (hF : ∀ k < D, ((F k).get "up_y").toNat = Y k) (b : Nat) :
+    (false || (List.range D).any fun k =>
+      decide (upA k = "up_lo") && (eval (F k) (upG D k)).toNat.testBit b) =
+    (decide (b < 8 * (D - 8)) && (Y (D - 1 - b / 8)).testBit (b % 8)) := by
+  rw [Bool.false_or]
+  by_cases hb : b < 64
+  · rw [Bool.eq_iff_iff, any_range_iff]
+    simp only [Bool.and_eq_true, decide_eq_true_eq]
+    constructor
+    · rintro ⟨k, hk, hA, hbit⟩
+      have hk8 : ¬ k < 8 := by
+        unfold upA at hA; split at hA
+        · exact absurd hA (by decide)
+        · assumption
+      unfold upG at hbit
+      simp only [hk8, ↓reduceIte] at hbit
+      rw [testBit_byteShift _ _ _ (by omega) b hb, hF k hk] at hbit
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at hbit
+      obtain ⟨h1, h2⟩ := hbit
+      have h3 : b - 8 * (D - 1 - k) < 8 := by
+        rcases Nat.lt_or_ge (b - 8 * (D - 1 - k)) 8 with h | h
+        · exact h
+        · rw [byte_testBit_high _ (hY k hk) _ h] at h2
+          exact absurd h2 (by decide)
+      refine ⟨by omega, ?_⟩
+      rw [show D - 1 - b / 8 = k by omega, show b % 8 = b - 8 * (D - 1 - k) by omega]; exact h2
+    · rintro ⟨hbL, h⟩
+      refine ⟨D - 1 - b / 8, by omega, by unfold upA; simp [show ¬ D - 1 - b / 8 < 8 by omega], ?_⟩
+      unfold upG
+      simp only [show ¬ D - 1 - b / 8 < 8 by omega, ↓reduceIte]
+      rw [testBit_byteShift _ _ _ (by omega) b hb, hF _ (by omega)]
+      simp only [Bool.and_eq_true, decide_eq_true_eq]
+      refine ⟨by omega, ?_⟩
+      rw [show b - 8 * (D - 1 - (D - 1 - b / 8)) = b % 8 by omega]; exact h
+  · simp only [show ¬ b < 8 * (D - 8) by omega, decide_false, Bool.false_and]
+    rw [← Bool.not_eq_true, any_range_iff]
+    rintro ⟨k, hk, h⟩
+    rw [testBit_u64_ge _ _ (by omega), Bool.and_false] at h
+    exact absurd h (by decide)
+
+theorem fin1 (Y : Nat → Nat) (P1 P2 : Prop) [Decidable P1] [Decidable P2] (a a' c c' : Nat)
+    (h1 : P1) (h2 : P2) (ha : a = a') (hc : c = c') :
+    (decide P1 && (decide P2 && (Y a).testBit c)) = (Y a').testBit c' := by
+  subst ha hc; simp [h1, h2]
+
+theorem fin2a (Y : Nat → Nat) (A B C E : Prop) [Decidable A] [Decidable B] [Decidable C]
+    [Decidable E] (a1 c1 a2 c2 a' c' : Nat) (h : ¬ (A ∧ B)) (hC : C) (hE : E) (ha : a2 = a')
+    (hc : c2 = c') :
+    ((decide A && (decide B && (Y a1).testBit c1)) || (decide C && (decide E && (Y a2).testBit c2))) =
+      (Y a').testBit c' := by
+  subst ha hc
+  by_cases hA : A
+  · simp [hA, show ¬ B from fun hB => h ⟨hA, hB⟩, hC, hE]
+  · simp [hA, hC, hE]
+
+theorem fin2b (Y : Nat → Nat) (A B C E : Prop) [Decidable A] [Decidable B] [Decidable C]
+    [Decidable E] (a1 c1 a2 c2 a' c' : Nat) (hA : A) (hB : B) (h : ¬ (C ∧ E)) (ha : a1 = a')
+    (hc : c1 = c') :
+    ((decide A && (decide B && (Y a1).testBit c1)) || (decide C && (decide E && (Y a2).testBit c2))) =
+      (Y a').testBit c' := by
+  subst ha hc
+  by_cases hC : C
+  · simp [hA, hB, hC, show ¬ E from fun hE => h ⟨hC, hE⟩]
+  · simp [hA, hB, hC]
+
+theorem unpack_entry (D : Nat) (hD : D = 15 ∨ D = 16) (e : Nat) (he : e < 8) (τ : State)
+    (Y : Nat → Nat)
+    (hhi : ∀ b, (τ.get "up_hi").toNat.testBit b =
+      (decide (b < 64) && (Y (7 - b / 8)).testBit (b % 8)))
+    (hlo : ∀ b, (τ.get "up_lo").toNat.testBit b =
+      (decide (b < 8 * (D - 8)) && (Y (D - 1 - b / 8)).testBit (b % 8)))
+    (i : Nat) :
+    (eval τ (upV D e)).toNat.testBit i =
+      (decide (i < D) && (Y ((e * D + (D - 1 - i)) / 8)).testBit (7 - (e * D + (D - 1 - i)) % 8)) := by
+  dsimp only [upV]
+  rw [eval_and, eval_cN, testBit_mask _ _ _ (by omega)]
+  by_cases hi : i < D
+  · simp only [hi, decide_true, Bool.true_and]
+    by_cases hsl : D * (7 - e) + i < 8 * (D - 8)
+    all_goals rcases hD with rfl | rfl
+    all_goals
+      split
+      · rw [testBit_shiftBy _ _ _ (by omega) (by omega) i (by omega)]
+        simp only [v_def, eval, hhi]
+        exact fin1 _ _ _ _ _ _ _ (by omega) (by omega) (by omega) (by omega)
+      · split
+        · rw [testBit_shiftBy _ _ _ (by omega) (by omega) i (by omega)]
+          simp only [v_def, eval, hlo]
+          exact fin1 _ _ _ _ _ _ _ (by omega) (by omega) (by omega) (by omega)
+        · rw [eval_or, UInt64.toNat_or, Nat.testBit_or,
+            testBit_shiftBy _ _ _ (by omega) (by omega) i (by omega),
+            testBit_shiftBy _ _ _ (by omega) (by omega) i (by omega)]
+          simp only [v_def, eval, hhi, hlo]
+          first
+          | exact fin2a _ _ _ _ _ _ _ _ _ _ _ (by omega) (by omega) (by omega) (by omega) (by omega)
+          | exact fin2b _ _ _ _ _ _ _ _ _ _ _ (by omega) (by omega) (by omega) (by omega) (by omega)
+  · simp [hi]
+
+theorem mul8_add (m e D : Nat) : (8 * m + e) * D = 8 * (D * m) + e * D := by
+  rw [Nat.add_mul, Nat.mul_assoc, Nat.mul_comm m D]
+
+theorem upA_ne (k : Nat) (x : Var) (h1 : x ≠ "up_hi") (h2 : x ≠ "up_lo") : upA k ≠ x := by
+  unfold upA; split
+  · exact fun h => h1 h.symm
+  · exact fun h => h2 h.symm
+
+theorem cell_byte_toNat (σ : State) (A : Arr) (o n i : Nat) (hb : IsBytes σ A o n) (hi : i < n) :
+    (bytesOf σ A o n)[i]!.toNat = (σ.cell A (o + i)).toNat := by
+  rw [bytesOf_get _ _ _ _ _ hi, UInt64.toNat_toUInt8, Nat.mod_eq_of_lt (hb i hi)]
+
+theorem run_unpack (p : Params) (hD : p.D = 15 ∨ p.D = 16) (src : Arr) (srcOff : Nat) (dst : Arr)
+    (G : Nat) (hsd : src ≠ dst) (σ : State) (hbig : srcOff + 16 * G < 2 ^ 32)
+    (hb : IsBytes σ src srcOff (p.D * G)) :
+    (∀ k < 8 * G, ((run (KemImpl.Frodo.unpack p.D src srcOff dst (8 * G)) σ).cell dst k).toNat =
+      (KemSpec.Frodo.unpack p (bytesOf σ src srcOff (p.D * G)) (8 * G))[k]!) ∧
+    (∀ j, 8 * G ≤ j → (run (KemImpl.Frodo.unpack p.D src srcOff dst (8 * G)) σ).cell dst j =
+      σ.cell dst j) ∧
+    (∀ a, a ≠ dst → (run (KemImpl.Frodo.unpack p.D src srcOff dst (8 * G)) σ).arr a = σ.arr a) := by
+  have hD16 : p.D ≤ 16 := by omega
+  have hD8 : 8 ≤ p.D := by omega
+  rw [run_unpack_eq, show 8 * G / 8 = G by omega]
+  generalize ho : bytesOf σ src srcOff (p.D * G) = o
+  have hosize : o.size = p.D * G := by rw [← ho, size_bytesOf]
+  have key := PolyProof.run_forR "i0" (cN G) _ σ G (by omega) rfl
+    (fun m τ => (∀ k < 8 * m, (τ.cell dst k).toNat = (KemSpec.Frodo.unpack p o (8 * G))[k]!) ∧
+      (∀ j, 8 * m ≤ j → τ.cell dst j = σ.cell dst j) ∧
+      (∀ a, a ≠ dst → τ.arr a = σ.arr a))
+    ⟨fun k hk => by omega, fun _ _ => rfl, fun _ _ => rfl⟩ (by
+      intro m hm τ ⟨I1, I2, I3⟩
+      rw [run_seq, run_seq]
+      have hmD : p.D * m + p.D ≤ p.D * G := by
+        have := Nat.mul_le_mul_left p.D (show m + 1 ≤ G by omega)
+        rw [Nat.mul_succ] at this; exact this
+      have hDG : p.D * G ≤ 16 * G := Nat.mul_le_mul_right _ hD16
+      -- the two accumulators start at zero
+      generalize hρ0 : run (block ["up_hi" ::= 0, "up_lo" ::= 0]) (τ.set "i0" m.toUInt64) = ρ0
+      have r0hi : ρ0.get "up_hi" = 0 := by
+        rw [← hρ0]; show (((τ.set "i0" _).set "up_hi" 0).set "up_lo" 0).get "up_hi" = 0
+        rw [State.get_set_ne _ _ _ _ (by decide), State.get_set_self]
+      have r0lo : ρ0.get "up_lo" = 0 := by
+        rw [← hρ0]; exact State.get_set_self _ _ _
+      have r0i : ρ0.get "i0" = m.toUInt64 := by
+        rw [← hρ0]; show (((τ.set "i0" _).set "up_hi" 0).set "up_lo" 0).get "i0" = _
+        rw [State.get_set_ne _ _ _ _ (by decide), State.get_set_ne _ _ _ _ (by decide),
+          State.get_set_self]
+      have r0a : ∀ a, ρ0.arr a = τ.arr a := by intro a; rw [← hρ0]; rfl
+      -- the bytes of group m
+      have hidx : ∀ k < p.D, (eval ρ0 (cN srcOff + v "i0" * cN p.D + cN k)).toNat =
+          srcOff + p.D * m + k := fun k hk => by
+        rw [ev_lin _ _ _ _ _ _ r0i, Nat.mul_comm m p.D, w_toNat' _ (by omega)]
+      have hcell : ∀ k < p.D, (ρ0.cell src (eval ρ0 (cN srcOff + v "i0" * cN p.D + cN k)).toNat) =
+          σ.cell src (srcOff + p.D * m + k) := fun k hk => by
+        rw [hidx k hk]; unfold State.cell; rw [r0a, I3 src hsd]
+      have hY : ∀ k < p.D, (σ.cell src (srcOff + p.D * m + k)).toNat < 256 := fun k hk => by
+        have := hb (p.D * m + k) (by omega); rwa [← Nat.add_assoc] at this
+      obtain ⟨O1, O2, O3⟩ := run_orAcc "up_y" src (fun k => cN srcOff + v "i0" * cN p.D + cN k)
+        (upS p.D) upA (upG p.D) (fun k => upA_ne k _ (by decide) (by decide))
+        (fun k x hx => by
+          simp [Exp.vars, cN] at hx; subst hx
+          exact ⟨by decide, fun j => upA_ne j _ (by decide) (by decide)⟩)
+        (fun k x hx => by
+          unfold upG at hx; split at hx <;> simpa [vars_shiftBy, Exp.vars] using hx)
+        p.D (fun k hk τ => upS_run p.D hD16 k hk τ) ρ0
+      generalize run (block ((List.range p.D).map fun k =>
+        block [ld "up_y" src (cN srcOff + v "i0" * cN p.D + cN k), upS p.D k])) ρ0 = ρ1 at O1 O2 O3
+      have hhi : ∀ b, (ρ1.get "up_hi").toNat.testBit b = (decide (b < 64) &&
+          ((fun k => (σ.cell src (srcOff + p.D * m + k)).toNat) (7 - b / 8)).testBit (b % 8)) := by
+        intro b
+        rw [O1 _ (by decide), r0hi, UInt64.toNat_zero, Nat.zero_testBit]
+        exact hi_closed p.D hD16 hD8 _ hY (fun k => ρ0.set "up_y"
+          (ρ0.cell src (eval ρ0 (cN srcOff + v "i0" * cN p.D + cN k)).toNat))
+          (fun k hk => by rw [State.get_set_self, hcell k hk]) b
+      have hlo : ∀ b, (ρ1.get "up_lo").toNat.testBit b = (decide (b < 8 * (p.D - 8)) &&
+          ((fun k => (σ.cell src (srcOff + p.D * m + k)).toNat) (p.D - 1 - b / 8)).testBit (b % 8)) := by
+        intro b
+        rw [O1 _ (by decide), r0lo, UInt64.toNat_zero, Nat.zero_testBit]
+        exact lo_closed p.D hD16 _ hY (fun k => ρ0.set "up_y"
+          (ρ0.cell src (eval ρ0 (cN srcOff + v "i0" * cN p.D + cN k)).toNat))
+          (fun k hk => by rw [State.get_set_self, hcell k hk]) b
+      have r1i : ρ1.get "i0" = m.toUInt64 := by
+        rw [O2 _ (by decide) (fun k _ => upA_ne k _ (by decide) (by decide)), r0i]
+      have hsidx : ∀ e < 8, (eval ρ1 ((v "i0" <<< 3) + cN e)).toNat = 8 * m + e := fun e he => by
+        rw [ev_shl3 _ _ _ _ r1i, w_toNat' _ (by omega)]; omega
+      obtain ⟨S1, S2, S3, -⟩ := run_stores dst (fun e => (v "i0" <<< 3) + cN e) (upV p.D) 8 ρ1
+        (fun i hi j hj hij => by rw [hsidx i hi, hsidx j hj]; omega)
+      have hρ1c : ∀ j, ρ1.cell dst j = τ.cell dst j := fun j => by
+        unfold State.cell; rw [O3, r0a]
+      refine ⟨fun k hk => ?_, fun j hj => ?_, fun a ha => ?_⟩
+      · by_cases hkm : k < 8 * m
+        · rw [S2 k (fun e he => by rw [hsidx e he]; omega), hρ1c]; exact I1 k hkm
+        · obtain ⟨e, rfl⟩ : ∃ e, k = 8 * m + e := ⟨k - 8 * m, by omega⟩
+          have he : e < 8 := by omega
+          have e1 := S1 e he
+          rw [hsidx e he] at e1
+          rw [e1]
+          apply Nat.eq_of_testBit_eq
+          intro i
+          rw [unpack_entry p.D hD e he ρ1 (fun k => (σ.cell src (srcOff + p.D * m + k)).toNat) hhi hlo i, (unpack_get p o (8 * G) (8 * m + e) (by omega)).1 i,
+            bitsMSB_getD]
+          by_cases hi : i < p.D
+          · have ht : (8 * m + e) * p.D + (p.D - 1 - i) =
+                8 * (p.D * m) + (e * p.D + (p.D - 1 - i)) := by rw [mul8_add]; omega
+            have hlt : (e * p.D + (p.D - 1 - i)) / 8 < p.D := by
+              rcases hD with h | h <;> rw [h] at hi ⊢ <;> omega
+            rw [ht, ← ho, cell_byte_toNat _ _ _ _ _ hb (by omega)]
+            simp only [hi, decide_true, Bool.true_and]
+            rw [size_bytesOf, show (8 * (p.D * m) + (e * p.D + (p.D - 1 - i))) / 8 =
+              p.D * m + (e * p.D + (p.D - 1 - i)) / 8 by omega,
+              show (8 * (p.D * m) + (e * p.D + (p.D - 1 - i))) % 8 = (e * p.D + (p.D - 1 - i)) % 8 by omega]
+            simp only [show 8 * (p.D * m) + (e * p.D + (p.D - 1 - i)) < 8 * (p.D * G) by omega,
+              decide_true, Bool.true_and]
+            rw [← Nat.add_assoc]
+          · simp [hi]
+      · rw [S2 j (fun e he => by rw [hsidx e he]; omega), hρ1c]; exact I2 j (by omega)
+      · rw [S3 a ha, O3, r0a]; exact I3 a ha)
+  exact key
+
 end KemImpl.Correct.FrodoProof

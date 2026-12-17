@@ -310,6 +310,16 @@ section Prog
 open CT KemImpl.Frodo
 
 theorem eval_cN (σ : State) (n : Nat) : eval σ (cN n) = n.toUInt64 := rfl
+theorem eval_and (σ : State) (a b : Exp) : eval σ (a &&& b) = eval σ a &&& eval σ b := rfl
+theorem eval_or (σ : State) (a b : Exp) : eval σ (a ||| b) = eval σ a ||| eval σ b := rfl
+theorem eval_xor (σ : State) (a b : Exp) : eval σ (a ^^^ b) = eval σ a ^^^ eval σ b := rfl
+theorem eval_add (σ : State) (a b : Exp) : eval σ (a + b) = eval σ a + eval σ b := rfl
+theorem eval_sub (σ : State) (a b : Exp) : eval σ (a - b) = eval σ a - eval σ b := rfl
+theorem eval_mul (σ : State) (a b : Exp) : eval σ (a * b) = eval σ a * eval σ b := rfl
+theorem eval_shl (σ : State) (a b : Exp) : eval σ (a <<< b) = eval σ a <<< eval σ b := rfl
+theorem eval_shr (σ : State) (a b : Exp) : eval σ (a >>> b) = eval σ a >>> eval σ b := rfl
+theorem eval_var (σ : State) (x : Var) : eval σ (v x) = σ.get x := rfl
+theorem eval_ofNat (σ : State) (n : Nat) : eval σ (OfNat.ofNat n : Exp) = (OfNat.ofNat n : UInt64) := rfl
 
 theorem testBit_orAll (σ : State) (es : List Exp) (b : Nat) :
     (eval σ (orAll es)).toNat.testBit b = es.any (fun e => (eval σ e).toNat.testBit b) := by
