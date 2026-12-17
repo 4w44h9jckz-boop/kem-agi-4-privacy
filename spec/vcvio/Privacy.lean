@@ -32,3 +32,7 @@ import Privacy.Toy
 import Privacy.Link
 import Privacy.LinkMLKEM
 import Privacy.LinkXWing
+import Privacy.SpecSuites
+import Privacy.UnlinkabilityErr
+import Privacy.UnlinkabilityScanErr
+import Privacy.UnlinkabilitySpec

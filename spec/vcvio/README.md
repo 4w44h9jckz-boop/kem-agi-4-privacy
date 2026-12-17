@@ -62,6 +62,9 @@ assumption is an `axiom` or a `sorry`.
 | `Privacy/Link.lean` | two KEMs that agree on all but a set of key-generation coins: IND-CCA, ANO-CCA and correctness error within that set's probability, proved; core KEMs over fixed-length byte strings from `spec/kem`'s `DetKEM`s, and the bounds for a program that refines its specification |
 | `Privacy/LinkMLKEM.lean` | ML-KEM-512, -768 and -1024: FIPS 203's internal algorithms and `spec/kem`'s programs as core KEMs, and the bounds from `mlkem_refines` |
 | `Privacy/LinkXWing.lean` | the same for X-Wing from `xwing_refines`, and X-Wing's specification as the hybrid `hybridFn` over ML-KEM-768, X25519 on byte strings and SHA3-256 |
+| `Privacy/SpecSuites.lean` | the ERC's suites on the specifications and the programs as `ERCSuiteErr`s, proved: X-Wing's specification with key generation from its seed (`xwingSpecSuite`), ML-KEM-1024's specification and programs, X25519 on byte strings as a second half, and the hybrid on ML-KEM-768's programs |
+| `Privacy/UnlinkabilityErr.lean`, `Privacy/UnlinkabilityScanErr.lean` | SAP receiver unlinkability for one payment, for `n` payments and with a scan oracle, for an `ERCSuiteErr` in the standard model, proved |
+| `Privacy/UnlinkabilitySpec.lean` | the same for the suites of `SpecSuites.lean`, X-Wing's in the random oracle model, proved |
 
 ## The suite type
 
@@ -125,11 +128,20 @@ hash by a random oracle, but cannot swap in another KEM.
 | `spec/kem`'s ML-KEM-512, -768, -1024 and X-Wing programs against their specifications, as core KEMs over byte strings: IND-CCA advantages within `2 eps_dom`, ANO-CCA within `4 eps_dom`, correctness errors within `eps_dom` | proved (`Link.mlkem_ind`, `Link.mlkem_ano`, `Link.mlkem_corr`, `Link.xwing_ind`, `Link.xwing_ano`, `Link.xwing_corr`) from `mlkem_refines` and `xwing_refines`, the specifications' output lengths and their domains kept by key generation proved here |
 | `eps_dom`: the probability that uniform coins give a matrix seed for which SampleNTT needs more than 1029 SHAKE128 blocks (`Link.mlkemEpsDom p`, `Link.xwingEpsDom`) | assumed, cited: FIPS 203, Appendix B (Table 4); a named term, not proved |
 | X-Wing's specification (`KemSpec.XWing.det`) is `hybridFn` over ML-KEM-768's specification, X25519 on byte strings and SHA3-256 with X-Wing's label, the seed's SHAKE256 expansion giving the halves' key-generation coins | proved (`Link.xwing_keyGen_eq_hybrid`, `Link.xwing_encaps_eq_hybrid`, `Link.xwing_decaps_eq_hybrid`) |
+| X25519 on byte strings (`Link.x25519KEM`): its ciphertext `X25519(e, 9)` does not depend on the receiver's key (`KEM.CtIndep`) | proved (`SpecSuites.x25519KEM_ctIndep`); its correctness (RFC 7748) is not proved and enters only the correctness bound, as a hypothesis `δ₂` |
+| a hybrid with both halves' key-generation coins computed by a generator `G`, as an `ERCSuiteErr` in the random oracle model (`SpecSuites.hybSeedSuiteErr`) | proved: correctness bound `δ₁ + δ₂ + prgAdvantage G (corrPRG ...)` (`corrErr_hybridSeedFn_le`), IND-CCA and ANO-CCA fields from `SeedPRG.hybSeeded_indcca` and `SeedPRG.hybSeeded_anocca` |
+| X-Wing's specification as an `ERCSuiteErr` (`SpecSuites.xwingSpecSuite`, suite `0x01`): ML-KEM-768's specification, X25519 on byte strings, SHA3-256 as the random oracle, key generation from the 32-byte seed by SHAKE256 | proved: its algorithms are `XWing.det`'s (`xwingSeeded_keyGen_spec`, `xwingSeeded_encaps_spec`, `xwingSeeded_decaps_spec`), and its generator term is SHAKE256's advantage (`prgAdvantage_xwingSeedG`). Its correctness bound is `δ₁ + δ₂ + prgAdvantage`; `δ₁ + δ₂` does not follow from the hypotheses (below) |
+| ML-KEM-1024 on FIPS 203's specification and on `spec/kem`'s programs as `ERCSuiteErr`s (`SpecSuites.mlkem1024SpecSuite`, `SpecSuites.mlkem1024ProgSuite`) | proved: the programs' IND-CCA and ANO-CCA fields are the specification's advantages plus `2 eps_dom` and `4 eps_dom`, their correctness bound `δ + eps_dom`; the specification's IND-CCA and ANO-CCA are cited |
+| the hybrid on ML-KEM-768's programs and X25519 on byte strings, the combiner a random oracle | proved (`SpecSuites.xwingProg_indcca`, `SpecSuites.xwingProg_anocca`): the specification's ML-KEM-768 terms plus `2 eps_dom` for IND-CCA and `4 eps_dom` for open anonymity, and `δ₁ + eps_dom` for the correctness error |
+| the correctness errors of the specifications: ML-KEM-768 at most `δ₁`, ML-KEM-1024 at most `δ`, X25519 on byte strings at most `δ₂` | assumed (hypotheses of `SpecSuites.lean`'s suites); FIPS 203 (Table 1) lists `2^-164.8` and `2^-174.8`, cited, not proved; `δ₂ = 0` if `x25519KEM.Correct` |
+| SAP receiver unlinkability for one payment, for `n` payments and with a scan oracle, for an `ERCSuiteErr` in the standard model | proved (`UnlinkErr.unlinkability`, `UnlinkErr.multi_unlinkability`, `UnlinkErr.scan_unlinkability`), with the bounds of the `ERCSuite` theorems; the correctness error does not enter |
+| SAP receiver unlinkability for `xwingSpecSuite` in the random oracle model, and for `mlkem1024SpecSuite` and `mlkem1024ProgSuite` in the standard model: one payment, `n` payments and with a scan oracle | proved on the suites' own terms (`Privacy/UnlinkabilitySpec.lean`); for the programs also on the specification's advantages (`mlkem1024ProgSuite_unlinkability_spec`) |
 
 What every proof here leaves out: the curve and its encodings (X25519 is a module over `F` with a
 generator `g`) and SHA3-256 itself (a function, or a random oracle). ML-KEM's decryption failures
-are a correctness error `corrErr` in `XWingErr.lean`, `XWingANOErr.lean`, `SuiteErr.lean` and
-`SeedPRG.lean`; elsewhere perfect correctness stands in for them where correctness is used.
+are a correctness error `corrErr` in `XWingErr.lean`, `XWingANOErr.lean`, `SuiteErr.lean`,
+`SeedPRG.lean`, `SpecSuites.lean` and the unlinkability theorems for `ERCSuiteErr`; elsewhere
+perfect correctness stands in for them where correctness is used.
 `MLKEMCollision.lean` models ML-KEM's internal algorithms but keeps SHA-3, SHAKE and the
 encoding abstract. The random oracle is classical. A quantum adversary may query SHA3-256 in superposition, the quantum random oracle
 model, which is not modeled.
@@ -616,13 +628,62 @@ X25519 on byte strings (the key pair of `x` is `(X25519(x, 9), x)`), and combine
 hybrid's on all inputs of the right lengths, the seed's SHAKE256 expansion giving the halves'
 key-generation coins. The privacy theorems of `XWing*.lean` are about `hybridRO`, with X25519 as
 the Diffie-Hellman KEM `dhKEM` and the combiner a random oracle, and with the halves' coins
-independent; the factorization does not close that gap.
+independent; the factorization alone does not close that gap. `Privacy/SpecSuites.lean`, below,
+does, for the theorems that take any second KEM and seeded key generation.
+
+## The suites on the specifications
+
+`Privacy/SpecSuites.lean` builds the ERC's suites on the specifications and on the programs that
+refine them, as `ERCSuiteErr`s, from the theorems for any second KEM (`XWingErr.lean`,
+`XWingANOErr.lean`) and for seeded key generation (`SeedPRG.lean`).
+
+X25519 on byte strings (`x25519KEM`) is a second half whose ciphertext `X25519(e, 9)` does not
+depend on the public key (`x25519KEM_ctIndep`), so the hybrid's ANO-CCA theorem applies to it. Its
+correctness is not proved and enters only the correctness bound, as `δ₂`.
+
+`hybSeedSuiteErr K₁ K₂ Key H G` is the hybrid `hybridFn K₁ K₂ Key H` with key generation
+`hybKG (G c)` on its uniform coins `c`, in the random oracle model of `SeedPRG.hybSeeded`. The
+halves' correctness errors are over uniform key coins, and replacing those by `G`'s output moves
+the probability of a decapsulation failure by at most the generator's advantage against the
+distinguisher `corrPRG`, which checks one encapsulation at the coins it is given:
+
+```
+corrErr ≤ δ₁ + δ₂ + prgAdvantage G (corrPRG K₁ K₂ Key H)          (corrErr_hybridSeedFn_le)
+```
+
+`xwingSpecSuite δ₁ δ₂ h₁ h₂` is that suite with FIPS 203's ML-KEM-768, X25519 on byte strings,
+32-byte keys, SHA3-256 and `G = xwingSeedG`, which reads the seed from X25519's key-coin slot and
+replaces both halves' key coins by its SHAKE256 expansion. With the oracle answered by
+SHA3-256, its key generation, encapsulation and decapsulation are `XWing.det`'s
+(`xwingSeeded_keyGen_spec`, `xwingSeeded_encaps_spec`, `xwingSeeded_decaps_spec`), and the
+generator term is SHAKE256's own advantage on 32-byte seeds against a distinguisher that draws
+the encapsulation coins itself (`prgAdvantage_xwingSeedG`). PLAN 11.1(c) asked for the
+correctness bound `δ₁ + δ₂`. That bound does not follow from the hypotheses: `δ₁` bounds
+ML-KEM-768's error over uniform `d ‖ z`, and a generator whose outputs all fail to decapsulate
+would leave `δ₁` small and the suite's error large. The generator term in the correctness bound
+is the same named assumption as in the IND-CCA and ANO-CCA fields.
+
+`mlkem1024SpecSuite δ hδ` is ML-KEM-1024's specification with its IND-CCA and ANO-CCA cited, and
+`mlkem1024ProgSuite δ hδ` the programs, whose fields are the specification's advantages on
+`coreInd A` and `coreAno A` plus `2 eps_dom` and `4 eps_dom`, with correctness bound
+`δ + eps_dom`. `xwingProg_indcca` and `xwingProg_anocca` bound the hybrid on ML-KEM-768's
+programs the same way; the open-anonymity term moves by `4 eps_dom` (`mlkem_open_le`).
+
+The unlinkability theorems for an `ERCSuite` never use its correctness field, so
+`UnlinkabilityErr.lean` and `UnlinkabilityScanErr.lean` carry them over to `ERCSuiteErr`, and
+`UnlinkabilitySpec.lean` applies them to these suites. For ML-KEM-1024's programs, one payment:
+
+```
+unlinkAdvantage A ≤ (IND-CCA_spec(coreInd (redInd true A)) + 2 eps_dom)
+                    + (IND-CCA_spec(coreInd (redInd false A)) + 2 eps_dom)
+                    + 2 (q₁ + q₂) / 2^256 + (ANO-CCA_spec(coreAno (redAno A)) + 4 eps_dom)
+```
 
 ## What remains
 
 The headers of `XWing.lean`, `XWingANO.lean`, `XWingPCA.lean`, `MLKEMCollision.lean`,
 `OpenAno.lean`, `Unlinkability.lean`, `UnlinkabilityROM.lean`, `SaltedFO.lean`,
-`FrodoLWE.lean` and the `Link*.lean` files list what remains:
+`FrodoLWE.lean`, the `Link*.lean` files and `SpecSuites.lean` list what remains:
 - the hybrid's ciphertext-only anonymity from its halves' in the standard model. The hop that
   switches the first half's ciphertext must answer decapsulation queries `(c₁*, c₂')` under the
   key that did not encapsulate `c₁*`; the first half's wrong-key decapsulations would need to be
@@ -632,16 +693,19 @@ The headers of `XWing.lean`, `XWingANO.lean`, `XWingPCA.lean`, `MLKEMCollision.l
   (`XWingROM.xwing_indcca_of_x25519`) and in `xwingSuite`; the route through the first half and
   `xwingSuiteErr` take it (`XWingErr.lean`, `SuiteErr.lean`). Bao and Pan's Theorem 4 bounds
   `openAnoAdvantage` for ML-KEM-768 on paper, which is not machine-checked here
-- SHAKE256's pseudorandomness as X-Wing's seed expander (`SeedPRG.prgAdvantage`), assumed
+- SHAKE256's pseudorandomness as X-Wing's seed expander (`SeedPRG.prgAdvantage`), assumed; it
+  enters `xwingSpecSuite`'s correctness bound and both security fields
 - ML-KEM-768's wANO-PCA (`pcaAdvantage`) and the collision resistance of `keyFn` and `hk`
   (`MLKEMCollision.lean`), assumed; and a link from VCVio's model of FIPS 203's internal
   algorithms, with its primitives abstract, to the bytes of `spec/kem` or an implementation
 - salted FrodoKEM's correctness error delta (cited from the specification, a hypothesis of
   `FrodoLWE.lean`'s theorems), the expansion of `A` from `seedA` (taken as uniform), the
   transform's correctness, and its bounds in the quantum random oracle model
-- `eps_dom`'s value (`Link.lean`, `LinkMLKEM.lean`, `LinkXWing.lean`), cited from FIPS 203; any
-  bound for the specifications' core KEMs themselves; and a link from `xwingHybrid` (byte-level
-  X25519, SHA3-256, one seed expanded into both halves' coins) to `hybridRO`
+- `eps_dom`'s value (`Link.lean`, `LinkMLKEM.lean`, `LinkXWing.lean`), cited from FIPS 203; the
+  specifications' correctness errors (`δ₁`, `δ`: FIPS 203's `2^-164.8` and `2^-174.8`, cited) and
+  X25519's correctness on byte strings (`δ₂`, RFC 7748), hypotheses of `SpecSuites.lean`; and
+  X-Wing's programs as one suite: `xwingProg_indcca` and `xwingProg_anocca` cover the hybrid on
+  ML-KEM-768's programs with independent coins for the halves, without the seed's expansion
 
 `HybridINDCCA.lean` and `HybridINDCCASecond.lean` show reductions as VCVio programs, the
 decapsulation-oracle simulation and an identical-until-bad step in the standard model, and
