@@ -553,4 +553,217 @@ theorem run_genRow (p : Params) (hprg : p.prg = .shake) (hD : p.D = 15 ∨ p.D =
       c2 _ hk]
   · rw [l2 a h1, s4 a h4 h3 h5, a2 a h2]
 
+theorem wv_genRow (p : Params) (hprg : p.prg = .shake) (y : Var) (hy : y ∈ (genRow p (v "i0")).wv) :
+    y ∈ KemImpl.Correct.KSponge.spongeVars "h_" ∨ y = "i1" ∨ y = "g_lo" ∨ y = "g_hi" := by
+  rw [genRow_shake p hprg] at hy
+  simp only [Stmt.wv_block, List.flatMap_cons, List.flatMap_nil, List.mem_append, st, ld, forR,
+    Stmt.wv, List.not_mem_nil, or_false, false_or, List.mem_cons, List.append_nil] at hy
+  rcases hy with h | h | h | h
+  · exact Or.inl (KemImpl.Correct.KSponge.mem_wv_sponge _ _ _ _ _ _ _ _ _ y h)
+  · exact Or.inr (Or.inl h)
+  · exact Or.inr (Or.inr (Or.inl h))
+  · exact Or.inr (Or.inr (Or.inr h))
+
+theorem i0_not_genRow (p : Params) (hprg : p.prg = .shake) : "i0" ∉ (genRow p (v "i0")).wv := by
+  intro h
+  rcases wv_genRow p hprg _ h with h | h | h | h
+  · revert h; decide +kernel
+  all_goals exact absurd h (by decide)
+
+/-! ## Eight results per row -/
+
+/-- Eight blocks, block `j` storing `V j` at `O[8 i + j]` and writing only the variables `W`
+and the array `O`, run in order. -/
+theorem run_outs (O : Arr) (S : Nat → Stmt) (W : List Var) (i : Nat) (V : Nat → Word)
+    (σ : State) (hwv : ∀ j < 8, ∀ y ∈ (S j).wv, y ∈ W) (hwa : ∀ j < 8, ∀ a ∈ (S j).wa, a = O)
+    (hS : ∀ j < 8, ∀ τ : State, (∀ y, y ∉ W → τ.get y = σ.get y) →
+      (∀ a, a ≠ O → τ.arr a = σ.arr a) →
+      (run (S j) τ).cell O (8 * i + j) = V j ∧
+      ∀ k, k ≠ 8 * i + j → (run (S j) τ).cell O k = τ.cell O k) :
+    (∀ j < 8, (run (block ((List.range 8).map S)) σ).cell O (8 * i + j) = V j) ∧
+    (∀ k, (k < 8 * i ∨ 8 * i + 8 ≤ k) → (run (block ((List.range 8).map S)) σ).cell O k = σ.cell O k) ∧
+    (∀ a, a ≠ O → (run (block ((List.range 8).map S)) σ).arr a = σ.arr a) ∧
+    (∀ y, y ∉ W → (run (block ((List.range 8).map S)) σ).get y = σ.get y) := by
+  suffices h : ∀ m ≤ 8,
+      (∀ j < m, (run (block ((List.range m).map S)) σ).cell O (8 * i + j) = V j) ∧
+      (∀ k, (k < 8 * i ∨ 8 * i + m ≤ k) → (run (block ((List.range m).map S)) σ).cell O k = σ.cell O k) ∧
+      (∀ a, a ≠ O → (run (block ((List.range m).map S)) σ).arr a = σ.arr a) ∧
+      (∀ y, y ∉ W → (run (block ((List.range m).map S)) σ).get y = σ.get y) from h 8 (Nat.le_refl _)
+  intro m
+  induction m with
+  | zero => intro _; exact ⟨fun j hj => absurd hj (by omega), fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl⟩
+  | succ m ih =>
+    intro hm
+    obtain ⟨I1, I2, I3, I4⟩ := ih (by omega)
+    rw [run_block_map_succ]
+    generalize run (block ((List.range m).map S)) σ = τ at I1 I2 I3 I4
+    obtain ⟨h1, h2⟩ := hS m (by omega) τ I4 I3
+    refine ⟨fun j hj => ?_, fun k hk => ?_, fun a ha => ?_, fun y hy => ?_⟩
+    · by_cases hjm : j = m
+      · subst hjm; exact h1
+      · rw [h2 _ (by omega), I1 j (by omega)]
+    · rw [h2 _ (by omega), I2 k (by omega)]
+    · rw [run_arr_of_not_mem _ _ (fun h => ha (hwa m (by omega) a h)), I3 a ha]
+    · rw [run_get_of_not_mem _ _ (fun h => hy (hwv m (by omega) y h)), I4 y hy]
+
+/-- `(a + b) mod q` from residues. -/
+theorem add_mod_eq (q a b a' b' : Nat) (ha : a % q = a' % q) (hb : b % q = b' % q) :
+    (a + b) % q = (a' + b') % q := by
+  rw [Nat.add_mod, ha, hb, ← Nat.add_mod]
+
+theorem toNat_acc (p : Params) (hD : p.D = 15 ∨ p.D = 16) (x y : Nat → Word) (n : Nat)
+    (X Y : Nat → Nat) (hx : ∀ t < n, (x t).toNat = X t) (hy : ∀ t < n, (y t).toNat % p.q = Y t % p.q) :
+    (0 + usum (fun t => x t * y t) n).toNat % p.q = nsum (fun t => X t * Y t) n % p.q := by
+  rw [UInt64.zero_add, toNat_usum_mod _ (q_dvd p hD)]
+  apply nsum_mod
+  intro t ht
+  rw [hx t ht, Nat.mul_mod, hy t ht, ← Nat.mul_mod]
+
+/-! ## `B = A S + E` in key generation -/
+
+def kgOut (p : Params) (j : Nat) : Stmt := block [
+  ld "mm_e" "E" ((v "i0" <<< 3) + cN j),
+  st "Bm" ((v "i0" <<< 3) + cN j) ((v (acc j) + v "mm_e") &&& cN (p.q - 1))]
+
+def kgBody (p : Params) : Stmt := block (
+  [genRow p (v "i0")] ++ (List.range 8).map (fun j => acc j ::= 0) ++
+  [forR "i1" 0 (cN p.n) (accBody "mm_a" "Arow" (v "i1") "ST" (fun j => cN (j * p.n) + v "i1"))] ++
+  (List.range 8).map (kgOut p))
+
+theorem i0_ne_acc : ∀ j < 8, "i0" ≠ acc j := fun j hj e => (acc_ne j hj).2.2.2.2.2.1 e.symm
+
+theorem eval_i1 (τ : State) (t : Nat) (ht : t < 2 ^ 64) (h : τ.get "i1" = t.toUInt64) :
+    (eval τ (v "i1")).toNat = t := by
+  rw [eval_var, h, w_toNat' _ ht]
+
+theorem eval_lin1 (τ : State) (o t : Nat) (ht : o + t < 2 ^ 64) (h : τ.get "i1" = t.toUInt64) :
+    (eval τ (cN o + v "i1")).toNat = o + t := by
+  rw [eval_add, eval_cN, eval_var, h, w_add', w_toNat' _ ht]
+
+theorem vars_lin1 (o : Nat) : ∀ x ∈ (cN o + v "i1").vars, x = "i0" ∨ x = "i1" := by
+  intro x hx; simp [Exp.vars, cN] at hx; exact Or.inr hx
+
+/-- One row of `B = A S + E`. -/
+theorem run_kgBody (p : Params) (hprg : p.prg = .shake) (hD : p.D = 15 ∨ p.D = 16)
+    (hn : p.n < 2 ^ 15) (σ τ : State) (m : Nat) (hm : m < p.n)
+    (hseed : ∀ k, 2 ≤ k → τ.cell "ga_in" k = σ.cell "ga_in" k)
+    (hs : IsBytes σ "ga_in" 2 16)
+    (harr : ∀ a, a ∉ ["Bm", "Arow", "ga_in", "ga_out", "h_S", "h_f_RC"] → τ.arr a = σ.arr a) :
+    (∀ j < 8, ((run (kgBody p) (τ.set "i0" m.toUInt64)).cell "Bm" (8 * m + j)).toNat =
+      (nsum (fun k => (KemSpec.Frodo.genSHAKE p (bytesOf σ "ga_in" 2 16))[m * p.n + k]! *
+        (σ.cell "ST" (j * p.n + k)).toNat) p.n + (σ.cell "E" (8 * m + j)).toNat) % p.q) ∧
+    (∀ k, (k < 8 * m ∨ 8 * m + 8 ≤ k) →
+      (run (kgBody p) (τ.set "i0" m.toUInt64)).cell "Bm" k = τ.cell "Bm" k) ∧
+    (∀ k, 2 ≤ k → (run (kgBody p) (τ.set "i0" m.toUInt64)).cell "ga_in" k = σ.cell "ga_in" k) ∧
+    (∀ a, a ∉ ["Bm", "Arow", "ga_in", "ga_out", "h_S", "h_f_RC"] →
+      (run (kgBody p) (τ.set "i0" m.toUInt64)).arr a = σ.arr a) := by
+  unfold kgBody
+  rw [run_block_append, run_block_append, run_block_append]
+  -- the row of A
+  have hseed' : IsBytes (τ.set "i0" m.toUInt64) "ga_in" 2 16 := fun k hk => by
+    rw [cell_set, hseed _ (by omega)]; exact hs k hk
+  have hsd : bytesOf (τ.set "i0" m.toUInt64) "ga_in" 2 16 = bytesOf σ "ga_in" 2 16 :=
+    bytesOf_congr' (fun k _ => by rw [cell_set, hseed _ (by omega)])
+  obtain ⟨g1, g2, g3⟩ := run_genRow p hprg hD hn (τ.set "i0" m.toUInt64) m hm
+    (State.get_set_self _ _ _) hseed'
+  rw [hsd] at g1
+  have g4 : (run (genRow p (v "i0")) (τ.set "i0" m.toUInt64)).get "i0" = m.toUInt64 := by
+    rw [run_get_of_not_mem _ _ (i0_not_genRow p hprg), State.get_set_self]
+  rw [show block [genRow p (v "i0")] = genRow p (v "i0") from rfl]
+  generalize run (genRow p (v "i0")) (τ.set "i0" m.toUInt64) = ρ1 at g1 g2 g3 g4 ⊢
+  -- the accumulators
+  rw [show block ((List.range 8).map (fun j => acc j ::= 0)) = assigns acc (fun _ => 0) 8 from rfl]
+  obtain ⟨z1, z2, z3⟩ := run_assigns acc (fun _ => 0) 8 (by decide +kernel) ρ1
+  generalize run (assigns acc (fun _ => 0) 8) ρ1 = ρ2 at z1 z2 z3 ⊢
+  have z4 : ρ2.get "i0" = m.toUInt64 := by rw [z2 _ (fun j hj => (i0_ne_acc j hj).symm), g4]
+  -- the products
+  have hjn : ∀ j < 8, j * p.n < 2 ^ 18 := fun j hj => by
+    have := Nat.mul_le_mul_right p.n (show j ≤ 8 by omega); omega
+  obtain ⟨l1, l2, l3⟩ := run_accLoop "mm_a" "Arow" (v "i1") "ST" (fun j => cN (j * p.n) + v "i1")
+    (Or.inl rfl) (fun j _ => vars_lin1 _) p.n (by omega) ρ2 (fun t => t) (fun j t => j * p.n + t)
+    (fun τ t ht _ h => eval_i1 τ t (by omega) h)
+    (fun j hj τ t ht _ h => eval_lin1 τ _ t (by have := hjn j hj; omega) h)
+  rw [show block [forR "i1" 0 (cN p.n) (accBody "mm_a" "Arow" (v "i1") "ST"
+    (fun j => cN (j * p.n) + v "i1"))] = forR "i1" 0 (cN p.n) (accBody "mm_a" "Arow" (v "i1") "ST"
+    (fun j => cN (j * p.n) + v "i1")) from rfl]
+  generalize run (forR "i1" 0 (cN p.n) (accBody "mm_a" "Arow" (v "i1") "ST"
+    (fun j => cN (j * p.n) + v "i1"))) ρ2 = ρ3 at l1 l2 l3 ⊢
+  have l4 : ρ3.get "i0" = m.toUInt64 := by
+    rw [l2 "i0" (by decide) (by decide) (by decide) i0_ne_acc, z4]
+  -- the stores
+  have hwv : ∀ j < 8, ∀ y ∈ (kgOut p j).wv, y ∈ ["mm_e"] := by
+    intro j _ y hy; simpa [kgOut, Stmt.wv, Stmt.wv_block, ld, st] using hy
+  have hwa : ∀ j < 8, ∀ a ∈ (kgOut p j).wa, a = "Bm" := by
+    intro j _ a ha; simpa [kgOut, Stmt.wa, Stmt.wa_block, ld, st] using ha
+  obtain ⟨o1, o2, o3, o4⟩ := run_outs "Bm" (kgOut p) ["mm_e"] m
+    (fun j => (ρ3.get (acc j) + ρ3.cell "E" (8 * m + j)) &&& (p.q - 1).toUInt64) ρ3 hwv hwa (by
+      intro j hj τ hv ha
+      have hi0 : τ.get "i0" = m.toUInt64 := by rw [hv "i0" (by decide), l4]
+      have ei : ∀ ρ : State, ρ.get "i0" = m.toUInt64 → eval ρ ((v "i0" <<< 3) + cN j) =
+          (8 * m + j).toUInt64 := fun ρ h => by rw [ev_shl3 ρ "i0" m j h, Nat.mul_comm]
+      have hE : τ.cell "E" (8 * m + j) = ρ3.cell "E" (8 * m + j) := by
+        unfold State.cell; rw [ha "E" (by decide)]
+      unfold kgOut
+      rw [run_block_cons, run_block_cons, run_block_nil]
+      have hld : run (ld "mm_e" "E" ((v "i0" <<< 3) + cN j)) τ =
+          τ.set "mm_e" (ρ3.cell "E" (8 * m + j)) := by
+        show State.set _ _ (State.load _ _ _) = _
+        rw [State.load_eq_cell, ei τ hi0, w_toNat' _ (by omega), hE]
+      rw [hld]
+      show (State.store _ _ (eval _ _) (eval _ _)).cell _ _ = _ ∧
+        ∀ k, k ≠ _ → (State.store _ _ (eval _ _) (eval _ _)).cell _ _ = _
+      rw [ei (τ.set "mm_e" (ρ3.cell "E" (8 * m + j))) (by rw [State.get_set_ne _ _ _ _ (by decide), hi0])]
+      have hv' : eval (τ.set "mm_e" (ρ3.cell "E" (8 * m + j))) ((v (acc j) + v "mm_e") &&& cN (p.q - 1)) =
+          (ρ3.get (acc j) + ρ3.cell "E" (8 * m + j)) &&& (p.q - 1).toUInt64 := by
+        rw [eval_and, eval_add, eval_var, eval_var, eval_cN, State.get_set_self,
+          State.get_set_ne _ _ _ _ (fun e => (acc_ne j hj).2.2.2.1 e.symm),
+          hv (acc j) (by simp; exact (acc_ne j hj).2.2.2.1)]
+      rw [hv']
+      refine ⟨by rw [State.cell_store_self, w_toNat' _ (by omega)]; simp, fun k hk => ?_⟩
+      rw [State.cell_store_self, w_toNat' _ (by omega), ite_neg' hk]; rfl)
+  refine ⟨fun j hj => ?_, fun k hk => ?_, fun k hk => ?_, fun a ha => ?_⟩
+  · rw [o1 j hj, mask_toNat p hD, toNat_add_mod _ (q_dvd p hD), l1 j hj, z1 j hj]
+    have hST : ∀ k, ρ2.cell "ST" k = σ.cell "ST" k := fun k => by
+      rw [cell_of_arr (z3 "ST"), cell_of_arr (g3 "ST" (by decide) (by decide) (by decide) (by decide)
+        (by decide)), cell_set]; exact cell_of_arr (harr "ST" (by decide)) k
+    have hE : ρ3.cell "E" (8 * m + j) = σ.cell "E" (8 * m + j) := by
+      rw [cell_of_arr (l3 "E"), cell_of_arr (z3 "E"), cell_of_arr (g3 "E" (by decide) (by decide)
+        (by decide) (by decide) (by decide)), cell_set]; exact cell_of_arr (harr "E" (by decide)) _
+    rw [hE]
+    apply add_mod_eq _ _ _ _ _ _ rfl
+    exact toNat_acc p hD _ _ p.n _ _ (fun t ht => by rw [cell_of_arr (z3 "Arow")]; exact g1 t ht)
+      (fun t _ => by rw [hST])
+  · rw [o2 k hk, cell_of_arr (l3 "Bm"), cell_of_arr (z3 "Bm"),
+      cell_of_arr (g3 "Bm" (by decide) (by decide) (by decide) (by decide) (by decide))]; rfl
+  · rw [cell_of_arr (o3 "ga_in" (by decide)), cell_of_arr (l3 "ga_in"), cell_of_arr (z3 "ga_in"),
+      g2 k hk, cell_set, hseed k hk]
+  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at ha
+    obtain ⟨h1, h2, h3, h4, h5, h6⟩ := ha
+    rw [o3 a h1, l3, z3, g3 a h2 h3 h4 h5 h6]
+    exact harr a (by simp [h1, h2, h3, h4, h5, h6])
+
+/-- `B = A S + E` in key generation, before packing: entry `(i, j)` is
+`(Σ_k A[i, k] S^T[j, k] + E[i, j]) mod q`. -/
+theorem run_kgLoop (p : Params) (hprg : p.prg = .shake) (hD : p.D = 15 ∨ p.D = 16)
+    (hn : p.n < 2 ^ 15) (σ : State) (hs : IsBytes σ "ga_in" 2 16) :
+    (∀ i < p.n, ∀ j < 8, ((run (forR "i0" 0 (cN p.n) (kgBody p)) σ).cell "Bm" (8 * i + j)).toNat =
+      (nsum (fun k => (KemSpec.Frodo.genSHAKE p (bytesOf σ "ga_in" 2 16))[i * p.n + k]! *
+        (σ.cell "ST" (j * p.n + k)).toNat) p.n + (σ.cell "E" (8 * i + j)).toNat) % p.q) ∧
+    (∀ a, a ∉ ["Bm", "Arow", "ga_in", "ga_out", "h_S", "h_f_RC"] →
+      (run (forR "i0" 0 (cN p.n) (kgBody p)) σ).arr a = σ.arr a) := by
+  have key := PolyProof.run_forR "i0" (cN p.n) (kgBody p) σ p.n (by omega) rfl
+    (fun t τ => (∀ i < t, ∀ j < 8, (τ.cell "Bm" (8 * i + j)).toNat =
+      (nsum (fun k => (KemSpec.Frodo.genSHAKE p (bytesOf σ "ga_in" 2 16))[i * p.n + k]! *
+        (σ.cell "ST" (j * p.n + k)).toNat) p.n + (σ.cell "E" (8 * i + j)).toNat) % p.q) ∧
+      (∀ k, 2 ≤ k → τ.cell "ga_in" k = σ.cell "ga_in" k) ∧
+      (∀ a, a ∉ ["Bm", "Arow", "ga_in", "ga_out", "h_S", "h_f_RC"] → τ.arr a = σ.arr a))
+    ⟨fun i hi => absurd hi (by omega), fun _ _ => rfl, fun _ _ => rfl⟩ (by
+      intro m hm τ ⟨I1, I2, I3⟩
+      obtain ⟨b1, b2, b3, b4⟩ := run_kgBody p hprg hD hn σ τ m hm I2 hs I3
+      refine ⟨fun i hi j hj => ?_, b3, b4⟩
+      by_cases him : i = m
+      · subst him; exact b1 j hj
+      · rw [b2 _ (Or.inl (by omega))]; exact I1 i (by omega) j hj)
+  exact ⟨key.1, key.2.2⟩
+
 end KemImpl.Correct.FrodoProof
