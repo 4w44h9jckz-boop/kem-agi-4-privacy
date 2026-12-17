@@ -23,7 +23,7 @@ EELS (CC0) is installed by commit and never copied here:
 
 ## Install
 
-Needs [uv](https://docs.astral.sh/uv/), Python >= 3.11 (3.12 here), and access to PyPI and github.com.
+It needs [uv](https://docs.astral.sh/uv/), Python 3.11 or later (3.12 here), and access to PyPI and github.com.
 
 ```sh
 chain/setup.sh            # CPython 3.12 venv at /root/deps/venv
@@ -87,9 +87,9 @@ networks: {
 }
 ```
 
-Checked by hand, outside this repository, with Hardhat 2.22.17, `@nomicfoundation/hardhat-ethers`
-3.0.8, ethers 6.13.4 and solc 0.8.28: deploys, calls, events, `queryFilter`, `getFeeData`,
-`getBlock(.., true)` and transaction types 0, 1 and 2. A revert reaches ethers as `CALL_EXCEPTION`
+We checked by hand, outside this repository, with Hardhat 2.22.17,
+`@nomicfoundation/hardhat-ethers` 3.0.8, ethers 6.13.4 and solc 0.8.28: deploys, calls, events,
+`queryFilter`, `getFeeData`, `getBlock(.., true)` and transaction types 0, 1 and 2. A revert reaches ethers as `CALL_EXCEPTION`
 with the reason, and Hardhat as a `ProviderError` with code 3 and the revert bytes in `data`, as
 with geth. Raise Hardhat's `timeout`, since under CPython a heavy transaction takes seconds and
 `eth_estimateGas` runs it several times.
@@ -149,18 +149,18 @@ nonce). Batches and notifications work.
 
 - `eth_call` and `eth_estimateGas` run the bogota transaction flow without the signature and nonce
   checks. An unpriced call runs with base fee 0, as in geth. A revert is error code 3,
-  `execution reverted[: reason]`, with the revert bytes in `data`.
+  `execution reverted[: reason]`, with the revert bytes in `data`
 - `eth_estimateGas` searches the gas limit by real execution: first at the cap, then geth's guess
   of used gas times 64/63, then bisection to 1.5%. It searches the single gas limit, so EIP-8037
   state gas is included. It does not take frame transactions, which carry their own per-frame
-  execution and state limits.
-- A frame transaction's receipt adds `payer` and
+  execution and state limits
+- a frame transaction's receipt adds `payer` and
   `frameReceipts[] = {index, status, statusName, gasUsed: [execution, state], logs}`. Its `status`
   is 1 if no frame failed (skipped frames aside), and `logs` holds the frames' logs in order with a
   block-wide `logIndex`, which `eth_getLogs` finds. `eth_getTransactionByHash` returns the frame
   transaction's fields (`nonceKeys`, `nonce`, `sender`, `frames`, `signatures`, fee caps), its
-  `sigHash`, `gas` = `max_gas` and `gasPrice` = the effective price.
-- A frame transaction's receipt also carries `validationTrace`, described next.
+  `sigHash`, `gas` = `max_gas` and `gasPrice` = the effective price
+- a frame transaction's receipt also carries `validationTrace`, described next
 
 ### The mempool rules
 
@@ -217,9 +217,9 @@ EIP-8037 state gas makes state creation expensive:
 
 | State created | Gas |
 |---|---:|
-| a new account, including a plain transfer to a fresh address (~205,000 in all, against 21,000) | 183,600 |
+| a new account, including a plain transfer to a fresh address (about 205,000 in all, against 21,000) | 183,600 |
 | a new storage slot | 97,920 |
-| a byte of deployed code (~37.6M for a 24 KiB contract) | 1,530 |
+| a byte of deployed code (about 37.6M for a 24 KiB contract) | 1,530 |
 
 The transaction flow reserves the whole gas limit in both the execution and the state dimension,
 so a transaction's gas limit must fit the block gas limit. The EIP-7825 cap (2^24 = 16,777,216)
@@ -240,8 +240,8 @@ From `test_devnode.py --bench` on one shared 4-vCPU cloud machine (Intel Xeon 2.
 | Poseidon-like loop: 41,000 rounds of $x \leftarrow x^5 + c \bmod p$ (3 MULMOD, 1 ADDMOD) | 4,812,173 | 5.3 to 6.9 s (0.7 to 0.9 Mgas/s) | 0.6 to 0.8 s (6 to 8 Mgas/s) |
 | ecAdd (0x06), 1000 times | 326,799 | 0.19 s | 0.38 to 0.41 s |
 | ecMul (0x07), 100 times | 632,980 | 0.58 to 0.62 s | 0.35 s |
-| ecPairing (0x08), 2 pairs, 10 times (20 pairings) | 1,152,831 | 5.8 s (~0.29 s per pairing) | 2.8 to 3.0 s |
-| simple transfer or call | ~0.1M to 0.2M | ~10 ms | |
+| ecPairing (0x08), 2 pairs, 10 times (20 pairings) | 1,152,831 | 5.8 s (about 0.29 s per pairing) | 2.8 to 3.0 s |
+| simple transfer or call | about 0.1M to 0.2M | about 10 ms | |
 
 A Groth16 verification takes about 1 to 1.5 s on CPython. PyPy (`setup.sh --pypy`) is 8 to 11
 times faster on interpreter-bound EVM code and twice as fast on pairings, and the test passes under
