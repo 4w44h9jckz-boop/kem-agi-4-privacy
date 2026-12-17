@@ -95,8 +95,8 @@ senders can encapsulate to it. In a stealth address it is the viewing public key
 ## envelope
 
 What every payment under the draft carries:
-`suite_id || kem_ciphertext || view_tag || sealed_note`. Contracts and circuits commit to a hash
-of it, not to its layout, so adding a suite changes neither. Draft Section 6.
+`suite_id || kem_ciphertext || view_tag || sealed_note`. Contracts and circuits commit only to a
+hash of it, so adding a suite changes neither. Draft Section 6.
 
 ## ephemeral key
 
@@ -129,14 +129,14 @@ samples within 1,029 SHAKE128 blocks. `formal-verification.md`.
 ## harvest now, decrypt later
 
 Storing public ciphertexts today to read them once a CRQC exists.
-For stealth addresses it needs no effort: announcements and registry entries are already public
-and permanent.
+For stealth addresses it needs no effort, since announcements and registry entries are already
+public and permanent.
 
 ## implicit rejection
 
-ML-KEM's decapsulation never reports failure: on an invalid ciphertext it
-returns a pseudorandom secret. A scanner therefore matches on the derived address or tag, not on
-decapsulation succeeding. `kems.md`.
+ML-KEM's decapsulation never reports failure, and on an invalid ciphertext it
+returns a pseudorandom secret. Thus a scanner matches only on the derived address or tag, and a
+successful decapsulation is no match by itself. `kems.md`.
 
 ## IND-CCA
 
@@ -150,7 +150,7 @@ receiver agree on a secret without interacting. `kems.md`.
 
 ## kem-ct
 
-The Rust crate in `spec/kem/rust`, printed from this repository's constant-time Lean
+The Rust crate in `spec/kem/rust`, printed from our constant-time Lean
 programs for ML-KEM-768, ML-KEM-1024 and X-Wing. The wallet's suites `0x01` and `0x03` run it.
 The printer is not verified, so the Rust is tested. `formal-verification.md`.
 
@@ -174,8 +174,8 @@ NIST's standardized lattice KEM (FIPS 203), in three sizes: 512, 768 and 1024. S
 
 ## notice
 
-A message that a suite or a scheme is broken, from a source a wallet trusts, for
-example signed by a hash-based key committed in advance. It leads the wallet to deny the suite,
+A message that a suite or a scheme is broken, from a source a wallet trusts, e.g.
+signed by a hash-based key committed in advance. It leads the wallet to deny the suite,
 and, for a broken authorization scheme, triggers the pause rule. Draft Sections 5 and 8.
 
 ## pause rule

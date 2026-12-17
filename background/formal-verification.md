@@ -1,45 +1,45 @@
 # Formal verification of KEM code: a primer
 
-`wallet/README.md` reports re-runs of the proofs behind three KEM libraries, and `spec/` holds this
-repository's own Lean proofs. This note explains the terms and tools they use, for a reader who
-has not worked with proof assistants. `spec/TUTORIAL.md` teaches Lean itself.
+`wallet/README.md` reports our re-runs of the proofs behind three KEM libraries, and `spec/` holds
+our own Lean proofs. In this note we explain the terms and tools they use, for a reader who has not
+worked with proof assistants. `spec/TUTORIAL.md` teaches Lean itself.
 
 ## What is being proved
 
 Three different claims are made about cryptographic code, and a library may have any subset:
 
-- functional correctness: the code computes what the specification says, for every input.
-  For ML-KEM the specification is a formal transcription of FIPS 203, written by the library's
+- functional correctness: the code computes what the specification says, for every input. For
+  ML-KEM the specification is a formal transcription of FIPS 203, written by the library's
   authors. The proof is only as good as that transcription, so it has to be reviewed and run on
-  the standard's test vectors.
-- memory safety and panic freedom: no out-of-bounds access, no undefined behavior, no crash.
-  For a wallet this matters because announcements are attacker-controlled input: a crash on a
-  crafted one stops a scan.
+  the standard's test vectors
+- memory safety and panic freedom: no out-of-bounds access, no undefined behavior, no crash. For
+  a wallet this matters because announcements are attacker-controlled input, and a crash on a
+  crafted one stops a scan
 - constant time: the running time and memory access pattern do not depend on secrets. This is
   a property of the compiled binary on a given processor, so a proof about source code says
-  little about it, and WebAssembly in a browser gives no guarantee at all.
+  little about it, and WebAssembly in a browser gives no guarantee at all
 
-Separately, a security proof (IND-CCA, anonymity) is about the algorithm, not the code. The
-Lean proofs in `spec/vcvio/` are of this kind. A theorem that ties such a proof to the code
-wallets run is a further step, which this repository does not have yet: `spec/kem` proves that
-its programs compute ML-KEM and X-Wing, but nothing links them to VCVio's model of ML-KEM
+Separately, a security proof (IND-CCA, anonymity) is about the algorithm, and the code is outside
+its scope. The Lean proofs in `spec/vcvio/` are of this kind. A theorem that ties such a proof to
+the code wallets run is a further step, which we do not have yet: `spec/kem` proves that its
+programs compute ML-KEM and X-Wing, but nothing links them to VCVio's model of ML-KEM
 (`spec/vcvio/README.md`).
 
 ## Words that decide whether a proof means anything
 
 - re-checkable: anyone can run the proof checker on the published proof, with a pinned public
   version of the tools, and see it pass. A proof that only its authors' machine accepts is only a
-  claim. This repository's scripts re-run each library's proofs from an empty cache
-  and record the result in `bench/results/`.
-- `sorry` (Lean) and `admit` (F*, EasyCrypt, Coq): a hole the checker accepts without proof.
-  A theorem whose dependencies contain one is not proved. In F*, a build can also *admit every
-  SMT query*, which skips the actual checking while still type-checking the files.
-- axiom: a statement assumed true. Every proof rests on some (Lean's standard three, for
-  example); what matters is that the list is published and each extra one is reviewed. Opaque
-  functions that a translation tool cannot see into (allocation, a constant-time comparison)
-  usually appear as axioms.
-- trusted computing base: what must be correct for the proof to mean something: the checker,
-  the translation from source code to the proof language, the compiler, and the specification.
+  claim. Our scripts re-run each library's proofs from an empty cache and record the result in
+  `bench/results/`
+- `sorry` (Lean) and `admit` (F*, EasyCrypt, Coq): a hole the checker accepts without proof. A
+  theorem whose dependencies contain one is not proved. In F*, a build can also *admit every SMT
+  query*, which skips the actual checking while still type-checking the files
+- axiom: a statement assumed true. Every proof rests on some (e.g. Lean's standard three), and
+  what matters is that the list is published and each extra one is reviewed. Opaque functions
+  that a translation tool cannot see into (allocation, a constant-time comparison) usually appear
+  as axioms
+- trusted computing base: what must be correct for the proof to mean something, i.e. the checker,
+  the translation from source code to the proof language, the compiler, and the specification
 
 ## The toolchains in this repository
 
@@ -54,26 +54,30 @@ its programs compute ML-KEM and X-Wing, but nothing links them to VCVio's model 
 What each tool is:
 
 - Lean 4 is a proof assistant and programming language; Mathlib is its mathematics library, and
-  VCVio a library for cryptographic games and reductions, which `spec/vcvio/` uses.
+  VCVio a library for cryptographic games and reductions, which `spec/vcvio/` uses
 - Charon extracts Rust's compiler internals, and Aeneas turns them into a pure Lean model of the
-  program, which is then proved correct.
+  program, which is then proved correct
 - F\* is a proof-oriented language that hands most proof obligations to the Z3 SMT solver; hax
-  extracts Rust into F\*. SMT proofs can need large machines and can time out.
+  extracts Rust into F\*. SMT proofs can need large machines and can time out
 - Jasmin is a language for writing assembly-level cryptographic code with a verified compiler;
   EasyCrypt is a proof assistant for cryptographic code and games; CryptoLine checks
-  arithmetic in low-level code with algebraic and SMT solvers.
+  arithmetic in low-level code with algebraic and SMT solvers
 - CBMC is a bounded model checker for C, and HOL Light a small proof assistant used for
-  machine-code proofs.
+  machine-code proofs
 
 `wallet/README.md` reports what each re-run found, and `bench/results/` holds each record with its
-commit and command. SymCrypt's proofs re-check from empty with no `sorry` in the public
-theorems; libcrux's build checks with every SMT query admitted, and 31 of 142 modules fail when
-checked in full; no public EasyCrypt runs Jazzline's three X-Wing correctness theorems, and the
-theories they load leave 59 Keccak lemmas unproved. None of the three is both released for
-wallets and proved constant time on every target a wallet ships. `kem-ct` has a different gap:
-Lean proves its programs constant time in their own language and, for ML-KEM and X-Wing, that
-they compute the KEM on inputs where each matrix entry samples within 1,029 SHAKE128 blocks; the
-Rust printed from them, which the wallet runs, is only tested.
+commit and command:
+- SymCrypt's proofs re-check from empty with no `sorry` in the public theorems
+- libcrux's build checks with every SMT query admitted, and 31 of 142 modules fail when checked
+  in full
+- no public EasyCrypt runs Jazzline's three X-Wing correctness theorems, and the theories they
+  load leave 59 Keccak lemmas unproved
+
+None of the three is both released for wallets and proved constant time on every target a wallet
+ships. `kem-ct` has a different gap. Lean proves its programs constant time in their own language
+and, for ML-KEM and X-Wing, that they compute the KEM on inputs where each matrix entry samples
+within 1,029 SHAKE128 blocks, while the Rust printed from them, which the wallet runs, is only
+tested.
 
 ## Sources
 
