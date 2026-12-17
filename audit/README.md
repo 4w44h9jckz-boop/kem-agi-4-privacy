@@ -1,14 +1,16 @@
 # Audit package: from the proofs to the bytes
 
 This folder is for an auditor of the suites draft (`erc/erc-agile-kem-suites.md`) and its
-reference implementation. It does not repeat the material in the other folders. It says what is
-claimed, where each claim is proved or tested, where one layer meets the next without a proof,
-what the results rest on, and where to look first. Nothing is proved or tested in this folder
-itself: the proofs and tests are in `spec/` and `wallet/`, and their results are records in
-`bench/results/`. `background/glossary.md` defines terms used across the repository.
+reference implementation. It does not repeat the material in the other folders. In it we say what
+the draft and the code claim, where each claim is proved or tested, where one layer meets the next
+without a proof, what the results rest on, and where to look first.
 
-Nobody outside this repository has reviewed any of it. No key that protects real funds should go
-through this code before a review.
+Note that nothing is proved or tested in this folder itself: the proofs and tests are in `spec/`
+and `wallet/`, and their results are records in `bench/results/`. `background/glossary.md` defines
+terms used across the repository.
+
+IMPORTANT: nobody outside this repository has reviewed any of it, and no key that protects real
+funds should go through this code before a review.
 
 | File | What it holds |
 |---|---|
@@ -23,8 +25,8 @@ through this code before a review.
 python3 audit/check.py
 ```
 
-It reads files and runs `git`; it builds nothing. The commands that rebuild the proofs and re-run
-the tests are in `evidence.md`.
+The script reads files and runs `git`, and builds nothing. The commands that rebuild the proofs
+and re-run the tests are in `evidence.md`.
 
 ## Scope
 
