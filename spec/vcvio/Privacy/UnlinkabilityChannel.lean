@@ -32,11 +32,11 @@ The proof, for the game paying receiver `b` (`realExp b`), has three hops.
    becomes `exp derFS b` (`chan_real_or_random`).
 2. The payments' derivations are made fresh one payment at a time. Hybrid `j` (`hyb`) draws the
    tweak and view tag of the payments before `j` uniformly (`derFD`). Step `j` (`hs_le`) is
-   VCVio's hidden-seed lemma with payment `j`'s secret as the seed: hybrid `j` averaged over that
-   secret is the real game of the program `hsJ` (`hyb_avg`, `hs_real`), hybrid `j + 1` its ideal
-   game (`hs_ideal`, `hyb_succ`). `hsJ` asks the derivation oracle at most `Q + (n - (j + 1))`
-   times (`hsJ_bound`): the adversary's `Q = q₀ + ∑_{j < n} qs j + qg`, and one for each later
-   payment, whose secret is part of the program. The steps sum to
+   VCVio's hidden-seed lemma with payment `j`'s secret as the seed. Hybrid `j` averaged over that
+   secret is the real game of the program `hsJ` (`hyb_avg`, `hs_real`), and hybrid `j + 1` is its
+   ideal game (`hs_ideal`, `hyb_succ`). `hsJ` asks the derivation oracle at most
+   `Q + (n - (j + 1))` times (`hsJ_bound`), the adversary's `Q = q₀ + ∑_{j < n} qs j + qg` and
+   one for each later payment, whose secret is part of the program. The steps sum to
    `(n Q + n (n - 1) / 2) / |SS|` for each bit (`hop_fresh`, `guess_sum`).
 3. With fresh tweaks and view tags, `TweakHides` makes the games paying the two receivers equal
    in distribution (`hop_tweak`).
@@ -69,13 +69,21 @@ alone suffices is not settled here.
 The tweak's range. The drafts accept the tweak's digest only if `0 < t < N` and otherwise skip
 the counter, so a deployed tweak is uniform on `[1, N - 1]`. `TweakHides` holds for a tweak
 uniform on `ZMod N` (`tweakHides_of_transitive`) and fails by statistical distance `1 / (N - 1)`
-for a tweak uniform on `[1, N - 1]`. A deployed channel needs an extra term of at most
-`n / (N - 1)`, one per payment, which is not proved here.
+for a tweak uniform on `[1, N - 1]`. For a deployed channel the last hop would cost at most
+`n / (N - 1)` more, `1 / (N - 1)` per payment; that variant is not proved here.
 
-NOT PROVED: the random oracle instance, SHA-256 for `F` with the adversary given its oracle, whose
-PRF terms the claim bounds by `q_H / |K|`; the channel key derived from the opening payment by the
-suite's KEM, with the opening's one-payment unlinkability terms added; the deployed tweak range;
-an adversary with a scanning oracle; and the quantum random oracle model.
+PROVED (`romPrf_le`) for the PRF term with SHA-256 as a random oracle. With the hash a random
+oracle `(K × X) →ₒ SS`, `H(k, ·)` for a uniform `k` is a PRF against a distinguisher that also
+queries the hash, with advantage (`romPrfAdvantage`) at most `qH / |K|` for `qH` hash queries.
+This is VCVio's hidden-seed lemma with `k` as the seed and `(k, x)` as the encoding of `x`.
+
+NOT PROVED: the channel game in the random oracle model, with the adversary given the hash beside
+the derivation oracle. There the reduction `redPRF` would pass the adversary's hash queries
+through and `romPrf_le` would bound each PRF term by `qH / |K|`, but hops 2 and 3 are proved here
+for an adversary without the hash, and moving the hash into the adversary's state is not done.
+Also not proved: the channel key derived from the opening payment by the suite's KEM, with the
+opening's one-payment unlinkability terms added; the deployed tweak range; an adversary with a
+scanning oracle; and the quantum random oracle model.
 -/
 import Privacy.UnlinkabilityMulti
 
@@ -1044,6 +1052,63 @@ theorem chan_unlinkability_le [Fintype SS] (hT : TweakHides S Tag) (F : K → X 
   nlinarith
 
 end Main
+
+/-! ## The PRF term with the hash as a random oracle -/
+
+section ROM
+
+variable {K X SS : Type} [DecidableEq K] [DecidableEq X] [SampleableType SS]
+
+/-- The hash as a random oracle on a key and an input. -/
+abbrev hashSpec (K X SS : Type) := (K × X) →ₒ SS
+
+/-- The channel key as VCVio's hidden seed for the hash: the secret at input `x` is the hash at
+`(k, x)`. -/
+def seedH : SecretEncoding (hashSpec K X SS) K X SS where
+  enc k x := (k, x)
+  range_eq _ _ := rfl
+  injective _ _ _ h := (Prod.mk.inj h).2
+
+variable [SampleableType K]
+
+/-- The PRF advantage of `H(k, ·)` with the hash `H` a random oracle, for a distinguisher `B` with
+coins, the hash and an oracle `X →ₒ SS`: the distance between `B` with that oracle answered by
+the hash at `(k, x)` for a uniform `k`, and `B` with it a lazily sampled random function beside
+the hash. -/
+noncomputable def romPrfAdvantage
+    (B : OracleComp ((hashSpec K X SS).withDerivations X SS) Bool) : ℝ≥0∞ :=
+  𝒟[(($ᵗ K) >>= fun k =>
+      (simulateQ ((seedH (K := K) (X := X) (SS := SS)).realImpl k) B).run' ∅)].boolDist
+    𝒟[(simulateQ (SecretEncoding.idealImpl (hashSpec K X SS) X SS) B).run' (∅, ∅)]
+
+/-- **The PRF term with a random oracle.** A distinguisher that makes at most `qH` queries to the
+hash, beside any number to its oracle `X →ₒ SS`, tells `H(k, ·)` for a uniform `k` from a random
+function with advantage at most `qH / |K|`, by VCVio's hidden-seed lemma with `k` as the seed. -/
+theorem romPrf_le [Fintype K] (B : OracleComp ((hashSpec K X SS).withDerivations X SS) Bool)
+    (qH : ℕ) (hB : IsQueryBoundP B (fun t => XWingROM.pubQ t = true) qH) :
+    romPrfAdvantage B ≤ qH * (Fintype.card K : ℝ≥0∞)⁻¹ := by
+  have hε : ∀ t : K × X, Pr{let k ← $ᵗ K}[t ∈ Set.range
+      ((seedH (K := K) (X := X) (SS := SS)).enc k)] ≤ (Fintype.card K : ℝ≥0∞)⁻¹ := by
+    intro t
+    refine le_of_eq_of_le (prEvent_congr _ _ (fun k => k ∈ [t.1]) fun k => ?_)
+      ((SampleableType.prEvent_uniformSample_mem_le [t.1]).trans_eq (by simp))
+    constructor
+    · rintro ⟨x, hx⟩
+      exact List.mem_singleton.2 (congrArg Prod.fst hx)
+    · intro hk
+      exact ⟨t.2, by simp [seedH, List.mem_singleton.1 hk]⟩
+  unfold romPrfAdvantage
+  refine boolDist_le_of_le _ _ _ fun P => ?_
+  have h := (seedH (K := K) (X := X) (SS := SS)).prEvent_realImpl_le_add_mul hε
+    (p := fun t => XWingROM.pubQ t = true) (fun _ _ => rfl) hB (fun _ z => P z.1)
+  refine le_trans (le_of_eq ?_) (h.trans (le_of_eq ?_))
+  · simp [StateT.run'_eq]
+  · congr 1
+    dsimp only
+    rw [OracleComp.prEvent_bind_const]
+    simp [StateT.run'_eq]
+
+end ROM
 
 end UnlinkChannel
 

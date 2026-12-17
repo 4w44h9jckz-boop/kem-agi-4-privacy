@@ -853,3 +853,7 @@ import Privacy
 #print axioms PQSAP.UnlinkChannel.chan_real_or_fresh
 #print axioms PQSAP.UnlinkChannel.chan_unlinkability
 #print axioms PQSAP.UnlinkChannel.chan_unlinkability_le
+#print axioms PQSAP.UnlinkChannel.hashSpec
+#print axioms PQSAP.UnlinkChannel.seedH
+#print axioms PQSAP.UnlinkChannel.romPrfAdvantage
+#print axioms PQSAP.UnlinkChannel.romPrf_le
