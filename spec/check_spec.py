@@ -16,7 +16,9 @@ use the new suite through the list-level definitions of Lists.lean.
 With `--privacy`, it also builds the privacy layer in spec/vcvio (VCVio and Mathlib at the
 commits its lake-manifest.json pins), runs its `Axioms.lean`, and records which terms are
 proved, which are assumed (cited), and which are stated and open (`TERMS`). Its build
-includes PrivacyChecks/Axioms.lean, the same check for every declaration under Privacy/. With
+includes PrivacyChecks/Axioms.lean, the same check for every declaration under Privacy/, and
+the modules of spec/kem that Privacy/Link*.lean imports; warnings that Lake replays for those
+are recorded as `kem_warnings` and do not fail the check. With
 `--erc-swap COMMIT`, it records that commit's diff, the swap of a toy suite into the family of
 `ERCSuite`s, checks that it changed only spec/vcvio/Privacy/Toy.lean, and runs
 `SwapERC.lean`.
@@ -46,6 +48,7 @@ PRIVACY = take("--privacy", False)
 LAKE = ARGS[0] if ARGS else os.environ.get("LAKE", "lake")
 SPEC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "lean")
 VCVIO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "vcvio")
+KEM = os.path.join(os.path.dirname(os.path.abspath(__file__)), "kem")
 
 # The privacy layer's terms (spec/vcvio): proved, assumed (cited, as a hypothesis or through
 # the identity reduction of `ERCSuite.ofCited`), or stated and open. Every name under
@@ -182,6 +185,36 @@ TERMS = [
      "lean": ["SaltedFO.saltedFO_ano_bound"]},
     {"term": "salted FrodoKEM's encryption: IND-CPA, pseudorandom ciphertexts, delta-correctness and gamma-spread, from LWE; and saltedFO's correctness",
      "status": "assumed, neither proved nor cited: delta-correctness and gamma-spread are hypotheses of saltedFO_indcca, saltedFO_wano and saltedFO_ano_bound, IND-CPA and pseudorandom ciphertexts enter them as the named advantages of cpaRed and prctRed, and saltedFO's correctness is not stated"},
+    {"term": "two core KEMs over the same types that agree on a set Good of key-generation coins (the same key pair, and under it the same encapsulation for all coins and the same decapsulation of every ciphertext), eps = Pr[coins not in Good]: the IND-CCA and ANO-CCA games are within eps and 2 eps in total variation, so the probabilities of winning differ by at most eps and 2 eps; VCVio's IND-CCA and ANO-CCA advantages, the Boolean bias 2 |Pr[win] - 1/2|, differ by at most 2 eps and 4 eps; the correctness errors by at most eps",
+     "status": "proved (Privacy/Link.lean, identical until bad). The bounds on the advantages are twice those on the probabilities of winning because VCVio's advantage is a bias; they cannot be lowered to eps and 2 eps in general",
+     "lean": ["Link.etv_bind_le", "Link.boolBias_le_of_etv", "Link.ind_etv", "Link.ind_transfer", "Link.ano_etv",
+              "Link.ano_transfer", "Link.corr_transfer"],
+     "lean_defined": ["Link.BytesN", "Link.ofFns", "Link.castInd", "Link.castAno", "Link.AgreeAt"]},
+    {"term": "a program that refines a specification (KemSpec.RefinesOn of spec/kem) on a domain that the specification's key generation keeps (Closed), both as core KEMs over byte strings of fixed lengths with uniform coins: IND-CCA advantages within 2 epsDom, ANO-CCA advantages within 4 epsDom, correctness errors within epsDom, epsDom the probability that uniform key-generation coins fall outside the domain",
+     "status": "proved (Privacy/Link.lean)",
+     "lean": ["Link.prEvent_fst", "Link.agreeAt_of_refines", "Link.refines_ind", "Link.refines_ind_le", "Link.refines_ano",
+              "Link.refines_ano_le", "Link.refines_corr"],
+     "lean_defined": ["Link.Lengths", "Link.core", "Link.Closed", "Link.epsDom", "Link.coreInd", "Link.coreAno"]},
+    {"term": "ML-KEM-512, -768 and -1024: the constant-time programs (KemImpl.Correct.progMLKEM) and FIPS 203's internal algorithms (KemSpec.MLKEM.det) as core KEMs: IND-CCA advantages within 2 mlkemEpsDom p, ANO-CCA advantages within 4 mlkemEpsDom p, correctness errors within mlkemEpsDom p",
+     "status": "proved (Privacy/LinkMLKEM.lean) from KemImpl.Correct.mlkem_refines of spec/kem: the specification's output lengths on every input of the right lengths, for every parameter set (specLengths), and its domain kept by key generation (mlkemClosed, ek_rho, dk_rho). mlkemEpsDom p is a named term, below",
+     "lean": ["Link.size_keyGenInternal", "Link.size_encapsInternal", "Link.size_decapsInternal", "Link.specLengths",
+              "Link.progLengths", "Link.ek_rho", "Link.dk_rho", "Link.mlkemClosed", "Link.mlkem_ind", "Link.mlkem_ind_le",
+              "Link.mlkem_ano", "Link.mlkem_ano_le", "Link.mlkem_corr"],
+     "lean_defined": ["Link.specKEM", "Link.progKEM", "Link.sampleBound"]},
+    {"term": "X-Wing: the constant-time programs (KemImpl.Correct.progXWing) and draft-06 over FIPS 203's ML-KEM-768 and RFC 7748's X25519 (KemSpec.XWing.det) as core KEMs: IND-CCA advantages within 2 xwingEpsDom, ANO-CCA advantages within 4 xwingEpsDom, correctness errors within xwingEpsDom",
+     "status": "proved (Privacy/LinkXWing.lean) from KemImpl.Correct.xwing_refines of spec/kem: the specification's output lengths (xwingSpecLengths) and its domain kept by key generation (xwingClosed). xwingEpsDom is a named term, below",
+     "lean": ["Link.xwingSpecLengths", "Link.xwingProgLengths", "Link.xwingClosed", "Link.xwing_ind", "Link.xwing_ind_le",
+              "Link.xwing_ano", "Link.xwing_ano_le", "Link.xwing_corr"],
+     "lean_defined": ["Link.xwingSpecKEM", "Link.xwingProgKEM"]},
+    {"term": "X-Wing's specification (KemSpec.XWing.det) is hybridFn with first half ML-KEM-768's specification, second half X25519 on byte strings (key pair (X25519(x, 9), x)) and combiner SHA3-256 over X-Wing's input order and label, the seed's SHAKE256 expansion giving the halves' key-generation coins: key generation, encapsulation and decapsulation as equations on all inputs of the right lengths",
+     "status": "proved (Privacy/LinkXWing.lean); every byte of X-Wing's outputs is one of the hybrid's. The privacy theorems of Privacy/XWing*.lean are about hybridRO with dhKEM, a random-oracle combiner and independent coins for the halves; a link from this byte-level hybrid to them is open",
+     "lean": ["Link.xwingDet_keyGen", "Link.xwingDet_encaps", "Link.xwingDet_decaps", "Link.x25519Lengths",
+              "Link.append_extract", "Link.xwing_keyGen_eq_hybrid", "Link.xwing_encaps_eq_hybrid",
+              "Link.xwing_decaps_eq_hybrid"],
+     "lean_defined": ["Link.x25519Det", "Link.x25519KEM", "Link.xwingCombiner", "Link.xwingHybrid", "Link.expandSeed"]},
+    {"term": "eps_dom: the probability that uniform key-generation coins (ML-KEM) or a uniform seed (X-Wing) give a matrix seed rho for which SampleNTT needs more than sampleBlocks + sampleFuel = 1029 SHAKE128 blocks for some entry of A-hat",
+     "status": "assumed, cited: the named terms mlkemEpsDom p and xwingEpsDom, not proved; FIPS 203, Appendix B (Table 4) bounds the probability that one entry needs more than 5 blocks by 2^-261",
+     "lean_defined": ["Link.mlkemEpsDom", "Link.xwingEpsDom"]},
 ]
 EXPECTED_ERC_SWAP_FILE = "spec/vcvio/Privacy/Toy.lean"
 STANDARD = {"propext", "Classical.choice", "Quot.sound"}
@@ -211,6 +244,13 @@ REQUIRED_SWAP = ["toyC_correct"]
 def run(args, cwd=SPEC):
     p = subprocess.run(args, cwd=cwd, capture_output=True, text=True)
     return p.returncode, p.stdout + p.stderr
+
+
+def from_kem(line):
+    """A warning line about a source file of spec/kem, not of spec/vcvio or spec/lean."""
+    m = re.match(r"warning: ([^:]+\.lean):", line)
+    return bool(m) and os.path.exists(os.path.join(KEM, m.group(1))) and not any(
+        os.path.exists(os.path.join(d, m.group(1))) for d in (VCVIO, SPEC))
 
 
 def parse_axioms(out, prefix="PQSAP"):
@@ -293,14 +333,18 @@ def main():
     if PRIVACY:
         pb_rc, pb_out = run([LAKE, "build"], cwd=VCVIO)
         p_errors = [l for l in pb_out.splitlines() if l.startswith("error")]
-        p_warnings = [l for l in pb_out.splitlines() if l.startswith("warning")]
+        # Lake replays the warnings of spec/kem's modules that the privacy layer imports; that
+        # package is checked by its own scripts, so they are recorded apart.
+        all_p_warnings = [l for l in pb_out.splitlines() if l.startswith("warning")]
+        kem_warnings = [l for l in all_p_warnings if from_kem(l)]
+        p_warnings = [l for l in all_p_warnings if not from_kem(l)]
         pa_rc, pa_out = run([LAKE, "env", "lean", "Axioms.lean"], cwd=VCVIO)
         p_axioms = parse_axioms(pa_out)
         manifest = json.load(open(os.path.join(VCVIO, "lake-manifest.json")))
         pins = {p["name"]: p.get("rev") for p in manifest["packages"] if p.get("rev")}
         named = [n for t in TERMS for n in t.get("lean", []) + t.get("lean_defined", [])]
         privacy = {"package": "spec/vcvio", "pins": pins, "terms": TERMS, "axioms": p_axioms,
-                   "errors": p_errors, "warnings": p_warnings,
+                   "errors": p_errors, "warnings": p_warnings, "kem_warnings": kem_warnings,
                    "commands": ["lake build (in spec/vcvio)", "lake env lean Axioms.lean (in spec/vcvio)"]}
         checks["privacy_build_succeeds"] = pb_rc == 0 and not p_errors
         checks["privacy_no_warnings"] = not p_warnings
@@ -309,7 +353,8 @@ def main():
         checks["privacy_every_declaration_standard_axioms"] = (
             pb_rc == 0 and not any("PrivacyChecks/Axioms.lean" in l for l in p_errors))
         inputs += ["spec/vcvio/lakefile.lean", "spec/vcvio/lake-manifest.json", "spec/vcvio/Privacy.lean",
-                   "spec/vcvio/Privacy/*.lean", "spec/vcvio/Axioms.lean", "spec/vcvio/PrivacyChecks/Axioms.lean"]
+                   "spec/vcvio/Privacy/*.lean", "spec/vcvio/Axioms.lean", "spec/vcvio/PrivacyChecks/Axioms.lean",
+                   "spec/kem/lakefile.lean", "spec/kem/{CT,KemSpec,KemImpl}/**/*.lean"]
     erc_swap = None
     if ERC_SWAP:
         full, subject, files = diff_numstat(ERC_SWAP)

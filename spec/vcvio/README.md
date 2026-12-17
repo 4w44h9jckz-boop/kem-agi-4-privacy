@@ -1,7 +1,8 @@
 # spec/vcvio: the ERC's suite type and privacy terms, in VCVio
 
 A Lake package on [VCVio](https://github.com/Verified-zkEVM/VCV-io) at `0ac1b41` (Lean 4.36.0,
-Mathlib through VCVio's pin) that imports the core model in `spec/lean` by path. It follows
+Mathlib through VCVio's pin) that imports the core model in `spec/lean` and the byte-level
+specifications and programs of `spec/kem` by path. It follows
 Section 2.2 of `erc/erc-agile-kem-suites.md`, which requires every suite's KEM to be IND-CCA and
 ANO-CCA with published proofs. It defines the ERC's suite type, `ERCSuite`, and proves, in the
 classical random oracle model, X-Wing's IND-CCA from either half, its ANO-CCA, and receiver
@@ -49,6 +50,9 @@ assumption is an `axiom` or a `sorry`.
 | `Privacy/SaltedFOCCA.lean` | salted FrodoKEM's IND-CCA from the encryption's IND-CPA, correctness error and spread, classical random oracle model, proved |
 | `Privacy/SaltedFOANO.lean` | salted FrodoKEM's ciphertext-only and key-revealing anonymity from the encryption's pseudorandom ciphertexts, IND-CPA, correctness error and spread, classical random oracle model, proved |
 | `Privacy/Toy.lean` | a toy family of `ERCSuite`s, and a measured swap into it (`SwapERC.lean`) |
+| `Privacy/Link.lean` | two KEMs that agree on all but a set of key-generation coins: IND-CCA, ANO-CCA and correctness error within that set's probability, proved; core KEMs over fixed-length byte strings from `spec/kem`'s `DetKEM`s, and the bounds for a program that refines its specification |
+| `Privacy/LinkMLKEM.lean` | ML-KEM-512, -768 and -1024: FIPS 203's internal algorithms and `spec/kem`'s programs as core KEMs, and the bounds from `mlkem_refines` |
+| `Privacy/LinkXWing.lean` | the same for X-Wing from `xwing_refines`, and X-Wing's specification as the hybrid `hybridFn` over ML-KEM-768, X25519 on byte strings and SHA3-256 |
 
 ## The suite type
 
@@ -100,6 +104,10 @@ hash by a random oracle, but cannot swap in another KEM.
 | salted FrodoKEM's ciphertext-only anonymity over the same encryption, for an anonymity adversary whose two phases make `qG1`, `qH1`, `qD1` and `qG2`, `qH2`, `qD2` queries to the first oracle, the second oracle and decapsulation under either key: with `qG = qG1 + qD1 + qG2 + qD2`, `qD = qD1 + qD2` and `qH = qH1 + 2 * qD1 + qH2 + 2 * qD2`, at most `2 * (delta * (qG + 1 + qD) + gamma * qD) + 2 * (delta * (qG + qD) + gamma * qD) + 2 * (qG / \|Msg\| + qH / \|Seed\|)` plus, for each bit `b`, `IND-CPA(cpaRed (redANOR b A)) + PRCT(prctRed (redANOR b A))`, classical random oracle model | proved (`SaltedFO.saltedFO_wano`), with the reduction `SaltedFO.prctRed` to the encryption's pseudorandom ciphertexts (`SaltedFO.prctAdvantage`); IND-CPA is at most two such advantages (`SaltedFO.cpa_le_prct`) |
 | salted FrodoKEM's key-revealing ANO-CCA under the same hypotheses: at most `6 * (delta * (qG + 1 + qD) + gamma * qD) + 2 * (delta * (qG + qD) + gamma * qD) + 6 * (qG / \|Msg\| + qH / \|Seed\|)` plus, for each bit `b`, `3 * IND-CPA(cpaRed (redANOR b A)) + PRCT(prctRed (redANOR b A))`, classical random oracle model | proved (`SaltedFO.saltedFO_ano_bound`): `SaltedFO.saltedFO_ano` with its three terms bounded |
 | the encryption's IND-CPA, pseudorandom ciphertexts, delta-correctness and gamma-spread for FrodoKEM, from LWE, and `saltedFO`'s correctness | not proved, not cited: hypotheses and named terms of the theorems above |
+| two core KEMs that agree on a set `Good` of key-generation coins, `ε = Pr[coins ∉ Good]`: the IND-CCA and ANO-CCA games within `ε` and `2ε` in total variation; VCVio's advantages, a bias `2 \|Pr[win] - 1/2\|`, within `2ε` and `4ε`; correctness errors within `ε` | proved (`Link.ind_etv`, `Link.ano_etv`, `Link.ind_transfer`, `Link.ano_transfer`, `Link.corr_transfer`) |
+| `spec/kem`'s ML-KEM-512, -768, -1024 and X-Wing programs against their specifications, as core KEMs over byte strings: IND-CCA advantages within `2 eps_dom`, ANO-CCA within `4 eps_dom`, correctness errors within `eps_dom` | proved (`Link.mlkem_ind`, `Link.mlkem_ano`, `Link.mlkem_corr`, `Link.xwing_ind`, `Link.xwing_ano`, `Link.xwing_corr`) from `mlkem_refines` and `xwing_refines`, the specifications' output lengths and their domains kept by key generation proved here |
+| `eps_dom`: the probability that uniform coins give a matrix seed for which SampleNTT needs more than 1029 SHAKE128 blocks (`Link.mlkemEpsDom p`, `Link.xwingEpsDom`) | assumed, cited: FIPS 203, Appendix B (Table 4); a named term, not proved |
+| X-Wing's specification (`KemSpec.XWing.det`) is `hybridFn` over ML-KEM-768's specification, X25519 on byte strings and SHA3-256 with X-Wing's label, the seed's SHAKE256 expansion giving the halves' key-generation coins | proved (`Link.xwing_keyGen_eq_hybrid`, `Link.xwing_encaps_eq_hybrid`, `Link.xwing_decaps_eq_hybrid`) |
 
 What every proof here leaves out: the curve and its encodings (X25519 is a module over `F` with a
 generator `g`), SHA3-256 itself (a function, or a random oracle), and ML-KEM's decryption failures
@@ -443,11 +451,40 @@ one query to each oracle. With them, `SaltedFO.saltedFO_ano_bound` bounds the ke
 advantage, its two IND-CCA terms by `saltedFO_indcca` and its ciphertext-only term by
 `saltedFO_wano`.
 
+## The link to spec/kem
+
+`spec/kem` proves that its constant-time programs return what the specifications return on a
+domain of inputs (`KemImpl.Correct.mlkem_refines`, `xwing_refines`): the inputs whose matrix
+seed lets SampleNTT finish within the programs' `sampleBlocks + sampleFuel = 1029` SHAKE128
+blocks. `Privacy/Link.lean` turns that into the privacy terms. `core D sz ss h` is the core KEM
+of a `DetKEM` over byte strings of the lengths `sz`, with uniform coins split between key
+generation and encapsulation; `h` says that `D`'s outputs have those lengths, which
+`specLengths`, `progLengths`, `xwingSpecLengths` and `xwingProgLengths` prove, so no adapter is
+needed. When key generation keeps the domain (`mlkemClosed`, `xwingClosed`: the matrix seed that
+encapsulation and decapsulation read from the keys is key generation's), the program and the
+specification agree on every key-generation coin in the domain, and an identical-until-bad step
+bounds the games' distance by the probability `eps_dom` of coins outside it.
+
+VCVio's advantage is the bias `|Pr[true] - Pr[false]| = 2 |Pr[win] - 1/2|`, so the advantages
+differ by twice the distance of the games: `2 eps_dom` for IND-CCA and `4 eps_dom` for ANO-CCA,
+whose game generates two key pairs. The probabilities of winning differ by at most `eps_dom` and
+`2 eps_dom` (`Link.ind_etv`, `Link.ano_etv`). `eps_dom` is a named term, cited from FIPS 203,
+Appendix B, not proved.
+
+`Privacy/LinkXWing.lean` also shows that X-Wing's specification is the hybrid of
+`Privacy/XWing.lean`: with first half ML-KEM-768's specification as a core KEM, second half
+X25519 on byte strings (the key pair of `x` is `(X25519(x, 9), x)`), and combiner SHA3-256 of
+`ss_M ‖ ss_X ‖ ct_X ‖ pk_X ‖ label`, its key generation, encapsulation and decapsulation are the
+hybrid's on all inputs of the right lengths, the seed's SHAKE256 expansion giving the halves'
+key-generation coins. The privacy theorems of `XWing*.lean` are about `hybridRO`, with X25519 as
+the Diffie-Hellman KEM `dhKEM` and the combiner a random oracle, and with the halves' coins
+independent; the factorization does not close that gap.
+
 ## What remains
 
 The headers of `XWing.lean`, `XWingANO.lean`, `XWingPCA.lean`, `MLKEMCollision.lean`,
-`OpenAno.lean`, `Unlinkability.lean`, `UnlinkabilityROM.lean` and `SaltedFO.lean` list what
-remains:
+`OpenAno.lean`, `Unlinkability.lean`, `UnlinkabilityROM.lean`, `SaltedFO.lean` and the
+`Link*.lean` files list what remains:
 - the hybrid's ciphertext-only anonymity from its halves' in the standard model. The hop that
   switches the first half's ciphertext must answer decapsulation queries `(c₁*, c₂')` under the
   key that did not encapsulate `c₁*`; the first half's wrong-key decapsulations would need to be
@@ -460,6 +497,9 @@ remains:
   algorithms, with its primitives abstract, to the bytes of `spec/kem` or an implementation
 - salted FrodoKEM's encryption properties (`SaltedFO.lean`): IND-CPA, pseudorandom ciphertexts,
   delta-correctness and gamma-spread from LWE, and the transform's correctness
+- `eps_dom`'s value (`Link.lean`, `LinkMLKEM.lean`, `LinkXWing.lean`), cited from FIPS 203; any
+  bound for the specifications' core KEMs themselves; and a link from `xwingHybrid` (byte-level
+  X25519, SHA3-256, one seed expanded into both halves' coins) to `hybridRO`
 
 `HybridINDCCA.lean` and `HybridINDCCASecond.lean` show reductions as VCVio programs, the
 decapsulation-oracle simulation and an identical-until-bad step in the standard model, and

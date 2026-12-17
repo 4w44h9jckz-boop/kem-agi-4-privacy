@@ -21,3 +21,6 @@ import Privacy.Unlinkability
 import Privacy.UnlinkabilityROM
 import Privacy.UnlinkabilityMulti
 import Privacy.Toy
+import Privacy.Link
+import Privacy.LinkMLKEM
+import Privacy.LinkXWing
