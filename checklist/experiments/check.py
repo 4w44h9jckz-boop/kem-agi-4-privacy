@@ -56,12 +56,15 @@ RESULTS = REPO / "bench" / "results"
 EXPERIMENTS = ["wallet-scenarios", "erc-behaviour-tests", "e2e", "railgun-scenarios-devnode", "railgun-scenarios-hardhat",
                "railgun-baseline-devnode", "railgun-baseline-hardhat", "kem-swap-drill"]
 
-# payments the draft cannot describe until it has a channel part (PLAN 12.4, notes/descriptor-gaps.md)
+# deliveries no profile here describes: two the draft cannot describe until it has a channel part
+# (PLAN 12.4, notes/descriptor-gaps.md), and one the Railgun drill tries that has no channel in Railgun
 GAPS = [
     {"where": "wallet scenario 8 (wallet/src/bin/scenarios.rs)",
      "reason": "no KEM per payment: Alice and Bob share a seed, and each payment goes to Alice's spending key tweaked by a PRF of it; there is no envelope to read"},
     {"where": "the public scheme 5 drafts' memos (pq-stealth-scheme5-public)",
      "reason": "a pairwise channel from a key the parties already share: the memo carries no KEM ciphertext, and the draft has no channel part to describe it"},
+    {"where": "Railgun drill scenario 6, a shield to another user (railgun/scenarios.js)",
+     "reason": "ShieldCiphertext has no room for a KEM ciphertext, and calldata appended to a shield does not reach the Shield event, so there is no channel to describe until the contract changes"},
 ]
 
 
