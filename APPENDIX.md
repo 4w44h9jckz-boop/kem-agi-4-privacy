@@ -4,7 +4,7 @@
 
 ## TLDR;
 
-This appendix runs the KEM swap of the main post on local chains, with a stealth address wallet and with Railgun, and says what each run shows and what it does not.
+In this appendix we run the KEM swap of the main post on local chains, with a stealth address wallet and with Railgun, and say what each run shows and what it does not.
 
 We TL;DR:
 - take one receiver through every step, from prepare to retire, with a stealth address payment and a Railgun transfer on one chain
@@ -13,7 +13,7 @@ We TL;DR:
 
 ## Setup
 
-Every run uses a local chain and a Rust wallet.
+We use a local chain and a Rust wallet in every run.
 
 The chain runs the Ethereum execution specification behind JSON-RPC, at a fork with frame transactions ([EIP-8141](https://eips.ethereum.org/EIPS/eip-8141)), since no client accepts them over RPC today. It mines one block per transaction and has no mempool, so a rule that belongs to the mempool is checked against the EIP's text. Its gas includes the state gas of [EIP-8037](https://eips.ethereum.org/EIPS/eip-8037), so it differs from mainnet's. On the chain are the ERC-5564 announcer, an ERC-6538 registry and a canary contract, none of which has an owner or an admin function, and, for Railgun, its own contracts and circuit, deployed from its repository without a change.
 
@@ -35,7 +35,7 @@ The run passed its 19 checks in 52 seconds. It does not show a real break, since
 
 ## Dry run 2: Railgun, with the ciphertext in the memo
 
-The main post says a note or announcement should commit only to the hash of the envelope, so that the KEM stays outside the circuit and the contract, and that a KEM break should let an attacker read but not spend. Railgun's transaction already has a variable memo that its contract hashes into the proof's public input. Here a transfer keeps Railgun's own ECDH ciphertext in the note and carries the post-quantum KEM ciphertext, with its suite id, in the memo.
+The main post says a note or announcement should commit only to the hash of the envelope, so that the KEM stays outside the circuit and the contract, and that a KEM break should let an attacker read payments and should not let it spend them. Railgun's transaction already has a variable memo that its contract hashes into the proof's public input. Here a transfer keeps Railgun's own ECDH ciphertext in the note and carries the post-quantum KEM ciphertext, with its suite id, in the memo.
 
 | Per output, against the same spend today | ML-KEM-768 hybrid | FrodoKEM-640 hybrid |
 |---|---:|---:|
