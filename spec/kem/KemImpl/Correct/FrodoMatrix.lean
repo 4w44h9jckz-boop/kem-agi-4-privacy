@@ -1243,4 +1243,141 @@ theorem run_maskLoop (p : Params) (hD : p.D = 15 ∨ p.D = 16) (N : Nat) (hN : N
   · rw [State.cell_store_self, ht, ite_neg' (by omega), cell_set, cell_set]; exact I2 k (by omega)
   · rw [State.arr_store, ite_neg' (fun h => ha h.symm)]; exact I3 a ha
 
+/-! ## `S^T` between entries and bytes -/
+
+/-- Decapsulation reads `S^T` as 16-bit words. -/
+theorem run_stWords (N : Nat) (hN : N < 2 ^ 30) (σ : State) (hb : IsBytes σ "sk_ST" 0 (2 * N)) :
+    (∀ k < N, ((run (forR "i0" 0 (cN N) (block [
+        ld "w_lo" "sk_ST" (v "i0" <<< 1),
+        ld "w_hi" "sk_ST" ((v "i0" <<< 1) + 1),
+        st "ST" (v "i0") (v "w_lo" ||| (v "w_hi" <<< 8))])) σ).cell "ST" k).toNat =
+      (σ.cell "sk_ST" (2 * k)).toNat + 256 * (σ.cell "sk_ST" (2 * k + 1)).toNat) ∧
+    (∀ a, a ≠ "ST" → (run (forR "i0" 0 (cN N) (block [
+        ld "w_lo" "sk_ST" (v "i0" <<< 1),
+        ld "w_hi" "sk_ST" ((v "i0" <<< 1) + 1),
+        st "ST" (v "i0") (v "w_lo" ||| (v "w_hi" <<< 8))])) σ).arr a = σ.arr a) := by
+  refine PolyProof.run_forR "i0" (cN N) _ σ N (by omega) rfl
+    (fun m τ => (∀ k < m, (τ.cell "ST" k).toNat =
+        (σ.cell "sk_ST" (2 * k)).toNat + 256 * (σ.cell "sk_ST" (2 * k + 1)).toNat) ∧
+      (∀ a, a ≠ "ST" → τ.arr a = σ.arr a))
+    ⟨fun k hk => by omega, fun _ _ => rfl⟩ ?_
+  intro m hm τ ⟨I1, I2⟩
+  rw [run_block_cons, run_block_cons, run_block_cons, run_block_nil]
+  have hsrc : ∀ j, τ.cell "sk_ST" j = σ.cell "sk_ST" j := fun j => by
+    unfold State.cell; rw [I2 "sk_ST" (by decide)]
+  have hlo : (σ.cell "sk_ST" (2 * m)).toNat < 256 := by
+    have := hb (2 * m) (by omega); rwa [Nat.zero_add] at this
+  have hhi : (σ.cell "sk_ST" (2 * m + 1)).toNat < 256 := by
+    have := hb (2 * m + 1) (by omega); rwa [Nat.zero_add] at this
+  have e0 : ((m.toUInt64 <<< (1 : UInt64))).toNat = 2 * m := by
+    rw [shl1, w_mul', w_toNat' _ (by omega), Nat.mul_comm]
+  generalize hρ1 : run (ld "w_lo" "sk_ST" (v "i0" <<< 1)) (τ.set "i0" m.toUInt64) = ρ1
+  have r1 : ρ1 = (τ.set "i0" m.toUInt64).set "w_lo" (σ.cell "sk_ST" (2 * m)) := by
+    rw [← hρ1]; show State.set _ _ (State.load _ _ _) = _
+    rw [State.load_eq_cell, eval_shl, eval_var, State.get_set_self, Exp.ofNat_def, eval_const, e0,
+      cell_set, hsrc]
+  subst r1
+  generalize hρ2 : run (ld "w_hi" "sk_ST" ((v "i0" <<< 1) + 1)) _ = ρ2
+  have r2 : ρ2 = ((τ.set "i0" m.toUInt64).set "w_lo" (σ.cell "sk_ST" (2 * m))).set "w_hi"
+      (σ.cell "sk_ST" (2 * m + 1)) := by
+    rw [← hρ2]; show State.set _ _ (State.load _ _ _) = _
+    rw [State.load_eq_cell, eval_add, eval_shl, eval_var, State.get_set_ne _ _ _ _ (by decide),
+      State.get_set_self, Exp.ofNat_def, eval_const]
+    rw [show ((m.toUInt64 <<< (1 : UInt64)) + (1 : UInt64)).toNat = 2 * m + 1 by
+      rw [UInt64.toNat_add, e0]; simp; omega, cell_set, cell_set, hsrc]
+  subst r2
+  generalize hρ : ((τ.set "i0" m.toUInt64).set "w_lo" (σ.cell "sk_ST" (2 * m))).set "w_hi"
+      (σ.cell "sk_ST" (2 * m + 1)) = ρ
+  have ev1 : eval ρ (v "i0") = m.toUInt64 := by
+    rw [← hρ, eval_var, State.get_set_ne _ _ _ _ (by decide), State.get_set_ne _ _ _ _ (by decide),
+      State.get_set_self]
+  have ev2 : (eval ρ (v "w_lo" ||| (v "w_hi" <<< 8))).toNat =
+      (σ.cell "sk_ST" (2 * m)).toNat + 256 * (σ.cell "sk_ST" (2 * m + 1)).toNat := by
+    rw [eval_or, eval_shl, eval_var, eval_var, ← hρ,
+      State.get_set_self, State.get_set_ne _ _ _ _ (by decide), State.get_set_self, Exp.ofNat_def,
+      eval_const, shl8, UInt64.toNat_or, UInt64.toNat_mul, w_toNat' 256 (by decide),
+      Nat.mod_eq_of_lt (show (σ.cell "sk_ST" (2 * m + 1)).toNat * 256 < 2 ^ 64 by omega),
+      or_shift8 _ _ hlo]
+  have hρa : ∀ a, ρ.arr a = τ.arr a := fun a => by rw [← hρ]; rfl
+  show (∀ k < m + 1, ((ρ.store "ST" (eval ρ _) (eval ρ _)).cell "ST" k).toNat = _) ∧
+    (∀ a, a ≠ "ST" → (ρ.store "ST" (eval ρ _) (eval ρ _)).arr a = _)
+  rw [ev1]
+  refine ⟨fun k hk => ?_, fun a ha => ?_⟩
+  · rw [State.cell_store_self, w_toNat' _ (by omega)]
+    by_cases hkm : k = m
+    · subst hkm; simp only [↓reduceIte]; exact ev2
+    · rw [ite_neg' hkm]; unfold State.cell; rw [hρa]; exact I1 k (by omega)
+  · rw [State.arr_store, ite_neg' (fun h => ha h.symm), hρa]; exact I2 a ha
+
+/-- Key generation writes `S^T` into the secret key as little-endian 16-bit words. -/
+theorem run_skWords (o N : Nat) (hN : o + 2 * N + 2 < 2 ^ 32) (σ : State) :
+    (∀ k < N, (run (forR "i0" 0 (cN N) (block [
+        ld "w_lo" "ST" (v "i0"),
+        st "sk" (cN o + (v "i0" <<< 1)) (v "w_lo" &&& 0xFF),
+        st "sk" (cN (o + 1) + (v "i0" <<< 1)) (v "w_lo" >>> 8)])) σ).cell "sk" (o + 2 * k) =
+        σ.cell "ST" k &&& 0xFF ∧
+      (run (forR "i0" 0 (cN N) (block [
+        ld "w_lo" "ST" (v "i0"),
+        st "sk" (cN o + (v "i0" <<< 1)) (v "w_lo" &&& 0xFF),
+        st "sk" (cN (o + 1) + (v "i0" <<< 1)) (v "w_lo" >>> 8)])) σ).cell "sk" (o + 2 * k + 1) =
+        σ.cell "ST" k >>> 8) ∧
+    (∀ j, (j < o ∨ o + 2 * N ≤ j) → (run (forR "i0" 0 (cN N) (block [
+        ld "w_lo" "ST" (v "i0"),
+        st "sk" (cN o + (v "i0" <<< 1)) (v "w_lo" &&& 0xFF),
+        st "sk" (cN (o + 1) + (v "i0" <<< 1)) (v "w_lo" >>> 8)])) σ).cell "sk" j = σ.cell "sk" j) ∧
+    (∀ a, a ≠ "sk" → (run (forR "i0" 0 (cN N) (block [
+        ld "w_lo" "ST" (v "i0"),
+        st "sk" (cN o + (v "i0" <<< 1)) (v "w_lo" &&& 0xFF),
+        st "sk" (cN (o + 1) + (v "i0" <<< 1)) (v "w_lo" >>> 8)])) σ).arr a = σ.arr a) := by
+  refine PolyProof.run_forR "i0" (cN N) _ σ N (by omega) rfl
+    (fun m τ => (∀ k < m, τ.cell "sk" (o + 2 * k) = σ.cell "ST" k &&& 0xFF ∧
+        τ.cell "sk" (o + 2 * k + 1) = σ.cell "ST" k >>> 8) ∧
+      (∀ j, (j < o ∨ o + 2 * m ≤ j) → τ.cell "sk" j = σ.cell "sk" j) ∧
+      (∀ a, a ≠ "sk" → τ.arr a = σ.arr a))
+    ⟨fun k hk => by omega, fun _ _ => rfl, fun _ _ => rfl⟩ ?_
+  intro m hm τ ⟨I1, I2, I3⟩
+  rw [run_block_cons, run_block_cons, run_block_cons, run_block_nil]
+  have hl : run (ld "w_lo" "ST" (v "i0")) (τ.set "i0" m.toUInt64) =
+      (τ.set "i0" m.toUInt64).set "w_lo" (σ.cell "ST" m) := by
+    show State.set _ _ (State.load _ _ _) = _
+    rw [State.load_eq_cell, eval_var, State.get_set_self, w_toNat' _ (by omega), cell_set]
+    unfold State.cell; rw [I3 "ST" (by decide)]
+  rw [hl]
+  generalize hρ : (τ.set "i0" m.toUInt64).set "w_lo" (σ.cell "ST" m) = ρ
+  have g0 : ρ.get "i0" = m.toUInt64 := by
+    rw [← hρ, State.get_set_ne _ _ _ _ (by decide), State.get_set_self]
+  have g1 : ρ.get "w_lo" = σ.cell "ST" m := by rw [← hρ, State.get_set_self]
+  have ix : ∀ ρ' : State, ρ'.get "i0" = m.toUInt64 → ∀ c, c ≤ o + 1 →
+      eval ρ' (cN c + (v "i0" <<< 1)) = (c + 2 * m).toUInt64 := fun ρ' h c hc => by
+    rw [eval_add, eval_cN, eval_shl, eval_var, h, Exp.ofNat_def, eval_const, shl1, w_mul', w_add',
+      Nat.mul_comm]
+  have hs1 : run (st "sk" (cN o + (v "i0" <<< 1)) (v "w_lo" &&& 0xFF)) ρ =
+      ρ.store "sk" (o + 2 * m).toUInt64 (σ.cell "ST" m &&& 255) := by
+    show State.store _ _ (eval _ _) (eval _ _) = _
+    rw [ix ρ g0 o (by omega), eval_and, eval_var, g1, Exp.ofNat_def, eval_const]
+  rw [hs1]
+  have hs2 : run (st "sk" (cN (o + 1) + (v "i0" <<< 1)) (v "w_lo" >>> 8))
+      (ρ.store "sk" (o + 2 * m).toUInt64 (σ.cell "ST" m &&& 255)) =
+      (ρ.store "sk" (o + 2 * m).toUInt64 (σ.cell "ST" m &&& 255)).store "sk"
+        (o + 1 + 2 * m).toUInt64 (σ.cell "ST" m >>> 8) := by
+    show State.store _ _ (eval _ _) (eval _ _) = _
+    rw [ix _ (by rw [State.get_store, g0]) (o + 1) (Nat.le_refl _), eval_shr, eval_var,
+      State.get_store, g1, Exp.ofNat_def, eval_const]
+  rw [hs2]
+  have t1 : (o + 2 * m).toUInt64.toNat = o + 2 * m := w_toNat' _ (by omega)
+  have t2 : (o + 1 + 2 * m).toUInt64.toNat = o + 2 * m + 1 := by rw [w_toNat' _ (by omega)]; omega
+  have hρc : ∀ j, ρ.cell "sk" j = τ.cell "sk" j := fun j => by rw [← hρ]; rfl
+  have hρa : ∀ a, ρ.arr a = τ.arr a := fun a => by rw [← hρ]; rfl
+  refine ⟨fun k hk => ?_, fun j hj => ?_, fun a ha => ?_⟩
+  · rw [State.cell_store_self, State.cell_store_self, t1, t2, State.cell_store_self,
+      State.cell_store_self, t1, t2]
+    by_cases hkm : k = m
+    · subst hkm; simp
+    · rw [ite_neg' (by omega), ite_neg' (by omega), ite_neg' (by omega), ite_neg' (by omega), hρc, hρc]
+      exact I1 k (by omega)
+  · rw [State.cell_store_self, State.cell_store_self, t1, t2, ite_neg' (by omega),
+      ite_neg' (by omega), hρc, I2 j (by omega)]
+  · rw [State.arr_store, ite_neg' (fun h => ha h.symm), State.arr_store,
+      ite_neg' (fun h => ha h.symm), hρa, I3 a ha]
+
 end KemImpl.Correct.FrodoProof
