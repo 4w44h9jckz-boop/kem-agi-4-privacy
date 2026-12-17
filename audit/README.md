@@ -51,7 +51,8 @@ and `bench/analysis`, `railgun/`, `chain/` (a test chain), the swap drill, the c
     |  read by a person; cited terms become named assumptions        (seams.md S1)
     v
  spec/vcvio   suites as ERCSuite: IND-CCA, ANO-CCA, unlinkability       proved in Lean, ROM
-    |  abstract KEMs; no theorem links them to the byte-level programs (S2)
+    |  abstract KEMs; Link*.lean and SpecSuites.lean put spec/kem's ML-KEM
+    |  and X-Wing in them, the programs within eps_dom (cited)         (S2)
     v
  spec/lean    the protocol over any KEM: lists, deny lists, scanning   proved in Lean
     |

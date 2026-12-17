@@ -26,29 +26,64 @@ Check by hand:
   (`spec/vcvio/Privacy/OpenAno.lean`; Bao and Pan prove a one-stage variant), ML-KEM-768's
   wANO-PCA (`XWingPCA.lean`), the collision resistance of `keyFn` and `hk`
   (`MLKEMCollision.lean`), X25519's strong Diffie-Hellman and ML-KEM-768's C2PRI as used in
-  `spec/vcvio/Privacy/XWingROM.lean`
+  `spec/vcvio/Privacy/XWingROM.lean`, and SHAKE256 as a pseudorandom generator
+  (`SeedPRG.prgAdvantage`, `spec/vcvio/Privacy/SeedPRG.lean`)
+- the values cited for a named term or a hypothesis: `eps_dom` (`mlkemEpsDom`, `xwingEpsDom`)
+  from FIPS 203, Appendix B (Table 4), which bounds by `2^-261` the probability that one matrix
+  entry needs more than 5 SHAKE128 blocks, and the correctness bounds `delta1` and `delta` from
+  FIPS 203, Table 1 (`2^-164.8` for ML-KEM-768 and `2^-174.8` for ML-KEM-1024). Nothing here
+  proves that these values bound the Lean terms (`spec/vcvio/Privacy/LinkMLKEM.lean`,
+  `spec/vcvio/Privacy/SpecSuites.lean`)
 
 ## S2. The VCVio model to the KEMs as bytes
 
-What crosses: `xwingSuite` and `mlkem1024Suite` are suites over abstract KEMs. No theorem relates
-them to `spec/kem/KemSpec`, `spec/kem/KemImpl` or `kem-ct`.
+What crosses: `xwingSuite` and `mlkem1024Suite` are suites over abstract KEMs, and so are the
+theorems of `XWing*.lean`, `OpenAno.lean` and `MLKEMCollision.lean`.
+
+Bridged by: `spec/vcvio` imports `spec/kem` by path. `spec/vcvio/Privacy/Link.lean` proves that
+two core KEMs that agree on every key-generation coin outside a set of probability `eps` have
+IND-CCA and ANO-CCA advantages within `2 eps` and `4 eps` and correctness errors within `eps`, and
+that a program that refines its specification (`RefinesOn`) on a domain that key generation keeps
+meets this with `eps = eps_dom`. `spec/vcvio/Privacy/LinkMLKEM.lean` and
+`spec/vcvio/Privacy/LinkXWing.lean` apply it with `mlkem_refines` and `xwing_refines` (C11) to
+ML-KEM-512, -768 and -1024 and X-Wing. `LinkXWing.lean` also proves that `XWing.det` is the hybrid
+`hybridFn` over ML-KEM-768's specification, X25519 on byte strings and SHA3-256 with draft-06's
+input order and label. From these, `spec/vcvio/Privacy/SpecSuites.lean` builds the suites on the
+specifications and the programs (`xwingSpecSuite`, `mlkem1024SpecSuite`, `mlkem1024ProgSuite`),
+and `spec/vcvio/Privacy/UnlinkabilitySpec.lean` proves unlinkability for them. `eps_dom` is a
+named term, cited and not proved (S1).
+
+Not bridged: X-Wing's programs as one suite (`xwingProg_indcca` and `xwingProg_anocca` take
+independent coins for the halves and leave out the seed's expansion); VCVio's model of FIPS 203's
+internal algorithms in `MLKEMCollision.lean` to `spec/kem`; and `kem-ct`, the Rust printed from
+the programs (S5).
 
 What the model leaves out (`spec/vcvio/README.md`, end of "Proved, assumed and open"):
-- the curve and its encodings: X25519 is a module over a field `F` with a generator `g`
+- the curve and its encodings: in `XWing*.lean`, X25519 is a module over a field `F` with a
+  generator `g`, and the strong Diffie-Hellman route stays there. `SpecSuites.lean` uses X25519 on
+  byte strings as `spec/kem` writes it from RFC 7748, with its correctness a hypothesis (`delta2`)
+  that nothing here proves
 - SHA3-256 itself: a function, or a classical random oracle. The quantum random oracle model is
   not modeled
-- ML-KEM's decryption failures: perfect correctness stands in for them
+- ML-KEM's decryption failures: perfect correctness stands in for them in `xwingSuite`,
+  `mlkem1024Suite`, `OpenAno.lean` and the X25519 route. `XWingErr.lean`, `XWingANOErr.lean`,
+  `SuiteErr.lean`, `SeedPRG.lean` and `SpecSuites.lean` carry a correctness error `KEM.corrErr`
+  instead, bounded by a hypothesis (`delta1`, `delta`) whose value FIPS 203 lists (S1)
 - X-Wing's key generation from one 32-byte seed: in `hybridFn` (`spec/vcvio/Privacy/XWing.lean`)
   each half draws its own coins, while draft-06 expands one seed with SHAKE256 into both halves'
-  keys, and its secret key is that seed. `MLKEMCollision.lean` draws ML-KEM's seeds `d` and `z`
-  uniformly for the same reason
+  keys, and its secret key is that seed. `SeedPRG.lean` and `xwingSpecSuite` cover the expansion,
+  with SHAKE256's advantage as a pseudorandom generator a named term (`SeedPRG.prgAdvantage`) that
+  nothing here proves. `MLKEMCollision.lean` draws ML-KEM's seeds `d` and `z` uniformly, and
+  `xwingProg_indcca` and `xwingProg_anocca` draw the halves' coins independently
 - ML-KEM's hash functions in `MLKEMCollision.lean`: VCVio's model of FIPS 203's internal
   algorithms keeps `G`, `H`, `J`, the PRF, the XOF and the encoding abstract
 
-Check by hand: that `hybridFn`'s combiner input `(ss₁, ss₂, c₂, pk₂)` is draft-06's
-`SHA3-256(ss_M || ss_X || ct_X || pk_X || label)` (`spec/kem/KemSpec/XWing.lean`, `combiner`),
-with the label fixed; and that nothing the model leaves out matters for the cited and proved
-bounds.
+Check by hand: the statements of `Link.lean` (`core`, `Lengths`, `Closed`, `epsDom`), i.e. that
+the core KEM of a byte-level KEM reads its coins and byte strings as the specification does and
+that `eps_dom` is the probability FIPS 203's Appendix B bounds; and that nothing the model leaves
+out matters for the cited and proved bounds. `LinkXWing.lean` proves that `XWing.det`'s combiner
+is SHA3-256 over draft-06's `ss_M || ss_X || ct_X || pk_X || label`, so the combiner's input needs
+no check beyond `spec/kem/KemSpec/XWing.lean` against draft-06 (S3).
 
 ## S3. The standards to the Lean specifications
 
@@ -71,10 +106,13 @@ Bridged by: `mlkem_refines` and `xwing_refines` (`spec/kem/KemImpl/Correct/Main.
 the programs return what `KemSpec` returns, for ML-KEM-512, -768 and -1024 and X-Wing, on every
 input where each entry of the matrix samples within 1,029 SHAKE128 blocks (C11). Both also
 reproduce the same vectors, and decapsulating a flipped ciphertext gives the implicit-rejection key
-(`check-mlkem`, `check-xwing`, in `2026-12-16-kem-ct-families.json`). The Rust printed from the
+(`check-mlkem`, `check-xwing`, in `2026-12-17-kem-ct-families.json`). The Rust printed from the
 programs agrees with libcrux on 1,000 random rounds per KEM. After the caller's checks on the
 lengths, the input checks (`ekCheckProg`, `dkCheckProg`) return what FIPS 203's checks return on
-every input (`mlkem_inputChecks`, C12). The other families are tested only.
+every input (`mlkem_inputChecks`, C12). Of the other families, FrodoKEM's programs with SHAKE
+(FrodoKEM-640, -976 and -1344, salted and ephemeral) are proved to refine `Frodo.det p` on every
+input of the right lengths (`frodo_refines`, `spec/kem/KemImpl/Correct/FrodoKem.lean`, in
+`2026-12-17-kem-ct-families.json`). The AES sets and the other families are tested only.
 
 Check by hand: the statements in `spec/kem/KemSpec/Refine.lean` (`RefinesOn`, `MLKEM.domain`,
 `XWing.domain`) and `spec/kem/KemImpl/Correct/Refine.lean` (`progMLKEM`, `progXWing`): that the

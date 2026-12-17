@@ -9,8 +9,8 @@ since.
 
 | Record | Commit | What it shows | Claims |
 |---|---|---|---|
-| `2026-12-16-lean-spec-check-5.json` | `8e42584` | `spec/lean` and `spec/vcvio` build; every listed theorem and its axioms; the pins of VCVio and Mathlib | C1 to C7 |
-| `2026-12-16-kem-ct-families.json` | `88ae0fc` | `spec/kem` builds with its checks; every vector check; the theorem inventory and axioms, the correctness theorems and the input checks among them; the C printed from the programs under memcheck and the sanitizers | C9 to C12 |
+| `2026-12-17-lean-spec-check.json` | `fad854e` | `spec/lean` and `spec/vcvio` build; every listed theorem and its axioms; the pins of VCVio and Mathlib; the privacy layer's 61 terms (50 proved, 9 assumed, 2 defined) and its 1,070 declarations, each resting only on Lean's standard axioms | C1 to C7 |
+| `2026-12-17-kem-ct-families.json` | `6e82634` | `spec/kem` builds with its checks; every vector check; the theorem inventory and axioms (1,798 theorems, none on `sorryAx`, 28 on `bv_decide`'s axioms), the correctness theorems and the input checks among them, with FrodoKEM's SHAKE parameter sets (`frodo_refines`) added; the C printed from the programs under memcheck and the sanitizers | C9 to C12 |
 | `2026-12-15-kem-ct-rust.json` | `c722a44` | kem-ct against the Lean interpreter, the vectors and libcrux; memcheck with and without the barriers; WebAssembly; speed | C9, C11, C13 |
 | `2026-12-11-kem-loop-bounds-2.json` | `e478505` | the probability that SampleNTT's five blocks fall short, and the other loop bounds | C9 |
 | `2026-12-10-kem-constants.json` | `b538f3b` | the constants of the specifications recomputed from their definitions | C11 (S3) |
@@ -25,10 +25,16 @@ since.
 
 ## The wallet's records on kem-ct
 
-We re-ran the wallet's records (`2026-12-16-*`) and `cargo test` in `wallet/` at `c3eeb13` from
-a clean worktree, after suites `0x01` and `0x03` moved to kem-ct (`c233c93`) and `1592a91`,
-`2f5b88c` and `c722a44` changed `spec/kem/rust/src/lib.rs`. Every check and test passed. The
-earlier records stay in `bench/results/`, and `wallet/README.md` lists them.
+We re-ran the wallet's records and `cargo test` in `wallet/` on kem-ct after suites `0x01` and
+`0x03` moved to it (`c233c93`) and `1592a91`, `2f5b88c` and `c722a44` changed
+`spec/kem/rust/src/lib.rs`. The first run was at `c3eeb13` (the `2026-12-16` records without a
+suffix). The records in the table above are the newest, from later the same day:
+`2026-12-16-kem-differential-2.json`, `2026-12-16-wallet-scenarios-2.json` and
+`2026-12-16-e2e-2.json` at `a2b30ea`, `2026-12-16-erc-behaviour-tests-2.json` at `96aa4ea`,
+`2026-12-16-wallet-cargo-test-2.json` at `e2df343`, `2026-12-16-vectors-regenerated.json` at
+`2d0b411` and `2026-12-16-wallet-suites-2.json` at `13ffd48`, each from a clean worktree. The
+differential trace is still the one at `c3eeb13`. Every check and test in these records passed.
+The earlier records stay in `bench/results/`, and `wallet/README.md` lists them.
 
 ## Re-running
 

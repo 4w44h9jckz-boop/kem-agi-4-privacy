@@ -22,14 +22,16 @@ TOP = ("spec/", "wallet/", "erc/", "bench/", "audit/", "chain/", "railgun/", "ba
 
 # the correctness proofs: no program, printer or script imports or reads them
 PROOFS = [":(exclude)spec/kem/KemImpl/Correct", ":(exclude)spec/kem/KemSpec/Refine.lean",
-          ":(exclude)spec/kem/CT/Logic.lean"]
+          ":(exclude)spec/kem/KemSpec/FrodoRefine.lean", ":(exclude)spec/kem/CT/Logic.lean"]
 
-# record: the files it ran on, relative to the repository root
+# record: the files it ran on, relative to the repository root (the spec/kem sets as in spec/kem/check.py;
+# spec/kem/rust/wasm_record.py writes its own record and is read by neither record.py nor the crate)
 RECORDS = {
-    "2026-12-16-lean-spec-check-5.json": ["spec/lean", "spec/vcvio", ":(exclude)*.md"],
-    "2026-12-16-kem-ct-families.json": ["spec/kem", ":(exclude)*.md", ":(exclude)spec/kem/analysis",
+    "2026-12-17-lean-spec-check.json": ["spec/lean", "spec/vcvio", ":(exclude)*.md"],
+    "2026-12-17-kem-ct-families.json": ["spec/kem", ":(exclude)*.md", ":(exclude)spec/kem/analysis",
                                         ":(exclude)spec/kem/check.py", ":(exclude)spec/kem/rust"],
-    "2026-12-15-kem-ct-rust.json": ["spec/kem/rust", ":(exclude)spec/kem/rust/*.md", "spec/kem/CT",
+    "2026-12-15-kem-ct-rust.json": ["spec/kem/rust", ":(exclude)spec/kem/rust/*.md", ":(exclude)spec/kem/rust/anneal",
+                                    ":(exclude)spec/kem/rust/wasm_record.py", "spec/kem/CT",
                                     "spec/kem/KemSpec", "spec/kem/KemImpl", "spec/kem/KemCheck/EmitRust.lean",
                                     *PROOFS],
     "2026-12-11-kem-loop-bounds-2.json": ["spec/kem/analysis/bounds.py", "spec/kem/KemImpl", *PROOFS],
