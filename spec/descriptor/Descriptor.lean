@@ -1,0 +1,14 @@
+/-
+Descriptor.lean -- a Lean specification of the delivery descriptor draft
+(erc/erc-delivery-descriptor.md). See README.md for what each module states and proves.
+-/
+import Descriptor.Bytes
+import Descriptor.Types
+import Descriptor.Forms
+import Descriptor.Schema
+import Descriptor.Rules
+import Descriptor.Envelope
+import Descriptor.Receiver
+import Descriptor.Sender
+import Descriptor.Examples
+import Descriptor.Json
