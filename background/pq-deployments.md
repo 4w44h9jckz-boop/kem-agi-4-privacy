@@ -1,11 +1,11 @@
 # Post-quantum KEMs elsewhere: deployments, roadmaps and changes so far
 
-This note records what other organizations have deployed for post-quantum key agreement, what
-governments ask for, what blockchain and privacy projects have published, and how the KEM
-changes made so far went. It closes with what that record means for payments encrypted
-to long-lived keys and stored onchain. Sources were read on 2026-12-09. Numbers from them are
-quoted with their source and were not re-measured here. A claim marked "not re-checked" was
-taken from a research summary and not read again in its primary source.
+In this note we record what other organizations have deployed for post-quantum key agreement,
+what governments ask for, what blockchain and privacy projects have published, and how the KEM
+changes made so far went. We close with what that record means for payments encrypted to
+long-lived keys and stored onchain. We read the sources on 2026-12-09. Numbers from them are
+quoted with their source and were not re-measured here. A claim marked "not re-checked" was taken
+from a research summary and not read again in its primary source.
 
 ## 1. What has been deployed
 
@@ -27,12 +27,14 @@ group, X25519MLKEM768, carries nearly all of it.
 | OpenPGP | ML-KEM-768+X25519 (algorithm 35, MUST), ML-KEM-1024+X448 (36, SHOULD) | n/a | RFC 9980, June 2026 | [RFC 9980](https://www.rfc-editor.org/rfc/rfc9980.txt) |
 | XMTP | X-Wing draft-06 with ML-KEM-768 for the outer wrapper of MLS Welcome messages, which carry the group secrets; messages inside a group stay on X25519 | not stated | live; date not checked | [XMTP security](https://xmtp.org/protocol/security) |
 
-Two patterns matter here. Interactive protocols chose ML-KEM-768, the web because one key share
-has to fit in the first handshake message. Systems that encrypt to keys published for a long
-time went higher: iMessage registers Kyber-1024 keys, and OpenPGP defines ML-KEM-1024+X448 next
-to its mandatory ML-KEM-768+X25519. And every system that encrypts to a published key carries the
-KEM's identity in the key: Signal's key type bytes, OpenPGP's algorithm IDs, HPKE's KEM IDs.
-ERC-5564's `schemeId` and the draft's suite ids play the same role.
+Two patterns matter here:
+- interactive protocols chose ML-KEM-768, the web because one key share has to fit in the first
+  handshake message, while systems that encrypt to keys published for a long time went higher.
+  iMessage registers Kyber-1024 keys, and OpenPGP defines ML-KEM-1024+X448 next to its mandatory
+  ML-KEM-768+X25519
+- every system that encrypts to a published key carries the KEM's identity in the key, in
+  Signal's key type bytes, OpenPGP's algorithm IDs and HPKE's KEM IDs. ERC-5564's `schemeId` and
+  the draft's suite ids play the same role
 
 Not re-checked: Firefox has offered X25519MLKEM768 by default since late 2024, and Mozilla
 reported 52% of Firefox TLS handshakes protected on 3 Dec 2026 (its page refused our fetch).
@@ -55,8 +57,8 @@ They agree on ML-KEM. They differ on hybrids and on ML-KEM-768 against ML-KEM-10
 Two lines speak to agility directly. OMB M-26-15 asks that the scheme to use be "specified in
 external configuration files, not compiled into the application binary". The EU roadmap says
 agility "must not be confused with a requirement to negotiate the cipher suite during protocol
-execution; the latter often leads to downgrade attacks". The second fits a stealth payment,
-which has no negotiation at all.
+execution; the latter often leads to downgrade attacks". Note that the second fits a stealth
+payment, which has no negotiation at all.
 
 Not re-checked: ANSSI prefers security level 5 and stresses hybrids for protection lasting past
 2030; the Netherlands recommends ML-KEM-1024; Australia's ASD recommends ML-KEM-1024 and plans to
@@ -65,9 +67,9 @@ end-2031.
 
 ## 3. Blockchains and privacy protocols
 
-Among the projects checked, one privacy chain runs a post-quantum KEM on its mainnet: Abelian,
-since 2022, with the pre-standard Kyber768 and no elliptic-curve half. Everything else is drafts,
-proofs of concept, pre-mainnet networks and plans.
+Among the projects we checked, Abelian is the one privacy chain that runs a post-quantum KEM on
+its mainnet, since 2022, with the pre-standard Kyber768 and no elliptic-curve half. Everything else
+is drafts, proofs of concept, pre-mainnet networks and plans.
 
 | Project | What is published | Status | Source |
 |---|---|---|---|
@@ -81,7 +83,7 @@ proofs of concept, pre-mainnet networks and plans.
 | Firo | its project steward lists "attaching a post-quantum KEM sidecar to current encryption paths" among interim options; a later post in the thread says Spark "is not yet PQ secure" | forum discussion | [Firo forum](https://forum.firo.org/t/firo-s-future-private-digital-money-in-a-post-quantum-world/4260) |
 | Aztec | "full PQ security by the end of 2027" (3 Dec 2026) | goal | [Aztec](https://aztec.network/blog/accelerating-post-quantum-aztec) |
 
-Signatures are further along than encryption in every project checked. The KEMs named for
+Signatures are further along than encryption in every project we checked. The KEMs named for
 encryption differ more than on the web: ML-KEM-768 with an elliptic curve (ERC-8441, ZKNOX),
 ML-KEM-768 alone (Logos, the Tachyon sketch), pre-standard Kyber768 alone (Abelian), a hybrid
 with the Kopis-based Xiphos (the Zcash draft, which keeps diversified addresses), and isogenies in
@@ -95,22 +97,22 @@ to ML-KEM, and OpenSSH's change from sntrup761 to ML-KEM.
 - Chrome switched codepoints in one release. Google gave two reasons for not offering both:
   keeping Kyber "risks ossification", and it is "too big" to send two post-quantum key shares
   ([Google, 13 Sep 2024](https://security.googleblog.com/2024/09/a-new-path-for-kyber-on-web.html)).
-  Go removed the draft one release after enabling it.
-- servers carried the overlap: they had to accept both codepoints while old clients updated. The
-  IETF marked the draft codepoints obsolete in RFC 10024 in August 2026, about two years after
-  Chrome dropped them.
+  Go removed the draft one release after enabling it
+- servers carried the overlap, since they had to accept both codepoints while old clients
+  updated. The IETF marked the draft codepoints obsolete in RFC 10024 in August 2026, about two
+  years after Chrome dropped them
 - OpenSSH changed its default and kept sntrup761. It then added warnings when a connection
   negotiates key agreement that is not post-quantum, "due to the risk of 'store now, decrypt
-  later' attacks" ([release notes](https://www.openssh.org/releasenotes.html)).
+  later' attacks" ([release notes](https://www.openssh.org/releasenotes.html))
 - Signal lets SPQR downgrade, so that a new client can still talk to an old one, and stops a
-  middleman from forcing it: the SPQR data is covered by "the message-wide authentication code"
-  ([Signal](https://signal.org/blog/spqr/)).
-- no deployment checked has removed a post-quantum KEM. Only classical algorithms and pre-standard
-  drafts were removed.
+  middleman from forcing it, since the SPQR data is covered by
+  "the message-wide authentication code" ([Signal](https://signal.org/blog/spqr/))
+- no deployment we checked has removed a post-quantum KEM. Only classical algorithms and
+  pre-standard drafts were removed
 
-The slow side is always the one that holds keys or serves others. Clients changed in a release;
-about 15% of the origins Cloudflare connects to used hybrid ML-KEM in September 2026. Earlier
-transitions show the same spread:
+The slow side is always the one that holds keys or serves others. Clients changed in a release,
+while about 15% of the origins Cloudflare connects to used hybrid ML-KEM in September 2026.
+Earlier transitions show the same spread:
 
 | Transition | From decision to enforcement | Source |
 |---|---|---|
@@ -121,21 +123,21 @@ transitions show the same spread:
 
 ## 5. What this means for onchain payments
 
-This section is our reading of the record above, not a claim any source makes.
+This section is our own reading of the record above, and none of the sources makes these claims.
 
 - TLS and SSH could switch quickly because their keys are ephemeral and every connection
   negotiates again. Signal and OpenPGP can ratchet forward or re-encrypt. A payment posted
   onchain can do neither, so the scheme used when it is posted protects it for as long as the
-  chain exists, and a KEM change protects future payments only.
+  chain exists, and a KEM change protects future payments only
 - every store-and-forward system above puts the KEM's identity in the published key and gives a
-  change a new identifier. The draft's suite ids do the same.
+  change a new identifier. The draft's suite ids do the same
 - a receiver's registration plays the role the server plays on the web, so receivers are the
   slow side. ERC-8441 measured 964,737 gas for a first registration. Wallets that register a new
-  suite when they update, as Signal clients upload new prekeys, would shorten the slow side.
+  suite when they update, as Signal clients upload new prekeys, would shorten the slow side
 - a sender has no handshake to protect. What the receiver registered is the only authenticated
   statement of what it accepts, so the registration sets the downgrade policy. This matches the
-  EU roadmap's warning about negotiation and the draft's sender rules.
+  EU roadmap's warning about negotiation and the draft's sender rules
 - iMessage and OpenPGP define level-5 options for keys that stay published, and NSA allows only
-  ML-KEM-1024. The draft already lists ML-KEM-1024 as suite `0x03`.
+  ML-KEM-1024. The draft already lists ML-KEM-1024 as suite `0x03`
 - TLS needs only IND-CCA from a KEM. A stealth payment also needs the ciphertext not to point at
-  its receiver (`kems.md`), so each new suite needs that anonymity result before it is listed.
+  its receiver (`kems.md`), so each new suite needs that anonymity result before it is listed
