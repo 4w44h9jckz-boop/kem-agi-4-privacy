@@ -1,4 +1,5 @@
 import KemImpl.Correct.FrodoMatrix
+import KemImpl.Correct.KpkePrf
 
 /-!
 # FrodoKEM with SHAKE: the programs refine the specification
@@ -13,7 +14,8 @@ namespace KemImpl.Correct.FrodoProof
 open CT KemImpl.Frodo
 open KemSpec.Frodo (Params)
 open KemImpl.Correct.KSponge (run_fshake KSpongeNames spongeVars)
-open KemImpl.Correct.KPKE (bytesOf_append bytesOf_congr' cell_of_arr bytesOf_extract)
+open KemImpl.Correct.KPKE (bytesOf_append bytesOf_congr' cell_of_arr bytesOf_extract run_memEq
+  memEq_wa run_cmovArr)
 
 /-- What the proofs use of a SHAKE parameter set. -/
 structure ShakeOK (p : Params) : Prop where
@@ -915,5 +917,397 @@ theorem encaps_correct (p : Params) (h : ShakeOK p) (pk c : KemSpec.Bytes)
     rw [z4 _ (by decide) (by decide) (by decide), t3 _ (by decide), s3 _ (by decide)]
   rw [KPKE.bytesOf_of_arr hct9, hct, z1]
   exact ⟨rfl, rfl⟩
+
+/-! ## Decapsulation -/
+
+/-- The specification's `M = C - B' S` from the program's entries. -/
+theorem m_eq (p : Params) (hD : p.D = 15 ∨ p.D = 16) (hnb : p.nbar = 8) (Cm Bp : Array Nat)
+    (stB : KemSpec.Bytes) (Mc : Nat → Nat) (hCm : Cm.size = 64) (hst : stB.size = 2 * (8 * p.n))
+    (hM : ∀ i < 8, ∀ j < 8, Mc (8 * i + j) = (Cm[8 * i + j]! + p.q -
+      nsum (fun k => Bp[i * p.n + k]! * (KemSpec.Frodo.words16 stB)[j * p.n + k]!) p.n % p.q) %
+        p.q) :
+    (Array.ofFn (n := 64) fun k => Mc k) = KemSpec.Frodo.matSub p Cm (KemSpec.Frodo.matMul p Bp
+      ((KemSpec.Frodo.transpose (KemSpec.Frodo.decodeST stB) p.nbar p.n).map
+        (KemSpec.Frodo.toZq p)) p.nbar p.n p.nbar) := by
+  rw [hnb]
+  apply Array.ext
+  · simp [size_matSub, size_matMul, hCm]
+  intro k h1 _
+  simp only [Array.size_ofFn] at h1
+  rw [Array.getElem_ofFn]
+  show Mc k = _
+  rw [← getElem!_pos _ k (by simp [size_matSub, size_matMul, hCm]; omega)]
+  obtain ⟨i, j, hi, hj, rfl⟩ : ∃ i j, i < 8 ∧ j < 8 ∧ k = 8 * i + j :=
+    ⟨k / 8, k % 8, by omega, Nat.mod_lt _ (by omega), by omega⟩
+  rw [matSub_get _ _ _ _ (by omega) (by simp [size_matMul]; omega)]
+  have hmm := matMul_get p Bp ((KemSpec.Frodo.transpose (KemSpec.Frodo.decodeST stB) 8 p.n).map
+    (KemSpec.Frodo.toZq p)) 8 p.n 8 i j hi hj
+  rw [show i * 8 + j = 8 * i + j by omega] at hmm
+  rw [hmm, hM i hi j hj]
+  have hN : nsum (fun k => Bp[i * p.n + k]! * (KemSpec.Frodo.words16 stB)[j * p.n + k]!) p.n % p.q =
+      nsum (fun k => Bp[i * p.n + k]! * ((KemSpec.Frodo.transpose (KemSpec.Frodo.decodeST stB) 8
+        p.n).map (KemSpec.Frodo.toZq p))[k * 8 + j]!) p.n % p.q := by
+    apply nsum_mod
+    intro t ht
+    have hjt := row_lt p.n j t hj ht
+    rw [getElem!_map' _ _ _ (by simp [size_transpose]; omega), transpose_get _ _ _ _ _ ht hj,
+      decodeST_get p hD _ _ (by rw [hst]; omega), Nat.mul_mod_mod]
+  rw [hN]
+
+theorem ofFn_of_get (N : Nat) (X : Array Nat) (hX : X.size = N) (f : Nat → Word)
+    (h : ∀ k < N, (f k).toNat = X[k]!) : (Array.ofFn (n := N) fun k => (f k).toNat) = X := by
+  apply Array.ext (by simp [hX])
+  intro i h1 h2
+  simp only [Array.getElem_ofFn]
+  simp only [Array.size_ofFn] at h1
+  rw [h i h1, getElem!_pos X i h2]
+
+theorem ofFn_beq_iff (N : Nat) (f g : Nat → Word) :
+    ((Array.ofFn (n := N) fun k => (f k).toNat) == (Array.ofFn (n := N) fun k => (g k).toNat)) =
+      true ↔ ∀ j < N, f j = g j := by
+  rw [beq_iff_eq]
+  constructor
+  · intro h j hj
+    have := congrArg (fun X : Array Nat => X.getD j 0) h
+    simp [Array.getD, hj] at this
+    exact UInt64.toNat_inj.mp this
+  · intro h
+    congr 1
+    funext k
+    rw [h k k.isLt]
+
+theorem decaps_eq (p : Params) (h : ShakeOK p) : KemImpl.Frodo.decaps p = block [
+    unpack p.D "ct" 0 "Bp" (8 * p.n),
+    unpack p.D "ct" p.c1Bytes "Cm" (8 * 8),
+    forR "i0" 0 (cN (p.n * 8)) (block [
+      ld "w_lo" "sk_ST" (v "i0" <<< 1),
+      ld "w_hi" "sk_ST" ((v "i0" <<< 1) + 1),
+      st "ST" (v "i0") (v "w_lo" ||| (v "w_hi" <<< 8))]),
+    forR "i0" 0 (cN 8) (dmBody p),
+    copyArr "cp_" "gin" "pkh" p.lenSec 0 0,
+    decode p "M" "gin" p.lenSec,
+    copyArr "cp_" "gin" "ct" p.lenSalt (2 * p.lenSec) (p.c1Bytes + p.c2Bytes),
+    encryptCore p,
+    memEq "cp_" "ok1" "Bp" "Bpp" (8 * p.n),
+    memEq "cp_" "ok2" "Cm" "Cpp" (8 * 8),
+    copyArr "cp_" "kh" "sk_s" p.lenSec 0 0,
+    copyArr "cp_" "kp" "g" p.lenSec 0 p.lenSE,
+    cmovArr "cp_" (v "ok1" &&& v "ok2") "kh" "kp" p.lenSec,
+    copyArr "cp_" "fin" "ct" p.ctBytes 0 0,
+    copyArr "cp_" "fin" "kh" p.lenSec p.ctBytes 0,
+    shake p "fin" 0 (p.ctBytes + p.lenSec) "ss" 0 p.lenSec] := by
+  unfold KemImpl.Frodo.decaps
+  simp only [h.nbar]
+  rfl
+
+/-- The specification's `M = C - B' S` of decapsulation, from the ciphertext and the `S^T` field. -/
+def decM (p : Params) (ct stB : KemSpec.Bytes) : Array Nat :=
+  KemSpec.Frodo.matSub p (KemSpec.Frodo.unpack p (ct.slice p.c1Bytes p.c2Bytes) (p.nbar * p.nbar))
+    (KemSpec.Frodo.matMul p (KemSpec.Frodo.unpack p (ct.slice 0 p.c1Bytes) (p.nbar * p.n))
+      ((KemSpec.Frodo.transpose (KemSpec.Frodo.decodeST stB) p.nbar p.n).map (KemSpec.Frodo.toZq p))
+      p.nbar p.n p.nbar)
+
+theorem get_copyArr (pfx : String) (dst src : Arr) (n dO sO : Nat) (x : Var)
+    (hx1 : x ≠ pfx ++ "i") (hx2 : x ≠ pfx ++ "x") (σ : State) :
+    (run (copyArr pfx dst src n dO sO) σ).get x = σ.get x :=
+  run_get_of_not_mem _ x (fun hm => by
+    rcases wv_copyArr pfx dst src n dO sO x hm with e | e
+    · exact hx1 e
+    · exact hx2 e) σ
+
+theorem and01 (P Q : Prop) [Decidable P] [Decidable Q] :
+    ((if P then (1 : Word) else 0) &&& (if Q then 1 else 0)) = if P ∧ Q then 1 else 0 := by
+  by_cases hP : P <;> by_cases hQ : Q <;> simp [hP, hQ]
+
+/-- Decapsulation, the program's side, from the five input fields. -/
+theorem run_decaps (p : Params) (h : ShakeOK p) (σ0 : State) (ct s0 pkI stI pkhI : KemSpec.Bytes)
+    (hct : ct.size = p.ctBytes) (hs0 : s0.size = p.lenSec) (hpkI : pkI.size = p.pkBytes)
+    (hstI : stI.size = 2 * p.n * 8) (hpkhI : pkhI.size = p.lenSec)
+    (i1b : bytesOf σ0 "ct" 0 ct.size = ct) (i1i : IsBytes σ0 "ct" 0 ct.size)
+    (i2b : bytesOf σ0 "sk_s" 0 s0.size = s0) (i2i : IsBytes σ0 "sk_s" 0 s0.size)
+    (i3b : bytesOf σ0 "pk" 0 pkI.size = pkI) (i3i : IsBytes σ0 "pk" 0 pkI.size)
+    (i4b : bytesOf σ0 "sk_ST" 0 stI.size = stI) (i4i : IsBytes σ0 "sk_ST" 0 stI.size)
+    (i5b : bytesOf σ0 "pkh" 0 pkhI.size = pkhI) (i5i : IsBytes σ0 "pkh" 0 pkhI.size)
+    (e : Array Nat × Array Nat × KemSpec.Bytes)
+    (he : KemSpec.Frodo.encryptFrom p (pkI.slice 0 16) (pkI.slice 16 (p.pkBytes - 16)) pkhI
+      (KemSpec.Frodo.bytesOfBitsLE (KemSpec.Frodo.decode p (decM p ct stI)))
+      (ct.slice (p.c1Bytes + p.c2Bytes) p.lenSalt) = e) :
+    bytesOf (run (KemImpl.Frodo.decaps p) σ0) "ss" 0 p.lenSec =
+      p.shake (ct.slice 0 p.c1Bytes ++ ct.slice p.c1Bytes p.c2Bytes ++
+        ct.slice (p.c1Bytes + p.c2Bytes) p.lenSalt ++
+        (if (KemSpec.Frodo.unpack p (ct.slice 0 p.c1Bytes) (p.nbar * p.n) == e.1 &&
+            KemSpec.Frodo.unpack p (ct.slice p.c1Bytes p.c2Bytes) (p.nbar * p.nbar) == e.2.1) = true
+          then e.2.2 else s0)) p.lenSec := by
+  have hD := h.D; have hn := h.n; have hse := h.se; have hsec := h.sec; have hsalt := h.salt
+  have hB := h.B
+  have hDn := Dn_lt p h
+  have hpkB := pkBytes_eq p h
+  have hc1 := c1Bytes_eq p h
+  have hc2 := c2Bytes_eq p h
+  have hctB : p.ctBytes = p.D * p.n + p.D * 8 + p.lenSalt := by
+    unfold Params.ctBytes; rw [hc1, hc2]
+  have hD8 : p.D * 8 ≤ 128 := by rcases hD with e | e <;> rw [e] <;> omega
+  have hq : 0 < p.q := by unfold Params.q; exact Nat.two_pow_pos _
+  have hcsl : ∀ off len, off + len ≤ ct.size → bytesOf σ0 "ct" off len = ct.slice off len :=
+    fun off len hl => input_slice σ0 "ct" ct i1b off len hl
+  have hib : ∀ off len, off + len ≤ ct.size → IsBytes σ0 "ct" off len := fun off len hl => by
+    have := isBytes_sub σ0 "ct" 0 _ off len i1i hl; rwa [Nat.zero_add] at this
+  rw [decaps_eq p h]
+  rw [run_block_cons, run_block_cons, run_block_cons, run_block_cons, run_block_cons,
+    run_block_cons, run_block_cons, run_block_cons, run_block_cons, run_block_cons,
+    run_block_cons, run_block_cons, run_block_cons, run_block_cons, run_block_cons]
+  rw [show ∀ τ, run (block [shake p "fin" 0 (p.ctBytes + p.lenSec) "ss" 0 p.lenSec]) τ =
+    run (shake p "fin" 0 (p.ctBytes + p.lenSec) "ss" 0 p.lenSec) τ from fun _ => rfl]
+  -- B' = Unpack(c1), C = Unpack(c2)
+  obtain ⟨u1, u2, u3⟩ := run_unpack p hD "ct" 0 "Bp" p.n (by decide) σ0 (by omega)
+    (hib 0 _ (by omega))
+  rw [hcsl 0 _ (by omega), ← hc1] at u1
+  generalize run (unpack p.D "ct" 0 "Bp" (8 * p.n)) σ0 = σ1 at u1 u2 u3 ⊢
+  have hct1 : σ1.arr "ct" = σ0.arr "ct" := u3 _ (by decide)
+  obtain ⟨v1, v2, v3⟩ := run_unpack p hD "ct" p.c1Bytes "Cm" 8 (by decide) σ1 (by omega)
+    (fun i hi => by rw [cell_of_arr hct1]; exact hib p.c1Bytes (p.D * 8) (by omega) i hi)
+  rw [KPKE.bytesOf_of_arr hct1, hcsl _ _ (by omega), ← hc2] at v1
+  generalize run (unpack p.D "ct" p.c1Bytes "Cm" (8 * 8)) σ1 = σ2 at v1 v2 v3 ⊢
+  -- S^T as words
+  have hst2 : σ2.arr "sk_ST" = σ0.arr "sk_ST" := by rw [v3 _ (by decide), u3 _ (by decide)]
+  obtain ⟨w1, w2⟩ := run_stWords (p.n * 8) (by omega) σ2 (fun i hi => by
+    rw [cell_of_arr hst2]; exact i4i i (by omega))
+  generalize run (forR "i0" 0 (cN (p.n * 8)) (block [
+      ld "w_lo" "sk_ST" (v "i0" <<< 1),
+      ld "w_hi" "sk_ST" ((v "i0" <<< 1) + 1),
+      st "ST" (v "i0") (v "w_lo" ||| (v "w_hi" <<< 8))])) σ2 = σ3 at w1 w2 ⊢
+  have hBpv : ∀ k < 8 * p.n, (σ3.cell "Bp" k).toNat =
+      (KemSpec.Frodo.unpack p (ct.slice 0 p.c1Bytes) (p.nbar * p.n))[k]! := fun k hk => by
+    rw [cell_of_arr (w2 _ (by decide)), cell_of_arr (v3 _ (by decide)), u1 k hk, h.nbar]
+  have hCmv : ∀ k < 64, (σ3.cell "Cm" k).toNat =
+      (KemSpec.Frodo.unpack p (ct.slice p.c1Bytes p.c2Bytes) (p.nbar * p.nbar))[k]! := fun k hk => by
+    rw [cell_of_arr (w2 _ (by decide)), v1 k hk, h.nbar]
+  have hSTv : ∀ k < p.n * 8, (σ3.cell "ST" k).toNat = (KemSpec.Frodo.words16 stI)[k]! :=
+    fun k hk => by
+      rw [w1 k hk, words16_get _ _ (by omega), ← i4b, cell_byte_toNat _ _ _ _ _ i4i (by omega),
+        cell_byte_toNat _ _ _ _ _ i4i (by omega), Nat.zero_add, Nat.zero_add, cell_of_arr hst2,
+        cell_of_arr hst2]
+  -- M = C - B' S
+  have hCm3 : ∀ k < 64, (σ3.cell "Cm" k).toNat < p.q := fun k hk => by
+    rw [hCmv k hk]; exact (unpack_get p _ _ k (by rw [h.nbar]; omega)).2
+  obtain ⟨x1, x2⟩ := run_dmLoop p hD (by omega) σ3 hCm3
+  generalize run (forR "i0" 0 (cN 8) (dmBody p)) σ3 = σ4 at x1 x2 ⊢
+  have hM : (Array.ofFn (n := 64) fun k => (σ4.cell "M" k).toNat) = decM p ct stI := by
+    unfold decM
+    apply m_eq p hD h.nbar (KemSpec.Frodo.unpack p (ct.slice p.c1Bytes p.c2Bytes) (p.nbar * p.nbar))
+      (KemSpec.Frodo.unpack p (ct.slice 0 p.c1Bytes) (p.nbar * p.n)) stI
+      (fun k => (σ4.cell "M" k).toNat) (by unfold KemSpec.Frodo.unpack; simp [h.nbar])
+      (by rw [hstI]; omega)
+    intro i hi j hj
+    show (σ4.cell "M" (8 * i + j)).toNat = _
+    have hN : nsum (fun k => (σ3.cell "Bp" (i * p.n + k)).toNat *
+        (σ3.cell "ST" (j * p.n + k)).toNat) p.n = nsum (fun k =>
+          (KemSpec.Frodo.unpack p (ct.slice 0 p.c1Bytes) (p.nbar * p.n))[i * p.n + k]! *
+          (KemSpec.Frodo.words16 stI)[j * p.n + k]!) p.n :=
+      nsum_congr _ _ _ (fun k hk => by
+        have h1 := row_lt p.n i k hi hk
+        have h2 := row_lt p.n j k hj hk
+        rw [hBpv _ h1, hSTv _ (by omega)])
+    rw [x1 i hi j hj, hCmv _ (by omega), hN]
+  -- gin = pkh || u' || salt, u' = Decode(M)
+  have hpkh4 : σ4.arr "pkh" = σ0.arr "pkh" := by
+    rw [x2 _ (by decide), w2 _ (by decide), v3 _ (by decide), u3 _ (by decide)]
+  obtain ⟨y1, y2, y3⟩ := run_copyArr "cp_" "gin" "pkh" p.lenSec 0 0 (by decide) (by omega)
+    (by omega) σ4
+  generalize run (copyArr "cp_" "gin" "pkh" p.lenSec 0 0) σ4 = σ5 at y1 y2 y3 ⊢
+  have hM5 : ∀ k, σ5.cell "M" k = σ4.cell "M" k := fun k => cell_of_arr (y3 _ (by decide)) k
+  have hMq : ∀ k < 64, (σ5.cell "M" k).toNat < 2 ^ p.D := fun k hk => by
+    obtain ⟨i, j, hi, hj, rfl⟩ : ∃ i j, i < 8 ∧ j < 8 ∧ k = 8 * i + j :=
+      ⟨k / 8, k % 8, by omega, Nat.mod_lt _ (by omega), by omega⟩
+    rw [hM5, x1 i hi j hj]; exact Nat.mod_lt _ hq
+  obtain ⟨z1, z2, z3, z4⟩ := run_decode p hB hD h.nbar "M" "gin" p.lenSec (by decide) σ5 (by omega)
+    hMq
+  have hM5' : (Array.ofFn (n := 64) fun k => (σ5.cell "M" k).toNat) = decM p ct stI := by
+    rw [← hM]; simp only [hM5]
+  rw [hM5', ← hsec] at z1
+  rw [← hsec] at z2 z3
+  generalize run (decode p "M" "gin" p.lenSec) σ5 = σ6 at z1 z2 z3 z4 ⊢
+  obtain ⟨r1, r2, r3⟩ := run_copyArr "cp_" "gin" "ct" p.lenSalt (2 * p.lenSec)
+    (p.c1Bytes + p.c2Bytes) (by decide) (by omega) (by omega) σ6
+  generalize run (copyArr "cp_" "gin" "ct" p.lenSalt (2 * p.lenSec) (p.c1Bytes + p.c2Bytes)) σ6 = σ7
+    at r1 r2 r3 ⊢
+  have hct6 : σ6.arr "ct" = σ0.arr "ct" := by
+    rw [z4 _ (by decide), y3 _ (by decide), x2 _ (by decide), w2 _ (by decide), v3 _ (by decide),
+      u3 _ (by decide)]
+  have hpk7 : σ7.arr "pk" = σ0.arr "pk" := by
+    rw [r3 _ (by decide), z4 _ (by decide), y3 _ (by decide), x2 _ (by decide), w2 _ (by decide),
+      v3 _ (by decide), u3 _ (by decide)]
+  have hg1 : bytesOf σ7 "gin" 0 p.lenSec = pkhI := by
+    rw [← i5b, hpkhI]
+    exact bytesOf_congr' (fun i hi => by
+      rw [r2 _ (Or.inl (by omega)), z3 _ (Or.inl (by omega)), y1 i hi, cell_of_arr hpkh4])
+  have hg2 : bytesOf σ7 "gin" p.lenSec p.lenSec =
+      KemSpec.Frodo.bytesOfBitsLE (KemSpec.Frodo.decode p (decM p ct stI)) := by
+    rw [← z1]; exact bytesOf_congr' (fun i hi => r2 _ (Or.inl (by omega)))
+  have hg3 : bytesOf σ7 "gin" (2 * p.lenSec) p.lenSalt =
+      ct.slice (p.c1Bytes + p.c2Bytes) p.lenSalt := by
+    rw [← hcsl _ _ (by omega)]
+    exact bytesOf_congr' (fun i hi => by rw [r1 i hi, cell_of_arr hct6])
+  have hgb : IsBytes σ7 "gin" 0 (2 * p.lenSec + p.lenSalt) := by
+    intro i hi
+    rcases Nat.lt_or_ge i p.lenSec with h1 | h1
+    · rw [r2 _ (Or.inl (by omega)), z3 _ (Or.inl (by omega)), y1 i h1, cell_of_arr hpkh4]
+      exact i5i i (by omega)
+    rcases Nat.lt_or_ge i (2 * p.lenSec) with h2 | h2
+    · rw [r2 _ (Or.inl (by omega)), show 0 + i = p.lenSec + (i - p.lenSec) by omega]
+      exact z2 (i - p.lenSec) (by omega)
+    · rw [show 0 + i = 2 * p.lenSec + (i - 2 * p.lenSec) by omega, r1 _ (by omega),
+        cell_of_arr hct6]
+      have := i1i (p.c1Bytes + p.c2Bytes + (i - 2 * p.lenSec)) (by omega)
+      rw [Nat.zero_add] at this; exact this
+  have hpsl : ∀ off len, off + len ≤ pkI.size → bytesOf σ0 "pk" off len = pkI.slice off len :=
+    fun off len hl => input_slice σ0 "pk" pkI i3b off len hl
+  have hp1 : bytesOf σ7 "pk" 0 16 = pkI.slice 0 16 := by
+    rw [KPKE.bytesOf_of_arr hpk7, hpsl _ _ (by omega)]
+  have hp2 : bytesOf σ7 "pk" 16 (p.D * p.n) = pkI.slice 16 (p.pkBytes - 16) := by
+    rw [KPKE.bytesOf_of_arr hpk7, hpsl _ _ (by omega), hpkB, Nat.add_sub_cancel_left]
+  have hpa : IsBytes σ7 "pk" 0 16 := fun i hi => by
+    rw [cell_of_arr hpk7]; exact i3i i (by omega)
+  have hpb : IsBytes σ7 "pk" 16 (p.D * p.n) := fun i hi => by
+    rw [cell_of_arr hpk7]; have := i3i (16 + i) (by omega); rw [Nat.zero_add] at this; exact this
+  -- B'', C', k'
+  obtain ⟨E1, E2, E3, E4, E5, E6, E7⟩ :=
+    run_encryptCore p h σ7 _ _ _ _ _ hg1 hg2 hg3 hgb hp1 hp2 hpa hpb
+  rw [he] at E1 E2 E3
+  generalize run (encryptCore p) σ7 = σ8 at E1 E2 E3 E4 E5 E6 E7 ⊢
+  have hBp8 : ∀ k, σ8.cell "Bp" k = σ3.cell "Bp" k := fun k => by
+    rw [cell_of_arr (E7 _ (by decide)), cell_of_arr (r3 _ (by decide)),
+      cell_of_arr (z4 _ (by decide)), cell_of_arr (y3 _ (by decide)),
+      cell_of_arr (x2 _ (by decide))]
+  have hCm8 : ∀ k, σ8.cell "Cm" k = σ3.cell "Cm" k := fun k => by
+    rw [cell_of_arr (E7 _ (by decide)), cell_of_arr (r3 _ (by decide)),
+      cell_of_arr (z4 _ (by decide)), cell_of_arr (y3 _ (by decide)),
+      cell_of_arr (x2 _ (by decide))]
+  -- B' = B''? C = C'?
+  have Q1 := run_memEq "cp_" "ok1" "Bp" "Bpp" (8 * p.n) (by omega) σ8
+  have mq1 : ∀ a, (run (memEq "cp_" "ok1" "Bp" "Bpp" (8 * p.n)) σ8).arr a = σ8.arr a :=
+    fun a => run_arr_of_not_mem _ a (by rw [memEq_wa]; simp) σ8
+  generalize run (memEq "cp_" "ok1" "Bp" "Bpp" (8 * p.n)) σ8 = σ9 at Q1 mq1 ⊢
+  have Q2 := run_memEq "cp_" "ok2" "Cm" "Cpp" (8 * 8) (by omega) σ9
+  have mq2 : ∀ a, (run (memEq "cp_" "ok2" "Cm" "Cpp" (8 * 8)) σ9).arr a = σ9.arr a :=
+    fun a => run_arr_of_not_mem _ a (by rw [memEq_wa]; simp) σ9
+  have g10 : (run (memEq "cp_" "ok2" "Cm" "Cpp" (8 * 8)) σ9).get "ok1" = σ9.get "ok1" :=
+    run_get_of_not_mem _ _ (by simp [memEq, forR, Stmt.wv, Stmt.wv_block, ld]) σ9
+  generalize run (memEq "cp_" "ok2" "Cm" "Cpp" (8 * 8)) σ9 = σ10 at Q2 mq2 g10 ⊢
+  have Q2' : σ10.get "ok2" = if (∀ j : Nat, j < 64 → σ9.cell "Cm" j = σ9.cell "Cpp" j) then 1 else 0 := Q2
+  -- kh = s, kp = k'
+  obtain ⟨a1, a2, a3⟩ := run_copyArr "cp_" "kh" "sk_s" p.lenSec 0 0 (by decide) (by omega)
+    (by omega) σ10
+  have g11a := get_copyArr "cp_" "kh" "sk_s" p.lenSec 0 0 "ok1" (by decide) (by decide) σ10
+  have g11b := get_copyArr "cp_" "kh" "sk_s" p.lenSec 0 0 "ok2" (by decide) (by decide) σ10
+  generalize run (copyArr "cp_" "kh" "sk_s" p.lenSec 0 0) σ10 = σ11 at a1 a2 a3 g11a g11b ⊢
+  obtain ⟨b1, b2, b3⟩ := run_copyArr "cp_" "kp" "g" p.lenSec 0 p.lenSE (by decide) (by omega)
+    (by omega) σ11
+  have g12a := get_copyArr "cp_" "kp" "g" p.lenSec 0 p.lenSE "ok1" (by decide) (by decide) σ11
+  have g12b := get_copyArr "cp_" "kp" "g" p.lenSec 0 p.lenSE "ok2" (by decide) (by decide) σ11
+  generalize run (copyArr "cp_" "kp" "g" p.lenSec 0 p.lenSE) σ11 = σ12 at b1 b2 b3 g12a g12b ⊢
+  have hev : eval σ12 (v "ok1" &&& v "ok2") =
+      if ((∀ j < 8 * p.n, σ8.cell "Bp" j = σ8.cell "Bpp" j) ∧
+        (∀ j : Nat, j < 64 → σ9.cell "Cm" j = σ9.cell "Cpp" j)) then 1 else 0 := by
+    show σ12.get "ok1" &&& σ12.get "ok2" = _
+    rw [g12a, g12b, g11a, g11b, g10, Q1, Q2']
+    exact and01 _ _
+  have hc01 : eval σ12 (v "ok1" &&& v "ok2") = 0 ∨ eval σ12 (v "ok1" &&& v "ok2") = 1 := by
+    rw [hev]; split
+    · exact Or.inr rfl
+    · exact Or.inl rfl
+  obtain ⟨k1, k2, k3⟩ := run_cmovArr "cp_" (v "ok1" &&& v "ok2") "kh" "kp" p.lenSec (by omega)
+    (by decide) σ12 hc01
+  generalize run (cmovArr "cp_" (v "ok1" &&& v "ok2") "kh" "kp" p.lenSec) σ12 = σ13 at k1 k2 k3 ⊢
+  have hg11 : σ11.arr "g" = σ8.arr "g" := by rw [a3 _ (by decide), mq2, mq1]
+  have hsks : σ10.arr "sk_s" = σ0.arr "sk_s" := by
+    rw [mq2, mq1, E7 _ (by decide), r3 _ (by decide), z4 _ (by decide), y3 _ (by decide),
+      x2 _ (by decide), w2 _ (by decide), v3 _ (by decide), u3 _ (by decide)]
+  have hBpArr : KemSpec.Frodo.unpack p (ct.slice 0 p.c1Bytes) (p.nbar * p.n) =
+      Array.ofFn (n := 8 * p.n) fun k => (σ8.cell "Bp" k).toNat :=
+    (ofFn_of_get _ _ (by unfold KemSpec.Frodo.unpack; simp [h.nbar]) _
+      (fun k hk => by rw [hBp8, hBpv k hk])).symm
+  have hCmArr : KemSpec.Frodo.unpack p (ct.slice p.c1Bytes p.c2Bytes) (p.nbar * p.nbar) =
+      Array.ofFn (n := 64) fun k => (σ9.cell "Cm" k).toNat :=
+    (ofFn_of_get _ _ (by unfold KemSpec.Frodo.unpack; simp [h.nbar]) _
+      (fun k hk => by rw [cell_of_arr (mq1 _), hCm8, hCmv k hk])).symm
+  have hCpp9 : e.2.1 = Array.ofFn (n := 64) fun k => (σ9.cell "Cpp" k).toNat := by
+    rw [← E2]; simp only [cell_of_arr (mq1 _)]
+  have hiff : ((KemSpec.Frodo.unpack p (ct.slice 0 p.c1Bytes) (p.nbar * p.n) == e.1 &&
+      KemSpec.Frodo.unpack p (ct.slice p.c1Bytes p.c2Bytes) (p.nbar * p.nbar) == e.2.1) = true) ↔
+      ((∀ j < 8 * p.n, σ8.cell "Bp" j = σ8.cell "Bpp" j) ∧
+        (∀ j < 64, σ9.cell "Cm" j = σ9.cell "Cpp" j)) := by
+    rw [Bool.and_eq_true, hBpArr, ← E1, hCmArr, hCpp9]
+    exact and_congr (ofFn_beq_iff _ _ _) (ofFn_beq_iff _ _ _)
+  have hkh : bytesOf σ13 "kh" 0 p.lenSec =
+      if (KemSpec.Frodo.unpack p (ct.slice 0 p.c1Bytes) (p.nbar * p.n) == e.1 &&
+        KemSpec.Frodo.unpack p (ct.slice p.c1Bytes p.c2Bytes) (p.nbar * p.nbar) == e.2.1) = true
+      then e.2.2 else s0 := by
+    by_cases hcnd : (KemSpec.Frodo.unpack p (ct.slice 0 p.c1Bytes) (p.nbar * p.n) == e.1 &&
+        KemSpec.Frodo.unpack p (ct.slice p.c1Bytes p.c2Bytes) (p.nbar * p.nbar) == e.2.1) = true
+    · rw [ite_pos' hcnd]
+      have hc1v : eval σ12 (v "ok1" &&& v "ok2") = 1 := by rw [hev, ite_pos' (hiff.mp hcnd)]
+      rw [← E3]
+      exact bytesOf_congr' (fun i hi => by
+        rw [k1 (0 + i) (by omega), hc1v, ite_pos' rfl, b1 i hi, cell_of_arr hg11])
+    · rw [ite_neg' hcnd]
+      have hc0v : eval σ12 (v "ok1" &&& v "ok2") = 0 := by
+        rw [hev, ite_neg' (fun hh => hcnd (hiff.mpr hh))]
+      rw [← i2b, hs0]
+      exact bytesOf_congr' (fun i hi => by
+        rw [k1 (0 + i) (by omega), hc0v, ite_neg' (by decide), cell_of_arr (b3 _ (by decide)),
+          a1 i hi, cell_of_arr hsks])
+  have hkhb : IsBytes σ13 "kh" 0 p.lenSec := by
+    intro i hi
+    rw [k1 (0 + i) (by omega)]
+    split
+    · rw [b1 i hi, cell_of_arr hg11]; exact E4 i hi
+    · rw [cell_of_arr (b3 _ (by decide)), a1 i hi, cell_of_arr hsks]; exact i2i i (by omega)
+  -- fin = ct || kHat
+  have hct13 : σ13.arr "ct" = σ0.arr "ct" := by
+    rw [k3 _ (by decide), b3 _ (by decide), a3 _ (by decide), mq2, mq1, E7 _ (by decide),
+      r3 _ (by decide), hct6]
+  have hct0 : bytesOf σ0 "ct" 0 p.ctBytes = ct := by rw [← hct]; exact i1b
+  obtain ⟨f1, f2, f3⟩ := run_copyArr "cp_" "fin" "ct" p.ctBytes 0 0 (by decide) (by omega)
+    (by omega) σ13
+  have f4 := bytes_copyArr "cp_" "fin" "ct" p.ctBytes 0 0 (by decide) (by omega) (by omega) σ13
+  have f5 := isBytes_copyArr "cp_" "fin" "ct" p.ctBytes 0 0 (by decide) (by omega) (by omega) σ13
+    (fun i hi => by rw [cell_of_arr hct13]; exact i1i i (by omega))
+  rw [KPKE.bytesOf_of_arr hct13, hct0] at f4
+  generalize run (copyArr "cp_" "fin" "ct" p.ctBytes 0 0) σ13 = σ14 at f1 f2 f3 f4 f5 ⊢
+  have hkh14 : σ14.arr "kh" = σ13.arr "kh" := f3 _ (by decide)
+  obtain ⟨t1, t2, t3⟩ := run_copyArr "cp_" "fin" "kh" p.lenSec p.ctBytes 0 (by decide) (by omega)
+    (by omega) σ14
+  have t4 := bytes_copyArr "cp_" "fin" "kh" p.lenSec p.ctBytes 0 (by decide) (by omega) (by omega)
+    σ14
+  rw [KPKE.bytesOf_of_arr hkh14, hkh] at t4
+  generalize run (copyArr "cp_" "fin" "kh" p.lenSec p.ctBytes 0) σ14 = σ15 at t1 t2 t3 t4 ⊢
+  have hfin : bytesOf σ15 "fin" 0 (p.ctBytes + p.lenSec) = ct ++
+      (if (KemSpec.Frodo.unpack p (ct.slice 0 p.c1Bytes) (p.nbar * p.n) == e.1 &&
+        KemSpec.Frodo.unpack p (ct.slice p.c1Bytes p.c2Bytes) (p.nbar * p.nbar) == e.2.1) = true
+      then e.2.2 else s0) := by
+    have : bytesOf σ15 "fin" 0 p.ctBytes = bytesOf σ14 "fin" 0 p.ctBytes :=
+      bytesOf_congr' (fun i hi => t2 _ (Or.inl (by omega)))
+    rw [bytesOf_append, Nat.zero_add, t4, this, f4]
+  have hfinb : IsBytes σ15 "fin" 0 (p.ctBytes + p.lenSec) := by
+    intro i hi
+    rcases Nat.lt_or_ge i p.ctBytes with h1 | h1
+    · rw [t2 _ (Or.inl (by omega))]; exact f5 i h1
+    · rw [show 0 + i = p.ctBytes + (i - p.ctBytes) by omega, t1 _ (by omega),
+        cell_of_arr hkh14]
+      exact hkhb (i - p.ctBytes) (by omega)
+  -- ss = SHAKE(c1 || c2 || salt || kHat, lensec)
+  obtain ⟨s1, s2, s3, s4⟩ := run_fshake p "fin" 0 (p.ctBytes + p.lenSec) "ss" 0 p.lenSec σ15
+    (by names_ok) (by omega) (by omega) hfinb
+  rw [hfin] at s1
+  rw [s1]
+  have hsplit : ct.slice 0 p.c1Bytes ++ ct.slice p.c1Bytes p.c2Bytes ++
+      ct.slice (p.c1Bytes + p.c2Bytes) p.lenSalt = ct := by
+    rw [← hcsl 0 p.c1Bytes (by omega), ← hcsl p.c1Bytes p.c2Bytes (by omega),
+      ← hcsl _ _ (by omega)]
+    conv => rhs; rw [← hct0]
+    rw [show p.ctBytes = p.c1Bytes + p.c2Bytes + p.lenSalt from rfl, bytesOf_append, bytesOf_append]
+    simp only [Nat.zero_add]
+  rw [hsplit]
 
 end KemImpl.Correct.FrodoProof
