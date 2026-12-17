@@ -554,12 +554,109 @@ wallet's profile passes all 12 step rules and Railgun's 7, failing the same five
 the wallet passes 69 of 69, the control 60 of 69 (only its targets fail), and the drill 38 of 38.
 The suites draft is unchanged and waits for the owner's approval of this item's text.
 
-### Later, not planned in detail
+## 11. The open problems that can be worked on here
 
-- FrodoKEM's programs proved against `RefinesOn`, a second family whose code is proved correct in
-  Lean
-- a theorem linking spec/kem's specification to the KEM the VCVio proofs assume
-- a verified printer from Lean to Rust
+The report's Section 13 lists the open problems. The items below need no one outside the
+repository; the others need a released implementation, a proof model VCVio lacks (the quantum
+random oracle model), a change to Ethereum or to Railgun, or the authors. The owner asked for all
+of them at once (2026-12-17), so 11.1 to 11.5 run at the same time where they touch different
+files; 11.1's stages run in order.
+
+### 11.1 The specification's KEMs in the privacy proofs
+
+The privacy theorems (`spec/vcvio`) are about abstract KEMs, and the correctness theorems
+(`spec/kem`) about the specification's byte functions. No theorem says they are the same KEMs.
+Every X-Wing theorem also asks for its first half to be perfectly correct (`hM : M.Correct`), and
+so does the suite type. ML-KEM has rare decryption failures, so with the specification's ML-KEM
+put in, that hypothesis is almost surely false and the theorems say nothing about it.
+
+Claim: the privacy bounds hold for the specification's ML-KEM and X-Wing and for the programs
+proved to refine them, with each remaining gap a named term or a named hypothesis of the
+statement.
+- (a) transfer. `spec/vcvio` imports `spec/kem` by path, with `spec/kem` unchanged. For two KEMs
+  that agree on every key generated from coins in a set `Good`, and on every encapsulation and
+  decapsulation under those keys, the IND-CCA advantages differ by at most `Pr[coins outside
+  Good]` for every adversary, the ANO-CCA advantages by twice that, and the correctness errors by
+  that. So the programs (`progMLKEM p`, `progXWing`) inherit every bound proved for the
+  specification (`MLKEM.det p`, `XWing.det`) plus `eps_dom`, the probability that key
+  generation's matrix seed leaves the domain of `mlkem_refines`. Its value is cited from FIPS 203
+  Appendix B and is not proved here.
+- (b) correctness error. The route from ML-KEM-768's IND-CCA to X-Wing's IND-CCA, and the ANO-CCA
+  theorem built on it, hold for any second KEM (X25519 on bytes as RFC 7748 writes it included)
+  and for a first KEM whose correctness experiment fails with probability `delta`, with `delta`
+  added to the bounds; the present theorems are the case `delta = 0`. A suite type with a
+  correctness error carries them. The route through X25519's strong Diffie-Hellman stays over a
+  prime-order group.
+- (c) X-Wing's specification. `XWing.det` is that hybrid with first half `MLKEM.det mlkem768`,
+  second half X25519 on bytes and combiner SHA3-256 over X-Wing's label and input order, after
+  key generation expands the seed with SHAKE256. Its IND-CCA and ANO-CCA, with SHA3-256 a random
+  oracle, then rest on ML-KEM-768's IND-CCA and open anonymity (cited, as now), `delta` (cited),
+  SHAKE256's expansion as a pseudorandom generator (an advantage term), the guessing terms, and
+  for the programs `eps_dom`. X25519 enters only the correctness field, as the hypothesis that
+  the two Diffie-Hellman computations agree on honest keys (RFC 7748; this repository does not prove it).
+  ML-KEM-1024's suite is built on `MLKEM.det mlkem1024` the same way.
+
+Would show it wrong: a privacy bound that still needs a hypothesis false for ML-KEM; a byte of
+`XWing.det` that the hybrid does not produce; a transfer that needs a term not named above; a
+`sorry` or an axiom beyond Lean's three.
+
+Order: (a) and (b) at once, then (c).
+
+### 11.2 Unlinkability against an adversary who watches scans
+
+Claim: the one-payment unlinkability bound (`unlinkability`, and `UnlinkROM.xwing_unlinkability`
+for X-Wing) still holds when the adversary may also ask, for either receiver and any announcement
+whose ciphertext differs from the challenge's, whether that receiver's scan accepts it. The
+reductions answer through the KEM games' decapsulation oracles, and the guessing term counts the
+scan queries: `2(q1 + q2 + qs)/|SS|`. This models a scanning server, or anyone who sees which
+announcements a wallet acts on. The challenge ciphertext is refused, as in a CCA game; a receiver
+that acts on the payment itself shows that it is the receiver.
+
+Would show it wrong: a scan query the reductions cannot answer without the challenge secret key
+other than the refused ones; a term beyond the IND-CCA, ANO-CCA and guessing terms.
+
+### 11.3 Salted FrodoKEM's encryption from LWE
+
+Claim: for FrodoPKE over matrices mod `q`, with its coins the uniform 16-bit strings the sampler
+maps to the error distribution `chi` and the matrix `A` uniform (FrodoKEM's own security argument
+treats its generation from `seedA` as ideal), IND-CPA and pseudorandom ciphertexts (PRCT) are
+each at most the sum of two decision-LWE advantages: the public key with `nbar` secrets, and the
+ciphertext with `mbar` secrets over the matrix `[A | B]`. The `gamma`-spread is at most `chi`'s
+largest probability to the power `mbar * n`. With 10.6's `saltedFO_indcca` and
+`saltedFO_ano_bound`, salted FrodoKEM's IND-CCA and ANO-CCA in the classical random oracle model
+then rest on decision LWE and `delta` alone; `delta` is cited from the FrodoKEM specification.
+
+Would show it wrong: a hop that needs more than decision LWE (LWE with a non-uniform matrix, or a
+leftover-hash argument); a `gamma` bound that fails for FrodoKEM-640's parameters.
+
+### 11.4 FrodoKEM's programs proved correct
+
+Claim: the constant-time programs for FrodoKEM (`KemImpl/Frodo.lean`) refine `KemSpec.Frodo`
+(salted FrodoKEM) on every input of the right lengths, for the parameter sets the programs
+cover, with no domain condition, since FrodoKEM's sampling has no rejection loop. The proofs
+reuse the sponge and loop proofs. FrodoKEM becomes a second family whose code is proved correct.
+
+Would show it wrong: an input on which program and specification differ; a domain restriction
+the proof cannot do without.
+
+### 11.5 The generated crate on WebAssembly
+
+Claim: `spec/kem/rust` (kem-ct), the Rust printed from the proved programs, builds for
+`wasm32-wasip1` unchanged and gives the same outputs as on x86-64 on all its test vectors and on
+10,000 random inputs per suite, run under Node's WASI. Timings are recorded. Constant time on
+WebAssembly is not claimed: the engine's compiler is outside the model.
+
+Would show it wrong: a vector or random case that differs; a change needed to the generated code.
+
+### Not worked on here
+
+- the quantum random oracle model, which VCVio does not have
+- a verified printer from Lean to Rust, which needs a semantics of the Rust it prints; Anneal
+  covered 3 of kem-ct's 79 bodies
+- X25519 as a prime-order group, which needs Curve25519's group law and the ladder formalized
+- ML-KEM's anonymity from module LWE: FIPS 203's transform differs from salted FrodoKEM's, and
+  11.3 shows the LWE route first
+- released implementations, Ethereum and Railgun changes, X-Wing's RFC and outside review
 
 ### The authors' decisions
 
