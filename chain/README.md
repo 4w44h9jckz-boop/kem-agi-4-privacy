@@ -89,10 +89,10 @@ networks: {
 
 We checked by hand, outside this repository, with Hardhat 2.22.17,
 `@nomicfoundation/hardhat-ethers` 3.0.8, ethers 6.13.4 and solc 0.8.28: deploys, calls, events,
-`queryFilter`, `getFeeData`, `getBlock(.., true)` and transaction types 0, 1 and 2. A revert reaches ethers as `CALL_EXCEPTION`
-with the reason, and Hardhat as a `ProviderError` with code 3 and the revert bytes in `data`, as
-with geth. Raise Hardhat's `timeout`, since under CPython a heavy transaction takes seconds and
-`eth_estimateGas` runs it several times.
+`queryFilter`, `getFeeData`, `getBlock(.., true)` and transaction types 0, 1 and 2. A revert
+reaches ethers as `CALL_EXCEPTION` with the reason, and Hardhat as a `ProviderError` with code 3
+and the revert bytes in `data`, as with geth. Raise Hardhat's `timeout`, since under CPython a
+heavy transaction takes seconds and `eth_estimateGas` runs it several times.
 
 ## Run the test
 
