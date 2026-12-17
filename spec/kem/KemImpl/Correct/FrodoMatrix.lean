@@ -913,4 +913,97 @@ theorem run_cpLoop (p : Params) (hD : p.D = 15 ∨ p.D = 16) (hn : p.n < 2 ^ 15)
       · rw [o3 a ha, r3, show (τ.set "i0" m.toUInt64).arr a = τ.arr a from rfl, I2 a ha])
   exact key
 
+theorem sub_mod_eq (p : Params) (hD : p.D = 15 ∨ p.D = 16) (x c y : Nat) (hx : x < 2 ^ 64)
+    (hc : c < p.q) (hxy : x % p.q = y % p.q) : (2 ^ 64 - x + c) % p.q = (c + p.q - y % p.q) % p.q := by
+  rcases q_cases p hD with h | h <;> rw [h] at hc hxy ⊢ <;> omega
+
+def dmOut (p : Params) (j : Nat) : Stmt := block [
+  ld "mm_e" "Cm" ((v "i0" <<< 3) + cN j),
+  st "M" ((v "i0" <<< 3) + cN j) ((v "mm_e" - v (acc j)) &&& cN (p.q - 1))]
+
+def dmBody (p : Params) : Stmt := block (
+  (List.range 8).map (fun j => acc j ::= 0) ++
+  [forR "i1" 0 (cN p.n) (accBody "mm_b" "Bp" (v "i0" * cN p.n + v "i1") "ST"
+    (fun j => cN (j * p.n) + v "i1"))] ++
+  (List.range 8).map (dmOut p))
+
+/-- `M = C - B' S` in decapsulation: entry `(i, j)` is `(C[i, j] - Σ_k B'[i, k] S^T[j, k]) mod q`. -/
+theorem run_dmLoop (p : Params) (hD : p.D = 15 ∨ p.D = 16) (hn : p.n < 2 ^ 15) (σ : State)
+    (hCm : ∀ k < 64, (σ.cell "Cm" k).toNat < p.q) :
+    (∀ i < 8, ∀ j < 8, ((run (forR "i0" 0 (cN 8) (dmBody p)) σ).cell "M" (8 * i + j)).toNat =
+      ((σ.cell "Cm" (8 * i + j)).toNat + p.q -
+        nsum (fun k => (σ.cell "Bp" (i * p.n + k)).toNat * (σ.cell "ST" (j * p.n + k)).toNat) p.n %
+          p.q) % p.q) ∧
+    (∀ a, a ≠ "M" → (run (forR "i0" 0 (cN 8) (dmBody p)) σ).arr a = σ.arr a) := by
+  have key := PolyProof.run_forR "i0" (cN 8) (dmBody p) σ 8 (by omega) rfl
+    (fun t τ => (∀ i < t, ∀ j < 8, (τ.cell "M" (8 * i + j)).toNat =
+      ((σ.cell "Cm" (8 * i + j)).toNat + p.q -
+        nsum (fun k => (σ.cell "Bp" (i * p.n + k)).toNat * (σ.cell "ST" (j * p.n + k)).toNat) p.n %
+          p.q) % p.q) ∧
+      (∀ a, a ≠ "M" → τ.arr a = σ.arr a))
+    ⟨fun i hi => absurd hi (by omega), fun _ _ => rfl⟩ (by
+      intro m hm τ ⟨I1, I2⟩
+      unfold dmBody
+      rw [run_block_append]
+      have hmn : m * p.n ≤ 8 * p.n := Nat.mul_le_mul_right _ (by omega)
+      have hjn : ∀ j < 8, j * p.n < 2 ^ 18 := fun j hj => by
+        have := Nat.mul_le_mul_right p.n (show j ≤ 8 by omega); omega
+      obtain ⟨r1, r2, r3⟩ := run_accRow "mm_b" "Bp" (v "i0" * cN p.n + v "i1") "ST"
+        (fun j => cN (j * p.n) + v "i1") (Or.inr rfl) (fun j _ => vars_lin1 _) p.n (by omega)
+        (τ.set "i0" m.toUInt64) m (State.get_set_self _ _ _) (fun t => m * p.n + t)
+        (fun j t => j * p.n + t)
+        (fun ρ t ht h0 h1 => eval_rowcol ρ m p.n t h0 h1 (by omega))
+        (fun j hj ρ t ht _ h1 => eval_lin1 ρ _ t (by have := hjn j hj; omega) h1)
+      generalize run (block ((List.range 8).map (fun j => acc j ::= 0) ++
+        [forR "i1" 0 (cN p.n) (accBody "mm_b" "Bp" (v "i0" * cN p.n + v "i1") "ST"
+          (fun j => cN (j * p.n) + v "i1"))])) (τ.set "i0" m.toUInt64) = ρ3 at r1 r2 r3 ⊢
+      have hwv : ∀ j < 8, ∀ y ∈ (dmOut p j).wv, y ∈ ["mm_e"] := by
+        intro j _ y hy; simpa [dmOut, Stmt.wv, Stmt.wv_block, ld, st] using hy
+      have hwa : ∀ j < 8, ∀ a ∈ (dmOut p j).wa, a = "M" := by
+        intro j _ a ha; simpa [dmOut, Stmt.wa, Stmt.wa_block, ld, st] using ha
+      have ei : ∀ (ρ : State) j, ρ.get "i0" = m.toUInt64 → eval ρ ((v "i0" <<< 3) + cN j) =
+          (8 * m + j).toUInt64 := fun ρ j h => by rw [ev_shl3 ρ "i0" m j h, Nat.mul_comm]
+      obtain ⟨o1, o2, o3, o4⟩ := run_outs "M" (dmOut p) ["mm_e"] m
+        (fun j => (ρ3.cell "Cm" (8 * m + j) - ρ3.get (acc j)) &&& (p.q - 1).toUInt64) ρ3 hwv hwa (by
+          intro j hj τ hv ha
+          have hi0 : τ.get "i0" = m.toUInt64 := by rw [hv "i0" (by decide), r2]
+          have hE : τ.cell "Cm" (8 * m + j) = ρ3.cell "Cm" (8 * m + j) := by
+            unfold State.cell; rw [ha "Cm" (by decide)]
+          unfold dmOut
+          rw [run_block_cons, run_block_cons, run_block_nil]
+          have hl1 : run (ld "mm_e" "Cm" ((v "i0" <<< 3) + cN j)) τ =
+              τ.set "mm_e" (ρ3.cell "Cm" (8 * m + j)) := by
+            show State.set _ _ (State.load _ _ _) = _
+            rw [State.load_eq_cell, ei τ j hi0, w_toNat' _ (by omega), hE]
+          rw [hl1]
+          show (State.store _ _ (eval _ _) (eval _ _)).cell _ _ = _ ∧
+            ∀ k, k ≠ _ → (State.store _ _ (eval _ _) (eval _ _)).cell _ _ = _
+          rw [ei (τ.set "mm_e" (ρ3.cell "Cm" (8 * m + j))) j
+            (by rw [State.get_set_ne _ _ _ _ (by decide), hi0])]
+          have g1 : (τ.set "mm_e" (ρ3.cell "Cm" (8 * m + j))).get (acc j) = ρ3.get (acc j) := by
+            rw [State.get_set_ne _ _ _ _ (fun e => (acc_ne j hj).2.2.2.1 e.symm),
+              hv (acc j) (by simp; exact (acc_ne j hj).2.2.2.1)]
+          have hv' : eval (τ.set "mm_e" (ρ3.cell "Cm" (8 * m + j)))
+              ((v "mm_e" - v (acc j)) &&& cN (p.q - 1)) =
+              (ρ3.cell "Cm" (8 * m + j) - ρ3.get (acc j)) &&& (p.q - 1).toUInt64 := by
+            rw [eval_and, eval_sub, eval_var, eval_var, eval_cN, g1, State.get_set_self]
+          rw [hv']
+          refine ⟨by rw [State.cell_store_self, w_toNat' _ (by omega)]; simp, fun k hk => ?_⟩
+          rw [State.cell_store_self, w_toNat' _ (by omega), ite_neg' hk]; rfl)
+      refine ⟨fun i hi j hj => ?_, fun a ha => ?_⟩
+      · by_cases him : i = m
+        · subst him
+          have hc' : ∀ a, a ≠ "M" → ∀ k, (τ.set "i0" i.toUInt64).cell a k = σ.cell a k :=
+            fun a h k => by rw [cell_set]; exact cell_of_arr (I2 a h) k
+          have hc : ∀ a, a ≠ "M" → ∀ k, ρ3.cell a k = σ.cell a k := fun a h k => by
+            rw [cell_of_arr (r3 a)]; exact hc' a h k
+          rw [o1 j hj, mask_toNat p hD, toNat_sub_mod _ (q_dvd p hD), hc "Cm" (by decide), r1 j hj]
+          apply sub_mod_eq p hD _ _ _ (UInt64.toNat_lt _) (hCm _ (by omega))
+          exact toNat_acc p hD _ _ p.n _ _ (fun t _ => by rw [hc' "Bp" (by decide)])
+            (fun t _ => by rw [hc' "ST" (by decide)])
+        · rw [o2 _ (Or.inl (by omega)), cell_of_arr (r3 "M"), cell_set]
+          exact I1 i (by omega) j hj
+      · rw [o3 a ha, r3, show (τ.set "i0" m.toUInt64).arr a = τ.arr a from rfl, I2 a ha])
+  exact key
+
 end KemImpl.Correct.FrodoProof
