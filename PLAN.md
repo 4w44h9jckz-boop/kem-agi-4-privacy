@@ -562,6 +562,12 @@ random oracle model), a change to Ethereum or to Railgun, or the authors. The ow
 of them at once (2026-12-17), so 11.1 to 11.5 run at the same time where they touch different
 files; 11.1's stages run in order.
 
+Combined record, after 11.1 to 11.4 and 11.6 merged: `bench/results/2026-12-17-lean-spec-check-2.json`
+at 654aeb8, every check passed, 61 privacy terms (50 proved, 9 assumed, 2 defined), none of the
+1,070 declarations on an axiom beyond Lean's three standard ones. The root README, the report,
+`audit/` (its `check.py` all present and current), `spec/vcvio/README.md`, `spec/TUTORIAL.md`,
+the wallet README and the background notes cite it and state these results.
+
 ### 11.1 The specification's KEMs in the privacy proofs
 
 The privacy theorems (`spec/vcvio`) are about abstract KEMs, and the correctness theorems
