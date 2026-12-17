@@ -15,10 +15,16 @@ We TL;DR:
   descriptor's agility part; neither draft is filed
 - specify ten KEM families in Lean with constant-time programs, and prove that the ML-KEM and
   X-Wing programs compute their specifications on every input where each matrix entry samples
-  within 1,029 SHAKE128 blocks
+  within 1,029 SHAKE128 blocks, and the FrodoKEM programs with SHAKE theirs on every input of the
+  right lengths
 - machine-check that every payment is found and spendable under any deny list, X-Wing's IND-CCA
   from either half and its ANO-CCA from stated assumptions on ML-KEM-768 in the classical random
-  oracle model, and the unlinkability of stealth payments from the suite's IND-CCA and ANO-CCA
+  oracle model, and the unlinkability of stealth payments from the suite's IND-CCA and ANO-CCA,
+  for one payment also against an adversary who learns which announcements a receiver's scan
+  accepts
+- carry these bounds to the specification's X-Wing and ML-KEM-1024, with ML-KEM's correctness
+  error as a hypothesis, and to the ML-KEM-1024 programs up to a term cited from FIPS 203; and
+  machine-check salted FrodoKEM's IND-CCA and anonymity from decision LWE and its correctness error
 - check a protocol against the fourteen steps below with a kit that reads its descriptors, tests
   its code through an adapter and checks its declaration
 - dry-run a KEM swap: one receiver from prepare to retire, a swap inside Railgun with its circuit
@@ -71,9 +77,14 @@ another ERC and a new entry from every receiver. In this repository we add:
   fork of Kohaku's `kohaku-rs`, where the 90 prepared receivers send no transaction
 - machine-checked proofs about the suites and the protocol around them: every payment is found
   and spendable under any deny list (`spec/lean/`); X-Wing's IND-CCA from either half and its
-  ANO-CCA from stated assumptions on ML-KEM-768, in the classical random oracle model; and the
-  unlinkability of stealth payments from the suite's IND-CCA and ANO-CCA, for one payment and for
-  `n` to one receiver at `n` times the bound (`spec/vcvio/`)
+  ANO-CCA from stated assumptions on ML-KEM-768, in the classical random oracle model; the
+  unlinkability of stealth payments from the suite's IND-CCA and ANO-CCA, for one payment, for
+  `n` to one receiver at `n` times the bound, and for one payment against an adversary who also
+  learns which announcements either receiver's scan accepts; these bounds for the specification's
+  X-Wing and ML-KEM-1024 with ML-KEM's correctness error as a hypothesis, and for the ML-KEM-1024
+  programs up to a term cited from FIPS 203; salted FrodoKEM's IND-CCA and anonymity from decision
+  LWE and its correctness error; and the unlinkability of `n` payments on a pairwise channel whose
+  key is already established (`spec/vcvio/`)
 - a Lean specification of ML-KEM and X-Wing that a faster implementation can later be proved
   against (`RefinesOn` in `spec/kem/KemSpec/Refine.lean`), and `kem-ct`, Rust printed from Lean
   programs. Lean proves those programs constant time in its leakage model, with encapsulation's
@@ -106,8 +117,9 @@ The main files and directories:
   descriptor's agility part, and its Section 10 a profile for ERC-5564
 - `spec/TUTORIAL.md`: the Lean specification and its proofs, for a reader new to Lean
 - `spec/kem/`: KEM specifications and constant-time programs in Lean, with a proof that the
-  ML-KEM and X-Wing programs compute their specifications, and the Rust the wallet runs, printed
-  from those programs; `spec/kem/REVIEW.md` is the place to start
+  ML-KEM, X-Wing and FrodoKEM-with-SHAKE programs compute their specifications, and the Rust the
+  wallet runs, printed from the ML-KEM and X-Wing programs; `spec/kem/REVIEW.md` is the place to
+  start
 - `checklist/`: a kit that runs the checks a program can make for the steps below against a
   protocol's own code through a small adapter, checks descriptors of the protocol's KEMs and
   suites, and checks the protocol's declaration of how it meets each step; start at its README
@@ -203,9 +215,9 @@ Rehearse day 0:
 
 | Part | Where | Status |
 |---|---|---|
-| KEM specifications and constant-time programs, on core Lean | `spec/kem/` | ten families (ML-KEM, X25519 and X-Wing, NTRU, sntrup761, Kopis and Xiphos, CSIDH, FrodoKEM, HQC, Classic McEliece, BIKE), each with an executable specification checked on vectors and a constant-time program with a theorem per parameter set, from a checker proved sound; the ML-KEM-512, -768 and -1024 and X-Wing programs proved to compute their specifications on every input where each matrix entry samples within 1,029 SHAKE128 blocks, and ML-KEM's input-check programs proved to compute FIPS 203's checks on every input; 1,555 theorems, none with `sorry`, all on the three standard axioms except 15 lemmas proved with `bv_decide` and 13 theorems built on them, which also rest on the axiom `bv_decide` adds for its compiled checker; the constant-time and correctness theorems are not among them (`bench/results/2026-12-16-kem-ct-families.json`, `88ae0fc`). Not proved: the other families' correctness, and the C and Rust printers |
+| KEM specifications and constant-time programs, on core Lean | `spec/kem/` | ten families (ML-KEM, X25519 and X-Wing, NTRU, sntrup761, Kopis and Xiphos, CSIDH, FrodoKEM, HQC, Classic McEliece, BIKE), each with an executable specification checked on vectors and a constant-time program with a theorem per parameter set, from a checker proved sound; the ML-KEM-512, -768 and -1024 and X-Wing programs proved to compute their specifications on every input where each matrix entry samples within 1,029 SHAKE128 blocks, the FrodoKEM-640, -976 and -1344 programs with SHAKE, salted and ephemeral, proved to compute theirs on every input of the right lengths with no domain restriction, and ML-KEM's input-check programs proved to compute FIPS 203's checks on every input; 1,798 theorems, none with `sorry`, all on the three standard axioms except 15 lemmas proved with `bv_decide` and 13 theorems built on them, which also rest on the axiom `bv_decide` adds for its compiled checker; the constant-time and correctness theorems are not among them (`bench/results/2026-12-17-kem-ct-families.json`, `6e82634`). Not proved: the correctness of the other families and of FrodoKEM's AES parameter sets, and the C and Rust printers |
 | `kem-ct`, the Rust printed from the ML-KEM-768, ML-KEM-1024 and X-Wing programs | `spec/kem/rust/` | runs the wallet's suites `0x01` and `0x03`; tested against the Lean interpreter, the vectors, 1,000 random rounds per KEM against libcrux and memcheck with secrets undefined (`bench/results/2026-12-15-kem-ct-rust.json`, `c722a44`). Not reviewed outside this repository |
-| the suites' privacy terms, on VCVio | `spec/vcvio/` | X-Wing's IND-CCA proved from either half and its ANO-CCA from its IND-CCA and a strong form of ML-KEM-768's anonymity, or from ML-KEM-768's anonymity with a plaintext-checking oracle and the collision resistance of ML-KEM's shared-secret derivation, in the classical random oracle model; SAP unlinkability of one payment, and of `n` payments to one receiver at `n` times that bound, proved for suites in the standard model and for X-Wing's in the random oracle model; ML-KEM-768's open anonymity bounded by its IND-CCA, ANO-CCA and rejection pseudorandomness, the last assumed, and both proved on paper by Bao and Pan (ePrint 2026/396); ML-KEM's terms cited; salted FrodoKEM's IND-CCA and its ciphertext-only and key-revealing anonymity from its encryption's IND-CPA, pseudorandom ciphertexts, correctness error and spread, classical random oracle model, the encryption's properties assumed (`bench/results/2026-12-16-lean-spec-check-5.json`, `8e42584`) |
+| the suites' privacy terms, on VCVio | `spec/vcvio/` | X-Wing's IND-CCA proved from either half and its ANO-CCA from its IND-CCA and a strong form of ML-KEM-768's anonymity, or from ML-KEM-768's anonymity with a plaintext-checking oracle and the collision resistance of ML-KEM's shared-secret derivation, in the classical random oracle model; the route from ML-KEM-768's IND-CCA and the ANO-CCA bound also proved for a first half that fails to decapsulate with probability `delta`, added once to the IND-CCA bound and twice to the ANO-CCA bound, the latter for a second half whose ciphertext does not depend on the receiver's key, as X25519's does not; SAP unlinkability of one payment, of `n` payments to one receiver at `n` times that bound, and of one payment against an adversary who may also ask whether either receiver's scan accepts an announcement whose ciphertext is not the challenge's, its scan queries added to the guessing term, proved for suites in the standard model and for X-Wing's in the random oracle model; the specification's KEMs as suites with a correctness-error bound, and these unlinkability theorems for them: X-Wing's draft-06 over FIPS 203's ML-KEM-768 and X25519 on bytes, proved equal to the hybrid on every input of the right lengths, with SHA3-256 a random oracle and SHAKE256's seed expansion a named pseudorandom-generator term, and ML-KEM-1024's specification and constant-time programs; the ML-KEM and X-Wing programs' IND-CCA and ANO-CCA advantages within `2 eps_dom` and `4 eps_dom` of their specifications', `eps_dom` the probability that some matrix entry needs more than 1,029 SHAKE128 blocks, a named term whose value is cited from FIPS 203 Appendix B; ML-KEM's correctness errors assumed, FIPS 203's rates cited and not proved to bound them, and X25519's correctness on bytes assumed; ML-KEM-768's open anonymity bounded by its IND-CCA, ANO-CCA and rejection pseudorandomness, the last assumed, and both proved on paper by Bao and Pan (ePrint 2026/396); ML-KEM's terms cited; salted FrodoKEM's IND-CCA and its ciphertext-only and key-revealing anonymity from its encryption's IND-CPA, pseudorandom ciphertexts, correctness error and spread, and for FrodoKEM's encryption over matrices mod `q`, with the matrix `A` uniform, the first two from decision LWE and the spread proved, so its IND-CCA and key-revealing anonymity rest on decision LWE and the correctness error, both assumed, classical random oracle model; unlinkability of `n` payments on a pairwise channel whose key is established and uniform, at most two PRF advantages for the whole channel plus `(2 n Q + n (n - 1))/|SS|` for `Q` derivation queries, with no KEM term; 61 named terms, 50 proved, 9 assumed and 2 defined, and none of the 1,070 declarations on an axiom beyond Lean's three standard ones (`bench/results/2026-12-17-lean-spec-check.json`, `fad854e`). Not proved: X-Wing's programs as one suite with the seed's expansion, scans over `n` payments, a channel key derived from an opening payment, FrodoKEM's expansion of `A` from `seedA` and the transform's correctness, and the quantum random oracle model |
 | KEM benchmarks: liboqs 0.16.0, X25519, secp256k1 ECDH | `bench/data/` | measured 2026-11-26 |
 
 ### Profiles and the agility part

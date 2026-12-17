@@ -2,8 +2,9 @@
 
 A key encapsulation mechanism (KEM) is how a sender and a receiver who have never talked agree
 on a secret. Every stealth address scheme after ERC-5564's scheme 1 uses one
-(`pq-stealth-schemes.md`), and the draft in `erc/` makes the KEM swappable. In this note we give
-the definitions and the KEMs that the rest of the repository uses.
+(`pq-stealth-schemes.md`), and the KEM agility draft (`erc/erc-agile-kem-suites.md`) makes the
+KEM swappable. In this note we give the definitions and the KEMs that the rest of the repository
+uses.
 
 ## The three algorithms
 
@@ -79,7 +80,7 @@ public key and receiver key. It hashes neither ML-KEM's ciphertext nor its key, 
 ML-KEM being C2PRI. Its public key is 1,216 bytes and its ciphertext 1,120. In the random oracle
 model it is IND-CCA if ML-KEM-768 is, or if X25519's strong Diffie-Hellman holds and ML-KEM-768
 is C2PRI, and we prove both in Lean (`spec/vcvio/`). X-Wing's draft versions 06 and 11 have the
-same test vectors. The ERC draft pins draft-06, as IANA's HPKE registry cites it.
+same test vectors. The KEM agility draft pins draft-06, as IANA's HPKE registry cites it.
 
 ERC-8441's scheme 3 combines ML-KEM-768 with secp256k1 ECDH in the same spirit, with a combiner
 that also hashes the ML-KEM ciphertext and both keys (the shape of NIST SP 800-227's

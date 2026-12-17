@@ -1,10 +1,10 @@
 # Background
 
-The post, the appendix and the ERC draft assume a reader who knows stealth addresses, KEMs and
-the post-quantum proposals before them. In these notes we give that background, so that the
-repository can be read without the earlier work open next to it. The notes summarize public
-sources and link each one. Nothing in this folder is proved, tested or run, and where we measured
-something the notes point to its record in `bench/results/`.
+The post, the appendix and the KEM agility draft (`erc/erc-agile-kem-suites.md`) assume a reader
+who knows stealth addresses, KEMs and the post-quantum proposals before them. In these notes we
+give that background, so that the repository can be read without the earlier work open next to
+it. The notes summarize public sources and link each one. Nothing in this folder is proved, tested
+or run, and where we measured something the notes point to its record in `bench/results/`.
 
 ## Reading order
 
@@ -39,7 +39,8 @@ something the notes point to its record in `bench/results/`.
 - `bench/results/2026-12-03-kem-swap-drill.json` is a byte-for-byte copy of the drill's record
   from the `kohaku-rs` fork (`kohaku-drill.md`)
 - the ERC-5564 announcer and the ERC-6538 registry in `wallet/contracts/` are the ERCs' CC0
-  reference implementations, with only their pragma widened (`README.md`, "Third-party code")
+  reference implementations, with only their pragma widened (the root `README.md` of the
+  repository, "Third-party code")
 
 Nothing else is copied, and we wrote the notes here from their sources.
 
