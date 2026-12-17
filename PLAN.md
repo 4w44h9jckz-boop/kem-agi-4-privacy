@@ -805,3 +805,114 @@ on `[1, N - 1]`, which would add at most `n / (N - 1)`.
   equal draft-11's)
 - publishing the post and the appendix, and whether the appendix links code
 - moving the work onto `main`, and any pull request to `kohaku-rs` upstream
+
+## 12. The descriptor at the center
+
+The owner asked (2026-12-17) to position the repository around the delivery descriptor, with KEM
+agility as its optional part; to have the experiments reflect the descriptor; to keep Lean
+specifications for the correctness and privacy of every KEM a descriptor names; to have a Lean
+specification of the descriptor itself; and to have the checklist kit check agility.
+
+The layers, from the bottom:
+- a KEM descriptor (`kem/v1`) names one KEM. Its Lean specification and programs are in
+  `spec/kem` (correctness), its privacy terms in `spec/vcvio`, and its `claims` point at those
+  theorems by name
+- a delivery profile (`delivery-profile/v1`) states what a sender needs: notification channel,
+  envelope, derivations, note encryption, one-time address, match rule and address forms, and
+  either one KEM or the agility part. The suites draft's core is one choice of the agility part,
+  and its Section 10 one profile
+- a receiver's part (`receiver/v1`) states one receiver's keys, bound by the commitment in its
+  address
+- each experiment runs under a profile id, and its record says which
+- the kit checks a protocol's code against its profile, with an agility module for profiles that
+  carry the agility part
+
+12.1 and 12.2 run at once (different files: `spec/descriptor/` and `checklist/`); 12.5 is the
+repository's README and runs alongside; 12.3 waits for 12.2 and an idle machine; 12.4 is draft
+text for the owner. Disk is about 2 GB free, so agents build nothing large in their worktrees.
+
+### 12.1 A Lean specification of the descriptor
+
+Claim: a Lean package `spec/descriptor` (Lean core, and `spec/lean` by path, no Mathlib) states
+the three formats of the delivery descriptor draft and every numbered rule of its Sections 2 to 5
+as a decidable check, and proves:
+- (a) the suite list `count(1) || (id(1) || u16be(len) || key)*` and every address form decode
+  what they encode, and reject trailing bytes; with forms that start with distinct fixed values,
+  at most one form fits a byte string, so "the first form that fits" never depends on the order
+- (b) an envelope splits into the profile's fields and joins back to the same bytes; under the
+  agility part the first field is the suite id and `kem_ct` has the chosen suite's `ct` length
+- (c) Section 6 as a function: under the agility part the sender picks the first suite in the
+  receiver's order that it implements, does not deny and whose key passes the checks; it picks
+  none exactly when none qualifies, and never a denied suite; on the same inputs it equals
+  `chooseSuite` of `spec/lean/Lists.lean`, so the theorems there (every payment found and
+  spendable under any deny list) hold for a profile's sender
+- (d) a receiver's part is used only if its keys equal the decoding of the receiver's bytes and
+  its commitment equals the published one
+- (e) the Lean checks, run on `erc/assets/delivery-descriptor/vectors.json` and
+  `checklist/descriptors/`, give the same verdict as `checklist/kitlib.py` on every descriptor,
+  valid and invalid, and the same receiver's parts
+
+Then, in the main tree once 11.4 has merged (it needs `spec/kem`'s build):
+- (f) the id: RFC 8785 for the draft's JSON subset and keccak256 from `KemSpec.Keccak` with
+  Keccak's padding, recomputing every id in the vectors, a third implementation after Python and
+  JavaScript
+- (g) the sizes in `checklist/descriptors/kems/` for ML-KEM-768 and -1024, X-Wing, X25519 and
+  FrodoKEM-640 equal the byte lengths of `spec/kem`'s specifications, as theorems
+
+Would show it wrong: a rule of the draft with no Lean check; a vector on which Lean and
+`kitlib.py` disagree; a round trip that needs a hypothesis the draft does not state; a sender
+choice that differs from `chooseSuite`.
+
+### 12.2 The kit's agility module, and claims that point at Lean
+
+Claim: for a profile with the agility part, the kit derives its agility checks from the profile
+alone and runs them through the protocol's adapter. Each member of the draft's Section 4 maps to
+checks or to a declared step: `suite_id_bytes` and `binding` (relabeled envelope refused, suite id
+bound in the secret), `unknown_suite` (an id that is neither listed, reserved nor taken, chosen
+from the profile, skipped without an error), `order` (first qualifying suite chosen, receiver order
+followed), `deny`, `canary`, `pause`, `max_active_suites` (read from the profile, not fixed at
+two), `mandatory_suites` (each implemented in both directions) and each suite's `role`. A profile
+with one KEM gets the agility checks marked not applicable and a report of what the agility part
+would add (the envelope's suite id, the address's list). The existing checks of steps 4 to 12 are
+reused where they already test a member.
+
+Each mutation of an adapter that breaks one member (ignores the order, accepts an unknown suite,
+drops the binding, pays a denied suite, ignores a claimed canary, ignores the pause, lists more
+suites than the profile allows) fails that member's check and no unrelated one.
+
+KEM descriptors' `claims` with status `proved-here` name the Lean declaration and module; the kit
+checks each name against the latest axiom records (`spec/kem` and `spec/vcvio`) and fails a claim
+whose declaration is missing or uses an axiom outside the standard three. The claims take in
+PLAN 11's results. Claims are outside the id, so no id changes.
+
+Would show it wrong: an agility member with no check and no declared step; a mutation that passes;
+a claim naming a declaration that does not exist.
+
+### 12.3 Experiments under profile ids
+
+Claim: every experiment that sends a ciphertext records the id of the profile it runs under and
+checks the bytes it produced against that profile (envelope field lengths, address decoding,
+commitment): the wallet's scenarios and behavior tests and the chain dry run (`wallet.json`), the
+Railgun drill (`railgun.json`, `railgun-v1.json`), and the kohaku-rs drill, which gets a profile
+of its own for the experimental suite `0xf3` and its placeholder scheme ids. Where two
+experiments differ, the difference is in their profiles. Wallet scenario 8 and the public scheme 5
+drafts' memos have no KEM per payment, and the draft cannot describe them until it has a channel
+part (12.4); they are listed as gaps. Records are re-run on an idle machine.
+
+Would show it wrong: an experiment whose bytes do not decode under the profile it names.
+
+### 12.4 What the descriptor cannot describe yet
+
+Draft text for the owner, in `notes/`, not in `erc/` (ERC edits wait for approval):
+- notification in parts: a pointer and the view tag in a ledger log and the ciphertext in a
+  data-availability layer, as the public scheme 5 drafts' blob form does
+- a channel part: the key source (a profile id), the PRF, the counter rule, the scan window, and
+  the key source requirements of the public `schemeId` 5 draft's Section 2
+- options kept in a second registry slot
+- a channel's retention is its opening's
+
+### 12.5 The README around the descriptor
+
+The repository's README leads with the descriptor and the layers above, maps each directory to
+its layer, and says which layers have Lean specifications. `POST.md` is not changed. The report
+and `audit/` follow once 12.1 to 12.3 land.
