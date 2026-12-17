@@ -615,6 +615,17 @@ that acts on the payment itself shows that it is the receiver.
 Would show it wrong: a scan query the reductions cannot answer without the challenge secret key
 other than the refused ones; a term beyond the IND-CCA, ANO-CCA and guessing terms.
 
+Result: proved, merged at ac4fe8e. `UnlinkScan.scan_unlinkability` in
+`spec/vcvio/Privacy/UnlinkabilityScan.lean` gives `IND-CCA(redIndS true) + IND-CCA(redIndS false)
++ 2(q1 + q2 + qs1 + qs2)/|SS| + ANO-CCA(redAnoS)`, with `qs1` and `qs2` the scan queries in the
+two phases; every scan is allowed before the challenge, and scans of the challenge ciphertext are
+refused after it. `redIndS b` answers receiver `b`'s scans with its decapsulation oracle and the
+other receiver's with a key pair it generated; `redAnoS` answers all scans with its decapsulation
+oracle. `UnlinkabilityScanROM.lean` proves the same in the random oracle model
+(`scan_unlinkabilityR`) and for X-Wing's suite (`xwing_scan_unlinkability`,
+`xwingSuite_scan_unlinkability`, the latter still under `hM : M.Correct`, which 11.1b removes).
+All rest on propext, Classical.choice and Quot.sound. Not done: scans over `n` payments.
+
 ### 11.3 Salted FrodoKEM's encryption from LWE
 
 Claim: for FrodoPKE over matrices mod `q`, with its coins the uniform 16-bit strings the sampler
