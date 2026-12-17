@@ -926,6 +926,25 @@ PLAN 11's results. Claims are outside the id, so no id changes.
 Would show it wrong: an agility member with no check and no declared step; a mutation that passes;
 a claim naming a declaration that does not exist.
 
+Result: done, merged at 0bb5a4d. `checklist/agility.py` reads the agility members from the
+draft's schema, and `steps.toml` maps each to checks, profile rules or a declared step; the kit
+fails `every_agility_member_mapped` otherwise. Five checks are new (the suite id's width, a
+reserved id, an unknown id listed in an address, the implemented suites against
+`max_active_suites`, mandatory suites in both directions), the unknown id and the id's width come
+from the profile, and a one-KEM profile gets only step 11 plus a report of what the agility part
+would change. Ten mutants (`checklist/mutants.py`, proxies around the adapters) each break one
+member; all ten are caught on the wallet and the eight that apply on Railgun, each failing only
+checks mapped to its member. The KEM descriptors' claims name Lean declarations
+(`path#declaration`), and `checklist/leanclaims.py` finds all 61 in the records
+`2026-12-17-lean-spec-check-2.json` and `2026-12-17-kem-ct-families.json` on the standard axioms.
+Record `2026-12-17-checklist.json` at 53b0d63: wallet 74 of 74, Railgun 43 of 43, control 65 of
+74 failing its 9 targets, every expectation met. Two follow-ups: the delivery descriptor vectors
+embed the KEM descriptors' claims, so `erc/assets/delivery-descriptor/vectors.json` is no longer
+what `vectors.py` writes (ids unchanged; regenerating it waits for the owner, as for any edit under
+`erc/`), and the records `2026-12-16-delivery-descriptor.json`, `2026-12-16-mainnet-monitor-2.json`
+and `2026-12-17-descriptor-lean.json` ran before the descriptors and `kitlib.py` changed. The draft
+points it found are in `notes/descriptor-gaps.md`, section 6.
+
 ### 12.3 Experiments under profile ids
 
 Claim: every experiment that sends a ciphertext records the id of the profile it runs under and
