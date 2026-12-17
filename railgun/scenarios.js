@@ -11,6 +11,12 @@
 // 5 a decrypted opening without the spending key; 6 shields to another user and to oneself;
 // 7 the receiver's address. Writes bench/results/<date>-railgun-scenarios-<network>.json.
 // Keys are generated in memory and never printed.
+//
+// The record names the delivery profiles the transfers run under (src/profiles.js): output 0 of a
+// hybrid transfer under checklist/descriptors/profiles/railgun.json, every other output (today's
+// transfers, and the change back to the sender) under railgun-v1.json. It lists the bytes of each
+// output's CommitmentCiphertext and each receiver address, with the verdict expected from
+// checklist/experiments/check.py.
 
 const fs = require('fs');
 const path = require('path');
@@ -21,6 +27,7 @@ const { startChain } = require('./src/node');
 const { deployRailgun } = require('./src/deploy');
 const R = require('./src/railgun');
 const PQ = require('./src/pq');
+const PR = require('./src/profiles');
 
 const arg = (n, d) => (process.argv.indexOf(`--${n}`) >= 0 ? process.argv[process.argv.indexOf(`--${n}`) + 1] : d);
 const NETWORK = arg('network', 'devnode');
@@ -61,6 +68,8 @@ async function main() {
   const railgunCommit = env.checkCheckout();
   const versions = env.versions();
   const started = new Date();
+  const profiles = PR.profileIds([PR.HYBRID, PR.TODAY]);
+  const produced = new PR.Produced();
   const chainNode = await startChain(NETWORK);
   const out = [];
   try {
@@ -132,11 +141,27 @@ async function main() {
     const pqDecrypt = (u, c) => PQ.tryDecryptPq(u, chain, c, tokenDataGetter);
     const legacyDecrypt = (u, c) => R.tryDecrypt(u, chain, c);
 
+    // The bytes each transfer produced, for the record: output 0 goes to the receiver (B's
+    // version 2 address and suite list for a hybrid transfer, a version 1 address otherwise),
+    // output 1 is the change back to the sender, under today's delivery.
+    const today = (label, u) => ({ label, profile: PR.TODAY, address: u.address });
+    const hybrid = (label, u) => ({ label, profile: PR.HYBRID, address: PQ.encodeAddressV2Commitment(u).address, list: PQ.suiteListBytes(u) });
+    const to = { A: today('A', A), B: today('B', B), Bpq: hybrid('B', B) };
+    const mined = (m) => ({ sent: 'mined', tx: m.rcpt.hash, status: m.rcpt.status });
+    function recordTransfer(where, struct, receiver, sender, sent) {
+      const cc = struct.boundParams.commitmentCiphertext;
+      for (const [i, d] of [[0, receiver], [1, sender]]) {
+        produced.envelope(d.profile, where, cc[i], { receiver: i === 0 ? d.label : `${d.label} (change)`, output: i, ...sent });
+        produced.address(d.profile, where, d.address, { receiver: d.label, ...(d.list ? { list: d.list } : {}) });
+      }
+    }
+
     // ------------------------------------------------------------ 1
     let s = new Scenario('1: a transfer as today, proved, mined, found by the receiver');
     const t1 = await transfer(null);
     const m1 = await mine(t1.built.struct);
     s.tx('transfer A -> B, today\'s note encryption', m1.rcpt, m1.data);
+    recordTransfer(s.name, t1.built.struct, to.B, to.A, mined(m1));
     let scanB = await scanAll(B, pqDecrypt);
     s.check('mined, and B found the note', m1.rcpt.status === 1 && scanB.found.some((f) => f.value === value && f.suite === null), { found: scanB.found.length });
     s.measures = { gas: Number(m1.rcpt.gasUsed), calldata_bytes: bytes(m1.data), memo_bytes: bytes(t1.built.struct.boundParams.commitmentCiphertext[0].memo), full_prove_ms: Math.round(t1.fullProveMs) };
@@ -165,6 +190,8 @@ async function main() {
       s.check('the contract hashes the bound parameters, envelope included, to the proof\'s public input', contractHash === t.built.request.publicInputs.boundParamsHash, {});
       const m = await mine(struct);
       s.tx(`hybrid transfer A -> B (${suite.name})`, m.rcpt, m.data);
+      recordTransfer(s.name, struct, to.Bpq, to.A, mined(m));
+      recordTransfer(s.name, tToday.built.struct, to.B, to.A, { sent: 'eth_estimateGas only: the same spend with today\'s note encryption, for the added gas' });
       s.check('proved with Railgun\'s circuit and mined by Railgun\'s contract, unchanged', m.rcpt.status === 1, { gas: Number(m.rcpt.gasUsed) });
       const ev = (await R.fetchCommitments(railgun)).filter((e) => e.txid === m.rcpt.hash.replace(/^0x/, '') || e.transactionHash === m.rcpt.hash).pop() || (await R.fetchCommitments(railgun)).slice(-1)[0];
       const emittedMemo = ev.commitments[0].ciphertext.memo;
@@ -229,6 +256,15 @@ async function main() {
       'suite id relabelled 0xf1 -> 0xf2': (m) => { const b = ethers.getBytes(m); b[0] = 0xf2; return ethers.hexlify(b); },
       'envelope stripped (today\'s memo only)': (m) => ethers.hexlify(ethers.getBytes(m).slice(1 + 1088)),
     };
+    // What railgun.json reads in each altered memo: a flipped ciphertext byte still splits into
+    // the envelope's fields, so only the proof refuses it; 0xf2 is a listed suite, whose
+    // 9,752-byte FrodoKEM-640 ciphertext does not fit in 1 + 1,088 bytes; and the engine's own memo
+    // bytes (none here) are shorter than a suite id.
+    const alteredExpect = {
+      'one byte of the KEM ciphertext flipped': 'valid',
+      'suite id relabelled 0xf1 -> 0xf2': 'invalid',
+      'envelope stripped (today\'s memo only)': 'invalid',
+    };
     for (const [label, f] of Object.entries(alterations)) {
       const altered = structuredClone(t4.built.struct);
       altered.boundParams.commitmentCiphertext[0].memo = f(altered.boundParams.commitmentCiphertext[0].memo);
@@ -245,9 +281,17 @@ async function main() {
         outcome = { rejected_at_submission: msg, refused: /Invalid Snark Proof/.test(msg) };
       }
       s.check(`refused: ${label}`, v[0] === false && outcome.refused, { validateTransaction: [v[0], v[1]], ...outcome });
+      const expect = alteredExpect[label];
+      const note = expect === 'valid' && v[0] === false
+        ? `the profile reads these bytes and the drill refuses them: validateTransaction returns "${v[1]}", since memo is in the bound parameters, whose hash is a public input of the proof`
+        : undefined;
+      produced.envelope(PR.HYBRID, s.name, altered.boundParams.commitmentCiphertext[0], {
+        expect, receiver: 'B', output: 0, alteration: label, sent: { validateTransaction: [v[0], v[1]], ...outcome }, note,
+      });
     }
     const ok4 = await mine(t4.built.struct);
     s.tx('the unaltered transaction', ok4.rcpt, ok4.data);
+    recordTransfer(s.name, t4.built.struct, to.Bpq, to.A, mined(ok4));
     s.check('the unaltered transaction is still accepted', ok4.rcpt.status === 1, {});
     out.push(s.done());
 
@@ -274,6 +318,9 @@ async function main() {
     const back = await R.buildTransfer({ chain, sender: B, receiver: A, tree, utxo: B.notes[0], tokenAddress, value: 10n ** 17n, prover });
     const m5 = await mine(back.struct);
     s.tx('B spends the same note with its spending key', m5.rcpt, m5.data);
+    // The attacker's attempt above never leaves buildTransfer (witness generation fails), so its
+    // ciphertexts are sent nowhere and not recorded.
+    recordTransfer(s.name, back.struct, to.A, to.B, mined(m5));
     s.check('the note is still B\'s to spend', m5.rcpt.status === 1, {});
     s.notes.push('The circuit needs the spending key\'s EdDSA signature over the public inputs and the nullifying key behind the note public key (railgun/NOTES.md); a decrypted opening has neither. A quantum attacker could also attack BN254 Groth16 and BabyJubJub directly, which no KEM swap addresses.');
     out.push(s.done());
@@ -342,13 +389,25 @@ async function main() {
       PQ.addressCommitment(v2.address).equals(PQ.commitment(list)) && v2.commitment.length === 31 && v2.commitment[0] === 0x03, { label: PQ.COMMITMENT_LABEL });
     const tampered = Buffer.from(list);
     tampered[10] ^= 1;
-    const refusals = {
-      tampered: PQ.openSuiteList(v2.address, tampered).error,
-      another_receivers_list: PQ.openSuiteList(v2.address, PQ.suiteListBytes(C)).error,
-      the_same_keys_reordered: PQ.openSuiteList(v2.address, PQ.suiteListBytes(B, [0xf2, 0xf1])).error,
-      a_list_that_is_itself_version_3: PQ.openSuiteList(PQ.encodeAddressV2Commitment(B, undefined, PQ.commitment(v2.commitment)).address, v2.commitment).error,
-      a_30_byte_commitment: PQ.openSuiteList(PQ.encodeAddressV2Commitment(B, undefined, v2.commitment.subarray(0, 30)).address, list).error,
+    // Each case: the address the sender holds and the list delivered to it.
+    const refusedCases = {
+      tampered: [v2.address, tampered],
+      another_receivers_list: [v2.address, PQ.suiteListBytes(C)],
+      the_same_keys_reordered: [v2.address, PQ.suiteListBytes(B, [0xf2, 0xf1])],
+      a_list_that_is_itself_version_3: [PQ.encodeAddressV2Commitment(B, undefined, PQ.commitment(v2.commitment)).address, v2.commitment],
+      a_30_byte_commitment: [PQ.encodeAddressV2Commitment(B, undefined, v2.commitment.subarray(0, 30)).address, list],
     };
+    const refusals = Object.fromEntries(Object.entries(refusedCases).map(([k, [a, l]]) => [k, PQ.openSuiteList(a, l).error]));
+    // B's address as the drill pays it, which today's engine refuses; the address with the keys in
+    // it, which no form of railgun.json describes; and the refused cases, which railgun.json reads
+    // as invalid too (a commitment that does not match the list, a list or an address that fits
+    // no form).
+    const engineRefuses = legacyErr
+      ? `the profile reads these bytes and today's engine refuses them: decodeAddress's length limit (${legacyErr.replace(v2.address, '<this address>')}), and its version check at any length (${versionErr}); the drill's openSuiteList accepts them`
+      : undefined;
+    produced.address(PR.HYBRID, s.name, v2.address, { receiver: 'B', list, note: engineRefuses });
+    produced.address(PR.HYBRID, s.name, v3.address, { receiver: 'B', expect: 'invalid', case: 'the post-quantum keys in the address (version 3), measured only' });
+    for (const [k, [a, l]] of Object.entries(refusedCases)) produced.address(PR.HYBRID, s.name, a, { receiver: 'B', list: l, expect: 'invalid', case: k, drill: refusals[k] });
     s.check("a sender refuses a delivered list that does not match: tampered, another receiver's, reordered, itself version 3, or under a 30-byte commitment",
       refusals.tampered === 'Mismatch' && refusals.another_receivers_list === 'Mismatch' && refusals.the_same_keys_reordered === 'Mismatch'
         && refusals.a_list_that_is_itself_version_3 === 'IsCommitment' && refusals.a_30_byte_commitment === 'CommitmentLength(30)', refusals);
@@ -368,6 +427,7 @@ async function main() {
     const t7 = await transfer(pick.id, { pk: pick.pk });
     const m7 = await mine(t7.built.struct);
     s.tx(`transfer A -> B under ${PQ.SUITES[pick.id].name}, the key taken from B's delivered list after checking it against B's address`, m7.rcpt, m7.data);
+    recordTransfer(s.name, t7.built.struct, to.Bpq, to.A, mined(m7));
     const pos7 = (await latest(m7)).commitments[0].utxoIndex;
     let scan7 = await scanAll(B, pqDecrypt);
     s.check("the sender accepts B's list, pays under its first suite, and B finds the note",
@@ -379,12 +439,14 @@ async function main() {
     const stale = PQ.openSuiteList(v2new.address, list);
     s.check("after B's new address, the old list, though the sender still holds it, is refused",
       !v2new.commitment.equals(v2.commitment) && stale.error === 'Mismatch', { old_list_against_new_address: stale.error });
+    produced.address(PR.HYBRID, s.name, v2new.address, { receiver: 'B, new keys', list, expect: 'invalid', case: 'the old list against the new address', drill: stale.error });
     const freshList = PQ.openSuiteList(v2new.address, PQ.suiteListBytes(B2));
     const pick2 = PQ.chooseSuite(freshList);
     await freshTree();
     const t8 = await transfer(pick2.id, { pk: pick2.pk });
     const m8 = await mine(t8.built.struct);
     s.tx(`transfer A -> B under ${PQ.SUITES[pick2.id].name}, from B's new list`, m8.rcpt, m8.data);
+    recordTransfer(s.name, t8.built.struct, hybrid('B, new keys', B2), to.A, mined(m8));
     const pos8 = (await latest(m8)).commitments[0].utxoIndex;
     scan7 = await scanAll(B2, pqDecrypt);
     const oldKeys = await scanAll(B, pqDecrypt);
@@ -410,6 +472,7 @@ async function main() {
     inputs: { network: NETWORK, railgun_contract_commit: railgunCommit, circuit: '01x02', repeat: REPEAT, suites: PQ.SUITES, transfer_value: '4e17' },
     versions, network: chainNode.info, machine: { cpu: require('os').cpus()[0].model, nproc: require('os').cpus().length },
     all_pass: pass, scenarios: out,
+    profiles, produced: produced.items(),
   };
   fs.writeFileSync(file, `${JSON.stringify(result, (k, v) => (typeof v === 'bigint' ? v.toString() : v), 2)}\n`);
   console.log(`${file} ${pass ? 'all pass' : 'SOME CHECKS FAIL'}`);
