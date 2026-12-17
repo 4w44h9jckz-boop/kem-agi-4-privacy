@@ -3,8 +3,9 @@
 ## TLDR;
 
 In this README we describe a Lake package that states the delivery descriptor draft
-(`erc/erc-delivery-descriptor.md`) in Lean 4 (v4.36.0, core only) and imports the suites draft's
-model in `spec/lean` by path. It has no other dependency.
+(`erc/erc-delivery-descriptor.md`) in Lean 4 (v4.36.0, core only). It imports the suites draft's
+model in `spec/lean` and the KEM specifications of `spec/kem` by path. It has no other
+dependency.
 
 We TL;DR:
 - define Lean types for the three formats (`kem/v1`, `delivery-profile/v1`, `receiver/v1`)
@@ -12,8 +13,13 @@ We TL;DR:
   2 to 5, as `Bool`-valued checks
 - write the address forms, the list encoding, the envelope, the receiver's part and the sender's
   choice of Section 6 as functions, and prove theorems about them
+- compute the ids of Section 1 (RFC 8785 and keccak256, the latter from `spec/kem`), a third
+  implementation after `checklist/kitlib.py` and the JavaScript of the draft's assets
+- state the sizes of five KEM descriptors as Lean values, and prove that they are the byte
+  lengths of `spec/kem`'s specifications
 - run the checks on the draft's vectors and the kit's descriptors with an executable, and compare
-  its verdicts with `checklist/kitlib.py` in `differential.py`
+  its verdicts, ids and sizes with `checklist/kitlib.py`, `vectors.json` and the files in
+  `differential.py`
 
 ## Building and checking
 
@@ -25,7 +31,9 @@ python3 -I spec/descriptor/differential.py [--record PATH]
 `lake build` builds the `Checks` library, which fails if any declaration of the `Descriptor`
 library depends on an axiom outside `propext`, `Classical.choice` and `Quot.sound`, or if the
 kernel's checking is turned off. Thus no proof uses `sorry` or `native_decide`. Every proof on
-concrete values uses `decide`.
+concrete values uses `decide` or `rfl`. Of `spec/kem`, the modules here import only
+`KemSpec.Keccak`, `KemSpec.Refine` (with ML-KEM, X25519 and X-Wing) and `KemSpec.Frodo`, and
+`lake build` builds those in `spec/kem` if they are not built yet.
 
 ## Modules
 
@@ -41,6 +49,9 @@ concrete values uses `decide`.
 | `Descriptor/Sender.lean` | the sender's choice of Section 6 and its translation to spec/lean's `chooseSuite`; claim (c) |
 | `Descriptor/Examples.lean` | the wallet and Railgun profiles' address forms, and rule 3.2's advice on them |
 | `Descriptor/Json.lean` | reading descriptors with core's `Lean.Data.Json`, and Section 1's checks on raw JSON |
+| `Descriptor/Keccak.lean` | keccak256 from `spec/kem`'s Keccak sponge |
+| `Descriptor/Jcs.lean` | RFC 8785 (JCS) on Section 1's subset, the identified part, and the ids |
+| `Descriptor/Sizes.lean` | five KEM descriptors' sizes, and the theorems that they are `spec/kem`'s |
 | `DescriptorChecks/Axioms.lean` | the axiom check |
 | `Differential.lean` | the executable |
 | `differential.py` | the comparison with `checklist/kitlib.py`, and the record |
@@ -56,6 +67,8 @@ format's schema check, and passes every rule below.
 | 1 | byte strings are `0x` and lowercase hex, two digits per byte | `hexToBytes?`, `Read.bytes` |
 | 1 | a member the format does not define is rejected | `Read.obj` |
 | 1 | I-JSON, i.e. no duplicate member name | core's `Json.parse` |
+| 1 | the identified part is `kem` of a KEM descriptor and `profile` of a profile | `identifiedPart` |
+| 1 | `id = keccak256(UTF-8(JCS(identified part)))` | `jcs`, `keccak256`, `idOf`, `descriptorId` |
 | 1 | validates against its format's schema | the readers in `Read`, and `schemaKemDoc`, `schemaProfileDoc`, `schemaPart` |
 | 2 table | a hybrid has a `combiner` | `kemTable` |
 | 2.1 | every size is a positive integer | `rule21` |
@@ -160,6 +173,42 @@ For the sender's choice (`Descriptor/Sender.lean`), i.e. claim (c), we prove:
   and spendable by the receiver given each listed suite's KEM correctness and the AEAD's
 - `senderChoice_sound`: the sender picks from the suites of a part `usePart` accepted
 
+For the ids (`Descriptor/Keccak.lean`, `Descriptor/Jcs.lean`), we prove:
+- `keccak256_length`, `idOf_length`: keccak256's output, thus every id, has 32 bytes, whatever
+  the input
+- `jcs_obj_sorted`: JCS writes an object as its members, each its name, a colon and its value's
+  text, every member once (a permutation of the object's members) and sorted by the names'
+  UTF-16 code units, as RFC 8785 asks. For the ASCII names of Section 1 this is the bytes' order
+- `sortMembers_sorted`, `sortMembers_perm`, `unitsLe_trans`, `unitsLe_total`: the order and the
+  sort behind it
+- `jcs_arr`: an array keeps its elements' order
+
+For the sizes (`Descriptor/Sizes.lean`), we prove that the sizes of five KEM descriptors are the
+byte lengths of `spec/kem`'s specifications. A descriptor states `pk`, `sk`, `ct` and `ss`, and
+the bytes of `seeded_inputs`' `keygen` and `encaps` where it has them. We write these as Lean
+values (`mlkem768Stated` and so on) and prove:
+- `mlkem768_sizes`, `mlkem1024_sizes`: ML-KEM-768's 1184, 2400, 1088, 32, 64 and 32 bytes and
+  ML-KEM-1024's 1568, 3168, 1568, 32, 64 and 32 bytes are FIPS 203's Table 3 in `spec/kem`
+  (`ekLen`, `dkLen`, `ctLen`, `ssLen` of `KemSpec.MLKEM.Params`) and the coins of
+  `KemSpec.MLKEM.sizes` (`d || z` and `m`)
+- `mlkem_keyGen_lengths`, `mlkem_encaps_lengths`, `mlkem_decaps_lengths`: `spec/kem`'s
+  `MLKEM.keyGen`, `MLKEM.encaps` and `MLKEM.decaps` return a result only on inputs of these
+  lengths, for any parameter set
+- `xwing_sizes`: X-Wing's 1216, 32, 1120, 32, 32 and 64 bytes are `KemSpec.XWing.sizes` (the
+  encapsulation key, the seed that is the decapsulation key, the ciphertext, and the coins), and
+  32 bytes for `ss`. `xwing_ss` states that `spec/kem`'s combiner asks SHA3-256's sponge for
+  `ss` bytes, and `xwing_concat` that the key and the ciphertext are ML-KEM-768's followed by
+  X25519's
+- `x25519_sizes`: X25519's six sizes are RFC 7748's `(bits + 7) / 8` bytes, and
+  `x25519_output_size`, `x25519_publicKey_size`, `x25519_sharedSecret_size` that every output of
+  `spec/kem`'s X25519 has that many bytes, i.e. a public key, a ciphertext (the ephemeral public
+  key) and a shared secret
+- `frodo640Salted_sizes`: FrodoKEM-640-AES (salted)'s 9616, 19888, 9752 and 16 bytes are
+  `pkBytes`, `skBytes`, `ctBytes` and `lenSec` of `KemSpec.Frodo.frodo640 false .aes`, and
+  `frodo640_salt` that eFrodoKEM-640's ciphertext is 32 bytes shorter. The descriptor states no
+  `seeded_inputs`, while `spec/kem`'s key generation and encapsulation take 64 and 48 random
+  bytes
+
 We also prove `readU16_u16be`, `readU16_lt`, `takeN_append`, `takeN_sound`, `nodupB_iff`,
 `incomparableB_sound`, `separatedB_sound`, `separated_perm`, `lead_of_fits`,
 `decodeAddress_sound`, `decodeAddress_none_iff` and `validKem_eq`.
@@ -180,15 +229,39 @@ the set of failing rules (kitlib's checks mapped to the draft's numbers in `EXAC
 `PATTERNS`). For each receiver it compares the decoded part (form, suites, spending keys) and,
 for the vectors, the decoded part with the vector's part. The executable also checks that each
 `canonical` text of `vectors.json` is the identified part of its file, and that the forms in
-`Descriptor/Examples.lean` are the files'. The ids are taken from `vectors.json` by file. The
-commitment's digest comes from Python's `hashlib` (and kitlib's keccak256). The script passes
-the digests to the executable, which checks the construction around them (`commitmentOf`).
+`Descriptor/Examples.lean` are the files'. The commitment's digest comes from Python's `hashlib`
+(and kitlib's keccak256). The script passes the digests to the executable, which checks the
+construction around them (`commitmentOf`).
+
+For the ids, the executable computes the canonical text and the id of each of the 11 descriptor
+files, and the registry of KEM descriptors and the profiles' ids are these ids. The script
+checks:
+- each file's id against `vectors.json`'s and kitlib's, and the canonical text against kitlib's
+  encoding, byte for byte
+- each of the 11 `canonical` texts of `vectors.json` against Lean's text, byte for byte
+- the 2 `same_id` texts of `vectors.json`, i.e. X-Wing's and the wallet's identified parts
+  written with other whitespace, member order and escapes, against their ids
+- 4 more JSON texts against kitlib's encoding. They hold every escape of RFC 8785, characters
+  outside ASCII and outside the BMP, names that sort by code unit, nesting, and `2^53 - 1`
+- keccak256 of the empty string, of `abc` and of 136 bytes against kitlib's keccak256
+- the Lean `keccak256` against `spec/kem`'s `sponge 136 0x01 m 32` on each canonical text and
+  each of these inputs
+
+For the sizes, the executable reads each of the five KEM descriptors and compares its sizes with
+the values of `Descriptor/Sizes.lean`, and the script compares the same values with what Python
+reads from the files.
 
 Three more cases are run and recorded apart from the pass, because the draft and kitlib.py read
 them differently (see below). These are the wallet profile with a keccak256 commitment, a
 receiver's part without its commitment, and a KEM descriptor with a size written `32.0`.
 
-The record of a run is `bench/results/2026-12-17-descriptor-lean.json`.
+The record of a run is `bench/results/2026-12-17-descriptor-lean-2.json` (at commit `c50dc09`).
+The 74 cases agree as in the earlier record, `bench/results/2026-12-17-descriptor-lean.json`. The
+11 ids equal `vectors.json`'s and kitlib's, the 11 canonical texts equal `vectors.json`'s byte for
+byte, and the 2 `same_id` texts, the 4 JSON texts, the 3 keccak256 inputs and the five KEM
+descriptors' sizes agree. Lean's keccak256 equals `spec/kem`'s sponge on all 14 inputs. Note that
+`vectors.json`'s invalid cases embed older copies of the KEM descriptors' `claims`. Claims are
+outside the id, thus the ids are unaffected, and both sides check the invalid cases as they are.
 
 ## Readings chosen
 
@@ -267,10 +340,18 @@ We leave both files as they are and list the differences here:
 
 ## Not done here
 
-- ids: RFC 8785 and keccak256 are not computed, and the ids are taken from `vectors.json`. They
-  come later in the main tree, from `spec/kem`'s Keccak
-- sizes against `spec/kem`: the KEM descriptors' sizes are not yet theorems about the byte
-  lengths of `spec/kem`'s specifications
+- JCS: the escaping of strings and the decimal form of integers are checked by running only, and
+  `jcs` is stated on Section 1's subset. A floating point number, a negative integer or one of
+  `2^53` or above has no id here, while RFC 8785 would encode it
+- keccak256: no theorem states that `keccak256` is Keccak-256. It is `spec/kem`'s sponge, and
+  the run checks it on known answers. `spec/kem`'s squeeze is a loop that a proof cannot unfold,
+  thus `keccak256` takes its one step for 32 bytes (`lanesToBytes`), and the run checks the two
+  agree
+- sizes: three KEM descriptors (Railgun ECDH and the two Railgun hybrids) have no specification
+  in `spec/kem`, and their sizes are checked only by rules 2.1 and 2.3. For ML-KEM, X-Wing and
+  FrodoKEM the theorems are on the lengths the specifications state and on the inputs their
+  functions accept. No theorem states that their keys, ciphertexts and shared secrets come out
+  of those lengths. X25519's outputs do (`x25519_output_size`)
 - hashes: the commitment's hash is a parameter, and the differential's digests come from Python
 - schemas: the schema checks are a translation of the three JSON Schemas by hand. They agree with
   the `jsonschema` package on the 77 inputs of the differential, but they are not proved
