@@ -728,6 +728,16 @@ reuse the sponge and loop proofs. FrodoKEM becomes a second family whose code is
 Would show it wrong: an input on which program and specification differ; a domain restriction
 the proof cannot do without.
 
+Result: proved for the six SHAKE parameter sets; merged at ac6d61c.
+`KemImpl.Correct.frodo_refines` (`spec/kem/KemImpl/Correct/FrodoKem.lean`) states that
+`progFrodo p` refines `Frodo.det p` (`KemSpec/FrodoRefine.lean`) on `Domain.all` for
+FrodoKEM-640, -976 and -1344 with SHAKE, salted and ephemeral, on Lean's three standard axioms;
+`Checks/Statements.lean` pins it. No input where program and specification differ, and no domain
+restriction. The AES sets are not covered: the AES-128 program has no correctness proof, and the
+key-generation and `S' A + E'` loop lemmas assume SHAKE's rows of `A`. Record
+`bench/results/2026-12-17-kem-ct-families.json` at 6e82634: every check passed, 1,798 theorems,
+none with `sorryAx`, 28 on `bv_decide`'s axioms as before.
+
 ### 11.5 The generated crate on WebAssembly
 
 Claim: `spec/kem/rust` (kem-ct), the Rust printed from the proved programs, builds for
