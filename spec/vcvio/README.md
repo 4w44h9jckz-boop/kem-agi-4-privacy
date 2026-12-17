@@ -50,6 +50,7 @@ assumption is an `axiom` or a `sorry`.
 | `Privacy/UnlinkabilityMulti.lean` | SAP receiver unlinkability for `n` payments to one of two receivers, `n` times the one-payment bound by a hybrid over the payments, in both models and for X-Wing's suite, proved |
 | `Privacy/UnlinkabilityScan.lean` | SAP receiver unlinkability for one payment against an adversary that may also query either receiver's scan, proved for a suite's KEM in the standard model |
 | `Privacy/UnlinkabilityScanROM.lean` | the same for a KEM that queries a random oracle, and for X-Wing's suite, proved |
+| `Privacy/UnlinkabilityChannel.lean` | SAP receiver unlinkability for `n` payments on a pairwise channel whose key is established, from a PRF and `TweakHides`, standard model, proved |
 | `Privacy/SaltedFO.lean` | salted FrodoKEM's transform as a KEM in the random oracle model; its key-revealing ANO-CCA from its IND-CCA and ciphertext-only anonymity, proved |
 | `Privacy/FOTools.lean` | generic tools for those proofs: swapping independent draws, simulating one stateful handler by another through a randomized filling of its state, and a potential bound on a bad state |
 | `Privacy/SaltedFOSim.lean`, `Privacy/SaltedFODecaps.lean` | salted FrodoKEM's decapsulation answered from the random oracle's table without the secret key, within `δ * (qG + qD) + γ * qD` in total variation, classical random oracle model, proved |
@@ -108,6 +109,7 @@ hash by a random oracle, but cannot swap in another KEM.
 | the same bound for a KEM that queries a random oracle, every advantage in the random oracle model, the reductions passing the adversary's oracle queries through | proved (`UnlinkROM.unlinkabilityR`) for a KEM whose key generation makes no oracle query, under `TweakHides`; for X-Wing's suite with the combiner as the oracle (`UnlinkROM.xwing_unlinkability`), and on the suite's own terms, through its `ind_cca` and `ano_cca` fields (`UnlinkROM.xwingSuite_unlinkability`); the oracle is classical |
 | SAP receiver unlinkability for `n` payments to one of two receivers: at most the sum over `i < n` of the one-payment bound for the reduction `redHyb A n i`, each term with `Q + n - 1` derivation queries for an adversary that makes `Q` in all | proved (`UnlinkMulti.multi_unlinkability`, and as `n` times a one-payment bound `UnlinkMulti.multi_le_mul`) for a suite's KEM in the standard model, from `unlinkability` with its assumptions and no other; on the suite's own terms for the cited suites (`UnlinkMulti.multi_unlinkability_ofCited`); in the random oracle model from `unlinkabilityR` (`UnlinkMulti.multi_unlinkabilityR`, `UnlinkMulti.multi_le_mulR`), and for X-Wing's suite (`UnlinkMulti.xwing_multi_unlinkability`, `UnlinkMulti.xwingSuite_multi_unlinkability`). No scanning oracle; the oracle is classical |
 | SAP receiver unlinkability for one payment with a scan oracle for either receiver, scans of the challenge ciphertext refused after the challenge: at most `IND-CCA(redIndS true) + IND-CCA(redIndS false) + 2 (q₁ + q₂ + qs₁ + qs₂) / \|SS\| + ANO-CCA(redAnoS)` for `qs₁` and `qs₂` scan queries beside `q₁` and `q₂` derivation queries | proved (`UnlinkScan.scan_unlinkability`) for a suite's KEM in the standard model, under `TweakHides`; on the suite's own terms for the cited suites (`UnlinkScan.scanUnlinkabilityBound_ofCited`); in the random oracle model (`UnlinkScan.scan_unlinkabilityR`) and for X-Wing's suite (`UnlinkScan.xwing_scan_unlinkability`, `UnlinkScan.xwingSuite_scan_unlinkability`). One payment; the oracle is classical |
+| SAP receiver unlinkability for `n` payments on a pairwise channel with an established key `k`, uniform and independent, each payment's stream secret `F k x` at an input `x` (label and counter) the adversary names, inputs distinct: at most `PRF(redPRF true) + PRF(redPRF false) + (2 n Q + n (n - 1)) / \|SS\|` for an adversary making `Q` derivation queries | proved (`UnlinkChannel.chan_unlinkability`) for an abstract PRF `F` in the standard model, under `TweakHides`; the PRF term once for the channel and no KEM term; at most `PRF + PRF + 2 n q / \|SS\|` with `q = Q + n` (`UnlinkChannel.chan_unlinkability_le`). The `n (n - 1) / \|SS\|` term, two of the channel's secrets colliding, is beyond the claim's `2 n q / \|S\|` read with `q` the adversary's queries alone. Not proved: SHA-256 as a random oracle for `F`, the key derived from the opening payment, and the deployed tweak range `[1, N - 1]`, which needs an extra `n / (N - 1)` |
 | salted FrodoKEM's transform (`SaltedFO.saltedFO`, an abstract model of `spec/kem/KemSpec/Frodo.lean`'s encapsulation): key-revealing ANO-CCA at most twice IND-CCA plus ciphertext-only anonymity, random oracle model | proved (`SaltedFO.saltedFO_ano`) |
 | salted FrodoKEM's decapsulation from the oracle's table without the secret key, at a key pair where decryption of an encryption with uniform coins fails with probability at most `δ` and encryption with uniform coins hits any fixed ciphertext with probability at most `γ`: within `δ * (qG + qD) + γ * qD` in total variation for `qG` queries at `(pk, u, salt)` points and `qD` decapsulation queries, classical random oracle model; over a key generation `γ`-spread at every key pair, with `δ` the expected correctness error (`expCorrErr`) | proved (`SaltedFO.decaps_sim`, `SaltedFO.decaps_sim_kg`) |
 | salted FrodoKEM's IND-CCA over an encryption that is delta-correct (`expCorrErr` at most delta) and gamma-spread, for an adversary whose two phases make `qG1`, `qH1`, `qD1` and `qG2`, `qH2`, `qD2` queries to the first oracle, the second oracle and decapsulation: at most `2 * (delta * (qG1 + 1 + qG2 + qD1 + qD2) + gamma * (qD1 + qD2)) + 2 * (IND-CPA(cpaRed B) + (qG1 + qG2) / \|Msg\| + (qH1 + qD1 + qH2 + qD2) / \|Seed\|)`, classical random oracle model | proved (`SaltedFO.saltedFO_indcca`), with the reduction `SaltedFO.cpaRed` to the encryption's one-time IND-CPA (`SaltedFO.cpaAdvantage`) |
@@ -451,6 +453,32 @@ shows that it is the receiver; that is outside the model. `Privacy/Unlinkability
 proves the same bound in the random oracle model (`UnlinkScan.scan_unlinkabilityR`) and for
 X-Wing's suite, whose decapsulation in a scan queries the combiner's oracle
 (`UnlinkScan.xwing_scan_unlinkability`, `UnlinkScan.xwingSuite_scan_unlinkability`).
+
+`Privacy/UnlinkabilityChannel.lean` covers payments on a pairwise channel, as in the pairwise
+channels of the public repository pq-stealth-scheme5-public and "Pairwise seeds" in
+`background/pq-privacy-kit.md`. Sender and receiver share a key `k`, and each payment's stream
+secret is `F k x` for a PRF `F` and an input `x`, the stream label and a counter; the tweak and
+view tag are derived from the secret as from a KEM's shared secret. The adversary sees both
+receivers' spending keys, names the input of each of `n` payments to the receiver a hidden bit
+picks, sees each payment's view tag and stealth key, and guesses the bit. A payment at an input
+already used is refused. For an adversary whose first phase, step `j` and guess make at most
+`q₀`, `qs j` and `qg` derivation queries, with `Q = q₀ + ∑_{j < n} qs j + qg`
+(`UnlinkChannel.chan_unlinkability`):
+
+```
+chanAdvantage F A n ≤ PRF(redPRF A n true) + PRF(redPRF A n false)
+                      + (2 n Q + n (n - 1)) / |SS|
+```
+
+`F k` is first replaced by a lazily sampled random function, which gives each payment a fresh
+uniform secret since the inputs are distinct (`UnlinkChannel.hop_prf`). The `n` derivations are
+then made fresh one payment at a time, each step VCVio's hidden-seed lemma with that payment's
+secret as the seed (`UnlinkChannel.hs_le`), and `TweakHides` removes the receiver
+(`UnlinkChannel.hop_tweak`). Step `j` also counts the derivation queries of the payments after
+`j`, which gives the `n (n - 1) / |SS|` term; with `q = Q + n` the guessing term is at most
+`2 n q / |SS|` (`UnlinkChannel.chan_unlinkability_le`). There is no KEM term, and the PRF term
+appears once for the channel. `TweakHides` holds for a tweak uniform on `ZMod N`; the drafts'
+tweak is uniform on `[1, N - 1]`, which would add at most `n / (N - 1)`, not proved here.
 
 ## Salted FrodoKEM
 
