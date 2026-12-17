@@ -701,6 +701,30 @@ timings; `spec/kem/rust/wasm_record.py` does both, run once the machine is idle.
 
 Would show it wrong: a vector or random case that differs; a change needed to the generated code.
 
+### 11.6 Unlinkability of payments on a pairwise channel
+
+A pairwise channel replaces the KEM in every payment after the first. Alice and Bob hold a 32-byte
+channel key `k`; the secret of payment `i` on a stream with label `L` is
+`s_i = SHA256(L || k || u128be(i))`, and the payment's tweak and view tag are derived from `s_i`
+as they are from a KEM's shared secret. The counter is never published, and a sender never reuses
+one. This is the pairwise channel of the public pq-stealth-scheme5-public drafts, and the
+"Pairwise seeds" of `background/pq-privacy-kit.md`. How the key is established is out of scope:
+the theorem takes it as a hypothesis.
+
+Claim: in a game where the adversary sees both receivers' meta-addresses, then `n` payments on a
+channel to the receiver a hidden bit picks, at distinct (label, counter) pairs of its choice, and
+guesses the bit, with `k` uniform and independent of everything else it sees, its advantage is at
+most `PRF(red0) + PRF(red1) + 2 n q / |S|` when the tweak hides the spending key (`TweakHides`),
+for `q` derivation queries and `S` the space of stream secrets. The PRF term appears once for
+the whole channel, not once per payment, and there is no KEM term. With SHA-256 taken as a random
+oracle, the PRF terms are at most `q_H / |K|` for `q_H` queries to it and `K` the key space.
+If time allows, the same bound with the key derived from an opening payment by the suite's KEM,
+the opening's one-payment unlinkability terms added.
+
+Would show it wrong: a term that grows with `n` other than the guessing term; a hop that needs
+more than the PRF, the derivation oracle and `TweakHides`; a game in which the adversary
+cannot see the payments the theorem is meant to cover, such as one that hides the view tags.
+
 ### Not worked on here
 
 - the quantum random oracle model, which VCVio does not have
