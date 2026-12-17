@@ -24,7 +24,9 @@ Note that the tutorial does not cover `spec/kem`, a separate package with its ow
 `REVIEW.md`, which holds the KEM specifications, the constant-time programs, and the proofs that
 the ML-KEM and X-Wing programs compute their specifications on every input where each matrix entry
 samples within 1,029 SHAKE128 blocks (`mlkem_refines` and `xwing_refines` in
-`spec/kem/KemImpl/Correct/Main.lean`).
+`spec/kem/KemImpl/Correct/Main.lean`). `spec/vcvio` imports it by path, and `Privacy/Link.lean`,
+`Privacy/LinkMLKEM.lean` and `Privacy/LinkXWing.lean` use those two theorems to carry the privacy
+bounds from the specifications to the programs (section 7).
 
 ## 0. The map
 
@@ -42,6 +44,10 @@ samples within 1,029 SHAKE128 blocks (`mlkem_refines` and `xwing_refines` in
 | `spec/vcvio/Privacy/XWingROM.lean` | X-Wing's X25519 side with a random oracle: IND-CCA from strong Diffie-Hellman and the first half's C2PRI, and the guessing term at most `q / \|F\|`, proved | |
 | `spec/vcvio/Privacy/XWingMLKEM.lean` | X-Wing's ML-KEM side with a random oracle: IND-CCA from the first half's IND-CCA alone, and the guessing term at most `q / \|SS\|`, proved | |
 | `spec/vcvio/Privacy/XWingSuite.lean` | X-Wing as a suite in the random oracle model, its IND-CCA field proved from either half and its ANO-CCA field from `XWingANO.lean` | |
+| `spec/vcvio/Privacy/XWingErr.lean` | a core KEM's correctness error `KEM.corrErr`; the hybrid's IND-CCA from its first half's with a random oracle, for any second KEM and a first KEM with a correctness error, which enters once, proved | |
+| `spec/vcvio/Privacy/XWingANOErr.lean` | the hybrid's ANO-CCA with a random oracle, for a second KEM whose ciphertext does not depend on the public key (`KEM.CtIndep`) and a first KEM with a correctness error, proved | |
+| `spec/vcvio/Privacy/SuiteErr.lean` | `ERCSuiteErr`, the suite type with a bound on the correctness error in place of perfect correctness; ML-KEM-1024 and X-Wing's suite on it, for any such second KEM, proved | |
+| `spec/vcvio/Privacy/SeedPRG.lean` | key generation from a seed expanded by a pseudorandom generator, as X-Wing expands its 32-byte seed with SHAKE256: the IND-CCA and ANO-CCA hops to uniform coins, for any KEM and for the hybrid, proved | |
 | `spec/vcvio/Privacy/HybridANOCCA.lean` | key-revealing ANO-CCA from IND-CCA and ciphertext-only anonymity, for any KEM and for the hybrid, proved | |
 | `spec/vcvio/Privacy/AnoROM.lean` | the same split for any KEM that queries a random oracle, proved | |
 | `spec/vcvio/Privacy/XWingANO.lean` | X-Wing's ANO-CCA in the random oracle model, from its IND-CCA and its first half's anonymity, proved | |
@@ -51,11 +57,23 @@ samples within 1,029 SHAKE128 blocks (`mlkem_refines` and `xwing_refines` in
 | `spec/vcvio/Privacy/Unlinkability.lean` | SAP receiver unlinkability for one payment, proved for a suite's KEM in the standard model | |
 | `spec/vcvio/Privacy/UnlinkabilityROM.lean` | the same for a KEM that queries a random oracle, and for X-Wing's suite, proved | |
 | `spec/vcvio/Privacy/UnlinkabilityMulti.lean` | unlinkability for `n` payments to one of two receivers, by a hybrid over the payments, at `n` times the one-payment bound, in both models, proved | |
+| `spec/vcvio/Privacy/UnlinkabilityScan.lean` | unlinkability for one payment against an adversary that may also query either receiver's scan, proved for a suite's KEM in the standard model | |
+| `spec/vcvio/Privacy/UnlinkabilityScanROM.lean` | the same for a KEM that queries a random oracle, and for X-Wing's suite, proved | |
+| `spec/vcvio/Privacy/UnlinkabilityErr.lean` | unlinkability for one payment and for `n` payments under an `ERCSuiteErr`, standard model, proved; the correctness error does not enter the bound | |
+| `spec/vcvio/Privacy/UnlinkabilityScanErr.lean` | unlinkability for one payment with a scan oracle under an `ERCSuiteErr`, standard model, proved | |
+| `spec/vcvio/Privacy/UnlinkabilitySpec.lean` | unlinkability for one payment, for `n` payments and with a scan oracle for the suites of `SpecSuites.lean`: X-Wing's specification in the random oracle model, and ML-KEM-1024's specification and programs in the standard model, proved | |
+| `spec/vcvio/Privacy/UnlinkabilityChannel.lean` | unlinkability for `n` payments on a pairwise channel whose key is established, from a PRF and `TweakHides`, with no KEM term, standard model, proved | |
 | `spec/vcvio/Privacy/SaltedFO.lean` | salted FrodoKEM's transform in the random oracle model; its key-revealing ANO-CCA from its IND-CCA and ciphertext-only anonymity, proved | |
 | `spec/vcvio/Privacy/FOTools.lean` | tools for those proofs: swapping independent draws, simulating one stateful handler by another, and a potential bound on a bad state | |
 | `spec/vcvio/Privacy/SaltedFOSim.lean`, `spec/vcvio/Privacy/SaltedFODecaps.lean` | salted FrodoKEM's decapsulation answered from the random oracle's table without the secret key, classical random oracle model, proved | |
 | `spec/vcvio/Privacy/SaltedFOCCA.lean` | salted FrodoKEM's IND-CCA from its encryption's IND-CPA, correctness error and spread, classical random oracle model, proved | |
 | `spec/vcvio/Privacy/SaltedFOANO.lean` | salted FrodoKEM's ciphertext-only and key-revealing anonymity from its encryption's pseudorandom ciphertexts, IND-CPA, correctness error and spread, classical random oracle model, proved | |
+| `spec/vcvio/Privacy/FrodoPKE.lean` | FrodoPKE over `ZMod q`, with `A` uniform and the errors the image of uniform 16-bit strings under a sampler; the decision-LWE game; the spread of encryption, at most `chiMax ^ (mbar * n)`, proved | |
+| `spec/vcvio/Privacy/FrodoLWE.lean` | FrodoPKE's IND-CPA and pseudorandom ciphertexts from decision LWE, and salted FrodoKEM's IND-CCA and ANO-CCA from decision LWE and the correctness error, classical random oracle model, proved | |
+| `spec/vcvio/Privacy/Link.lean` | two KEMs that agree on all but a set of key-generation coins: IND-CCA, ANO-CCA and correctness error within that set's probability (twice and four times it for the advantages), proved; the core KEM of a byte-level KEM of `spec/kem`, and the bounds for a program that refines its specification | `spec/kem`, by path |
+| `spec/vcvio/Privacy/LinkMLKEM.lean` | ML-KEM-512, -768 and -1024: FIPS 203's internal algorithms and `spec/kem`'s programs as core KEMs, the programs within `2`, `4` and `1` times `mlkemEpsDom p` of the specification for IND-CCA, ANO-CCA and the correctness error, from `mlkem_refines`, proved | |
+| `spec/vcvio/Privacy/LinkXWing.lean` | the same for X-Wing from `xwing_refines` (`xwingEpsDom`), and X-Wing's specification as the hybrid `hybridFn` over ML-KEM-768, X25519 on byte strings and SHA3-256, proved | |
+| `spec/vcvio/Privacy/SpecSuites.lean` | the ERC's suites on the specifications and the programs as `ERCSuiteErr`s: X-Wing's specification with key generation from its seed, ML-KEM-1024's specification and programs, X25519 on byte strings as a second half, and the hybrid on ML-KEM-768's programs, proved | |
 | `spec/vcvio/Privacy/Toy.lean`, `spec/vcvio/SwapERC.lean` | toy suites of the ERC's type, and a measured swap into them (commit `346722b`) | |
 
 Everything in `spec/lean` is proved, for functional correctness only. The VCVio layer proves:
@@ -66,6 +84,14 @@ Everything in `spec/lean` is proved, for functional correctness only. The VCVio 
 - key-revealing ANO-CCA from IND-CCA and ciphertext-only anonymity, and X-Wing's ANO-CCA in the
   random oracle model (section 6.7)
 - receiver unlinkability for a suite in the standard model (section 6.8)
+
+Section 7 lists what else it proves: X-Wing's route through ML-KEM-768 for any second KEM and a
+first KEM with a correctness error, and key generation from a seed (`XWingErr.lean`,
+`XWingANOErr.lean`, `SuiteErr.lean`, `SeedPRG.lean`); the privacy bounds carried from
+`spec/kem`'s specifications to its programs within a term `eps_dom` cited from FIPS 203, and the
+suites on those specifications and programs (`Link*.lean`, `SpecSuites.lean`); unlinkability with
+a scan oracle, under a correctness error, for those suites and on a pairwise channel; and salted
+FrodoKEM's IND-CCA and ANO-CCA from decision LWE (`FrodoPKE.lean`, `FrodoLWE.lean`).
 
 It cites published proofs for the rest. It bounds ML-KEM-768's anonymity with the challenge also
 decapsulated under both keys by its IND-CCA, its ANO-CCA and its rejection pseudorandomness, the
@@ -831,10 +857,13 @@ require VCVio from git
   "https://github.com/Verified-zkEVM/VCV-io" @ "0ac1b41eba007fea9536ebe4818fab228f9b0869"
 
 require pqsap from ".." / "lean"
+
+require kem from ".." / "kem"
 ```
 
-VCVio is pinned to a commit and pins Mathlib. The core model is imported by path, so `PQSAP.KEM`
-is part one's type. `autoImplicit false` rejects undeclared names. `ℝ≥0∞`, the non-negative reals
+VCVio is pinned to a commit and pins Mathlib. The core model and `spec/kem` are imported by path,
+so `PQSAP.KEM` is part one's type and `Privacy/Link.lean` can use `spec/kem`'s specifications and
+refinement theorems. `autoImplicit false` rejects undeclared names. `ℝ≥0∞`, the non-negative reals
 with infinity, holds probabilities and advantages, and `•` is scalar multiplication.
 
 ### 6.2 Programs that flip coins: `OracleComp`, `ProbComp`, `$ᵗ`
@@ -1191,6 +1220,7 @@ noncomputable def unlinkGame (A : UnlinkAdversary s S Tag) :
 
 The adversary sees both meta-addresses, then the ciphertext, tag and stealth key for the receiver a
 hidden bit picks. It may query the derivation oracle, and has no scanning or decapsulation oracle.
+`Privacy/UnlinkabilityScan.lean` adds a scan oracle for one payment (section 7).
 The advantage is the game's bias under VCVio's random-oracle runtime:
 
 ```lean
@@ -1262,7 +1292,8 @@ only the standard axioms, and none for `dhKEM_correct`.
 ## 7. Status: proved, assumed, stated
 
 The table comes from `spec/vcvio/README.md`, with the Lean names that `spec/check_spec.py`
-records. The latest record is `bench/results/2026-12-16-lean-spec-check-5.json`, at `8e42584`.
+records. The latest record is `bench/results/2026-12-17-lean-spec-check.json`, at `fad854e`, with
+61 terms: 50 proved, 9 assumed and 2 defined.
 
 | Term | Status | Lean |
 |---|---|---|
@@ -1272,6 +1303,7 @@ records. The latest record is `bench/results/2026-12-16-lean-spec-check-5.json`,
 | X25519's ciphertext does not depend on the receiver's key; the ciphertext-only ANO-CPA experiment is the same computation for both keys | proved, no hardness assumption | `dhKEM_ciphertext_eq`, `dhKEM_ciphertext_indep`, `dhKEM_ano_experiment_ciphertextOnly` |
 | X-Wing is correct if ML-KEM-768 is | proved | `xwingSuite` (by `hybridFn_correct`) |
 | ML-KEM's correctness | assumed (a hypothesis); `spec/kem` proves that its ML-KEM programs compute FIPS 203's algorithms, which does not give this perfect correctness | `hM` in `xwingSuite`, `mlkem1024Suite` |
+| The correctness errors of ML-KEM-768 and ML-KEM-1024 at most `delta1` and `delta`, and of X25519 on byte strings at most `delta2` | assumed (hypotheses); FIPS 203 (Table 1) lists `2^-164.8` and `2^-174.8`, and that these bound `KEM.corrErr` is not proved; `delta2 = 0` follows from `x25519KEM.Correct` (RFC 7748), which is not proved | `h1` in `xwingSuiteErr` and `xwingSpecSuite`, `h2` in `xwingSpecSuite`, `hdelta` in `mlkem1024SuiteErr`, `mlkem1024SpecSuite` and `mlkem1024ProgSuite` |
 | ML-KEM-768's and ML-KEM-1024's IND-CCA and ANO-CCA | assumed, cited (FIPS 203 and HHK17; ePrint 2022/1696 and the FIPS 203 conditions of CRYPTREC-EX-3502-2025) | `mlkem1024Suite` through `ERCSuite.ofCited` |
 | X-Wing's IND-CCA, the suite's field, in the random oracle model, from either half: ML-KEM-768's IND-CCA alone, or X25519's strong Diffie-Hellman with ML-KEM-768's C2PRI | proved; the oracle classical | `xwingSuite`, `xwingSuite_ind_bound`, from `XWingROM.xwing_indcca_of_x25519` and `XWingROM.xwing_indcca_of_mlkem` with `min_add_le_add_max`; the model's equations `fn_keygen`, `fn_encaps`, `fn_decaps` |
 | X-Wing's ANO-CCA, the suite's field, in the random oracle model, from X-Wing's IND-CCA and ML-KEM-768's anonymity with the challenge ciphertext also decapsulated under both keys | proved; the oracle classical | `xwingSuite`'s `ano_cca`, from `xwing_ano_cca` and `XWingROM.xwing_anocca` |
@@ -1285,6 +1317,11 @@ records. The latest record is `bench/results/2026-12-16-lean-spec-check-5.json`,
 | The guessing term is at most `q / \|F\|` for `q` oracle and decapsulation queries before the challenge and a generator of order `\|F\|` | proved | `XWingROM.preHit_le`, from `pre_step`, `pre_keys`, `hit_le`; with the theorem above, `XWingROM.xwing_indcca_of_x25519_bound` |
 | X-Wing's ML-KEM side: IND-CCA from the first half's correctness and IND-CCA alone, the combiner a random oracle, up to a guessing term `mlHit` | proved | `XWingROM.xwing_indcca_of_mlkem`, from `hop`, `indccaExp_ml`, `ml_real`, `pr_le_add_boolDist` |
 | That guessing term is at most `(q₁ + q₂) / \|SS\|` for `q₁` and `q₂` oracle and decapsulation queries before and after the challenge | proved | `XWingROM.mlHit_le`, from `ml_rand_eq`, `hsGame_bound`, `hs_ideal` and VCVio's `SecretEncoding.prEvent_realImpl_le_add_mul`; with the theorem above, `XWingROM.xwing_indcca_of_mlkem_bound` |
+| A core KEM's correctness error: the probability, over uniform coins, that decapsulation of an honest encapsulation does not return its secret; `0` for a correct KEM | defined and proved | `KEM.corrErr`, `KEM.corrErr_eq`, `KEM.corrErr_eq_zero` |
+| The hybrid with any second KEM, the combiner a random oracle, is IND-CCA if its first half is, for a first half with correctness error `corrErr`: at most `Adv1(redFirst A) + mlHit A + corrErr` | proved; the oracle classical; `corrErr` enters once, and nothing is assumed of the second KEM | `XWingErr.hyb_indcca_of_first`, `XWingErr.hyb_indcca_of_first_bound`, `XWingErr.xwing_indcca_of_mlkem_err`, from `XWingErr.ml_real_le` |
+| The same hybrid's ANO-CCA, for a second KEM whose ciphertext does not depend on the public key (`KEM.CtIndep`): two such IND-CCA terms, each with `corrErr`, and the first half's open anonymity | proved; the oracle classical; false without `CtIndep` | `XWingErr.hyb_anocca`, `XWingErr.hyb_anocca_of_first`, `XWingErr.xwing_anocca_err`, `dhKEM_ctIndep` |
+| The suite type with a bound on the correctness error, and X-Wing's suite on it for any such second KEM, with correctness bound `delta1 + delta2` | proved; its IND-CCA field has only the route through the first half | `ERCSuiteErr`, `xwingSuiteErr`, `corrErr_hybridFn_le`, `xwingSuiteErr_ind_bound`, `mlkem1024SuiteErr` |
+| Key generation from a uniform seed expanded by a generator: IND-CCA at most that with uniform coins plus twice one generator term, ANO-CCA plus twice two, for any KEM and for the hybrid | proved, in the random oracle model or the standard model; the generator's security (SHAKE256's for X-Wing) assumed | `SeedPRG.seeded_indcca`, `SeedPRG.seeded_anocca`, `SeedPRG.hybSeeded_indcca`, `SeedPRG.hybSeeded_anocca`; the term `SeedPRG.prgAdvantage` |
 | For any KEM, key-revealing ANO-CCA is at most twice IND-CCA plus ciphertext-only anonymity | proved | `ano_of_ind_wano`, with the reduction `redANO`, from `hopANO_real`, `hopANO_rand` |
 | The hybrid's key-revealing ANO-CCA from its first half's IND-CCA, the combiner's PRF assumption and the hybrid's ciphertext-only anonymity | proved | `hybrid_anocca_of_first`, from `ano_of_ind_wano` and `hybrid_indcca_of_first` |
 | For any KEM that queries a random oracle, key-revealing ANO-CCA is at most twice IND-CCA plus ciphertext-only anonymity | proved | `AnoROM.ano_of_ind_wanoR`, with the reduction `AnoROM.redANOR` |
@@ -1292,12 +1329,29 @@ records. The latest record is `bench/results/2026-12-16-lean-spec-check-5.json`,
 | SAP receiver unlinkability for one payment, the derivations a random oracle | proved for a suite's KEM in the standard model, when the tweak hides the spending key | `unlinkability`, `tweakHides_of_transitive`, `unlinkabilityBound_ofCited`, from `hop_ind`, `hop_hit`, `hop_tweak`, `hop_ano` |
 | The same for a KEM in the random oracle model, and for X-Wing's suite with its combiner as the oracle | proved; the oracle classical | `UnlinkROM.unlinkabilityR`, `UnlinkROM.xwing_unlinkability`, `UnlinkROM.xwingSuite_unlinkability`, from `nest_swap`, `hs_leR`, `hop_indR`, `hop_hitR`, `hop_tweakR`, `hop_anoR` |
 | Unlinkability for `n` payments to one of two receivers: at most the sum of `n` one-payment advantages, each with `Q + n - 1` derivation queries | proved, in both models | `UnlinkMulti.multi_le_sum`, `UnlinkMulti.multi_unlinkability`, `UnlinkMulti.multi_le_mul`, `UnlinkMulti.multi_unlinkabilityR`, `UnlinkMulti.xwingSuite_multi_unlinkability`, from `oneFixed_red` and `budget_sum` |
+| Unlinkability for one payment with a scan oracle for either receiver, scans of the challenge ciphertext refused after the challenge: at most `IND-CCA(redIndS true) + IND-CCA(redIndS false) + 2 (q1 + q2 + qs1 + qs2) / \|SS\| + ANO-CCA(redAnoS)` for `qs1` and `qs2` scan queries | proved for a suite's KEM in the standard model, in the random oracle model, and for X-Wing's suite; one payment, the oracle classical | `UnlinkScan.scan_unlinkability`, `UnlinkScan.scanUnlinkabilityBound_ofCited`, `UnlinkScan.scan_unlinkabilityR`, `UnlinkScan.xwingSuite_scan_unlinkability`, from `hop_indS`, `hop_hitS`, `hop_tweakS`, `hop_anoS` |
+| Unlinkability for one payment, for `n` payments and with a scan oracle, for a suite with a correctness error (`ERCSuiteErr`), standard model | proved; the correctness error does not enter the bounds | `UnlinkErr.unlinkability`, `UnlinkErr.multi_unlinkability`, `UnlinkErr.scan_unlinkability` |
+| The same for X-Wing's suite on its specification, in the random oracle model, and for ML-KEM-1024's suites on its specification and programs, in the standard model | proved on the suites' own terms; for the programs also on the specification's advantages plus the `eps_dom` terms | `SpecSuites.xwingSpecSuite_unlinkability`, `SpecSuites.xwingSpecSuite_multi_unlinkability`, `SpecSuites.xwingSpecSuite_scan_unlinkability`, `SpecSuites.mlkem1024ProgSuite_unlinkability_spec` |
+| Unlinkability for `n` payments on a pairwise channel with an established key, uniform and independent: at most `PRF(redPRF true) + PRF(redPRF false) + (2 n Q + n (n - 1)) / \|SS\|` for `Q` derivation queries | proved for an abstract PRF in the standard model, under `TweakHides`, the PRF term once for the channel and no KEM term; with the hash a random oracle the PRF term is at most `qH / \|K\|`. Not proved: the game with the adversary given the hash, the key derived from the opening payment, and the tweak range `[1, N - 1]` | `UnlinkChannel.chan_unlinkability`, `UnlinkChannel.chan_unlinkability_le`, `UnlinkChannel.chan_real_or_random`, `UnlinkChannel.romPrf_le`, from `hop_prf`, `hs_le`, `hop_tweak` |
 | Salted FrodoKEM's transform (FO with implicit rejection, random oracle model): key-revealing ANO-CCA from its IND-CCA and ciphertext-only anonymity | proved; its IND-CCA and ciphertext-only anonymity proved (below); its correctness not stated | `SaltedFO.saltedFO_ano` |
 | Salted FrodoKEM's decapsulation answered from the random oracle's table without the secret key: within `delta * (qG + qD) + gamma * qD` in total variation, for `delta` the expected correctness error and `gamma` the spread | proved; the oracle classical | `SaltedFO.decaps_sim`, `SaltedFO.decaps_sim_kg`, from `x_agree`, `kernel_step`, `x_sim_fill`, `d_run`, `d_bad_le` |
 | Salted FrodoKEM's IND-CCA for an encryption that is delta-correct and gamma-spread: at most `2 * (delta * (qG1 + 1 + qG2 + qD1 + qD2) + gamma * (qD1 + qD2)) + 2 * (IND-CPA(cpaRed B) + (qG1 + qG2) / \|Msg\| + (qH1 + qD1 + qH2 + qD2) / \|Seed\|)` | proved; the oracle classical, the reduction to the encryption's one-time IND-CPA a VCVio program that never uses the secret key | `SaltedFO.saltedFO_indcca`, from `indExp_run`, `chal_hop`, `sf_hop`, `adv_le_bad`, `badG_eq`, `cpa_false_le`, `badH_le`, `badF_le` |
 | Salted FrodoKEM's ciphertext-only anonymity over the same encryption, for an adversary whose phases make `qG1`, `qH1`, `qD1` and `qG2`, `qH2`, `qD2` queries under either key: with `qG = qG1 + qD1 + qG2 + qD2`, `qD = qD1 + qD2` and `qH = qH1 + 2 * qD1 + qH2 + 2 * qD2`, at most `2 * (delta * (qG + 1 + qD) + gamma * qD) + 2 * (delta * (qG + qD) + gamma * qD) + 2 * (qG / \|Msg\| + qH / \|Seed\|)` plus, for each bit `b`, `IND-CPA(cpaRed (redANOR b A)) + PRCT(prctRed (redANOR b A))` | proved; the oracle classical; IND-CPA at most two pseudorandom-ciphertext advantages | `SaltedFO.saltedFO_wano`, from `rnd_hop`, `prct_real`, `prct_rnd`, `anoExp_rnd`, `red_boundG`, `red_boundH`, `red_boundD`; `SaltedFO.cpa_le_prct` |
 | Salted FrodoKEM's key-revealing ANO-CCA under the same hypotheses: at most `6 * (delta * (qG + 1 + qD) + gamma * qD) + 2 * (delta * (qG + qD) + gamma * qD) + 6 * (qG / \|Msg\| + qH / \|Seed\|)` plus, for each bit `b`, `3 * IND-CPA(cpaRed (redANOR b A)) + PRCT(prctRed (redANOR b A))` | proved; the oracle classical | `SaltedFO.saltedFO_ano_bound`, from `saltedFO_ano`, `saltedFO_indcca` and `saltedFO_wano` |
-| The encryption's IND-CPA, pseudorandom ciphertexts, delta-correctness and gamma-spread for FrodoKEM, from LWE | assumed, neither proved nor cited | hypotheses and named terms of the rows above |
+| FrodoPKE over `ZMod q`, with `A` uniform and the errors from a sampler: gamma-spread with `gamma = chiMax ^ (mbar * n)` | proved; `chiMax` is counted outside Lean over the 65536 inputs of `Sample`: `9288/65536`, `11278/65536` and `18286/65536` for FrodoKEM-640, -976 and -1344, so `gamma` is below `2^-14432`, `2^-19822` and `2^-19800` | `FrodoPKE.enc_spread`, from `FrodoPKE.entries_le` |
+| FrodoPKE's pseudorandom ciphertexts from three decision-LWE terms and its one-time IND-CPA from four, each LWE instance with a uniform matrix | proved | `FrodoPKE.prct_le_lwe`, `FrodoPKE.cpa_le_lwe`, from `key_real`, `key_rand`, `ct_real`, `ct_rand` |
+| Salted FrodoKEM's IND-CCA and key-revealing ANO-CCA from decision LWE and a correctness error at most `delta` | proved; the oracle classical | `FrodoPKE.saltedFrodo_indcca`, `FrodoPKE.saltedFrodo_ano` |
+| FrodoPKE's correctness error `delta`, the hardness of decision LWE, the expansion of `A` from `seedA`, and the transform's correctness | `delta` assumed (a hypothesis) and cited: the FrodoKEM specification reports `2^-138.7`, `2^-199.6` and `2^-252.5`; LWE's advantages are terms of the bounds; `A` is taken as uniform; the transform's correctness is not stated | hypotheses and named terms of the rows above |
+| Two core KEMs that agree on a set `Good` of key-generation coins, `eps` the probability of coins outside it: the IND-CCA and ANO-CCA games within `eps` and `2 eps` in total variation, VCVio's advantages within `2 eps` and `4 eps`, correctness errors within `eps` | proved; the factor 2 on the advantages comes from VCVio's advantage being a bias, and cannot be removed in general | `Link.ind_etv`, `Link.ano_etv`, `Link.ind_transfer`, `Link.ano_transfer`, `Link.corr_transfer` |
+| A program that refines its specification (`RefinesOn`) on a domain that key generation keeps: the same bounds with `eps = epsDom` | proved | `Link.refines_ind`, `Link.refines_ano`, `Link.refines_corr`, from `Link.agreeAt_of_refines` |
+| `spec/kem`'s ML-KEM-512, -768 and -1024 and X-Wing programs against their specifications: within `2`, `4` and `1` times `eps_dom` for IND-CCA, ANO-CCA and the correctness error | proved from `mlkem_refines` and `xwing_refines`, with the output lengths and the domain's closure | `Link.mlkem_ind`, `Link.mlkem_ano`, `Link.mlkem_corr`, `Link.xwing_ind`, `Link.xwing_ano`, `Link.xwing_corr`, from `Link.specLengths`, `Link.mlkemClosed`, `Link.xwingClosed` |
+| `eps_dom`: the probability that the coins give a matrix seed for which SampleNTT needs more than 1029 SHAKE128 blocks for some entry | assumed and cited: FIPS 203, Appendix B (Table 4) bounds by `2^-261` the probability that one entry needs more than 5 blocks | `Link.mlkemEpsDom`, `Link.xwingEpsDom` |
+| X-Wing's specification `XWing.det` is `hybridFn` over ML-KEM-768's specification, X25519 on byte strings and SHA3-256 with X-Wing's input order and label, the seed's SHAKE256 expansion giving the halves' coins | proved, on all inputs of the right lengths | `Link.xwing_keyGen_eq_hybrid`, `Link.xwing_encaps_eq_hybrid`, `Link.xwing_decaps_eq_hybrid`, `Link.append_extract` |
+| X25519 on byte strings: its ciphertext does not depend on the receiver's key | proved; its correctness enters only the correctness bound, as `delta2` | `SpecSuites.x25519KEM_ctIndep`, `SpecSuites.x25519KEM_corrErr_eq_zero` |
+| X-Wing's specification as a suite (`0x01`), with key generation from the 32-byte seed by SHAKE256 and SHA3-256 as the random oracle: its algorithms are `XWing.det`'s, and its correctness bound is `delta1 + delta2` plus SHAKE256's generator term | proved; the oracle classical | `SpecSuites.xwingSpecSuite`, `SpecSuites.xwingSeeded_keyGen_spec`, `SpecSuites.xwingSeeded_encaps_spec`, `SpecSuites.xwingSeeded_decaps_spec`, `SpecSuites.prgAdvantage_xwingSeedG`, `SpecSuites.corrErr_hybridSeedFn_le` |
+| ML-KEM-1024 on FIPS 203's specification and on the programs as suites (`0x03`): the programs' fields are the specification's advantages plus `2 eps_dom` and `4 eps_dom`, and their correctness bound `delta + eps_dom` | proved; the specification's IND-CCA and ANO-CCA cited | `SpecSuites.mlkem1024SpecSuite`, `SpecSuites.mlkem1024ProgSuite`, `SpecSuites.mlkem_open_le` |
+| The hybrid on ML-KEM-768's programs and X25519 on byte strings, the combiner a random oracle | proved: the specification's terms plus `2 eps_dom` for IND-CCA and `4 eps_dom` for open anonymity, and `delta1 + eps_dom` for the correctness error. The halves' coins are independent, so X-Wing's programs as one suite, with the seed's expansion, are not covered | `SpecSuites.xwingProg_indcca`, `SpecSuites.xwingProg_anocca` |
+| SHAKE256 as a pseudorandom generator from X-Wing's 32-byte seed to its 96 bytes of key coins | assumed | `SeedPRG.prgAdvantage` |
 
 Everything in `spec/lean` is proved, from each KEM's and the AEAD's correctness, for functional
 correctness only.
@@ -2134,4 +2188,6 @@ is proved in the same model from X-Wing's IND-CCA, twice, and the first half's `
 - `Unlinkability.lean`'s game runs the suite's KEM with the function `H`, so its bound covers
   suites in the standard model and leaves out X-Wing's, and `UnlinkabilityROM.lean` proves
   unlinkability for X-Wing's suite in the random oracle model (section 7)
-- the curve, SHA3-256 and ML-KEM's decryption failures are not modeled
+- the curve, SHA3-256 and ML-KEM's decryption failures are not modeled in sections 12 and 13;
+  `XWingErr.lean` adds a correctness error to the route of section 13, and `SpecSuites.lean` uses
+  X25519 on byte strings (section 7)
