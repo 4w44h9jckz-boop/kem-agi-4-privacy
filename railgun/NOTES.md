@@ -1,12 +1,13 @@
 # Railgun at `36bcf5e`: the contracts, the baseline transfer, and what a KEM swap touches
 
-Findings for the KEM swap in Railgun (`README.md`), collected 2026-11-30. References are
-`file:line` in the fetched checkout of `https://github.com/Railgun-Privacy/contract` at
-`36bcf5ed7cf94bfafb6e1a303e1832c769c16780` (`contracts/...`, `helpers/...`, `test/...`), in the MIT
-engine `@railgun-community/engine` 9.9.1 under `railgun/node_modules` (`engine:dist/...`), and in
+In this note we give our findings for the KEM swap in Railgun (`README.md`), collected on
+2026-11-30. References are `file:line` in the fetched checkout of
+`https://github.com/Railgun-Privacy/contract` at `36bcf5ed7cf94bfafb6e1a303e1832c769c16780`
+(`contracts/...`, `helpers/...`, `test/...`), in the MIT engine `@railgun-community/engine` 9.9.1
+under `railgun/node_modules` (`engine:dist/...`), and in
 `https://github.com/Railgun-Privacy/circuits-v2` at `0aa2d13763a9fcfbb7b7ea9c02e004e71f1394bb`
 (`circuits:src/...`). Railgun's contracts carry `UNLICENSED`, and the circuits repository says "No
-License is provided for any party under any circumstances", so none of their code is copied here:
+License is provided for any party under any circumstances", so none of their code is copied here,
 only references and paraphrases.
 
 ## Reproduce
@@ -96,7 +97,7 @@ and `memo` is hashed. `Snark.verify` requires each input below the field
 by requiring its hash to be the last commitment (`contracts/logic/RailgunLogic.sol:446-464`). In
 the circuit, `boundParamsHash` is a public signal (`circuits:src/library/joinsplit.circom:10`), and
 the spending key's EdDSA-Poseidon signature covers Poseidon(merkleRoot, boundParamsHash,
-nullifiers, commitments) (`joinsplit.circom:37-56`). So the memo is bound twice, by the Groth16
+nullifiers, commitments) (`joinsplit.circom:37-56`). Thus the memo is bound twice, by the Groth16
 statement and by the spender's signature.
 
 The baseline checks the contract's `hashBoundParams` against the engine's `hashBoundParamsV2`
@@ -104,10 +105,10 @@ The baseline checks the contract's `hashBoundParams` against the engine's `hashB
 helper (`helpers/logic/transaction.ts:99-115`) encode `minGasPrice` as `uint48` where the contract
 has `uint72`, which gives the same ABI word below 2^48.
 
-One exception exists by design: when `tx.origin` is `0x...dEaD`, `Verifier.verify` returns true
-whatever the pairing says (`Verifier.sol:117-124`, `Globals.sol:10`), for gas estimation. No one
-holds that key, so no mined transaction can use it; `eth_call` and `eth_estimateGas` can, and the
-probes below do.
+Note that one exception exists by design: when `tx.origin` is `0x...dEaD`, `Verifier.verify`
+returns true whatever the pairing says (`Verifier.sol:117-124`, `Globals.sol:10`), for gas
+estimation. No one holds that key, so no mined transaction can use it, while `eth_call` and
+`eth_estimateGas` can, and the probes below do.
 
 Events:
 - `Transact(uint256 treeNumber, uint256 startPosition, bytes32[] hash, CommitmentCiphertext[]
@@ -161,7 +162,7 @@ before the work). A shield to oneself needs no KEM, since the random can come fr
   `helpers/logic/artifactsIPFSHashes.ts:3` (`QmWFEVTT...`, fetched and compared). The checkout's
   VKeySetter task loads keys (`tasks/deploy/vkeysetter/artifacts.json`, 54 circuits, 01x02 under
   `QmZab8os...`) with the same `alpha1` and another `delta2`: a different phase-2 setup of the same
-  shape. So the baseline proves with the test setup the repository's own tests use, and not with
+  shape. Thus the baseline proves with the test setup the repository's own tests use, and not with
   the VKeySetter keys
 - snarkjs 0.5.0 `groth16.fullProve(inputs, wasm, zkey)`, with the WASM witness generator
   (`helpers/logic/prover.ts:47-53`); the engine's `Prover` calls the same function
@@ -246,11 +247,13 @@ gas is bogota's: the transfer creates two storage slots, the nullifier and the n
 in the records; the `RailgunSmartWallet` runtime is 23,981 bytes, under both forks' code size
 limits.
 
-On both networks: the local tree root equals the contract's `merkleRoot` after the shield and after
-the transfer; the contract's `hashBoundParams` equals the engine's `hashBoundParamsV2`;
-`validateTransaction` returns `(true, "")` for the proved transaction; the transfer is mined with
-status 1 and its nullifier marked spent; B finds one note, 4e17 of the deployed token, with a tree
-root equal to the contract's; A finds its 5.975e17 change.
+On both networks:
+- the local tree root equals the contract's `merkleRoot` after the shield and after the transfer
+- the contract's `hashBoundParams` equals the engine's `hashBoundParamsV2`
+- `validateTransaction` returns `(true, "")` for the proved transaction
+- the transfer is mined with status 1 and its nullifier marked spent
+- B finds one note, 4e17 of the deployed token, with a tree root equal to the contract's
+- A finds its 5.975e17 change
 
 The probes, by `eth_call` and `eth_estimateGas` before the transfer is sent:
 - with one byte appended to output 0's `memo`, `validateTransaction` returns
@@ -261,15 +264,15 @@ The probes, by `eth_call` and `eth_estimateGas` before the transfer is sent:
   bytes add 269,555 and 269,501
 
 The bypass path still runs the pairing and every other check, and its estimate for today's
-transaction is about 24,300 above the mined gas on the devnode and 16,800 on Hardhat. So a 1,089-
-or 9,753-byte memo goes through `transact` without a revert, at about 28 gas per memo byte: 16 for
-non-zero calldata, 8 for the event's log data, the rest for copying and hashing. Scenarios 2 and 3
-measure the added gas on mined, proved transactions.
+transaction is about 24,300 above the mined gas on the devnode and 16,800 on Hardhat. Thus a
+1,089- or 9,753-byte memo goes through `transact` without a revert, at about 28 gas per memo byte:
+16 for non-zero calldata, 8 for the event's log data, the rest for copying and hashing. Scenarios 2
+and 3 measure the added gas on mined, proved transactions.
 
 ## 4. What the swap touches
 
-Written before scenarios 2 to 5 were built in `railgun/scenarios.js`; `README.md` has their
-results.
+We wrote this section before building scenarios 2 to 5 in `railgun/scenarios.js`, and `README.md`
+has their results.
 
 Scenario 2, an ML-KEM-768 ciphertext (1,088 B) and a suite id in `memo`:
 - the contract: `memo` is an unbounded `bytes` (`Globals.sol:43`) that no contract checks. It is
@@ -281,7 +284,7 @@ Scenario 2, an ML-KEM-768 ciphertext (1,088 B) and a suite id in `memo`:
   output counts alone choose it (`Verifier.sol:88-95`)
 - the wallet carries the change. The engine already puts the GCM-encrypted memo text in `memo`,
   under the note's GCM stream and tag (`transact-note.js:154-177`), and the receiver appends `memo`
-  to the GCM data (`transact-note.js:228`). So the envelope is framed:
+  to the GCM data (`transact-note.js:228`). Thus the envelope is framed as
   `memo = suite_id || kem_ct || encrypted memo text`. A wallet that knows only today's scheme fails
   GCM authentication with its ECDH-only key, `TransactNote.decrypt` throws and `decryptLeaf`
   returns "not mine" (`abstract-wallet.js:328-337`), the path of the baseline's failed trial
@@ -351,17 +354,17 @@ leafIndex) (`circuits:src/library/nullifier-check.circom:10-17`). The spending k
 BIP-32 path `m/44'/1984'/0'/0'/i'` (`engine:dist/key-derivation/wallet-node.js:16`), and its public
 key is never published: the address carries the MPK, a Poseidon hash of it. The nullifying key is
 Poseidon of the 32-byte viewing private key (`wallet-node.js:89-92`), and a discrete-log break of
-the viewing key yields the Ed25519 scalar (SHA-512 of that seed, clamped), not the seed. Without a
-satisfying witness the generator stops on a constraint, so a KEM break costs privacy only. A
-quantum adversary that breaks the KEM's elliptic-curve half can also take discrete logs on BN254,
-recover the Groth16 setup trapdoors from the proving key and forge proofs, and break BabyJubJub
-EdDSA for any published key. That belongs to the proof system and the signature, and no note KEM
-swap fixes it.
+the viewing key yields the Ed25519 scalar (SHA-512 of that seed, clamped) and does not yield the
+seed. Without a satisfying witness the generator stops on a constraint, so a KEM break costs
+privacy only. A quantum adversary that breaks the KEM's elliptic-curve half can also take discrete
+logs on BN254, recover the Groth16 setup trapdoors from the proving key and forge proofs, and break
+BabyJubJub EdDSA for any published key. That belongs to the proof system and the signature, and no
+note KEM swap fixes it.
 
-So nothing on the contract or circuit side blocks scenarios 2 to 5. They need wallet code: the memo
-framing, the combiner at the call sites above, a sender-side copy of the KEM secret, and an address
-that carries or points to the post-quantum key. Scenario 6, a shield to another user, needs a
-contract change, since `ShieldCiphertext` is fixed at 128 bytes.
+Thus nothing on the contract or circuit side blocks scenarios 2 to 5. They need wallet code: the
+memo framing, the combiner at the call sites above, a sender-side copy of the KEM secret, and an
+address that carries or points to the post-quantum key. Scenario 6, a shield to another user,
+needs a contract change, since `ShieldCiphertext` is fixed at 128 bytes.
 
 ## 5. Fallback
 
