@@ -911,8 +911,15 @@ Draft text for the owner, in `notes/`, not in `erc/` (ERC edits wait for approva
 - options kept in a second registry slot
 - a channel's retention is its opening's
 
+Result: draft text in `notes/descriptor-gaps.md` at df934af and 7b34ee2, for the owner. It also
+notes that ERC-8441 can be described today as a profile with one hybrid KEM.
+
 ### 12.5 The README around the descriptor
 
 The repository's README leads with the descriptor and the layers above, maps each directory to
 its layer, and says which layers have Lean specifications. `POST.md` is not changed. The report
 and `audit/` follow once 12.1 to 12.3 land.
+
+Result: README at d99146a. It opens with what a sender needs, has a table of the descriptor's
+parts with where each is written and what checks it, and groups the status table the same way.
+No claim or figure changed.
