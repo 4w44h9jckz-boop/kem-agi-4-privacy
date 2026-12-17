@@ -1,0 +1,185 @@
+{
+  "descriptor": "delivery-profile/v1",
+  "profile": {
+    "name": "ERC-5564 profile of the agile KEM suites draft, with the drill suite 0xf3 (the kohaku-rs KEM swap drill)",
+    "specification": "the wallet profile (checklist/descriptors/profiles/wallet.json) with suite 0xf3 as the default and X-Wing as the backup, as the kohaku-rs drill runs it on a local chain through the wallet at bee85d7 with its drill feature (background/kohaku-drill.md)",
+    "notification": {
+      "channel": "ledger-log",
+      "where": "an Announcement event of the ERC-5564 announcer deployed on a local chain, under schemeId 0x50514147 (experimental, unassigned)",
+      "fields": {
+        "schemeId": "0x50514147",
+        "stealthAddress": "the one-time address",
+        "ephemeralPubKey": "suite_id || kem_ct",
+        "metadata": "view_tag || sealed_note (sealed_note may be empty)"
+      }
+    },
+    "envelope": {
+      "fields": [
+        {
+          "name": "suite_id",
+          "bytes": 1
+        },
+        {
+          "name": "kem_ct",
+          "bytes": "ct"
+        },
+        {
+          "name": "view_tag",
+          "bytes": 1
+        },
+        {
+          "name": "sealed_note",
+          "bytes": "rest"
+        }
+      ]
+    },
+    "derivation": {
+      "from": "ss, the suite-bound secret of the agility part's binding",
+      "tweak": "SHA3-256('pqsap/tweak/v1' || ss) as a big-endian integer, used only if it is in (0, n) and never reduced; otherwise the sender draws new randomness and a scanner skips the announcement",
+      "view_tag": "SHA3-256('pqsap/tag/v1' || ss)[0]",
+      "note_key": "SHA3-256('pqsap/note/v1' || ss)"
+    },
+    "note_encryption": {
+      "aead": "ChaCha20-Poly1305 (RFC 8439)",
+      "nonce": "12 zero bytes; each note_key seals one note",
+      "associated_data": "suite_id || kem_ct || view_tag || bind",
+      "bind": "address(spend_pk + tweak * G), 20 bytes, which is the stealthAddress under spending scheme 0x01"
+    },
+    "one_time_address": {
+      "form": "by the spending scheme the sender picks from the receiver's spending list",
+      "spending_schemes": {
+        "0x01": "the Ethereum address of spend_pk + tweak * G on secp256k1",
+        "0x02": "the frame account whose initial signer is the address of spend_pk + tweak * G"
+      },
+      "reserved_spending_schemes": [
+        "0x00",
+        "0xff"
+      ]
+    },
+    "match": "the one-time address computed from ss and the receiver's spending key equals the Announcement's stealthAddress",
+    "address": {
+      "where": "an ERC-6538 registry entry under schemeId 0x50514147 on the same local chain",
+      "authorization": "ERC-6538 registerKeys from the registrant, or registerKeysOnBehalf with the registrant's EIP-712 or EIP-1271 signature",
+      "forms": [
+        {
+          "name": "meta-v1",
+          "fields": [
+            {
+              "name": "version",
+              "value": "0x01"
+            },
+            {
+              "name": "spend_pk",
+              "bytes": 33
+            },
+            {
+              "name": "suites",
+              "list": true
+            }
+          ]
+        },
+        {
+          "name": "meta-v2",
+          "fields": [
+            {
+              "name": "version",
+              "value": "0x02"
+            },
+            {
+              "name": "spending",
+              "list": true
+            },
+            {
+              "name": "suites",
+              "list": true
+            }
+          ]
+        },
+        {
+          "name": "meta-v3",
+          "fields": [
+            {
+              "name": "commitment",
+              "bytes": 31
+            }
+          ]
+        }
+      ],
+      "commitment": {
+        "value": "0x03",
+        "hash": "SHA3-256",
+        "label": "pqsap/meta/v1",
+        "take": 30,
+        "over": [
+          "meta-v1",
+          "meta-v2"
+        ]
+      }
+    },
+    "agility": {
+      "suite_id_bytes": 1,
+      "reserved_ids": [
+        "0x00",
+        "0xff"
+      ],
+      "experimental_ids": [
+        "0xf0",
+        "0xfe"
+      ],
+      "binding": {
+        "where": "the key derivation",
+        "construction": "ss = SHA3-256('pqsap/kdf/v1' || suite_id || SHA3-256(view_pk) || u32be(len(kem_ct)) || kem_ct || ss_kem)"
+      },
+      "unknown_suite": "a receiver skips the envelope without an error; a sender skips the list entry",
+      "order": "the receiver's; the sender takes the first listed suite it implements, has not denied, and whose key passes the suite's input checks",
+      "max_active_suites": 2,
+      "deny": "a sender does not encapsulate to a denied suite; a receiver still finds payments under it and marks them exposed",
+      "canary": "a suite is denied once every poster the wallet trusts for it has a claimed canary; a claim changes nothing else",
+      "pause": "after a notice that ECDSA is broken, a registry change the sender cannot authenticate pauses payments to that receiver and keeps the trusted entry",
+      "mandatory_suites": [
+        "0xf3",
+        "0x01"
+      ],
+      "suites": [
+        {
+          "id": "0xf3",
+          "name": "secp256k1 Diffie-Hellman KEM (drill)",
+          "kem": "0x5716197071851e6a3b0861ae0bf8b0c844d12e7d6aab2d97e964d87777da56e5",
+          "role": "default"
+        },
+        {
+          "id": "0x01",
+          "name": "X-Wing",
+          "kem": "0xbdd62a2d25871394a0eae7495fc351c3e60d4a48136fc4c1496491c8533ae00d",
+          "role": "backup"
+        }
+      ]
+    }
+  },
+  "implementations": [
+    {
+      "suite": "0xf3",
+      "name": "the wallet at bee85d7 with its drill feature",
+      "code": [
+        "wallet/src/suites/drill_secp256k1.rs"
+      ],
+      "evidence": [
+        "bench/results/2026-12-03-kem-swap-drill.json"
+      ]
+    },
+    {
+      "suite": "0x01",
+      "name": "the wallet at bee85d7",
+      "code": [
+        "wallet/src/suites/xwing.rs"
+      ],
+      "evidence": [
+        "bench/results/2026-12-03-kem-swap-drill.json"
+      ]
+    }
+  ],
+  "notes": [
+    "The drill's no-agility baseline registers an X-Wing-only meta-v1 entry for each receiver under the stand-in schemeId 0x50514632 and pays under none of them; those entries are outside this profile.",
+    "Suite 0xf3 is in the experimental range 0xf0 to 0xfe, which the suites draft keeps off public networks; neither this profile nor its KEM descriptor is among the kit's descriptors or the delivery descriptor draft's vectors."
+  ]
+}

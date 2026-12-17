@@ -1,0 +1,33 @@
+{
+  "descriptor": "kem/v1",
+  "kem": {
+    "name": "secp256k1 Diffie-Hellman KEM (drill)",
+    "specification": "wallet/src/suites/drill_secp256k1.rs behind the wallet's drill feature: sk from the coins, pk = sk*G, ct = e*G, ss = SHA3-256('pqsap/drill/secp256k1-dhkem' || e*pk), points SEC1-compressed; for local chains only",
+    "kind": "primitive",
+    "post_quantum": false,
+    "level": null,
+    "sizes": {
+      "pk": 33,
+      "sk": 32,
+      "ct": 33,
+      "ss": 32
+    },
+    "seeded_inputs": {
+      "keygen": {
+        "bytes": 32,
+        "form": "coins from which the secret scalar is derived"
+      },
+      "encaps": {
+        "bytes": 32,
+        "form": "coins from which the ephemeral scalar is derived"
+      }
+    },
+    "input_checks": [
+      "a key or ciphertext that is not a compressed point on the curve, or is the identity, is refused (wallet/src/suites/drill_secp256k1.rs)"
+    ]
+  },
+  "claims": [],
+  "notes": [
+    "The kohaku-rs drill's broken suite: a quantum computer breaks it, and the drill models that break with a decapsulation oracle for its keys only. It is not among the kit's descriptors, since its id 0xf3 is in the experimental range that must not appear on public networks."
+  ]
+}
