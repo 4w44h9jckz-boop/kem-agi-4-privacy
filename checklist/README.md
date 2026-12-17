@@ -89,21 +89,28 @@ python3 erc/assets/delivery-descriptor/vectors.py --record bench/results/DATE-de
 `DIR` holds NIST ACVP-Server's ML-KEM `keyGen` and `encapDecap` `internalProjection.json` files,
 as `spec/kem/` uses them; the record lists their SHA3-256. Without `--acvp` the ACVP checks do not
 run. `--mutants` also runs the checks against each mutant of the wallet's and Railgun's adapters,
-which takes about ten minutes more, most of it Railgun's proofs. `--adapters` picks among `wallet`, `control` and `railgun`; another protocol's adapter runs
-with `--adapter NAME --cmd 'PROGRAM ARGS' --profile PATH`. The mainnet count reads its logs from
-Blockscout's API, which without a key allowed 10 requests and then asked to wait about 23 minutes;
-a run makes two.
+which takes about ten minutes more, most of it Railgun's proofs. `--adapters` picks among
+`wallet`, `control` and `railgun`; another protocol's adapter runs with `--adapter NAME --cmd
+'PROGRAM ARGS' --profile PATH`. The mainnet count reads its logs from Blockscout's API, which
+without a key allowed 10 requests and then asked to wait about 23 minutes; a run makes two.
 
 ## Results
 
-Record `bench/results/2026-12-16-checklist-3.json`, at `b89feab`, 89 seconds on one machine:
+Record `bench/results/2026-12-17-checklist.json`, at `53b0d63`, 777 seconds on one machine, of
+which 684 are the mutation tests:
 
 | Adapter | Checks passed | Gaps |
 |---|---|---|
-| wallet | 69 of 69 | none |
-| control (the wallet with four faults) | 60 of 69; the 9 that fail are the checks its faults target | none |
-| Railgun drill | 38 of 38 | step 7 (no registry operations), step 9 (no registry on chain to count), step 11 (no second implementation of FrodoKEM-640 here), step 12 (no canary operations) |
+| wallet | 74 of 74 | none |
+| control (the wallet with four faults) | 65 of 74; the 9 that fail are the checks its faults target | none |
+| Railgun drill | 43 of 43 | step 7 (no registry operations), step 9 (no registry on chain to count), step 11 (no second implementation of FrodoKEM-640 here), step 12 (no canary operations) |
 | reference, noble-post-quantum 0.7.1 | 30 of 30 | |
+
+All three adapters pass the five agility checks that are new in this record. The unknown suite id the kit chose from the profiles is `0x02` for the
+wallet and `0x01` for Railgun. By member, the wallet passes every member its profile states, with
+`experimental_ids` declared under step 6. Railgun's adapter passes every member but `suites.kem`,
+whose rules fail on its hybrids' open claims; its profile has no `canary` or `pause`. The control
+fails `binding`, `canary` and `pause`, the members its faults break.
 
 On ACVP, the wallet's ML-KEM-1024 and the reference's ML-KEM-768 and ML-KEM-1024 pass all 80 tests
 of their parameter set (25 key generations, 25 encapsulations, 10 decapsulations and 20 key
@@ -112,14 +119,14 @@ draft-11. Railgun's ML-KEM-768, which takes kemtool's 32-byte seeds instead of F
 encapsulates to the reference's keys and decapsulates the reference's ciphertexts.
 
 All 8 KEM descriptors and all 3 profiles meet the draft's schemas and validity rules. On the
-checklist's rules, the wallet's profile passes all 12. The Railgun drill's fails 5 of its 12, all
+checklist's rules, the wallet's profile passes all 13. The Railgun drill's fails 5 of its 13, all
 under step 11: IND-CCA and ANO-CCA are open for both hybrids, and FrodoKEM-640 has no seeded
 inputs. In step 6, every test receiver's part (a `receiver/v1` descriptor built from `describe`)
 meets the draft's schema and matches the receiver's address, decoded by the profile's forms.
 
-`check.py` passes both declarations. The wallet meets 12 steps; step 12 is open, since how often a
-wallet reads the canary is not set here, and step 14 does not apply. The Railgun drill meets 10;
-steps 11 and 12 are open, and steps 7 and 14 do not apply.
+`check.py` passes both declarations and the claims. The wallet meets 12 steps; step 12 is open,
+since how often a wallet reads the canary is not set here, and step 14 does not apply. The Railgun
+drill meets 10; steps 11 and 12 are open, and steps 7 and 14 do not apply.
 
 The first run found that Railgun's `pq.js` threw a TypeError when kemtool refused a key that fails
 FIPS 203's modulus check, where it should refuse the key; it now raises a clear error (`cfb3fc0`).
