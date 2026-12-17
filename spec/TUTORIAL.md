@@ -1,14 +1,30 @@
 # The Lean specification: a tutorial
 
-This tutorial is for a reader who knows some programming and what a key encapsulation mechanism
-(KEM) is, but has not used Lean, a language whose type checker also checks proofs. It walks
-through `spec/lean` and `spec/vcvio`, introducing each Lean idea where the files first use it, and
-ends with commands, exercises and the security proofs. Reading takes about two hours.
+## TLDR;
 
-It does not cover `spec/kem`, a separate package with its own `README.md` and `REVIEW.md`: the KEM
-specifications, the constant-time programs, and the proofs that the ML-KEM and X-Wing programs
-compute their specifications on every input where each matrix entry samples within 1,029
-SHAKE128 blocks (`mlkem_refines` and `xwing_refines` in `spec/kem/KemImpl/Correct/Main.lean`).
+In this tutorial we walk through `spec/lean` and `spec/vcvio` for a reader who knows some
+programming and what a key encapsulation mechanism (KEM) is, but has not used Lean, a language
+whose type checker also checks proofs. We introduce each Lean idea where the files first use it,
+and end with commands, exercises and the security proofs. Reading takes about two hours.
+
+We TL;DR:
+- read a KEM, a stealth-address protocol (SAP) written once for any KEM, and their correctness
+  proofs in `PQSAP.lean` (section 2)
+- read the ERC's lists in `Lists.lean`: the meta-address, the sender's choice, the scanner, the
+  pause rule and the spending schemes (section 3)
+- check the measured swap (section 4) and what the proofs trust (section 5)
+- state the ERC's security requirements as games in VCVio (section 6), and list what is proved,
+  assumed and stated (section 7)
+- run the commands and the exercises (section 8, and exercise 4 in section 10.10), with a syntax
+  reference in section 9
+- walk through the hybrid IND-CCA proofs and X-Wing's two sides with a random oracle (sections 10
+  to 13)
+
+Note that the tutorial does not cover `spec/kem`, a separate package with its own `README.md` and
+`REVIEW.md`, which holds the KEM specifications, the constant-time programs, and the proofs that
+the ML-KEM and X-Wing programs compute their specifications on every input where each matrix entry
+samples within 1,029 SHAKE128 blocks (`mlkem_refines` and `xwing_refines` in
+`spec/kem/KemImpl/Correct/Main.lean`).
 
 ## 0. The map
 
@@ -42,26 +58,28 @@ SHAKE128 blocks (`mlkem_refines` and `xwing_refines` in `spec/kem/KemImpl/Correc
 | `spec/vcvio/Privacy/SaltedFOANO.lean` | salted FrodoKEM's ciphertext-only and key-revealing anonymity from its encryption's pseudorandom ciphertexts, IND-CPA, correctness error and spread, classical random oracle model, proved | |
 | `spec/vcvio/Privacy/Toy.lean`, `spec/vcvio/SwapERC.lean` | toy suites of the ERC's type, and a measured swap into them (commit `346722b`) | |
 
-Everything in `spec/lean` is proved, for functional correctness only. The VCVio layer proves a
-hybrid in X-Wing's shape IND-CCA from its first half (section 10) and from its second half given
-the first half's ciphertext second-preimage resistance (section 11), in the standard model; X-Wing
-IND-CCA from X25519's strong Diffie-Hellman (section 12) or from ML-KEM-768 alone (section 13), with
-its combiner a classical random oracle; key-revealing ANO-CCA from IND-CCA and ciphertext-only
-anonymity, and X-Wing's ANO-CCA in the random oracle model (section 6.7); and receiver
-unlinkability for a suite in the standard model (section 6.8). It cites published proofs for the
-rest. It bounds ML-KEM-768's anonymity with the challenge also decapsulated under both keys by
-its IND-CCA, its ANO-CCA and its rejection pseudorandomness, the last assumed
-(`Privacy/OpenAno.lean`), bounds ML-KEM's decapsulation collisions by the collision resistance of
-its shared-secret derivation (`Privacy/MLKEMCollision.lean`), and proves unlinkability for X-Wing's
-suite in the random oracle model (`Privacy/UnlinkabilityROM.lean`). It does not prove the
-hybrid's ciphertext-only anonymity in the standard model. The quantum random oracle model is not
-modeled. Section 7 has the table.
+Everything in `spec/lean` is proved, for functional correctness only. The VCVio layer proves:
+- a hybrid in X-Wing's shape IND-CCA from its first half (section 10) and from its second half
+  given the first half's ciphertext second-preimage resistance (section 11), in the standard model
+- X-Wing IND-CCA from X25519's strong Diffie-Hellman (section 12) or from ML-KEM-768 alone
+  (section 13), with its combiner a classical random oracle
+- key-revealing ANO-CCA from IND-CCA and ciphertext-only anonymity, and X-Wing's ANO-CCA in the
+  random oracle model (section 6.7)
+- receiver unlinkability for a suite in the standard model (section 6.8)
+
+It cites published proofs for the rest. It bounds ML-KEM-768's anonymity with the challenge also
+decapsulated under both keys by its IND-CCA, its ANO-CCA and its rejection pseudorandomness, the
+last assumed (`Privacy/OpenAno.lean`), bounds ML-KEM's decapsulation collisions by the collision
+resistance of its shared-secret derivation (`Privacy/MLKEMCollision.lean`), and proves
+unlinkability for X-Wing's suite in the random oracle model (`Privacy/UnlinkabilityROM.lean`). It
+does not prove the hybrid's ciphertext-only anonymity in the standard model, and the quantum random
+oracle model is not modeled. Section 7 has the table.
 
 ## 1. Getting set up
 
-Install elan, Lean's toolchain manager. It fetches the version each package's `lean-toolchain`
-names, `leanprover/lean4:v4.36.0`, the first time you run `lake`, Lean's build tool. If `lake` is
-not on your `PATH`, use its full path, e.g. `/root/.elan/bin/lake`.
+We first install elan, Lean's toolchain manager. It fetches the version that each package's
+`lean-toolchain` names, `leanprover/lean4:v4.36.0`, the first time we run `lake`, Lean's build
+tool. If `lake` is not on the `PATH`, we use its full path, e.g. `/root/.elan/bin/lake`.
 
 ```bash
 cd spec/lean
@@ -71,10 +89,10 @@ lake env lean Axioms.lean
 
 `lake build` compiles `PQSAP.lean` and `Lists.lean` and prints every `#eval` result
 (`info: PQSAP.lean:270:0: true`). `lake env lean <file>` runs one file with the package in scope,
-which is how `Axioms.lean`, `Swap.lean` and `Trace.lean` run. To experiment, open the folder in VS
-Code with the Lean 4 extension, where the side panel shows the goal at the cursor, or run a scratch
-file that starts with `import PQSAP` and `open PQSAP` the same way. In it, `#check e` prints the
-type of `e`, `#print d` the definition `d`, and `#eval e` runs `e`.
+which is how `Axioms.lean`, `Swap.lean` and `Trace.lean` run. To experiment, we open the folder in
+VS Code with the Lean 4 extension, where the side panel shows the goal at the cursor, or run a
+scratch file that starts with `import PQSAP` and `open PQSAP` the same way. In it, `#check e`
+prints the type of `e`, `#print d` the definition `d`, and `#eval e` runs `e`.
 
 ## 2. Part one: a KEM and a stealth-address protocol (`PQSAP.lean`)
 
@@ -120,15 +138,15 @@ key pair returns the encapsulated shared secret. -/
       = (K.encaps (K.keygen kc).1 ec).1
 ```
 
-`Prop` is the type of statements. `K.Correct` (dot notation, since the name starts with `KEM.`)
-says that for all coins, decapsulating an honest ciphertext under an honest key gives the
-encapsulated secret. Defining it only names the statement; a proof is a separate object. It ranges
-over infinitely many coins, so no test covers it and it has to be proved. `@[reducible]` lets Lean
-unfold the definition when it needs to. The toys below carry it too, which is how Lean sees that
+`Prop` is the type of statements. `K.Correct` (dot notation, since the name starts with `KEM.`) says
+that for all coins, decapsulating an honest ciphertext under an honest key gives the encapsulated
+secret. Defining it only names the statement, and a proof is a separate object. It ranges over
+infinitely many coins, so no test covers it and it has to be proved. `@[reducible]` lets Lean unfold
+the definition when it needs to. The toys below carry it too, which is how Lean sees that
 `toyA.Coins` is `Nat` and accepts `5` as coins; under a plain `def`, `#eval` fails with "failed to
 synthesize instance of type class `OfNat ... 5`".
 
-Perfect correctness is the KEM's only property in parts one and two. ML-KEM has a small
+Perfect correctness is the KEM's only property in parts one and two. Note that ML-KEM has a small
 decryption-failure probability, as the file's header notes.
 
 ### 2.4 Laws inside structures, and type classes
@@ -149,10 +167,10 @@ structure SpendScheme where
 attribute [instance] SpendScheme.decEq
 ```
 
-`homomorphic` has a `Prop` as its type, so its value is a proof: a `SpendScheme` cannot be built
-without proving the law, and theorems use it by name (`S.homomorphic`). `decEq` decides equality of
-public keys, and `attribute [instance]` registers it as a type class instance, so Lean uses it
-whenever code compares two `S.Pub` values.
+`homomorphic` has a `Prop` as its type, so its value is a proof, i.e. a `SpendScheme` cannot be
+built without proving the law, and theorems use it by name (`S.homomorphic`). `decEq` decides
+equality of public keys, and `attribute [instance]` registers it as a type class instance, so Lean
+uses it whenever code compares two `S.Pub` values.
 
 ### 2.5 The protocol, once for any KEM: `section`, `variable`, and `Bool`
 
@@ -203,8 +221,8 @@ theorem scan_correct (hK : K.Correct) (kc ec : K.Coins) (ssk : S.Priv) :
   simp [scan, send, metaOf, h]
 ```
 
-Read the arguments as "for every": for every KEM `K`, spend scheme `S` and derivation `D`, if `K` is
-correct (`hK`), then for all coins and spending keys, scanning an honest announcement with the
+We read the arguments as "for every": for every KEM `K`, spend scheme `S` and derivation `D`, if `K`
+is correct (`hK`), then for all coins and spending keys, scanning an honest announcement with the
 honest viewing key returns `true`. A hypothesis is an argument whose type is a `Prop`, and a proof
 of a `forall` is a function, so `hK kc ec` proves the equation for those coins.
 
@@ -217,8 +235,8 @@ adds `S.homomorphic` to the `simp` list.
 
 Tactics produce a proof term, an expression whose type is the statement, and a small separate
 program, the kernel, type-checks it from scratch. Tactics such as `simp` are large and untrusted,
-and a wrong term would be rejected. You trust the kernel, the axioms a proof uses (section 5), and
-that the definitions say what the ERC means, which no checker can tell you.
+and a wrong term would be rejected. We trust the kernel, the axioms a proof uses (section 5), and
+that the definitions say what the ERC means, which no checker can tell us.
 
 ### 2.8 Hybrids, and `intro`
 
@@ -238,8 +256,8 @@ that the definitions say what the ERC means, which no checker can tell you.
 ```
 
 Keys, ciphertexts and coins are pairs, one half per KEM, and the secret is `comb` of both secrets
-and both ciphertexts. X-Wing's combiner also binds the X25519 public key, which this `hybrid`
-omits.
+and both ciphertexts. Note that X-Wing's combiner also binds the X25519 public key, which this
+`hybrid` omits.
 
 ```lean
 theorem hybrid_correct (K1 K2 : KEM) (Out : Type)
@@ -251,8 +269,8 @@ theorem hybrid_correct (K1 K2 : KEM) (Out : Type)
 
 The goal unfolds to `forall kc ec, ...`, and `intro kc ec` takes arbitrary coins into the context.
 `simp only [...]` uses only the listed facts: it unfolds `hybrid` and rewrites each half with its
-correctness. So a hybrid is correct whenever both halves are, for any combiner; its security is
-part three's.
+correctness. Thus a hybrid is correct whenever both halves are, for any combiner. Its security is
+left to part three.
 
 ### 2.9 Agility: types that depend on values, and implicit arguments
 
@@ -264,7 +282,7 @@ structure Agile (Suite : Type) (S : SpendScheme) where
 
 `(s : Suite) -> Derive (kem s).SS S.Tweak` is a dependent function type: the result's type depends
 on the argument. A ciphertext's type depends on its suite, so one suite's ciphertext cannot be
-passed to another's decapsulation; on bytes, binding `suite_id` in the KDF plays that role.
+passed to another's decapsulation. On bytes, binding `suite_id` in the KDF plays that role.
 
 ```lean
 structure Envelope {Suite : Type} {S : SpendScheme} (A : Agile Suite S) where
@@ -272,7 +290,7 @@ structure Envelope {Suite : Type} {S : SpendScheme} (A : Agile Suite S) where
   body : Announcement (A.kem suite) S
 ```
 
-Curly braces mark implicit arguments, which Lean infers, so you write `Envelope A`;
+Curly braces mark implicit arguments, which Lean infers, so we write `Envelope A`, and
 `#check @Envelope` shows them all.
 
 ```lean
@@ -283,8 +301,8 @@ theorem agile_scan_correct {Suite : Type} {S : SpendScheme} (A : Agile Suite S)
   scan_correct (A.kem s) S (A.derive s) hs kc ec ssk
 ```
 
-This proof is a term, `scan_correct` applied like a function: the SAP's proof is reused for every
-suite whose KEM is correct.
+This proof is a term, `scan_correct` applied like a function, so the SAP's proof is reused for
+every suite whose KEM is correct.
 
 ### 2.10 Toy KEMs, `exact`, and definitional unfolding
 
@@ -386,8 +404,8 @@ theorem suites_correct : forall s : Suite, (suites.kem s).Correct
 ```
 
 The fields and `suites_correct` are defined by pattern matching, one case per constructor, and
-Lean rejects a missing case. An `example` is an unnamed declaration that Lean checks and discards;
-this one shows the SAP theorem for every suite, with no per-suite proof:
+Lean rejects a missing case. An `example` is an unnamed declaration that Lean checks and discards.
+This one shows the SAP theorem for every suite, with no per-suite proof:
 
 ```lean
 example (s : Suite) (kc ec : (suites.kem s).Coins) (ssk : Nat) :=
@@ -410,11 +428,11 @@ sap a kc=0 ec=0 ssk=11 ct=0 tag=0 stealth=11 scan=true key=11 wrong=true
 ```
 
 `wallet/src/toy.rs` ports the toys to Rust and runs them through the crate's generic SAP and pool
-code; `wallet/tests/differential.rs` compares the lines with Lean's recorded output
-(`wallet/tests/fixtures/lean_trace.txt`), and `wallet/scripts/differential.py` reruns both; its
+code. `wallet/tests/differential.rs` compares the lines with Lean's recorded output
+(`wallet/tests/fixtures/lean_trace.txt`), and `wallet/scripts/differential.py` reruns both. Its
 latest record, `bench/results/2026-12-16-differential-trace.json` at `c3eeb13`, has 364 lines
-from each and none different. A match shows the crate computes what the specification computes
-on those inputs, and proves nothing about the Rust code. The `wrong=` column, a scan with a
+from each and none different. Note that a match shows the crate computes what the specification
+computes on those inputs, and proves nothing about the Rust code. The `wrong=` column, a scan with a
 wrong key, is `true` on 57 lines because the toys are insecure: with `ec = 0`, the wrong key
 `kc + 1` decapsulates toy A's ciphertext `kc` to `kc - (kc + 1) = 0`, the right secret.
 Correctness says nothing about wrong keys.
@@ -486,7 +504,7 @@ variable {Suite : Type} [DecidableEq Suite] {S : SpendScheme}
 ```
 
 Round brackets are explicit, curly implicit, and square ones instance arguments found by type
-class search; `[DecidableEq Suite]` decides membership in a deny list.
+class search. Here `[DecidableEq Suite]` decides membership in a deny list.
 
 ```lean
 def Sender.acceptsEntry (w : Sender A P) (e : Sigma fun s => (A.kem s).PK) : Bool :=
@@ -515,9 +533,9 @@ def pay (w : Sender A P) (m : Meta A P) (coins : (s : Suite) -> (A.kem s).Coins)
   | _, _ => none
 ```
 
-`match` matches both choices at once, and `_` anything. If either is `none` there is no payment:
-the ERC's "no fallback". `coins` gives fresh randomness for whichever suite is chosen. `payUnder`
-is part one's `send`, the chosen scheme's address and the sealed note.
+`match` matches both choices at once, and `_` anything. If either is `none` there is no payment,
+i.e. the ERC's "no fallback". `coins` gives fresh randomness for whichever suite is chosen.
+`payUnder` is part one's `send`, the chosen scheme's address and the sealed note.
 
 ### 3.3 The scanner
 
@@ -552,7 +570,7 @@ theorem pay_eq (w : Sender A P) (m : Meta A P) (coins : (s : Suite) -> (A.kem s)
 
 `exists e sp, X /\ Y /\ Z` reads "there are `e` and `sp` with X, Y and Z". `unfold pay at h`
 unfolds `pay` in `h`. `cases he : x with` splits on the `Option`'s constructor, with `he` recording
-which holds; in the `none` cases `simp ... at h` turns `none = some p` into `False`, which closes
+which holds. In the `none` cases `simp ... at h` turns `none = some p` into `False`, which closes
 the goal. `⟨e, sp, rfl, rfl, h.symm⟩` builds the existential and conjunctions at once; `rfl` proves
 `a = a`, and `h.symm` flips `h`. `pay_not_denied` uses it:
 
@@ -582,8 +600,8 @@ theorem no_payment_if_all_denied (w : Sender A P) (m : Meta A P)
 
 `List.find?_eq_none` is `List.find? p l = none ↔ ∀ (x : α), x ∈ l → ¬p x = true`. `rw` rewrites
 the goal with it once, so "the search finds nothing" becomes "no element passes", and `simp` uses
-`h x hx` (the entry is denied) to finish. `simp` rewrites as far as it can; `rw` makes the one
-rewrite you chose.
+`h x hx` (the entry is denied) to finish. `simp` rewrites as far as it can, while `rw` makes the
+one rewrite we chose.
 
 ### 3.5 The main theorem: `pay_found`, and `refine`
 
@@ -597,7 +615,7 @@ theorem pay_found (suites : List Suite) (hA : forall s, s ∈ suites -> (A.kem s
       P.addr f.spend (S.pub f.key) = p.stealth /\ f.note = some note := by
 ```
 
-In words: if every listed suite's KEM and the AEAD are correct, then for any sender, any receiver
+In words, if every listed suite's KEM and the AEAD are correct, then for any sender, any receiver
 whose keys come from `kc` and who also keeps older viewing keys and retired spending keys, and any
 payment the sender made to that receiver, the scanner finds some `f`, `f`'s one-time key opens the
 address paid, and the note opens to the note sent. The proof first takes the payment apart:
@@ -674,8 +692,8 @@ theorem scan_noninterference (r1 r2 : Receiver A P) (p : Payment A P N)
 
 `funext vsk` proves two functions equal at an arbitrary argument, and `omit ... in` drops a section
 variable the theorem does not use. These are the functional halves of the ERC's argument that
-adding a suite does not weaken the others. The probabilistic half, a reduction against one suite
-that simulates the others, is not stated here.
+adding a suite does not weaken the others. Note that the probabilistic half, a reduction against
+one suite that simulates the others, is not stated here.
 
 The pause rule after a signature-break notice:
 
@@ -713,8 +731,8 @@ applies unchanged. `commit` is abstract, so collisions are not modeled. The file
 
 ## 4. The measured swap (`Swap.lean`, commit `75ec0de`)
 
-The claim: adding a suite is a new KEM, its correctness proof and one case in each table, and
-nothing else. Commit `75ec0de` added the fourth toy suite `.c` with 19 lines, all in
+The claim is that adding a suite is a new KEM, its correctness proof and one case in each table,
+and nothing else. Commit `75ec0de` added the fourth toy suite `.c` with 19 lines, all in
 `spec/lean/PQSAP.lean`: `toyC`, `toyC_correct`, `| c`, and one case in each of `suites.kem`,
 `suites.derive` and `suites_correct` (`git show 75ec0de`). `Lists.lean` did not change: its
 statements quantify over any suite type, and its demo receiver answers `[]` for suites it does not
@@ -745,7 +763,7 @@ some (PQSAP.SpendId.eoa, 17, some 42)
 ## 5. What is trusted: `Axioms.lean` and `check_spec.py`
 
 Lean's three standard axioms, which Mathlib uses, are `propext`, `Classical.choice` and
-`Quot.sound`; any other is a reason to look closer. `Axioms.lean` asks for each theorem:
+`Quot.sound`. Any other is a reason to look closer. `Axioms.lean` asks for each theorem:
 
 ```lean
 #print axioms PQSAP.scan_correct
@@ -787,8 +805,8 @@ specification has no `sorry` and no `axiom`.
 covers every declaration: it goes through each declaration of `PQSAP.lean` and `Lists.lean` and
 fails the build if one rests on any other axiom, or if the kernel's checking is turned off
 (`debug.skipKernelTC`). `spec/vcvio/PrivacyChecks/Axioms.lean` does the same for the privacy
-layer. The package also turns `autoImplicit` off: with it on, a misspelled name in a statement
-becomes a new variable the statement quantifies over, rather than an error.
+layer. The package also turns `autoImplicit` off, since with it on, a misspelled name in a
+statement becomes a new variable that the statement quantifies over, and raises no error.
 
 `spec/check_spec.py` deletes `spec/lean/.lake/build` so the `#eval` output prints again, runs
 `lake build` (with `Checks/Axioms.lean`) and `lake env lean Axioms.lean`, checks that the build
@@ -908,10 +926,11 @@ noncomputable def IND_CCA_Game {kem : KEMScheme (OracleComp spec) K PK SK C}
   return (b == b')
 ```
 
-Generate keys; run the adversary's first phase; flip `b`; encapsulate the challenge; draw a random
-key; run the second phase on the challenge and the real or random key; win if `b' = b`. Each phase
-is an `OracleComp` that may query decapsulation. `simulateQ impl prog` answers `prog`'s queries
-with `impl`, here decapsulation under the real key, refusing the challenge after it is made.
+The game generates keys, runs the adversary's first phase, flips `b`, encapsulates the challenge and
+draws a random key. It then runs the second phase on the challenge and the real or random key, and
+the adversary wins if `b' = b`. Each phase is an `OracleComp` that may query decapsulation.
+`simulateQ impl prog` answers `prog`'s queries with `impl`, here decapsulation under the real key,
+refusing the challenge after it is made.
 
 ```lean
 noncomputable def IND_CCA_Advantage {kem : KEMScheme (OracleComp spec) K PK SK C}
@@ -978,8 +997,8 @@ named because an adversary type says nothing about running time, so "there is so
 `Adv(A) ≤ Adv(B)`" says little. The assumption is a field instead of an `axiom` because an axiom
 is unconditional, and "every adversary has small advantage" is false without resource bounds, so
 it would let the logic prove `False` (section 5). As a field it appears in every statement that
-relies on it, and `#print axioms` stays clean. The rule in `spec/vcvio/README.md`: no assumption is
-an `axiom` or a `sorry`.
+relies on it, and `#print axioms` stays clean. The rule in `spec/vcvio/README.md` is that no
+assumption is an `axiom` or a `sorry`.
 
 ### 6.6 Citing is assuming: `ERCSuite.ofCited`
 
@@ -1000,8 +1019,8 @@ noncomputable def ERCSuite.ofCited (K : KEM) [SampleableType K.Coins] [Sampleabl
 ```
 
 With the identity reduction and zero slack, `ind_cca` says `Adv(A) ≤ Adv(A) + 0`. This proves
-nothing about security, on purpose: every bound built on the suite names the KEM's advantage, next
-to a citation Lean does not check. A scratch file run from `spec/vcvio` (`import Privacy`,
+nothing about security, on purpose, since every bound built on the suite names the KEM's advantage,
+next to a citation Lean does not check. A scratch file run from `spec/vcvio` (`import Privacy`,
 `open PQSAP`) confirms the identity:
 
 ```lean
@@ -1013,10 +1032,10 @@ example (K : KEM) [SampleableType K.Coins] [SampleableType K.SS] [DecidableEq K.
   exact add_zero _
 ```
 
-Thus the type forces the security terms to be named, and they need not be true: the insecure toys
-of section 6.9 are `ERCSuite`s too. Part two's theorems carry over: `ercAgile F D` turns a family of
-`ERCSuite`s into an `Agile` family, and `erc_pay_found` is `pay_found` with each suite's `correct`
-field:
+Thus the type forces the security terms to be named, and they need not be true, e.g. the insecure
+toys of section 6.9 are `ERCSuite`s too. Part two's theorems carry over: `ercAgile F D` turns a
+family of `ERCSuite`s into an `Agile` family, and `erc_pay_found` is `pay_found` with each suite's
+`correct` field:
 
 ```lean
   pay_found (ercAgile F D) P N noteKey suites (fun s _ => (F s).correct) hN w kc older spends
@@ -1027,7 +1046,7 @@ field:
 
 ### 6.7 X25519 and X-Wing (`XWing.lean`)
 
-X25519 is modeled as a Diffie-Hellman KEM over a group `G` with scalars `F` and generator `g`; the
+X25519 is modeled as a Diffie-Hellman KEM over a group `G` with scalars `F` and generator `g`. The
 curve, clamping and encodings are not modeled.
 
 ```lean
@@ -1048,8 +1067,8 @@ theorem dhKEM_correct : (dhKEM F g).Correct := by
 ```
 
 `[Module F G]` lets scalars act on the group. The goal after `show` is the Diffie-Hellman equation,
-which `smul_smul` and `mul_comm` prove, with no axioms at all. Anonymity with no hardness
-assumption:
+which `smul_smul` and `mul_comm` prove, with no axioms at all. The next theorem is about
+anonymity, with no hardness assumption:
 
 ```lean
 /-- The DH half's ciphertext is `r • g` for a uniform `r`, whatever the public key. -/
@@ -1060,7 +1079,7 @@ theorem dhKEM_ciphertext_eq (pk : G) :
 
 The ciphertext is computed without `pk`, an equality of programs.
 `dhKEM_ano_experiment_ciphertextOnly` lifts it (through `dhKEM_ciphertext_indep`) to VCVio's
-ANO-CPA experiment for adversaries that see only the ciphertext: weak anonymity. The
+ANO-CPA experiment for adversaries that see only the ciphertext, i.e. weak anonymity. The
 key-revealing ANO-CCA the ERC requires is not proved for X25519.
 
 `hybridRO` is X-Wing's hybrid with the combiner a random oracle on both secrets and the second
@@ -1095,11 +1114,14 @@ standing for SHA3-256, `fn_keygen`, `fn_encaps` and `fn_decaps` prove that `hybr
 `H` is `hybridFn`, and `xwingSuite` (`XWingSuite.lean`, section 13.5) runs its games in the random
 oracle model.
 
-Four hybrid IND-CCA theorems are proved: from the first half (section 10) and from the second half
-with the first half's ciphertext second-preimage resistance (section 11), in the standard model;
-and X-Wing's X25519 side (section 12) and ML-KEM side (section 13), with a random oracle. Sections
-12 and 13 fill `xwingSuite`'s IND-CCA field. Section 10 is about `hybridKEM`, whose combiner is
-keyed by ML-KEM-768's secret, and section 13 proves its direction for the suite's combiner.
+Four hybrid IND-CCA theorems are proved:
+- from the first half (section 10) and from the second half with the first half's ciphertext
+  second-preimage resistance (section 11), in the standard model
+- X-Wing's X25519 side (section 12) and ML-KEM side (section 13), with a random oracle
+
+Sections 12 and 13 fill `xwingSuite`'s IND-CCA field. Section 10 is about `hybridKEM`, whose
+combiner is keyed by ML-KEM-768's secret, and section 13 proves its direction for the suite's
+combiner.
 
 For anonymity, `Privacy/HybridANOCCA.lean` proves for any KEM that the key-revealing ANO-CCA
 advantage is at most the IND-CCA advantages of `redANO true A` and `redANO false A` plus
@@ -1115,10 +1137,10 @@ ANO-CCA(A) ≤ IND-CCA(redANOR true A) + openAnoAdvantage (redOpen A) + IND-CCA(
 X-Wing's ciphertext is `(c₁, r • g)`, and `r • g` does not depend on the receiver, so `redOpen`
 plays the first half's anonymity game. A decapsulation query `(j, (c₁*, c₂))` with the challenge's
 `c₁*` needs the first half's decapsulation of `c₁*` under both keys, which VCVio's anonymity game
-refuses. So the first half's assumption is `openAnoAdvantage`, its anonymity with the challenge
-ciphertext also decapsulated under both keys. Plain anonymity does not suffice: with a first half
-that rejects with one fixed secret, the adversary can tell the keys apart through the oracle
-(`XWingANO.lean`'s header).
+refuses. Thus the first half's assumption is `openAnoAdvantage`, its anonymity with the challenge
+ciphertext also decapsulated under both keys. Note that plain anonymity does not suffice: with a
+first half that rejects with one fixed secret, the adversary can tell the keys apart through the
+oracle (`XWingANO.lean`'s header).
 
 `XWingPCA.lean` replaces `openAnoAdvantage` by the first half's anonymity with a
 plaintext-checking oracle under either key (`pcaAdvantage`, Bao and Pan's wANO-PCA) and a
@@ -1140,10 +1162,12 @@ dcAdvantage B ≤ crAdvantage keyFn (redCR B) + crAdvantage hk redKey + 2 / 2^25
 
 (`MLKEMColl.dc_bound`), with `redCR B` and `redKey` named VCVio programs, and
 `MLKEMColl.xwing_anocca_mlkem` puts it into `xwing_anocca_pca`. The two routes ask different
-things of ML-KEM: open anonymity, or its IND-CCA, ANO-CCA and rejection pseudorandomness with
-perfect correctness; or wANO-PCA and the collision resistance of `keyFn` and `hk`, with no
-correctness assumption. In the standard model, with a PRF combiner, the hybrid's ciphertext-only
-anonymity is stated in `XWing.lean`'s header and has no proof yet.
+things of ML-KEM:
+- open anonymity, or its IND-CCA, ANO-CCA and rejection pseudorandomness with perfect correctness
+- wANO-PCA and the collision resistance of `keyFn` and `hk`, with no correctness assumption
+
+In the standard model, with a PRF combiner, the hybrid's ciphertext-only anonymity is stated in
+`XWing.lean`'s header and has no proof yet.
 
 ### 6.8 Unlinkability: the game and the bound
 
@@ -1188,15 +1212,18 @@ theorem unlinkability [Fintype s.kem.SS] (hT : TweakHides S Tag) (A : UnlinkAdve
         + s.kem.toScheme.ANO_CCA_Advantage ProbCompRuntime.probComp (redAno s S Tag A)
 ```
 
-For each receiver `b` the proof goes through four experiments. `realExp b` is the game with the
-receiver fixed. `randExp b` reads the derivations at a uniform secret instead of the encapsulated
-one; the distance is the IND-CCA advantage of `redInd b`, which takes receiver `b`'s key as its
-challenge key (`hop_ind`). `idealExp b` makes the derivations fresh; it differs only if the
-adversary queries the uniform secret, at most `(q₁ + q₂) / |SS|` by VCVio's hidden-seed lemma
-(`hop_hit`). `anoTExp b` builds the stealth key from receiver 0's spending key, the same
-distribution under `TweakHides` (`hop_tweak`), so only the ciphertext depends on `b`, and the
-distance between the receivers is the ANO-CCA advantage of `redAno` (`hop_ano`). The reductions
-make no decapsulation query.
+For each receiver `b` the proof goes through four experiments:
+1. `realExp b` is the game with the receiver fixed
+2. `randExp b` reads the derivations at a uniform secret instead of the encapsulated one. The
+   distance is the IND-CCA advantage of `redInd b`, which takes receiver `b`'s key as its challenge
+   key (`hop_ind`)
+3. `idealExp b` makes the derivations fresh. It differs only if the adversary queries the uniform
+   secret, at most `(q₁ + q₂) / |SS|` by VCVio's hidden-seed lemma (`hop_hit`)
+4. `anoTExp b` builds the stealth key from receiver 0's spending key, the same distribution under
+   `TweakHides` (`hop_tweak`), so only the ciphertext depends on `b`, and the distance between the
+   receivers is the ANO-CCA advantage of `redAno` (`hop_ano`)
+
+The reductions make no decapsulation query.
 
 `TweakHides` says that with a uniform tweak and tag, the tag and the tweaked key have one
 distribution whatever the spending key. `tweakHides_of_transitive` derives it from a bijection of
@@ -1204,10 +1231,10 @@ the tweaks for any two spending keys, which a finite group acting transitively g
 secp256k1, `t ↦ t + p - p'`.
 
 On the suite's own terms, `UnlinkabilityBound` holds for every suite built with `ERCSuite.ofCited`
-(`unlinkabilityBound_ofCited`): ML-KEM-1024's and the toys'. The game runs the suite's KEM with its
-combiner as a function, so for X-Wing, whose terms are in the random oracle model, the bound needs
-the game run beside X-Wing's own oracle. This file does not do that; `Privacy/UnlinkabilityROM.lean`
-does (`UnlinkROM.xwingSuite_unlinkability`, section 7).
+(`unlinkabilityBound_ofCited`), i.e. ML-KEM-1024's and the toys'. The game runs the suite's KEM with
+its combiner as a function, so for X-Wing, whose terms are in the random oracle model, the bound
+needs the game run beside X-Wing's own oracle. This file does not do that, and
+`Privacy/UnlinkabilityROM.lean` does (`UnlinkROM.xwingSuite_unlinkability`, section 7).
 
 ### 6.9 The toy family and the ERC-level swap
 
@@ -1229,13 +1256,13 @@ example := @ERCSuite.perfectlyCorrect (toyERC .c) (inferInstanceAs (DecidableEq 
 ```
 
 `@` makes implicit and instance arguments explicit; `inferInstanceAs` says where to find
-`DecidableEq` for `ZMod 11`. `spec/vcvio/Axioms.lean` runs `#print axioms` on the layer: only the
-standard axioms, and none for `dhKEM_correct`.
+`DecidableEq` for `ZMod 11`. `spec/vcvio/Axioms.lean` runs `#print axioms` on the layer, which shows
+only the standard axioms, and none for `dhKEM_correct`.
 
 ## 7. Status: proved, assumed, stated
 
-From `spec/vcvio/README.md`, with the Lean names `spec/check_spec.py` records. The latest record is
-`bench/results/2026-12-16-lean-spec-check-5.json`, at `8e42584`.
+The table comes from `spec/vcvio/README.md`, with the Lean names that `spec/check_spec.py`
+records. The latest record is `bench/results/2026-12-16-lean-spec-check-5.json`, at `8e42584`.
 
 | Term | Status | Lean |
 |---|---|---|
@@ -1305,7 +1332,8 @@ about 8 GB under `spec/vcvio/.lake/`. The differential trace against the Rust cr
 
 ### 8.2 Exercise 1: break a toy KEM and read the error
 
-In a scratch file outside the repository, say `/tmp/Break.lean`, write `toyC` without its `+ 1`:
+In a scratch file outside the repository, say `/tmp/Break.lean`, we write `toyC` without its
+`+ 1`:
 
 ```lean
 import PQSAP
@@ -1342,8 +1370,8 @@ in the application
 ```
 
 The lemma needs the public key `kc` to be positive, and `Nat.succ_pos` proves only `0 < kc + 1`.
-To see whether the theorem is false or only hard to prove, replace it with a counterexample and a
-disproof:
+To see whether the theorem is false or only hard to prove, we replace it with a counterexample and
+a disproof:
 
 ```lean
 -- The receiver with coins 0 gets 0 back instead of the sender's 7.
@@ -1361,7 +1389,7 @@ theorem toyC'_not_correct : Not toyC'.Correct := by
 
 ### 8.3 Exercise 2: swap in a fifth toy suite
 
-Follow commit `75ec0de`. In `spec/lean/PQSAP.lean`, after `toyC_correct`, add:
+We follow commit `75ec0de`. In `spec/lean/PQSAP.lean`, after `toyC_correct`, we add:
 
 ```lean
 /-- Toy KEM D, over `Nat`, by an affine shift (insecure: pk = sk). -/
@@ -1383,11 +1411,11 @@ theorem toyD_correct : toyD.Correct := by
 
 `omega` decides linear arithmetic over `Nat` and `Int`, and needs to see `Nat`: without
 `simp only [toyD]` it reports "No usable constraints found. You may need to unfold definitions
-...". Then add `| d` to `inductive Suite`, `| .d => toyD` to `suites.kem`,
+...". Then we add `| d` to `inductive Suite`, `| .d => toyD` to `suites.kem`,
 `| .d => { tweak := fun (ss : Nat) => ss, tag := fun (ss : Nat) => ss.toUInt8 }` to
-`suites.derive`, and `| .d => toyD_correct` to `suites_correct`; a missing one fails with
-`Missing cases:`. Check with `lake build` (no warnings, the same `#eval` output) and a scratch file
-run from `spec/lean`:
+`suites.derive`, and `| .d => toyD_correct` to `suites_correct`. A missing one fails with
+`Missing cases:`. We check with `lake build` (no warnings, the same `#eval` output) and a scratch
+file run from `spec/lean`:
 
 ```lean
 import PQSAP
@@ -1408,12 +1436,12 @@ def metaD : Meta suites toySpending :=
 #eval (chooseSuite suites toySpending (demoSender [.d] []) metaD.suites).map (·.1)
 ```
 
-`(·.1)` is `fun x => x.1`. `git diff --numstat` should show 20 added lines in one file. Undo with
-`git checkout -- spec/lean/PQSAP.lean`.
+`(·.1)` is `fun x => x.1`. `git diff --numstat` should show 20 added lines in one file. We undo it
+with `git checkout -- spec/lean/PQSAP.lean`.
 
 ### 8.4 Exercise 3: a fourth toy suite of the ERC's type
 
-Follow commit `346722b` in `spec/vcvio/Privacy/Toy.lean`: add `| d` to `ToySuite`,
+We follow commit `346722b` in `spec/vcvio/Privacy/Toy.lean`, and add `| d` to `ToySuite`,
 
 ```lean
   | .d => ERCSuite.ofCited (dhKEM (ZMod 13) (1 : ZMod 13)) (dhKEM_correct (ZMod 13) 1) toyCited toyCited
@@ -1425,10 +1453,10 @@ to `toyERC`, and
   | .d => { tweak := fun (ss : ZMod 13) => ss.val, tag := fun (ss : ZMod 13) => ss.val.toUInt8 }
 ```
 
-to `toyERCDerive`. Run `lake build` in `spec/vcvio`, then the lines of `SwapERC.lean` with `.d` and
-`ZMod 13` in a scratch file that imports `Privacy`; it prints nothing when it passes. This insecure
-suite is an `ERCSuite` because `ofCited` names its security terms without proving them (section
-6.6). Undo with `git checkout -- spec/vcvio/Privacy/Toy.lean`.
+to `toyERCDerive`. We then run `lake build` in `spec/vcvio`, and the lines of `SwapERC.lean` with
+`.d` and `ZMod 13` in a scratch file that imports `Privacy`, which prints nothing when it passes.
+Note that this insecure suite is an `ERCSuite` because `ofCited` names its security terms without
+proving them (section 6.6). We undo it with `git checkout -- spec/vcvio/Privacy/Toy.lean`.
 
 ## 9. Quick reference: syntax
 
@@ -1451,21 +1479,21 @@ suite is an `ERCSuite` because `ofCited` names its security terms without provin
 | `x ← prog` in `do` | run `prog` and call its result `x` |
 | `f <$> prog` | apply `f` to `prog`'s result |
 
-Tactics used in the specification: `intro`, `exact`, `simp`, `simp only`, `rw`, `unfold`, `have`,
-`show`, `cases`, `obtain`, `refine`, `split`, `funext`, `assumption`, `rfl`, `omega`, `congr`; and in
-sections 10 to 13: `apply`, `rintro`, `rcases`, `dsimp only`, `by_cases`, `split_ifs`, `erw`, `set`,
-`calc`, `gcongr`, `change`, `subst`.
+The specification uses the tactics `intro`, `exact`, `simp`, `simp only`, `rw`, `unfold`, `have`,
+`show`, `cases`, `obtain`, `refine`, `split`, `funext`, `assumption`, `rfl`, `omega` and `congr`,
+and sections 10 to 13 also use `apply`, `rintro`, `rcases`, `dsimp only`, `by_cases`, `split_ifs`,
+`erw`, `set`, `calc`, `gcongr`, `change` and `subst`.
 
 ## 10. The hybrid IND-CCA proof (`Privacy/HybridINDCCA.lean`)
 
-This section follows the file in order; sections 11 to 13 build on it.
+Let us now walk through `Privacy/HybridINDCCA.lean` in order. Sections 11 to 13 build on it.
 
 ### 10.1 The statement
 
 A hybrid of two KEMs in X-Wing's shape is IND-CCA if its first half is, in the standard model,
 given that the first half is perfectly correct and the combiner is pseudorandom when keyed by the
 first half's secret. Nothing is assumed of the second half. With ML-KEM-768 first and SHA3-256 as
-the combiner, it reads: IND-CCA if ML-KEM-768 is and SHA3-256 is a PRF, whatever happens to
+the combiner, it reads as IND-CCA if ML-KEM-768 is and SHA3-256 is a PRF, whatever happens to
 X25519. For an adversary `A`:
 
 ```text
@@ -1494,8 +1522,8 @@ Adv(A) ≤ Adv₁(redFirst true A) + prfAdvantage F (redPRF A) + Adv₁(redFirst
 ```
 
 It is a VCVio `KEMScheme` over `ProbComp`. The key is `F` of the first half's secret and the
-second half's secret, ciphertext and public key; the first half's ciphertext is not an input,
-which matters in section 10.9. The secret key stores the second half's public key for `F`.
+second half's secret, ciphertext and public key. Note that the first half's ciphertext is not an
+input, which matters in section 10.9. The secret key stores the second half's public key for `F`.
 
 ### 10.3 Two experiments instead of one game
 
@@ -1556,7 +1584,7 @@ noncomputable def prfAdvantage (f : Kf → X → Key) (D : PRFAdversary Kf X Key
 The adversary picks a point `x*`, then gets `f k x*` or a uniform value and may query `f k` at
 every other point. A `QueryImpl spec ProbComp` answers each query of `spec` with a randomized
 program, and `QueryImpl.add` joins two for a sum of oracles. `prfAdvantage` is a definition on the
-right of the theorem's `≤`: section 6.5's pattern for a new assumption.
+right of the theorem's `≤`, which is section 6.5's pattern for a new assumption.
 
 ### 10.5 Reductions are programs
 
@@ -1727,7 +1755,7 @@ prints `[propext, Classical.choice, Quot.sound]`. Every assumption sits on the r
 
 ### 10.10 Exercise 4: find where correctness is used
 
-Copy `spec/vcvio/Privacy/HybridINDCCA.lean` outside the repository and, in `hop_real`, delete
+We copy `spec/vcvio/Privacy/HybridINDCCA.lean` outside the repository and, in `hop_real`, delete
 `hK₁` from the second `simp only`:
 
 ```lean
@@ -1752,8 +1780,8 @@ and `hK₁` is the equation between them. `x_2` and `x_3` are the same draw, num
 
 ## 11. The other half: identical until bad (`Privacy/HybridINDCCASecond.lean`)
 
-This file proves the repaired statement of section 10.9, with one new idea: bounding two games
-that agree until something bad happens.
+This file proves the repaired statement of section 10.9, with one new idea, which is to bound two
+games that agree until something bad happens.
 
 ### 11.1 The statement
 
@@ -1841,8 +1869,8 @@ the triangle inequality, as in section 10.8.
 ### 11.4 What it does not cover
 
 X-Wing's X25519 is a raw Diffie-Hellman KEM (`dhKEM`), which is not IND-CCA: decapsulating
-`2 • c*`, which is not the challenge, returns `2 • ss*` and tests the key. So this theorem covers a
-second half that is IND-CCA on its own, such as a hashed Diffie-Hellman KEM, and does not reach
+`2 • c*`, which is not the challenge, returns `2 • ss*` and tests the key. Thus this theorem covers
+a second half that is IND-CCA on its own, such as a hashed Diffie-Hellman KEM, and does not reach
 X-Wing as built. Section 12 proves X-Wing's own X25519 argument.
 
 ## 12. X-Wing's X25519 side, with a random oracle (`Privacy/XWingROM.lean`)
@@ -1887,16 +1915,16 @@ first half's IND-CCA is not assumed.
 
 ### 12.3 The proof
 
-A `calc` at the end of the file chains four steps.
-1. `advantage_eq` and `hop`. The two experiments differ only in the oracle's answer at the
+A `calc` at the end of the file chains four steps:
+1. `advantage_eq` and `hop`: the two experiments differ only in the oracle's answer at the
    challenge input. VCVio's programming lemma (`roSim.prEvent_run_uncached_le_run_cacheQuery`)
    bounds the difference by the probability that a middle game, which sets nothing, ends with that
-   input in its table (`midRun`).
-2. `mid_le_flag`. The input is there only if `preHit` happened or a later query asked for it. An
+   input in its table (`midRun`)
+2. `mid_le_flag`: the input is there only if `preHit` happened or a later query asked for it. An
    oracle that records such queries, `flagR`, records an adversary's query by `x • Y` and a
    decapsulation query `(c₁, Y)` with `c₁ ≠ c₁*` and the same first-half secret by `c₁`, and
-   `prEvent_or_le` splits the two.
-3. `flag_ro_le`. A recorded group element is `(x * r) • g`, the strong Diffie-Hellman answer.
+   `prEvent_or_le` splits the two
+3. `flag_ro_le`: a recorded group element is `(x * r) • g`, the strong Diffie-Hellman answer.
    `redSDH` plays the game without `x`. It cannot compute `x • c₂` for decapsulation, so it keeps
    two tables: decapsulation queries are answered from one keyed by `(D₁ c₁, c₂)`, and an oracle
    query `(s, Z, c₂, X)` from that table if the decision oracle says `Z = x • c₂`, from the other
@@ -1913,10 +1941,10 @@ noncomputable def lookup {σ : Type} (X : G) (pt : K₁.SS × G × G × G)
 ```
 
    `pre_proj` and `post_proj` prove that these answers are the real oracle's on `merge`, the one
-   table the two stand for, with VCVio's `map_run_simulateQ_eq_of_query_map_eq`.
-4. `flag_dec_le`. A recorded `c₁` is a second preimage. `redC2PRIrom` holds `sk₁`, draws `x`,
-   runs the same game and outputs it; `recInv`, kept by `rec_inv` through
-   `simulateQ_run_preservesInv`, makes "recorded implies a break" hold at every step.
+   table the two stand for, with VCVio's `map_run_simulateQ_eq_of_query_map_eq`
+4. `flag_dec_le`: a recorded `c₁` is a second preimage. `redC2PRIrom` holds `sk₁`, draws `x`,
+   runs the same game and outputs it, and `recInv`, kept by `rec_inv` through
+   `simulateQ_run_preservesInv`, makes "recorded implies a break" hold at every step
 
 The experiments draw `x` and the first half's keys in different orders, which
 `prEvent_bind_bind_swap_of_uniform` swaps before `prEvent_bind_mono_of_support` compares them step
@@ -1932,13 +1960,16 @@ theorem preHit_le [Fintype F] (hg : Function.Injective fun r : F => r • g)
   ...
 ```
 
-`hg` says `g` generates a group of order `|F|`; for X25519, `F` stands for the integers modulo the
+`hg` says `g` generates a group of order `|F|`. For X25519, `F` stands for the integers modulo the
 base point's prime order, about 2^252. `hq` bounds the first phase's oracle and decapsulation
-queries, the `counted` ones, by `q` for every public key (VCVio's `IsQueryBoundP`). The proof:
-`pre_step`, one step adds at most one table entry; `pre_keys`, by induction on the program
-(`OracleComp.inductionOn`), the first phase ends with at most `q` entries; and `hit_le`, since `r`
-is drawn afterwards and the map from `r` to `r • g` is injective, at most `q` values of `r` hit, a
-probability at most `q / |F|` (`prEvent_uniformSample_mem_le`).
+queries, the `counted` ones, by `q` for every public key (VCVio's `IsQueryBoundP`). The proof has
+three steps:
+- `pre_step`: one step adds at most one table entry
+- `pre_keys`: by induction on the program (`OracleComp.inductionOn`), the first phase ends with at
+  most `q` entries
+- `hit_le`: since `r` is drawn afterwards and the map from `r` to `r • g` is injective, at most `q`
+  values of `r` hit, a probability at most `q / |F|` (`prEvent_uniformSample_mem_le`)
+
 `xwing_indcca_of_x25519_bound` combines the two theorems:
 
 ```
@@ -2101,6 +2132,6 @@ is proved in the same model from X-Wing's IND-CCA, twice, and the first half's `
   quantum random oracle model (QROM), which sections 12 and 13 do not cover. Section 13 removes
   X25519 from the assumption; the classical oracle stays
 - `Unlinkability.lean`'s game runs the suite's KEM with the function `H`, so its bound covers
-  suites in the standard model, not X-Wing's; `UnlinkabilityROM.lean` proves unlinkability for
-  X-Wing's suite in the random oracle model (section 7)
+  suites in the standard model and leaves out X-Wing's, and `UnlinkabilityROM.lean` proves
+  unlinkability for X-Wing's suite in the random oracle model (section 7)
 - the curve, SHA3-256 and ML-KEM's decryption failures are not modeled
