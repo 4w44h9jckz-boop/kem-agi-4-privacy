@@ -1,17 +1,37 @@
 # Delivery descriptors and KEM agility for privacy protocols
 
-Companion repository for a post on KEM agility for privacy protocols: swapping the KEM that
-carries a secret from a sender to a receiver, quickly and without a new circuit or contract, and
-keeping its ciphertexts out of centralized and permanent storage as a hedge for when a KEM breaks.
+## TLDR;
+
+In this repository we write down what a sender in a privacy protocol needs to deliver a secret
+to a receiver as one document, the delivery descriptor, with KEM agility as its optional part. It
+is the companion repository of our post on KEM agility for privacy protocols (`POST.md`), i.e.
+swapping the KEM that carries a secret from a sender to a receiver, quickly and without a new
+circuit or contract, and keeping its ciphertexts out of centralized and permanent storage as a
+hedge for when a KEM breaks.
+
+We TL;DR:
+- draft a standard for delivery descriptors, i.e. JSON documents for a KEM, a protocol's delivery
+  profile and a receiver's keys, and a standard for KEM agility whose core is one choice of the
+  descriptor's agility part; neither draft is filed
+- specify ten KEM families in Lean with constant-time programs, and prove that the ML-KEM and
+  X-Wing programs compute their specifications on every input where each matrix entry samples
+  within 1,029 SHAKE128 blocks
+- machine-check that every payment is found and spendable under any deny list, X-Wing's IND-CCA
+  from either half and its ANO-CCA from stated assumptions on ML-KEM-768 in the classical random
+  oracle model, and the unlinkability of stealth payments from the suite's IND-CCA and ANO-CCA
+- check a protocol against the fourteen steps below with a kit that reads its descriptors, tests
+  its code through an adapter and checks its declaration
+- dry-run a KEM swap: one receiver from prepare to retire, a swap inside Railgun with its circuit
+  and contracts unchanged, and 100 receivers leaving a broken suite
+
+## The descriptor and its parts
 
 A sender in a privacy protocol delivers a secret to a receiver in a ciphertext under the
 receiver's key, through a key encapsulation mechanism (KEM). To do so it needs the KEM, the
 receiver's key, how the shared secret becomes the note key and the one-time address, the layout of
 what it sends, and the channel that carries it. Each protocol states these today in its own
-specification and code. This repository states them in one document, the delivery descriptor, with
-KEM agility as its optional part, and organizes the rest of its work by the parts of a descriptor.
-
-## The descriptor and its parts
+specification and code. We state them in one document, the delivery descriptor, with KEM agility
+as its optional part, and organize the rest of our work by the parts of a descriptor:
 
 | part | what it states | where it is written | what checks it |
 |---|---|---|---|
@@ -31,29 +51,29 @@ decisions.
 The Ethereum standards surveyed in `STATE-OF-KEM-AGILITY.md` tie each KEM to a scheme of its own.
 ERC-5564 specifies one scheme per `schemeId`, ERC-6538 keeps one entry per registrant and scheme,
 with no order across schemes, and ERC-8441 adds one post-quantum scheme, so a later KEM needs
-another ERC and a new entry from every receiver. This repository adds:
+another ERC and a new entry from every receiver. In this repository we add:
 
 - a draft standard for delivery descriptors (`erc/erc-delivery-descriptor.md`): JSON documents for
   a KEM, a protocol's delivery profile and a receiver's keys, each identified by the keccak256
   hash of its canonical encoding, so that a wallet, an address or a registry entry can name it and
   two parties can compare theirs. A protocol with one KEM uses a profile without the agility part,
   and adds the part to move to several. It comes with JSON schemas, vectors that a second
-  implementation in JavaScript recomputes, and the descriptors of three profiles.
+  implementation in JavaScript recomputes, and the descriptors of three profiles
 - a draft standard for KEM agility in a privacy protocol (`erc/erc-agile-kem-suites.md`), whose
   core is one choice of the descriptor's agility part: suite ids, the receiver's
   ordered list of suites in one registry entry, the sender's deny list and pause rule, canaries
   that signal a break from the chain alone, and an envelope that binds the suite id into the key
   derivation. It comes with conformance vectors (`erc/assets/vectors/`), a reference
-  implementation (`wallet/`) and nine behavior tests.
+  implementation (`wallet/`) and nine behavior tests
 - dry runs of a swap that anyone can re-run: one receiver from prepare to retire, on a chain with
   EIP-8141 frame transactions; a KEM swap inside Railgun, with the post-quantum ciphertext in its
   memo and its circuit and contracts unchanged; and 100 receivers leaving a broken suite, in a
-  fork of Kohaku's `kohaku-rs`, where the 90 prepared receivers send no transaction.
+  fork of Kohaku's `kohaku-rs`, where the 90 prepared receivers send no transaction
 - machine-checked proofs about the suites and the protocol around them: every payment is found
   and spendable under any deny list (`spec/lean/`); X-Wing's IND-CCA from either half and its
   ANO-CCA from stated assumptions on ML-KEM-768, in the classical random oracle model; and the
   unlinkability of stealth payments from the suite's IND-CCA and ANO-CCA, for one payment and for
-  `n` to one receiver at `n` times the bound (`spec/vcvio/`).
+  `n` to one receiver at `n` times the bound (`spec/vcvio/`)
 - a Lean specification of ML-KEM and X-Wing that a faster implementation can later be proved
   against (`RefinesOn` in `spec/kem/KemSpec/Refine.lean`), and `kem-ct`, Rust printed from Lean
   programs. Lean proves those programs constant time in its leakage model, with encapsulation's
@@ -63,23 +83,24 @@ another ERC and a new entry from every receiver. This repository adds:
   libcrux (F*), SymCrypt (Lean) and Jazzline (EasyCrypt) verify ML-KEM or X-Wing code too; here
   the specification, both proofs and the code come from one Lean development. The printer from
   Lean to Rust has no proof, so its output is tested against the programs and six other
-  implementations.
+  implementations
 - a checklist kit (`checklist/`) that reads a protocol's profile and KEM descriptors, decodes
   its receivers' addresses from the profile alone, and tests its code through an adapter for the
-  fourteen steps below.
+  fourteen steps below
 - re-runs of those projects' published proofs, and a census of the ciphertexts that ERC-5564,
-  Umbra and Railgun have already stored on Ethereum, each with its record in `bench/results/`.
+  Umbra and Railgun have already stored on Ethereum, each with its record in `bench/results/`
 
 Nobody outside this repository has reviewed this work yet. The KEMs, X-Wing's combiner and stealth
 addresses themselves come from the works cited in the report.
 
+The main files and directories:
 - `STATE-OF-KEM-AGILITY.md`: a report on where KEM agility for privacy protocols stands in
   December 2026: deployments, standards, proofs, implementations, the dry runs here and what is
   open
 - `POST.md`: the post's draft, copied from the authors' working copy; its link goes here once it
   is published
 - `APPENDIX.md`: the draft of an appendix post on the KEM swap dry runs
-- `erc/erc-delivery-descriptor.md`: the delivery descriptor draft, not filed: one document with
+- `erc/erc-delivery-descriptor.md`: the delivery descriptor draft, not filed, i.e. one document with
   what a sender needs to deliver a ciphertext to a receiver, with KEM agility as an optional part
 - `erc/erc-agile-kem-suites.md`: the KEM agility draft, not filed; its core is one choice of the
   descriptor's agility part, and its Section 10 a profile for ERC-5564
@@ -102,7 +123,7 @@ never merged.
 
 ## Steps for a privacy protocol
 
-These are steps a team that runs a privacy protocol can take now. Section 14.1 of
+These are steps that a team running a privacy protocol can take now. Section 14.1 of
 `STATE-OF-KEM-AGILITY.md` gives the reasons and the sources; each step here also names the part of
 this repository that shows it, if any. Steps 1 to 3 need no new cryptography. `checklist/` runs the
 checks a program can make for these steps against a protocol's own code, and checks a declaration
@@ -114,58 +135,58 @@ Audit what is fixed:
    encryption proved inside a circuit, an address format with a length limit, a registry entry
    tied to one scheme. On day 0 these take weeks to months to change, and the rest of a swap does
    not. `railgun/README.md` shows two in Railgun: its shield has no room for a KEM ciphertext, and
-   its engine limits an address to 127 characters.
+   its engine limits an address to 127 characters
 2. count the ciphertexts already stored on chain and how many are added a day. No later change
-   protects them. The census for ERC-5564, Umbra and Railgun is in `bench/data/`.
+   protects them. The census for ERC-5564, Umbra and Railgun is in `bench/data/`
 3. give a test attacker a decrypted note without the spending key, and check that nothing it signs
    or proves is accepted. If that holds, a KEM break costs privacy and leaves funds alone. Railgun
-   scenario 5 in `railgun/` is such a test.
+   scenario 5 in `railgun/` is such a test
 
 Change the format once:
 
 4. put a 1-byte suite id in front of every ciphertext, bind it into the key derivation, and have
    wallets skip an unknown suite without an error. This is the draft's envelope (`erc/`); the
-   wallet skips the candidate suite `0x02` as unknown.
+   wallet skips the candidate suite `0x02` as unknown
 5. carry the post-quantum ciphertext in a variable-length field that the contract binds by its
    hash. In Railgun's memo this added 1,120 calldata bytes and 30,271 gas per output for a hybrid
-   with ML-KEM-768, with the circuit and contracts unchanged (`railgun/`).
+   with ML-KEM-768, with the circuit and contracts unchanged (`railgun/`)
 6. let a receiver's key or address carry an ordered list of suites. One ERC-6538 entry holds the
    list in the draft (`erc/`, `wallet/`). A Railgun address carrying the list's keys is 17,420
-   characters, and 177 with a 31-byte commitment to them, which still needs a new address version.
+   characters, and 177 with a 31-byte commitment to them, which still needs a new address version
 7. authorize registry updates from an account that can rotate its key, and have senders cache the
    entries they trusted before a break of ECDSA. In dry run 1 one frame transaction rotates the
    account key and replaces the entry, and a forged update signed by the old key is refused.
    Behavior test E does the same with hash-based one-time keys, WOTS+ over keccak256: one frame
    transaction deploys the account, rotates it from the stealth secp256k1 key and writes its
    entry, and updates signed by the old ECDSA key or by a spent one-time key are refused
-   (`bench/results/2026-12-16-erc-behaviour-tests-2.json`).
+   (`bench/results/2026-12-16-erc-behaviour-tests-2.json`)
 
 Ship:
 
 8. make a hybrid the default: X-Wing, or the protocol's current ECDH combined with ML-KEM-768 where
    its curve is fixed, as the Railgun run does. When one half breaks, the other keeps the content
-   secret.
+   secret
 9. ship the backup suite's implementation now and ask receivers to list it. In the dry run of 100
    receivers, the 90 prepared ones switched with no transaction, and the 10 others each needed one
-   and stood out (`background/kohaku-drill.md`).
+   and stood out (`background/kohaku-drill.md`)
 10. keep to two suites. The suite id is visible, so each extra suite splits receivers into smaller
-    anonymity sets.
+    anonymity sets
 11. use only KEMs with a published proof of IND-CCA and anonymity, and implementations with seeded
     key generation and fixed encapsulation randomness. Test them on NIST's ACVP vectors and the
     X-Wing draft's vectors, against a second implementation, and for timing that depends on the
     receiver's key. `spec/kem/rust/` and `wallet/` run these tests on `kem-ct`, and `spec/kem/`
     proves its programs constant time in Lean's leakage model, with the caveat above for the
-    receiver's key.
+    receiver's key
 
 Rehearse day 0:
 
 12. watch a canary for each listed suite, decide how often wallets read it, and let a claim
     trigger only steps each wallet can undo locally. The draft's canaries (`erc/`) signal a break
-    from the chain alone.
+    from the chain alone
 13. write the day-0 runbook and run it once on a test chain with the team playing the attacker.
-    The three dry runs here are templates.
+    The three dry runs here are templates
 14. before moving ciphertexts out of permanent storage, decide where they go and how a wallet
-    restored from its seed finds its payments (Section 12 of the report).
+    restored from its seed finds its payments (Section 12 of the report)
 
 ## Status
 
@@ -219,60 +240,60 @@ inputs, and never overwrites an earlier one.
 
 - KEM benchmark: build liboqs at tag 0.16.0 (commit `5a1a854`) with its `tests/speed_kem`, then
   `python3 bench/data/bench_kems.py <liboqs-build-dir> 5a1a854 [seconds]`. It also needs OpenSSL
-  and a C compiler for `ecdh_speed.c`.
+  and a C compiler for `ecdh_speed.c`
 - census: `python3 bench/data/fetch_erc5564_announcements.py`, and
   `python3 bench/data/fetch_privacy_ciphertext_census.py umbra` (or `railgun`, `railgun-state`),
-  through Blockscout's public API.
+  through Blockscout's public API
 - costs: `python3 bench/analysis/kem_privacy_costs.py`, then
-  `python3 bench/analysis/kem_best_worst_excluding.py bench/results/<kem-privacy-costs>.json Classic-McEliece`.
+  `python3 bench/analysis/kem_best_worst_excluding.py bench/results/<kem-privacy-costs>.json Classic-McEliece`
 - specification: `cd spec/lean && lake build` with Lean 4.36.0, and `lake env lean Axioms.lean`
   for each theorem's axioms. `python3 spec/check_spec.py [path-to-lake] --swap 75ec0de --privacy --erc-swap 346722b`
-  runs both layers, checks the output and the axioms, and records the result.
+  runs both layers, checks the output and the axioms, and records the result
 - KEM programs: `cd spec/kem && lake build` with Lean 4.36.0 (core only, no Mathlib), then
   `python3 check.py lake` for the generated files and records. `python3 record.py ...` runs every
   vector check and both C printings and records the result; `python3 rust/record.py <vector root>`
-  does the same for `kem-ct` (`spec/kem/REVIEW.md`, "How to check it again").
+  does the same for `kem-ct` (`spec/kem/REVIEW.md`, "How to check it again")
 - local chain: `chain/setup.sh` installs the execution specs (branch `devnets/frames/1`, commit
-  `21f50fe`) into a venv, and `chain/test_devnode.py` checks the node.
+  `21f50fe`) into a venv, and `chain/test_devnode.py` checks the node
 - wallet, in `wallet/` with Rust and the chain's venv: `cargo test --release`;
   `cargo run --release --bin measure` (suites); `cargo run --release --bin scenarios` (the eight
   scenarios); `cargo run --release --bin erc_behaviours` (the draft's behavior tests);
   `cargo run --release --bin e2e` (prepare to retire); `cargo run --release --bin kemdiff -- run 1000`
   (the KEMs against other implementations); `python3 wallet/scripts/differential.py [path-to-lake]`
-  (the crate against Lean's trace). `wallet/README.md` lists what each one needs.
+  (the crate against Lean's trace). `wallet/README.md` lists what each one needs
 - hidden suite id: `cd bench/hidden-suite && cargo run --release -- 20000 25 64`, with what the
-  wallet's build needs.
+  wallet's build needs
 - checklist kit and descriptors: `python3 checklist/kit.py --acvp <dir> --record <path>` and
   `python3 erc/assets/delivery-descriptor/vectors.py --record <path>` (after `npm ci` in its
-  `crosscheck/`); `checklist/README.md` lists what each needs.
+  `crosscheck/`); `checklist/README.md` lists what each needs
 - records: `python3 audit/check.py` checks that every path, Lean declaration and record the audit
-  names exists, that each record passed, and which records ran on files that changed since.
+  names exists, that each record passed, and which records ran on files that changed since
 
 ## Notes on the data
 
 - the inputs of 2026-11-26 were collected before this repository existed, by the same scripts, so
   their `commit` names the workspace they ran in. The liboqs build path is replaced by
-  `<liboqs-build-dir>`.
+  `<liboqs-build-dir>`
 - the timings come from one shared cloud machine (x86-64, 2.10 GHz Xeon), so read them as a scale.
   liboqs ships only HQC's reference implementation, so HQC's times are upper bounds. secp256k1
-  ECDH is timed through OpenSSL, not libsecp256k1.
+  ECDH is timed through OpenSSL, and libsecp256k1 is not timed
 - the census uses one indexer, Blockscout, without a check against a node. Railgun's count is an
-  upper bound read from its commitment tree.
+  upper bound read from its commitment tree
 - Classic McEliece is measured but left out of the comparison: it has no unconditional anonymity
-  proof, so it cannot be a suite for ciphertexts that hide their receiver.
+  proof, so it cannot be a suite for ciphertexts that hide their receiver
 
 ## Third-party code
 
-- liboqs (MIT) is fetched by commit (`wallet/scripts/fetch-liboqs.sh`) and built locally.
+- liboqs (MIT) is fetched by commit (`wallet/scripts/fetch-liboqs.sh`) and built locally
 - the execution specs (CC0) are installed by commit into a venv. The ERC-5564 announcer and
   ERC-6538 registry in `wallet/contracts/` are the ERCs' CC0 reference implementations, with only
-  their pragma widened.
+  their pragma widened
 - `erc/eip-5564.md`, `erc/eip-6538.md` and `erc/eip-8441.md` are copies of the ERCs (CC0) from
-  ethereum/ERCs at `b336f7b`.
+  ethereum/ERCs at `b336f7b`
 - Railgun's contracts carry `UNLICENSED` and are not included: the demonstrations fetch them at
-  commit `36bcf5e` for a local deployment. Railgun's engine is MIT.
+  commit `36bcf5e` for a local deployment. Railgun's engine is MIT
 - VCVio and Mathlib (Apache-2.0) are pinned by commit in `spec/vcvio/lake-manifest.json` (VCVio
-  `0ac1b41`) and fetched into the ignored `.lake/`.
+  `0ac1b41`) and fetched into the ignored `.lake/`
 
 ## License
 
