@@ -907,8 +907,19 @@ for the owner: the draft allows a keccak256 commitment hash that `kitlib.py` rej
 marks a part's commitment optional and `kitlib.py` requires it; a size written `32.0` passes the
 JSON Schema and fails Section 1. Readings the draft leaves open (16, in the README) include rule
 3.2's "distinct fixed values" read as prefix-free, rule 5.1 making an unlisted suite invalid while
-Section 6 skips it, and Section 6 ignoring `role`. Not done: (f) and (g); members with no numbered
-rule (`order`, `deny`, `canary`, `pause`, `max_active_suites`, roles) are read but not checked.
+Section 6 skips it, and Section 6 ignoring `role`. Members with no numbered rule (`order`, `deny`, `canary`, `pause`,
+`max_active_suites`, roles) are read but not checked.
+
+Result for (f) and (g): done, merged at 5f9585e. `Descriptor/Keccak.lean` takes keccak256 from
+spec/kem's absorb with Keccak's padding (`keccak256_length`), and `Descriptor/Jcs.lean` writes RFC
+8785 for the draft's JSON subset (`jcs_obj_sorted`, `idOf_length`). The run recomputes the ids of
+the 11 documents in `checklist/descriptors/`, which equal the vectors' and `kitlib.py`'s; the 11
+canonical texts equal Lean's output byte for byte; 4 extra texts covering every escape and
+non-BMP characters match `kitlib.py`; keccak256 matches on the empty string, `abc` and a 136-byte
+input. `Descriptor/Sizes.lean` proves the sizes of the ML-KEM-768, ML-KEM-1024, X-Wing, X25519 and
+salted FrodoKEM-640 descriptors equal spec/kem's lengths (`mlkem768_sizes`, `xwing_sizes`,
+`frodo640Salted_sizes`, and the others), and the run checks those values against the files.
+Record `2026-12-17-descriptor-lean-2.json` at c50dc09, every check passed.
 
 ### 12.2 The kit's agility module, and claims that point at Lean
 
