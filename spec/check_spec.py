@@ -270,7 +270,7 @@ TERMS = [
               "Link.xwing_ano", "Link.xwing_ano_le", "Link.xwing_corr"],
      "lean_defined": ["Link.xwingSpecKEM", "Link.xwingProgKEM"]},
     {"term": "X-Wing's specification (KemSpec.XWing.det) is hybridFn with first half ML-KEM-768's specification, second half X25519 on byte strings (key pair (X25519(x, 9), x)) and combiner SHA3-256 over X-Wing's input order and label, the seed's SHAKE256 expansion giving the halves' key-generation coins: key generation, encapsulation and decapsulation as equations on all inputs of the right lengths",
-     "status": "proved (Privacy/LinkXWing.lean); every byte of X-Wing's outputs is one of the hybrid's. The privacy theorems of Privacy/XWing*.lean are about hybridRO with dhKEM, a random-oracle combiner and independent coins for the halves; a link from this byte-level hybrid to them is open",
+     "status": "proved (Privacy/LinkXWing.lean); every byte of X-Wing's outputs is one of the hybrid's. The privacy theorems of Privacy/XWing*.lean are about hybridRO with dhKEM, a random-oracle combiner and independent coins for the halves. SpecSuites.xwingSpecSuite (below) carries them to this byte-level hybrid, with SHA3-256 taken as the random oracle and both halves' key coins expanded from one seed by SHAKE256 (a named PRG term); X-Wing's programs as one suite are open",
      "lean": ["Link.xwingDet_keyGen", "Link.xwingDet_encaps", "Link.xwingDet_decaps", "Link.x25519Lengths",
               "Link.append_extract", "Link.xwing_keyGen_eq_hybrid", "Link.xwing_encaps_eq_hybrid",
               "Link.xwing_decaps_eq_hybrid"],

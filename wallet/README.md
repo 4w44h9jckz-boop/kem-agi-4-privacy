@@ -194,7 +194,10 @@ The other records are clean, and each is for its own commit:
 | `wallet-scenarios-2`, `wallet-suites-3`, `e2e-2`, `erc-behaviour-tests` | `6db4049`, `82aee85` | `ade613c`'s draft: round-3 FrodoKEM, the removals rule |
 | `wallet-suites`, `-2`, `wallet-scenarios`, `e2e` | before the ERC | round-3 |
 
-The `2026-12-16-*` records ran on `kem-ct` at `c3eeb13`, from a clean worktree. The protocol
+The first `2026-12-16-*` records ran on `kem-ct` at `c3eeb13`, from a clean worktree. Their
+`-2` re-runs ran at `a2b30ea` (the scenarios, the end-to-end run and the KEM differential),
+`96aa4ea` (the behavior tests), `13ffd48` (the suites) and `e2df343` (`cargo test`), and
+`vectors-regenerated` at `2d0b411`. The protocol
 records before them (the scenarios, the behavior tests and the end-to-end run of 2026-11-30 and
 2026-12-01) ran before suites `0x01` and `0x03` moved to `kem-ct` at `c233c93`;
 `audit/evidence.md` ("The wallet's records on kem-ct") says what was re-run.
