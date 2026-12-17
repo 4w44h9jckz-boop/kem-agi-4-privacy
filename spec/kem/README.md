@@ -8,8 +8,10 @@ also a theorem that the implementation computes the specification, on every inpu
 entry of the matrix `Â` samples within 1,029 SHAKE128 blocks; an entry needs more with
 probability 2^-275,393.57 (`analysis/bounds.py`). For ML-KEM-512, -768 and -1024 a further
 theorem says that the two input-check programs compute FIPS 203's checks (Sections 7.2 and 7.3)
-on every input. The other families' correctness is tested on vectors, and the printed C and Rust
-against the interpreter and under memcheck. The last full run is
+on every input. For FrodoKEM-640, -976 and -1344 with SHAKE, salted and ephemeral, a theorem says
+that the implementation computes the specification on every input of the right lengths. The
+other families' correctness, and that of FrodoKEM with AES, is tested on vectors, and the printed
+C and Rust against the interpreter and under memcheck. The last full run is
 `bench/results/2026-12-16-kem-ct-families.json`, at `88ae0fc`: every check passed, and of its
 1,555 theorems none rests on an axiom beyond Lean's three standard ones except 28 that also rest
 on `bv_decide`'s ("What the build enforces").
@@ -120,16 +122,22 @@ family adds `KemImpl/<Family>.lean`.
 `spec` returns on every input of the lengths in `sz` that lies in the domain `D`.
 `MLKEM.det p` is FIPS 203's `KeyGen_internal`, `Encaps_internal` and `Decaps_internal`, and
 `XWing.det` is draft-06's `GenerateKeyPairDerand`, `EncapsulateDerand` and `Decapsulate`.
+`KemSpec/FrodoRefine.lean` does the same for FrodoKEM: `Frodo.det p` is the draft's key
+generation, encapsulation and decapsulation (Section 7) for parameter set `p`, key generation
+reading `s || seedSE || z` and encapsulation `u || salt`, and `Frodo.sizes p` gives the lengths.
 
 The domain is there because of SampleNTT. The specification reads SHAKE128 until it has 256
 coefficients, with no bound on the number of blocks; the programs here read
 `sampleBlocks + sampleFuel` blocks and stop. `MLKEM.domain p nb` holds the inputs where every
 entry of `Â` finishes within `nb` blocks, and `XWing.domain nb` is the same for X-Wing's
-ML-KEM-768 half.
+ML-KEM-768 half. FrodoKEM samples from a fixed number of SHAKE output bytes, so its theorem holds
+on `Domain.all`.
 
 `KemImpl/Correct/Refine.lean` reads a program as a `DetKEM` (`progMLKEM p`, `progXWing`): it
 writes each input into its array, one byte per cell, runs the program and reads the outputs
-back. An optimized implementation, as a Lean function or as a program of `CT/`, is checked the
+back. `progFrodo p` (`KemImpl/Correct/FrodoKem.lean`) does the same for FrodoKEM; its
+decapsulation program takes the ciphertext and the four fields of `sk` (`s`, `pk`, `S^T`, `pkh`)
+as separate arrays, which `progFrodo` cuts from `sk` as `KemCheck/Frodo.lean` does. An optimized implementation, as a Lean function or as a program of `CT/`, is checked the
 same way: it is correct when its `DetKEM` refines `MLKEM.det p` or `XWing.det`, or refines
 `progMLKEM p` or `progXWing` on the same domain, since `mlkem_refines` and `xwing_refines` then
 give the rest (`RefinesOn.trans`).
@@ -151,14 +159,20 @@ names that pass a decidable condition, which `decide` settles once the names are
 | ML-KEM-512, -768, -1024 | `Main.lean` | `mlkem_refines` | `MLKEM.det p` on `MLKEM.domain p` |
 | ML-KEM-512, -768, -1024: the input checks (`ekCheckProg`, `dkCheckProg`) | `MLKEMChecks.lean` | `mlkem_inputChecks` | `checkEncapsKey`, `checkDecapsInput` on every input |
 | X-Wing | `XWing*.lean`, `Main.lean` | `xwing_refines` | `XWing.det` on `XWing.domain` |
+| FrodoKEM's SHAKE calls | `FrodoSponge.lean` | `run_fshake` | `Params.shake` |
+| FrodoKEM's Pack, Unpack, Encode, Decode, sampling, copies | `FrodoBits.lean`, `FrodoCodec.lean`, `FrodoSample.lean` | `run_pack`, `run_unpack`, `run_encode`, `run_decode`, `run_sampleMatrix`, `run_copyArr` | draft §6.1 to §6.6 |
+| `A` from `seedA` with SHAKE128 (§6.7.2) and the products `A S + E`, `S' A + E'`, `S' B + E'' + Encode(u)`, `C - B' S` | `FrodoMatrix.lean` | `run_kgLoop`, `run_bpLoop`, `run_maskLoop`, `run_cpLoop`, `run_dmLoop` | `matMul`, `matAdd`, `matSub` of `KemSpec/Frodo.lean` |
+| FrodoKEM key generation, encapsulation, decapsulation | `FrodoKem.lean` | `keyGen_correct`, `encaps_correct`, `decaps_correct` | draft §7.1 to §7.3 |
+| FrodoKEM-640, -976, -1344 with SHAKE, salted and ephemeral | `FrodoKem.lean` | `frodo_refines` | `Frodo.det p` on `Domain.all` |
 
 The results to cite are `KemImpl.Correct.mlkem_refines` and `KemImpl.Correct.xwing_refines`
-(`KemImpl/Correct/Main.lean`), and `KemImpl.Correct.mlkem_inputChecks`
-(`KemImpl/Correct/MLKEMChecks.lean`); `Checks/Statements.lean` pins their statements and the
-definitions they use. All three rest on Lean's three standard axioms. The ML-KEM theorems under
+(`KemImpl/Correct/Main.lean`), `KemImpl.Correct.mlkem_inputChecks`
+(`KemImpl/Correct/MLKEMChecks.lean`), and `KemImpl.Correct.frodo_refines`
+(`KemImpl/Correct/FrodoKem.lean`); `Checks/Statements.lean` pins their statements and the
+definitions they use. All four rest on Lean's three standard axioms. The ML-KEM theorems under
 them hold for any prefix and any places with constant offsets, so X-Wing applies them at its own
-array names (`keyGenC`, `encapsC`, `decapsC`). Not covered: the C and Rust printers, and the
-other families.
+array names (`keyGenC`, `encapsC`, `decapsC`). Not covered: the C and Rust printers, FrodoKEM
+with AES (its matrix `A` comes from AES-128, which has no proof here), and the other families.
 
 Of the input checks, `ekCheckProg p` reads an encapsulation key of `384k + 32` bytes and
 `dkCheckProg p` a decapsulation key of `768k + 96` bytes; each sets the variable `Mok`. A
@@ -186,7 +200,7 @@ fails if one fails.
   statements use, `ct_sound`, and the statement of every constant-time theorem and every
   recipient-key theorem, and `#guard_msgs` compares each with the text in the file. A change to
   any of them fails the build until the file is regenerated, so it shows in the diff. It also
-  pins the functional-correctness theorems (the two refinement theorems and the three
+  pins the functional-correctness theorems (the three refinement theorems and the three
   input-check theorems) and the definitions they use.
 
 The package turns `autoImplicit` off, so a misspelled name in a statement is an error rather than
@@ -354,8 +368,9 @@ barriers cost at most 7 percent of the time (`bench/results/2026-12-15-kem-ct-ru
 ### Gaps
 
 - Functional correctness is proved for ML-KEM and X-Wing (see above), on the domain where
-  SampleNTT finishes within the blocks the programs read, and for ML-KEM's input checks on every
-  input. It is not proved for the printed C and Rust. The other families are tested on vectors;
+  SampleNTT finishes within the blocks the programs read, for ML-KEM's input checks on every
+  input, and for FrodoKEM with SHAKE on every input. It is not proved for the printed C and Rust.
+  FrodoKEM with AES and the other families are tested on vectors;
   for them what is proved is arithmetic: the word-level operations each family builds on agree
   with the integer operations of the specification (modular reduction, compression, field
   multiplication, carries, masks).
