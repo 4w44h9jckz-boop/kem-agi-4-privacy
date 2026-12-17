@@ -766,4 +766,151 @@ theorem run_kgLoop (p : Params) (hprg : p.prg = .shake) (hD : p.D = 15 ∨ p.D =
       · rw [b2 _ (Or.inl (by omega))]; exact I1 i (by omega) j hj)
   exact ⟨key.1, key.2.2⟩
 
+/-! ## Products with `nHat` rows: `C' = S' B + ...` and `M = C - B' S` -/
+
+/-- Clearing the accumulators, then the inner loop. -/
+theorem run_accRow (X : Var) (xA : Arr) (xI : Exp) (yA : Arr) (yI : Nat → Exp)
+    (hX : X = "mm_a" ∨ X = "mm_b") (hy : ∀ j < 8, ∀ x ∈ (yI j).vars, x = "i0" ∨ x = "i1")
+    (n : Nat) (hn : n < 2 ^ 64) (τ : State) (m : Nat) (h0 : τ.get "i0" = m.toUInt64)
+    (fx : Nat → Nat) (fy : Nat → Nat → Nat)
+    (hfx : ∀ ρ : State, ∀ t < n, ρ.get "i0" = m.toUInt64 → ρ.get "i1" = t.toUInt64 →
+      (eval ρ xI).toNat = fx t)
+    (hfy : ∀ j < 8, ∀ ρ : State, ∀ t < n, ρ.get "i0" = m.toUInt64 → ρ.get "i1" = t.toUInt64 →
+      (eval ρ (yI j)).toNat = fy j t) :
+    (∀ j < 8, (run (block ((List.range 8).map (fun j => acc j ::= 0) ++
+        [forR "i1" 0 (cN n) (accBody X xA xI yA yI)])) τ).get (acc j) =
+      0 + usum (fun t => τ.cell xA (fx t) * τ.cell yA (fy j t)) n) ∧
+    (run (block ((List.range 8).map (fun j => acc j ::= 0) ++
+        [forR "i1" 0 (cN n) (accBody X xA xI yA yI)])) τ).get "i0" = m.toUInt64 ∧
+    (∀ a, (run (block ((List.range 8).map (fun j => acc j ::= 0) ++
+        [forR "i1" 0 (cN n) (accBody X xA xI yA yI)])) τ).arr a = τ.arr a) := by
+  have hX0 : X ≠ "i0" := by rcases hX with h | h <;> rw [h] <;> decide
+  rw [run_block_append]
+  rw [show block ((List.range 8).map (fun j => acc j ::= 0)) = assigns acc (fun _ => 0) 8 from rfl]
+  obtain ⟨z1, z2, z3⟩ := run_assigns acc (fun _ => 0) 8 (by decide +kernel) τ
+  generalize run (assigns acc (fun _ => 0) 8) τ = ρ2 at z1 z2 z3 ⊢
+  have z4 : ρ2.get "i0" = m.toUInt64 := by rw [z2 _ (fun j hj => (i0_ne_acc j hj).symm), h0]
+  obtain ⟨l1, l2, l3⟩ := run_accLoop X xA xI yA yI hX hy n hn ρ2 fx fy
+    (fun ρ t ht h h1 => hfx ρ t ht (by rw [h, z4]) h1)
+    (fun j hj ρ t ht h h1 => hfy j hj ρ t ht (by rw [h, z4]) h1)
+  rw [show block [forR "i1" 0 (cN n) (accBody X xA xI yA yI)] =
+    forR "i1" 0 (cN n) (accBody X xA xI yA yI) from rfl]
+  refine ⟨fun j hj => ?_, ?_, fun a => by rw [l3, z3]⟩
+  · rw [l1 j hj, z1 j hj]; simp only [cell_of_arr (z3 xA), cell_of_arr (z3 yA)]; rfl
+  · rw [l2 "i0" (fun e => hX0 e.symm) (by decide) (by decide) i0_ne_acc, z4]
+
+theorem eval_rowcol (τ : State) (m n t : Nat) (h0 : τ.get "i0" = m.toUInt64)
+    (h1 : τ.get "i1" = t.toUInt64) (hb : m * n + t < 2 ^ 64) :
+    (eval τ (v "i0" * cN n + v "i1")).toNat = m * n + t := by
+  rw [eval_add, eval_mul, eval_var, eval_var, eval_cN, h0, h1, w_mul', w_add', w_toNat' _ hb]
+
+theorem vars_shl3 (j : Nat) : ∀ x ∈ ((v "i1" <<< 3) + cN j).vars, x = "i0" ∨ x = "i1" := by
+  intro x hx; simp [Exp.vars, cN] at hx; exact Or.inr hx
+
+def cpOut (p : Params) (j : Nat) : Stmt := block [
+  ld "mm_e" "Epp" ((v "i0" <<< 3) + cN j),
+  ld "mm_f" "Enc" ((v "i0" <<< 3) + cN j),
+  st "Cpp" ((v "i0" <<< 3) + cN j) ((v (acc j) + v "mm_e" + v "mm_f") &&& cN (p.q - 1))]
+
+def cpBody (p : Params) : Stmt := block (
+  (List.range 8).map (fun j => acc j ::= 0) ++
+  [forR "i1" 0 (cN p.n) (accBody "mm_b" "Sp" (v "i0" * cN p.n + v "i1") "Bpk"
+    (fun j => (v "i1" <<< 3) + cN j))] ++
+  (List.range 8).map (cpOut p))
+
+/-- `C' = S' B + E'' + Encode(u)`, before the final reduction is read: entry `(i, j)` is
+`(Σ_k S'[i, k] B[k, j] + E''[i, j] + Encode(u)[i, j]) mod q`. -/
+theorem run_cpLoop (p : Params) (hD : p.D = 15 ∨ p.D = 16) (hn : p.n < 2 ^ 15) (σ : State) :
+    (∀ i < 8, ∀ j < 8, ((run (forR "i0" 0 (cN 8) (cpBody p)) σ).cell "Cpp" (8 * i + j)).toNat =
+      (nsum (fun k => (σ.cell "Sp" (i * p.n + k)).toNat * (σ.cell "Bpk" (k * 8 + j)).toNat) p.n +
+        (σ.cell "Epp" (8 * i + j)).toNat + (σ.cell "Enc" (8 * i + j)).toNat) % p.q) ∧
+    (∀ a, a ≠ "Cpp" → (run (forR "i0" 0 (cN 8) (cpBody p)) σ).arr a = σ.arr a) := by
+  have key := PolyProof.run_forR "i0" (cN 8) (cpBody p) σ 8 (by omega) rfl
+    (fun t τ => (∀ i < t, ∀ j < 8, (τ.cell "Cpp" (8 * i + j)).toNat =
+      (nsum (fun k => (σ.cell "Sp" (i * p.n + k)).toNat * (σ.cell "Bpk" (k * 8 + j)).toNat) p.n +
+        (σ.cell "Epp" (8 * i + j)).toNat + (σ.cell "Enc" (8 * i + j)).toNat) % p.q) ∧
+      (∀ a, a ≠ "Cpp" → τ.arr a = σ.arr a))
+    ⟨fun i hi => absurd hi (by omega), fun _ _ => rfl⟩ (by
+      intro m hm τ ⟨I1, I2⟩
+      unfold cpBody
+      rw [run_block_append]
+      have hmn : m * p.n ≤ 8 * p.n := Nat.mul_le_mul_right _ (by omega)
+      obtain ⟨r1, r2, r3⟩ := run_accRow "mm_b" "Sp" (v "i0" * cN p.n + v "i1") "Bpk"
+        (fun j => (v "i1" <<< 3) + cN j) (Or.inr rfl) (fun j _ => vars_shl3 j) p.n (by omega)
+        (τ.set "i0" m.toUInt64) m (State.get_set_self _ _ _) (fun t => m * p.n + t)
+        (fun j t => t * 8 + j)
+        (fun ρ t ht h0 h1 => eval_rowcol ρ m p.n t h0 h1 (by omega))
+        (fun j hj ρ t ht _ h1 => by rw [ev_shl3 ρ "i1" t j h1, w_toNat' _ (by omega)])
+      generalize run (block ((List.range 8).map (fun j => acc j ::= 0) ++
+        [forR "i1" 0 (cN p.n) (accBody "mm_b" "Sp" (v "i0" * cN p.n + v "i1") "Bpk"
+          (fun j => (v "i1" <<< 3) + cN j))])) (τ.set "i0" m.toUInt64) = ρ3 at r1 r2 r3 ⊢
+      have hwv : ∀ j < 8, ∀ y ∈ (cpOut p j).wv, y ∈ ["mm_e", "mm_f"] := by
+        intro j _ y hy; simp [cpOut, Stmt.wv, Stmt.wv_block, ld, st] at hy; simp [hy]
+      have hwa : ∀ j < 8, ∀ a ∈ (cpOut p j).wa, a = "Cpp" := by
+        intro j _ a ha; simpa [cpOut, Stmt.wa, Stmt.wa_block, ld, st] using ha
+      have ei : ∀ (ρ : State) j, ρ.get "i0" = m.toUInt64 → eval ρ ((v "i0" <<< 3) + cN j) =
+          (8 * m + j).toUInt64 := fun ρ j h => by rw [ev_shl3 ρ "i0" m j h, Nat.mul_comm]
+      obtain ⟨o1, o2, o3, o4⟩ := run_outs "Cpp" (cpOut p) ["mm_e", "mm_f"] m
+        (fun j => (ρ3.get (acc j) + ρ3.cell "Epp" (8 * m + j) + ρ3.cell "Enc" (8 * m + j)) &&&
+          (p.q - 1).toUInt64) ρ3 hwv hwa (by
+          intro j hj τ hv ha
+          have hi0 : τ.get "i0" = m.toUInt64 := by rw [hv "i0" (by decide), r2]
+          have hE : ∀ a, a ≠ "Cpp" → τ.cell a (8 * m + j) = ρ3.cell a (8 * m + j) := fun a h => by
+            unfold State.cell; rw [ha a h]
+          unfold cpOut
+          rw [run_block_cons, run_block_cons, run_block_cons, run_block_nil]
+          have hl1 : run (ld "mm_e" "Epp" ((v "i0" <<< 3) + cN j)) τ =
+              τ.set "mm_e" (ρ3.cell "Epp" (8 * m + j)) := by
+            show State.set _ _ (State.load _ _ _) = _
+            rw [State.load_eq_cell, ei τ j hi0, w_toNat' _ (by omega), hE _ (by decide)]
+          rw [hl1]
+          have hl2 : run (ld "mm_f" "Enc" ((v "i0" <<< 3) + cN j))
+              (τ.set "mm_e" (ρ3.cell "Epp" (8 * m + j))) =
+              (τ.set "mm_e" (ρ3.cell "Epp" (8 * m + j))).set "mm_f" (ρ3.cell "Enc" (8 * m + j)) := by
+            show State.set _ _ (State.load _ _ _) = _
+            rw [State.load_eq_cell, ei (τ.set "mm_e" (ρ3.cell "Epp" (8 * m + j))) j
+              (by rw [State.get_set_ne _ _ _ _ (by decide), hi0]), w_toNat' _ (by omega),
+              cell_set, hE _ (by decide)]
+          rw [hl2]
+          show (State.store _ _ (eval _ _) (eval _ _)).cell _ _ = _ ∧
+            ∀ k, k ≠ _ → (State.store _ _ (eval _ _) (eval _ _)).cell _ _ = _
+          have hi0' : ((τ.set "mm_e" (ρ3.cell "Epp" (8 * m + j))).set "mm_f"
+              (ρ3.cell "Enc" (8 * m + j))).get "i0" = m.toUInt64 := by
+            rw [State.get_set_ne _ _ _ _ (by decide), State.get_set_ne _ _ _ _ (by decide), hi0]
+          rw [ei _ j hi0']
+          have hv' : eval ((τ.set "mm_e" (ρ3.cell "Epp" (8 * m + j))).set "mm_f"
+              (ρ3.cell "Enc" (8 * m + j))) ((v (acc j) + v "mm_e" + v "mm_f") &&& cN (p.q - 1)) =
+              (ρ3.get (acc j) + ρ3.cell "Epp" (8 * m + j) + ρ3.cell "Enc" (8 * m + j)) &&&
+                (p.q - 1).toUInt64 := by
+            have g1 : ((τ.set "mm_e" (ρ3.cell "Epp" (8 * m + j))).set "mm_f"
+                (ρ3.cell "Enc" (8 * m + j))).get (acc j) = ρ3.get (acc j) := by
+              rw [State.get_set_ne _ _ _ _ (fun e => (acc_ne j hj).2.2.2.2.1 e.symm),
+                State.get_set_ne _ _ _ _ (fun e => (acc_ne j hj).2.2.2.1 e.symm),
+                hv (acc j) (by simp; exact ⟨(acc_ne j hj).2.2.2.1, (acc_ne j hj).2.2.2.2.1⟩)]
+            have g2 : ((τ.set "mm_e" (ρ3.cell "Epp" (8 * m + j))).set "mm_f"
+                (ρ3.cell "Enc" (8 * m + j))).get "mm_e" = ρ3.cell "Epp" (8 * m + j) := by
+              rw [State.get_set_ne _ _ _ _ (by decide), State.get_set_self]
+            rw [eval_and, eval_add, eval_add, eval_var, eval_var, eval_var, eval_cN, g1, g2,
+              State.get_set_self]
+          rw [hv']
+          refine ⟨by rw [State.cell_store_self, w_toNat' _ (by omega)]; simp, fun k hk => ?_⟩
+          rw [State.cell_store_self, w_toNat' _ (by omega), ite_neg' hk]; rfl)
+      refine ⟨fun i hi j hj => ?_, fun a ha => ?_⟩
+      · by_cases him : i = m
+        · subst him
+          have hc' : ∀ a, a ≠ "Cpp" → ∀ k, (τ.set "i0" i.toUInt64).cell a k = σ.cell a k :=
+            fun a h k => by rw [cell_set]; exact cell_of_arr (I2 a h) k
+          have hc : ∀ a, a ≠ "Cpp" → ∀ k, ρ3.cell a k = σ.cell a k := fun a h k => by
+            rw [cell_of_arr (r3 a)]; exact hc' a h k
+          rw [o1 j hj, mask_toNat p hD, toNat_add_mod _ (q_dvd p hD), hc "Enc" (by decide)]
+          apply add_mod_eq _ _ _ _ _ _ rfl
+          rw [toNat_add_mod _ (q_dvd p hD), hc "Epp" (by decide), r1 j hj]
+          apply add_mod_eq _ _ _ _ _ _ rfl
+          exact toNat_acc p hD _ _ p.n _ _ (fun t _ => by rw [hc' "Sp" (by decide)])
+            (fun t _ => by rw [hc' "Bpk" (by decide)])
+        · rw [o2 _ (Or.inl (by omega)), cell_of_arr (r3 "Cpp"), cell_set]
+          exact I1 i (by omega) j hj
+      · rw [o3 a ha, r3, show (τ.set "i0" m.toUInt64).arr a = τ.arr a from rfl, I2 a ha])
+  exact key
+
 end KemImpl.Correct.FrodoProof
