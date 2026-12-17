@@ -30,7 +30,7 @@ the ERC-5564 announcer, the ERC-6538 registry and the draft's canary contract:
 | detection | after each claim every sender reads the canary contract, and denies the suite once every poster it trusts has a claimed canary (the draft's N-poster rule) |
 | switch | senders pay the 90 prepared receivers under X-Wing with no transaction from them, and refuse the 10 others until each registers X-Wing with one transaction |
 | harvest | the attacker reads every registry entry and tries every listed key on every announcement |
-| baseline | without agility, leaving a fixed scheme needs a new entry from every receiver, so the drill posts those 100 entries under a stand-in id and counts the transactions |
+| baseline | without agility, leaving a fixed scheme needs a new entry from every receiver, and the drill posts those 100 entries under a stand-in id and counts the transactions |
 
 The experimental suite is `0xf3`, a Diffie-Hellman KEM over secp256k1, in the range `0xf0` to
 `0xfe` that the draft keeps for experiments that must not appear on public networks (`0xf1` and
