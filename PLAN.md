@@ -602,6 +602,28 @@ Would show it wrong: a privacy bound that still needs a hypothesis false for ML-
 
 Order: (a) and (b) at once, then (c).
 
+Result for (a), and the factorization from (c): proved, with the advantage bounds twice those
+claimed; merged at d46d4af. `spec/vcvio` now requires `spec/kem` by path, with `spec/kem`
+unchanged. `Privacy/Link.lean` proves that two core KEMs that agree on a set `Good` of
+key-generation coins have IND-CCA and ANO-CCA games within `eps` and `2 eps` in total variation,
+`eps` the probability of coins outside `Good`, so the probabilities of winning differ by at most
+those amounts (`ind_etv`, `ano_etv`). VCVio's advantage is the bias `2 |Pr[win] - 1/2|`, so the
+advantages differ by `2 eps` and `4 eps` (`ind_transfer`, `ano_transfer`), and the factor 2 cannot
+be removed in general; the correctness errors differ by `eps` (`corr_transfer`). From
+`RefinesOn` and a domain that key generation keeps, `refines_ind`, `refines_ano` and
+`refines_corr` give the same for a program against its specification. `LinkMLKEM.lean`
+instantiates them for ML-KEM-512, -768 and -1024 (`mlkem_ind`, `mlkem_ano`, `mlkem_corr`, within
+`2`, `4` and `1` times `mlkemEpsDom p`) and `LinkXWing.lean` for X-Wing (`xwingEpsDom`); the
+output lengths and the domain's closure are proved, so no adapter is needed. `eps_dom` is a
+named term, cited from FIPS 203 Appendix B (each entry needs more than 5 blocks with probability
+at most 2^-261, and the programs allow 1029). `LinkXWing.lean` also proves that `XWing.det` is
+`hybridFn` with first half ML-KEM-768's specification, second half X25519 on bytes (key pair
+`(X25519(x, 9), x)`) and combiner SHA3-256 over X-Wing's input order and label, the seed's
+SHAKE256 expansion giving both halves' coins (`xwing_keyGen_eq_hybrid`, `xwing_encaps_eq_hybrid`,
+`xwing_decaps_eq_hybrid`, with `append_extract` for every input of the right length). Left for
+(c): the step from this byte-level hybrid to `hybridRO`, on which the X-Wing theorems are proved,
+and the bounds for the specification's core KEMs themselves.
+
 Result for (b): proved, with one hypothesis added to the ANO-CCA route; merged at 98ec200.
 `KEM.corrErr` is the probability, over uniform key-generation and encapsulation coins, that
 decapsulation misses the encapsulated secret. `XWingErr.hyb_indcca_of_first` bounds the hybrid's
