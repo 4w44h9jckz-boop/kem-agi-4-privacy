@@ -1,16 +1,17 @@
 # railgun: swapping Railgun's note KEM
 
-This directory swaps Railgun's note encryption to a hybrid post-quantum suite, then swaps the
+In this directory we swap Railgun's note encryption to a hybrid post-quantum suite, then swap the
 post-quantum half again, on Railgun's own contracts and circuits, with neither changed.
 `scenarios.js` tests seven scenarios with real Groth16 proofs, on the local chain (`chain/`) and on
 Hardhat ([Run](#run), [Results](#results)), and `spec/differential.py` compares the pool code with
-the Lean model's trace; no proof covers this directory's code.
+the Lean model's trace. Note that no proof covers this directory's code.
 
 Railgun's contracts carry `UNLICENSED`. `fetch.sh` clones them at commit `36bcf5e` into
 `/root/deps/railgun-contract`, outside the repository, and builds them there. The scripts load the
-checkout's compiled contracts, snarkjs and circuit test artifacts at runtime; nothing of theirs is
-copied here. Railgun's engine, `@railgun-community/engine` 9.9.1, is MIT and an npm dependency.
-`NOTES.md` has the findings on the contracts, with `file:line` references into the checkout.
+checkout's compiled contracts, snarkjs and circuit test artifacts at runtime, and nothing of
+theirs is copied here. Railgun's engine, `@railgun-community/engine` 9.9.1, is MIT and an npm
+dependency. `NOTES.md` has the findings on the contracts, with `file:line` references into the
+checkout.
 
 ## How the swap works
 
@@ -25,9 +26,9 @@ copied here. Railgun's engine, `@railgun-community/engine` 9.9.1, is MIT and an 
   assign
 - the note's AES-256-GCM key is SHA3-256 over the suite id, both shared secrets and both
   ciphertexts
-- the KEM ciphertext travels in `memo` as `suite_id || kem_ciphertext || the engine's memo bytes`.
-  `memo` is in the bound parameters, whose hash is a public input of the proof, and `Transact`
-  emits it verbatim. No contract checks its length
+- the KEM ciphertext travels in `memo` as `suite_id || kem_ciphertext || the engine's memo bytes`,
+  and `memo` is in the bound parameters, whose hash is a public input of the proof. `Transact`
+  emits it verbatim, and no contract checks its length
 - the engine builds the sender's unsigned transaction. `src/pq.js` then replaces the receiver's
   output ciphertext, through a hook in `buildTransfer`, and recomputes the bound parameters' hash
   before signing and proving. The note commitment does not depend on the ciphertext, so the
@@ -35,7 +36,7 @@ copied here. Railgun's engine, `@railgun-community/engine` 9.9.1, is MIT and an 
 - the receiver runs the hybrid's `poolReceive` with Railgun's note AEAD (`tryDecryptPq` in
   `src/pq.js`). A note without an envelope it knows goes through today's decryption
 - `spec/differential.py` checks that `spec/pool.mjs` on the specification's toy suites prints
-  Lean's 124 pool lines. It does
+  Lean's 124 pool lines, and it does
 
 ## Run
 
@@ -87,9 +88,9 @@ the salted FrodoKEM, and earlier ones with the round-3 FrodoKEM (9,720-byte ciph
 The added gas compares the same spend from the same state, built with the envelope and with today's
 encryption. The difference between two mined transfers does not measure it, since tree position
 alone moved a transfer's gas by 65,522 on Hardhat between outputs at positions 5-6 and 7-8. Before
-`9a8836a` this README used that difference (+95,320 and +102,668 for `0xf1`, and about 4,000 off for
-`0xf2`); the records keep it as `mined_gas_minus_scenario_1`. The 2026-12-01 records without `-2`
-ran with seven shielded notes and do not give this figure.
+`9a8836a` this README used that difference (+95,320 and +102,668 for `0xf1`, and about 4,000 off
+for `0xf2`), and the records keep it as `mined_gas_minus_scenario_1`. The 2026-12-01 records
+without `-2` ran with seven shielded notes and do not give this figure.
 
 | Per transfer (1 input, 2 outputs, one to the receiver) | Hardhat (Osaka) | devnode (bogota) |
 |---|---|---|
@@ -106,8 +107,8 @@ ran with seven shielded notes and do not give this figure.
 | KEM decapsulation alone: `0xf1` / `0xf2` | 0.034 / 0.39 ms | 0.033 / 0.39 ms |
 
 The envelope changes only the bound parameters' hash and never enters the circuit, so proving
-time is the same within noise. The receiver times include a round trip to `kemtool` per note,
-about 0.5 ms.
+time is the same within noise. Note that the receiver times include a round trip to `kemtool` per
+note, about 0.5 ms.
 
 `baseline.js` also estimates today's transfer with a memo of each envelope size, through the
 contract's gas-estimation path. These estimates agree with the added gas above (+30,325 and
@@ -132,7 +133,7 @@ contract's gas-estimation path. These estimates agree with the added gas above (
 | 6, shields | `ShieldCiphertext` is `(bytes32[3] encryptedBundle, bytes32 shieldKey)`, with no room for a KEM ciphertext, so a shield to another user needs a contract change to put one in the `Shield` event. Calldata appended to a shield is accepted but does not reach the event (576 bytes of event data either way). A shield to oneself needs no KEM: the shielder derives the randomness from its own viewing key and finds the note by its public key |
 | 7, the receiver's address | below |
 
-So a KEM break costs privacy only. A quantum attacker could also attack Groth16 on BN254 and
+Thus a KEM break costs privacy only. A quantum attacker could also attack Groth16 on BN254 and
 BabyJubJub directly, which no KEM swap addresses.
 
 Scenario 7. Today's address is 127 characters, the engine's limit. With the post-quantum keys in
@@ -152,7 +153,7 @@ a new version needs an engine update in any case.
 - with no registry for Railgun addresses, only a sender that holds the new address refuses a
   superseded list. The ERC's registry entry makes that refusal automatic
 
-Nothing here re-sends a payment under another suite: the end-to-end run's switch step and
+Nothing here re-sends a payment under another suite, since the end-to-end run's switch step and
 scenarios 2 and 3 each make a new note. A wallet that re-sent a pending payment would have to carry
 the original note's opening in the new envelope, for the receiver to check against the existing
 commitment.
