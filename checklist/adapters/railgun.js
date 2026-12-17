@@ -98,7 +98,7 @@ const ops = {
       { name: 'ML-KEM-768', descriptor: 'ML-KEM-768', native: false, inputs: { keygen: 32, encaps: 32 } },
       { name: 'FrodoKEM-640', descriptor: 'FrodoKEM-640-AES (salted)', native: false, inputs: { keygen: 32, encaps: 32 } },
     ],
-    ops: ['receiver', 'describe', 'choose', 'pay', 'scan', 'submit', 'open', 'attacker_spend', 'receiver_spend', 'kem', 'ciphertexts'],
+    ops: ['receiver', 'relist', 'describe', 'choose', 'pay', 'scan', 'submit', 'open', 'attacker_spend', 'receiver_spend', 'kem', 'ciphertexts'],
   }),
 
   // A Railgun user with post-quantum keys for the listed suites; the alias gets 0xf1's keys and
@@ -113,6 +113,17 @@ const ops = {
     const v2 = PQ.encodeAddressV2Commitment(u, real);
     receivers.push({ u, v2: v2.address, order: real });
     return { rid: receivers.length - 1, address: JSON.stringify({ v2: v2.address, list: hex(list) }), list: hex(list) };
+  },
+
+  // The receiver's address for another suite list (bytes the kit encodes, which may list suites
+  // this wallet does not know): a version 2 address with the receiver's keys and the list's
+  // commitment, and the list delivered beside it.
+  relist: async (q) => {
+    const r = receivers[q.rid];
+    if (!r) return { unsupported_or_bad_request: 'no such receiver' };
+    const list = unhex(q.list);
+    const v2 = PQ.encodeAddressV2Commitment(r.u, r.order, PQ.commitment(list));
+    return { address: JSON.stringify({ v2: v2.address, list: hex(list) }), list: hex(list) };
   },
 
   // The receiver's part of its delivery descriptor: its suites and post-quantum keys in order,

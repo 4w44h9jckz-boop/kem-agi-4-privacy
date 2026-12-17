@@ -4,7 +4,7 @@
 protocol = "wallet/ (the ERC-5564 profile of erc/erc-agile-kem-suites.md)"
 adapter = "wallet"
 profile = "checklist/descriptors/profiles/wallet.json"
-record = "bench/results/2026-12-16-checklist-2.json"
+record = "bench/results/2026-12-17-checklist.json"
 
 [[step]]
 n = 1
@@ -34,8 +34,9 @@ evidence = ["wallet/src/spend.rs"]
 n = 4
 status = "met"
 how = """The suite id is the envelope's first byte and enters the key derivation; a receiver skips an
-unknown, truncated or relabeled envelope without an error, including one relabeled to an alias
-suite it holds with the same keys."""
+unknown, reserved, truncated or relabeled envelope without an error, including one relabeled to an
+alias suite it holds with the same keys. A sender skips an unknown suite listed ahead of the
+default."""
 evidence = ["wallet/src/kem.rs"]
 
 [[step]]
@@ -73,14 +74,16 @@ n = 9
 status = "met"
 how = """Every wallet of the profile MUST implement the backup ML-KEM-1024 (0x03) to encapsulate and
 decapsulate, and a receiver SHOULD list suites on different hard problems. In dry run 3 the 90
-receivers who listed a second suite ahead of time switched with no transaction. monitor.py counts
-the receivers that list two suites or more."""
+receivers who listed a second suite ahead of time switched with no transaction. The kit paid and
+scanned a receiver listing only 0x01 and one listing only 0x03, the profile's mandatory suites.
+monitor.py counts the receivers that list two suites or more."""
 evidence = ["wallet/src/suites/mlkem1024.rs", "erc/erc-agile-kem-suites.md", "bench/results/2026-12-03-kem-swap-drill.json"]
 
 [[step]]
 n = 10
 status = "met"
-how = "Two active suites, 0x01 and 0x03."
+how = """Two active suites, 0x01 and 0x03, as the profile's max_active_suites allows. A receiver asked
+for every suite the wallet implements lists those two, and the local chain's payments use two."""
 evidence = ["checklist/descriptors/profiles/wallet.json"]
 
 [[step]]

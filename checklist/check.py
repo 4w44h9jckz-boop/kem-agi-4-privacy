@@ -11,12 +11,18 @@ declared adapter or its profile at that step in the record passed, and at least 
 where the record has a gap for the step (the adapter could not reach it), the declaration's `gap`
 must say how the step is met without the kit, with evidence. The profile the record checked must be
 the declared profile as it is now.
+
+It then checks the KEM descriptors' claims (leanclaims.py): every Lean declaration a claim names
+must exist in the file named, and be listed in the latest axiom record of its package with no axiom
+outside propext, Classical.choice and Quot.sound. A declaration that is declared but not in the
+record yet, because its file changed since the record was made, is listed and does not fail.
 Standard library only.
 """
 import json, pathlib, sys, tomllib
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import kitlib as K  # noqa: E402
+import leanclaims  # noqa: E402
 
 STATUSES = ("met", "not-applicable", "open")
 
@@ -100,6 +106,17 @@ def main():
         for e in errs:
             print(f"     {e}")
         bad += bool(errs)
+    recs = leanclaims.Records()
+    claims = leanclaims.check_claims(K.load_kems(), recs)
+    s = leanclaims.summary(claims, recs)
+    failed = [c for c in claims if not c["ok"]]
+    print(f"{'ok  ' if not failed else 'FAIL'} lean claims: {s['claims']} claims, {s['declarations']} declarations named, "
+          + ", ".join(f"{v} {k}" for k, v in sorted(s["by_status"].items())) + f"; records {s['records']}")
+    for c in failed:
+        print(f"     {c['descriptor']}: {c['property']}: {c['why']}")
+    if s["not_in_the_record_yet"]:
+        print(f"     not in the record yet ({len(s['not_in_the_record_yet'])}): " + ", ".join(s["not_in_the_record_yet"]))
+    bad += bool(failed)
     sys.exit(1 if bad else 0)
 
 

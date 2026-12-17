@@ -5,7 +5,7 @@
 protocol = "railgun/ in this repository (a drill with the hybrid suites of railgun/src/pq.js)"
 adapter = "railgun"
 profile = "checklist/descriptors/profiles/railgun.json"
-record = "bench/results/2026-12-16-checklist-2.json"
+record = "bench/results/2026-12-17-checklist.json"
 
 [[step]]
 n = 1
@@ -33,8 +33,8 @@ evidence = ["bench/results/2026-12-01-railgun-scenarios-devnode-2.json"]
 n = 4
 status = "met"
 how = """The memo starts with the suite id, which the combiner hashes; a receiver skips an unknown,
-truncated or relabeled memo without an error, including one relabeled to an alias suite it holds
-with the same keys."""
+reserved, truncated or relabeled memo without an error, including one relabeled to an alias suite
+it holds with the same keys. A sender skips an unknown suite listed ahead of 0xf1."""
 evidence = ["railgun/src/pq.js"]
 
 [[step]]
@@ -70,7 +70,8 @@ n = 9
 status = "met"
 how = """The backup suite 0xf2 (Railgun's ECDH with FrodoKEM-640) is implemented, and receivers list it
 after 0xf1. In dry run 1, with 0xf1 denied, the next payment moved to 0xf2 with the same circuit
-and contracts."""
+and contracts. The kit paid and scanned a receiver listing only 0xf1, the profile's mandatory
+suite."""
 gap = """The drill has no registry: a receiver's list sits behind the commitment in its address, so no
 chain shows how many receivers list 0xf2. The kit's receivers and dry run 1's list it."""
 evidence = ["railgun/src/pq.js", "bench/results/2026-12-16-e2e.json"]
@@ -78,7 +79,8 @@ evidence = ["railgun/src/pq.js", "bench/results/2026-12-16-e2e.json"]
 [[step]]
 n = 10
 status = "met"
-how = "Two active suites, 0xf1 and 0xf2."
+how = """Two active suites, 0xf1 and 0xf2, as the profile's max_active_suites allows. A receiver asked
+for every suite the drill implements lists those two, and the chain's memos carry two suite ids."""
 evidence = ["checklist/descriptors/profiles/railgun.json"]
 
 [[step]]

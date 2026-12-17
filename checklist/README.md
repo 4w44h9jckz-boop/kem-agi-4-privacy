@@ -4,10 +4,16 @@ Section 14.1 of `STATE-OF-KEM-AGILITY.md` lists fourteen steps for a privacy pro
 runs the checks a program can make for them against the protocol's own code, through a small
 adapter, and checks a declaration in which the protocol's team says how it meets each step.
 
-Of the fourteen steps, 3 to 8, 11 and 12 are tested through the adapter; 2, 9 and 10 are measured
-from a chain; 4, 8, 10 and 11 are also checked against descriptors of the protocol's KEMs and
-suites; and 1, 13 and 14 are declared with evidence. A step the adapter cannot reach is recorded
-as a gap and has to be declared.
+Of the fourteen steps, 3 to 12 are tested through the adapter; 2, 9 and 10 are measured from a
+chain; 4, 8, 10 and 11 are also checked against descriptors of the protocol's KEMs and suites; and
+1, 13 and 14 are declared with evidence. A step the adapter cannot reach is recorded as a gap and
+has to be declared.
+
+The kit is organized around the protocol's delivery profile. Its agility module maps every member
+of the profile's agility part to the checks that test it and derives the checks it adds from the
+profile, and mutants of the adapters show that each member's checks catch a fault in that member
+(see Agility below). The KEM descriptors' claims name the Lean declarations that prove them, and
+the kit checks those against the Lean source and its axiom records (see Claims that point at Lean).
 
 The declarations here are for this repository's wallet (`wallet/`) and its Railgun drill
 (`railgun/`). A team runs the kit on its own code, and the repository publishes no declaration for
@@ -23,10 +29,18 @@ a deployed protocol.
   announcements and their bytes by scheme id and per day, the registry entries that list two
   suites or more, and the announcements per suite. It runs on a local chain (through the adapter's
   `chain`) and on mainnet's two singletons, where it counts by scheme id and attributes nothing.
-- `check.py`: checks each declaration against `steps.toml` and the kit's record.
+- `check.py`: checks each declaration against `steps.toml` and the kit's record, and the KEM
+  descriptors' claims with `leanclaims.py`.
+- `agility.py`: the agility module. It reads the members of the agility part from the draft's
+  schema and their checks from `steps.toml`, runs the checks it adds, chooses the unknown suite id
+  from the profile, reports each member's results, and for a profile with one KEM reports what the
+  agility part would change.
+- `mutants.py`: proxies around an adapter, each breaking one member of the agility part, for
+  `kit.py --mutants`.
+- `leanclaims.py`: checks the Lean declarations that the KEM descriptors' claims name.
 - `kitlib.py`: Keccak-256, the canonical JSON of the descriptors, the delivery descriptor draft's
-  validity rules, the checklist's rules for a profile, and the decoding of addresses by a
-  profile's forms.
+  validity rules, the checklist's rules for a profile, and the encoding and decoding of addresses
+  by a profile's forms.
 - `descriptors/`: a descriptor per KEM (`kems/`) and a delivery profile per protocol
   (`profiles/`), in the format of the delivery descriptor draft (below).
 - `declarations/`: `wallet.toml` and `railgun-drill.toml`.
@@ -45,10 +59,12 @@ a deployed protocol.
 ```
 
 Railgun's adapter needs `railgun/` set up as its README says (`fetch.sh`, `npm ci`) and
-`wallet/target/release/kemtool`. Then:
+`wallet/target/release/kemtool`, or the kemtool that `KEMTOOL` names. The kit runs the wallet's
+adapter from `$CARGO_TARGET_DIR/release` when `CARGO_TARGET_DIR` is set, and from
+`wallet/target/release` otherwise. Then:
 
 ```bash
-python3 checklist/kit.py --acvp DIR --record bench/results/DATE-checklist.json
+python3 checklist/kit.py --acvp DIR --mutants --record bench/results/DATE-checklist.json
 ```
 
 ```bash
@@ -72,7 +88,8 @@ python3 erc/assets/delivery-descriptor/vectors.py --record bench/results/DATE-de
 
 `DIR` holds NIST ACVP-Server's ML-KEM `keyGen` and `encapDecap` `internalProjection.json` files,
 as `spec/kem/` uses them; the record lists their SHA3-256. Without `--acvp` the ACVP checks do not
-run. `--adapters` picks among `wallet`, `control` and `railgun`; another protocol's adapter runs
+run. `--mutants` also runs the checks against each mutant of the wallet's and Railgun's adapters,
+which takes about ten minutes more, most of it Railgun's proofs. `--adapters` picks among `wallet`, `control` and `railgun`; another protocol's adapter runs
 with `--adapter NAME --cmd 'PROGRAM ARGS' --profile PATH`. The mainnet count reads its logs from
 Blockscout's API, which without a key allowed 10 requests and then asked to wait about 23 minutes;
 a run makes two.
@@ -129,6 +146,107 @@ suite id. Over the last 9,000 blocks Blockscout's count of announcements equals 
 The kit requires the control to fail the checks these faults target and to pass every other
 check.
 
+## Agility
+
+`agility.py` reads the members of a profile's agility part from the draft's schema
+(`delivery-profile.schema.json`, `$defs.agility` and `$defs.suite`), and `steps.toml`'s
+`[[agility]]` tables map each member to the checks that test it, to the rules that read it from
+the profile, or to the step under which a protocol declares it. The kit fails its expectation
+`every_agility_member_mapped` when a member has no table, a table names a check `steps.toml` does
+not list, or a mutant's member and the tables disagree.
+
+The checks take their values from the profile. The unknown suite id is the smallest id that no
+suite of the profile or of the adapter uses, outside `reserved_ids` and the `experimental_ids`
+range: `0x02` for the wallet and `0x01` for Railgun. The reserved ids, the suite id's length, the
+mandatory suites and `max_active_suites` come from the profile, and the envelope checks of steps
+4 and 5 use `suite_id_bytes` for the suite id's width.
+
+| Member | Checks (new ones in bold) | Rules read from the profile |
+|---|---|---|
+| `suite_id_bytes` | **s4.envelope_starts_with_the_suite_id**, s4.truncated_skipped | the suite id is the envelope's first field, `suite_id_bytes` long; suite ids are that long |
+| `reserved_ids` | **s4.reserved_suite_skipped** | no suite uses a reserved id |
+| `experimental_ids` | declared under step 6; the unknown id lies outside the range | |
+| `binding` | s4.alias_not_found, s4.other_listed_suite_not_found, s5.relabeled_refused | the binding is stated |
+| `unknown_suite` | s4.unknown_suite_skipped (its id now from the profile), **s4.unknown_suite_listed_skipped**, **s4.reserved_suite_skipped**, s6.erc_sender_choice_vectors | the rule is stated |
+| `order` | s6.first_listed_chosen, s6.receiver_order_followed, s6.denied_suite_skipped, s6.pay_follows_choice, s6.erc_sender_choice_vectors, s8.default_payment_uses_the_hybrid_default | |
+| `max_active_suites` | **s10.implemented_suites_within_max_active**, s10.suites_in_use_within_max_active (formerly at_most_two_suites_in_use, now against the profile's value) | no more active suites than `max_active_suites`; `max_active_suites` at most two |
+| `deny` | s6.denied_suite_skipped, s6.all_denied_none_chosen, s6.pay_follows_choice, s6.pay_refused_when_all_denied, s6.erc_sender_choice_vectors, s12.pay_switches_to_backup, s12.earlier_payment_found_and_marked_exposed | |
+| `canary` | the seven checks of step 12; declared under step 12 where the adapter has no canary operations | |
+| `pause` | the nine checks of step 7; declared under step 7 where the adapter has no registry operations | |
+| `mandatory_suites` | **s9.mandatory_suites_both_directions** | mandatory suites are listed suites |
+| `suites.id` | s4.genuine_found, s6.describe_matches_address_listed, s6.describe_matches_address_reordered | ids present, distinct and `suite_id_bytes` long |
+| `suites.name` | | names its KEM as the descriptor does |
+| `suites.kem` | step 11's KEM checks | a known KEM descriptor; IND-CCA and ANO-CCA not open; seeded inputs |
+| `suites.role` | s8.default_payment_uses_the_hybrid_default, s6.denied_suite_skipped, s12.pay_switches_to_backup | every suite has a role; one default; the default is a post-quantum hybrid |
+| `suites.listed_component` | s6.describe_matches_address_listed | the listed component is a component |
+| `suites.address_components` | | the component's key is the address field, of its `pk` length |
+
+The five new checks:
+
+- `s4.envelope_starts_with_the_suite_id`: the first `suite_id_bytes` bytes of step 4's envelope
+  are the suite it was paid under.
+- `s4.reserved_suite_skipped`: step 4's envelope relabeled to each reserved id is not found, with
+  no error.
+- `s4.unknown_suite_listed_skipped`: a receiver's list with an entry under the unknown id put
+  first; the sender takes the default. The kit encodes the wallet's meta-address from the profile's
+  form, and Railgun's adapter gives the address that commits to the new list (`relist`).
+- `s9.mandatory_suites_both_directions`: for each mandatory suite, a receiver that lists only it
+  is paid under it and finds the payment.
+- `s10.implemented_suites_within_max_active`: a receiver asked for every suite the adapter
+  implements lists only the profile's suites, and no more than `max_active_suites` of them outside
+  the role `retired`.
+
+Steps 9 and 10 are now also tested. The record's `agility` part gives, per adapter, each member's
+checks and rules and their results.
+
+### Mutation tests
+
+`kit.py --mutants` runs the checks against each mutant of the wallet's and Railgun's adapters. A
+mutant (`mutants.py`) is a proxy that speaks the adapter protocol and changes requests or answers
+so that one member breaks; the adapters are not edited. A mutant is caught when a check mapped to
+its member fails, and it breaks only its member when every check that fails is mapped to that
+member. The kit fails its expectation `every_mutant_fails_its_member_only` otherwise.
+
+| Mutant | Member | What it does | Checks that fail, wallet | Checks that fail, Railgun |
+|---|---|---|---|---|
+| `ignore_order` | `order` | pays its own preference among the listed suites | s6.receiver_order_followed | s6.receiver_order_followed |
+| `accept_unknown` | `unknown_suite` | scans an unknown id as the default's, and takes an unknown suite listed first | s4.unknown_suite_skipped, s4.reserved_suite_skipped, s4.unknown_suite_listed_skipped, s6.erc_sender_choice_vectors | the same but the vectors, which Railgun's adapter does not run |
+| `drop_binding` | `binding` | scans the alias's envelope under the suite whose keys it holds | s4.alias_not_found | s4.alias_not_found |
+| `pay_denied` | `deny` | drops the sender's deny list | s6.denied_suite_skipped, s6.all_denied_none_chosen, s6.pay_follows_choice, s6.pay_refused_when_all_denied, s6.erc_sender_choice_vectors | the same but the vectors |
+| `ignore_canary` | `canary` | drops canary claims | s12.all_posters_deny, s12.pay_switches_to_backup, s12.earlier_payment_found_and_marked_exposed | not applicable: the profile has no canary |
+| `ignore_pause` | `pause` | drops the notice that ECDSA is broken | s7.forged_entry_paused, s7.paused_receiver_not_paid, s7.trusted_entry_resumes, s7.removal_paused, s7.new_registrant_after_notice_paused | not applicable: the profile has no pause |
+| `too_many_suites` | `max_active_suites` | implements a suite outside the profile and lists it | s10.implemented_suites_within_max_active | s10.implemented_suites_within_max_active |
+| `suite_id_moved` | `suite_id_bytes` | carries the suite id after the rest of the envelope | s4.envelope_starts_with_the_suite_id | s4.envelope_starts_with_the_suite_id |
+| `accept_reserved` | `reserved_ids` | scans a reserved id as the default's | s4.reserved_suite_skipped | s4.reserved_suite_skipped |
+| `drop_mandatory` | `mandatory_suites` | does not offer the last mandatory suite, nor pay a receiver that lists only it | s9.mandatory_suites_both_directions | s9.mandatory_suites_both_directions |
+
+All ten mutants of the wallet and the eight that apply to Railgun are caught, and each fails only
+checks of its own member. The first seven are the faults PLAN 12.2 names; the last three cover
+`suite_id_bytes`, `reserved_ids` and `mandatory_suites`. The order mutant is caught by one check,
+the receiver that lists the backup first; a receiver whose order matches the sender's preference
+cannot tell the two apart. `experimental_ids` and the suites' `name`, `kem`, `listed_component` and
+`address_components` have no mutant: the first is declared, and the others are read from the
+profile and its KEM descriptors.
+
+### A profile with one KEM
+
+A profile with `kem` in place of `agility` has no suite id, suite list, order, deny, canary or
+pause rule, so the agility checks do not apply to it; for an adapter of such a profile the kit runs
+step 11's checks of the KEM and marks the rest not applicable. The record's
+`agility.one_kem_profiles` says, from the profile, what the agility part would change. For
+`railgun-v1.json`:
+
+- the envelope `kem_ct, sealed_note` gains `suite_id` in front, `suite_id_bytes` long (1 under the
+  suites draft's core);
+- `address-v1` (`version 0x01, master_pk 32, network_id 8, kem_pk 32`) carries the suite list in
+  place of `kem_pk`, under a new version: 4 bytes more for one suite, and for each further suite
+  3 bytes and its listed key;
+- the profile has to state the binding, the unknown-suite rule, the order and deny rules,
+  `max_active_suites` and each suite's role.
+
+`railgun.json` is this change made, with the list delivered beside an address of version 2 that
+commits to it.
+
 ## The adapter protocol
 
 An adapter reads one JSON object per line on stdin and answers one per line on stdout. A request
@@ -140,7 +258,8 @@ ids are integers in requests and may be integers or `"0x.."` strings in answers.
 | Operation | Request | Answer | Used by |
 |---|---|---|---|
 | `hello` | | `name`, `protocol`, `suites` [{`id`, `name`, `alias_of`?}], `kems` [{`name`, `native`, `descriptor`?, `inputs`?}], `ops` | all |
-| `receiver` | `suites`: ids in the receiver's order; an alias id gives the receiver the aliased suite's keys under it, unlisted | `rid`, `address` (opaque to the kit), `list`? (the suite list's bytes, when the address is not those bytes) | 3 to 8, 12 |
+| `receiver` | `suites`: ids in the receiver's order; an alias id gives the receiver the aliased suite's keys under it, unlisted | `rid`, `address` (opaque to the kit), `list`? (the suite list's bytes, when the address is not those bytes) | 3 to 10, 12 |
+| `relist` | `rid`, `list` (bytes the kit encodes in the profile's list form) | `address` that commits to that list, delivered with it | 4 (when `list` is not the address) |
 | `describe` | `rid` | `suites` [{`id`, `pk`}] in order, `commitment` (the profile's commitment to the list), `spending`? | 6 |
 | `choose` | `address` or `meta`, `deny`, `deny_spend`? | `chosen`: {`suite`, `spending_scheme`?} or null | 6 |
 | `pay` | `address`, `deny`?, `note`?, `hold`? | `pid`, `suite`, `envelope` (suite id, KEM ciphertext, and what follows in the same field), or `refused` | 3 to 8, 12 |
@@ -171,7 +290,8 @@ The descriptors follow the delivery descriptor draft, `erc/erc-delivery-descript
 schemas, vectors and cross-check are in `erc/assets/delivery-descriptor/`. A KEM descriptor
 (`kem/v1`) is identified by the Keccak-256 of the RFC 8785 encoding of its `kem` part; its
 `claims` (a property, a status of proved-here, cited, assumed or open, a source, and for
-proved-here the files) sit outside the id, so a new proof changes a claim and leaves the id. A
+proved-here the files and Lean declarations) sit outside the id, so a new proof changes a claim and
+leaves the id. A
 delivery profile (`delivery-profile/v1`) is identified the same way by its `profile` part, which
 holds a module for each part a sender needs: the notification channel and its fields, the
 envelope's fields, the derivations, the note encryption, the one-time address, the match rule,
@@ -202,10 +322,52 @@ sizes that add up under concatenation; for a profile, one KEM or the agility par
 one `kem_ct` envelope field, named address forms, a commitment over named forms, and under the
 agility part the suite id first in the envelope, distinct suite ids outside the reserved ones,
 known KEM descriptors, and listed and address components that exist with the right key lengths.
-The checklist's rules apply to the profiles of the kit's adapters: one default suite, at most two
-active suites, a post-quantum hybrid as default, both claims of every active suite proved, cited
+The checklist's rules apply to the profiles of the kit's adapters: one default suite, no more
+active suites than the profile's `max_active_suites` and a `max_active_suites` of at most two, a
+post-quantum hybrid as default, both claims of every active suite proved, cited
 or assumed, seeded inputs for the key each active suite lists, and implementation files that
 exist.
+
+## Claims that point at Lean
+
+Each claim with status proved-here names, in `where`, the Lean declarations that prove it as
+`path#Namespace.declaration`, beside the claim in `audit/claims.md` where there is one. A cited or
+assumed claim may name the declarations that state what it cites or assumes, such as
+`PQSAP.SpecSuites.mlkem_corrErr_le`. `leanclaims.py` checks every declaration named:
+
+- it is declared in the file named, by that file's namespaces;
+- it is in the latest axiom record of its package: for `spec/vcvio`, the latest
+  `bench/results/*-lean-spec-check*.json` written by `spec/check_spec.py --privacy` (its
+  `privacy.axioms`, from `spec/vcvio/Axioms.lean`); for `spec/kem`, the latest
+  `bench/results/*-kem-ct-families*.json` (its `theorems`);
+- the record gives it no axiom outside `propext`, `Classical.choice` and `Quot.sound`.
+
+A declaration that is declared but absent from the record, in a file that changed since the
+record's commit (and, for `spec/vcvio`, printed by `Axioms.lean`), is reported as not in the record
+yet. It does not fail a claim; the next run of the record lists it. A declaration missing from its
+file, absent from a record that a new run would not change, or resting on another axiom fails its
+claim, and so does a proved-here claim that names no Lean declaration. `check.py` and the kit
+(expectation `lean_claims_hold`) both run it.
+
+With the records of 2026-12-16 (`2026-12-16-lean-spec-check-5.json`, at `8e42584`, for
+`spec/vcvio`, and `2026-12-16-kem-ct-families.json`, at `88ae0fc`, for `spec/kem`), the 23 claims
+of the 8 KEM descriptors name 61 declarations. 22 are recorded with the standard axioms. 39, of 33
+distinct declarations, are not in the record yet: they are in files that PLAN 11 added or changed
+after `8e42584` (`SpecSuites.lean`, `UnlinkabilitySpec.lean`, `UnlinkabilityScanROM.lean`,
+`FrodoLWE.lean`, `FrodoPKE.lean`, `LinkXWing.lean`, `LinkMLKEM.lean`, `SuiteErr.lean`), and
+`Axioms.lean` prints each of them. None is missing or rests on another axiom. All three
+`spec/kem` declarations named (`mlkem_refines`, `xwing_refines`, `mlkem_inputChecks`) are
+recorded with the standard axioms.
+
+The claims now cover X-Wing's and ML-KEM-1024's suites on the specification and on the programs
+(`Privacy/SpecSuites.lean`), their unlinkability for one payment, for `n` payments and with a
+scan oracle (`Privacy/UnlinkabilitySpec.lean`, `Privacy/UnlinkabilityScanROM.lean`), the salted
+FrodoKEM's IND-CCA and ANO-CCA from LWE in the classical random oracle model
+(`Privacy/FrodoLWE.lean`; the claims were open), the link from `spec/kem`'s programs to the
+specification suites (`Privacy/LinkXWing.lean`, `Privacy/LinkMLKEM.lean`), and the programs'
+refinement theorems in `spec/kem`. Unlinkability on a pairwise channel
+(`UnlinkChannel.chan_unlinkability` in `Privacy/UnlinkabilityChannel.lean`) has no KEM term and is
+in no descriptor, since the draft has no part for a channel.
 
 ## What it does not show
 
@@ -220,3 +382,10 @@ exist.
 - the adapters run on local chains. The mainnet monitor reads ERC-5564's announcer and ERC-6538's
   registry and counts by scheme id; it reads no protocol's own contracts.
 - the descriptor format is a draft (`erc/erc-delivery-descriptor.md`), and its ids change with it.
+- the mutants are proxies around the adapters. They show that each member's checks catch a fault
+  of that member's kind, and say nothing of faults inside an adapter that the protocol does not
+  expose.
+- `experimental_ids` is declared: the draft keeps experimental ids out of a receiver's list on a
+  public network, and the kit runs on local chains.
+- `leanclaims.py` reads the axiom records; it does not build the Lean packages. A declaration is
+  only as current as the latest record of its package.

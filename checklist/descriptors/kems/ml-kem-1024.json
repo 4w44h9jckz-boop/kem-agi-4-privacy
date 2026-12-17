@@ -35,7 +35,8 @@
       "status": "cited",
       "source": "FIPS 203; Hofheinz, Hovelmanns and Kiltz (TCC 2017)",
       "where": [
-        "audit/trust-base.md"
+        "audit/trust-base.md",
+        "spec/vcvio/Privacy/SpecSuites.lean#PQSAP.SpecSuites.mlkem1024SpecSuite"
       ]
     },
     {
@@ -45,7 +46,45 @@
       "source": "CRYPTREC-EX-3502-2025, Section 4, under conditions not proved here (Maram and Xagawa, ePrint 2022/1696, cover round-3 Kyber)",
       "where": [
         "audit/trust-base.md",
-        "audit/claims.md"
+        "audit/claims.md",
+        "spec/vcvio/Privacy/SpecSuites.lean#PQSAP.SpecSuites.mlkem1024SpecSuite"
+      ]
+    },
+    {
+      "property": "correctness error",
+      "status": "cited",
+      "source": "FIPS 203, Table 1: 2^-174.8, a hypothesis delta of the suites on the specification and the programs, not proved here; the program's correctness error is within eps_dom of the specification's",
+      "where": [
+        "spec/vcvio/Privacy/SpecSuites.lean#PQSAP.SpecSuites.mlkem_corrErr_le",
+        "spec/vcvio/Privacy/SpecSuites.lean#PQSAP.SpecSuites.mlkem1024ProgSuite_corrBound",
+        "spec/vcvio/Privacy/LinkMLKEM.lean#PQSAP.Link.mlkem_corr"
+      ]
+    },
+    {
+      "property": "program refines specification",
+      "status": "proved-here",
+      "source": "spec/kem's ML-KEM program returns FIPS 203's ML-KEM.KeyGen_internal, Encaps_internal and Decaps_internal on every input of the right lengths whose matrix seed lets SampleNTT finish within 1029 SHAKE128 blocks (MLKEM.domain), and its input checks are FIPS 203's Sections 7.2 and 7.3; so the program's IND-CCA and ANO-CCA advantages are within 2 eps_dom and 4 eps_dom of the specification's (eps_dom from FIPS 203, Appendix B, cited)",
+      "where": [
+        "spec/kem/KemImpl/Correct/Main.lean#KemImpl.Correct.mlkem_refines",
+        "spec/kem/KemImpl/Correct/MLKEMChecks.lean#KemImpl.Correct.mlkem_inputChecks",
+        "spec/vcvio/Privacy/LinkMLKEM.lean#PQSAP.Link.mlkem_ind",
+        "spec/vcvio/Privacy/LinkMLKEM.lean#PQSAP.Link.mlkem_ano",
+        "spec/vcvio/Privacy/SpecSuites.lean#PQSAP.SpecSuites.mlkem1024ProgSuite",
+        "audit/claims.md#c11"
+      ]
+    },
+    {
+      "property": "SAP receiver unlinkability",
+      "model": "standard model for the KEM, the derivations a random oracle",
+      "status": "proved-here",
+      "source": "of the suites draft's derivations over this KEM: one payment, n payments to one of two receivers, and one payment with a scan oracle, from the cited IND-CCA and ANO-CCA, when the tweak hides the spending key (TweakHides); on FIPS 203's specification and on spec/kem's programs, whose terms add 2 eps_dom and 4 eps_dom",
+      "where": [
+        "spec/vcvio/Privacy/Unlinkability.lean#PQSAP.unlinkabilityBound_ofCited",
+        "spec/vcvio/Privacy/UnlinkabilitySpec.lean#PQSAP.SpecSuites.mlkem1024SpecSuite_unlinkability",
+        "spec/vcvio/Privacy/UnlinkabilitySpec.lean#PQSAP.SpecSuites.mlkem1024SpecSuite_multi_unlinkability",
+        "spec/vcvio/Privacy/UnlinkabilitySpec.lean#PQSAP.SpecSuites.mlkem1024SpecSuite_scan_unlinkability",
+        "spec/vcvio/Privacy/UnlinkabilitySpec.lean#PQSAP.SpecSuites.mlkem1024ProgSuite_unlinkability_spec",
+        "audit/claims.md#c4"
       ]
     }
   ]

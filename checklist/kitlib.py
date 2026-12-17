@@ -18,6 +18,7 @@ receiver's keys under a profile, in its order, and the commitment its address ca
 
 `check_kem` and `check_profile` are the draft's validity rules. `checklist_rules` adds the rules
 of the checklist's steps 4, 8, 10 and 11, which the kit applies to the profiles of its adapters.
+`encode_form` and `decode_form` turn an address form's named values into bytes and back.
 
 Standard library only, except `schema_errors`, which needs the jsonschema package.
 """
@@ -282,8 +283,10 @@ def checklist_rules(doc, kems):
     suites = a.get("suites", [])
     active = [s for s in suites if s.get("role") in ("default", "backup")]
     impls = {i.get("suite"): i for i in doc.get("implementations", [])}
+    mx = a.get("max_active_suites")
     r = [(sum(s.get("role") == "default" for s in suites) == 1, "one default suite (step 10)", None),
-         (len(active) <= a.get("max_active_suites", 2) <= 2, "at most two active suites (step 10)", len(active)),
+         (isinstance(mx, int) and len(active) <= mx, "no more active suites than max_active_suites (step 10)", {"active": len(active), "max_active_suites": mx}),
+         (isinstance(mx, int) and mx <= 2, "max_active_suites is at most two (step 10)", mx),
          (p["envelope"]["fields"][0]["name"] == "suite_id", "the suite id is the envelope's first byte (step 4)", None)]
     dflt = next((s for s in suites if s.get("role") == "default"), None)
     if dflt and dflt.get("kem") in kems:
@@ -315,6 +318,27 @@ def decode_list(b, at):
         out.append((sid, b[at + 3:at + 3 + ln]))
         at += 3 + ln
     return out, at
+
+
+def encode_list(entries):
+    """count(1) || count x (id(1) || u16be(len) || bytes), from [(id, bytes)]."""
+    return bytes([len(entries)]) + b"".join(bytes([i]) + len(k).to_bytes(2, "big") + bytes(k) for i, k in entries)
+
+
+def encode_form(fields, vals):
+    """The bytes of one address form from its named values (the inverse of decode_form)."""
+    out = b""
+    for f in fields:
+        if "value" in f:
+            out += unhex(f["value"])
+        elif "bytes" in f:
+            v = bytes(vals[f["name"]])
+            if len(v) != f["bytes"]:
+                raise ValueError(f"{f['name']} is {len(v)} bytes, not {f['bytes']}")
+            out += v
+        elif f.get("list"):
+            out += encode_list(vals[f["name"]])
+    return out
 
 
 def decode_form(fields, b):
