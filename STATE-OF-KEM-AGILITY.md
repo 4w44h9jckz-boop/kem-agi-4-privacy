@@ -531,7 +531,7 @@ for links every payment to its receiver without decrypting anything.
 |---|---|---|
 | ML-KEM | claimed by FIPS 203 | round-3 Kyber is anonymous in the QROM (Maram and Xagawa, [ePrint 2022/1696](https://eprint.iacr.org/2022/1696)); FIPS 203 changed Kyber, so the result has to be carried over. As ERC-8441 reports, CRYPTREC's evaluation of ML-KEM (CRYPTREC-EX-3502-2025, Section 4) concludes that ML-KEM yields anonymity in the QROM when used with a symmetric scheme, under stated conditions (not read here) |
 | X-Wing | in the ROM, if ML-KEM-768 is IND-CCA, or if X25519's strong Diffie-Hellman holds and ML-KEM-768 is C2PRI | in the classical ROM, if ML-KEM-768 is IND-CCA, weakly anonymous and WCPR-CCA (Bao and Pan, [ePrint 2026/396](https://eprint.iacr.org/2026/396), Corollary 1, which also proves WCPR-CCA for ML-KEM-768). X25519's ciphertext does not depend on the receiver's key, so X-Wing's anonymity rests on ML-KEM-768's alone: the hybrid gives no fallback for anonymity. The QROM is open |
-| salted FrodoKEM-640-AES | claimed by its specification | machine-checked in the classical random oracle model over an abstract encryption, from its IND-CPA, pseudorandom ciphertexts, correctness error and spread (`SaltedFO.saltedFO_ano_bound`); those properties for FrodoKEM's LWE encryption, and the QROM, are not shown here. Round-3 FrodoKEM is anonymous (Grubbs, Maram and Paterson, ePrint 2021/708) |
+| salted FrodoKEM-640-AES | claimed by its specification; machine-checked in the classical random oracle model from decision LWE and its correctness error, as for anonymity | machine-checked in the classical random oracle model over an abstract encryption, from its IND-CPA, pseudorandom ciphertexts, correctness error and spread (`SaltedFO.saltedFO_ano_bound`), and for FrodoKEM's encryption the first two from decision LWE and the spread proved, with the matrix `A` uniform where FrodoKEM expands it from a seed; the correctness error is cited, and the QROM is not shown here. Round-3 FrodoKEM is anonymous (Grubbs, Maram and Paterson, ePrint 2021/708) |
 | HQC | claimed by its specification; NIST selected HQC in 2025 | no result checked here |
 | Classic McEliece | claimed by its specification | no unconditional anonymity proof, so it is not a candidate |
 
@@ -542,8 +542,10 @@ both halves stay anonymous.
 
 What is machine-checked. In our companion repository we check parts of this in Lean 4 (version
 4.36.0), on the cryptography library VCVio (at `0ac1b41`), in the standard model or the classical
-random oracle model as each item says. Every theorem rests only on Lean's three standard axioms,
-with no `sorry` (record `2026-12-16-lean-spec-check-5.json`, at `8e42584`):
+random oracle model as each item says. The record lists 61 named terms of these proofs, of which
+50 are proved, 9 assumed and 2 defined, and none of their 1,070 declarations rests on an axiom
+beyond Lean's three standard ones, so none uses `sorry` (record `2026-12-17-lean-spec-check.json`,
+at `fad854e`):
 - X-Wing's IND-CCA from either half: from ML-KEM-768's IND-CCA alone, or from X25519's strong
   Diffie-Hellman and ML-KEM-768's C2PRI, with the combiner a random oracle
 - key-revealing ANO-CCA from IND-CCA and anonymity from the ciphertext alone, for any KEM
@@ -554,12 +556,54 @@ with no `sorry` (record `2026-12-16-lean-spec-check-5.json`, at `8e42584`):
   and a decapsulation-collision term, which is bounded for ML-KEM by the collision resistance of
   its shared-secret derivation and of its hash of the encapsulation key. wANO-PCA and the
   collision resistance are assumed
+- ML-KEM's decryption failures: the route from ML-KEM-768's IND-CCA to X-Wing's IND-CCA, and the
+  first route to its ANO-CCA, also hold when the first half fails to decapsulate with probability
+  `delta`, which is added once to the IND-CCA bound and twice to the ANO-CCA bound. The IND-CCA
+  bound holds whatever the second half is. The ANO-CCA bound needs the second half's ciphertext
+  to be independent of the receiver's key, as X25519's is; without that it is false, since a
+  second ciphertext that contains its public key links the payment whatever the first half is
+- X-Wing as specified, i.e. draft-06 over FIPS 203's ML-KEM-768 and X25519 on bytes as RFC 7748
+  writes it, is the hybrid of the previous item with those two halves on every input of the right
+  lengths, with SHA3-256 as the combiner and SHAKE256 expanding the 32-byte seed into both halves'
+  key-generation coins. With SHA3-256 a random oracle, its IND-CCA and ANO-CCA rest on
+  ML-KEM-768's IND-CCA and its anonymity with the challenge ciphertext decapsulated under both
+  keys (both cited), ML-KEM-768's correctness error, SHAKE256 as a pseudorandom generator (a named
+  term) and the guessing terms. Its correctness bound is the two halves' errors plus SHAKE256's
+  advantage against a check of one encapsulation, since ML-KEM-768's error is taken over uniform
+  coins and X-Wing derives them from the seed. ML-KEM-1024's specification is a suite the same
+  way, with its IND-CCA and ANO-CCA cited
+- the constant-time programs of Section 9, as KEMs with uniform coins: the ML-KEM-512, -768 and
+  -1024 and X-Wing programs have IND-CCA advantages within `2 eps_dom` of their specifications',
+  ANO-CCA advantages within `4 eps_dom` and correctness errors within `eps_dom`, where `eps_dom` is
+  the probability that key generation gives a matrix seed for which some entry needs more than
+  1,029 SHAKE128 blocks. The factor 2 comes from the advantage being a bias,
+  `2 |Pr[win] - 1/2|`, and cannot be removed in general. Thus ML-KEM-1024's programs form a suite
+  whose terms are the specification's plus these, and the hybrid of ML-KEM-768's programs with
+  X25519 on bytes, with the combiner a random oracle and independent coins for its halves, is
+  bounded the same way
 - unlinkability of one stealth payment to its receiver, from the suite's IND-CCA and ANO-CCA,
   with the derivations a random oracle and the tweak acting transitively on spending keys: in the
   standard model for suites such as ML-KEM-1024's, and for X-Wing's suite with its combiner also a
   random oracle. For `n` payments to one of two receivers, a hybrid over the payments gives `n`
   times the one-payment bound, each term counting the adversary's derivation queries plus `n - 1`
-  for the payments the reduction computes
+  for the payments the reduction computes. The proofs never use the suite's correctness, so they
+  carry over to suites with a correctness error, and they are applied to X-Wing's and
+  ML-KEM-1024's specifications and to ML-KEM-1024's programs as suites
+- unlinkability of one payment against an adversary who may also ask, for either receiver and any
+  announcement, whether that receiver's scan accepts it, which models a scanning server or anyone
+  who sees which announcements a wallet acts on. Every scan is allowed before the challenge, and
+  scans of the challenge ciphertext are refused after it, since a receiver acting on the payment
+  itself shows that it is the receiver, and that is outside the model. The bound is the
+  one-payment bound with the scan queries added to the guessing term, in the standard model and
+  for X-Wing's suite in the random oracle model
+- unlinkability of `n` payments on a pairwise channel: a sender and a receiver who already share a
+  uniform key derive each payment's secret from it with a pseudorandom function (PRF), at a label
+  and counter used once, in place of a KEM ciphertext; how the key is established is outside the
+  theorem. The adversary sees both spending keys and each payment's view tag and stealth key, and
+  with the same condition on the tweak its advantage is at most two PRF advantages for the whole
+  channel plus `(2 n Q + n (n - 1))/|SS|` for `Q` derivation queries, with no KEM term.
+  Separately, with SHA-256 a random oracle, SHA-256 keyed by a uniform key is a PRF with advantage
+  at most `qH/|K|` against a distinguisher that makes `qH` queries to it
 - on a list of suites, every payment under any deny list is found under the spending scheme
   chosen, and its key and note open
 - salted FrodoKEM's IND-CCA in the classical random oracle model, from its encryption's IND-CPA,
@@ -574,19 +618,43 @@ with no `sorry` (record `2026-12-16-lean-spec-check-5.json`, at `8e42584`):
   each decapsulation query counted once more for each oracle (`SaltedFO.saltedFO_wano`); and its
   key-revealing anonymity with every term bounded (`SaltedFO.saltedFO_ano_bound`). IND-CPA
   follows from pseudorandom ciphertexts (`SaltedFO.cpa_le_prct`)
+- salted FrodoKEM's encryption over matrices mod `q`, with the matrix `A` uniform and the errors
+  drawn by its sampler: the advantage against its pseudorandom ciphertexts is at most three
+  decision-LWE advantages, its IND-CPA advantage at most four, and its spread `gamma` at most the
+  error distribution's largest probability to the power `mbar * n`. Thus salted FrodoKEM's
+  IND-CCA and key-revealing anonymity rest on decision LWE, its correctness error `delta` and the
+  query terms. Counted outside Lean, the largest probabilities are 9288/65536, 11278/65536 and
+  18286/65536 for FrodoKEM-640, -976 and -1344, so `gamma` is below 2^-14,432, 2^-19,822 and
+  2^-19,800
 
 What is assumed or open:
-- ML-KEM's own IND-CCA and ANO-CCA are cited and not proved. Perfect correctness stands in for
-  ML-KEM's decryption failures
+- ML-KEM's own IND-CCA and ANO-CCA are cited and not proved. ML-KEM's correctness error is a
+  hypothesis: FIPS 203 (Table 1) lists decryption failure rates of 2^-164.8 for ML-KEM-768 and
+  2^-174.8 for ML-KEM-1024, and that these bound the error in the model is not proved. The route
+  through X25519's strong Diffie-Hellman still assumes a perfectly correct ML-KEM-768
 - the QROM is not modeled, so "X-Wing's post-quantum security is machine-checked" would be wrong;
   "machine-checked from ML-KEM-768's IND-CCA in the classical random oracle model" is accurate
-- X25519 is modeled as a group with a generator; the curve and its encodings are not modeled. Raw
-  X25519 is not IND-CCA: decapsulating `2*c` returns `2*ss` for a challenge `c`
-- unlinkability against an adversary who sees the scans is not proved
-- salted FrodoKEM's encryption properties (IND-CPA, pseudorandom ciphertexts, correctness error,
-  spread) are assumed for its LWE encryption and not proved, and the transform's own correctness
-  is not stated. The model uses one random oracle for both SHAKE calls, takes the coins directly
-  and lets the public key stand in for its hash
+- in the route through X25519's strong Diffie-Hellman, X25519 is modeled as a group with a
+  generator, and the curve and its encodings are not modeled. Raw X25519 is not IND-CCA:
+  decapsulating `2*c` returns `2*ss` for a challenge `c`. The specification's suites use X25519 on
+  bytes as RFC 7748 writes it and rely only on its ciphertext being independent of the receiver's
+  key; its correctness on bytes is a hypothesis and is not proved
+- SHAKE256 as a pseudorandom generator is a named term and is assumed. `eps_dom` is a named term
+  too: FIPS 203 (Appendix B) bounds the probability that one entry needs more than 5 blocks by
+  2^-261, and that value is cited and not proved
+- X-Wing's programs as one suite, with the seed's expansion, are not proved; the bound for the
+  hybrid of ML-KEM-768's programs takes independent coins for its halves
+- unlinkability against an adversary who sees the scans is proved for one payment; over `n`
+  payments it is open
+- for the pairwise channel, the game in which the adversary also queries the hash, a key derived
+  from an opening payment, and the deployed tweak range `[1, N - 1]`, which would add at most
+  `n/(N - 1)`, are not proved
+- for salted FrodoKEM, decision LWE and the correctness error `delta` are assumed; its
+  specification reports decryption failure probabilities of 2^-138.7, 2^-199.6 and 2^-252.5 for
+  FrodoKEM-640, -976 and -1344. The model takes the matrix `A` uniform where FrodoKEM expands it
+  from a seed, works over integers mod `q` with the byte encodings left out, uses one random
+  oracle for both SHAKE calls, takes the coins directly and lets the public key stand in for its
+  hash. The transform's own correctness is not stated
 
 ## 8. Sizes and costs
 
@@ -677,15 +745,18 @@ Lean only (no Mathlib), on Lean's three standard axioms:
   where each matrix entry samples within 1,029 SHAKE128 blocks (`mlkem_refines`, `xwing_refines`).
   An entry needs more than 1,029 blocks with probability 2^-275,393.57
   (record `2026-12-11-kem-loop-bounds-2.json`, at `e478505`)
+- the FrodoKEM-640, -976 and -1344 programs with SHAKE, salted and ephemeral, compute their
+  specification on every input of the right lengths, with no further condition on the inputs
+  (`frodo_refines`). The parameter sets with AES are not covered
 - ML-KEM's input-check programs, after the caller's checks on the lengths, return what FIPS
   203's checks return on every input: the modulus check on the encapsulation key (Section 7.2)
   and the hash check on the decapsulation key (Section 7.3) (`mlkem_inputChecks`)
 
-The full run has 1,555 theorems, none depending on `sorry`; 155 of them are constant-time
-theorems. Of the 1,555, 15 lemmas proved with `bv_decide` and 13 theorems built on them also rest
+The full run has 1,798 theorems, none depending on `sorry`; 155 of them are constant-time
+theorems. Of the 1,798, 15 lemmas proved with `bv_decide` and 13 theorems built on them also rest
 on an axiom that `bv_decide` adds for its compiled proof checker; none of the results above does
-(record `2026-12-16-kem-ct-families.json`, at `88ae0fc`). Not proved: the other families'
-correctness, and the printers to C and Rust.
+(record `2026-12-17-kem-ct-families.json`, at `6e82634`). Not proved: the correctness of the other
+families and of FrodoKEM with AES, and the printers to C and Rust.
 
 Thus the Rust is tested: against the Lean interpreter on 22 cases, NIST's ACVP vectors (80 per
 parameter set), the X-Wing draft's three vectors, 1,000 random rounds per KEM against libcrux, and
@@ -928,12 +999,22 @@ Implementations:
 - for `kem-ct`: a verified printer and outside review
 
 Proofs:
-- anonymity of HQC, and salted FrodoKEM's from LWE and in the QROM, so that a second suite can
-  rest on another family
+- anonymity of HQC, and salted FrodoKEM's in the QROM, with its matrix expanded from a seed and
+  its correctness error proved, so that a second suite can rest on another family. Salted
+  FrodoKEM's anonymity from decision LWE in the classical random oracle model is machine-checked
+  (Section 7)
 - the QROM for X-Wing's IND-CCA and anonymity
 - ML-KEM's anonymity carried over from round-3 Kyber to FIPS 203 in a published, checked proof
-- unlinkability against an adversary who watches scans
-- a link between the proofs about the algorithms and the verified code wallets run
+- ML-KEM's correctness error and `eps_dom` bounded in the model; the machine-checked bounds take
+  the first as a hypothesis and cite the second (Section 7)
+- unlinkability against an adversary who watches scans, over `n` payments; one payment is
+  machine-checked (Section 7)
+- unlinkability on a pairwise channel whose key comes from an opening payment, against an
+  adversary who also queries the hash
+- a link between the proofs about the algorithms and the verified code wallets run. ML-KEM's Lean
+  programs inherit its specification's bounds up to multiples of `eps_dom` (Section 7); X-Wing's
+  programs as one suite with the seed's expansion, and the step from the programs to Rust and
+  machine code, are open
 
 Protocol and deployment:
 - registry updates whose authorization survives a break of ECDSA; until then a sender has to keep
@@ -1074,8 +1155,10 @@ it ran at, the command and its inputs, and none is overwritten by a later run.
 | `2026-12-16-lean-spec-check-3.json` | `6d13f15` | the same, with salted FrodoKEM's decapsulation simulation |
 | `2026-12-16-lean-spec-check-4.json` | `bed0452` | the same, with salted FrodoKEM's IND-CCA |
 | `2026-12-16-lean-spec-check-5.json` | `8e42584` | the same, with salted FrodoKEM's anonymity |
+| `2026-12-17-lean-spec-check.json` | `fad854e` | the same, with the specification's ML-KEM-1024 and X-Wing as suites with a correctness error, the programs' bounds, unlinkability with a scan oracle and on a pairwise channel, and salted FrodoKEM's encryption from decision LWE |
 | `2026-12-15-kem-ct-families-2.json` | `75113cf` | the KEM programs' proofs and vector checks |
 | `2026-12-16-kem-ct-families.json` | `88ae0fc` | the same, with ML-KEM's input checks proved |
+| `2026-12-17-kem-ct-families.json` | `6e82634` | the same, with the FrodoKEM programs with SHAKE proved to compute their specification |
 | `2026-12-15-kem-ct-rust.json` | `c722a44` | `kem-ct`'s tests and speed |
 | `2026-12-16-e2e.json` | `c3eeb13` | dry run 1 again, with the wallet on `kem-ct` |
 | `2026-12-16-erc-behaviour-tests.json` | `c3eeb13` | registry gas for a full entry and a commitment |
