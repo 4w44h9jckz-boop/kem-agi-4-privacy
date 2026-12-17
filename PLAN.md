@@ -873,6 +873,28 @@ Would show it wrong: a rule of the draft with no Lean check; a vector on which L
 `kitlib.py` disagree; a round trip that needs a hypothesis the draft does not state; a sender
 choice that differs from `chooseSuite`.
 
+Result for (a) to (e): done, merged at 5fae0a9. `spec/descriptor` (Lean core and `spec/lean` by
+path) states each numbered rule of the draft as a decidable check, with a README table from rule
+to Lean name, and fails its build on any axiom outside the standard three. Proved: the list and
+form round trips and trailing-byte rejection (`decodeForm_encode`, `_trailing`, `_sound`); under
+`Separated` (no form's leading value a prefix of another's) at most one form fits and the order of
+forms does not matter (`at_most_one_fits`, `decodeAddress_perm`), while distinct values are not
+enough (`distinct_values_not_enough`); Railgun's forms are separated and the wallet profile's are
+not, with 31 bytes that read as meta-v2 or meta-v3 depending on the order (`wallet_overlap_first`,
+`wallet_overlap_reordered`); the envelope reads back as the suite it was written for and skips an
+unlisted id (`readEnvelope_join`, `readEnvelope_unknown`); a sender uses a receiver's part only if
+it names the profile and states the decoded keys and commitment (`usePart_sound`); and the
+sender's pick equals `chooseSuite`, with `pay_not_denied` and `no_payment_if_all_denied` carried
+over (`pick_eq_chooseSuite`, `profile_pay_not_denied`). Run: on 74 inputs (31 descriptors, 43
+receiver's parts) Lean and `kitlib.py` give the same verdict, record
+`2026-12-17-descriptor-lean.json` at 6a18466. Three disagreements are recorded outside the pass,
+for the owner: the draft allows a keccak256 commitment hash that `kitlib.py` rejects; the draft
+marks a part's commitment optional and `kitlib.py` requires it; a size written `32.0` passes the
+JSON Schema and fails Section 1. Readings the draft leaves open (16, in the README) include rule
+3.2's "distinct fixed values" read as prefix-free, rule 5.1 making an unlisted suite invalid while
+Section 6 skips it, and Section 6 ignoring `role`. Not done: (f) and (g); members with no numbered
+rule (`order`, `deny`, `canary`, `pause`, `max_active_suites`, roles) are read but not checked.
+
 ### 12.2 The kit's agility module, and claims that point at Lean
 
 Claim: for a profile with the agility part, the kit derives its agility checks from the profile
