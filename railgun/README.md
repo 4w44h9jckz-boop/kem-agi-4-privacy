@@ -79,7 +79,8 @@ under, with the ids the scripts compute (`src/profiles.js`):
 `checklist/descriptors/profiles/railgun.json` for output 0 of a hybrid transfer, and
 `railgun-v1.json` for today's transfers and every change output. Under `produced` they list each
 output's CommitmentCiphertext as the profile's envelope, and each receiver address (with the suite
-list a version 2 address commits to), with the verdict each run expects.
+list a version 2 address commits to), with the verdict each run expects. `e2e-leg.mjs` lists its
+transfers' bytes the same way, and the end-to-end run puts them in its record.
 `python3 checklist/experiments/check.py <record>` reads these bytes under the profiles.
 
 ## Results
@@ -89,6 +90,10 @@ From these records in `bench/results/`, each from a clean worktree:
   checks pass on both chains
 - `2026-11-30-railgun-baseline-{devnode,hardhat}-2.json`
 - `2026-11-30-railgun-differential-trace.json`
+- `2026-12-17-railgun-scenarios-{devnode,hardhat}.json` and
+  `2026-12-17-railgun-baseline-{devnode,hardhat}.json` (commit `b69026e`): the same 30 checks pass
+  on both chains, and the records list each output's envelope and each address under the profiles;
+  `checklist/experiments/check.py` reads all of them as the runs expect
 
 Older scenario records stay there: `2026-11-30-railgun-scenarios-{devnode,hardhat}-3.json` with
 the salted FrodoKEM, and earlier ones with the round-3 FrodoKEM (9,720-byte ciphertext).

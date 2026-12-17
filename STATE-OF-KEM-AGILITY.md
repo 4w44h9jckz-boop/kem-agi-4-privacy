@@ -804,7 +804,8 @@ canary is claimed.
 
 All 19 checks passed in 52 seconds (record `2026-12-01-e2e.json`, at `4decb07`), and passed again
 at `c3eeb13`, with the wallet on `kem-ct` (record `2026-12-16-e2e.json`), and at `a2b30ea`, after
-the WOTS+ validator was added (record `2026-12-16-e2e-2.json`). The run does not show a real
+the WOTS+ validator was added (record `2026-12-16-e2e-2.json`), and at `b69026e`, listing the bytes
+it sends under its delivery profiles (record `2026-12-17-e2e.json`). The run does not show a real
 break, how long any step takes in practice, or more than one receiver.
 
 ### 10.2 Railgun, with the post-quantum ciphertext in the memo
@@ -827,7 +828,8 @@ copies them.
 Today's transfer, one input and two outputs, costs 1,069,469 gas on Hardhat. Proving takes about a
 second with or without the envelope. All 30 checks pass on both chains (records
 `2026-12-01-railgun-scenarios-devnode-2.json` and `2026-12-01-railgun-scenarios-hardhat-2.json`, at
-`9a8836a`):
+`9a8836a`, and again at `b69026e`, `2026-12-17-railgun-scenarios-devnode.json` and
+`2026-12-17-railgun-scenarios-hardhat.json`, which also list the bytes each transfer sent):
 - the transfer was proved with Railgun's circuit and mined by its contract, both unchanged. The
   receiver found it, a wallet that knows only today's scheme skipped it without an error, and a
   bystander did not find it
@@ -866,7 +868,10 @@ all three canaries.
 | lines to add the experimental suite: wallet, contracts, circuits | 126, 0, 0 |
 | lines to add a suite to the Lean specification | 19 |
 
-All 17 checks pass (record `2026-12-03-kem-swap-drill.json`, at the fork's `4ad502e`). The
+All 17 checks pass (record `2026-12-03-kem-swap-drill.json`, at the fork's `4ad502e`), and again at
+the fork's `f681525`, where an 18th check finds no difference from the first record, and the record lists every
+announcement and registry entry under the drill's delivery profile (record
+`2026-12-17-kem-swap-drill.json`). The
 contracts' code hashes after the switch were those at deployment. Note that "0 blocks" holds by
 construction, since a deny is each wallet's own decision; in practice the time is how often
 wallets read the canary contract. The run does not show a break of a deployed KEM, or the privacy
@@ -917,8 +922,10 @@ The companion wallet also runs eight scenarios (record `2026-11-30-wallet-scenar
    gap-limit scan, with nothing announced
 
 All eight pass again at `c3eeb13`, on `kem-ct`, with the same 255,862 gas for scenario 1 (record
-`2026-12-16-wallet-scenarios.json`), and at `a2b30ea` with the same gas (record
-`2026-12-16-wallet-scenarios-2.json`).
+`2026-12-16-wallet-scenarios.json`), at `a2b30ea` (record `2026-12-16-wallet-scenarios-2.json`)
+and at `b69026e` (record `2026-12-17-wallet-scenarios.json`). Scenario 1's payment took 255,886 and
+255,862 gas in those two runs, since its gas moves by a few tens with the zero bytes of the run's
+random keys.
 
 ## 11. Day 0 for a KEM
 
@@ -1078,8 +1085,9 @@ Change the format once:
 7. authorize registry updates from an account that can rotate to a validator that survives a
    break of ECDSA, and have senders cache the entries they trusted before forgery became possible
    (Sections 6.2 and 11). In behavior test E the account rotates to WOTS+ one-time keys over
-   keccak256 in the transaction that deploys it and writes its entry (record
-   `2026-12-16-erc-behaviour-tests-2.json`, at `96aa4ea`)
+   keccak256 in the transaction that deploys it and writes its entry (records
+   `2026-12-16-erc-behaviour-tests-2.json`, at `96aa4ea`, and `2026-12-17-erc-behaviour-tests.json`,
+   at `b69026e`)
 
 Ship:
 
@@ -1120,13 +1128,25 @@ drill passes all 43 of
 its adapter's checks; its declaration leaves step 11 open, since the drill's combiner has no proof
 of IND-CCA or anonymity and FrodoKEM-640 has no seeded inputs or second implementation there, and
 its adapter has no registry or canary operations, so step 7 is declared not applicable and step 12
-open (record `2026-12-17-checklist.json`).
+open (records `2026-12-17-checklist.json`, at `53b0d63`, and `2026-12-17-checklist-2.json`, at
+`b69026e`, with the same results).
 
 The kit's descriptors follow a second draft in our companion repository,
 `erc/erc-delivery-descriptor.md`, which puts what a sender needs to deliver a ciphertext to a
 receiver in one document, with KEM agility as an optional part; the kit's 8 KEM descriptors and 3
 delivery profiles meet it, and each receiver's part matches the receiver's address (record
 `2026-12-17-delivery-descriptor.json`).
+
+Every experiment in our companion repository that sends a ciphertext names the delivery profile it
+runs under and lists the bytes it sent, and `checklist/experiments/check.py` reads them under that
+profile. The wallet's scenarios, the suites draft's behavior tests, dry run 1, dry run 2 on two
+chains with today's Railgun transfer beside it, and dry run 3 under a profile of its own produce
+561 items, and each reads as its experiment expects, with every profile id matching (record
+`2026-12-17-experiments-under-profiles.json`). Three deliveries have no profile: wallet scenario 8,
+the memos of the public scheme 5 drafts, and a Railgun shield to another user. The reading also
+found what the profiles leave unstated: the wallet refuses meta-addresses that its profile allows,
+and in Railgun's hybrid profile the whole envelope sits in one event field, so an envelope of the
+FrodoKEM-640 hybrid relabeled as the ML-KEM-768 hybrid's reads as valid there.
 
 On mainnet on 2026-12-17, the kit's monitor counts 329 ERC-5564 announcements (Section 5 gives 296
 on 2026-11-26) and 16 current ERC-6538 registry entries by scheme id, and none is under `0x50514147`, the experimental scheme id under which the
@@ -1175,7 +1195,7 @@ it ran at, the command and its inputs, and none is overwritten by a later run.
 | `2026-12-16-mainnet-monitor-2.json` | `7da2bb4` | the monitor again, with the same counts |
 | `2026-12-16-wallet-cargo-test-2.json` | `e2df343` | the wallet's 50 crate tests, the WOTS+ signer's among them |
 | `2026-12-16-vectors-regenerated.json` | `2d0b411` | the conformance vectors regenerated: only their `commit` field changed |
-| `2026-12-16-wallet-scenarios-2.json`, `2026-12-16-e2e-2.json`, `2026-12-16-kem-differential-2.json` | `a2b30ea` | the scenarios, dry run 1 and the differential test again, after the WOTS+ validator, with the same results and gas |
+| `2026-12-16-wallet-scenarios-2.json`, `2026-12-16-e2e-2.json`, `2026-12-16-kem-differential-2.json` | `a2b30ea` | the scenarios, dry run 1 and the differential test again, after the WOTS+ validator, with the same results and gas within 0.07%, which moves with the run's random keys |
 | `2026-12-16-checklist-3.json` | `b89feab` | the checklist kit again, with the same results |
 | `2026-12-17-checklist.json` | `53b0d63` | the checklist kit with the agility module, ten mutants and claims that name Lean declarations |
 | `2026-12-16-hidden-suite.json` | `0afc608` | envelopes with no suite id, padded: bytes, scan time, checks, and two tests that tell the suites apart |
@@ -1183,6 +1203,11 @@ it ran at, the command and its inputs, and none is overwritten by a later run.
 | `2026-12-16-delivery-descriptor.json` | `7da2bb4` | the delivery descriptor draft's vectors, ids and invalid cases, checked by two JSON Schema validators |
 | `2026-12-17-delivery-descriptor.json` | `8ea3efc` | the same, after the vectors were regenerated for the KEM descriptors' new claims, with the same ids and results |
 | `2026-12-17-mainnet-monitor.json` | `8ea3efc` | the monitor again: 329 announcements, one more under scheme id 1, and the same 16 registry entries |
+| `2026-12-17-wallet-scenarios.json`, `2026-12-17-erc-behaviour-tests.json`, `2026-12-17-e2e.json`, `2026-12-17-wallet-cargo-test.json` | `b69026e` | the scenarios, the behavior tests, dry run 1 and the crate tests again, each experiment listing the bytes it sends; the same checks and tests pass, with gas within 0.11% |
+| `2026-12-17-railgun-scenarios-devnode.json`, `2026-12-17-railgun-scenarios-hardhat.json`, `2026-12-17-railgun-baseline-devnode.json`, `2026-12-17-railgun-baseline-hardhat.json` | `b69026e` | dry run 2 and today's transfer again, listing each output's envelope and each address |
+| `2026-12-17-kem-swap-drill.json` | `f681525` (fork) | dry run 3 again, with every announcement and registry entry listed under the drill's profile |
+| `2026-12-17-checklist-2.json` | `b69026e` | the checklist kit again, with the same results |
+| `2026-12-17-experiments-under-profiles.json` | `402936e` | every experiment's bytes read under the delivery profile it names |
 
 The draft standard is `erc/erc-agile-kem-suites.md` in the same repository, the delivery descriptor
 draft is `erc/erc-delivery-descriptor.md`, and copies of ERC-5564, ERC-6538 and ERC-8441 (CC0) are

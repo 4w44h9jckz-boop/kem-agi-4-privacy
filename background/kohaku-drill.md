@@ -58,6 +58,15 @@ committed in the fork at `b5ba40a`.
 | lines changed to add the suite: wallet / contracts / circuits | 126 / 0 / 0 |
 | lines changed to add a suite to the Lean specification (`75ec0de`) | 19 |
 
+A second run at the fork's `f681525` (clean tree, 287 s) passed the same 17 checks and an 18th
+that compares it with the first record and finds no difference. It ran under the delivery profile
+`checklist/experiments/profiles/kohaku-drill.json` (the wallet's profile with the drill's suite
+`0xf3` as default and X-Wing as backup) and lists every announcement and registry entry on the
+chain. `checklist/experiments/check.py` reads the 200 announcements and 110 entries as valid under
+the profile, and the fixed-scheme baseline's 100 entries, under its stand-in scheme id, as outside
+it. Its record is `bench/results/2026-12-17-kem-swap-drill.json`, a copy of the one committed in
+the fork at `937ed24`.
+
 The devnode mines one block per transaction, so "0 blocks" holds by construction, and in practice
 the delay is how often wallets read the canary contract. The run also does not measure the privacy
 cost of being among the 10 unprepared receivers, or on a rarely used suite.
@@ -99,6 +108,13 @@ the Python environment that `chain/setup.sh` makes (found at `DEVNODE_PYTHON`). 
 
 ```bash
 cd crates/kem-swap-drill && cargo run --release
+```
+
+The run under the delivery profile, on the same branch at `f681525`, from a checkout of this
+repository:
+
+```bash
+cd crates/kem-swap-drill && cargo run --release -- --profile <this repository>/checklist/experiments/profiles/kohaku-drill.json
 ```
 
 The sweep, on the same branch at `8ef8ce7`:

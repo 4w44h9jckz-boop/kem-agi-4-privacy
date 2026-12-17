@@ -145,6 +145,15 @@ default registry. `--features candidate` adds the candidate for local experiment
 are not the ERC's. Keys come from `PQSAP_RUN_SEED` (64 hex digits) or are random, and are never
 printed or recorded.
 
+`scenarios`, `erc_behaviours` and `e2e` also name, in their records, the delivery profile their
+payments run under (`checklist/descriptors/profiles/wallet.json`, with its id) and list the bytes
+they produced: every announcement and registry entry read back from the chain, each meta-address
+delivered off chain, and scenario 8's payments as gaps. `src/produced.rs` does this, outside the
+library, so the timing records stay current. Scenarios 6 and 7 start their own chain inside the
+library, so the binary reads their logs from the file the chain appends them to when
+`PQSAP_DEVNODE_LOGS` names one. `checklist/experiments/check.py` reads the bytes under the profile
+(`checklist/README.md`, "Experiments under profile ids").
+
 ## Results
 
 We take the numbers from these records in `bench/results/`, on shared Xeons at 2.1 GHz (2.3 GHz
@@ -153,10 +162,11 @@ for the `2026-12-11-*` records, `2026-12-15-kem-ct-rust.json` and
 
 | Record | Commit | What |
 |---|---|---|
+| `2026-12-17-wallet-scenarios.json`, `2026-12-17-erc-behaviour-tests.json`, `2026-12-17-e2e.json`, `2026-12-17-wallet-cargo-test.json` | `b69026e` | scenarios 1 to 8, the behavior tests, the end-to-end run and `cargo test` again, each run listing the bytes it sends under its delivery profile; the same checks and the same 50 tests pass, with gas within 0.11% of the runs before |
 | `2026-12-16-wallet-suites-2.json` | `13ffd48` | the same as `2026-12-16-wallet-suites.json`, on an otherwise idle machine; 10,000 correctness cases per suite, no failure |
 | `2026-12-16-wallet-suites.json` | `c3eeb13` | the ERC's suites `0x01` and `0x03` on `kem-ct`, and decapsulation of X-Wing on `kem-ct`, Jazzline and libcrux-kem, and of ML-KEM-1024 on `kem-ct`, SymCrypt and libcrux |
 | `2026-12-16-erc-behaviour-tests-2.json` | `96aa4ea` | the ERC's behavior tests A to F, with E run twice: with the secp256k1 validator and with the WOTS+ one |
-| `2026-12-16-wallet-scenarios-2.json`, `2026-12-16-e2e-2.json` | `a2b30ea` | scenarios 1 to 8 and the end-to-end run, on the same suites, after the WOTS+ validator; the same gas as at `c3eeb13` |
+| `2026-12-16-wallet-scenarios-2.json`, `2026-12-16-e2e-2.json` | `a2b30ea` | scenarios 1 to 8 and the end-to-end run, on the same suites, after the WOTS+ validator; gas within 0.07% of `c3eeb13`'s, since it moves with the run's random keys |
 | `2026-12-16-wallet-cargo-test-2.json` | `e2df343` | `cargo test --release`: 50 tests, the conformance vectors, X-Wing's draft vectors and the WOTS+ signer among them |
 | `2026-12-16-vectors-regenerated.json` | `2d0b411` | regenerating the conformance vectors changed only their `commit` field |
 | `2026-12-16-wallet-scenarios.json`, `2026-12-16-erc-behaviour-tests.json`, `2026-12-16-e2e.json` | `c3eeb13` | scenarios 1 to 8, the ERC's behavior tests A to F, and the end-to-end run, on the same suites |
@@ -493,8 +503,8 @@ keys and ciphertexts.
 
 `cargo run --release --bin e2e` takes one receiver through every step on one chain and one wallet
 state, with the Railgun legs (`railgun/e2e-leg.mjs`) on the same chain.
-`bench/results/2026-12-16-e2e-2.json` (`a2b30ea`, clean worktree) records all 19 checks passing, in
-48 seconds. Railgun's sender pays from the suite list the receiver delivers off chain, after
+`bench/results/2026-12-17-e2e.json` (`b69026e`, clean worktree) records all 19 checks passing, in
+51 seconds (48 in `2026-12-16-e2e-2.json`, at `a2b30ea`). Railgun's sender pays from the suite list the receiver delivers off chain, after
 checking it against the 31-byte commitment in the receiver's address (`railgun/README.md`, scenario
 7); `2026-11-30-e2e-4.json` at `ced7eea` ran before that, and `2026-12-01-e2e.json` at `4decb07` was
 the first run with it.
@@ -513,7 +523,8 @@ the first run with it.
 
 The ERC's Test Cases list nine behavior tests. Scenarios 2, 3 and 4 are the first three, and
 `erc_behaviours` runs the other six, A to F, on a local chain with X-Wing and ML-KEM-1024 as the
-receivers' suites. All 41 checks pass (`2026-12-16-erc-behaviour-tests-2.json`, at `96aa4ea`).
+receivers' suites. All 41 checks pass (`2026-12-16-erc-behaviour-tests-2.json`, at `96aa4ea`, and
+`2026-12-17-erc-behaviour-tests.json`, at `b69026e`).
 The 27 checks of `2026-12-16-erc-behaviour-tests.json` (`c3eeb13`) ran before E's WOTS+ run.
 
 - A, an entry changed after an ECDSA-break notice without surviving authentication: each forged

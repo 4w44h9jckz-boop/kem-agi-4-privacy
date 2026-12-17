@@ -127,3 +127,23 @@ Where the text leaves a choice open:
 - unlinkability is a property of a protocol, but a profile has no `claims`, so the kit's
   unlinkability claims sit in the KEM descriptors, and the channel's unlinkability
   (`UnlinkChannel.chan_unlinkability`) has no place in any descriptor
+
+Where the experiments' bytes and the profiles' text part (PLAN 12.3, record
+`2026-12-17-experiments-under-profiles.json`; `checklist/README.md`, "Experiments under profile
+ids"):
+- the wallet refuses meta-addresses that `wallet.json` allows: an empty suite list, a reserved id
+  (`0x00` or `0xff`) in a list, a suite id listed twice, a version 2 entry with no spending key,
+  and a spending key that is not a 33-byte compressed point on the curve. The checker reads such
+  bytes as valid under the profile, and skips a reserved id in a list as unknown
+- a sealed note shorter than the AEAD's 16-byte tag: test D posts 2-byte notes, and both the
+  wallet and the checker accept their framing, since the profile states no minimum length
+- Railgun's `annotationData` is encrypted under the sender's viewing key, not under a key from the
+  KEM, and `railgun.json` does not name it
+- a field of `bytes: "rest"` takes whatever follows, as `railgun.json`'s `engine_memo` and
+  `railgun-v1.json`'s `sealed_note` do. In `railgun.json` the whole envelope sits in one event
+  field, `memo`, so nothing pins its length to its suite: a `0xf2` (FrodoKEM-640) envelope from the
+  end-to-end run, relabeled `0xf1`, reads as a valid `0xf1` envelope, with the rest of the FrodoKEM
+  ciphertext taken as the engine's memo. In `wallet.json` the split between `ephemeralPubKey` and
+  `metadata` pins it, and scenario 4's copy relabeled `0x01` to `0x03` reads as invalid
+- Railgun's `decodeSuiteList` refuses an empty list and a suite id listed twice, and
+  `checklist/kitlib.py` decodes both

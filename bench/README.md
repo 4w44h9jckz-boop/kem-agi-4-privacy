@@ -44,4 +44,7 @@ python3 bench/data/count_rnd_archive.py <eth-rnd-archive checkout> 2026-11-01 be
 appendix's third table has its source in this repository. The drill ran in the `kohaku-rs` fork,
 branch `experiment/kem-swap-drill`, where the record was committed at `b5ba40a`. Its `commit`
 field, `4ad502e`, is that repository's commit, which pins this repository's wallet at `bee85d7`.
-`background/kohaku-drill.md` describes the run.
+`2026-12-17-kem-swap-drill.json` is a byte-for-byte copy of the second run's record, committed in
+the fork at `937ed24`. Its `commit` field, `f681525`, is the fork's commit. That run lists every
+announcement and registry entry under the drill's delivery profile.
+`background/kohaku-drill.md` describes both runs.

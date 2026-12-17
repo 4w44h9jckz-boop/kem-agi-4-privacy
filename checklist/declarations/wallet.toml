@@ -4,7 +4,7 @@
 protocol = "wallet/ (the ERC-5564 profile of erc/erc-agile-kem-suites.md)"
 adapter = "wallet"
 profile = "checklist/descriptors/profiles/wallet.json"
-record = "bench/results/2026-12-17-checklist.json"
+record = "bench/results/2026-12-17-checklist-2.json"
 
 [[step]]
 n = 1

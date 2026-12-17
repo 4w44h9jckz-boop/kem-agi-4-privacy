@@ -5,7 +5,7 @@
 protocol = "railgun/ in this repository (a drill with the hybrid suites of railgun/src/pq.js)"
 adapter = "railgun"
 profile = "checklist/descriptors/profiles/railgun.json"
-record = "bench/results/2026-12-17-checklist.json"
+record = "bench/results/2026-12-17-checklist-2.json"
 
 [[step]]
 n = 1

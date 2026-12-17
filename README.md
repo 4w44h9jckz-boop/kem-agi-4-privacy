@@ -139,7 +139,7 @@ These are steps that a team running a privacy protocol can take now. Section 14.
 `STATE-OF-KEM-AGILITY.md` gives the reasons and the sources; each step here also names the part of
 this repository that shows it, if any. Steps 1 to 3 need no new cryptography. `checklist/` runs the
 checks a program can make for these steps against a protocol's own code, and checks a declaration
-for all fourteen (`bench/results/2026-12-17-checklist.json`).
+for all fourteen (`bench/results/2026-12-17-checklist-2.json`).
 
 Audit what is fixed:
 
@@ -171,7 +171,7 @@ Change the format once:
    Behavior test E does the same with hash-based one-time keys, WOTS+ over keccak256: one frame
    transaction deploys the account, rotates it from the stealth secp256k1 key and writes its
    entry, and updates signed by the old ECDSA key or by a spent one-time key are refused
-   (`bench/results/2026-12-16-erc-behaviour-tests-2.json`)
+   (`bench/results/2026-12-17-erc-behaviour-tests.json`)
 
 Ship:
 
@@ -210,7 +210,8 @@ Rehearse day 0:
 | the delivery descriptor draft: KEM descriptors, delivery profiles with an optional agility part, receivers' parts, and their JSON schemas | `erc/erc-delivery-descriptor.md`, `erc/assets/delivery-descriptor/` | not filed; the kit's 8 KEM descriptors and 3 profiles meet it, each receiver's part matches its address, 20 invalid descriptors are rejected, and two JSON Schema validators agree (`bench/results/2026-12-17-delivery-descriptor.json`, `8ea3efc`) |
 | the Lean specification of the delivery descriptor draft, on core Lean and `spec/lean` and `spec/kem` by path | `spec/descriptor/` | each numbered rule of the draft as a decidable check; proved: the list, form and envelope round trips, that at most one address form fits when no form's leading value is a prefix of another's (Railgun's forms meet this and the wallet profile's do not), that a sender uses a receiver's part only if it states the decoded keys and commitment, that the sender's choice is `chooseSuite` of `spec/lean`, and that the sizes of the ML-KEM-768, ML-KEM-1024, X-Wing, X25519 and salted FrodoKEM-640 descriptors equal `spec/kem`'s lengths; run: Lean and `checklist/kitlib.py` give the same verdict on 74 documents and receivers' parts, and Lean's JCS and keccak256 recompute the 11 ids and canonical texts of the vectors; three disagreements between the draft and `kitlib.py` recorded for the authors (`bench/results/2026-12-17-descriptor-lean-3.json`, `6d09267`) |
 | the KEM agility draft: a core for any privacy protocol (Sections 1 to 9) and an ERC-5564 profile (Section 10) | `erc/erc-agile-kem-suites.md` | not filed |
-| the checklist kit for the fourteen steps | `checklist/` | the wallet passes all 74 of its checks and the Railgun drill all 43 of its adapter's; the control, the wallet with four faults, fails the 9 checks they target and passes the other 65; every member of the agility part maps to checks, profile rules or a declared step, and each of ten mutants that breaks one member (eight apply to Railgun) fails only checks mapped to that member; both declarations pass `check.py`, with the drill's step 11 open, and the KEM descriptors' claims name Lean declarations that the records show on the standard axioms (`bench/results/2026-12-17-checklist.json`, `53b0d63`) |
+| the checklist kit for the fourteen steps | `checklist/` | the wallet passes all 74 of its checks and the Railgun drill all 43 of its adapter's; the control, the wallet with four faults, fails the 9 checks they target and passes the other 65; every member of the agility part maps to checks, profile rules or a declared step, and each of ten mutants that breaks one member (eight apply to Railgun) fails only checks mapped to that member; both declarations pass `check.py`, with the drill's step 11 open, and the KEM descriptors' claims name Lean declarations that the records show on the standard axioms (`bench/results/2026-12-17-checklist-2.json`, `b69026e`) |
+| the experiments, each under the delivery profile it names | `checklist/experiments/` | every experiment here that sends a ciphertext names its profile and lists the bytes it sent; all 561 items in 8 records, from the wallet, the end-to-end run, the Railgun drill and the kohaku-rs drill, read as their experiments expect, and every profile id matches (`bench/results/2026-12-17-experiments-under-profiles.json`, `402936e`); wallet scenario 8, the public scheme 5 drafts' memos and a Railgun shield to another user have no profile |
 
 ### KEMs and their proofs
 
@@ -225,7 +226,7 @@ Rehearse day 0:
 
 | Part | Where | Status |
 |---|---|---|
-| its reference implementation, vectors and behavior tests | `wallet/`, `erc/assets/vectors/` | suites `0x01` X-Wing and `0x03` ML-KEM-1024, both on `kem-ct`, with the candidate `0x02` skipped as unknown (built only behind the `candidate` feature); spending schemes `0x01` and `0x02`; meta-address versions 1 to 3; all nine behavior tests pass, E with a secp256k1 and with a WOTS+ validator (`bench/results/2026-12-16-erc-behaviour-tests-2.json`, `96aa4ea`), and 50 crate tests (`2026-12-16-wallet-cargo-test-2.json`, `e2df343`); vectors generated at `1f12ffc`; X-Wing pinned at draft-06, whose test vectors draft-11 shares |
+| its reference implementation, vectors and behavior tests | `wallet/`, `erc/assets/vectors/` | suites `0x01` X-Wing and `0x03` ML-KEM-1024, both on `kem-ct`, with the candidate `0x02` skipped as unknown (built only behind the `candidate` feature); spending schemes `0x01` and `0x02`; meta-address versions 1 to 3; all nine behavior tests pass, E with a secp256k1 and with a WOTS+ validator (`bench/results/2026-12-17-erc-behaviour-tests.json`, `b69026e`), and 50 crate tests (`2026-12-17-wallet-cargo-test.json`, `b69026e`); vectors generated at `1f12ffc`; X-Wing pinned at draft-06, whose test vectors draft-11 shares |
 | the SAP specification, generic in the KEM, with the ERC's lists | `spec/lean/` | Lean 4.36.0, standard axioms only: every payment found and spendable under any deny list, the pause rule, non-interference, both spending schemes, the commitment check; a fourth suite added with 19 lines in one file |
 | the cost of hiding the suite id: no id, the ciphertext padded to 1,568 bytes, trial decapsulation | `bench/hidden-suite/` | an entry grows from 1,414 bytes on average to 1,637, and a wallet listing both suites scans another's entry in 1,147 us instead of 584; none of 20,000 payments missed or misread; the padded bytes still show the suite to two simple tests (`bench/results/2026-12-16-hidden-suite.json`, `0afc608`) |
 
@@ -234,8 +235,8 @@ Rehearse day 0:
 | Part | Where | Status |
 |---|---|---|
 | a local chain with EIP-8141 frame transactions | `chain/` | the execution specs at `21f50fe`, behind JSON-RPC |
-| KEM swaps in a wallet, scenarios 1 to 8 | `wallet/`, `chain/` | all pass (`bench/results/2026-12-16-wallet-scenarios-2.json`, `a2b30ea`) |
-| the end-to-end run, prepare to retire | `wallet/src/bin/e2e.rs`, `railgun/e2e-leg.mjs` | all pass, SAP and Railgun on one chain (`bench/results/2026-12-16-e2e-2.json`, `a2b30ea`) |
+| KEM swaps in a wallet, scenarios 1 to 8 | `wallet/`, `chain/` | all pass (`bench/results/2026-12-17-wallet-scenarios.json`, `b69026e`) |
+| the end-to-end run, prepare to retire | `wallet/src/bin/e2e.rs`, `railgun/e2e-leg.mjs` | all pass, SAP and Railgun on one chain (`bench/results/2026-12-17-e2e.json`, `b69026e`) |
 | a KEM swap in Railgun, scenarios 1 to 7 | `railgun/` | all pass, on Railgun's contracts at `36bcf5e`, fetched and never copied |
 | a dry run: 100 receivers leave a broken suite | [`kohaku-rs`, `experiment/kem-swap-drill`](https://github.com/4w44h9jckz-boop/kohaku-rs/tree/experiment/kem-swap-drill/crates/kem-swap-drill) | all 17 checks pass: no transaction from the 90 prepared receivers, one each from the 10 others, and the attacker reads the 100 payments made before the deny and none after (`bench/results/2026-12-03-kem-swap-drill.json`, copied from the fork, run at its `4ad502e`; `background/kohaku-drill.md`). A sweep over the ship delay of the backup suite and the canary read interval passes every check in 15 settings and reproduces that run at the defaults; with a read every 100 blocks, 53 of the 153 payments after the last claim go under the broken suite (`bench/results/2026-12-16-kem-swap-drill-sweep.json`, at the fork's `bf04163`). Upstream is MIT; no pull request opened |
 
