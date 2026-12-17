@@ -642,6 +642,26 @@ for ANO-CCA. Still under perfect correctness: the X25519 route, `OpenAno.lean`'s
 open-anonymity term, and the unlinkability theorems on `xwingSuite`, which (c) moves to
 `xwingSuiteErr`.
 
+Result for (c): proved, with one term added to X-Wing's correctness bound; merged at 1662852.
+`Privacy/SpecSuites.lean` proves that X25519 on bytes has a ciphertext independent of the key
+(`x25519KEM_ctIndep`) and builds the suites as `ERCSuiteErr`s. `xwingSpecSuite` is ML-KEM-768's
+specification with X25519 on bytes, SHA3-256 as the random oracle and key generation from the
+32-byte seed by SHAKE256; with the oracle answered by SHA3-256 its algorithms are `XWing.det`'s
+(`xwingSeeded_keyGen_spec`, `xwingSeeded_encaps_spec`, `xwingSeeded_decaps_spec`). Its
+correctness bound is `delta1 + delta2` plus SHAKE256's advantage against a correctness check
+(`prgAdvantage_xwingSeedG`): `delta1` bounds ML-KEM-768's error over uniform `d || z`, and a
+generator whose outputs all fail to decapsulate would leave it small. Its IND-CCA and ANO-CCA
+fields rest on ML-KEM-768's IND-CCA and open anonymity (cited), the PRG term, the guessing term
+and `delta1`. `mlkem1024SpecSuite` and `mlkem1024ProgSuite` are ML-KEM-1024's specification and
+programs, the programs' fields the specification's advantages plus `2 eps_dom` and `4 eps_dom`
+and their correctness bound `delta + eps_dom`; `xwingProg_indcca` and `xwingProg_anocca` bound the
+hybrid on ML-KEM-768's programs the same way. The unlinkability theorems never used the suite's
+correctness field, so `UnlinkabilityErr.lean` and `UnlinkabilityScanErr.lean` carry the
+one-payment, n-payment and scan-oracle theorems to `ERCSuiteErr`, and `UnlinkabilitySpec.lean`
+applies them to these suites. Not done: X-Wing's programs as one suite with the seed's expansion
+(`xwingProg_*` take independent coins for the halves), and the values of `delta`, `eps_dom` and
+the PRG term, which stay cited or named.
+
 ### 11.2 Unlinkability against an adversary who watches scans
 
 Claim: the one-payment unlinkability bound (`unlinkability`, and `UnlinkROM.xwing_unlinkability`
