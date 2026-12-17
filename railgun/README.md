@@ -74,6 +74,14 @@ runs today's transfer alone, with its probes. `e2e-leg.mjs` is the Railgun part 
 run (`wallet/src/bin/e2e.rs`). Keys are generated in memory or derived from a seed in the
 environment, and never printed.
 
+The records of `scenarios.js` and `baseline.js` name the delivery profiles their transfers run
+under, with the ids the scripts compute (`src/profiles.js`):
+`checklist/descriptors/profiles/railgun.json` for output 0 of a hybrid transfer, and
+`railgun-v1.json` for today's transfers and every change output. Under `produced` they list each
+output's CommitmentCiphertext as the profile's envelope, and each receiver address (with the suite
+list a version 2 address commits to), with the verdict each run expects.
+`python3 checklist/experiments/check.py <record>` reads these bytes under the profiles.
+
 ## Results
 
 From these records in `bench/results/`, each from a clean worktree:

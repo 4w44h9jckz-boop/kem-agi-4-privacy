@@ -13,6 +13,10 @@
 // them, a memo altered after proving, and the gas of the same transaction with a memo of
 // 1 + 1088, 1 + 9720 (round-3 FrodoKEM-640) and 1 + 9752 (salted FrodoKEM-640) bytes through the
 // contract's gas-estimation bypass.
+// The record names the delivery profile of today's transfer,
+// checklist/descriptors/profiles/railgun-v1.json (src/profiles.js), and lists the bytes of each
+// output's CommitmentCiphertext it sent (the transfer's and the probes') and of both users'
+// addresses, with the verdict expected from checklist/experiments/check.py.
 
 const fs = require('fs');
 const path = require('path');
@@ -21,6 +25,7 @@ const env = require('./src/env');
 const { startChain } = require('./src/node');
 const { deployRailgun, SNARK_SCALAR_FIELD } = require('./src/deploy');
 const R = require('./src/railgun');
+const PR = require('./src/profiles');
 
 function arg(name, def) {
   const i = process.argv.indexOf(`--${name}`);
@@ -62,6 +67,8 @@ async function main() {
     machine: { cpu: require('os').cpus()[0].model, nproc: require('os').cpus().length },
   };
   result.commit = result.versions.repoCommit;
+  const profiles = PR.profileIds([PR.TODAY]);
+  const produced = new PR.Produced();
   result.inputs = { network: NETWORK, railgunContractCommit: railgunCommit, shieldValue: '1e18', transferValue: '4e17', shieldFeeBP: 25, circuit: '01x02', repeat: REPEAT, proveRepeat: PROVE_REPEAT };
 
   log(`starting ${NETWORK}`);
@@ -168,6 +175,12 @@ async function main() {
       altered.boundParams.commitmentCiphertext[0].memo = ethers.concat([struct.boundParams.commitmentCiphertext[0].memo, '0x01']);
       const alteredRes = await call('validateTransaction', [altered], from);
       probe.validateTransactionMemoAlteredAfterProving = [alteredRes[0], alteredRes[1]];
+      produced.envelope(PR.TODAY, 'probe: a memo altered after proving', altered.boundParams.commitmentCiphertext[0], {
+        receiver: 'B', output: 0, sent: { validateTransaction: [alteredRes[0], alteredRes[1]] },
+        note: alteredRes[0] === false
+          ? `the profile reads these bytes (sealed_note takes the rest) and the drill refuses them: validateTransaction returns "${alteredRes[1]}", since memo is in the bound parameters, whose hash is a public input of the proof`
+          : undefined,
+      });
       probe.boundParamsHashChangesWithMemo = BigInt(await railgun.hashBoundParams(altered.boundParams)) !== contractHash;
       // Gas of the same transaction with bigger memos, through the contract's own estimation path
       // (tx.origin == VERIFICATION_BYPASS returns the computed validity as true; the pairing still runs).
@@ -183,6 +196,12 @@ async function main() {
         const gas = await provider.estimateGas({ to: dep.addresses.railgunProxy, from: VERIFICATION_BYPASS, data });
         const hashOk = BigInt(await railgun.hashBoundParams(s.boundParams)) < SNARK_SCALAR_FIELD;
         probe.bypassEstimateGas[label] = { memoBytes: bytes, gas: Number(gas), calldata: calldataStats(data), hashBoundParamsOk: hashOk };
+        // The memo-less probe sends the transfer's own bytes, recorded below.
+        if (bytes > 0) {
+          produced.envelope(PR.TODAY, `probe: ${label}`, s.boundParams.commitmentCiphertext[0], {
+            receiver: 'B', output: 0, sent: 'eth_estimateGas only, from the verification bypass address: a random memo of an envelope\'s size, which the proof does not cover',
+          });
+        }
       }
       result.probes = probe;
     }
@@ -201,6 +220,11 @@ async function main() {
       wallMs: Math.round(msSince(t0)),
       nullifierSpentOnChain: await railgun.nullifiers(struct.boundParams.treeNumber, struct.nullifiers[0]),
     };
+    // Output 0 to B, output 1 the change back to A: both today's delivery to a version 1 address.
+    for (const [i, label, u] of [[0, 'B', bob], [1, 'A', alice]]) {
+      produced.envelope(PR.TODAY, result.scenario, struct.boundParams.commitmentCiphertext[i], { receiver: i === 0 ? label : `${label} (change)`, output: i, sent: 'mined', tx: rcpt.hash, status: rcpt.status });
+      produced.address(PR.TODAY, result.scenario, u.address, { receiver: label });
+    }
     if (NETWORK === 'devnode') {
       // devnode's block line splits the block's gas into execution and (EIP-8037) state gas.
       const line = (h) => chainNode.nodeLog().find((l) => l.toLowerCase().includes(h.toLowerCase()));
@@ -247,6 +271,9 @@ async function main() {
   } finally {
     await chainNode.stop();
   }
+
+  result.profiles = profiles;
+  result.produced = produced.items();
 
   fs.mkdirSync(OUT_DIR, { recursive: true });
   const day = result.retrieved.slice(0, 10);
