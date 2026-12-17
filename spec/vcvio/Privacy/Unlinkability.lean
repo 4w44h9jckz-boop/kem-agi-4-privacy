@@ -519,7 +519,9 @@ omit [SampleableType S.Priv] in
 /-- The tweak hides the spending key if, for any two spending keys, a bijection of the tweaks
 carries one's tweaked keys onto the other's. A finite group acting transitively gives one: for
 secp256k1, with `P = p * G` and `P' = p' * G`, the map `t ↦ t + p - p'` sends `P + t * G` to
-`P' + (t + p - p') * G = P + t * G`. -/
+`P' + (t + p - p') * G = P + t * G`. That needs the tweak uniform on all of `ZMod N`; the suites
+draft's range check makes it uniform on `[1, N - 1]`, within `1/N` of that in statistical
+distance per payment, a term the theorems here do not carry. -/
 theorem tweakHides_of_transitive
     (hσ : ∀ P P' : S.Pub, ∃ σ : S.Tweak → S.Tweak, Function.Bijective σ ∧
       ∀ t, S.tweakPub P' (σ t) = S.tweakPub P t) :

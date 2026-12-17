@@ -28,6 +28,7 @@ import Privacy.UnlinkabilityROM
 import Privacy.UnlinkabilityMulti
 import Privacy.UnlinkabilityScan
 import Privacy.UnlinkabilityScanROM
+import Privacy.UnlinkabilityChannel
 import Privacy.Toy
 import Privacy.Link
 import Privacy.LinkMLKEM
