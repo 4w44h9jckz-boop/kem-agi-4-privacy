@@ -418,6 +418,9 @@ profile, and holds `0x02` for a candidate:
 | `0x02` | held for ML-KEM-768 with salted FrodoKEM-640-AES, not assigned | | 10,804 | 10,840 | 32 | until its anonymity is shown from LWE and in the QROM |
 | `0x03` | ML-KEM-1024 | `0x0042` | 1,568 | 1,568 | 32 | FIPS 203 |
 
+The `0x02` key is the two halves' keys, 1,184 and 9,616 bytes, after a 4-byte length prefix, thus
+10,804 bytes, while Section 8 gives the 10,800 bytes of the two keys alone.
+
 X-Wing is pinned at draft-06, the version IANA's HPKE KEM registry cites for `0x647A`; draft-11
 has the same three test vectors. `0x00` and `0xff` are reserved, and `0xf0` to `0xfe` are for
 experiments that must not appear on a public network. A new suite needs a later ERC with a
@@ -600,7 +603,7 @@ receiver's core-seconds per day. A blob carries 126,945 bytes of entries (31 byt
 
 A hybrid's level is the lower of its post-quantum halves' levels, as in the record; X-Wing's
 X25519 half has none, so its row gives ML-KEM-768's. Hybrid rows add a 3.7 microsecond stand-in
-for the combiner to the measured parts (records `2026-11-26-bench-kems.json` and
+for the combiner to the measured parts (records `2026-11-26-bench-kems.json`, at `8ae98b7`, and
 `2026-11-30-kem-privacy-costs.json`, at `40a0570`).
 
 | KEM | Level | Public key, bytes | Ciphertext, bytes | Scan, microseconds per entry | Entries per blob |
@@ -1041,8 +1044,8 @@ receiver in one document, with KEM agility as an optional part; the kit's 8 KEM 
 delivery profiles meet it, and each receiver's part matches the receiver's address (record
 `2026-12-16-delivery-descriptor.json`).
 
-On mainnet, the kit's monitor counts 328 ERC-5564 announcements and 16 current ERC-6538 registry
-entries by scheme id, and none is under `0x50514147`, the experimental scheme id under which the
+On mainnet on 2026-12-16, the kit's monitor counts 328 ERC-5564 announcements (Section 5 gives 296
+on 2026-11-26) and 16 current ERC-6538 registry entries by scheme id, and none is under `0x50514147`, the experimental scheme id under which the
 companion wallet's announcements carry a suite id (records `2026-12-16-mainnet-monitor.json` and
 `-2`, the second up to block 26,643,253). A team runs the kit on its own code, and our repository
 publishes no declaration for a deployed protocol.
