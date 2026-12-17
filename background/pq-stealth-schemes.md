@@ -3,7 +3,7 @@
 `stealth-addresses.md` ends with the problem that, under ERC-5564's scheme 1, a future quantum
 computer reads every stored announcement. In this note we cover the schemes proposed to fix that,
 numbered as in a public ethresear.ch series, and the one that became a draft standard, ERC-8441's
-`schemeId` 3. The draft in `erc/` builds on it.
+`schemeId` 3. The KEM agility draft, `erc/erc-agile-kem-suites.md`, builds on it.
 
 ## The numbering
 
