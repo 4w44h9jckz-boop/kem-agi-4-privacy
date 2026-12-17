@@ -335,6 +335,44 @@ import Privacy
 #print axioms PQSAP.SaltedFO.red_boundD
 #print axioms PQSAP.SaltedFO.saltedFO_wano
 #print axioms PQSAP.SaltedFO.saltedFO_ano_bound
+-- FrodoPKE over ZMod q, decision LWE and the spread of encryption (Privacy/FrodoPKE.lean).
+#print axioms PQSAP.FrodoPKE.kg
+#print axioms PQSAP.FrodoPKE.enc
+#print axioms PQSAP.FrodoPKE.dec
+#print axioms PQSAP.FrodoPKE.lweReal
+#print axioms PQSAP.FrodoPKE.lweRand
+#print axioms PQSAP.FrodoPKE.lweExp
+#print axioms PQSAP.FrodoPKE.lweAdvantage
+#print axioms PQSAP.FrodoPKE.chiMax
+#print axioms PQSAP.FrodoPKE.entries_le
+#print axioms PQSAP.FrodoPKE.enc_spread
+-- FrodoPKE's IND-CPA and pseudorandom ciphertexts from decision LWE, and salted FrodoKEM's IND-CCA and ANO-CCA from decision LWE and the correctness error, classical random oracle model (Privacy/FrodoLWE.lean).
+#print axioms PQSAP.FrodoPKE.unif_bind_bij
+#print axioms PQSAP.FrodoPKE.unif_pair_bij
+#print axioms PQSAP.FrodoPKE.transpose_bij
+#print axioms PQSAP.FrodoPKE.joinCols
+#print axioms PQSAP.FrodoPKE.leftCols
+#print axioms PQSAP.FrodoPKE.rightCols
+#print axioms PQSAP.FrodoPKE.joinCols_bij
+#print axioms PQSAP.FrodoPKE.mul_joinCols
+#print axioms PQSAP.FrodoPKE.map_joinCols
+#print axioms PQSAP.FrodoPKE.joinCols_add
+#print axioms PQSAP.FrodoPKE.prctBody
+#print axioms PQSAP.FrodoPKE.unifExp
+#print axioms PQSAP.FrodoPKE.keyRed
+#print axioms PQSAP.FrodoPKE.ctRed
+#print axioms PQSAP.FrodoPKE.prctExp_eq
+#print axioms PQSAP.FrodoPKE.key_real
+#print axioms PQSAP.FrodoPKE.key_rand
+#print axioms PQSAP.FrodoPKE.ct_real
+#print axioms PQSAP.FrodoPKE.ct_rand
+#print axioms PQSAP.FrodoPKE.prct_le_lwe
+#print axioms PQSAP.FrodoPKE.cpaExp_eq
+#print axioms PQSAP.FrodoPKE.cpa_le_lwe
+#print axioms PQSAP.FrodoPKE.cpaLWE
+#print axioms PQSAP.FrodoPKE.prctLWE
+#print axioms PQSAP.FrodoPKE.saltedFrodo_indcca
+#print axioms PQSAP.FrodoPKE.saltedFrodo_ano
 -- SAP receiver unlinkability (Privacy/Unlinkability.lean).
 #print axioms PQSAP.unlinkGame
 #print axioms PQSAP.unlinkAdvantage
