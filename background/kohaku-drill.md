@@ -1,8 +1,8 @@
 # Kohaku, and the KEM swap drill
 
 The third dry run in `APPENDIX.md` ("100 receivers leave a broken suite") ran in a fork of
-`kohaku-rs`, not in this repository. This note says what Kohaku is, what the drill does and where
-its code and record are, so the appendix can be checked from here.
+`kohaku-rs`, outside this repository. In this note we say what Kohaku is, what the drill does and
+where its code and record are, so that the appendix can be checked from here.
 
 ## Kohaku
 
@@ -18,28 +18,29 @@ broken KEM suite.
 
 The drill (`crates/kem-swap-drill` on branch `experiment/kem-swap-drill` of
 [the fork](https://github.com/4w44h9jckz-boop/kohaku-rs/tree/experiment/kem-swap-drill/crates/kem-swap-drill))
-is a single program that runs this repository's wallet as a git dependency pinned at `bee85d7`,
+is a single program that runs our wallet as a git dependency pinned at `bee85d7`,
 with the wallet's `drill` feature, and reimplements no suite. On the local chain of `chain/`, with
 the ERC-5564 announcer, the ERC-6538 registry and the draft's canary contract:
 
 | Phase | What happens |
 |---|---|
-| setup | 100 receivers register. 90 list an experimental suite first and X-Wing (`0x01`) second; 10 list only the experimental suite. Three posters each post a canary for it. |
-| steady state | four senders pay all 100 receivers under the experimental suite, the first one each knows. |
-| break | the attacker claims all three canaries. |
-| detection | after each claim every sender reads the canary contract, and denies the suite once every poster it trusts has a claimed canary (the draft's N-poster rule). |
-| switch | senders pay the 90 prepared receivers under X-Wing with no transaction from them, and refuse the 10 others until each registers X-Wing with one transaction. |
-| harvest | the attacker reads every registry entry and tries every listed key on every announcement. |
-| baseline | without agility, leaving a fixed scheme needs a new entry from every receiver; the drill posts those 100 entries under a stand-in id and counts the transactions. |
+| setup | 100 receivers register. 90 list an experimental suite first and X-Wing (`0x01`) second, and 10 list only the experimental suite. Three posters each post a canary for it |
+| steady state | four senders pay all 100 receivers under the experimental suite, the first one each knows |
+| break | the attacker claims all three canaries |
+| detection | after each claim every sender reads the canary contract, and denies the suite once every poster it trusts has a claimed canary (the draft's N-poster rule) |
+| switch | senders pay the 90 prepared receivers under X-Wing with no transaction from them, and refuse the 10 others until each registers X-Wing with one transaction |
+| harvest | the attacker reads every registry entry and tries every listed key on every announcement |
+| baseline | without agility, leaving a fixed scheme needs a new entry from every receiver, so the drill posts those 100 entries under a stand-in id and counts the transactions |
 
 The experimental suite is `0xf3`, a Diffie-Hellman KEM over secp256k1, in the range `0xf0` to
 `0xfe` that the draft keeps for experiments that must not appear on public networks (`0xf1` and
 `0xf2` are Railgun's in `railgun/`). A default build of the wallet does not know it.
 
 The drill models the break and does not perform one. The attacker gets a decapsulation oracle
-that answers for `0xf3` keys only and refuses every other query. This is not a break of X-Wing,
-for which the oracle never answers, or of secp256k1 discrete logarithms, which would also expose
-spending keys. The drill measures what the attacker reads, not what it could steal.
+that answers for `0xf3` keys only and refuses every other query. This models neither a break of
+X-Wing, for which the oracle never answers, nor one of secp256k1 discrete logarithms, which would
+also expose spending keys. The drill measures what the attacker reads, and does not measure what it
+could steal.
 
 ## Results
 
@@ -57,8 +58,8 @@ committed in the fork at `b5ba40a`.
 | lines changed to add the suite: wallet / contracts / circuits | 126 / 0 / 0 |
 | lines changed to add a suite to the Lean specification (`75ec0de`) | 19 |
 
-The devnode mines one block per transaction, so "0 blocks" holds by construction: in practice the
-delay is how often wallets read the canary contract. The run also does not measure the privacy
+The devnode mines one block per transaction, so "0 blocks" holds by construction, and in practice
+the delay is how often wallets read the canary contract. The run also does not measure the privacy
 cost of being among the 10 unprepared receivers, or on a rarely used suite.
 
 ### The sweep
@@ -86,15 +87,15 @@ hashes; the registry's code hash follows from its address, which follows from th
 
 The attacker read every payment under the broken suite, the 100 before the break among them, and
 none under X-Wing, in every setting. The prepared receivers sent no transaction in any setting.
-The counts hold at one payment per block, with four senders and one delay for every wallet; the
+The counts hold at one payment per block, with four senders and one delay for every wallet. The
 seed fixes accounts and receiver keys, while canary keys and encapsulation randomness come from
-the operating system, so bytes and gas vary between runs and counts and blocks do not.
+the operating system, so bytes and gas vary between runs, and counts and blocks do not.
 
 ## Reproduce
 
-In the fork, on branch `experiment/kem-swap-drill` at `4ad502e`. The wallet needs liboqs 0.16.0
-sources (`wallet/scripts/fetch-liboqs.sh`, found at `LIBOQS_SRC`), and the devnode needs the
-Python environment that `chain/setup.sh` makes (found at `DEVNODE_PYTHON`). Then:
+Run it in the fork, on branch `experiment/kem-swap-drill` at `4ad502e`. The wallet needs liboqs
+0.16.0 sources (`wallet/scripts/fetch-liboqs.sh`, found at `LIBOQS_SRC`), and the devnode needs
+the Python environment that `chain/setup.sh` makes (found at `DEVNODE_PYTHON`). Then:
 
 ```bash
 cd crates/kem-swap-drill && cargo run --release
@@ -106,9 +107,9 @@ The sweep, on the same branch at `8ef8ce7`:
 cd crates/kem-swap-drill && cargo run --release -- --seed 0000000000000000000000000000000000000000000000000000000000000107 --ship-delay 0,10,100 --read-interval 1,10,100 --until-shipped refuse,pay
 ```
 
-`PQSAP_RUN_SEED` (64 hex digits) fixes the run's accounts and keys; otherwise they are random. The
-fork's `crates/kem-swap-drill/README.md` lists every check and metric. The crate declares MIT to
-match upstream, and no pull request has been opened there.
+`PQSAP_RUN_SEED` (64 hex digits) fixes the run's accounts and keys, and without it they are
+random. The fork's `crates/kem-swap-drill/README.md` lists every check and metric. The crate
+declares MIT to match upstream, and no pull request has been opened there.
 
 ## Sources
 
