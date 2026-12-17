@@ -205,8 +205,8 @@ something that survives.
 - the Miers note argues its security properties informally (its Section 5)
 - an end-to-end formal specification, which the Miers note ranks high among priorities outside its
   scope. `spec/kem` gives one for the KEM module, with the programs proved to compute ML-KEM and
-  X-Wing on inputs where each matrix entry samples within 1,029 SHAKE128 blocks
-  (`spec/kem/README.md`, "Functional correctness"); GordieHowe's Lean results are stated
+  X-Wing on inputs where each matrix entry samples within 1,029 SHAKE128 blocks, and FrodoKEM with
+  SHAKE on every input (`spec/kem/README.md`, "Functional correctness"); GordieHowe's Lean results are stated
   per statement, and the payment circuit is not yet among them
 
 ## Sources

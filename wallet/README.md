@@ -271,8 +271,8 @@ tested, by the conformance vectors and the differential test, and are not verifi
 Suites `0x01` and `0x03` take X-Wing and ML-KEM-1024 from `kem-ct` (`spec/kem/rust`), since
 `c233c93`: Rust that `lake exe emit-rust` prints from spec/kem's constant-time programs, the same
 programs spec/kem prints as C. The same code runs on every target, WebAssembly included. Lean
-proves, of the programs and not of the Rust (`bench/results/2026-12-16-kem-ct-families.json`, at
-`88ae0fc`, where none of spec/kem's 1,555 theorems depends on `sorry`, and the theorems below rest
+proves, of the programs and not of the Rust (`bench/results/2026-12-17-kem-ct-families.json`, at
+`6e82634`, where none of spec/kem's 1,798 theorems depends on `sorry`, and the theorems below rest
 on Lean's three standard axioms only):
 - each program's trace (its branches, the addresses it reads and writes, its loop counts) is the
   same for any two values of its secret inputs, given its public inputs and the values it

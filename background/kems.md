@@ -122,8 +122,10 @@ each result's conditions:
   challenge also decapsulated under both keys, and from its wANO-PCA and the collision resistance
   of its shared-secret derivation and of its hash of the encapsulation key
   (`spec/vcvio/README.md`)
-- round-3 FrodoKEM is anonymous (Grubbs, Maram and Paterson, ePrint 2021/708), and the salted
-  variant is not yet shown to be
+- round-3 FrodoKEM is anonymous (Grubbs, Maram and Paterson, ePrint 2021/708). For the salted
+  variant, `spec/vcvio` machine-checks IND-CCA and key-revealing anonymity from decision LWE and
+  its correctness error, both assumed, in the classical random oracle model with the matrix `A`
+  uniform; the quantum random oracle model is open (`spec/vcvio/README.md`)
 
 ## Why agility
 
