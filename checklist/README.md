@@ -356,15 +356,13 @@ file, absent from a record that a new run would not change, or resting on anothe
 claim, and so does a proved-here claim that names no Lean declaration. `check.py` and the kit
 (expectation `lean_claims_hold`) both run it.
 
-With the records of 2026-12-16 (`2026-12-16-lean-spec-check-5.json`, at `8e42584`, for
-`spec/vcvio`, and `2026-12-16-kem-ct-families.json`, at `88ae0fc`, for `spec/kem`), the 23 claims
-of the 8 KEM descriptors name 61 declarations. 22 are recorded with the standard axioms. 39, of 33
-distinct declarations, are not in the record yet: they are in files that PLAN 11 added or changed
-after `8e42584` (`SpecSuites.lean`, `UnlinkabilitySpec.lean`, `UnlinkabilityScanROM.lean`,
-`FrodoLWE.lean`, `FrodoPKE.lean`, `LinkXWing.lean`, `LinkMLKEM.lean`, `SuiteErr.lean`), and
-`Axioms.lean` prints each of them. None is missing or rests on another axiom. All three
-`spec/kem` declarations named (`mlkem_refines`, `xwing_refines`, `mlkem_inputChecks`) are
-recorded with the standard axioms.
+The 23 claims of the 8 KEM descriptors name 61 declarations, and the records
+`2026-12-17-lean-spec-check-2.json` (at `654aeb8`, for `spec/lean` and `spec/vcvio`) and
+`2026-12-17-kem-ct-families.json` (at `6e82634`, for `spec/kem`) show all 61 on Lean's standard
+axioms, including the three `spec/kem` declarations (`mlkem_refines`, `xwing_refines`,
+`mlkem_inputChecks`). Note that the kit's own record (`2026-12-17-checklist.json`) ran against the
+2026-12-16 records, before PLAN 11's files were recorded, and reports 39 of these 61 as not in the
+record yet; `python3 checklist/check.py` reports all 61 recorded.
 
 The claims now cover X-Wing's and ML-KEM-1024's suites on the specification and on the programs
 (`Privacy/SpecSuites.lean`), their unlinkability for one payment, for `n` payments and with a

@@ -50,7 +50,7 @@ RECORDS = {
     "2026-12-16-wallet-scenarios-2.json": ["wallet/src", "wallet/contracts", "wallet/Cargo.toml", "wallet/Cargo.lock", "chain",
                                          ":(exclude)*.md"],
     "2026-12-16-e2e-2.json": ["wallet/src", "wallet/contracts", "wallet/Cargo.toml", "wallet/Cargo.lock", "chain", ":(exclude)*.md"],
-    "2026-12-16-checklist-3.json": ["checklist", "wallet/src", "wallet/contracts", "wallet/Cargo.toml", "wallet/Cargo.lock", "railgun/src",
+    "2026-12-17-checklist.json": ["checklist", "wallet/src", "wallet/contracts", "wallet/Cargo.toml", "wallet/Cargo.lock", "railgun/src",
                                     "chain", "erc/assets/vectors", "wallet/tests/fixtures", "erc/assets/delivery-descriptor/schema",
                                     ":(exclude)*.md", ":(exclude)checklist/declarations", ":(exclude)checklist/check.py"],
     "2026-12-16-mainnet-monitor-2.json": ["checklist/monitor.py", "checklist/kitlib.py"],

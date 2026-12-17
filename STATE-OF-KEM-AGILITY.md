@@ -1107,17 +1107,20 @@ Rehearse day 0:
     restored from its seed finds its payments (Section 12)
 
 Our companion repository's `checklist/` runs these checks against a protocol's own code, through
-an adapter that answers up to 22 kinds of request, one JSON object per line. Steps 3 to 8, 11 and
-12 are tested through the adapter; steps 2, 9 and 10 are measured from a chain; steps 4, 8, 10 and
+an adapter that answers up to 23 kinds of request, one JSON object per line. Steps 3 to 12 are
+tested through the adapter; steps 2, 9 and 10 are also measured from a chain; steps 4, 8, 10 and
 11 are also checked against descriptors of the protocol's KEMs and suites; and steps 1, 13 and 14
 are declared, with evidence that a script checks for presence only.
 
 A control, the companion wallet with four faults, fails the 9 checks those faults target and
-passes the other 60. The wallet passes all 69 of its checks. The Railgun drill passes all 38 of
+passes the other 65. The wallet passes all 74 of its checks. Each member of the agility part maps
+to checks, profile rules or a declared step, and each of ten mutants of the adapters, which break
+one member each (eight apply to Railgun), fails only checks mapped to that member. The Railgun
+drill passes all 43 of
 its adapter's checks; its declaration leaves step 11 open, since the drill's combiner has no proof
 of IND-CCA or anonymity and FrodoKEM-640 has no seeded inputs or second implementation there, and
 its adapter has no registry or canary operations, so step 7 is declared not applicable and step 12
-open (record `2026-12-16-checklist-3.json`).
+open (record `2026-12-17-checklist.json`).
 
 The kit's descriptors follow a second draft in our companion repository,
 `erc/erc-delivery-descriptor.md`, which puts what a sender needs to deliver a ciphertext to a
@@ -1174,6 +1177,7 @@ it ran at, the command and its inputs, and none is overwritten by a later run.
 | `2026-12-16-vectors-regenerated.json` | `2d0b411` | the conformance vectors regenerated: only their `commit` field changed |
 | `2026-12-16-wallet-scenarios-2.json`, `2026-12-16-e2e-2.json`, `2026-12-16-kem-differential-2.json` | `a2b30ea` | the scenarios, dry run 1 and the differential test again, after the WOTS+ validator, with the same results and gas |
 | `2026-12-16-checklist-3.json` | `b89feab` | the checklist kit again, with the same results |
+| `2026-12-17-checklist.json` | `53b0d63` | the checklist kit with the agility module, ten mutants and claims that name Lean declarations |
 | `2026-12-16-hidden-suite.json` | `0afc608` | envelopes with no suite id, padded: bytes, scan time, checks, and two tests that tell the suites apart |
 | `2026-12-16-wallet-suites-2.json`, `2026-12-16-hidden-suite-2.json` | `13ffd48` | the suites' costs and the hidden-suite measurement again, on an otherwise idle machine |
 | `2026-12-16-delivery-descriptor.json` | `7da2bb4` | the delivery descriptor draft's vectors, ids and invalid cases, checked by two JSON Schema validators |

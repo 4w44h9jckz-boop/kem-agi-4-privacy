@@ -139,7 +139,7 @@ These are steps that a team running a privacy protocol can take now. Section 14.
 `STATE-OF-KEM-AGILITY.md` gives the reasons and the sources; each step here also names the part of
 this repository that shows it, if any. Steps 1 to 3 need no new cryptography. `checklist/` runs the
 checks a program can make for these steps against a protocol's own code, and checks a declaration
-for all fourteen (`bench/results/2026-12-16-checklist-3.json`).
+for all fourteen (`bench/results/2026-12-17-checklist.json`).
 
 Audit what is fixed:
 
@@ -209,7 +209,7 @@ Rehearse day 0:
 | the post | `POST.md` | draft |
 | the delivery descriptor draft: KEM descriptors, delivery profiles with an optional agility part, receivers' parts, and their JSON schemas | `erc/erc-delivery-descriptor.md`, `erc/assets/delivery-descriptor/` | not filed; the kit's 8 KEM descriptors and 3 profiles meet it, each receiver's part matches its address, 20 invalid descriptors are rejected, and two JSON Schema validators agree (`bench/results/2026-12-16-delivery-descriptor.json`, `7da2bb4`) |
 | the KEM agility draft: a core for any privacy protocol (Sections 1 to 9) and an ERC-5564 profile (Section 10) | `erc/erc-agile-kem-suites.md` | not filed |
-| the checklist kit for the fourteen steps | `checklist/` | the wallet passes all 69 of its checks and the Railgun drill all 38 of its adapter's; the control, the wallet with four faults, fails the 9 checks they target and passes the other 60; both declarations pass `check.py`, with the drill's step 11 open (`bench/results/2026-12-16-checklist-3.json`, `b89feab`) |
+| the checklist kit for the fourteen steps | `checklist/` | the wallet passes all 74 of its checks and the Railgun drill all 43 of its adapter's; the control, the wallet with four faults, fails the 9 checks they target and passes the other 65; every member of the agility part maps to checks, profile rules or a declared step, and each of ten mutants that breaks one member (eight apply to Railgun) fails only checks mapped to that member; both declarations pass `check.py`, with the drill's step 11 open, and the KEM descriptors' claims name Lean declarations that the records show on the standard axioms (`bench/results/2026-12-17-checklist.json`, `53b0d63`) |
 
 ### KEMs and their proofs
 
