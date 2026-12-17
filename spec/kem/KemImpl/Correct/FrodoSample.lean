@@ -227,4 +227,72 @@ theorem run_sampleMatrix (p : Params) (hT : ∀ i < p.d, p.T[i]! < 2 ^ 15) (hd :
     unfold State.cell; rw [r4a]; exact I2 j (by omega)
   · rw [State.arr_store, ite_eq_right_iff.mpr (fun h => absurd h.symm ha), r4a]; exact I3 a ha
 
+/-! ## Copies -/
+
+theorem ite_neg' {α : Type} {c : Prop} [Decidable c] (h : ¬c) (a b : α) :
+    (if c then a else b) = b := by simp [h]
+
+theorem run_copyArr (pfx : String) (dst src : Arr) (n dstOff srcOff : Nat) (hds : dst ≠ src)
+    (hd : dstOff + n < 2 ^ 64) (hs : srcOff + n < 2 ^ 64) (σ : State) :
+    (∀ k < n, (run (copyArr pfx dst src n dstOff srcOff) σ).cell dst (dstOff + k) =
+      σ.cell src (srcOff + k)) ∧
+    (∀ j, (j < dstOff ∨ dstOff + n ≤ j) →
+      (run (copyArr pfx dst src n dstOff srcOff) σ).cell dst j = σ.cell dst j) ∧
+    (∀ a, a ≠ dst → (run (copyArr pfx dst src n dstOff srcOff) σ).arr a = σ.arr a) := by
+  have hxi : pfx ++ "x" ≠ pfx ++ "i" := by sne
+  unfold copyArr
+  refine PolyProof.run_forR (pfx ++ "i") _ _ σ n (by omega) rfl
+    (fun m τ => (∀ k < m, τ.cell dst (dstOff + k) = σ.cell src (srcOff + k)) ∧
+      (∀ j, (j < dstOff ∨ dstOff + m ≤ j) → τ.cell dst j = σ.cell dst j) ∧
+      (∀ a, a ≠ dst → τ.arr a = σ.arr a))
+    ⟨fun k hk => by omega, fun _ _ => rfl, fun _ _ => rfl⟩ ?_
+  intro m hm τ ⟨I1, I2, I3⟩
+  rw [run_block_cons, run_block_cons, run_block_nil]
+  have hsrc : ∀ j, τ.cell src j = σ.cell src j := fun j => by unfold State.cell; rw [I3 src hds.symm]
+  have r1 : run (ld (pfx ++ "x") src (v (pfx ++ "i") + .const srcOff.toUInt64))
+      (τ.set (pfx ++ "i") m.toUInt64) =
+      (τ.set (pfx ++ "i") m.toUInt64).set (pfx ++ "x") (σ.cell src (srcOff + m)) := by
+    show State.set _ _ (State.load _ _ _) = _
+    rw [State.load_eq_cell, eval_add, eval_var, State.get_set_self, eval_const, w_add',
+      w_toNat' _ (by omega), cell_set, hsrc, Nat.add_comm]
+  rw [r1]
+  generalize hρ : (τ.set (pfx ++ "i") m.toUInt64).set (pfx ++ "x") (σ.cell src (srcOff + m)) = ρ
+  have ev1 : eval ρ (v (pfx ++ "i") + .const dstOff.toUInt64) = (dstOff + m).toUInt64 := by
+    rw [← hρ, eval_add, eval_var, State.get_set_ne _ _ _ _ hxi, State.get_set_self, eval_const,
+      w_add', Nat.add_comm]
+  have ev2 : eval ρ (v (pfx ++ "x")) = σ.cell src (srcOff + m) := by
+    rw [← hρ, eval_var, State.get_set_self]
+  have hρa : ∀ a, ρ.arr a = τ.arr a := fun a => by rw [← hρ]; rfl
+  show (∀ k < m + 1, (ρ.store dst (eval ρ _) (eval ρ _)).cell dst (dstOff + k) = _) ∧
+    (∀ j, (j < dstOff ∨ dstOff + (m + 1) ≤ j) → (ρ.store dst (eval ρ _) (eval ρ _)).cell dst j = _) ∧
+    (∀ a, a ≠ dst → (ρ.store dst (eval ρ _) (eval ρ _)).arr a = _)
+  rw [ev1, ev2]
+  have ht : (dstOff + m).toUInt64.toNat = dstOff + m := w_toNat' _ (by omega)
+  refine ⟨fun k hk => ?_, fun j hj => ?_, fun a ha => ?_⟩
+  · rw [State.cell_store_self, ht]
+    by_cases hkm : k = m
+    · subst hkm; simp
+    · rw [ite_neg' (by omega)]; unfold State.cell; rw [hρa]; exact I1 k (by omega)
+  · rw [State.cell_store_self, ht, ite_neg' (by omega)]; unfold State.cell; rw [hρa]
+    exact I2 j (by omega)
+  · rw [State.arr_store, ite_neg' (fun h => ha h.symm), hρa]; exact I3 a ha
+
+theorem wv_copyArr (pfx : String) (dst src : Arr) (n dstOff srcOff : Nat) (y : Var)
+    (hy : y ∈ (copyArr pfx dst src n dstOff srcOff).wv) : y = pfx ++ "i" ∨ y = pfx ++ "x" := by
+  simp [copyArr, forR, Stmt.wv, Stmt.wv_block, ld, st] at hy
+  exact hy
+
+/-- A copy in byte form. -/
+theorem bytes_copyArr (pfx : String) (dst src : Arr) (n dstOff srcOff : Nat) (hds : dst ≠ src)
+    (hd : dstOff + n < 2 ^ 64) (hs : srcOff + n < 2 ^ 64) (σ : State) :
+    bytesOf (run (copyArr pfx dst src n dstOff srcOff) σ) dst dstOff n = bytesOf σ src srcOff n := by
+  have h := (run_copyArr pfx dst src n dstOff srcOff hds hd hs σ).1
+  unfold bytesOf; congr 1; apply Array.ext (by simp) (fun i h1 _ => ?_)
+  simp only [Array.getElem_ofFn]; rw [h i (by simpa using h1)]
+
+theorem isBytes_copyArr (pfx : String) (dst src : Arr) (n dstOff srcOff : Nat) (hds : dst ≠ src)
+    (hd : dstOff + n < 2 ^ 64) (hs : srcOff + n < 2 ^ 64) (σ : State) (hb : IsBytes σ src srcOff n) :
+    IsBytes (run (copyArr pfx dst src n dstOff srcOff) σ) dst dstOff n := by
+  intro i hi; rw [(run_copyArr pfx dst src n dstOff srcOff hds hd hs σ).1 i hi]; exact hb i hi
+
 end KemImpl.Correct.FrodoProof
