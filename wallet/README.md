@@ -1,17 +1,23 @@
 # wallet: KEM swaps in a stealth-address wallet
 
-A Rust crate that mirrors `spec/lean/PQSAP.lean`: a `Kem` trait, the stealth address protocol
-(SAP) written once over it, a suite registry, and the envelope
-`suite_id || kem_ciphertext || view_tag || sealed_note`. It is the reference implementation of
-`erc/erc-agile-kem-suites.md` as of `1fd883a`, and it runs eight scenarios of a KEM swap
-([Scenarios](#scenarios)) on a local chain (`chain/`) with ERC-5564's announcer, ERC-6538's
-registry and EIP-8141 frame transactions.
+## TLDR;
 
-The crate is tested against Lean's trace of the model, the conformance vectors and other KEM
-implementations ([Results](#results)). The proofs it relies on are about the model (`spec/lean/`)
-and about the Lean programs that its KEM code, `kem-ct`, is printed from (`spec/kem/`); Results
-also covers the proofs of the code the suites ran before. `cargo test --release` in `wallet/` runs
-the tests; [Run](#run) lists the rest. `background/glossary.md` defines the terms.
+In this README we describe `wallet/`, a Rust crate that mirrors `spec/lean/PQSAP.lean`: a `Kem`
+trait, the stealth address protocol (SAP) written once over it, a suite registry, and the envelope
+`suite_id || kem_ciphertext || view_tag || sealed_note`. It is the reference implementation of
+`erc/erc-agile-kem-suites.md` as of `1fd883a`.
+
+We TL;DR:
+- run eight scenarios of a KEM swap ([Scenarios](#scenarios)) on a local chain (`chain/`) with
+  ERC-5564's announcer, ERC-6538's registry and EIP-8141 frame transactions
+- test the crate against Lean's trace of the model, the conformance vectors and other KEM
+  implementations ([Results](#results))
+- list the proofs it relies on, about the model (`spec/lean/`) and about the Lean programs that its
+  KEM code, `kem-ct`, is printed from (`spec/kem/`), and cover in Results the proofs of the code
+  the suites ran before
+
+`cargo test --release` in `wallet/` runs the tests, and [Run](#run) lists the rest.
+`background/glossary.md` defines the terms.
 
 ## How it mirrors the specification
 
@@ -72,7 +78,7 @@ Records from then are labeled round-3.
 
 The draft split at `362d162` into a core (Sections 1 to 9) and an ERC-5564 profile (Section 10),
 moving text without changing what the crate implements. The section numbers below are the new
-ones; the conformance vectors keep the old ones in their headers.
+ones, while the conformance vectors keep the old ones in their headers.
 
 | Section | What the crate does |
 |---|---|
@@ -106,7 +112,8 @@ vectors extracted by `scripts/xwing_draft_vectors.py`).
 
 The conformance vectors in `erc/assets/vectors/` come from `cargo run --release --bin vectors` at
 `1f12ffc`, and `tests/vectors.rs` recomputes them. Regenerated at `2d0b411`, they changed only in
-their `commit` field (`2026-12-16-vectors-regenerated.json`), so they stay as generated at `1f12ffc`.
+their `commit` field (`2026-12-16-vectors-regenerated.json`), so they stay as generated at
+`1f12ffc`.
 
 ## Run
 
@@ -134,14 +141,15 @@ python3 wallet/scripts/jazzline_proofs.py               # bench/results/<date>-j
 
 `scenarios` starts a fresh `chain/devnode.py` per scenario, and scenario numbers given as
 arguments run alone. `differential.py` reruns Lean's trace and compares. Every command builds the
-default registry; `--features candidate` adds the candidate for local experiments, and its records
+default registry. `--features candidate` adds the candidate for local experiments, and its records
 are not the ERC's. Keys come from `PQSAP_RUN_SEED` (64 hex digits) or are random, and are never
 printed or recorded.
 
 ## Results
 
-The numbers come from these records in `bench/results/`, on shared Xeons at 2.1 GHz (2.3 GHz for
-the `2026-12-11-*` records, `2026-12-15-kem-ct-rust.json` and `2026-12-03-libcrux-mlkem-fstar-checked-admits.json`):
+We take the numbers from these records in `bench/results/`, on shared Xeons at 2.1 GHz (2.3 GHz
+for the `2026-12-11-*` records, `2026-12-15-kem-ct-rust.json` and
+`2026-12-03-libcrux-mlkem-fstar-checked-admits.json`):
 
 | Record | Commit | What |
 |---|---|---|
@@ -194,8 +202,8 @@ records before them (the scenarios, the behavior tests and the end-to-end run of
 The specification's one hypothesis, that decapsulating an honest encapsulation returns the
 encapsulated secret, held on all 10^4 random cases for each suite
 (`2026-12-16-wallet-suites.json`), and for the candidate in `2026-11-30-wallet-suites-5.json`.
-That is evidence and not a proof: ML-KEM and FrodoKEM have small decryption failure
-probabilities, which the specification's perfect correctness leaves out.
+Note that this is evidence only: ML-KEM and FrodoKEM have small decryption failure probabilities,
+which the specification's perfect correctness leaves out.
 
 The differential trace runs the specification's toy suites through the crate's generic SAP and
 pool code on 364 fixed inputs, and prints what Lean's `#eval` prints for the same inputs
@@ -215,8 +223,8 @@ Jazzline's and libcrux-kem's X-Wing (with the suite's checks) on all 1,001, and 
 ML-KEM-768 the same as libcrux's on all 1,000 (`kem-differential-4.json` is the run with Jazzline's
 X-Wing and SymCrypt's ML-KEM-1024 as the subjects, `-3` with libcrux-kem's X-Wing, `-2` with
 libcrux's ML-KEM-1024 too).
-- each refuses an ML-KEM key that fails FIPS 203's modulus check, as the wallet's KEM does.
-  BoringSSL imports such an X-Wing key and refuses it when it encapsulates; noble refuses at
+- each refuses an ML-KEM key that fails FIPS 203's modulus check, as the wallet's KEM does, while
+  BoringSSL imports such an X-Wing key and refuses it when it encapsulates, and noble refuses at
   encapsulation
 - for X-Wing, BoringSSL and noble fail on a ciphertext whose X25519 part is the all-zero point and
   refuse to encapsulate to a key whose X25519 part is, as the suite does with its own checks
@@ -257,9 +265,8 @@ Even where the check passes, the proofs do not connect the public API to FIPS 20
   computes SHA-3
 - the specification is libcrux's, written by hand in F*, and was not compared with FIPS 203 here
 
-The candidate's ML-KEM-768, and suite `0x01`'s until it moved to Jazzline at `9b82cf2`, are
-therefore tested, by the conformance vectors and the differential test, and not verified end to
-end.
+Thus the candidate's ML-KEM-768, and suite `0x01`'s until it moved to Jazzline at `9b82cf2`, are
+tested, by the conformance vectors and the differential test, and are not verified end to end.
 
 Suites `0x01` and `0x03` take X-Wing and ML-KEM-1024 from `kem-ct` (`spec/kem/rust`), since
 `c233c93`: Rust that `lake exe emit-rust` prints from spec/kem's constant-time programs, the same
@@ -282,20 +289,21 @@ on Lean's three standard axioms only):
   `spec/kem/KemImpl/Correct/MLKEMChecks.lean`)
 
 It does not prove that the printer and rustc keep the programs' meaning and trace. That the Rust
-computes ML-KEM and X-Wing, and keeps the trace, is tested (`bench/results/2026-12-15-kem-ct-rust.json`, and
-`spec/kem/rust/README.md`): NIST's ACVP vectors and liboqs's, draft-06's X-Wing vectors, 1,000
-random rounds per KEM against libcrux, valgrind's memcheck with the secret inputs marked undefined,
-and the same tests built for wasm32-wasip1. Here, the tests compare it with SymCrypt's ML-KEM-1024
-and with Jazzline's and libcrux-kem's X-Wing, and `kemdiff` with Go, BoringSSL and noble.
+computes ML-KEM and X-Wing, and keeps the trace, is tested
+(`bench/results/2026-12-15-kem-ct-rust.json`, and `spec/kem/rust/README.md`): NIST's ACVP vectors
+and liboqs's, draft-06's X-Wing vectors, 1,000 random rounds per KEM against libcrux, valgrind's
+memcheck with the secret inputs marked undefined, and the same tests built for wasm32-wasip1. Here,
+the tests compare it with SymCrypt's ML-KEM-1024 and with Jazzline's and libcrux-kem's X-Wing, and
+`kemdiff` with Go, BoringSSL and noble.
 
-That is a trade. SymCrypt's code has a Lean proof that it computes FIPS 203, and Jazzline's an
-EasyCrypt proof that it computes X-Wing; `kem-ct` has a Lean proof that the programs it is printed
-from compute both, and the step from those programs to Rust is tested. SymCrypt's proofs say nothing
-about timing, and Jazzline's three theorems are about the values computed; `kem-ct`'s programs are
-proved constant time, on the receiver's key too, in the language they are written in. It is also
-slower: scanning an entry that is not the receiver's takes 7 times as long for X-Wing and 2.7 times
-for ML-KEM-1024 (below). The suites ran SymCrypt's and Jazzline's code before `c233c93`; the tests
-and `kemdiff` still run both.
+Note that this is a trade-off. SymCrypt's code has a Lean proof that it computes FIPS 203, and
+Jazzline's an EasyCrypt proof that it computes X-Wing, while `kem-ct` has a Lean proof that the
+programs it is printed from compute both, and the step from those programs to Rust is tested. On the
+other hand, SymCrypt's proofs say nothing about timing, and Jazzline's three theorems are about the
+values computed, while `kem-ct`'s programs are proved constant time, on the receiver's key too, in
+the language they are written in. It is also slower: scanning an entry that is not the receiver's
+takes 7 times as long for X-Wing and 2.7 times for ML-KEM-1024 (below). The suites ran SymCrypt's
+and Jazzline's code before `c233c93`; the tests and `kemdiff` still run both.
 
 Before `c233c93`, suite `0x03` took ML-KEM-1024 from SymCrypt's Rust code
 (`src/suites/symcrypt.rs`), at commit `c2e575a` of its feature/verifiedcrypto branch. SymCrypt's
@@ -376,7 +384,7 @@ the result to the assembly. `scripts/jazzline_proofs.py` re-ran what it could
 - reading the files, the theories the correctness proof loads leave 59 lemmas unproved, all in the
   AVX2 Keccak proofs and ML-KEM's use of them, and state 94 axioms
 
-So suite `0x01` ran code whose proofs are published but could not be re-checked here, tested by
+Thus suite `0x01` ran code whose proofs are published but could not be re-checked here, tested by
 both drafts' vectors, by libcrux in process, and by BoringSSL and noble-post-quantum.
 
 Scan time per announcement entry (median; parse, decapsulate, bind, derive the view tag, and on a
@@ -391,8 +399,9 @@ match derive the stealth address and open the note):
 | the candidate, salted FrodoKEM (`2026-11-30-wallet-suites-5.json`) | 453 us | 561 us |
 | the candidate, round-3 FrodoKEM (`2026-11-30-wallet-suites-3.json`) | 480 us | 584 us |
 
-The `kem-ct` rows are from `2026-12-16-wallet-suites-2.json`, at `13ffd48`; at `c3eeb13` they were
-727 and 851 us for X-Wing and 308 and 397 us for ML-KEM-1024 (`2026-12-16-wallet-suites.json`). At `c233c93`, before
+The `kem-ct` rows are from `2026-12-16-wallet-suites-2.json`, at `13ffd48`. At `c3eeb13` they were
+727 and 851 us for X-Wing and 308 and 397 us for ML-KEM-1024 (`2026-12-16-wallet-suites.json`). At
+`c233c93`, before
 `2f5b88c` and `c722a44` put `kem-ct`'s barriers on secret values only, they were 1,338 us and
 1,451 us for X-Wing, and 619 us and 732 us for ML-KEM-1024 (`2026-12-11-wallet-suites.json`, on a
 2.3 GHz machine).
@@ -421,52 +430,52 @@ and expands its 4x4 matrix. With libcrux's ML-KEM-1024 the same scan took 38 us 
 Every check passes. Gas varies by up to about 200 between runs, with the zero bytes of random
 keys and ciphertexts.
 
-1. A payment under X-Wing, scanned and spent. Registering an entry listing X-Wing then ML-KEM-1024
-   (2,825 bytes) cost 9,996,612 gas, almost all of it EIP-8037 state gas; with the candidate as the
-   second suite, 12,061 bytes and 41,929,926 gas (`wallet-scenarios-4.json`). Paying, a transfer
-   plus the announcement, cost 255,862 gas.
-2. Deny X-Wing, fall back. The sender paid under ML-KEM-1024: 266,831 gas and a 1,591-byte
+1. a payment under X-Wing, scanned and spent: registering an entry listing X-Wing then
+   ML-KEM-1024 (2,825 bytes) cost 9,996,612 gas, almost all of it EIP-8037 state gas, and with the
+   candidate as the second suite, 12,061 bytes and 41,929,926 gas (`wallet-scenarios-4.json`).
+   Paying, a transfer plus the announcement, cost 255,862 gas
+2. deny X-Wing, fall back: the sender paid under ML-KEM-1024, for 266,831 gas and a 1,591-byte
    envelope with a 5-byte note. The receiver's nonce and entry were unchanged, it found the new
    payment and the earlier X-Wing one, and with both suites denied the sender refused to pay. Under
    the candidate the step cost 731,912 gas and a 10,863-byte envelope with the salted FrodoKEM
    (`wallet-scenarios-4.json`), and 729,864 gas and 10,831 bytes with round-3
-   (`wallet-scenarios-2.json`).
-3. A new suite. Commit `ce9b5f1` adds ML-KEM-1024 in two files: the new `suites/mlkem1024.rs` (74
+   (`wallet-scenarios-2.json`)
+3. a new suite: commit `ce9b5f1` adds ML-KEM-1024 in two files, the new `suites/mlkem1024.rs` (74
    lines, the `Kem` implementation and its correctness test) and one line of the suite list. A
    receiver listing it first was paid, found the payment and spent it. The scenario finds that
-   commit as the one that added the suite's module.
-4. A relabeled envelope. An X-Wing envelope re-announced as `0x03` or an unknown id is not found;
-   between registered suites the relabel fails at parsing, since the lengths differ.
+   commit as the one that added the suite's module
+4. a relabeled envelope: an X-Wing envelope re-announced as `0x03` or an unknown id is not found,
+   and between registered suites the relabel fails at parsing, since the lengths differ.
    `tests/relabel.rs` isolates the KDF binding with two suites that share a key pair and a format
-   (`0x01` and `0x7e`): the SAP's check refuses the relabel. In a control without the binding, the
-   relabeled envelope passes and is reported as a payment with an invalid note.
-5. A canary. A challenge ciphertext under X-Wing went on chain with the keccak256 of its secret. A
+   (`0x01` and `0x7e`), and the SAP's check refuses the relabel. In a control without the binding,
+   the relabeled envelope passes and is reported as a payment with an invalid note
+5. a canary: a challenge ciphertext under X-Wing went on chain with the keccak256 of its secret. A
    wrong secret does not claim it. The right one put X-Wing on every watching wallet's deny list,
    from the chain alone, and their next payment used the second suite. Each wallet trusts one
-   poster (N = 1), which keeps its key as the stand-in for a break; behavior tests B and C use
-   N = 3.
-6. A stealth frame account. The entry lists spending scheme `0x02` before `0x01`, so the sender
+   poster (N = 1), which keeps its key as the stand-in for a break, while behavior tests B and C
+   use N = 3
+6. a stealth frame account: the entry lists spending scheme `0x02` before `0x01`, so the sender
    paid the undeployed EIP-8141 account, and the receiver found the payment under `0x02`. One frame
    transaction, paid by the account, deployed it, verified the stealth key, rotated the signing key
-   and wrote the new ERC-6538 entry (X-Wing then ML-KEM-1024, 2,825 bytes): 10,181,680 gas, against
-   10,240,112 as three frame transactions, 58,432 saved. With the candidate's 10.8 KB entry it was
-   37,901,501 gas (`wallet-scenarios-4.json`). Two forged `registerKeysOnBehalf` calls, signed by
-   the rotated-out key and by an unrelated key, were mined and reverted with
-   `ERC6538Registry__InvalidSignature`: the account answered `0xffffffff` to EIP-1271, while the
+   and wrote the new ERC-6538 entry (X-Wing then ML-KEM-1024, 2,825 bytes), for 10,181,680 gas
+   against 10,240,112 as three frame transactions, 58,432 saved. With the candidate's 10.8 KB entry
+   it was 37,901,501 gas (`wallet-scenarios-4.json`). Two forged `registerKeysOnBehalf` calls,
+   signed by the rotated-out key and by an unrelated key, were mined and reverted with
+   `ERC6538Registry__InvalidSignature`, since the account answered `0xffffffff` to EIP-1271. The
    current key's signature was accepted through the same path. The validation prefix (deploy, then
-   self-verify) meets the EIP's public-mempool structural rules: 92,800 of 100,000 execution gas
-   and 400,000 of 500,000 state gas.
-7. (optional) A canary in the account's validation. Once the secp256k1 canary was claimed, the
+   self-verify) meets the EIP's public-mempool structural rules, with 92,800 of 100,000 execution
+   gas and 400,000 of 500,000 state gas
+7. (optional) a canary in the account's validation: once the secp256k1 canary was claimed, the
    account's VERIFY frame refused its ECDSA-signed transaction, and the chain rejected it
    (`FrameTransactionExecutionError: VERIFY frame failed`). The canary read is storage outside
    `tx.sender`, so by the EIP's mempool rules the public mempool must reject such a transaction,
    and the check fits only a private mempool or the account's own storage. EELS has no mempool, so
-   this part is read from the EIP's text.
-8. No public-key encryption (POST.md, "When no PKE is left"). Alice and Bob shared a seed once.
+   this part is read from the EIP's text
+8. no public-key encryption (POST.md, "When no PKE is left"): Alice and Bob shared a seed once.
    Payment `i` went to Alice's spending key tweaked by `PRF(k_AB, "tweak", i)`, so only she can
    spend it. Four payments went to indices 0 and 7 under the first seed, then 0 and 19 under the
-   next; a 20-address gap-limit scan found each (44 ms, 306 ms, 44 ms and 836 ms of balance reads),
-   and Alice swept it with her spending key plus the tweak.
+   next. A 20-address gap-limit scan found each (44 ms, 306 ms, 44 ms and 836 ms of balance reads),
+   and Alice swept it with her spending key plus the tweak
    - two payments carried a memo in their calldata, sealed under `PRF(k_AB, "memo", i)`: 26 and 27
      bytes, which Alice opened. A payment cost 204,600 gas, or about 205,000 with a memo. Nothing
      was announced and no public-key ciphertext was published
@@ -482,10 +491,10 @@ keys and ciphertexts.
 `cargo run --release --bin e2e` takes one receiver through every step on one chain and one wallet
 state, with the Railgun legs (`railgun/e2e-leg.mjs`) on the same chain.
 `bench/results/2026-12-16-e2e-2.json` (`a2b30ea`, clean worktree) records all 19 checks passing, in
-48 seconds. Railgun's sender pays from the suite list the receiver delivers off chain, after checking
-it against the 31-byte commitment in the receiver's address (`railgun/README.md`, scenario 7);
-`2026-11-30-e2e-4.json` at `ced7eea` ran before that, and `2026-12-01-e2e.json` at `4decb07` was the
-first run with it.
+48 seconds. Railgun's sender pays from the suite list the receiver delivers off chain, after
+checking it against the 31-byte commitment in the receiver's address (`railgun/README.md`, scenario
+7); `2026-11-30-e2e-4.json` at `ced7eea` ran before that, and `2026-12-01-e2e.json` at `4decb07` was
+the first run with it.
 
 | Step | What happened |
 |---|---|
@@ -507,7 +516,8 @@ The 27 checks of `2026-12-16-erc-behaviour-tests.json` (`c3eeb13`) ran before E'
 - A, an entry changed after an ECDSA-break notice without surviving authentication: each forged
   change, a new key written with the broken key and then a removal leaving only X-Wing, pauses
   payments. When the registry shows the trusted entry again, payments resume, and the forger never
-  got one. The earlier `2026-11-30-erc-behaviour-tests.json` ran `ade613c`'s rule, which accepted removals
+  got one. The earlier `2026-11-30-erc-behaviour-tests.json` ran `ade613c`'s rule, which accepted
+  removals
 - B, one of three canaries claimed by its own poster: no wallet denies the suite, and senders
   still pay under it
 - C, all three claimed: every wallet denies the suite; the rest of the wallet state, the account
@@ -597,15 +607,15 @@ The VERIFY frames also keep the EIP's validation trace rules as `chain/devnode.p
 they read only the account's own storage (slots 1 and 0), their GAS opcodes stand right before a
 DELEGATECALL, and the trace found no violation in the WOTS+ run's three validation prefixes.
 
-So the rotation fits one frame transaction, and verification fits the VERIFY frame for every
+Thus the rotation fits one frame transaction, and verification fits the VERIFY frame for every
 digest but a fraction of 6.6e-29, which the wallet steers around before signing. This is the
 devnode's reading of the EIP, at execution-specs `21f50fe`; no client mempool has run it.
 
 ### What would show the claim wrong
 
-The claim, and what would show it wrong, were fixed before the work: swapping the KEM needs only
-the new suite's KEM and its correctness test, with the SAP code and its checked proof unchanged,
-and falling back needs no transaction from the receiver.
+We fixed the claim, and what would show it wrong, before the work. The claim is that swapping the
+KEM needs only the new suite's KEM and its correctness test, with the SAP code and its checked
+proof unchanged, and that falling back needs no transaction from the receiver.
 
 | Would show it wrong | Result |
 |---|---|
