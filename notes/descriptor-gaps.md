@@ -30,7 +30,7 @@ A profile with one part is written as today's single notification.
 
 ## 2. A channel part
 
-Today a profile has exactly one of `kem` and `agility`. ERC-WWWW's memos have no KEM: each payment
+Today a profile has either `kem` or `agility`. ERC-WWWW's memos have no KEM: each payment
 secret is `SHA256("pq-stealth/pairwise-payment/v1" || k_pairwise || u128be(i))` for a 32-byte
 channel key and a counter, and the announcement carries only the one-byte view tag.
 
