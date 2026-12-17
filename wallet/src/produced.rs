@@ -219,11 +219,21 @@ impl Produced {
         let logs = |addr: &Address, topic0: &[u8]| {
             rpc.logs(json!({ "address": hex0x(addr), "fromBlock": format!("{from:#x}"), "toBlock": format!("{to:#x}"), "topics": [hex0x(topic0)] }))
         };
+        let announcements = logs(announcer, Announcement::SIGNATURE_HASH.as_slice());
+        let entries = logs(registry, StealthMetaAddressSet::SIGNATURE_HASH.as_slice());
+        self.take(announcements, entries, place);
+        self.spent += t.elapsed();
+        to
+    }
+
+    /// Items from Announcement and StealthMetaAddressSet logs in the eth_getLogs format, in the
+    /// chain's order.
+    fn take(&mut self, announcements: Vec<Value>, entries: Vec<Value>, place: &dyn Fn(&str) -> String) {
         let topics = |l: &Value| -> Vec<FixedBytes<32>> {
             l["topics"].as_array().unwrap().iter().map(|t| FixedBytes::<32>::from_slice(&unhex(t.as_str().unwrap()))).collect()
         };
         let mut found: Vec<(u64, u64, Value)> = vec![];
-        for l in logs(announcer, Announcement::SIGNATURE_HASH.as_slice()) {
+        for l in announcements {
             let ev = Announcement::decode_raw_log(topics(&l), &unhex(l["data"].as_str().unwrap())).expect("an Announcement log");
             let tx = l["transactionHash"].as_str().unwrap();
             let default = if ev.schemeId == U256::from(SCHEME_ID) { "valid" } else { "outside" };
@@ -232,7 +242,7 @@ impl Produced {
             let it = self.item(tx, &place(tx), it, wallet_announcement(ev.schemeId, &ev.ephemeralPubKey, &ev.metadata), default);
             found.push((qty(&l["blockNumber"]) as u64, qty(&l["logIndex"]) as u64, it));
         }
-        for l in logs(registry, StealthMetaAddressSet::SIGNATURE_HASH.as_slice()) {
+        for l in entries {
             let ev = StealthMetaAddressSet::decode_raw_log(topics(&l), &unhex(l["data"].as_str().unwrap())).expect("a StealthMetaAddressSet log");
             let tx = l["transactionHash"].as_str().unwrap();
             let default = if ev.schemeId == U256::from(SCHEME_ID) { "valid" } else { "outside" };
@@ -243,8 +253,33 @@ impl Produced {
         }
         found.sort_by_key(|(b, i, _)| (*b, *i));
         self.items.extend(found.into_iter().map(|x| x.2));
+    }
+
+    /// Runs `run`, a scenario that starts its own chain and drops it before it returns, with
+    /// the chain's log tap on: chain/devnode.py appends every mined log to the file env
+    /// `PQSAP_DEVNODE_LOGS` names, and a node inherits the variable when the scenario starts
+    /// it. Then reads the file's Announcement and StealthMetaAddressSet logs, of any emitter
+    /// and any schemeId, as `chain_by_tx` reads the chain's, and deletes the file.
+    pub fn tap<T>(&mut self, place: &str, run: impl FnOnce() -> T) -> T {
+        const VAR: &str = "PQSAP_DEVNODE_LOGS";
+        let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
+        let path = std::env::temp_dir().join(format!("pqsap-logs-{}-{nanos}.jsonl", std::process::id()));
+        assert!(std::env::var_os(VAR).is_none(), "{VAR} is already set");
+        std::env::set_var(VAR, &path);
+        let out = run();
+        std::env::remove_var(VAR);
+        let t = Instant::now();
+        let text = std::fs::read_to_string(&path).unwrap_or_default();
+        let _ = std::fs::remove_file(&path);
+        let logs: Vec<Value> = text.lines().map(|l| serde_json::from_str(l).expect("a log line")).collect();
+        let with = |topic0: &[u8]| -> Vec<Value> {
+            logs.iter().filter(|l| l["topics"][0].as_str() == Some(hex0x(topic0).as_str())).cloned().collect()
+        };
+        let announcements = with(Announcement::SIGNATURE_HASH.as_slice());
+        let entries = with(StealthMetaAddressSet::SIGNATURE_HASH.as_slice());
+        self.take(announcements, entries, &|_| place.to_string());
         self.spent += t.elapsed();
-        to
+        out
     }
 
     /// `chain_by_tx` with every transaction in one scenario or test.

@@ -24,6 +24,11 @@ TOP = ("spec/", "wallet/", "erc/", "bench/", "audit/", "chain/", "railgun/", "ba
 PROOFS = [":(exclude)spec/kem/KemImpl/Correct", ":(exclude)spec/kem/KemSpec/Refine.lean",
           ":(exclude)spec/kem/KemSpec/FrodoRefine.lean", ":(exclude)spec/kem/CT/Logic.lean"]
 
+# the experiment binaries' profile reading (PLAN 12.3): only the scenarios, erc_behaviours and e2e
+# binaries compile it, and only railgun/scenarios.js, baseline.js and e2e-leg.mjs load profiles.js
+READBACK = [":(exclude)wallet/src/bin/scenarios.rs", ":(exclude)wallet/src/bin/erc_behaviours.rs",
+            ":(exclude)wallet/src/bin/e2e.rs", ":(exclude)wallet/src/produced.rs"]
+
 # record: the files it ran on, relative to the repository root (the spec/kem sets as in spec/kem/check.py;
 # spec/kem/rust/wasm_record.py writes its own record and is read by neither record.py nor the crate)
 RECORDS = {
@@ -37,12 +42,12 @@ RECORDS = {
     "2026-12-11-kem-loop-bounds-2.json": ["spec/kem/analysis/bounds.py", "spec/kem/KemImpl", *PROOFS],
     "2026-12-10-kem-constants.json": ["spec/kem/analysis/constants.py", "spec/kem/KemSpec", *PROOFS],
     "2026-12-16-kem-differential-2.json": ["wallet/src", "wallet/diff", "wallet/scripts", "wallet/Cargo.toml",
-                                         "wallet/Cargo.lock", "spec/kem/rust/src"],
-    "2026-12-16-wallet-suites-2.json": ["wallet/src", "wallet/Cargo.toml", "wallet/Cargo.lock", "spec/kem/rust/src"],
+                                         "wallet/Cargo.lock", "spec/kem/rust/src", *READBACK],
+    "2026-12-16-wallet-suites-2.json": ["wallet/src", "wallet/Cargo.toml", "wallet/Cargo.lock", "spec/kem/rust/src", *READBACK],
     "2026-12-16-wallet-cargo-test-2.json": ["wallet/src", "wallet/tests", "wallet/Cargo.toml", "wallet/Cargo.lock",
                                           "spec/kem/rust/src", "erc/assets/vectors", ":(exclude)*.md"],
     "2026-12-16-vectors-regenerated.json": ["wallet/src", "wallet/Cargo.toml", "wallet/Cargo.lock", "spec/kem/rust/src",
-                                            "erc/assets/vectors", ":(exclude)*.md"],
+                                            "erc/assets/vectors", ":(exclude)*.md", *READBACK],
     "2026-12-16-differential-trace.json": ["spec/lean/PQSAP.lean", "spec/lean/Trace.lean", "wallet/src/toy.rs",
                                            "wallet/src/sap.rs", "wallet/src/kem.rs", "wallet/scripts/differential.py"],
     "2026-12-16-erc-behaviour-tests-2.json": ["wallet/src", "wallet/contracts", "wallet/Cargo.toml", "wallet/Cargo.lock", "chain",
@@ -53,12 +58,12 @@ RECORDS = {
     "2026-12-17-checklist.json": ["checklist", "wallet/src", "wallet/contracts", "wallet/Cargo.toml", "wallet/Cargo.lock", "railgun/src",
                                     "chain", "erc/assets/vectors", "wallet/tests/fixtures", "erc/assets/delivery-descriptor/schema",
                                     ":(exclude)*.md", ":(exclude)checklist/declarations", ":(exclude)checklist/check.py",
-                                    ":(exclude)checklist/experiments"],
+                                    ":(exclude)checklist/experiments", ":(exclude)railgun/src/profiles.js", *READBACK],
     "2026-12-17-mainnet-monitor.json": ["checklist/monitor.py", "checklist/kitlib.py"],
     "2026-12-17-delivery-descriptor.json": ["checklist/kitlib.py", "checklist/descriptors", "erc/assets/delivery-descriptor",
                                             "erc/assets/vectors/meta_address.json", ":(exclude)*.md"],
     "2026-12-16-hidden-suite-2.json": ["bench/hidden-suite", "wallet/src", "wallet/Cargo.toml", "wallet/Cargo.lock",
-                                     "spec/kem/rust/src", ":(exclude)*.md"],
+                                     "spec/kem/rust/src", ":(exclude)*.md", *READBACK],
 }
 
 failed = []

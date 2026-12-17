@@ -9,7 +9,8 @@
 //!
 //! The record also names the delivery profile the wallet's payments run under and lists
 //! every announcement and registry entry of the run, read back from the chain at its end
-//! (wallet/src/produced.rs), for checklist/experiments/check.py.
+//! (wallet/src/produced.rs), then the envelopes and addresses the Railgun legs list under
+//! Railgun's profiles, for checklist/experiments/check.py.
 //!
 //! Usage: cargo run --release --bin e2e
 
@@ -83,9 +84,17 @@ fn railgun_leg(url: &str, step: &str, seed: &[u8; 32], state_dir: &std::path::Pa
     Some(v)
 }
 
-fn record_railgun(r: &mut Run, what: &str, leg: Option<Value>) {
+/// Records a Railgun leg's checks and transactions in step `r`, and moves the bytes it produced
+/// (its `produced` items) to `legs`, for the record's `produced` list.
+fn record_railgun(r: &mut Run, what: &str, leg: Option<Value>, legs: &mut Vec<Value>) {
     match leg {
-        Some(v) => {
+        Some(mut v) => {
+            if let Some(Value::Array(items)) = v.as_object_mut().and_then(|o| o.remove("produced")) {
+                legs.extend(items);
+            }
+            if let Some(o) = v.as_object_mut() {
+                o.remove("profiles");
+            }
             let pass = v["pass"] == true;
             r.check(what, pass, v.clone());
             if let Some(txs) = v["transactions"].as_array() {
@@ -100,6 +109,7 @@ fn main() {
     let seed = run_seed();
     let t0 = Instant::now();
     let mut e = E2e { steps: vec![], cur: None };
+    let mut legs: Vec<Value> = vec![];
 
     // Accounts and the receiver's frame account (signer K0).
     let k0 = account(&seed, "receiver signing key 0");
@@ -140,7 +150,7 @@ fn main() {
             json!({ "entry_bytes": entry0.len(), "frames": frame_receipts(&m) }));
     r.check("both suites are already in the wallet", suites_at_prepare.contains(&XWING) && suites_at_prepare.contains(&SECOND), json!({ "suites": suites_at_prepare }));
     let rg = railgun_leg(&node.url, "prepare", &seed, &state_dir);
-    record_railgun(r, "Railgun deployed on the same chain; the receiver's Railgun wallet lists the X-Wing-like hybrid and the second suite", rg);
+    record_railgun(r, "Railgun deployed on the same chain; the receiver's Railgun wallet lists the X-Wing-like hybrid and the second suite", rg, &mut legs);
     let code_after_prepare: Vec<(Address, Vec<u8>)> = [c.announcer, c.registry, c.pay, c.canary, receiver_account].iter().map(|a| (*a, rpc.code(a))).collect();
     let block_after_prepare = rpc.block_number();
     r.measure("wallet_state", json!([wallet_state("receiver", &receiver), wallet_state("sender a", &sender_a), wallet_state("sender b", &sender_b)]));
@@ -155,7 +165,7 @@ fn main() {
     let spend1 = spend(&rpc, p1.as_ref().unwrap(), &account(&seed, "faucet").address).unwrap();
     r.tx("receiver spends it", &spend1);
     r.check("SAP: spend succeeds", spend1.status, json!({}));
-    record_railgun(r, "Railgun: a transfer under the X-Wing-like hybrid, proved, mined, found and spent", railgun_leg(&node.url, "pay", &seed, &state_dir));
+    record_railgun(r, "Railgun: a transfer under the X-Wing-like hybrid, proved, mined, found and spent", railgun_leg(&node.url, "pay", &seed, &state_dir), &mut legs);
 
     // ---------------------------------------------------------------- detect
     let r = e.step("detect");
@@ -187,7 +197,7 @@ fn main() {
     r.check("no receiver transaction and no contract change",
             rpc.nonce(&receiver_account) == nonce_before && lookup_bytes(&rpc, &c, &receiver_account) == entry_before && code_now == code_after_prepare,
             json!({ "receiver_nonce": nonce_before }));
-    record_railgun(r, "Railgun: the post-quantum half switched to FrodoKEM-640, with no contract or circuit change", railgun_leg(&node.url, "switch", &seed, &state_dir));
+    record_railgun(r, "Railgun: the post-quantum half switched to FrodoKEM-640, with no contract or circuit change", railgun_leg(&node.url, "switch", &seed, &state_dir), &mut legs);
 
     // ---------------------------------------------------------------- migrate
     let r = e.step("migrate");
@@ -258,6 +268,7 @@ fn main() {
         .collect();
     let mut p = Produced::default();
     p.chain_by_tx(&rpc, &c.announcer, &c.registry, 0, &|tx| step_of.get(&tx.to_lowercase()).cloned().unwrap_or_else(|| "e2e".into()));
+    p.items.extend(legs);
     let pass = steps.iter().all(|s| s["pass"] == true);
     let path = record::write("e2e", json!({
         "inputs": { "suites": SUITES.iter().map(|s| json!({"id": s.id(), "name": s.name()})).collect::<Vec<_>>(),

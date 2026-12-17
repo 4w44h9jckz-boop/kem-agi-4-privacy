@@ -22,6 +22,11 @@ Run with the venv's interpreter, e.g.
 Private keys never reach this process: funding takes addresses only.
 `--alloc` (and env DEVNODE_ALLOC) puts runtime code at an address in
 genesis with nonce 1, balance 0 and empty storage.
+
+When env PQSAP_DEVNODE_LOGS names a file, every mined log is appended to
+it as one JSON line, in the eth_getLogs format. Experiments that start the
+node themselves and drop it before they return read their logs back from
+there.
 """
 
 from __future__ import annotations
@@ -759,6 +764,33 @@ class SimResult:
 # ---------------------------------------------------------------------------
 # The chain
 # ---------------------------------------------------------------------------
+def log_json(block: BlockRecord, t: TxRecord, lg: Log, index: int) -> Dict[str, Any]:
+    """One log in the eth_getLogs format."""
+    return {
+        "address": hexdata(lg.address),
+        "topics": [hexdata(x) for x in lg.topics],
+        "data": hexdata(lg.data),
+        "blockNumber": qty(block.header.number),
+        "blockHash": hexdata(block.hash),
+        "blockTimestamp": qty(block.header.timestamp),
+        "transactionHash": hexdata(t.hash),
+        "transactionIndex": qty(t.index),
+        "logIndex": qty(index),
+        "removed": False,
+    }
+
+
+def tap_logs(block: BlockRecord) -> None:
+    """Append the block's logs to the file env PQSAP_DEVNODE_LOGS names, if any."""
+    path = os.environ.get("PQSAP_DEVNODE_LOGS")
+    if not path:
+        return
+    lines = [json.dumps(log_json(block, t, lg, i)) + "\n" for t in block.txs for lg, i in t.logs]
+    if lines:
+        with open(path, "a") as f:
+            f.writelines(lines)
+
+
 class DevChain:
     """An automining chain on the EELS bogota fork."""
 
@@ -1006,6 +1038,7 @@ class DevChain:
             previous_cumulative = cumulative
 
         block = self._append_block(header, records, tuple(encode_transaction(t) for t in decoded), undo)
+        tap_logs(block)
         self.time_offset = 0
         self.next_timestamp = None
         elapsed = time.monotonic() - started
@@ -1490,18 +1523,7 @@ class Rpc:
         return out
 
     def log_json(self, block: BlockRecord, t: TxRecord, lg: Log, index: int) -> Dict[str, Any]:
-        return {
-            "address": hexdata(lg.address),
-            "topics": [hexdata(x) for x in lg.topics],
-            "data": hexdata(lg.data),
-            "blockNumber": qty(block.header.number),
-            "blockHash": hexdata(block.hash),
-            "blockTimestamp": qty(block.header.timestamp),
-            "transactionHash": hexdata(t.hash),
-            "transactionIndex": qty(t.index),
-            "logIndex": qty(index),
-            "removed": False,
-        }
+        return log_json(block, t, lg, index)
 
     def receipt_json(self, block: BlockRecord, t: TxRecord) -> Dict[str, Any]:
         logs = [self.log_json(block, t, lg, i) for lg, i in t.logs]

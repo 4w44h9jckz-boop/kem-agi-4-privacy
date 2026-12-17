@@ -4,7 +4,8 @@
 //! check. Keys come from `PQSAP_RUN_SEED` or are random, and are never printed.
 //! The record also names the delivery profile the payments run under and lists what each
 //! scenario put on chain, read back at its end (wallet/src/produced.rs), for
-//! checklist/experiments/check.py.
+//! checklist/experiments/check.py. Scenarios 6 and 7 start their own chain inside the
+//! library, so theirs are read from the chain's log file (`Produced::tap`).
 //!
 //! Usage: cargo run --release --bin scenarios [scenario numbers, default all]
 
@@ -411,8 +412,8 @@ fn main() {
     if want("3") { out.push(scenario3(&sub_seed(&seed, b"s3"), &mut p)); }
     if want("4") { out.push(scenario4(&sub_seed(&seed, b"s4"), &mut p)); }
     if want("5") { out.push(scenario5(&sub_seed(&seed, b"s5"), &mut p)); }
-    if want("6") { out.push(frame::scenario6(&sub_seed(&seed, b"s6"))); }
-    if want("7") { out.push(frame::scenario7(&sub_seed(&seed, b"s7"))); }
+    if want("6") { out.push(p.tap("scenario 6", || frame::scenario6(&sub_seed(&seed, b"s6")))); }
+    if want("7") { out.push(p.tap("scenario 7", || frame::scenario7(&sub_seed(&seed, b"s7")))); }
     if want("8") { out.push(scenario8(&sub_seed(&seed, b"s8"), &mut p)); }
     let seconds = t0.elapsed().saturating_sub(p.spent).as_secs_f64().round();
     let pass = out.iter().all(|s| s["pass"] == true);
