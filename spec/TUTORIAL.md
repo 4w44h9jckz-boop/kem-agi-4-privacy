@@ -1292,7 +1292,7 @@ only the standard axioms, and none for `dhKEM_correct`.
 ## 7. Status: proved, assumed, stated
 
 The table comes from `spec/vcvio/README.md`, with the Lean names that `spec/check_spec.py`
-records. The latest record is `bench/results/2026-12-17-lean-spec-check.json`, at `fad854e`, with
+records. The latest record is `bench/results/2026-12-17-lean-spec-check-2.json`, at `654aeb8`, with
 61 terms: 50 proved, 9 assumed and 2 defined.
 
 | Term | Status | Lean |

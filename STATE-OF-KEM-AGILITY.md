@@ -544,8 +544,8 @@ What is machine-checked. In our companion repository we check parts of this in L
 4.36.0), on the cryptography library VCVio (at `0ac1b41`), in the standard model or the classical
 random oracle model as each item says. The record lists 61 named terms of these proofs, of which
 50 are proved, 9 assumed and 2 defined, and none of their 1,070 declarations rests on an axiom
-beyond Lean's three standard ones, so none uses `sorry` (record `2026-12-17-lean-spec-check.json`,
-at `fad854e`):
+beyond Lean's three standard ones, so none uses `sorry` (record `2026-12-17-lean-spec-check-2.json`,
+at `654aeb8`):
 - X-Wing's IND-CCA from either half: from ML-KEM-768's IND-CCA alone, or from X25519's strong
   Diffie-Hellman and ML-KEM-768's C2PRI, with the combiner a random oracle
 - key-revealing ANO-CCA from IND-CCA and anonymity from the ciphertext alone, for any KEM
@@ -1156,6 +1156,7 @@ it ran at, the command and its inputs, and none is overwritten by a later run.
 | `2026-12-16-lean-spec-check-4.json` | `bed0452` | the same, with salted FrodoKEM's IND-CCA |
 | `2026-12-16-lean-spec-check-5.json` | `8e42584` | the same, with salted FrodoKEM's anonymity |
 | `2026-12-17-lean-spec-check.json` | `fad854e` | the same, with the specification's ML-KEM-1024 and X-Wing as suites with a correctness error, the programs' bounds, unlinkability with a scan oracle and on a pairwise channel, and salted FrodoKEM's encryption from decision LWE |
+| `2026-12-17-lean-spec-check-2.json` | `654aeb8` | the same terms and declarations, with one term's text updated |
 | `2026-12-15-kem-ct-families-2.json` | `75113cf` | the KEM programs' proofs and vector checks |
 | `2026-12-16-kem-ct-families.json` | `88ae0fc` | the same, with ML-KEM's input checks proved |
 | `2026-12-17-kem-ct-families.json` | `6e82634` | the same, with the FrodoKEM programs with SHAKE proved to compute their specification |
