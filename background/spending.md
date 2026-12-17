@@ -82,8 +82,8 @@ key derivation as circuits for ZKBoo, an MPC-in-the-head proof system built from
 primitives, which the library's README describes as quantum-resistant. A holder can prove that it
 knows the seed, or an intermediate key, from which an account was derived, without revealing it.
 The HMAC-only statements are cheap, while the ones with an elliptic-curve multiplication produce
-large proofs. The prover's memory is small enough to run on a hardware wallet's secure element, and the
-proof is not succinct.
+large proofs. The prover's memory is small enough to run on a hardware wallet's secure element,
+and the proof is not succinct.
 
 This is the building block for the "post-quantum recovery" idea in `pq-stealth-schemes.md`: if
 each spending key is derived from a seed that no stealth operation uses, its owner could later
