@@ -10,6 +10,12 @@ import KemImpl.BIKE.Decode
 import KemImpl.BIKE.Proofs
 import KemImpl.BIKE.Ring
 import KemImpl.Correct.Codec
+import KemImpl.Correct.FrodoBits
+import KemImpl.Correct.FrodoCodec
+import KemImpl.Correct.FrodoKem
+import KemImpl.Correct.FrodoMatrix
+import KemImpl.Correct.FrodoSample
+import KemImpl.Correct.FrodoSponge
 import KemImpl.Correct.GenMatrix
 import KemImpl.Correct.Keccak
 import KemImpl.Correct.KpkeCommon
@@ -94,6 +100,7 @@ import KemSpec.BIKE
 import KemSpec.Bytes
 import KemSpec.Frodo
 import KemSpec.Frodo.AES
+import KemSpec.FrodoRefine
 import KemSpec.HQC
 import KemSpec.HQC.Code
 import KemSpec.HQC.Params

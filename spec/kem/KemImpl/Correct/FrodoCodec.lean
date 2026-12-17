@@ -109,7 +109,7 @@ theorem getElem!_ofFn' (N : Nat) (f : Nat → Nat) (i : Nat) (h : i < N) :
     (Array.ofFn (n := N) fun k => f k.val)[i]! = f i := by
   rw [getElem!_pos _ i (by simp; exact h), Array.getElem_ofFn]
 
-theorem arith_pack (D m k b : Nat) (hD : D = 15 ∨ D = 16) (hk : k < D) (hb : b < 8) :
+theorem arith_pack (D m k b : Nat) (hD : D = 15 ∨ D = 16) (hk : k < D) (_hb : b < 8) :
     (8 * (D * m + k) + (7 - b)) / D = 8 * m + (8 * k + (7 - b)) / D ∧
     (8 * (D * m + k) + (7 - b)) % D = (8 * k + (7 - b)) % D := by
   rcases hD with rfl | rfl <;> omega
@@ -305,7 +305,7 @@ theorem run_unpack_eq (D : Nat) (src : Arr) (srcOff : Nat) (dst : Arr) (count : 
         (stores dst (fun e => (v "i0" <<< 3) + cN e) (upV D) 8))) σ :=
   run_forR_congr _ _ _ _ _ (fun τ => by rw [run_block_append, run_block_append]; rfl) σ
 
-theorem upS_run (D : Nat) (hD : D ≤ 16) (k : Nat) (hk : k < D) (τ : State) :
+theorem upS_run (D : Nat) (_hD : D ≤ 16) (k : Nat) (hk : k < D) (τ : State) :
     run (upS D k) τ = τ.set (upA k) (τ.get (upA k) ||| eval τ (upG D k)) := by
   unfold upS upA upG
   split

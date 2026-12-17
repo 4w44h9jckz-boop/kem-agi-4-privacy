@@ -121,8 +121,8 @@ pinned = {n for _, items in MODEL for _, n in items}
 ct = [t for t in theorems if t["kind"] in ("constant_time", "relaxed") and t["theorem"] not in pinned]
 recip = [t for t in theorems if t["module"] == "KemImpl.RecipientKey"
          and re.search(r"(_encaps_trace|_ekcheck_trace|^.*\.trace_of_\w+)$", t["theorem"])]
-# What a correct ML-KEM or X-Wing implementation computes, how a program is read as one, and the
-# two refinement theorems.
+# What a correct ML-KEM, X-Wing or FrodoKEM implementation computes, how a program is read as one,
+# and the three refinement theorems.
 CORRECT = [
     ("print", "KemSpec.DetKEM"), ("print", "KemSpec.KemSizes"), ("print", "KemSpec.Domain"),
     ("print", "KemSpec.RefinesOn"),
@@ -132,9 +132,12 @@ CORRECT = [
     ("print", "KemSpec.MLKEM.det"), ("print", "KemSpec.MLKEM.domain"),
     ("print", "KemSpec.XWing.mlkemCoins"), ("print", "KemSpec.XWing.sizes"),
     ("print", "KemSpec.XWing.det"), ("print", "KemSpec.XWing.domain"),
+    ("print", "KemSpec.Frodo.sizes"), ("print", "KemSpec.Frodo.det"),
     ("print", "KemImpl.Correct.progInputs"), ("print", "KemImpl.Correct.progOutput"),
     ("print", "KemImpl.Correct.progMLKEM"), ("print", "KemImpl.Correct.progXWing"),
+    ("print", "KemImpl.Correct.progFrodo"),
     ("check", "KemImpl.Correct.mlkem_refines"), ("check", "KemImpl.Correct.xwing_refines"),
+    ("check", "KemImpl.Correct.frodo_refines"),
 ]
 # FIPS 203's input checks, how a caller runs the check programs, and the three theorems.
 CHECKS = [
@@ -144,7 +147,8 @@ CHECKS = [
     ("check", "KemImpl.Correct.mlkem_inputChecks"),
 ]
 sections = MODEL + [
-    ("The programs compute ML-KEM and X-Wing (`KemSpec/Refine.lean`, `KemImpl/Correct/`)", CORRECT),
+    ("The programs compute ML-KEM, X-Wing and FrodoKEM with SHAKE (`KemSpec/Refine.lean`, "
+     "`KemSpec/FrodoRefine.lean`, `KemImpl/Correct/`)", CORRECT),
     ("The input check programs compute FIPS 203's checks (`KemImpl/Correct/MLKEMChecks.lean`)", CHECKS),
     ("Each program is constant time (one theorem per program and parameter set)",
      [("check", t["theorem"]) for t in sorted(ct, key=lambda t: (t["module"], t["theorem"]))]),
@@ -250,7 +254,8 @@ report(not bad, f"no Lean source turns off the kernel or gives compiled code to 
 
 results = here.parent.parent / "bench" / "results"
 # the correctness proofs: only Kem.lean imports them, and no program, printer or script reads them
-PROOFS = [":(exclude)KemImpl/Correct", ":(exclude)KemSpec/Refine.lean", ":(exclude)CT/Logic.lean"]
+PROOFS = [":(exclude)KemImpl/Correct", ":(exclude)KemSpec/Refine.lean", ":(exclude)KemSpec/FrodoRefine.lean",
+          ":(exclude)CT/Logic.lean"]
 RECORDS = {  # record kind: what it ran on, relative to spec/kem
     "kem-ct-families": [".", ":(exclude)*.md", ":(exclude)analysis", ":(exclude)check.py",
                         ":(exclude)rust"],
