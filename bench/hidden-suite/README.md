@@ -15,18 +15,18 @@ ss       = SHA3-256("pqsap/kdf/v1" || suite_id || SHA3-256(view_pk) || u32be(len
 ad       = suite_id || field || view_tag || bind
 ```
 
-- The padded length comes from the suite table. Padding to the longest suite in the receiver's
-  own list would show the list.
-- The pad is SHAKE256 of the sender's seed under the label `hidden/pad`, apart from the KEM's
-  coins.
-- The KDF binds the whole field, so a changed padding byte gives an unrelated `ss`, as a changed
+- the padded length comes from the suite table. Padding to the longest suite in the receiver's
+  own list would show the list
+- the pad is SHAKE256 of the sender's seed under the label `hidden/pad`, apart from the KEM's
+  coins
+- the KDF binds the whole field, so a changed padding byte gives an unrelated `ss`, as a changed
   ciphertext byte does today. With no padding, the sender gives the wallet's own envelope, less
-  the id, byte for byte.
-- The suite id stays in `ss` and `ad`. Both sides know it; the envelope does not carry it.
-- A scanner tries each viewing key it holds, in the order it holds them. For each, it
+  the id, byte for byte
+- the suite id stays in `ss` and `ad`. Both sides know it; the envelope does not carry it
+- a scanner tries each viewing key it holds, in the order it holds them. For each, it
   decapsulates the prefix of the field that is the key's suite's ciphertext, derives `ss` with
   that suite's id, and checks the view tag, then the stealth address, then the note, as
-  `Wallet::scan` does.
+  `Wallet::scan` does
 
 `src/lib.rs` holds the sender and the scanner, built from the wallet's suites, `kem::bind`,
 `spend::Kdf`, `note_key` and `NoteAead`. Its tests check the no-padding case against the wallet's
@@ -111,7 +111,7 @@ u-coordinate, whose top bit is 0: byte 1,119's top bit was set in none of the 9,
 and in 5,020 of the 10,052 ML-KEM-1024 fields. In bytes 1,120 to 1,407, X-Wing's random padding
 and part of ML-KEM-1024's compressed `c1`, the 11-bit groups of ML-KEM-1024 take the values with
 two preimages under Compress_11 more often: 0.770 of groups against 0.625. The two tests together
-classified 10,025 of the ML-KEM-1024 fields as ML-KEM-1024, and 179 of the X-Wing fields. So
+classified 10,025 of the ML-KEM-1024 fields as ML-KEM-1024, and 179 of the X-Wing fields. Thus
 dropping the id and padding with random bytes does not hide which of these two suites a payment
-uses. Hiding it would also need the two ciphertexts to look alike as bytes, for instance with each
+uses. Hiding it would also need the two ciphertexts to look alike as bytes, e.g. with each
 encoded as uniform bytes, and neither suite encodes its ciphertext that way.
