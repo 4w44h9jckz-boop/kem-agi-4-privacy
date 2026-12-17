@@ -646,6 +646,12 @@ Claim: `spec/kem/rust` (kem-ct), the Rust printed from the proved programs, buil
 10,000 random inputs per suite, run under Node's WASI. Timings are recorded. Constant time on
 WebAssembly is not claimed: the engine's compiler is outside the model.
 
+Found when starting: most of this was already done. `spec/kem/rust/record.py` builds the crate's
+tests for `wasm32-wasip1` and runs them in Node, and its record `2026-12-15-kem-ct-rust.json`
+(`c722a44`) passes the vectors, the Lean interpreter's outputs and 1,000 random rounds per suite
+against libcrux there. What remains is the 10,000 rounds compared with the native run, and the
+timings; `spec/kem/rust/wasm_record.py` does both, run once the machine is idle.
+
 Would show it wrong: a vector or random case that differs; a change needed to the generated code.
 
 ### Not worked on here
