@@ -1,8 +1,9 @@
 # Evidence
 
 Every number and test result the claims cite is in a JSON record under `bench/results/`, with the
-commit it ran on, the command and its inputs. A record is evidence for the code at its commit.
-`python3 audit/check.py` says, for each record below, whether the files it ran on changed since.
+commit it ran on, the command and its inputs. Note that a record is evidence for the code at its
+commit. `python3 audit/check.py` says, for each record below, whether the files it ran on changed
+since.
 
 ## The records
 
@@ -24,10 +25,10 @@ commit it ran on, the command and its inputs. A record is evidence for the code 
 
 ## The wallet's records on kem-ct
 
-The wallet's records (`2026-12-16-*`) and `cargo test` in `wallet/` were re-run at `c3eeb13`
-from a clean worktree, after suites `0x01` and `0x03` moved to kem-ct (`c233c93`) and `1592a91`,
+We re-ran the wallet's records (`2026-12-16-*`) and `cargo test` in `wallet/` at `c3eeb13` from
+a clean worktree, after suites `0x01` and `0x03` moved to kem-ct (`c233c93`) and `1592a91`,
 `2f5b88c` and `c722a44` changed `spec/kem/rust/src/lib.rs`. Every check and test passed. The
-earlier records stay in `bench/results/`; `wallet/README.md` lists them.
+earlier records stay in `bench/results/`, and `wallet/README.md` lists them.
 
 ## Re-running
 
