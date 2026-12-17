@@ -91,5 +91,39 @@ key source's.
 - ERC-WWWW's memos need item 2, and ERC-KKKK's options item 3
 - wallet scenario 8 needs item 2 and a notification of kind `none`
 
-The Lean specification of the descriptor (`spec/descriptor/`, once merged) would take each change
-once its text is settled.
+The Lean specification of the descriptor (`spec/descriptor/`) would take each change once its
+text is settled.
+
+## 6. Points the Lean specification and the kit found in the draft
+
+These are for the authors; the draft is not edited here. `spec/descriptor/README.md` lists the 16
+readings the Lean specification chose, and `checklist/README.md` ("Agility") how the kit maps each
+member of the agility part.
+
+Where the draft and `checklist/kitlib.py` disagree (record `2026-12-17-descriptor-lean.json`,
+kept outside its pass):
+- a commitment hash: the draft allows keccak256 and `kitlib.py` rejects it
+- a receiver's part: the draft marks its commitment optional and `kitlib.py` requires it
+- a size written `32.0`: the JSON Schema accepts it as an integer, and Section 1 rejects it
+
+Where the text leaves a choice open:
+- rule 3.2's "distinct fixed values": values that differ are not enough, since `0x01` and `0x0102`
+  both fit the bytes `0x0102`; Lean reads it as no value being a prefix of another, and under that
+  reading the wallet profile's meta-v2 and meta-v3 forms overlap (31 bytes read as either,
+  depending on the order of the forms)
+- rule 5.1 makes a receiver's part with an unlisted suite invalid, while Section 6 has a sender
+  skip an unlisted suite
+- Section 6 ignores `role`, so a sender may pick a `retired` suite, and `retired` has no stated
+  behavior
+- the `list` encoding fixes a one-byte id while `suite_id_bytes` may be 1 to 4
+- no validity rule ties the active suites to `max_active_suites`; only the kit's checklist rule
+  does
+- Section 4 does not say what a list decoder does with a reserved id: the suites draft and the
+  wallet reject the list, and Railgun's `decodeSuiteList` skips the entry
+- `experimental_ids` is a range given only in prose, and the rule against using it on a public
+  network cannot be checked from a profile
+- `mandatory_suites` says "supports" without saying whether that covers encapsulation and
+  decapsulation; the kit tests both
+- unlinkability is a property of a protocol, but a profile has no `claims`, so the kit's
+  unlinkability claims sit in the KEM descriptors, and the channel's unlinkability
+  (`UnlinkChannel.chan_unlinkability`) has no place in any descriptor
