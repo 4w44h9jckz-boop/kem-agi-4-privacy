@@ -1,14 +1,14 @@
 # A post-quantum privacy kit
 
-This note lists the parts that a private payment protocol needs once it moves to post-quantum
-cryptography, and the keys in each part that have to rotate. The parts follow a public note by
-Kukreti, Gupta, Kaptchuk and Miers, "A note on decomposing Zerocash and Zexe-style protocols for
-post-quantum and post-compromise security" (version 0.3.1, December 12, 2026; "the Miers note"
-below). The KEM layer and the section on key rotation add this repository's work.
+In this note we list the parts that a private payment protocol needs once it moves to
+post-quantum cryptography, and the keys in each part that have to rotate. The parts follow a
+public note by Kukreti, Gupta, Kaptchuk and Miers, "A note on decomposing Zerocash and Zexe-style
+protocols for post-quantum and post-compromise security" (version 0.3.1, December 12, 2026; "the
+Miers note" below). The KEM layer and the section on key rotation add our own work.
 
 The Miers note calls itself a planning document. It has no formal definitions, no security proofs
 and no implementation by its authors, and it labels its picks as opinion. It is not the plan of
-Zcash or of any other project; Zcash's own drafts are in `pq-deployments.md`.
+Zcash or of any other project, and Zcash's own drafts are in `pq-deployments.md`.
 
 ## The fixed core
 
@@ -77,7 +77,7 @@ Every notification option needs a KEM somewhere:
 
 In the last two cases the KEM leaves consensus, and the suite id belongs in the list or the
 channel description that the payer checks against the address. `railgun/` already does this for
-one case: its scenario 7 delivers a suite list off chain and checks it against a 31-byte
+one case, in its scenario 7, which delivers a suite list off chain and checks it against a 31-byte
 commitment in the address (`railgun/README.md`).
 
 ## Key rotation
@@ -91,11 +91,11 @@ Every key in the kit has a lifetime. Rotating a key does three things:
   randomness. A key derived from the stolen state, by a hash chain for example, is known to the
   thief too
 
-Rotation does not help against a break of the algorithm itself. A broken KEM gives up the secret
-key from the public key, so every stored ciphertext under that key opens whether or not the
-receiver deleted it. Against a break, only a suite change helps, and only for payments made after
-it (draft, "What this ERC protects, and what it does not"). Against an attack that has to run once
-per key, rotation multiplies its cost by the number of keys.
+Note that rotation does not help against a break of the algorithm itself. A broken KEM gives up
+the secret key from the public key, so every stored ciphertext under that key opens whether or not
+the receiver deleted it. Against a break, only a suite change helps, and only for payments made
+after it (draft, "What this ERC protects, and what it does not"). Against an attack that has to
+run once per key, rotation multiplies its cost by the number of keys.
 
 ### The spend authorization key
 
@@ -104,8 +104,8 @@ with a secp256k1 key derived from one registered spending key. In the Miers note
 owner installs a new `vk` at every update, outside the proof, and a hardware wallet signs only
 after checking that the new commitment holds its next key. Under the draft's `0x02`, the stealth
 address is a smart account, and the receiver should rotate its validator in the account's first
-transaction, so that the secp256k1 key signs once (`spending.md`). `wallet/` ran this, and a
-registry write signed with the rotated-out key was refused (scenario 6 in
+transaction, so that the secp256k1 key signs once (`spending.md`). We ran this in `wallet/`, and
+a registry write signed with the rotated-out key was refused (scenario 6 in
 `bench/results/2026-12-16-wallet-scenarios.json`, at `c3eeb13`).
 
 Rotating this key at every update, as the Miers note does, gives post-compromise control of funds:
@@ -117,12 +117,12 @@ as `0x02` does, is how spending moves to a post-quantum signature without a new 
 Zcash derives nullifiers from a long-lived key, so one compromise of a device identifies every
 past and future spend (Miers note, Section 1). In the Miers note's design both are fresh and
 random at every update, so earlier updates cannot be recognized after a compromise. This needs no
-schedule: it happens with every update.
+schedule, since it happens with every update.
 
 ### Address secrets
 
 A recipient makes a new address per payer or per use, offline and at no cost, since nobody scans
-the chain. Deleting `sk_addr` retires an address: the account's stored nullifiers can then no
+the chain. Deleting `sk_addr` retires an address. The account's stored nullifiers can then no
 longer be tied to the payments it received, but a note sent to it later is lost. The Miers note
 offers two remedies: notes that the payer can reclaim after an expiry height, and addresses that
 commit to their own expiry, `H1(msk, sk_addr, T)`, so the account can prune its set of nullifiers.
@@ -146,8 +146,8 @@ every envelope sent to it". The draft already has the pieces to rotate them:
 The draft does not say how long a list lives, how long a sender may cache it, or when the receiver
 may delete an old key. Those three choices set the forward-privacy window, since the receiver can
 delete a key only after every sender has stopped paying to it. Each rotation is also a public
-registry write tied to the registrant, so the times of rotations are public, and it publishes a
-new key: 1,184 bytes for ML-KEM-768 (FIPS 203) and 1,216 for X-Wing (draft-06). Off the ledger,
+registry write tied to the registrant, so the times of rotations are public. It also publishes a
+new key, of 1,184 bytes for ML-KEM-768 (FIPS 203) and 1,216 for X-Wing (draft-06). Off the ledger,
 the channel's ratchet rotates per message, and the Miers note suggests that `desc` name a
 long-term identity key that signs the rotating ones.
 
@@ -158,7 +158,7 @@ ciphertext (`POST.md`, "When no PKE is left"). Scenario 8 in `wallet/` ratcheted
 every two payments, with `k <- SHA3-256("pqsap/no-pke/ratchet" || k)`, and Alice erased each old
 seed once its payments were swept (`bench/results/2026-12-16-wallet-scenarios.json`). Erasing
 old seeds gives forward privacy. Each seed is a hash of the one before, so the ratchet gives no
-post-compromise privacy; that needs fresh randomness mixed in, as a KEM ratchet does.
+post-compromise privacy, which needs fresh randomness mixed in, as a KEM ratchet does.
 
 ### The registry's authorization key
 
@@ -173,11 +173,13 @@ the transaction that deploys the account and writes its entry
 
 ### The seed and recovery
 
-Recovery from a seed works against forward privacy: whatever the seed recovers, a thief of the
-seed recovers too. The Miers note lists four answers: derive keys from the seed by a ratchet and
-keep the seed offline, so that a device compromise has the properties above and a theft of the
-seed reveals the history, as in Zcash today; split each key 2-of-2 with a deletion service that
-discards its shares of old keys; build a separate backup mechanism; or leave backup to wallets.
+Recovery from a seed works against forward privacy, since whatever the seed recovers, a thief of
+the seed recovers too. The Miers note lists four answers:
+- derive keys from the seed by a ratchet and keep the seed offline, so that a device compromise
+  has the properties above and a theft of the seed reveals the history, as in Zcash today
+- split each key 2-of-2 with a deletion service that discards its shares of old keys
+- build a separate backup mechanism
+- leave backup to wallets
 
 ### What does not rotate
 
@@ -187,11 +189,12 @@ account per `msk`. A new `msk` is a new account, and a busy user can hold severa
 ## Rotation and suite changes
 
 In the draft, a key rotation and a suite change use one mechanism, a new list. A rotation answers
-a compromised device or a schedule, and protects against a later compromise; a suite change
-answers cryptanalysis, and protects payments made after it. A rotation that keeps the suites is a
-new list with the same ids and new keys, so the senders' choices and deny lists are unaffected.
-After a notice that the list's authorization broke, the pause rule treats a rotation like any
-other change: the sender pauses unless the new list is authenticated by something that survives.
+a compromised device or a schedule, and protects against a later compromise. On the other hand, a
+suite change answers cryptanalysis, and protects payments made after it. A rotation that keeps
+the suites is a new list with the same ids and new keys, so the senders' choices and deny lists
+are unaffected. After a notice that the list's authorization broke, the pause rule treats a
+rotation like any other change: the sender pauses unless the new list is authenticated by
+something that survives.
 
 ## Open items
 
@@ -211,8 +214,8 @@ other change: the sender pauses unless the new list is authenticated by somethin
 - Kukreti, Gupta, Kaptchuk and Miers, [A note on decomposing Zerocash and Zexe-style protocols for
   post-quantum and post-compromise security](https://secparam.com/pq_zcash_zexe.pdf), version
   0.3.1 (77a8926), December 12, 2026. All versions are linked from
-  [secparam.com](http://secparam.com/). Read on December 15, 2026; the PDF read has SHA-256
-  `fcdb4e0ad03fb69f2b306f0ee3dbc5eddb89ecf77bf542cd6e28fb94c1e46677`
+  [secparam.com](http://secparam.com/). We read it on December 15, 2026, and the PDF we read has
+  SHA-256 `fcdb4e0ad03fb69f2b306f0ee3dbc5eddb89ecf77bf542cd6e28fb94c1e46677`
 - [ZIP 2005](https://zips.z.cash/zip-2005), quantum recoverability, which the Miers note
   describes as Zcash's first step
 - [FIPS 203](https://csrc.nist.gov/pubs/fips/203/final) for ML-KEM sizes, and
