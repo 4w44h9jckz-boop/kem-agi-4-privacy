@@ -12,8 +12,8 @@ on every input. For FrodoKEM-640, -976 and -1344 with SHAKE, salted and ephemera
 that the implementation computes the specification on every input of the right lengths. The
 other families' correctness, and that of FrodoKEM with AES, is tested on vectors, and the printed
 C and Rust against the interpreter and under memcheck. The last full run is
-`bench/results/2026-12-16-kem-ct-families.json`, at `88ae0fc`: every check passed, and of its
-1,555 theorems none rests on an axiom beyond Lean's three standard ones except 28 that also rest
+`bench/results/2026-12-17-kem-ct-families.json`, at `6e82634`: every check passed, and of its
+1,798 theorems none rests on an axiom beyond Lean's three standard ones except 28 that also rest
 on `bv_decide`'s ("What the build enforces").
 
 Nobody outside this repository has reviewed it. Do not use the programs, or the C and Rust
@@ -260,7 +260,7 @@ Ten families (X25519 counts with X-Wing, and Xiphos with Kopis), each with a spe
 constant-time implementation, a vector check and constant-time theorems for every parameter set
 listed. `check-<family>` runs the specification and the constant-time program on the vectors, so
 a PASS line means both reproduce them. The record,
-`bench/results/2026-12-16-kem-ct-families.json`, has the counts, the commit, the inputs and the
+`bench/results/2026-12-17-kem-ct-families.json`, has the counts, the commit, the inputs and the
 hash of every vector file.
 
 | Family | Written from | Parameter sets | Vectors |
