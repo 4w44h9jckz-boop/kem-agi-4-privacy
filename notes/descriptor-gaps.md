@@ -1,7 +1,7 @@
 # What the delivery descriptor cannot describe yet
 
-Draft text for the authors of `erc/erc-delivery-descriptor.md`. Nothing here is applied to the
-draft, its schemas or its vectors; each item waits for the authors.
+This is draft text for the authors of `erc/erc-delivery-descriptor.md`. Nothing here is applied
+to the draft, its schemas or its vectors; each item waits for the authors.
 
 The public drafts in `pq-stealth-scheme5-public` (ERC-WWWW, `schemeId` 5 memos on a pairwise
 channel, and ERC-KKKK, a channel option and a blob option for ERC-8441) deliver payments in two ways

@@ -19,13 +19,12 @@ inputs, and never overwrites one. The commands to re-run them are below the list
   `kem_best_worst_excluding.py` the best and worst cases without Classic McEliece, which has no
   unconditional anonymity proof, into `2026-11-30-kem-best-worst-without-classic-mceliece.json`
   (same commit)
-
 - `hidden-suite/` measures an envelope with no suite id, its ciphertext padded to 1,568 bytes,
   scanned by trying each listed suite, against today's: bytes, scan time, checks on 20,000
   payments, and two tests that tell the suites apart from the padded bytes:
   `2026-12-16-hidden-suite.json` (commit `0afc608`), and again on an otherwise idle machine in
   `2026-12-16-hidden-suite-2.json` (commit `13ffd48`). Its README gives the results and the
-  command.
+  command
 
 The four records of 2026-11-26 were collected by the same scripts before this repository existed,
 so their `commit` names that workspace (`8ae98b7`, and `abc5932` for Umbra). The post's tables
