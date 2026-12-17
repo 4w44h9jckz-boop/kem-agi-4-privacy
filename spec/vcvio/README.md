@@ -50,6 +50,8 @@ assumption is an `axiom` or a `sorry`.
 | `Privacy/SaltedFOSim.lean`, `Privacy/SaltedFODecaps.lean` | salted FrodoKEM's decapsulation answered from the random oracle's table without the secret key, within `δ * (qG + qD) + γ * qD` in total variation, classical random oracle model, proved |
 | `Privacy/SaltedFOCCA.lean` | salted FrodoKEM's IND-CCA from the encryption's IND-CPA, correctness error and spread, classical random oracle model, proved |
 | `Privacy/SaltedFOANO.lean` | salted FrodoKEM's ciphertext-only and key-revealing anonymity from the encryption's pseudorandom ciphertexts, IND-CPA, correctness error and spread, classical random oracle model, proved |
+| `Privacy/FrodoPKE.lean` | FrodoPKE over `ZMod q` with a uniform `A` and the error distribution the image of uniform 16-bit strings under a sampler; a decision-LWE game; the spread of encryption, at most `chiMax ^ (mbar * n)`, proved |
+| `Privacy/FrodoLWE.lean` | FrodoPKE's IND-CPA and pseudorandom ciphertexts from decision LWE, and salted FrodoKEM's IND-CCA and ANO-CCA from decision LWE and the correctness error, classical random oracle model, proved |
 | `Privacy/Toy.lean` | a toy family of `ERCSuite`s, and a measured swap into it (`SwapERC.lean`) |
 
 ## The suite type
@@ -102,7 +104,10 @@ hash by a random oracle, but cannot swap in another KEM.
 | salted FrodoKEM's IND-CCA over an encryption that is delta-correct (`expCorrErr` at most delta) and gamma-spread, for an adversary whose two phases make `qG1`, `qH1`, `qD1` and `qG2`, `qH2`, `qD2` queries to the first oracle, the second oracle and decapsulation: at most `2 * (delta * (qG1 + 1 + qG2 + qD1 + qD2) + gamma * (qD1 + qD2)) + 2 * (IND-CPA(cpaRed B) + (qG1 + qG2) / \|Msg\| + (qH1 + qD1 + qH2 + qD2) / \|Seed\|)`, classical random oracle model | proved (`SaltedFO.saltedFO_indcca`), with the reduction `SaltedFO.cpaRed` to the encryption's one-time IND-CPA (`SaltedFO.cpaAdvantage`) |
 | salted FrodoKEM's ciphertext-only anonymity over the same encryption, for an anonymity adversary whose two phases make `qG1`, `qH1`, `qD1` and `qG2`, `qH2`, `qD2` queries to the first oracle, the second oracle and decapsulation under either key: with `qG = qG1 + qD1 + qG2 + qD2`, `qD = qD1 + qD2` and `qH = qH1 + 2 * qD1 + qH2 + 2 * qD2`, at most `2 * (delta * (qG + 1 + qD) + gamma * qD) + 2 * (delta * (qG + qD) + gamma * qD) + 2 * (qG / \|Msg\| + qH / \|Seed\|)` plus, for each bit `b`, `IND-CPA(cpaRed (redANOR b A)) + PRCT(prctRed (redANOR b A))`, classical random oracle model | proved (`SaltedFO.saltedFO_wano`), with the reduction `SaltedFO.prctRed` to the encryption's pseudorandom ciphertexts (`SaltedFO.prctAdvantage`); IND-CPA is at most two such advantages (`SaltedFO.cpa_le_prct`) |
 | salted FrodoKEM's key-revealing ANO-CCA under the same hypotheses: at most `6 * (delta * (qG + 1 + qD) + gamma * qD) + 2 * (delta * (qG + qD) + gamma * qD) + 6 * (qG / \|Msg\| + qH / \|Seed\|)` plus, for each bit `b`, `3 * IND-CPA(cpaRed (redANOR b A)) + PRCT(prctRed (redANOR b A))`, classical random oracle model | proved (`SaltedFO.saltedFO_ano_bound`): `SaltedFO.saltedFO_ano` with its three terms bounded |
-| the encryption's IND-CPA, pseudorandom ciphertexts, delta-correctness and gamma-spread for FrodoKEM, from LWE, and `saltedFO`'s correctness | not proved, not cited: hypotheses and named terms of the theorems above |
+| FrodoPKE (`FrodoPKE.kg`, `FrodoPKE.enc`, `FrodoPKE.dec`: `spec/kem/KemSpec/Frodo.lean`'s PKE over `ZMod q`, with `A` uniform and `χ` the image of a uniform 16-bit string under a sampler `smp`) is gamma-spread with `gamma = chiMax smp ^ (mbar * n)`, `χ`'s largest probability to the power `mbar * n` | proved (`FrodoPKE.enc_spread`); computed, not proved: `chiMax = 9288/65536` for FrodoKEM-640's table, so `gamma ≤ 2^-14432` |
+| FrodoPKE's pseudorandom ciphertexts and one-time IND-CPA from decision LWE, with LWE1 for `n` samples and `nbar` secrets of dimension `n` and LWE2 for `n + nbar` samples and `mbar` secrets, `A` uniform and secrets and errors from `χ`: `PRCT(A) ≤ LWE1(keyRed A true) + LWE2(ctRed A) + LWE1(keyRed A false)` and `IND-CPA(A) ≤ LWE1(keyRed A_t true) + LWE2(ctRed A_t) + LWE2(ctRed A_f) + LWE1(keyRed A_f true)`, `A_b` the adversary that keeps message `b` | proved (`FrodoPKE.prct_le_lwe`, `FrodoPKE.cpa_le_lwe`), the reductions `keyRed` and `ctRed` written as VCVio programs that use only their samples and the public sampler |
+| salted FrodoKEM (`saltedFO` over FrodoPKE): IND-CCA and key-revealing ANO-CCA with gamma `chiMax ^ (mbar * n)` and the IND-CPA and PRCT terms replaced by the LWE terms above (`cpaLWE`, `prctLWE`), classical random oracle model, for a correctness error at most delta | proved (`FrodoPKE.saltedFrodo_indcca`, `FrodoPKE.saltedFrodo_ano`): they rest on decision LWE and delta alone |
+| FrodoPKE's correctness error delta (`expCorrErr`), the expansion of `A` from `seedA`, the hardness of decision LWE, and `saltedFO`'s correctness | delta assumed, cited, not proved: a hypothesis of the theorems above; the FrodoKEM specification reports decryption failure probabilities `2^-138.7`, `2^-199.6` and `2^-252.5` for FrodoKEM-640, -976 and -1344. `A` is taken as uniform, as FrodoKEM's own argument treats its expansion; LWE's advantages are terms of the bounds; `saltedFO`'s correctness is not stated |
 
 What every proof here leaves out: the curve and its encodings (X25519 is a module over `F` with a
 generator `g`), SHA3-256 itself (a function, or a random oracle), and ML-KEM's decryption failures
@@ -469,11 +474,53 @@ one query to each oracle. With them, `SaltedFO.saltedFO_ano_bound` bounds the ke
 advantage, its two IND-CCA terms by `saltedFO_indcca` and its ciphertext-only term by
 `saltedFO_wano`.
 
+`Privacy/FrodoPKE.lean` defines FrodoPKE as `spec/kem/KemSpec/Frodo.lean` writes it, over
+`ZMod q` with dimensions `n`, `nbar` and `mbar`: key generation draws `A` uniform and `S`, `E` from
+`χ` and publishes `(A, A S + E)`; encryption draws `S'`, `E'`, `E''` from `χ` and returns
+`(S' A + E', S' B + E'' + Encode m)`; decryption decodes `C - B' S`. `χ` is the image of a uniform
+16-bit string under a sampler `smp`, a parameter (FrodoKEM's is `Sample` with its table `T_X`),
+and the coins are those strings. `Encode` and `Decode` are parameters. `A` is uniform, where
+FrodoKEM expands it from `seedA`; FrodoKEM's own security argument treats that expansion as
+ideal. The file states decision LWE (`lweExp`, `lweAdvantage`) for a uniform `κ × μ` matrix `A`
+and `ν × κ` secrets and `ν × μ` errors from `χ`: tell `(A, S A + E)` from `(A, U)`. It proves the
+spread (`enc_spread`): encryption with uniform coins hits any fixed ciphertext with probability
+at most `chiMax smp ^ (mbar * n)`, since `S' A + E'` fixes `E'` once `S'` is drawn. For
+FrodoKEM-640's table the largest probability of `χ` is that of 0, `2 * (T_X(0) + 1) / 2^16 =
+9288/65536 ≈ 0.1417`, so the spread is at most `(9288/65536)^5120 ≈ 2^-14432` (computed by
+counting the 65536 inputs of `Sample`; not proved in Lean). For FrodoKEM-976 and -1344 the same
+count gives `11278/65536` and `18286/65536`, and spreads below `2^-19822` and `2^-19800`.
+
+`Privacy/FrodoLWE.lean` proves, with LWE1 the advantage for `n` samples and `nbar` secrets of
+dimension `n` and LWE2 for `n + nbar` samples and `mbar` secrets,
+
+```
+PRCT(A)    <= LWE1(keyRed A true) + LWE2(ctRed A) + LWE1(keyRed A false)
+IND-CPA(A) <= LWE1(keyRed A_t true) + LWE2(ctRed A_t) + LWE2(ctRed A_f) + LWE1(keyRed A_f true)
+```
+
+(`prct_le_lwe`, `cpa_le_lwe`), where `A_b` is the IND-CPA adversary that keeps its message `b`.
+`keyRed` reads LWE1 samples `(A0, S0 A0 + E0)` transposed as the public key
+`(A0ᵀ, A0ᵀ S0ᵀ + E0ᵀ)`, which has the distribution of `(A, A S + E)`, and with uniform samples
+gives a uniform key (`key_real`, `key_rand`). With the key `(A, U)` uniform, `ctRed` reads LWE2
+samples over the uniform matrix `[A | U]` as the ciphertext `(S' A + E', S' U + E'' + Encode m)`,
+and with uniform samples gives a uniform ciphertext, a uniform matrix plus a fixed one being
+uniform (`ct_real`, `ct_rand`). Both reductions use their samples, the public sampler and the
+adversary, nothing secret, and both LWE instances have a uniform matrix. PRCT's experiment with a
+uniform ciphertext keeps the real key, so its bound adds a key hop back. IND-CPA's bound has a key
+hop and a ciphertext hop for each message; `cpaAdvantage` is the distance between the two
+messages' experiments, twice `|Pr[b' = b] - 1/2|`, and the reductions are not merged by a random
+bit. `saltedFrodo_indcca` and `saltedFrodo_ano` put these and the spread into `saltedFO_indcca`
+and `saltedFO_ano_bound`: salted FrodoKEM's IND-CCA and key-revealing ANO-CCA, in the classical
+random oracle model, rest on these two decision-LWE instances and on the correctness error delta,
+a hypothesis (`expCorrErr ≤ delta`). The FrodoKEM specification reports decryption failure
+probabilities of `2^-138.7`, `2^-199.6` and `2^-252.5` for FrodoKEM-640, -976 and -1344; they are
+cited here, not proved.
+
 ## What remains
 
 The headers of `XWing.lean`, `XWingANO.lean`, `XWingPCA.lean`, `MLKEMCollision.lean`,
-`OpenAno.lean`, `Unlinkability.lean`, `UnlinkabilityROM.lean` and `SaltedFO.lean` list what
-remains:
+`OpenAno.lean`, `Unlinkability.lean`, `UnlinkabilityROM.lean`, `SaltedFO.lean` and
+`FrodoLWE.lean` list what remains:
 - the hybrid's ciphertext-only anonymity from its halves' in the standard model. The hop that
   switches the first half's ciphertext must answer decapsulation queries `(c₁*, c₂')` under the
   key that did not encapsulate `c₁*`; the first half's wrong-key decapsulations would need to be
@@ -484,8 +531,9 @@ remains:
 - ML-KEM-768's wANO-PCA (`pcaAdvantage`) and the collision resistance of `keyFn` and `hk`
   (`MLKEMCollision.lean`), assumed; and a link from VCVio's model of FIPS 203's internal
   algorithms, with its primitives abstract, to the bytes of `spec/kem` or an implementation
-- salted FrodoKEM's encryption properties (`SaltedFO.lean`): IND-CPA, pseudorandom ciphertexts,
-  delta-correctness and gamma-spread from LWE, and the transform's correctness
+- salted FrodoKEM's correctness error delta (cited from the specification, a hypothesis of
+  `FrodoLWE.lean`'s theorems), the expansion of `A` from `seedA` (taken as uniform), the
+  transform's correctness, and its bounds in the quantum random oracle model
 
 `HybridINDCCA.lean` and `HybridINDCCASecond.lean` show reductions as VCVio programs, the
 decapsulation-oracle simulation and an identical-until-bad step in the standard model, and
