@@ -433,7 +433,7 @@ info: @CT.ConstantTime.of_checkPub : ∀ {lk : CT.LeakModel} {p : CT.Policy} {s 
 #guard_msgs (whitespace := lax) in
 #check @CT.ConstantTime.of_checkPub
 
-/-! ## The programs compute ML-KEM and X-Wing (`KemSpec/Refine.lean`, `KemImpl/Correct/`) -/
+/-! ## The programs compute ML-KEM, X-Wing and FrodoKEM with SHAKE (`KemSpec/Refine.lean`, `KemSpec/FrodoRefine.lean`, `KemImpl/Correct/`) -/
 /--
 info: structure KemSpec.DetKEM : Type
 number of parameters: 0
@@ -592,6 +592,23 @@ fun nb =>
 #guard_msgs (whitespace := lax) in
 #print KemSpec.XWing.domain
 /--
+info: def KemSpec.Frodo.sizes : KemSpec.Frodo.Params → KemSpec.KemSizes :=
+fun p =>
+  { keyCoins := p.lenSec + p.lenSE + p.lenA, ek := p.pkBytes, dk := p.skBytes, encCoins := p.lenSec + p.lenSalt,
+    ct := p.ctBytes }
+-/
+#guard_msgs (whitespace := lax) in
+#print KemSpec.Frodo.sizes
+/--
+info: def KemSpec.Frodo.det : KemSpec.Frodo.Params → KemSpec.DetKEM :=
+fun p =>
+  { keyGen := KemSpec.Frodo.keyGen p,
+    encaps := fun pk c => ((KemSpec.Frodo.encaps p pk c).snd, (KemSpec.Frodo.encaps p pk c).fst),
+    decaps := KemSpec.Frodo.decaps p }
+-/
+#guard_msgs (whitespace := lax) in
+#print KemSpec.Frodo.det
+/--
 info: def KemImpl.Correct.progInputs : List (CT.Arr × KemSpec.Bytes) → CT.State :=
 fun ins => CT.State.ofInputs [] (List.map (fun p => (p.fst, p.snd.toWords)) ins)
 -/
@@ -640,6 +657,27 @@ info: def KemImpl.Correct.progXWing : KemSpec.DetKEM :=
 #guard_msgs (whitespace := lax) in
 #print KemImpl.Correct.progXWing
 /--
+info: def KemImpl.Correct.progFrodo : KemSpec.Frodo.Params → KemSpec.DetKEM :=
+fun p =>
+  {
+    keyGen := fun c =>
+      have σ := CT.run (KemImpl.Frodo.keyGen p) (KemImpl.Correct.progInputs [("rand", c)]);
+      (KemImpl.Correct.progOutput σ "pk" p.pkBytes, KemImpl.Correct.progOutput σ "sk" p.skBytes),
+    encaps := fun pk c =>
+      have σ := CT.run (KemImpl.Frodo.encaps p) (KemImpl.Correct.progInputs [("pk", pk), ("rand", c)]);
+      (KemImpl.Correct.progOutput σ "ss" p.lenSec, KemImpl.Correct.progOutput σ "ct" p.ctBytes),
+    decaps := fun sk ct =>
+      have σ :=
+        CT.run (KemImpl.Frodo.decaps p)
+          (KemImpl.Correct.progInputs
+            [("ct", ct), ("sk_s", sk.slice 0 p.lenSec), ("pk", sk.slice p.lenSec p.pkBytes),
+              ("sk_ST", sk.slice (p.lenSec + p.pkBytes) (2 * p.n * p.nbar)),
+              ("pkh", sk.slice (p.lenSec + p.pkBytes + 2 * p.n * p.nbar) p.lenSec)]);
+      KemImpl.Correct.progOutput σ "ss" p.lenSec }
+-/
+#guard_msgs (whitespace := lax) in
+#print KemImpl.Correct.progFrodo
+/--
 info: KemImpl.Correct.mlkem_refines : ∀ (p : KemSpec.MLKEM.Params),
   p = KemSpec.MLKEM.mlkem512 ∨ p = KemSpec.MLKEM.mlkem768 ∨ p = KemSpec.MLKEM.mlkem1024 →
     KemSpec.RefinesOn (KemSpec.MLKEM.sizes p)
@@ -655,6 +693,14 @@ info: KemImpl.Correct.xwing_refines : KemSpec.RefinesOn KemSpec.XWing.sizes
 -/
 #guard_msgs (whitespace := lax) in
 #check @KemImpl.Correct.xwing_refines
+/--
+info: KemImpl.Correct.frodo_refines : ∀ (e : Bool) (p : KemSpec.Frodo.Params),
+  p = KemSpec.Frodo.frodo640 e KemSpec.Frodo.PRG.shake ∨
+      p = KemSpec.Frodo.frodo976 e KemSpec.Frodo.PRG.shake ∨ p = KemSpec.Frodo.frodo1344 e KemSpec.Frodo.PRG.shake →
+    KemSpec.RefinesOn (KemSpec.Frodo.sizes p) KemSpec.Domain.all (KemImpl.Correct.progFrodo p) (KemSpec.Frodo.det p)
+-/
+#guard_msgs (whitespace := lax) in
+#check @KemImpl.Correct.frodo_refines
 
 /-! ## The input check programs compute FIPS 203's checks (`KemImpl/Correct/MLKEMChecks.lean`) -/
 /--
