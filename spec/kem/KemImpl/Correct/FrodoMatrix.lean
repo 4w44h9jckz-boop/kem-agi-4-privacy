@@ -1006,4 +1006,241 @@ theorem run_dmLoop (p : Params) (hD : p.D = 15 ∨ p.D = 16) (hn : p.n < 2 ^ 15)
       · rw [o3 a ha, r3, show (τ.set "i0" m.toUInt64).arr a = τ.arr a from rfl, I2 a ha])
   exact key
 
+/-! ## `B'' = S' A + E'` in encapsulation, accumulated in place -/
+
+theorem sv_ne : ∀ r < 8, sv r ≠ "mm_a" ∧ sv r ≠ "mm_t" ∧ sv r ≠ "i0" ∧ sv r ≠ "i1" := by
+  decide +kernel
+
+theorem rep_inj (n r r' k t : Nat) (hk : k < n) (ht : t < n) (h : r * n + k = r' * n + t) :
+    r = r' ∧ k = t := by
+  have h1 : (r * n + k) / n = r := by
+    rw [Nat.add_comm, Nat.add_mul_div_right _ _ (by omega), Nat.div_eq_of_lt hk, Nat.zero_add]
+  have h2 : (r' * n + t) / n = r' := by
+    rw [Nat.add_comm, Nat.add_mul_div_right _ _ (by omega), Nat.div_eq_of_lt ht, Nat.zero_add]
+  have h3 : (r * n + k) % n = k := by rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hk]
+  have h4 : (r' * n + t) % n = t := by rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt ht]
+  rw [h] at h1 h3; exact ⟨h1.symm.trans h2, h3.symm.trans h4⟩
+
+def bpStep (p : Params) (r : Nat) : Stmt := block [
+  ld "mm_t" "Bpp" (cN (r * p.n) + v "i1"),
+  st "Bpp" (cN (r * p.n) + v "i1") (v "mm_t" + v (sv r) * v "mm_a")]
+
+def bpInner (p : Params) : Stmt := block ([ld "mm_a" "Arow" (v "i1")] ++ (List.range 8).map (bpStep p))
+
+def bpBody (p : Params) : Stmt := block (
+  [genRow p (v "i0")] ++ (List.range 8).map (fun r => ld (sv r) "Sp" (cN (r * p.n) + v "i0")) ++
+  [forR "i1" 0 (cN p.n) (bpInner p)])
+
+theorem run_bpSteps (p : Params) (hn : p.n < 2 ^ 15) (t : Nat) (ht : t < p.n) (τ : State)
+    (h1 : τ.get "i1" = t.toUInt64) : ∀ m ≤ 8,
+    (∀ r < m, (run (block ((List.range m).map (bpStep p))) τ).cell "Bpp" (r * p.n + t) =
+      τ.cell "Bpp" (r * p.n + t) + τ.get (sv r) * τ.get "mm_a") ∧
+    (∀ k, (∀ r < m, k ≠ r * p.n + t) →
+      (run (block ((List.range m).map (bpStep p))) τ).cell "Bpp" k = τ.cell "Bpp" k) ∧
+    (∀ a, a ≠ "Bpp" → (run (block ((List.range m).map (bpStep p))) τ).arr a = τ.arr a) ∧
+    (∀ y, y ≠ "mm_t" → (run (block ((List.range m).map (bpStep p))) τ).get y = τ.get y) := by
+  intro m
+  induction m with
+  | zero => intro _; exact ⟨fun r hr => absurd hr (by omega), fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl⟩
+  | succ m ih =>
+    intro hm
+    obtain ⟨I1, I2, I3, I4⟩ := ih (by omega)
+    rw [run_block_map_succ]
+    generalize run (block ((List.range m).map (bpStep p))) τ = ρ at I1 I2 I3 I4
+    have hmn : m * p.n ≤ 8 * p.n := Nat.mul_le_mul_right _ (by omega)
+    have hidx : ∀ ρ' : State, ρ'.get "i1" = t.toUInt64 →
+        eval ρ' (cN (m * p.n) + v "i1") = (m * p.n + t).toUInt64 := fun ρ' h => by
+      rw [eval_add, eval_cN, eval_var, h, w_add']
+    have hi1 : ρ.get "i1" = t.toUInt64 := by rw [I4 _ (by decide), h1]
+    have hown : ρ.cell "Bpp" (m * p.n + t) = τ.cell "Bpp" (m * p.n + t) := by
+      apply I2; intro r hr e
+      have := (rep_inj p.n m r t t ht ht e).1; omega
+    unfold bpStep
+    rw [run_block_cons, run_block_cons, run_block_nil]
+    have hl : run (ld "mm_t" "Bpp" (cN (m * p.n) + v "i1")) ρ =
+        ρ.set "mm_t" (τ.cell "Bpp" (m * p.n + t)) := by
+      show State.set _ _ (State.load _ _ _) = _
+      rw [State.load_eq_cell, hidx ρ hi1, w_toNat' _ (by omega), hown]
+    rw [hl]
+    show (∀ r < m + 1, (State.store _ _ (eval _ _) (eval _ _)).cell _ _ = _) ∧
+      (∀ k, (∀ r < m + 1, k ≠ _) → (State.store _ _ (eval _ _) (eval _ _)).cell _ _ = _) ∧
+      (∀ a, a ≠ "Bpp" → (State.store _ _ (eval _ _) (eval _ _)).arr a = _) ∧
+      (∀ y, y ≠ "mm_t" → (State.store _ _ (eval _ _) (eval _ _)).get y = _)
+    have hsm := sv_ne m (by omega)
+    rw [hidx _ (by rw [State.get_set_ne _ _ _ _ (by decide), hi1])]
+    have hv : eval (ρ.set "mm_t" (τ.cell "Bpp" (m * p.n + t))) (v "mm_t" + v (sv m) * v "mm_a") =
+        τ.cell "Bpp" (m * p.n + t) + τ.get (sv m) * τ.get "mm_a" := by
+      rw [eval_add, eval_mul, eval_var, eval_var, eval_var, State.get_set_self,
+        State.get_set_ne _ _ _ _ (fun e => hsm.2.1 e.symm), State.get_set_ne _ _ _ _ (by decide),
+        I4 _ hsm.2.1, I4 _ (by decide)]
+    rw [hv]
+    have ht' : (m * p.n + t).toUInt64.toNat = m * p.n + t := w_toNat' _ (by omega)
+    refine ⟨fun r hr => ?_, fun k hk => ?_, fun a ha => ?_, fun y hy => ?_⟩
+    · rw [State.cell_store_self, ht']
+      by_cases hrm : r = m
+      · subst hrm; simp
+      · rw [ite_neg' (fun e => hrm (rep_inj p.n r m t t ht ht e).1), cell_set]
+        exact I1 r (by omega)
+    · rw [State.cell_store_self, ht', ite_neg' (hk m (by omega)), cell_set]
+      exact I2 k (fun r hr => hk r (by omega))
+    · rw [State.arr_store, ite_neg' (fun h => ha h.symm)]; exact I3 a ha
+    · rw [State.get_store, State.get_set_ne _ _ _ _ (fun e => hy e.symm)]; exact I4 y hy
+
+theorem run_bpInnerLoop (p : Params) (hn : p.n < 2 ^ 15) (σ : State) :
+    (∀ r < 8, ∀ k < p.n, (run (forR "i1" 0 (cN p.n) (bpInner p)) σ).cell "Bpp" (r * p.n + k) =
+      σ.cell "Bpp" (r * p.n + k) + σ.get (sv r) * σ.cell "Arow" k) ∧
+    (∀ k, 8 * p.n ≤ k → (run (forR "i1" 0 (cN p.n) (bpInner p)) σ).cell "Bpp" k = σ.cell "Bpp" k) ∧
+    (∀ a, a ≠ "Bpp" → (run (forR "i1" 0 (cN p.n) (bpInner p)) σ).arr a = σ.arr a) ∧
+    (∀ y, y ≠ "mm_a" → y ≠ "mm_t" → y ≠ "i1" →
+      (run (forR "i1" 0 (cN p.n) (bpInner p)) σ).get y = σ.get y) := by
+  have key := PolyProof.run_forR "i1" (cN p.n) (bpInner p) σ p.n (by omega) rfl
+    (fun t τ => (∀ r < 8, ∀ k < p.n, τ.cell "Bpp" (r * p.n + k) =
+        σ.cell "Bpp" (r * p.n + k) + (if k < t then σ.get (sv r) * σ.cell "Arow" k else 0)) ∧
+      (∀ k, 8 * p.n ≤ k → τ.cell "Bpp" k = σ.cell "Bpp" k) ∧
+      (∀ a, a ≠ "Bpp" → τ.arr a = σ.arr a) ∧
+      (∀ y, y ≠ "mm_a" → y ≠ "mm_t" → y ≠ "i1" → τ.get y = σ.get y))
+    ⟨fun r _ k _ => by simp, fun _ _ => rfl, fun _ _ => rfl, fun _ _ _ _ => rfl⟩ (by
+      intro t ht τ ⟨I1, I2, I3, I4⟩
+      unfold bpInner
+      rw [List.singleton_append, run_block_cons]
+      have hl : run (ld "mm_a" "Arow" (v "i1")) (τ.set "i1" t.toUInt64) =
+          (τ.set "i1" t.toUInt64).set "mm_a" (σ.cell "Arow" t) := by
+        show State.set _ _ (State.load _ _ _) = _
+        rw [State.load_eq_cell, eval_var, State.get_set_self, w_toNat' _ (by omega), cell_set]
+        unfold State.cell; rw [I3 _ (by decide)]
+      rw [hl]
+      obtain ⟨b1, b2, b3, b4⟩ := run_bpSteps p hn t ht ((τ.set "i1" t.toUInt64).set "mm_a"
+        (σ.cell "Arow" t)) (by rw [State.get_set_ne _ _ _ _ (by decide), State.get_set_self]) 8
+        (Nat.le_refl _)
+      have hsv : ∀ r < 8, ((τ.set "i1" t.toUInt64).set "mm_a" (σ.cell "Arow" t)).get (sv r) =
+          σ.get (sv r) := fun r hr => by
+        have := sv_ne r hr
+        rw [State.get_set_ne _ _ _ _ (fun e => this.1 e.symm),
+          State.get_set_ne _ _ _ _ (fun e => this.2.2.2 e.symm), I4 _ this.1 this.2.1 this.2.2.2]
+      have hmn : ∀ r < 8, r * p.n + p.n ≤ 8 * p.n := fun r hr => by
+        have := Nat.mul_le_mul_right p.n (show r + 1 ≤ 8 by omega); rw [Nat.succ_mul] at this; omega
+      refine ⟨fun r hr k hk => ?_, fun k hk => ?_, fun a ha => ?_, fun y h1 h2 h3 => ?_⟩
+      · by_cases hkt : k = t
+        · subst hkt
+          rw [b1 r hr, hsv r hr, State.get_set_self, cell_set, cell_set, I1 r hr k hk]
+          simp
+        · rw [b2 _ (fun r' _ e => hkt (rep_inj p.n r r' k t hk ht e).2), cell_set, cell_set,
+            I1 r hr k hk]
+          by_cases hkt' : k < t
+          · simp [hkt', show k < t + 1 by omega]
+          · simp [hkt', show ¬ k < t + 1 by omega]
+      · rw [b2 _ (fun r' hr' e => by have := hmn r' hr'; omega), cell_set, cell_set, I2 k hk]
+      · rw [b3 a ha]; exact I3 a ha
+      · rw [b4 y h2, State.get_set_ne _ _ _ _ (fun e => h1 e.symm),
+          State.get_set_ne _ _ _ _ (fun e => h3 e.symm), I4 y h1 h2 h3])
+  obtain ⟨k1, k2, k3, k4⟩ := key
+  exact ⟨fun r hr k hk => by rw [k1 r hr k hk]; simp [hk], k2, k3, k4⟩
+
+theorem word_of_toNat (x : Word) (a : Nat) (h : x.toNat = a) : x = a.toUInt64 := by
+  rw [← h]; exact UInt64.ofNat_toNat.symm
+
+/-- `S' A` added into `B''`, one row of `A` at a time: entry `(r, k)` grows by
+`Σ_i S'[r, i] A[i, k]`, in 64-bit words. -/
+theorem run_bpLoop (p : Params) (hprg : p.prg = .shake) (hD : p.D = 15 ∨ p.D = 16)
+    (hn : p.n < 2 ^ 15) (σ : State) (hs : IsBytes σ "ga_in" 2 16) :
+    (∀ r < 8, ∀ k < p.n, (run (forR "i0" 0 (cN p.n) (bpBody p)) σ).cell "Bpp" (r * p.n + k) =
+      σ.cell "Bpp" (r * p.n + k) + usum (fun i => σ.cell "Sp" (r * p.n + i) *
+        ((KemSpec.Frodo.genSHAKE p (bytesOf σ "ga_in" 2 16))[i * p.n + k]!).toUInt64) p.n) ∧
+    (∀ k, 8 * p.n ≤ k → (run (forR "i0" 0 (cN p.n) (bpBody p)) σ).cell "Bpp" k = σ.cell "Bpp" k) ∧
+    (∀ a, a ∉ ["Bpp", "Arow", "ga_in", "ga_out", "h_S", "h_f_RC"] →
+      (run (forR "i0" 0 (cN p.n) (bpBody p)) σ).arr a = σ.arr a) := by
+  have key := PolyProof.run_forR "i0" (cN p.n) (bpBody p) σ p.n (by omega) rfl
+    (fun t τ => (∀ r < 8, ∀ k < p.n, τ.cell "Bpp" (r * p.n + k) =
+      σ.cell "Bpp" (r * p.n + k) + usum (fun i => σ.cell "Sp" (r * p.n + i) *
+        ((KemSpec.Frodo.genSHAKE p (bytesOf σ "ga_in" 2 16))[i * p.n + k]!).toUInt64) t) ∧
+      (∀ k, 8 * p.n ≤ k → τ.cell "Bpp" k = σ.cell "Bpp" k) ∧
+      (∀ k, 2 ≤ k → τ.cell "ga_in" k = σ.cell "ga_in" k) ∧
+      (∀ a, a ∉ ["Bpp", "Arow", "ga_in", "ga_out", "h_S", "h_f_RC"] → τ.arr a = σ.arr a))
+    ⟨fun r _ k _ => by rw [show usum _ 0 = 0 from rfl, UInt64.add_zero], fun _ _ => rfl,
+      fun _ _ => rfl, fun _ _ => rfl⟩ (by
+      intro m hm τ ⟨I1, I2, I3, I4⟩
+      unfold bpBody
+      rw [run_block_append, run_block_append]
+      have hseed' : IsBytes (τ.set "i0" m.toUInt64) "ga_in" 2 16 := fun k hk => by
+        rw [cell_set, I3 _ (by omega)]; exact hs k hk
+      have hsd : bytesOf (τ.set "i0" m.toUInt64) "ga_in" 2 16 = bytesOf σ "ga_in" 2 16 :=
+        bytesOf_congr' (fun k _ => by rw [cell_set, I3 _ (by omega)])
+      obtain ⟨g1, g2, g3⟩ := run_genRow p hprg hD hn (τ.set "i0" m.toUInt64) m hm
+        (State.get_set_self _ _ _) hseed'
+      rw [hsd] at g1
+      have g4 : (run (genRow p (v "i0")) (τ.set "i0" m.toUInt64)).get "i0" = m.toUInt64 := by
+        rw [run_get_of_not_mem _ _ (i0_not_genRow p hprg), State.get_set_self]
+      rw [show block [genRow p (v "i0")] = genRow p (v "i0") from rfl]
+      generalize run (genRow p (v "i0")) (τ.set "i0" m.toUInt64) = ρ1 at g1 g2 g3 g4 ⊢
+      rw [show block ((List.range 8).map (fun r => ld (sv r) "Sp" (cN (r * p.n) + v "i0"))) =
+        loads sv "Sp" (fun r => cN (r * p.n) + v "i0") 8 from rfl]
+      obtain ⟨s1, s2, s3⟩ := run_loads sv "Sp" (fun r => cN (r * p.n) + v "i0") 8
+        ⟨by decide +kernel, fun k _ j hj h => by
+          simp [Exp.vars, cN] at h; exact (sv_ne j (by omega)).2.2.1 h⟩ ρ1
+      generalize run (loads sv "Sp" (fun r => cN (r * p.n) + v "i0") 8) ρ1 = ρ2 at s1 s2 s3 ⊢
+      rw [show block [forR "i1" 0 (cN p.n) (bpInner p)] = forR "i1" 0 (cN p.n) (bpInner p) from rfl]
+      obtain ⟨n1, n2, n3, n4⟩ := run_bpInnerLoop p hn ρ2
+      have hc1 : ∀ a, a ∉ ["Bpp", "Arow", "ga_in", "ga_out", "h_S", "h_f_RC"] → ∀ k,
+          ρ2.cell a k = σ.cell a k := fun a ha k => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at ha
+        obtain ⟨h1, h2, h3, h4, h5, h6⟩ := ha
+        rw [cell_of_arr (s3 a), cell_of_arr (g3 a h2 h3 h4 h5 h6), cell_set]
+        exact cell_of_arr (I4 a (by simp [h1, h2, h3, h4, h5, h6])) k
+      have hBpp : ∀ k, ρ2.cell "Bpp" k = τ.cell "Bpp" k := fun k => by
+        rw [cell_of_arr (s3 _), cell_of_arr (g3 _ (by decide) (by decide) (by decide) (by decide)
+          (by decide)), cell_set]
+      refine ⟨fun r hr k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun a ha => ?_⟩
+      · have e1 : ρ2.get (sv r) = σ.cell "Sp" (r * p.n + m) := by
+          rw [s1 r hr, eval_add, eval_cN, eval_var, g4, w_add', w_toNat' _ (by
+            have := Nat.mul_le_mul_right p.n (show r ≤ 8 by omega); omega)]
+          rw [cell_of_arr (g3 "Sp" (by decide) (by decide) (by decide) (by decide) (by decide)),
+            cell_set]
+          exact cell_of_arr (I4 "Sp" (by decide)) _
+        have e2 : ρ2.cell "Arow" k =
+            ((KemSpec.Frodo.genSHAKE p (bytesOf σ "ga_in" 2 16))[m * p.n + k]!).toUInt64 := by
+          rw [cell_of_arr (s3 _)]; exact word_of_toNat _ _ (g1 k hk)
+        rw [n1 r hr k hk, hBpp, I1 r hr k hk, usum_succ, UInt64.add_assoc, e1, e2]
+      · rw [n2 k hk, hBpp, I2 k hk]
+      · rw [cell_of_arr (n3 _ (by decide)), cell_of_arr (s3 _), g2 k hk, cell_set, I3 k hk]
+      · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at ha
+        obtain ⟨h1, h2, h3, h4, h5, h6⟩ := ha
+        rw [n3 a h1, s3, g3 a h2 h3 h4 h5 h6]
+        exact I4 a (by simp [h1, h2, h3, h4, h5, h6]))
+  exact ⟨key.1, key.2.1, key.2.2.2⟩
+
+/-- The reduction of `B''` modulo `q`. -/
+theorem run_maskLoop (p : Params) (hD : p.D = 15 ∨ p.D = 16) (N : Nat) (hN : N < 2 ^ 32)
+    (σ : State) :
+    (∀ k < N, ((run (forR "i0" 0 (cN N) (block [ld "mm_t" "Bpp" (v "i0"),
+        st "Bpp" (v "i0") (v "mm_t" &&& cN (p.q - 1))])) σ).cell "Bpp" k).toNat =
+      (σ.cell "Bpp" k).toNat % p.q) ∧
+    (∀ a, a ≠ "Bpp" → (run (forR "i0" 0 (cN N) (block [ld "mm_t" "Bpp" (v "i0"),
+        st "Bpp" (v "i0") (v "mm_t" &&& cN (p.q - 1))])) σ).arr a = σ.arr a) := by
+  refine PolyProof.run_forR "i0" (cN N) _ σ N (by omega) rfl
+    (fun m τ => (∀ k < m, (τ.cell "Bpp" k).toNat = (σ.cell "Bpp" k).toNat % p.q) ∧
+      (∀ k, m ≤ k → τ.cell "Bpp" k = σ.cell "Bpp" k) ∧ (∀ a, a ≠ "Bpp" → τ.arr a = σ.arr a))
+    ⟨fun k hk => absurd hk (by omega), fun _ _ => rfl, fun _ _ => rfl⟩ ?_ |>.elim
+    (fun h1 h2 => ⟨h1, h2.2⟩)
+  intro m hm τ ⟨I1, I2, I3⟩
+  rw [run_block_cons, run_block_cons, run_block_nil]
+  have hl : run (ld "mm_t" "Bpp" (v "i0")) (τ.set "i0" m.toUInt64) =
+      (τ.set "i0" m.toUInt64).set "mm_t" (σ.cell "Bpp" m) := by
+    show State.set _ _ (State.load _ _ _) = _
+    rw [State.load_eq_cell, eval_var, State.get_set_self, w_toNat' _ (by omega), cell_set,
+      I2 m (by omega)]
+  rw [hl]
+  show (∀ k < m + 1, ((State.store _ _ (eval _ _) (eval _ _)).cell _ _).toNat = _) ∧
+    (∀ k, m + 1 ≤ k → (State.store _ _ (eval _ _) (eval _ _)).cell _ _ = _) ∧
+    (∀ a, a ≠ "Bpp" → (State.store _ _ (eval _ _) (eval _ _)).arr a = _)
+  rw [eval_var, State.get_set_ne _ _ _ _ (by decide), State.get_set_self, eval_and, eval_var,
+    State.get_set_self, eval_cN]
+  have ht : m.toUInt64.toNat = m := w_toNat' _ (by omega)
+  refine ⟨fun k hk => ?_, fun k hk => ?_, fun a ha => ?_⟩
+  · rw [State.cell_store_self, ht]
+    by_cases hkm : k = m
+    · subst hkm; simp only [↓reduceIte]; exact mask_toNat p hD _
+    · rw [ite_neg' hkm, cell_set, cell_set]; exact I1 k (by omega)
+  · rw [State.cell_store_self, ht, ite_neg' (by omega), cell_set, cell_set]; exact I2 k (by omega)
+  · rw [State.arr_store, ite_neg' (fun h => ha h.symm)]; exact I3 a ha
+
 end KemImpl.Correct.FrodoProof
