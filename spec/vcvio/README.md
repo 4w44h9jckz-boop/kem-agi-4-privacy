@@ -5,8 +5,8 @@ Mathlib through VCVio's pin) that imports the core model in `spec/lean` by path.
 Section 2.2 of `erc/erc-agile-kem-suites.md`, which requires every suite's KEM to be IND-CCA and
 ANO-CCA with published proofs. It defines the ERC's suite type, `ERCSuite`, and proves, in the
 classical random oracle model, X-Wing's IND-CCA from either half, its ANO-CCA, and receiver
-unlinkability for one payment and, by a hybrid over the payments, for `n` payments, each from
-named assumptions; ML-KEM's own IND-CCA and ANO-CCA are cited as assumptions. The table under
+unlinkability for one payment, also against an adversary that queries the receivers' scans, and,
+by a hybrid over the payments, for `n` payments, each from named assumptions; ML-KEM's own IND-CCA and ANO-CCA are cited as assumptions. The table under
 "Proved, assumed and open" gives each term's status, and `spec/TUTORIAL.md` walks through the
 package for a reader new to Lean.
 
@@ -43,6 +43,8 @@ assumption is an `axiom` or a `sorry`.
 | `Privacy/Unlinkability.lean` | SAP receiver unlinkability for one payment, proved for a suite's KEM in the standard model |
 | `Privacy/UnlinkabilityROM.lean` | the same for a KEM that queries a random oracle, and for X-Wing's suite, proved |
 | `Privacy/UnlinkabilityMulti.lean` | SAP receiver unlinkability for `n` payments to one of two receivers, `n` times the one-payment bound by a hybrid over the payments, in both models and for X-Wing's suite, proved |
+| `Privacy/UnlinkabilityScan.lean` | SAP receiver unlinkability for one payment against an adversary that may also query either receiver's scan, proved for a suite's KEM in the standard model |
+| `Privacy/UnlinkabilityScanROM.lean` | the same for a KEM that queries a random oracle, and for X-Wing's suite, proved |
 | `Privacy/SaltedFO.lean` | salted FrodoKEM's transform as a KEM in the random oracle model; its key-revealing ANO-CCA from its IND-CCA and ciphertext-only anonymity, proved |
 | `Privacy/FOTools.lean` | generic tools for those proofs: swapping independent draws, simulating one stateful handler by another through a randomized filling of its state, and a potential bound on a bad state |
 | `Privacy/SaltedFOSim.lean`, `Privacy/SaltedFODecaps.lean` | salted FrodoKEM's decapsulation answered from the random oracle's table without the secret key, within `δ * (qG + qD) + γ * qD` in total variation, classical random oracle model, proved |
@@ -94,6 +96,7 @@ hash by a random oracle, but cannot swap in another KEM.
 | SAP receiver unlinkability for one payment, the derivations a random oracle: at most `IND-CCA(redInd true) + IND-CCA(redInd false) + 2 (q₁ + q₂) / \|SS\| + ANO-CCA(redAno)` for `q₁` and `q₂` derivation queries | proved (`unlinkability`) for a suite's KEM in the standard model, when the tweak hides the spending key (`TweakHides`), which follows from the tweaks acting transitively on the spending keys (`tweakHides_of_transitive`); on the suite's own terms for ML-KEM-1024's and the toy suites (`unlinkabilityBound_ofCited`) |
 | the same bound for a KEM that queries a random oracle, every advantage in the random oracle model, the reductions passing the adversary's oracle queries through | proved (`UnlinkROM.unlinkabilityR`) for a KEM whose key generation makes no oracle query, under `TweakHides`; for X-Wing's suite with the combiner as the oracle (`UnlinkROM.xwing_unlinkability`), and on the suite's own terms, through its `ind_cca` and `ano_cca` fields (`UnlinkROM.xwingSuite_unlinkability`); the oracle is classical |
 | SAP receiver unlinkability for `n` payments to one of two receivers: at most the sum over `i < n` of the one-payment bound for the reduction `redHyb A n i`, each term with `Q + n - 1` derivation queries for an adversary that makes `Q` in all | proved (`UnlinkMulti.multi_unlinkability`, and as `n` times a one-payment bound `UnlinkMulti.multi_le_mul`) for a suite's KEM in the standard model, from `unlinkability` with its assumptions and no other; on the suite's own terms for the cited suites (`UnlinkMulti.multi_unlinkability_ofCited`); in the random oracle model from `unlinkabilityR` (`UnlinkMulti.multi_unlinkabilityR`, `UnlinkMulti.multi_le_mulR`), and for X-Wing's suite (`UnlinkMulti.xwing_multi_unlinkability`, `UnlinkMulti.xwingSuite_multi_unlinkability`). No scanning oracle; the oracle is classical |
+| SAP receiver unlinkability for one payment with a scan oracle for either receiver, scans of the challenge ciphertext refused after the challenge: at most `IND-CCA(redIndS true) + IND-CCA(redIndS false) + 2 (q₁ + q₂ + qs₁ + qs₂) / \|SS\| + ANO-CCA(redAnoS)` for `qs₁` and `qs₂` scan queries beside `q₁` and `q₂` derivation queries | proved (`UnlinkScan.scan_unlinkability`) for a suite's KEM in the standard model, under `TweakHides`; on the suite's own terms for the cited suites (`UnlinkScan.scanUnlinkabilityBound_ofCited`); in the random oracle model (`UnlinkScan.scan_unlinkabilityR`) and for X-Wing's suite (`UnlinkScan.xwing_scan_unlinkability`, `UnlinkScan.xwingSuite_scan_unlinkability`). One payment; the oracle is classical |
 | salted FrodoKEM's transform (`SaltedFO.saltedFO`, an abstract model of `spec/kem/KemSpec/Frodo.lean`'s encapsulation): key-revealing ANO-CCA at most twice IND-CCA plus ciphertext-only anonymity, random oracle model | proved (`SaltedFO.saltedFO_ano`) |
 | salted FrodoKEM's decapsulation from the oracle's table without the secret key, at a key pair where decryption of an encryption with uniform coins fails with probability at most `δ` and encryption with uniform coins hits any fixed ciphertext with probability at most `γ`: within `δ * (qG + qD) + γ * qD` in total variation for `qG` queries at `(pk, u, salt)` points and `qD` decapsulation queries, classical random oracle model; over a key generation `γ`-spread at every key pair, with `δ` the expected correctness error (`expCorrErr`) | proved (`SaltedFO.decaps_sim`, `SaltedFO.decaps_sim_kg`) |
 | salted FrodoKEM's IND-CCA over an encryption that is delta-correct (`expCorrErr` at most delta) and gamma-spread, for an adversary whose two phases make `qG1`, `qH1`, `qD1` and `qG2`, `qH2`, `qD2` queries to the first oracle, the second oracle and decapsulation: at most `2 * (delta * (qG1 + 1 + qG2 + qD1 + qD2) + gamma * (qD1 + qD2)) + 2 * (IND-CPA(cpaRed B) + (qG1 + qG2) / \|Msg\| + (qH1 + qD1 + qH2 + qD2) / \|Seed\|)`, classical random oracle model | proved (`SaltedFO.saltedFO_indcca`), with the reduction `SaltedFO.cpaRed` to the encryption's one-time IND-CPA (`SaltedFO.cpaAdvantage`) |
@@ -355,6 +358,29 @@ against `n` payments has advantage at most `n * δ (Q + n - 1)`. The hybrid uses
 beyond the one-payment theorem's.
 `UnlinkMulti.multi_unlinkabilityR` and `UnlinkMulti.xwing_multi_unlinkability` do the same in the
 random oracle model, where the reductions' encapsulations also query the model's oracle.
+
+`Privacy/UnlinkabilityScan.lean` gives the one-payment adversary a scan oracle in both phases. A
+scan query names a receiver and an announcement; the receiver decapsulates the ciphertext,
+derives the tweak and view tag, and accepts if the view tag matches and the stealth key is its
+spending key tweaked, as `scan` in `spec/lean/PQSAP.lean`. After the challenge, scans of the
+challenge ciphertext are refused under either receiver, as the CCA games refuse decapsulation of
+the challenge ciphertext. For an adversary whose phases also make at most `qs₁` and `qs₂` scan
+queries (`UnlinkScan.scan_unlinkability`):
+
+```
+scanAdvantage A ≤ IND-CCA(redIndS true A) + IND-CCA(redIndS false A)
+                  + 2 (q₁ + q₂ + qs₁ + qs₂) / |SS| + ANO-CCA(redAnoS A)
+```
+
+The hops are the four above. `redIndS b` answers receiver `b`'s scans through its decapsulation
+oracle and the other receiver's with the key pair it generated; `redAnoS` answers every scan
+through its decapsulation oracle. Each scan makes one derivation query, which the hidden-seed step
+counts. A refused scan would tell which receiver was paid. In a deployment it corresponds to a
+receiver that acts on the payment itself, for example by spending from the stealth address, which
+shows that it is the receiver; that is outside the model. `Privacy/UnlinkabilityScanROM.lean`
+proves the same bound in the random oracle model (`UnlinkScan.scan_unlinkabilityR`) and for
+X-Wing's suite, whose decapsulation in a scan queries the combiner's oracle
+(`UnlinkScan.xwing_scan_unlinkability`, `UnlinkScan.xwingSuite_scan_unlinkability`).
 
 ## Salted FrodoKEM
 

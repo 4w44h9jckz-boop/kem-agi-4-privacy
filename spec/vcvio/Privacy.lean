@@ -20,4 +20,6 @@ import Privacy.SaltedFOANO
 import Privacy.Unlinkability
 import Privacy.UnlinkabilityROM
 import Privacy.UnlinkabilityMulti
+import Privacy.UnlinkabilityScan
+import Privacy.UnlinkabilityScanROM
 import Privacy.Toy
