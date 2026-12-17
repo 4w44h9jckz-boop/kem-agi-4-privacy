@@ -602,6 +602,24 @@ Would show it wrong: a privacy bound that still needs a hypothesis false for ML-
 
 Order: (a) and (b) at once, then (c).
 
+Result for (b): proved, with one hypothesis added to the ANO-CCA route; merged at 98ec200.
+`KEM.corrErr` is the probability, over uniform key-generation and encapsulation coins, that
+decapsulation misses the encapsulated secret. `XWingErr.hyb_indcca_of_first` bounds the hybrid's
+IND-CCA, for any second KEM, by the first half's IND-CCA plus `mlHit` plus `corrErr`, once and
+with no factor for the number of queries, since every decapsulation query that reuses `c1*` reads
+the one value `decaps(c1*)`. `XWingErr.hyb_anocca_of_first` bounds ANO-CCA the same way with
+`2 * corrErr` and the open-anonymity term, but only for a second KEM whose ciphertext does not
+depend on the public key (`KEM.CtIndep`): without it the statement is false, since a second
+ciphertext that contains its public key makes the hybrid linkable whatever the first half is.
+X25519 on bytes has that property (`dhKEM_ctIndep` proves it for the module model). The present
+theorems are the instances at `delta = 0` (`xwing_indcca_of_mlkem'`, `xwing_anocca'`).
+`ERCSuiteErr` carries a bound `corrErr <= corrBound`; `xwingSuiteErr` is X-Wing's suite on it with
+bound `delta1 + delta2`, and `mlkem1024SuiteErr` ML-KEM-1024's. `SeedPRG.lean` adds the hops from
+seeded to uniform key-generation coins: `2 * prgAdvantage` for IND-CCA and twice two such terms
+for ANO-CCA. Still under perfect correctness: the X25519 route, `OpenAno.lean`'s bound on the
+open-anonymity term, and the unlinkability theorems on `xwingSuite`, which (c) moves to
+`xwingSuiteErr`.
+
 ### 11.2 Unlinkability against an adversary who watches scans
 
 Claim: the one-payment unlinkability bound (`unlinkability`, and `UnlinkROM.xwing_unlinkability`
