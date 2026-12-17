@@ -34,6 +34,10 @@ assumption is an `axiom` or a `sorry`.
 | `Privacy/XWingROM.lean` | X-Wing's X25519 side, with a random oracle: IND-CCA from strong Diffie-Hellman and the first half's C2PRI, and the guessing term at most `q / \|F\|`, proved |
 | `Privacy/XWingMLKEM.lean` | X-Wing's ML-KEM side, with a random oracle: IND-CCA from the first half's IND-CCA alone, and the guessing term at most `q / \|SS\|`, proved |
 | `Privacy/XWingSuite.lean` | X-Wing as an `ERCSuite` in the random oracle model, its IND-CCA field proved from either half and its ANO-CCA field from `XWingANO.lean` |
+| `Privacy/XWingErr.lean` | a core KEM's correctness error (`KEM.corrErr`); the hybrid's IND-CCA from its first half's, with a random oracle, for any second KEM and a first KEM with a correctness error, proved |
+| `Privacy/XWingANOErr.lean` | the hybrid's ANO-CCA with a random oracle, for a second KEM whose ciphertext does not depend on the public key and a first KEM with a correctness error, proved |
+| `Privacy/SuiteErr.lean` | `ERCSuiteErr`, the suite type with a bound on the correctness error, and X-Wing's suite on it for any such second KEM, proved |
+| `Privacy/SeedPRG.lean` | key generation from a seed expanded by a pseudorandom generator: the IND-CCA and ANO-CCA hops to uniform coins, for any KEM and for the hybrid, proved |
 | `Privacy/OpenAno.lean` | a KEM's open anonymity (`openAnoAdvantage`) from its IND-CCA, ANO-CCA and rejection pseudorandomness, proved; X-Wing's ANO-CCA with that bound in place |
 | `Privacy/HybridANOCCA.lean` | key-revealing ANO-CCA from IND-CCA and ciphertext-only anonymity, for any KEM and for the hybrid, proved |
 | `Privacy/AnoROM.lean` | the same split for any KEM that queries a random oracle, proved |
@@ -75,7 +79,7 @@ hash by a random oracle, but cannot swap in another KEM.
 | X25519 (a DH KEM over a module) is correct | proved |
 | X25519's ciphertext does not depend on the receiver's key; the ciphertext-only ANO-CPA experiment is the same computation for both keys | proved, no hardness assumption |
 | X-Wing is correct if ML-KEM-768 is | proved |
-| ML-KEM's correctness | assumed (a hypothesis): perfect correctness of an abstract KEM. `spec/kem` proves that its ML-KEM programs compute FIPS 203's algorithms, which does not give this property |
+| ML-KEM's correctness | assumed (a hypothesis): perfect correctness of an abstract KEM (`xwingSuite`, `mlkem1024Suite`), or a bound `δ` on its correctness error `KEM.corrErr` (`xwingSuiteErr`, `mlkem1024SuiteErr`). FIPS 203 (Table 1) lists decryption failure rates of `2^-164.8` for ML-KEM-768 and `2^-174.8` for ML-KEM-1024; that these bound `corrErr` of an ML-KEM in the core model is not proved. `spec/kem` proves that its ML-KEM programs compute FIPS 203's algorithms, which gives neither property |
 | ML-KEM-768's and ML-KEM-1024's IND-CCA and ANO-CCA | assumed, cited: FIPS 203 and HHK17; Maram and Xagawa (ePrint 2022/1696) and the FIPS 203 conditions of CRYPTREC-EX-3502-2025 |
 | X-Wing's IND-CCA, the suite record's field, in the random oracle model | proved (`xwingSuite`, from `XWingROM.xwing_indcca_of_x25519` and `XWingROM.xwing_indcca_of_mlkem`), from either half: ML-KEM-768's IND-CCA alone, or X25519's strong Diffie-Hellman with ML-KEM-768's C2PRI; the slack is the larger guessing term, at most `max (q₁ / \|F\|) ((q₁ + q₂) / \|SS\|)` (`xwingSuite_ind_bound`); the oracle is classical |
 | X-Wing's ANO-CCA, the suite record's field, in the random oracle model | proved (`xwingSuite`, from `XWingROM.xwing_anocca`), from X-Wing's IND-CCA and ML-KEM-768's anonymity with the challenge ciphertext also decapsulated under both keys (`openAnoAdvantage`), nothing on X25519; the oracle is classical. With `openAnoAdvantage` bounded as in the next row, it rests on X-Wing's IND-CCA and ML-KEM-768's IND-CCA, ANO-CCA and rejection pseudorandomness (`OpenAno.xwing_anocca_std`, and on the suite's terms `OpenAno.xwingSuite_ano_bound`). Bao and Pan (ePrint 2026/396, full version) prove it on paper in the classical random oracle model: from ML-KEM-768's IND-CCA, WCPR-CCA and weak anonymity (their Corollary 1), or, without ML-KEM-768's IND-CCA, from its wANO-PCA and C2PRI and X25519's strong Diffie-Hellman (Corollary 2) |
@@ -87,6 +91,10 @@ hash by a random oracle, but cannot swap in another KEM.
 | the same hybrid is IND-CCA if its second half is correct and IND-CCA, its first half is correct and ciphertext second-preimage resistant (C2PRI), and the combiner keyed by the second half's secret is a one-point PRF, standard model | proved (`hybrid_indcca_of_second`), with four named reductions; false without C2PRI |
 | X-Wing's X25519 side: `hybridRO` with a correct first half and X25519 is IND-CCA if X25519's strong Diffie-Hellman holds and the first half is C2PRI, the combiner a random oracle | proved (`XWingROM.xwing_indcca_of_x25519`), with two named reductions and a guessing term `preHit`; `preHit ≤ q / \|F\|` for `q` oracle and decapsulation queries before the challenge and a generator of order `\|F\|` is proved (`XWingROM.preHit_le`, `XWingROM.xwing_indcca_of_x25519_bound`); raw X25519 is not IND-CCA, so the row above does not cover it |
 | X-Wing's ML-KEM side: `hybridRO` with a correct first half and X25519 is IND-CCA if the first half is, the combiner a classical random oracle, nothing assumed of X25519 | proved (`XWingROM.xwing_indcca_of_mlkem`), with one named reduction `redMLKEM` and a guessing term `mlHit`; `mlHit ≤ (q₁ + q₂) / \|SS\|` for `q₁` and `q₂` oracle and decapsulation queries before and after the challenge (`XWingROM.mlHit_le`, `XWingROM.xwing_indcca_of_mlkem_bound`) |
+| the hybrid with any second KEM, the combiner a classical random oracle, is IND-CCA if its first half is, for a first half with correctness error `corrErr` | proved (`XWingErr.hyb_indcca_of_first`): at most `Adv1(redFirst A) + mlHit A + corrErr`, with `mlHit ≤ (q₁ + q₂) / \|SS₁\|` (`XWingErr.hyb_indcca_of_first_bound`); `corrErr` enters once, with no factor for the number of queries; nothing assumed of the second KEM. `XWingROM.xwing_indcca_of_mlkem`'s statement is its instance at X25519 with a correct first half (`XWingErr.xwing_indcca_of_mlkem'`) |
+| the same hybrid's ANO-CCA, the combiner a classical random oracle, for a second KEM whose ciphertext does not depend on the public key (`KEM.CtIndep`, true of X25519) | proved (`XWingErr.hyb_anocca_of_first`): at most `(Adv1(redFirst A₁) + mlHit A₁ + corrErr) + openAnoAdvantage(redOpenG A) + (Adv1(redFirst A₀) + mlHit A₀ + corrErr)` for `A₁` and `A₀` the two IND-CCA reductions; `XWingROM.xwing_anocca`'s statement is its instance at X25519 (`XWingErr.xwing_anocca'`). False without `CtIndep`: a second KEM whose ciphertext contains its public key makes the hybrid linkable |
+| X-Wing's suite record with a correctness error (`xwingSuiteErr`, an `ERCSuiteErr`), for any second KEM as above | proved: correctness error at most `δ₁ + δ₂` (`corrErr_hybridFn_le`), IND-CCA and ANO-CCA fields from the two rows above with `δ₁` in place of `corrErr`. Its IND-CCA field has only the route through the first half |
+| key generation from a uniform seed expanded by a generator `G` (X-Wing's 32-byte seed and SHAKE256) | proved for any KEM whose key generation is a function of uniform coins, in the random oracle model or the standard model (`SeedPRG.seeded_indcca`, `SeedPRG.seeded_anocca`): the seeded advantage is at most the one with uniform coins plus `2 PRG(redPRGInd A)` for IND-CCA and `2 (PRG(redPRGAno₀ A) + PRG(redPRGAno₁ A))` for ANO-CCA; for the hybrid, added to the two bounds above (`SeedPRG.hybSeeded_indcca`, `SeedPRG.hybSeeded_anocca`). The generator's security (`prgAdvantage`) is assumed |
 | for any KEM, key-revealing ANO-CCA is at most twice IND-CCA plus ciphertext-only anonymity | proved (`ano_of_ind_wano`), with the reduction `redANO` |
 | the hybrid's key-revealing ANO-CCA from its first half's IND-CCA, the combiner's PRF assumption and the hybrid's ciphertext-only anonymity | proved (`hybrid_anocca_of_first`) |
 | for any KEM that queries a random oracle, key-revealing ANO-CCA is at most twice IND-CCA plus ciphertext-only anonymity | proved (`AnoROM.ano_of_ind_wanoR`), with the reduction `AnoROM.redANOR` |
@@ -102,8 +110,9 @@ hash by a random oracle, but cannot swap in another KEM.
 | the encryption's IND-CPA, pseudorandom ciphertexts, delta-correctness and gamma-spread for FrodoKEM, from LWE, and `saltedFO`'s correctness | not proved, not cited: hypotheses and named terms of the theorems above |
 
 What every proof here leaves out: the curve and its encodings (X25519 is a module over `F` with a
-generator `g`), SHA3-256 itself (a function, or a random oracle), and ML-KEM's decryption failures
-(perfect correctness stands in for them where correctness is used). `MLKEMCollision.lean` models
+generator `g`) and SHA3-256 itself (a function, or a random oracle). ML-KEM's decryption failures
+are a correctness error `corrErr` in `XWingErr.lean`, `XWingANOErr.lean`, `SuiteErr.lean` and
+`SeedPRG.lean`; elsewhere perfect correctness stands in for them where correctness is used. `MLKEMCollision.lean` models
 ML-KEM's internal algorithms but keeps SHA-3, SHAKE and the encoding abstract. The random oracle
 is classical. A quantum adversary may query SHA3-256 in superposition, the quantum random oracle
 model, which is not modeled.
@@ -269,6 +278,61 @@ ML-KEM's wANO-PCA, as Bao and Pan's Corollary 2 does, and the collision resistan
 
 The unlinkability game of `Unlinkability.lean` runs the suite's KEM with `H` as a function;
 `UnlinkabilityROM.lean` runs it in the random oracle model and covers X-Wing.
+
+## A correctness error, any second KEM, and seeded key generation
+
+`Privacy/XWingErr.lean` defines a core KEM's correctness error, `KEM.corrErr`: the probability,
+over uniform key-generation and encapsulation coins, that decapsulation does not return the
+encapsulated secret. It is the probability that VCVio's correctness experiment outputs `false`
+(`KEM.corrErr_eq`), and `0` for a correct KEM (`KEM.corrErr_eq_zero`). The file proves the route
+of `XWingMLKEM.lean` for `XWingErr.hybRO K₁ K₂ Key`, `hybridRO` with any core KEM `K₂` as its
+second half (`XWingErr.hyb_indcca_of_first`):
+
+```
+Adv(A) ≤ Adv^{IND-CCA}_{K₁}(redFirst A) + mlHit A + K₁.corrErr
+```
+
+`redFirst` draws `K₂`'s coins itself and answers its decapsulation with `K₂.decaps`. The only use
+of the first half's correctness is in answering decapsulation queries that reuse the challenge's
+`c₁*`: the reduction answers them with its challenge key, the game with `decaps(c₁*)`. All of them
+read that one value, so the error enters once, with factor 1 (`XWingErr.ml_real_le`). Nothing is
+assumed of `K₂`. `xwingRO` is `hybRO K₁ (dhKEM F g) Key` by definition, and
+`XWingErr.xwing_indcca_of_mlkem'` derives `XWingROM.xwing_indcca_of_mlkem`'s statement from the
+theorem.
+
+`Privacy/XWingANOErr.lean` does the same for ANO-CCA (`XWingErr.hyb_anocca`,
+`XWingErr.hyb_anocca_of_first`), with `K₂.CtIndep`: `K₂`'s ciphertext does not depend on the public
+key, as X25519's `r • g` does not. The reduction `redOpenG` then computes the challenge's second
+ciphertext from its own coins under either key. Without `CtIndep` the bound is false: if `K₂`'s
+ciphertext contains its public key, comparing it with the two keys wins the anonymity game.
+
+```
+ANO-CCA(A) ≤ (Adv1(redFirst A₁) + mlHit A₁ + corrErr) + openAnoAdvantage (redOpenG A)
+             + (Adv1(redFirst A₀) + mlHit A₀ + corrErr)
+```
+
+`Privacy/SuiteErr.lean` adds `ERCSuiteErr`, `ERCSuite` with the correctness field a bound
+`kem.corrErr ≤ corrBound`, a map `ERCSuite.toErr` (bound `0`), `ERCSuiteErr.ofCited` and
+`mlkem1024SuiteErr`. `xwingSuiteErr` is X-Wing's suite on it, for a first half with
+`corrErr ≤ δ₁` and a second half with `corrErr ≤ δ₂` and `CtIndep`: its correctness bound is
+`δ₁ + δ₂` (`corrErr_hybridFn_le`), and its two security fields are the bounds above with `δ₁`.
+`xwingSuiteErrDH` is the case of X25519.
+
+`Privacy/SeedPRG.lean` covers X-Wing's key generation from a 32-byte seed that SHAKE256 expands
+into both halves' coins. For any KEM whose key generation is `f c` on uniform coins `c`, and the
+same KEM with key generation `f (G s)` on a uniform seed `s` (`SeedPRG.seeded`), in the random
+oracle model or the standard model (`SeedPRG.LiftRun`):
+
+```
+IND-CCA_seeded(A) ≤ IND-CCA(A) + 2 · prgAdvantage G (redPRGInd A)
+ANO-CCA_seeded(A) ≤ ANO-CCA(A) + 2 · (prgAdvantage G (redPRGAno₀ A) + prgAdvantage G (redPRGAno₁ A))
+```
+
+Each reduction runs the game on the coins it is given and outputs its result; for ANO-CCA the two
+key pairs are replaced one at a time, the reduction generating the other key pair itself. The
+factor 2 converts VCVio's advantage, `|Pr[win] - Pr[lose]|`, to a difference of two
+probabilities. `SeedPRG.hybSeeded_indcca` and `SeedPRG.hybSeeded_anocca` put these terms into the
+hybrid's bounds above. SHAKE256's pseudorandomness is the assumed term `prgAdvantage`.
 
 ## ML-KEM's open anonymity
 
@@ -453,8 +517,11 @@ remains:
   key that did not encapsulate `c₁*`; the first half's wrong-key decapsulations would need to be
   pseudorandom
 - ML-KEM-768's rejection pseudorandomness (`OpenAno.rpAdvantage`), and ML-KEM's correctness
-  error in place of perfect correctness; Bao and Pan's Theorem 4 bounds `openAnoAdvantage` for
-  ML-KEM-768 on paper, which is not machine-checked here
+  error in place of perfect correctness in `OpenAno.lean`, in the X25519 route
+  (`XWingROM.xwing_indcca_of_x25519`) and in `xwingSuite`; the route through the first half and
+  `xwingSuiteErr` take it (`XWingErr.lean`, `SuiteErr.lean`). Bao and Pan's Theorem 4 bounds
+  `openAnoAdvantage` for ML-KEM-768 on paper, which is not machine-checked here
+- SHAKE256's pseudorandomness as X-Wing's seed expander (`SeedPRG.prgAdvantage`), assumed
 - ML-KEM-768's wANO-PCA (`pcaAdvantage`) and the collision resistance of `keyFn` and `hk`
   (`MLKEMCollision.lean`), assumed; and a link from VCVio's model of FIPS 203's internal
   algorithms, with its primitives abstract, to the bytes of `spec/kem` or an implementation
