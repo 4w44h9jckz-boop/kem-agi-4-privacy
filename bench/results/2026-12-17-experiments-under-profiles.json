@@ -1,0 +1,418 @@
+{
+ "what": "the bytes each experiment produced, read under the delivery profile it names (PLAN 12.3)",
+ "retrieved": "2026-12-17T14:09:41Z",
+ "commit": "402936edffcd78b604eb16d4df2cf893b63f27f7",
+ "worktree_dirty": false,
+ "command": "python3 checklist/experiments/check.py --record bench/results/2026-12-17-experiments-under-profiles.json",
+ "inputs": {
+  "bench/results/2026-12-17-wallet-scenarios.json": "2ee8841fc9230db71491cbd431a8a76672f434ac9d0c35f824e715dd1aca54c9",
+  "bench/results/2026-12-17-erc-behaviour-tests.json": "d4d56ab51de71d7a53139954465212b0cebf0bc5b925cc3cd65a42cecb95ff0e",
+  "bench/results/2026-12-17-e2e.json": "f03c87ecdbb0e7e227601b68e4c99f6f609ec233aec5b45d2cd363cfd4bff4d5",
+  "bench/results/2026-12-17-railgun-scenarios-devnode.json": "cdef3850169340a6eade30983d334dfc7695720b9a2da46b885234bb4a9f818e",
+  "bench/results/2026-12-17-railgun-scenarios-hardhat.json": "3e56cd17d549a0d5b964555f3c3f15e2f1afe25bac6bde3588acab5f32741dc5",
+  "bench/results/2026-12-17-railgun-baseline-devnode.json": "0c985631b3ff5e205e009d3d6e988c47ba33b4f35f0c159d1a7667f8e6b74518",
+  "bench/results/2026-12-17-railgun-baseline-hardhat.json": "9d4f944c4c56b8a59a64c706a34dcb27c3f532220fc6d67e0d6401981ecbdf92",
+  "bench/results/2026-12-17-kem-swap-drill.json": "d8cdf7adf3529765f4955bd9084431ff16a81a4089014f09918669673b854ec1",
+  "checklist/descriptors/profiles/railgun-v1.json": "0d8a01dcbe62cfdfb6c4b5e71bee7812a409adae5ca2a81cba8b562a85c1770e",
+  "checklist/descriptors/profiles/railgun.json": "3cf98dd6917abfcbaa748a2eb151a6995002e0bfc281a0b6073b7b6e90acb95b",
+  "checklist/descriptors/profiles/wallet.json": "848187ea7533312a6a5dd76466d37a67603b773223e57604c158179a8e5f9fea",
+  "checklist/experiments/profiles/kohaku-drill.json": "594f028e93779a27b5da17109ccb4396f196da359afdf7725ef4ca75f1bee3ac",
+  "checklist/descriptors/kems/frodokem-640-aes-salted.json": "55ac3c2f8d50b14a3bf6965632befed09890d0137029a0db43813585f2eb481b",
+  "checklist/descriptors/kems/ml-kem-1024.json": "37aab9b66eb8c34fa496eb7153dd6639be43864f46785e3a30eec0c930eca652",
+  "checklist/descriptors/kems/ml-kem-768.json": "10fbd2a635d2cee9fcfe766afbc20a9a3bb02ebd587f3d7f041b6a5e6bce20d8",
+  "checklist/descriptors/kems/railgun-ecdh-frodokem-640.json": "69e7ae672e7d3aa75dc6a0be5e4357378df60b5ceaa0468b09a4f3d49607373b",
+  "checklist/descriptors/kems/railgun-ecdh-ml-kem-768.json": "14921feac91946998a03fce26918e5f16892d7d9b48248a9db6896053d8e14dc",
+  "checklist/descriptors/kems/railgun-ecdh.json": "f4638e1d7105296fbea6ea52c54a34854b38b3eb047075e01a7e287c2dfd4c1d",
+  "checklist/descriptors/kems/x-wing.json": "45227096a255f5c9e4942ec4cc74ed15d6de3c31bcb26525344ba2b094bd4d50",
+  "checklist/descriptors/kems/x25519.json": "2a345b37f77cf4a70e56f6e16d4936a3693020f572ea948cc14f90195d3ddd9f",
+  "checklist/experiments/kems/secp256k1-dhkem-drill.json": "b3ca3d5236e0b78f54016f8acc4194cbbcc6c0d4744e4e0b830364edccbcd1f7",
+  "checklist/kitlib.py": "1ccbc30339afa74981ead3c85d46f280d471f7463492c002d261bd8cada57e48",
+  "checklist/experiments/check.py": "791c9e6b1560dd6e4814ffcdc999bd0fe43ca766fec7475ba343ec3df994f116"
+ },
+ "pass": true,
+ "records": [
+  {
+   "record": "bench/results/2026-12-17-wallet-scenarios.json",
+   "commit": "b69026e9c115e4bdea453ae0216801a8a775430c",
+   "pass": true,
+   "profiles": {
+    "checklist/descriptors/profiles/wallet.json": {
+     "named": "0xc3f9d371790bb1e4f47129cd59894dc33b241f17a5ebf279419189b1baf469c3",
+     "id": "0xc3f9d371790bb1e4f47129cd59894dc33b241f17a5ebf279419189b1baf469c3",
+     "equal": true
+    }
+   },
+   "verdicts": {
+    "checklist/descriptors/profiles/wallet.json: registry-entry: valid": 9,
+    "checklist/descriptors/profiles/wallet.json: announcement: valid": 8,
+    "checklist/descriptors/profiles/wallet.json: announcement: invalid": 1,
+    "checklist/descriptors/profiles/wallet.json: announcement: skipped": 1,
+    "checklist/descriptors/profiles/wallet.json: gap: gap": 4
+   },
+   "mismatches": [],
+   "gaps": [
+    {
+     "where": "scenario 8",
+     "reason": "no KEM per payment: Alice and Bob share a seed, and each payment goes to Alice's spending key tweaked by PRF(k_AB, tweak, i); nothing is announced or registered, and a memo, if any, travels sealed in the payment's calldata, so there is no envelope to read"
+    },
+    {
+     "where": "scenario 8",
+     "reason": "no KEM per payment: Alice and Bob share a seed, and each payment goes to Alice's spending key tweaked by PRF(k_AB, tweak, i); nothing is announced or registered, and a memo, if any, travels sealed in the payment's calldata, so there is no envelope to read"
+    },
+    {
+     "where": "scenario 8",
+     "reason": "no KEM per payment: Alice and Bob share a seed, and each payment goes to Alice's spending key tweaked by PRF(k_AB, tweak, i); nothing is announced or registered, and a memo, if any, travels sealed in the payment's calldata, so there is no envelope to read"
+    },
+    {
+     "where": "scenario 8",
+     "reason": "no KEM per payment: Alice and Bob share a seed, and each payment goes to Alice's spending key tweaked by PRF(k_AB, tweak, i); nothing is announced or registered, and a memo, if any, travels sealed in the payment's calldata, so there is no envelope to read"
+    }
+   ]
+  },
+  {
+   "record": "bench/results/2026-12-17-erc-behaviour-tests.json",
+   "commit": "b69026e9c115e4bdea453ae0216801a8a775430c",
+   "pass": true,
+   "profiles": {
+    "checklist/descriptors/profiles/wallet.json": {
+     "named": "0xc3f9d371790bb1e4f47129cd59894dc33b241f17a5ebf279419189b1baf469c3",
+     "id": "0xc3f9d371790bb1e4f47129cd59894dc33b241f17a5ebf279419189b1baf469c3",
+     "equal": true
+    }
+   },
+   "verdicts": {
+    "checklist/descriptors/profiles/wallet.json: registry-entry: valid": 13,
+    "checklist/descriptors/profiles/wallet.json: announcement: valid": 14,
+    "checklist/descriptors/profiles/wallet.json: address: invalid": 2,
+    "checklist/descriptors/profiles/wallet.json: address: valid": 2
+   },
+   "mismatches": [],
+   "gaps": []
+  },
+  {
+   "record": "bench/results/2026-12-17-e2e.json",
+   "commit": "b69026e9c115e4bdea453ae0216801a8a775430c",
+   "pass": true,
+   "profiles": {
+    "checklist/descriptors/profiles/railgun-v1.json": {
+     "named": "0x41da2f55338af191c675fcb60d716bd3ca52f649886554e38fb44eba565afa7b",
+     "id": "0x41da2f55338af191c675fcb60d716bd3ca52f649886554e38fb44eba565afa7b",
+     "equal": true
+    },
+    "checklist/descriptors/profiles/railgun.json": {
+     "named": "0x23847207dfbf5f37b1d4f9975012d69306d30809042a425414d7710f2b7cb7ee",
+     "id": "0x23847207dfbf5f37b1d4f9975012d69306d30809042a425414d7710f2b7cb7ee",
+     "equal": true
+    },
+    "checklist/descriptors/profiles/wallet.json": {
+     "named": "0xc3f9d371790bb1e4f47129cd59894dc33b241f17a5ebf279419189b1baf469c3",
+     "id": "0xc3f9d371790bb1e4f47129cd59894dc33b241f17a5ebf279419189b1baf469c3",
+     "equal": true
+    }
+   },
+   "verdicts": {
+    "checklist/descriptors/profiles/wallet.json: registry-entry: valid": 2,
+    "checklist/descriptors/profiles/wallet.json: announcement: valid": 3,
+    "checklist/descriptors/profiles/railgun.json: address: valid": 3,
+    "checklist/descriptors/profiles/railgun.json: envelope: valid": 2,
+    "checklist/descriptors/profiles/railgun-v1.json: envelope: valid": 4,
+    "checklist/descriptors/profiles/railgun-v1.json: address: valid": 3
+   },
+   "mismatches": [],
+   "gaps": []
+  },
+  {
+   "record": "bench/results/2026-12-17-railgun-scenarios-devnode.json",
+   "commit": "b69026e9c115e4bdea453ae0216801a8a775430c",
+   "pass": true,
+   "profiles": {
+    "checklist/descriptors/profiles/railgun.json": {
+     "named": "0x23847207dfbf5f37b1d4f9975012d69306d30809042a425414d7710f2b7cb7ee",
+     "id": "0x23847207dfbf5f37b1d4f9975012d69306d30809042a425414d7710f2b7cb7ee",
+     "equal": true
+    },
+    "checklist/descriptors/profiles/railgun-v1.json": {
+     "named": "0x41da2f55338af191c675fcb60d716bd3ca52f649886554e38fb44eba565afa7b",
+     "id": "0x41da2f55338af191c675fcb60d716bd3ca52f649886554e38fb44eba565afa7b",
+     "equal": true
+    }
+   },
+   "verdicts": {
+    "checklist/descriptors/profiles/railgun-v1.json: envelope: valid": 13,
+    "checklist/descriptors/profiles/railgun.json: envelope: valid": 6,
+    "checklist/descriptors/profiles/railgun.json: envelope: invalid": 2,
+    "checklist/descriptors/profiles/railgun-v1.json: address: valid": 2,
+    "checklist/descriptors/profiles/railgun.json: address: valid": 2,
+    "checklist/descriptors/profiles/railgun.json: address: invalid": 7
+   },
+   "mismatches": [],
+   "gaps": []
+  },
+  {
+   "record": "bench/results/2026-12-17-railgun-scenarios-hardhat.json",
+   "commit": "b69026e9c115e4bdea453ae0216801a8a775430c",
+   "pass": true,
+   "profiles": {
+    "checklist/descriptors/profiles/railgun.json": {
+     "named": "0x23847207dfbf5f37b1d4f9975012d69306d30809042a425414d7710f2b7cb7ee",
+     "id": "0x23847207dfbf5f37b1d4f9975012d69306d30809042a425414d7710f2b7cb7ee",
+     "equal": true
+    },
+    "checklist/descriptors/profiles/railgun-v1.json": {
+     "named": "0x41da2f55338af191c675fcb60d716bd3ca52f649886554e38fb44eba565afa7b",
+     "id": "0x41da2f55338af191c675fcb60d716bd3ca52f649886554e38fb44eba565afa7b",
+     "equal": true
+    }
+   },
+   "verdicts": {
+    "checklist/descriptors/profiles/railgun-v1.json: envelope: valid": 13,
+    "checklist/descriptors/profiles/railgun.json: envelope: valid": 6,
+    "checklist/descriptors/profiles/railgun.json: envelope: invalid": 2,
+    "checklist/descriptors/profiles/railgun-v1.json: address: valid": 2,
+    "checklist/descriptors/profiles/railgun.json: address: valid": 2,
+    "checklist/descriptors/profiles/railgun.json: address: invalid": 7
+   },
+   "mismatches": [],
+   "gaps": []
+  },
+  {
+   "record": "bench/results/2026-12-17-railgun-baseline-devnode.json",
+   "commit": "b69026e9c115e4bdea453ae0216801a8a775430c",
+   "pass": true,
+   "profiles": {
+    "checklist/descriptors/profiles/railgun-v1.json": {
+     "named": "0x41da2f55338af191c675fcb60d716bd3ca52f649886554e38fb44eba565afa7b",
+     "id": "0x41da2f55338af191c675fcb60d716bd3ca52f649886554e38fb44eba565afa7b",
+     "equal": true
+    }
+   },
+   "verdicts": {
+    "checklist/descriptors/profiles/railgun-v1.json: envelope: valid": 6,
+    "checklist/descriptors/profiles/railgun-v1.json: address: valid": 2
+   },
+   "mismatches": [],
+   "gaps": []
+  },
+  {
+   "record": "bench/results/2026-12-17-railgun-baseline-hardhat.json",
+   "commit": "b69026e9c115e4bdea453ae0216801a8a775430c",
+   "pass": true,
+   "profiles": {
+    "checklist/descriptors/profiles/railgun-v1.json": {
+     "named": "0x41da2f55338af191c675fcb60d716bd3ca52f649886554e38fb44eba565afa7b",
+     "id": "0x41da2f55338af191c675fcb60d716bd3ca52f649886554e38fb44eba565afa7b",
+     "equal": true
+    }
+   },
+   "verdicts": {
+    "checklist/descriptors/profiles/railgun-v1.json: envelope: valid": 6,
+    "checklist/descriptors/profiles/railgun-v1.json: address: valid": 2
+   },
+   "mismatches": [],
+   "gaps": []
+  },
+  {
+   "record": "bench/results/2026-12-17-kem-swap-drill.json",
+   "commit": "f681525cb6d071bdf3c97eed2ec349246e20dfde",
+   "pass": true,
+   "profiles": {
+    "checklist/experiments/profiles/kohaku-drill.json": {
+     "named": "0xea1f404bc7d79e12f5e591c7ba1eb8dfe67dbc7b82e3af5db2f52d43ecc5dfea",
+     "id": "0xea1f404bc7d79e12f5e591c7ba1eb8dfe67dbc7b82e3af5db2f52d43ecc5dfea",
+     "equal": true
+    }
+   },
+   "verdicts": {
+    "checklist/experiments/profiles/kohaku-drill.json: announcement: valid": 200,
+    "checklist/experiments/profiles/kohaku-drill.json: registry-entry: valid": 110,
+    "checklist/experiments/profiles/kohaku-drill.json: registry-entry: outside": 100
+   },
+   "mismatches": [],
+   "gaps": []
+  }
+ ],
+ "missing": [],
+ "profile_differences": {
+  "checklist/descriptors/profiles/railgun-v1.json vs checklist/descriptors/profiles/railgun.json": [
+   "/address/authorization",
+   "/address/commitment",
+   "/address/forms",
+   "/address/where",
+   "/agility",
+   "/derivation/from",
+   "/derivation/note_key",
+   "/envelope/fields",
+   "/kem",
+   "/name",
+   "/notification/fields/blindedSenderViewingKey, blindedReceiverViewingKey",
+   "/notification/fields/ciphertext",
+   "/notification/fields/ciphertext, memo, annotationData",
+   "/notification/fields/memo",
+   "/specification"
+  ],
+  "checklist/descriptors/profiles/railgun-v1.json vs checklist/descriptors/profiles/wallet.json": [
+   "/address/authorization",
+   "/address/commitment",
+   "/address/forms",
+   "/address/where",
+   "/agility",
+   "/derivation/from",
+   "/derivation/note_key",
+   "/derivation/tweak",
+   "/derivation/view_tag",
+   "/envelope/fields",
+   "/kem",
+   "/match",
+   "/name",
+   "/note_encryption/aead",
+   "/note_encryption/associated_data",
+   "/note_encryption/bind",
+   "/note_encryption/nonce",
+   "/notification/channel",
+   "/notification/fields/blindedSenderViewingKey, blindedReceiverViewingKey",
+   "/notification/fields/ciphertext, memo, annotationData",
+   "/notification/fields/ephemeralPubKey",
+   "/notification/fields/metadata",
+   "/notification/fields/schemeId",
+   "/notification/fields/stealthAddress",
+   "/notification/where",
+   "/one_time_address/form",
+   "/one_time_address/reserved_spending_schemes",
+   "/one_time_address/spending_schemes",
+   "/specification"
+  ],
+  "checklist/descriptors/profiles/railgun-v1.json vs checklist/experiments/profiles/kohaku-drill.json": [
+   "/address/authorization",
+   "/address/commitment",
+   "/address/forms",
+   "/address/where",
+   "/agility",
+   "/derivation/from",
+   "/derivation/note_key",
+   "/derivation/tweak",
+   "/derivation/view_tag",
+   "/envelope/fields",
+   "/kem",
+   "/match",
+   "/name",
+   "/note_encryption/aead",
+   "/note_encryption/associated_data",
+   "/note_encryption/bind",
+   "/note_encryption/nonce",
+   "/notification/channel",
+   "/notification/fields/blindedSenderViewingKey, blindedReceiverViewingKey",
+   "/notification/fields/ciphertext, memo, annotationData",
+   "/notification/fields/ephemeralPubKey",
+   "/notification/fields/metadata",
+   "/notification/fields/schemeId",
+   "/notification/fields/stealthAddress",
+   "/notification/where",
+   "/one_time_address/form",
+   "/one_time_address/reserved_spending_schemes",
+   "/one_time_address/spending_schemes",
+   "/specification"
+  ],
+  "checklist/descriptors/profiles/railgun.json vs checklist/descriptors/profiles/wallet.json": [
+   "/address/authorization",
+   "/address/commitment/label",
+   "/address/commitment/over",
+   "/address/forms",
+   "/address/where",
+   "/agility/binding/construction",
+   "/agility/binding/where",
+   "/agility/canary",
+   "/agility/deny",
+   "/agility/mandatory_suites",
+   "/agility/order",
+   "/agility/pause",
+   "/agility/suites",
+   "/agility/unknown_suite",
+   "/derivation/from",
+   "/derivation/note_key",
+   "/derivation/tweak",
+   "/derivation/view_tag",
+   "/envelope/fields",
+   "/match",
+   "/name",
+   "/note_encryption/aead",
+   "/note_encryption/associated_data",
+   "/note_encryption/bind",
+   "/note_encryption/nonce",
+   "/notification/channel",
+   "/notification/fields/blindedSenderViewingKey, blindedReceiverViewingKey",
+   "/notification/fields/ciphertext",
+   "/notification/fields/ephemeralPubKey",
+   "/notification/fields/memo",
+   "/notification/fields/metadata",
+   "/notification/fields/schemeId",
+   "/notification/fields/stealthAddress",
+   "/notification/where",
+   "/one_time_address/form",
+   "/one_time_address/reserved_spending_schemes",
+   "/one_time_address/spending_schemes",
+   "/specification"
+  ],
+  "checklist/descriptors/profiles/railgun.json vs checklist/experiments/profiles/kohaku-drill.json": [
+   "/address/authorization",
+   "/address/commitment/label",
+   "/address/commitment/over",
+   "/address/forms",
+   "/address/where",
+   "/agility/binding/construction",
+   "/agility/binding/where",
+   "/agility/canary",
+   "/agility/deny",
+   "/agility/mandatory_suites",
+   "/agility/order",
+   "/agility/pause",
+   "/agility/suites",
+   "/agility/unknown_suite",
+   "/derivation/from",
+   "/derivation/note_key",
+   "/derivation/tweak",
+   "/derivation/view_tag",
+   "/envelope/fields",
+   "/match",
+   "/name",
+   "/note_encryption/aead",
+   "/note_encryption/associated_data",
+   "/note_encryption/bind",
+   "/note_encryption/nonce",
+   "/notification/channel",
+   "/notification/fields/blindedSenderViewingKey, blindedReceiverViewingKey",
+   "/notification/fields/ciphertext",
+   "/notification/fields/ephemeralPubKey",
+   "/notification/fields/memo",
+   "/notification/fields/metadata",
+   "/notification/fields/schemeId",
+   "/notification/fields/stealthAddress",
+   "/notification/where",
+   "/one_time_address/form",
+   "/one_time_address/reserved_spending_schemes",
+   "/one_time_address/spending_schemes",
+   "/specification"
+  ],
+  "checklist/descriptors/profiles/wallet.json vs checklist/experiments/profiles/kohaku-drill.json": [
+   "/address/where",
+   "/agility/mandatory_suites",
+   "/agility/suites",
+   "/name",
+   "/notification/where",
+   "/specification"
+  ]
+ },
+ "gaps": [
+  {
+   "where": "wallet scenario 8 (wallet/src/bin/scenarios.rs)",
+   "reason": "no KEM per payment: Alice and Bob share a seed, and each payment goes to Alice's spending key tweaked by a PRF of it; there is no envelope to read"
+  },
+  {
+   "where": "the public scheme 5 drafts' memos (pq-stealth-scheme5-public)",
+   "reason": "a pairwise channel from a key the parties already share: the memo carries no KEM ciphertext, and the draft has no channel part to describe it"
+  },
+  {
+   "where": "Railgun drill scenario 6, a shield to another user (railgun/scenarios.js)",
+   "reason": "ShieldCiphertext has no room for a KEM ciphertext, and calldata appended to a shield does not reach the Shield event, so there is no channel to describe until the contract changes"
+  }
+ ]
+}
