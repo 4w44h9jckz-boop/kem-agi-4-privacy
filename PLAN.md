@@ -978,6 +978,23 @@ part (12.4); they are listed as gaps. Records are re-run on an idle machine.
 
 Would show it wrong: an experiment whose bytes do not decode under the profile it names.
 
+Result: holds. Code at b69026e: the devnode appends every mined log to the file that
+`PQSAP_DEVNODE_LOGS` names, so scenarios 6 and 7, which start and drop their own node, are read
+back too, and the end-to-end run records its Railgun legs. The wallet's scenarios, behavior tests,
+`cargo test` and end-to-end run, the Railgun scenarios and baseline on both chains, and the kit
+were re-run at b69026e on an idle machine; the kohaku-rs drill at the fork's f681525 (record
+committed there at 937ed24, copied here). Record
+`bench/results/2026-12-17-experiments-under-profiles.json` at 402936e: 561 items in 8 records,
+every verdict equal to its expectation and every id matching, with three gaps (scenario 8, the
+scheme 5 drafts' memos, and the Railgun drill's shield to another user, whose ShieldCiphertext
+has no room for a KEM ciphertext). Docs at 6c63690. What the notes found is in
+`notes/descriptor-gaps.md`, item 6: the wallet refuses meta-addresses `wallet.json` allows;
+`railgun.json` puts the whole envelope in one event field, so a `0xf2` envelope relabeled `0xf1`
+reads as valid, where `wallet.json`'s split between two fields pins the length; and Railgun's
+suite list decoder is stricter than the kit's. The re-runs also showed that two docs' "same gas"
+for the `-2` records was off by up to 0.07%: gas moves with the run's random keys. The checker
+reads lengths, decodings and commitments and does not decapsulate.
+
 ### 12.4 What the descriptor cannot describe yet
 
 Draft text for the owner, in `notes/`, not in `erc/` (ERC edits wait for approval):
