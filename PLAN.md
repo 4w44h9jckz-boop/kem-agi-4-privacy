@@ -767,6 +767,21 @@ Would show it wrong: a term that grows with `n` other than the guessing term; a 
 more than the PRF, the derivation oracle and `TweakHides`; a game in which the adversary
 cannot see the payments the theorem is meant to cover, such as one that hides the view tags.
 
+Result: proved with one more term than claimed; merged at 1181115.
+`UnlinkChannel.chan_unlinkability` in `spec/vcvio/Privacy/UnlinkabilityChannel.lean` bounds the
+advantage by `PRF(redPRF true) + PRF(redPRF false) + (2 n Q + n (n - 1)) / |SS|`, for `Q` the
+adversary's derivation queries; the extra `n (n - 1) / |SS|` is two of the channel's own secrets
+colliding, which the one-at-a-time hidden-seed steps charge. With `q = Q + n`, counting the game's
+own derivations as `UnlinkabilityMulti` does, the claimed `2 n q / |SS|` holds
+(`chan_unlinkability_le`). The PRF terms appear once for the channel, and there is no KEM term.
+`chan_real_or_random` shows the `n` payments are within the PRF term of `n` payments with fresh
+independent secrets to the same spending key, which covers the drafts' claims that an observer
+cannot tell which channel a payment is on or link it to the opening, for a key independent of
+the opening's other outputs. `romPrf_le` bounds the PRF term by `qH / |K|` with SHA-256 as a
+random oracle against a distinguisher that also queries it. Not done: the channel game with the
+adversary given the hash, the key derived from an opening payment, and the range-checked tweak
+on `[1, N - 1]`, which would add at most `n / (N - 1)`.
+
 ### Not worked on here
 
 - the quantum random oracle model, which VCVio does not have
