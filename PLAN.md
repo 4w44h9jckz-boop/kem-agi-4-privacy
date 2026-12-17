@@ -640,6 +640,24 @@ then rest on decision LWE and `delta` alone; `delta` is cited from the FrodoKEM 
 Would show it wrong: a hop that needs more than decision LWE (LWE with a non-uniform matrix, or a
 leftover-hash argument); a `gamma` bound that fails for FrodoKEM-640's parameters.
 
+Result: proved, with more terms than claimed; merged at 239403c. `Privacy/FrodoPKE.lean` models
+FrodoPKE over `ZMod q` with `A` uniform, the sampler and `Encode`/`Decode` as parameters, and
+states decision LWE (`lweAdvantage`) with secrets and errors from `chi`; `Privacy/FrodoLWE.lean`
+proves the hops. PRCT takes three LWE terms, not two: its experiment with a uniform ciphertext
+keeps the real key, so after the ciphertext hop a second key hop returns to it (`prct_le_lwe`).
+IND-CPA takes four: a key hop and a ciphertext hop for each message, because `cpaAdvantage` is the
+distance between the two messages' experiments, twice `|Pr[b' = b] - 1/2|` (`cpa_le_lwe`). Both
+LWE instances have a uniform matrix: `n` samples and `nbar` secrets for the key, and `n + nbar`
+samples and `mbar` secrets over `[A | U]` for the ciphertext once the key is uniform, so no
+leftover-hash step. The spread holds as claimed (`enc_spread`); the largest probability of `chi`
+is that of 0, 9288/65536, 11278/65536 and 18286/65536 for FrodoKEM-640, -976 and -1344 (counted
+over the 65536 inputs of `Sample`, not proved in Lean), so `gamma` is below `2^-14432`,
+`2^-19822` and `2^-19800`. `saltedFrodo_indcca` and `saltedFrodo_ano` then bound salted
+FrodoKEM's IND-CCA and key-revealing ANO-CCA by decision-LWE advantages, `delta` (a hypothesis,
+cited as `2^-138.7`, `2^-199.6` and `2^-252.5`) and the query terms, in the classical random
+oracle model. Not done: `delta`, the expansion of `A` from `seedA`, the transform's correctness,
+and the quantum random oracle model.
+
 ### 11.4 FrodoKEM's programs proved correct
 
 Claim: the constant-time programs for FrodoKEM (`KemImpl/Frodo.lean`) refine `KemSpec.Frodo`
