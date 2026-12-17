@@ -7,7 +7,14 @@
 //! against the same chain when railgun/ is built (see railgun/README.md); without
 //! it they are recorded as not run and the run does not pass.
 //!
+//! The record also names the delivery profile the wallet's payments run under and lists
+//! every announcement and registry entry of the run, read back from the chain at its end
+//! (wallet/src/produced.rs), for checklist/experiments/check.py.
+//!
 //! Usage: cargo run --release --bin e2e
+
+#[path = "../produced.rs"]
+mod produced;
 
 use pqsap_wallet::chain::{self, hex0x, Rpc};
 use pqsap_wallet::demo::*;
@@ -17,7 +24,9 @@ use pqsap_wallet::record;
 use pqsap_wallet::spend::{frame_account_address, Address};
 use pqsap_wallet::suites::SUITES;
 use pqsap_wallet::wallet::{Receiver, Wallet};
+use produced::Produced;
 use serde_json::{json, Value};
+use std::collections::HashMap;
 use std::time::Instant;
 
 const XWING: u8 = 0x01;
@@ -241,15 +250,25 @@ fn main() {
     r.measure("wallet_state", json!([wallet_state("receiver", &receiver), wallet_state("sender a", &sender_a), wallet_state("sender b", &sender_b)]));
 
     let steps = e.finish();
+    let seconds = t0.elapsed().as_secs_f64().round();
+    // What the run put on chain, each item under the step whose transaction it is.
+    let step_of: HashMap<String, String> = steps.iter()
+        .flat_map(|s| s["transactions"].as_array().cloned().unwrap_or_default().into_iter()
+            .filter_map(|t| Some((t["hash"].as_str()?.to_lowercase(), format!("e2e, {}", s["scenario"].as_str().unwrap_or("?"))))))
+        .collect();
+    let mut p = Produced::default();
+    p.chain_by_tx(&rpc, &c.announcer, &c.registry, 0, &|tx| step_of.get(&tx.to_lowercase()).cloned().unwrap_or_else(|| "e2e".into()));
     let pass = steps.iter().all(|s| s["pass"] == true);
     let path = record::write("e2e", json!({
         "inputs": { "suites": SUITES.iter().map(|s| json!({"id": s.id(), "name": s.name()})).collect::<Vec<_>>(),
                     "chain": "chain/devnode.py (execution-specs devnets/frames/1, fork bogota), one chain for the whole run",
                     "keys": "from PQSAP_RUN_SEED or random; not recorded" },
         "machine": record::machine(),
-        "seconds": t0.elapsed().as_secs_f64().round(),
+        "seconds": seconds,
         "all_pass": pass,
         "steps": steps,
+        "profiles": p.profiles(),
+        "produced": p.items,
     }));
     drop(node);
     let _ = std::fs::remove_dir_all(&state_dir);

@@ -19,9 +19,15 @@
 //!
 //! (The other three, fallback, a new suite and a relabelled envelope, are scenarios
 //! 2, 3 and 4 of `scenarios`.) Writes bench/results/<date>-erc-behaviour-tests.json.
-//! Keys come from `PQSAP_RUN_SEED` or are random, and are never printed.
+//! Keys come from `PQSAP_RUN_SEED` or are random, and are never printed. The record also
+//! names the delivery profile the payments run under and lists what each test put on chain,
+//! read back at its end, and the meta-addresses F delivers off chain (wallet/src/produced.rs),
+//! for checklist/experiments/check.py.
 //!
 //! Usage: cargo run --release --bin erc_behaviours [A|B|C|D|E|F ...]
+
+#[path = "../produced.rs"]
+mod produced;
 
 use alloy_sol_types::SolCall;
 use pqsap_wallet::chain::{self, hex0x, qty, Account, Rpc};
@@ -35,6 +41,7 @@ use pqsap_wallet::suites::SUITES;
 use pqsap_wallet::spend::Address;
 use pqsap_wallet::wallet::{parse_st, to_st, DeliveryError, EntryUpdate, Receiver, Wallet, COMMITMENT_LEN};
 use pqsap_wallet::wots::KeyChain;
+use produced::Produced;
 use serde_json::{json, Value};
 use std::time::Instant;
 
@@ -65,9 +72,16 @@ fn receiver(seed: &[u8; 32], label: &str, suites: &[u8]) -> Wallet {
     Wallet { receiver: Some(Receiver::from_seed(&sub_seed(seed, label.as_bytes()), suites)), ..Default::default() }
 }
 
+/// The test's record; then what it put on chain, read back while its chain still runs.
+fn done(r: Run, w: &World, out: &mut Produced, place: &str) -> Value {
+    let v = r.done();
+    out.chain(&w.rpc, &w.c, 0, place);
+    v
+}
+
 /// A. After an ECDSA-break notice, any change the sender cannot authenticate pauses
 /// payments to that receiver, removals included (ERC section 5 at 233ad7f).
-fn ecdsa_break(seed: &[u8; 32]) -> Value {
+fn ecdsa_break(seed: &[u8; 32], out: &mut Produced) -> Value {
     let mut r = Run::new("A: an entry changed after an ECDSA-break notice, by a new key or a removal, without surviving authentication: the sender pauses payments to that receiver");
     let w = world(seed, &["deployer", "receiver", "sender"]);
     let recv = receiver(seed, "receiver keys", &[XWING, SECOND]);
@@ -87,6 +101,7 @@ fn ecdsa_break(seed: &[u8; 32]) -> Value {
     let forged = attacker.receiver.as_ref().unwrap().meta_address();
     let fm = register(&w.rpc, &w.c, &registrant, &forged).unwrap();
     r.tx("a forged entry with a new key, written with the broken ECDSA key", &fm);
+    out.mark(&fm.hash, "valid", Some("forged with the receiver's broken ECDSA key after a break notice: well formed; the sender pauses payments to this receiver (the profile's agility.pause)".into()));
     let upd = sender.update_entry(&registrant.address, &read(&w));
     let paid = sender.entry(&registrant.address).map(|m| pay_meta(&w.rpc, &w.c, &sender, &payer, &m, ETHER, b"x"));
     r.check("a new key pauses payments: the sender pays no one", matches!(upd, EntryUpdate::Paused(_)) && paid.is_none(), json!({ "update": format!("{upd:?}") }));
@@ -94,6 +109,7 @@ fn ecdsa_break(seed: &[u8; 32]) -> Value {
     removal.suites.retain(|(id, _)| *id != SECOND); // forcing X-Wing alone, which few receivers might use
     let rm = register(&w.rpc, &w.c, &registrant, &removal).unwrap();
     r.tx("a forged removal (only X-Wing left), written with the broken key", &rm);
+    out.mark(&rm.hash, "valid", Some("a removal forged with the receiver's broken ECDSA key after a break notice: well formed; the sender pauses payments to this receiver (the profile's agility.pause)".into()));
     let upd = sender.update_entry(&registrant.address, &read(&w));
     let paid = sender.entry(&registrant.address).map(|m| pay_meta(&w.rpc, &w.c, &sender, &payer, &m, ETHER, b"x"));
     r.check("a removal pauses payments too", matches!(upd, EntryUpdate::Paused(_)) && paid.is_none(), json!({ "update": format!("{upd:?}") }));
@@ -108,11 +124,11 @@ fn ecdsa_break(seed: &[u8; 32]) -> Value {
     r.check("payments resume under the trusted entry: the receiver gets the payment, the forger never got one",
             upd == EntryUpdate::Unchanged && got_r.len() == 1 && got_a.is_empty(), json!({ "update": format!("{upd:?}"), "receiver_found": got_r.len(), "forger_found": got_a.len() }));
     r.notes.push("A forged entry can at worst stop payments, as long as the trusted entry predates any forgery (ERC section 5). An entry whose registrant's authorization survives the break (a contract account, through EIP-1271) is taken; tests/wallet.rs covers that branch.".into());
-    r.done()
+    done(r, &w, out, "test A")
 }
 
 /// B and C. N = 3 posters per suite.
-fn canaries(seed: &[u8; 32]) -> (Value, Value) {
+fn canaries(seed: &[u8; 32], out: &mut Produced) -> (Value, Value) {
     let mut b = Run::new("B: one of N = 3 canaries claimed by its own poster: the suite is not denied");
     let w = world(seed, &["deployer", "poster 1", "poster 2", "poster 3", "claimant", "receiver", "sender"]);
     let posters: Vec<_> = (1..=3).map(|i| account(seed, &format!("poster {i}"))).collect();
@@ -130,6 +146,7 @@ fn canaries(seed: &[u8; 32]) -> (Value, Value) {
     let p = pay_registrant(&w.rpc, &w.c, &wallets[1], &account(seed, "sender"), &registrant.address, ETHER, b"still X-Wing").unwrap();
     b.check("senders still pay under X-Wing", p.suite == XWING, json!({ "suite": p.suite }));
     let b = b.done();
+    let b_end = out.chain(&w.rpc, &w.c, 0, "test B");
 
     let mut c = Run::new("C: all N = 3 canaries claimed: the suite is denied, and nothing else changes");
     let before: Vec<Value> = wallets.iter().map(state).collect();
@@ -148,7 +165,9 @@ fn canaries(seed: &[u8; 32]) -> (Value, Value) {
             json!({ "wallet_state_without_deny_list": after }));
     let p = pay_registrant(&w.rpc, &w.c, &wallets[1], &account(seed, "sender"), &registrant.address, ETHER, b"after").unwrap();
     c.check("a watching sender now pays under the second suite", p.suite == SECOND, json!({ "suite": p.suite }));
-    (b, c.done())
+    let c = c.done();
+    out.chain(&w.rpc, &w.c, b_end + 1, "test C");
+    (b, c)
 }
 
 /// A wallet's state, without its deny list and the canary claims it has seen.
@@ -160,8 +179,11 @@ fn state(w: &Wallet) -> Value {
             "advertised": w.receiver.as_ref().map(|r| r.advertised.clone()) })
 }
 
+/// What D's crafted announcements are under the profile.
+const CRAFTED: &str = "crafted by the attacker: a ciphertext of X-Wing's length that no one encapsulated, and a 2-byte sealed_note, shorter than ChaCha20-Poly1305's 16-byte tag; the profile's reading and the wallet's parser both split it into its fields (the profile does not say that a sealed_note is empty or at least 16 bytes), and the wallet's scan skips it on the view tag or the address";
+
 /// D. A flagged implementation: no decapsulation, announcements kept, scanned once fixed.
-fn leaking_implementation(seed: &[u8; 32]) -> Value {
+fn leaking_implementation(seed: &[u8; 32], out: &mut Produced) -> Value {
     let mut r = Run::new("D: crafted ciphertexts under a suite whose implementation is flagged as leaking: not decapsulated until a fixed implementation ships");
     let w = world(seed, &["deployer", "receiver", "sender", "attacker"]);
     let mut recv = receiver(seed, "receiver keys", &[XWING, SECOND]);
@@ -179,6 +201,7 @@ fn leaking_implementation(seed: &[u8; 32]) -> Value {
         let eph: Vec<u8> = [vec![XWING], (0..ct_len).map(|j| (j as u8).wrapping_mul(31).wrapping_add(i)).collect()].concat();
         let m = announce_raw(&w.rpc, &w.c, &attacker, &[i; 20], eph, vec![i, 0, 0]);
         r.tx(&format!("crafted X-Wing ciphertext {}", i + 1), &m);
+        out.mark(&m.hash, "valid", Some(CRAFTED.into()));
     }
     recv.flag_implementation(XWING); // a notice that the X-Wing implementation leaks
     let anns = announcements(&w.rpc, &w.c, 0);
@@ -206,7 +229,7 @@ fn leaking_implementation(seed: &[u8; 32]) -> Value {
     r.check("once a fixed implementation ships, the kept announcements are scanned: the genuine payment is found, the crafted ones are skipped",
             later.len() == 1 && later[0].stealth == real.stealth && later[0].note.bytes() == b"real X-Wing" && recv.deferred.is_empty(),
             json!({ "found_after_fix": later.len(), "decapsulations_after_fix": decapsulations() - d1 }));
-    r.done()
+    done(r, &w, out, "test D")
 }
 
 /// E. A receiver lists spending scheme 0x02 (ERC section 2.3 at 5f0ca25): the sender
@@ -261,10 +284,10 @@ fn frames_json(tx: &frame::FrameTx, m: &chain::Mined) -> Value {
     }).collect::<Vec<_>>())
 }
 
-fn account_secp256k1(seed: &[u8; 32]) -> Value {
+fn account_secp256k1(seed: &[u8; 32], out: &mut Produced) -> Value {
     let mut r = Run::new("E, secp256k1 validator: a receiver listing spending scheme 0x02 is paid at the account address, finds it, and deploys the account and rotates its validator in one transaction");
     let w = world_with(seed, &["deployer", "receiver", "sender", "next"], &frame::genesis_alloc());
-    let Some(PaidAccount { p, key }) = paid_account(seed, &w, &mut r) else { return r.done() };
+    let Some(PaidAccount { p, key }) = paid_account(seed, &w, &mut r) else { return done(r, &w, out, "test E, secp256k1 validator") };
 
     // One frame transaction: deploy through the factory, verify the stealth key's
     // signature, and rotate to the next validator key. The account pays its own gas.
@@ -275,7 +298,7 @@ fn account_secp256k1(seed: &[u8; 32]) -> Value {
         Ok(m) => m,
         Err(e) => {
             r.check("the first transaction is mined", false, json!({ "error": e.to_string() }));
-            return r.done();
+            return done(r, &w, out, "test E, secp256k1 validator");
         }
     };
     r.tx("ONE frame transaction: deploy the account, verify the stealth key, rotate the validator", &one);
@@ -303,7 +326,7 @@ fn account_secp256k1(seed: &[u8; 32]) -> Value {
     r.check("control: the new validator key authorizes a transfer", new_ok, json!({}));
     r.measure("first_transaction_gas", json!(one.gas_used.to_string()));
     r.notes.push("The validator here is the account's replaceable secp256k1 signer (wallet/contracts/FrameAccount.yul), so the rotation is to another secp256k1 key. The next run of E, the WOTS+ validator, rotates its account to hash-based one-time keys.".into());
-    r.done()
+    done(r, &w, out, "test E, secp256k1 validator")
 }
 
 /// A WOTS+ frame transaction from `acct`: the VERIFY frame, the frame that
@@ -363,10 +386,10 @@ fn wots_verify_gas_distribution(frames: u64, limit: u64) -> Value {
             "model": "frame::wots_verify_gas: WOTS_VERIFY_BASE + WOTS_VERIFY_PER_FRAME * frames + the blocks of 8, 4, 2 and 1 steps each chain enters (613, 317, 177, 79 gas)" })
 }
 
-fn account_wots(seed: &[u8; 32]) -> Value {
+fn account_wots(seed: &[u8; 32], out: &mut Produced) -> Value {
     let mut r = Run::new("E, WOTS+ validator: a receiver listing spending scheme 0x02 is paid at the account address, finds it, and in one transaction deploys the account, rotates its validator from the stealth secp256k1 key to WOTS+ one-time keys and writes the account's registry entry; the old ECDSA key and a spent one-time key are refused, and each fresh one-time key authorizes one update");
     let w = world_with(seed, &["deployer", "receiver", "sender", "relayer"], &frame::genesis_alloc());
-    let Some(PaidAccount { p, key }) = paid_account(seed, &w, &mut r) else { return r.done() };
+    let Some(PaidAccount { p, key }) = paid_account(seed, &w, &mut r) else { return done(r, &w, out, "test E, WOTS+ validator") };
     let acct = p.stealth;
     // The account's one-time keys, from the receiver's seed and the account's address.
     let mut ch = KeyChain::new(sub_seed(&sub_seed(seed, b"receiver keys"), &[b"wots+ chain ".as_slice(), &acct].concat()));
@@ -384,7 +407,7 @@ fn account_wots(seed: &[u8; 32]) -> Value {
         Ok(m) => m,
         Err(e) => {
             r.check("the first transaction is mined", false, json!({ "error": e.to_string() }));
-            return r.done();
+            return done(r, &w, out, "test E, WOTS+ validator");
         }
     };
     r.tx("ONE frame transaction: deploy the account, verify the stealth key, rotate to WOTS+ one-time keys, write the account's registry entry", &one);
@@ -427,7 +450,7 @@ fn account_wots(seed: &[u8; 32]) -> Value {
             r.check("the update signed by the first one-time key is mined", false, json!({ "error": e.to_string(), "data": e.data,
                 "rust_verify": pqsap_wallet::wots::verify(&c0, &tx1.sig_hash(), &tx1.signatures[0].signature),
                 "eels_sig_hash": decoded["sigHash"], "rust_sig_hash": hex0x(&tx1.sig_hash()) }));
-            return r.done();
+            return done(r, &w, out, "test E, WOTS+ validator");
         }
     };
     r.tx("ONE frame transaction signed by one-time key 0: verify WOTS+, advance to key 1, replace the registry entry", &up);
@@ -497,11 +520,11 @@ fn account_wots(seed: &[u8; 32]) -> Value {
             trace1["violations"] == json!(0) && trace2["violations"] == json!(0),
             json!({ "update_violations": trace1["violations"], "control_violations": trace2["violations"], "rules": trace1["rules"] }));
     r.notes.push("WOTS+ over keccak256 with n = 32, w = 16, len = 67 (wallet/src/wots.rs, wallet/contracts/WotsValidator.yul). Each signature is an ARBITRARY signature entry of 2,176 bytes over the canonical signature hash, which covers the next frame, wotsAdvance(next commitment).".into());
-    r.done()
+    done(r, &w, out, "test E, WOTS+ validator")
 }
 
 /// F. Keys off chain (ERC sections 4 and 4.1 at 1fd883a).
-fn keys_off_chain(seed: &[u8; 32]) -> Value {
+fn keys_off_chain(seed: &[u8; 32], out: &mut Produced) -> Value {
     let mut r = Run::new("F: a receiver registers a 31-byte commitment and delivers its meta-address off chain: the sender checks it and pays, refuses a meta-address that does not match, and refuses the old one after a new commitment");
     let w = world(seed, &["deployer", "receiver", "sender", "full entry"]);
     let recv = receiver(seed, "receiver keys", &[XWING, SECOND]);
@@ -537,10 +560,13 @@ fn keys_off_chain(seed: &[u8; 32]) -> Value {
             upd == EntryUpdate::Accepted && sender.entry(&registrant.address).is_none(), json!({ "update": format!("{upd:?}") }));
     let wrong = full_meta.to_bytes();
     let refused = sender.deliver(&registrant.address, &wrong);
+    out.address("test F", &wrong, &c, "invalid", Some("another receiver's meta-address, delivered against this receiver's commitment"));
     r.check("a meta-address that does not match the commitment (another receiver's) is refused, and nothing is paid",
             refused == Err(DeliveryError::Mismatch) && sender.entry(&registrant.address).is_none(), json!({ "delivery": format!("{refused:?}") }));
     let text = to_st("eth", &meta);
-    let ok = sender.deliver(&registrant.address, &parse_st(&text).unwrap());
+    let delivered = parse_st(&text).unwrap();
+    let ok = sender.deliver(&registrant.address, &delivered);
+    out.address("test F", &delivered, &c, "valid", None);
     let p = pay_meta(&w.rpc, &w.c, &sender, &payer, &sender.entry(&registrant.address).unwrap(), ETHER, b"keys off chain").unwrap();
     r.tx("the sender checks the meta-address delivered as st:eth:0x... against the commitment and pays", &p.mined);
     let (got, _, _) = scan_chain(&w.rpc, &w.c, &recv, 0);
@@ -557,10 +583,12 @@ fn keys_off_chain(seed: &[u8; 32]) -> Value {
     let upd = sender.update_entry(&registrant.address, &lookup_bytes(&w.rpc, &w.c, &registrant.address));
     let stale = sender.entry(&registrant.address);
     let old_again = sender.deliver(&registrant.address, &meta);
+    out.address("test F", &meta, &c2, "invalid", Some("the old meta-address, delivered against the new commitment"));
     r.check("after the new commitment, the old meta-address is refused, though the sender still holds it, and nothing is paid from it",
             upd == EntryUpdate::Accepted && stale.is_none() && old_again == Err(DeliveryError::Mismatch),
             json!({ "update": format!("{upd:?}"), "redelivery_of_old": format!("{old_again:?}") }));
     let ok2 = sender.deliver(&registrant.address, &meta2);
+    out.address("test F", &meta2, &c2, "valid", None);
     let p2 = pay_meta(&w.rpc, &w.c, &sender, &payer, &sender.entry(&registrant.address).unwrap(), ETHER, b"new order").unwrap();
     r.tx("the sender pays from the new meta-address", &p2.mined);
     let (got, _, _) = scan_chain(&w.rpc, &w.c, &recv, 0);
@@ -569,7 +597,7 @@ fn keys_off_chain(seed: &[u8; 32]) -> Value {
             json!({ "suite": p2.suite, "found": got.len() }));
     r.notes.push("The meta-address is handed to the sender in process here, in ERC-5564's text form; the channel is the receiver's choice (ERC section 4.1). The pause rule over a forged commitment after an ECDSA-break notice is checked off chain in tests/wallet.rs (version_3_commitment_follows_section_4_1), as test A checks it for a full entry.".into());
     r.notes.push("Scenario 1 registered the same two-suite entry in full (2,825 bytes) for 9,996,696 gas (2026-11-30-wallet-scenarios-5.json); the control here measures it again on this run's chain.".into());
-    r.done()
+    done(r, &w, out, "test F")
 }
 
 fn main() {
@@ -579,33 +607,37 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let want = |t: &str| args.is_empty() || args.iter().any(|a| t.contains(a.as_str()));
     let mut out = vec![];
+    let mut p = Produced::default();
     if want("A") {
-        out.push(ecdsa_break(&sub_seed(&seed, b"A")));
+        out.push(ecdsa_break(&sub_seed(&seed, b"A"), &mut p));
     }
     if want("BC") {
-        let (b, c) = canaries(&sub_seed(&seed, b"BC"));
+        let (b, c) = canaries(&sub_seed(&seed, b"BC"), &mut p);
         out.push(b);
         out.push(c);
     }
     if want("D") {
-        out.push(leaking_implementation(&sub_seed(&seed, b"D")));
+        out.push(leaking_implementation(&sub_seed(&seed, b"D"), &mut p));
     }
     if want("E") {
-        out.push(account_secp256k1(&sub_seed(&seed, b"E")));
-        out.push(account_wots(&sub_seed(&seed, b"E WOTS+")));
+        out.push(account_secp256k1(&sub_seed(&seed, b"E"), &mut p));
+        out.push(account_wots(&sub_seed(&seed, b"E WOTS+"), &mut p));
     }
     if want("F") {
-        out.push(keys_off_chain(&sub_seed(&seed, b"F")));
+        out.push(keys_off_chain(&sub_seed(&seed, b"F"), &mut p));
     }
+    let seconds = t0.elapsed().saturating_sub(p.spent).as_secs_f64().round();
     let pass = out.iter().all(|s| s["pass"] == true);
     let path = record::write("erc-behaviour-tests", json!({
         "inputs": { "tests": if args.is_empty() { "all".to_string() } else { args.join(",") },
                     "erc": "erc/erc-agile-kem-suites.md, Test Cases", "suites": SUITES.iter().map(|s| json!({"id": s.id(), "name": s.name()})).collect::<Vec<_>>(),
                     "chain": "chain/devnode.py (execution-specs devnets/frames/1, fork bogota)", "keys": "from PQSAP_RUN_SEED or random; not recorded" },
         "machine": record::machine(),
-        "seconds": t0.elapsed().as_secs_f64().round(),
+        "seconds": seconds,
         "all_pass": pass,
         "tests": out,
+        "profiles": p.profiles(),
+        "produced": p.items,
     }));
     println!("{} {}", path.display(), if pass { "all pass" } else { "SOME CHECKS FAIL" });
 }

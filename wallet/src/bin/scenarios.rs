@@ -2,8 +2,14 @@
 //! (chain/devnode.py, EELS `bogota` with EIP-8141), recorded in
 //! bench/results/<date>-wallet-scenarios.json with every transaction, timing and
 //! check. Keys come from `PQSAP_RUN_SEED` or are random, and are never printed.
+//! The record also names the delivery profile the payments run under and lists what each
+//! scenario put on chain, read back at its end (wallet/src/produced.rs), for
+//! checklist/experiments/check.py.
 //!
 //! Usage: cargo run --release --bin scenarios [scenario numbers, default all]
+
+#[path = "../produced.rs"]
+mod produced;
 
 use pqsap_wallet::chain::{self, Rpc};
 use pqsap_wallet::demo::{self, *};
@@ -16,6 +22,7 @@ use k256::{ProjectivePoint, Scalar};
 use pqsap_wallet::suite::Envelope;
 use pqsap_wallet::suites::SUITES;
 use pqsap_wallet::wallet::{Receiver, Wallet};
+use produced::Produced;
 use serde_json::{json, Value};
 use std::time::Instant;
 
@@ -49,8 +56,15 @@ fn receiver_wallet(seed: &[u8; 32], suites: &[u8]) -> Wallet {
     Wallet { receiver: Some(Receiver::from_seed(&sub_seed(seed, b"receiver keys"), suites)), ..Default::default() }
 }
 
+/// The scenario's record; then what it put on chain, read back while its chain still runs.
+fn done(r: Run, w: &World, out: &mut Produced, place: &str) -> Value {
+    let v = r.done();
+    out.chain(&w.rpc, &w.c, 0, place);
+    v
+}
+
 /// 1. A payment under X-Wing, scanned and spent.
-fn scenario1(seed: &[u8; 32]) -> Value {
+fn scenario1(seed: &[u8; 32], out: &mut Produced) -> Value {
     let mut r = Run::new("1: a payment under X-Wing, scanned and spent");
     let w = world(seed, &[]);
     r.txs.extend(w.deploy_txs.clone());
@@ -80,12 +94,12 @@ fn scenario1(seed: &[u8; 32]) -> Value {
     r.tx("spend from the stealth address with the derived key", &s);
     let after = w.rpc.balance(&registrant.address);
     r.check("stealth key spends the payment", s.status && after > before, json!({ "received_wei": (after - before).to_string() }));
-    r.done()
+    done(r, &w, out, "scenario 1")
 }
 
 /// 2. Deny X-Wing; the sender falls back to the receiver's second suite with no
 /// new registry entry; earlier X-Wing payments are still found.
-fn scenario2(seed: &[u8; 32]) -> Value {
+fn scenario2(seed: &[u8; 32], out: &mut Produced) -> Value {
     let mut r = Run::new("2: deny X-Wing, fall back with no receiver transaction");
     let w = world(seed, &[]);
     let recv = receiver_wallet(&w.seed, &[XWING, SECOND]);
@@ -117,7 +131,7 @@ fn scenario2(seed: &[u8; 32]) -> Value {
     sender.deny.insert(SECOND);
     let none = pay_registrant(&w.rpc, &w.c, &sender, &account(&w.seed, "sender"), &registrant.address, ETHER, b"x");
     r.check("with both suites denied the sender refuses to pay", none.is_err(), json!({ "error": none.err() }));
-    r.done()
+    done(r, &w, out, "scenario 2")
 }
 
 /// The module of the suite that scenario 3 swapped in.
@@ -125,7 +139,7 @@ const NEW_SUITE_FILE: &str = "wallet/src/suites/mlkem1024.rs";
 
 /// 3. A new suite swapped in: a new Kem, its correctness test, one line in the
 /// suite list. Runs for every registered suite beyond X-Wing.
-fn scenario3(seed: &[u8; 32]) -> Value {
+fn scenario3(seed: &[u8; 32], out: &mut Produced) -> Value {
     let mut r = Run::new("3: a new suite swapped in");
     let new: Vec<u8> = SUITES.iter().map(|s| s.id()).filter(|id| *id != XWING).collect();
     // The commit that added the new suite's module, and every file it touched.
@@ -153,6 +167,7 @@ fn scenario3(seed: &[u8; 32]) -> Value {
     }) && files.len() == 2;
     r.check("the commit adding the suite changes only the new suite's file and one line of the suite list", only_new_file_and_one_line, json!(files));
     let w = world(seed, &[]);
+    let listed = produced::listed_suites(produced::WALLET);
     for id in new {
         let s = pqsap_wallet::suites::by_id(id).unwrap();
         let fails = s.correctness_failures(10_000);
@@ -164,6 +179,10 @@ fn scenario3(seed: &[u8; 32]) -> Value {
         let sent = pay_registrant(&w.rpc, &w.c, &Wallet::default(), &account(&w.seed, "sender"), &registrant.address, ETHER, b"new suite").unwrap();
         r.tx(&format!("pay under {}", s.name()), &sent.mined);
         r.check(&format!("sender used {}", s.name()), sent.suite == id, json!({ "suite": sent.suite }));
+        if !listed.contains(&id) {
+            // Only a build with the `candidate` or `drill` feature has such a suite.
+            out.mark(&sent.mined.hash, "skipped", Some(format!("suite 0x{id:02x} ({}) is in this build's suite list and not in the wallet profile's", s.name())));
+        }
         let (found, _, _) = scan_chain(&w.rpc, &w.c, &recv, 0);
         let p = found.into_iter().find(|(a, _)| a.stealth == sent.stealth).map(|x| x.1);
         r.check(&format!("receiver found and can spend the {} payment", s.name()), p.is_some(), json!({}));
@@ -175,11 +194,11 @@ fn scenario3(seed: &[u8; 32]) -> Value {
         r.measure(&format!("envelope_bytes_suite_0x{id:02x}"), json!(sent.envelope_bytes));
         r.measure(&format!("pay_gas_suite_0x{id:02x}"), json!(sent.mined.gas_used.to_string()));
     }
-    r.done()
+    done(r, &w, out, "scenario 3")
 }
 
 /// 4. An envelope relabelled with another suite's id must be refused.
-fn scenario4(seed: &[u8; 32]) -> Value {
+fn scenario4(seed: &[u8; 32], out: &mut Produced) -> Value {
     let mut r = Run::new("4: an envelope relabelled with another suite's id is refused");
     let w = world(seed, &[]);
     let recv = receiver_wallet(&w.seed, &[XWING, SECOND]);
@@ -196,6 +215,10 @@ fn scenario4(seed: &[u8; 32]) -> Value {
         eph[0] = to;
         let m = announce_raw(&w.rpc, &w.c, &attacker, &real.stealth, eph.clone(), real.meta.clone());
         r.tx(&format!("attacker re-announces the envelope relabelled 0x01 -> 0x{to:02x}"), &m);
+        // Under the profile: a listed suite whose ciphertext length the X-Wing ciphertext
+        // does not have, and an id the profile does not list.
+        let expect = if to == SECOND { "invalid" } else { "skipped" };
+        out.mark(&m.hash, expect, Some(format!("the attacker's copy of the X-Wing envelope, relabelled 0x01 -> 0x{to:02x}")));
         let parsed = Envelope::from_announcement(SUITES, &eph, &real.meta).is_some();
         let found = recv.scan(&real.stealth, &eph, &real.meta).is_some();
         refused.push(json!({ "relabel_to": to, "parsed": parsed, "found": found }));
@@ -204,12 +227,12 @@ fn scenario4(seed: &[u8; 32]) -> Value {
     r.check("both relabelled envelopes refused", refused.iter().all(|x| x["found"] == false), json!(refused));
     r.check("the original is found exactly once", found.len() == 1 && found[0].0.tx == real.tx, json!({ "entries": n, "found": found.len() }));
     r.notes.push("Relabels between registered suites fail at parsing (the ciphertext length is the named suite's); tests/relabel.rs isolates the KDF binding with two suites sharing a key and a format.".into());
-    r.done()
+    done(r, &w, out, "scenario 4")
 }
 
 /// 5. A canary: revealing a challenge ciphertext's secret puts the suite on every
 /// watching wallet's deny list.
-fn scenario5(seed: &[u8; 32]) -> Value {
+fn scenario5(seed: &[u8; 32], out: &mut Produced) -> Value {
     let mut r = Run::new("5: a claimed canary denies the suite in every watching wallet");
     let w = world(seed, &[]);
     let poster = account(&w.seed, "poster");
@@ -232,7 +255,7 @@ fn scenario5(seed: &[u8; 32]) -> Value {
     let sent = pay_registrant(&w.rpc, &w.c, &wallets[0], &account(&w.seed, "sender"), &registrant.address, ETHER, b"after canary").unwrap();
     r.check("a watching sender now pays under the second suite", sent.suite == SECOND, json!({ "suite": sent.suite }));
     r.notes.push("A wallet trusts the canaries of posters it chooses; anyone can post one, so an untrusted poster could only deny a suite in wallets that follow it.".into());
-    r.done()
+    done(r, &w, out, "scenario 5")
 }
 
 /// `PRF(k, label, i) = SHAKE256(k || u8(len(label)) || label || u64be(i))`, 32 bytes:
@@ -270,12 +293,15 @@ fn calldata_to(rpc: &Rpc, to: &Address, from: u64) -> Option<Vec<u8>> {
     })
 }
 
+/// Why scenario 8's payments are gaps in the record: the profile describes none of them.
+const NO_KEM: &str = "no KEM per payment: Alice and Bob share a seed, and each payment goes to Alice's spending key tweaked by PRF(k_AB, tweak, i); nothing is announced or registered, and a memo, if any, travels sealed in the payment's calldata, so there is no envelope to read";
+
 /// 8. No public-key encryption (POST.md, "When no PKE is left"): Alice and Bob share
 /// a seed once; payment `i` goes to Alice's spending key tweaked by
 /// `PRF(k_AB, "tweak", i)`, which only Alice can spend; a memo, if any, is sealed under
 /// `PRF(k_AB, "memo", i)`; Alice scans a gap window; the seed ratchets at points both
 /// sides agreed on, and Alice erases an old seed once its payments are swept.
-fn scenario8(seed: &[u8; 32]) -> Value {
+fn scenario8(seed: &[u8; 32], out: &mut Produced) -> Value {
     let mut r = Run::new("8: no public-key encryption: shared seed, spending key tweaked by a PRF, gap-limit scan, ratchet at agreed points");
     let w = world(seed, &[]);
     const GAP: u64 = 20;
@@ -303,6 +329,7 @@ fn scenario8(seed: &[u8; 32]) -> Value {
         let from_block = w.rpc.block_number() + 1;
         let m = chain::send(&w.rpc, &payer, Some(&to), ETHER, &memo_ct, 0).unwrap();
         r.tx(&format!("payment {} to Alice's tweaked key at index {index}{}", k + 1, if memo.is_some() { ", with a sealed memo in its calldata" } else { "" }), &m);
+        out.gap("scenario 8", NO_KEM, json!({ "payment": k + 1, "tx": m.hash, "index": index, "memo_bytes_in_calldata": memo_ct.len() }));
         // Every key Bob holds or can derive: the tweak, the memo key, the seed as a
         // scalar, and the key of this scenario's previous construction, which derived
         // the address's key from the seed alone.
@@ -320,7 +347,7 @@ fn scenario8(seed: &[u8; 32]) -> Value {
         let scan_ms = t.elapsed().as_secs_f64() * 1e3;
         let Some((i, ti, addr)) = hit else {
             r.check(&format!("payment {} found within the gap limit", k + 1), false, json!({ "paid_index": index }));
-            return r.done();
+            return done(r, &w, out, "scenario 8");
         };
         let memo_read = memo.map(|_| calldata_to(&w.rpc, &addr, from_block).and_then(|c| NoteAead::dec(&prf(&alice_seed, b"memo", i), &addr, &c)));
         // The key that opens the address: Alice's spending key plus the tweak.
@@ -369,7 +396,7 @@ fn scenario8(seed: &[u8; 32]) -> Value {
     r.measure("bytes_on_chain_beyond_the_transfer", json!(plan.iter().map(|(_, m)| m.map(|m| m.len() + 16).unwrap_or(0)).collect::<Vec<_>>()));
     r.notes.push("Nothing is announced and no public-key ciphertext is published. A memo, if any, travels as the payment's calldata, sealed with ChaCha20-Poly1305 under PRF(k_AB, memo, i) with the address as associated data; the cost is a channel to share the seed once and a scan of the gap window per payment.".into());
     r.notes.push("Until this record, scenario 8 derived each payment's key from the shared seed alone, so the sender held it. Each payment now goes to Alice's spending key tweaked by PRF(k_AB, tweak, i), as POST.md specifies.".into());
-    r.done()
+    done(r, &w, out, "scenario 8")
 }
 
 fn main() {
@@ -378,23 +405,27 @@ fn main() {
     let seed = run_seed();
     let t0 = Instant::now();
     let mut out = vec![];
-    if want("1") { out.push(scenario1(&sub_seed(&seed, b"s1"))); }
-    if want("2") { out.push(scenario2(&sub_seed(&seed, b"s2"))); }
-    if want("3") { out.push(scenario3(&sub_seed(&seed, b"s3"))); }
-    if want("4") { out.push(scenario4(&sub_seed(&seed, b"s4"))); }
-    if want("5") { out.push(scenario5(&sub_seed(&seed, b"s5"))); }
+    let mut p = Produced::default();
+    if want("1") { out.push(scenario1(&sub_seed(&seed, b"s1"), &mut p)); }
+    if want("2") { out.push(scenario2(&sub_seed(&seed, b"s2"), &mut p)); }
+    if want("3") { out.push(scenario3(&sub_seed(&seed, b"s3"), &mut p)); }
+    if want("4") { out.push(scenario4(&sub_seed(&seed, b"s4"), &mut p)); }
+    if want("5") { out.push(scenario5(&sub_seed(&seed, b"s5"), &mut p)); }
     if want("6") { out.push(frame::scenario6(&sub_seed(&seed, b"s6"))); }
     if want("7") { out.push(frame::scenario7(&sub_seed(&seed, b"s7"))); }
-    if want("8") { out.push(scenario8(&sub_seed(&seed, b"s8"))); }
+    if want("8") { out.push(scenario8(&sub_seed(&seed, b"s8"), &mut p)); }
+    let seconds = t0.elapsed().saturating_sub(p.spent).as_secs_f64().round();
     let pass = out.iter().all(|s| s["pass"] == true);
     let path = record::write("wallet-scenarios", json!({
         "inputs": { "scenarios": if args.is_empty() { "all".to_string() } else { args.join(",") },
                     "suites": SUITES.iter().map(|s| json!({"id": s.id(), "name": s.name()})).collect::<Vec<_>>(),
                     "chain": "chain/devnode.py (execution-specs devnets/frames/1, fork bogota)", "keys": "from PQSAP_RUN_SEED or random; not recorded" },
         "machine": record::machine(),
-        "seconds": t0.elapsed().as_secs_f64().round(),
+        "seconds": seconds,
         "all_pass": pass,
         "scenarios": out,
+        "profiles": p.profiles(),
+        "produced": p.items,
     }));
     println!("{} {}", path.display(), if pass { "all pass" } else { "SOME CHECKS FAIL" });
 }
