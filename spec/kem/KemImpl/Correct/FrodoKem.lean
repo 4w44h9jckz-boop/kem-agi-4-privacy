@@ -1310,4 +1310,114 @@ theorem run_decaps (p : Params) (h : ShakeOK p) (σ0 : State) (ct s0 pkI stI pkh
     simp only [Nat.zero_add]
   rw [hsplit]
 
+theorem size_slice (b : KemSpec.Bytes) (off len : Nat) (h : off + len ≤ b.size) :
+    (b.slice off len).size = len := by
+  unfold KemSpec.Bytes.slice; rw [ByteArray.size_extract]; omega
+
+theorem slice_slice (b : KemSpec.Bytes) (o n o' n' : Nat) (h : o' + n' ≤ n) :
+    (b.slice o n).slice o' n' = b.slice (o + o') n' := by
+  unfold KemSpec.Bytes.slice
+  rw [ByteArray.extract_extract, Nat.min_eq_left (by omega), Nat.add_assoc]
+
+theorem decaps_spec (p : Params) (sk ct : KemSpec.Bytes) : KemSpec.Frodo.decaps p sk ct =
+    p.shake (ct.slice 0 p.c1Bytes ++ ct.slice p.c1Bytes p.c2Bytes ++
+      ct.slice (p.c1Bytes + p.c2Bytes) p.lenSalt ++
+      (if (KemSpec.Frodo.unpack p (ct.slice 0 p.c1Bytes) (p.nbar * p.n) ==
+            (KemSpec.Frodo.encryptFrom p (sk.slice p.lenSec 16)
+              (sk.slice (p.lenSec + 16) (p.pkBytes - 16))
+              (sk.slice (p.lenSec + p.pkBytes + 2 * p.n * p.nbar) p.lenSec)
+              (KemSpec.Frodo.bytesOfBitsLE (KemSpec.Frodo.decode p
+                (decM p ct (sk.slice (p.lenSec + p.pkBytes) (2 * p.n * p.nbar)))))
+              (ct.slice (p.c1Bytes + p.c2Bytes) p.lenSalt)).1 &&
+          KemSpec.Frodo.unpack p (ct.slice p.c1Bytes p.c2Bytes) (p.nbar * p.nbar) ==
+            (KemSpec.Frodo.encryptFrom p (sk.slice p.lenSec 16)
+              (sk.slice (p.lenSec + 16) (p.pkBytes - 16))
+              (sk.slice (p.lenSec + p.pkBytes + 2 * p.n * p.nbar) p.lenSec)
+              (KemSpec.Frodo.bytesOfBitsLE (KemSpec.Frodo.decode p
+                (decM p ct (sk.slice (p.lenSec + p.pkBytes) (2 * p.n * p.nbar)))))
+              (ct.slice (p.c1Bytes + p.c2Bytes) p.lenSalt)).2.1) = true
+        then (KemSpec.Frodo.encryptFrom p (sk.slice p.lenSec 16)
+              (sk.slice (p.lenSec + 16) (p.pkBytes - 16))
+              (sk.slice (p.lenSec + p.pkBytes + 2 * p.n * p.nbar) p.lenSec)
+              (KemSpec.Frodo.bytesOfBitsLE (KemSpec.Frodo.decode p
+                (decM p ct (sk.slice (p.lenSec + p.pkBytes) (2 * p.n * p.nbar)))))
+              (ct.slice (p.c1Bytes + p.c2Bytes) p.lenSalt)).2.2
+        else sk.slice 0 p.lenSec)) p.lenSec := rfl
+
+/-- The inputs of the decapsulation program: the ciphertext and the four fields of `sk`. -/
+def decapsInputs (p : Params) (sk ct : KemSpec.Bytes) : List (Arr × KemSpec.Bytes) :=
+  [("ct", ct), ("sk_s", sk.slice 0 p.lenSec), ("pk", sk.slice p.lenSec p.pkBytes),
+    ("sk_ST", sk.slice (p.lenSec + p.pkBytes) (2 * p.n * p.nbar)),
+    ("pkh", sk.slice (p.lenSec + p.pkBytes + 2 * p.n * p.nbar) p.lenSec)]
+
+/-- Decapsulation returns the specification's shared secret. -/
+theorem decaps_correct (p : Params) (h : ShakeOK p) (sk ct : KemSpec.Bytes)
+    (hsk : sk.size = p.skBytes) (hct : ct.size = p.ctBytes) :
+    progOutput (run (KemImpl.Frodo.decaps p) (progInputs (decapsInputs p sk ct))) "ss" p.lenSec =
+      KemSpec.Frodo.decaps p sk ct := by
+  have hskB := skBytes_eq p h
+  have hpkB := pkBytes_eq p h
+  have hnd : ((decapsInputs p sk ct).map Prod.fst).Nodup := by simp [decapsInputs]
+  have m1 : ("ct", ct) ∈ decapsInputs p sk ct := by simp [decapsInputs]
+  have m2 : ("sk_s", sk.slice 0 p.lenSec) ∈ decapsInputs p sk ct := by simp [decapsInputs]
+  have m3 : ("pk", sk.slice p.lenSec p.pkBytes) ∈ decapsInputs p sk ct := by simp [decapsInputs]
+  have m4 : ("sk_ST", sk.slice (p.lenSec + p.pkBytes) (2 * p.n * p.nbar)) ∈ decapsInputs p sk ct := by
+    simp [decapsInputs]
+  have m5 : ("pkh", sk.slice (p.lenSec + p.pkBytes + 2 * p.n * p.nbar) p.lenSec) ∈
+      decapsInputs p sk ct := by simp [decapsInputs]
+  rw [progOutput_eq, decaps_spec]
+  exact run_decaps p h _ ct _ _ _ _ hct (size_slice _ _ _ (by omega))
+    (size_slice _ _ _ (by omega)) (by rw [size_slice _ _ _ (by rw [h.nbar]; omega), h.nbar])
+    (size_slice _ _ _ (by rw [h.nbar]; omega))
+    (bytesOf_progInputs _ _ _ hnd m1) (isBytes_progInputs _ _ _ hnd m1)
+    (bytesOf_progInputs _ _ _ hnd m2) (isBytes_progInputs _ _ _ hnd m2)
+    (bytesOf_progInputs _ _ _ hnd m3) (isBytes_progInputs _ _ _ hnd m3)
+    (bytesOf_progInputs _ _ _ hnd m4) (isBytes_progInputs _ _ _ hnd m4)
+    (bytesOf_progInputs _ _ _ hnd m5) (isBytes_progInputs _ _ _ hnd m5) _
+    (by rw [slice_slice _ _ _ _ _ (by omega), slice_slice _ _ _ _ _ (by omega), Nat.add_zero])
+
+/-! ## The six SHAKE parameter sets -/
+
+open KemSpec.Frodo (frodo640 frodo976 frodo1344) in
+theorem shakeOK (e : Bool) (p : Params)
+    (hp : p = frodo640 e .shake ∨ p = frodo976 e .shake ∨ p = frodo1344 e .shake) : ShakeOK p := by
+  rcases hp with rfl | rfl | rfl <;> cases e <;>
+    exact ⟨rfl, by decide, by decide, rfl, by decide, rfl, by decide, by decide, by decide, by decide⟩
+
 end KemImpl.Correct.FrodoProof
+
+namespace KemImpl.Correct
+open CT KemSpec
+open KemSpec.Frodo (frodo640 frodo976 frodo1344)
+
+/-- FrodoKEM's programs. Key generation reads `rand = s || seedSE || z`, encapsulation
+`rand = u || salt`; decapsulation takes the ciphertext and the four fields of `sk` as separate
+arrays. -/
+def progFrodo (p : KemSpec.Frodo.Params) : DetKEM where
+  keyGen c :=
+    let σ := run (KemImpl.Frodo.keyGen p) (progInputs [("rand", c)])
+    (progOutput σ "pk" p.pkBytes, progOutput σ "sk" p.skBytes)
+  encaps pk c :=
+    let σ := run (KemImpl.Frodo.encaps p) (progInputs [("pk", pk), ("rand", c)])
+    (progOutput σ "ss" p.lenSec, progOutput σ "ct" p.ctBytes)
+  decaps sk ct :=
+    let σ := run (KemImpl.Frodo.decaps p) (progInputs [("ct", ct), ("sk_s", sk.slice 0 p.lenSec),
+      ("pk", sk.slice p.lenSec p.pkBytes),
+      ("sk_ST", sk.slice (p.lenSec + p.pkBytes) (2 * p.n * p.nbar)),
+      ("pkh", sk.slice (p.lenSec + p.pkBytes + 2 * p.n * p.nbar) p.lenSec)])
+    progOutput σ "ss" p.lenSec
+
+/-- FrodoKEM-640, -976 and -1344 with SHAKE, salted (`e = false`) and ephemeral (`e = true`):
+the programs refine the specification on every input of the right lengths. -/
+theorem frodo_refines (e : Bool) (p : KemSpec.Frodo.Params)
+    (hp : p = frodo640 e .shake ∨ p = frodo976 e .shake ∨ p = frodo1344 e .shake) :
+    RefinesOn (KemSpec.Frodo.sizes p) Domain.all (progFrodo p) (KemSpec.Frodo.det p) := by
+  have h := FrodoProof.shakeOK e p hp
+  refine ⟨fun c hc _ => ?_, fun pk c hpk hc _ => ?_, fun sk ct hsk hct _ => ?_⟩
+  · obtain ⟨h1, h2⟩ := FrodoProof.keyGen_correct p h c hc
+    exact Prod.ext h1 h2
+  · obtain ⟨h1, h2⟩ := FrodoProof.encaps_correct p h pk c hpk hc
+    exact Prod.ext h1 h2
+  · exact FrodoProof.decaps_correct p h sk ct hsk hct
+
+end KemImpl.Correct
