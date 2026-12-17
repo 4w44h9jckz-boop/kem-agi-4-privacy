@@ -1,4 +1,6 @@
 import KemImpl.Correct.FrodoSample
+import KemImpl.Correct.FrodoSponge
+import KemImpl.Correct.KpkeCommon
 
 /-!
 # FrodoKEM's matrix arithmetic
@@ -11,6 +13,8 @@ with the specification modulo `q` because `q` divides `2^64`.
 namespace KemImpl.Correct.FrodoProof
 open CT KemImpl.Frodo
 open KemSpec.Frodo (Params)
+open KemImpl.Correct.KSponge (run_kSponge KSpongeNames)
+open KemImpl.Correct.KPKE (bytesOf_append bytesOf_congr' cell_of_arr)
 
 /-! ## The specification, entry by entry -/
 
@@ -384,5 +388,169 @@ theorem run_accLoop (X : Var) (xA : Arr) (xI : Exp) (yA : Arr) (yI : Nat → Exp
       State.get_set_ne _ _ _ _ (fun e => (acc_ne j hj).2.2.2.2.2.2 e.symm), I1 j hj, usum_succ,
       UInt64.add_assoc]
   · rw [B2 y hy1 hy2 hy4, State.get_set_ne _ _ _ _ (fun e => hy3 e.symm), I2 y hy1 hy2 hy3 hy4]
+
+/-! ## One row of `A` (Section 6.7.2) -/
+
+theorem genRow_shake (p : Params) (hprg : p.prg = .shake) (i : Exp) :
+    genRow p i = block [
+      st "ga_in" 0 (i &&& 0xFF),
+      st "ga_in" 1 (i >>> 8),
+      KemImpl.Keccak.shake128 "h_" "ga_in" 0 18 "ga_out" 0 (2 * p.n),
+      forR "i1" 0 (cN p.n) (block [
+        ld "g_lo" "ga_out" (v "i1" <<< 1),
+        ld "g_hi" "ga_out" ((v "i1" <<< 1) + 1),
+        st "Arow" (v "i1") ((v "g_lo" ||| (v "g_hi" <<< 8)) &&& cN (p.q - 1))])] := by
+  unfold genRow; rw [hprg]
+
+/-- The row loop of `Gen`: `Arow[k] = (out[2k] + 256 out[2k+1]) mod q`. -/
+theorem run_rowLoop (p : Params) (hD : p.D = 15 ∨ p.D = 16) (hn : p.n < 2 ^ 16) (σ : State)
+    (hb : IsBytes σ "ga_out" 0 (2 * p.n)) :
+    (∀ k < p.n, ((run (forR "i1" 0 (cN p.n) (block [
+        ld "g_lo" "ga_out" (v "i1" <<< 1),
+        ld "g_hi" "ga_out" ((v "i1" <<< 1) + 1),
+        st "Arow" (v "i1") ((v "g_lo" ||| (v "g_hi" <<< 8)) &&& cN (p.q - 1))])) σ).cell "Arow" k).toNat =
+      ((σ.cell "ga_out" (2 * k)).toNat + 256 * (σ.cell "ga_out" (2 * k + 1)).toNat) % p.q) ∧
+    (∀ a, a ≠ "Arow" → (run (forR "i1" 0 (cN p.n) (block [
+        ld "g_lo" "ga_out" (v "i1" <<< 1),
+        ld "g_hi" "ga_out" ((v "i1" <<< 1) + 1),
+        st "Arow" (v "i1") ((v "g_lo" ||| (v "g_hi" <<< 8)) &&& cN (p.q - 1))])) σ).arr a = σ.arr a) := by
+  refine PolyProof.run_forR "i1" (cN p.n) _ σ p.n (by omega) rfl
+    (fun m τ => (∀ k < m, (τ.cell "Arow" k).toNat =
+        ((σ.cell "ga_out" (2 * k)).toNat + 256 * (σ.cell "ga_out" (2 * k + 1)).toNat) % p.q) ∧
+      (∀ a, a ≠ "Arow" → τ.arr a = σ.arr a))
+    ⟨fun k hk => by omega, fun _ _ => rfl⟩ ?_
+  intro m hm τ ⟨I1, I2⟩
+  rw [run_block_cons, run_block_cons, run_block_cons, run_block_nil]
+  have hsrc : ∀ j, τ.cell "ga_out" j = σ.cell "ga_out" j := fun j => by
+    unfold State.cell; rw [I2 "ga_out" (by decide)]
+  have hlo : (σ.cell "ga_out" (2 * m)).toNat < 256 := by
+    have := hb (2 * m) (by omega); rwa [Nat.zero_add] at this
+  have hhi : (σ.cell "ga_out" (2 * m + 1)).toNat < 256 := by
+    have := hb (2 * m + 1) (by omega); rwa [Nat.zero_add] at this
+  have e0 : ((m.toUInt64 <<< (1 : UInt64))).toNat = 2 * m := by
+    rw [shl1, w_mul', w_toNat' _ (by omega), Nat.mul_comm]
+  generalize hρ1 : run (ld "g_lo" "ga_out" (v "i1" <<< 1)) (τ.set "i1" m.toUInt64) = ρ1
+  have r1 : ρ1 = (τ.set "i1" m.toUInt64).set "g_lo" (σ.cell "ga_out" (2 * m)) := by
+    rw [← hρ1]; show State.set _ _ (State.load _ _ _) = _
+    rw [State.load_eq_cell, eval_shl, eval_var, State.get_set_self, Exp.ofNat_def, eval_const, e0,
+      cell_set, hsrc]
+  subst r1
+  generalize hρ2 : run (ld "g_hi" "ga_out" ((v "i1" <<< 1) + 1)) _ = ρ2
+  have r2 : ρ2 = ((τ.set "i1" m.toUInt64).set "g_lo" (σ.cell "ga_out" (2 * m))).set "g_hi"
+      (σ.cell "ga_out" (2 * m + 1)) := by
+    rw [← hρ2]; show State.set _ _ (State.load _ _ _) = _
+    rw [State.load_eq_cell, eval_add, eval_shl, eval_var, State.get_set_ne _ _ _ _ (by decide),
+      State.get_set_self, Exp.ofNat_def, eval_const]
+    rw [show ((m.toUInt64 <<< (1 : UInt64)) + (1 : UInt64)).toNat = 2 * m + 1 by
+      rw [UInt64.toNat_add, e0]; simp; omega, cell_set, cell_set, hsrc]
+  subst r2
+  generalize hρ : ((τ.set "i1" m.toUInt64).set "g_lo" (σ.cell "ga_out" (2 * m))).set "g_hi"
+      (σ.cell "ga_out" (2 * m + 1)) = ρ
+  have ev1 : eval ρ (v "i1") = m.toUInt64 := by
+    rw [← hρ, eval_var, State.get_set_ne _ _ _ _ (by decide), State.get_set_ne _ _ _ _ (by decide),
+      State.get_set_self]
+  have ev2 : (eval ρ ((v "g_lo" ||| (v "g_hi" <<< 8)) &&& cN (p.q - 1))).toNat =
+      ((σ.cell "ga_out" (2 * m)).toNat + 256 * (σ.cell "ga_out" (2 * m + 1)).toNat) % p.q := by
+    rw [eval_and, eval_cN, mask_toNat p hD, eval_or, eval_shl, eval_var, eval_var, ← hρ,
+      State.get_set_self, State.get_set_ne _ _ _ _ (by decide), State.get_set_self, Exp.ofNat_def,
+      eval_const, shl8, UInt64.toNat_or, UInt64.toNat_mul, w_toNat' 256 (by decide),
+      Nat.mod_eq_of_lt (show (σ.cell "ga_out" (2 * m + 1)).toNat * 256 < 2 ^ 64 by omega),
+      or_shift8 _ _ hlo]
+  have hρa : ∀ a, ρ.arr a = τ.arr a := fun a => by rw [← hρ]; rfl
+  show (∀ k < m + 1, ((ρ.store "Arow" (eval ρ _) (eval ρ _)).cell "Arow" k).toNat = _) ∧
+    (∀ a, a ≠ "Arow" → (ρ.store "Arow" (eval ρ _) (eval ρ _)).arr a = _)
+  rw [ev1]
+  refine ⟨fun k hk => ?_, fun a ha => ?_⟩
+  · rw [State.cell_store_self, w_toNat' _ (by omega)]
+    by_cases hkm : k = m
+    · subst hkm; simp only [↓reduceIte]; exact ev2
+    · rw [ite_neg' hkm]; unfold State.cell; rw [hρa]; exact I1 k (by omega)
+  · rw [State.arr_store, ite_neg' (fun h => ha h.symm), hρa]; exact I2 a ha
+
+theorem toUInt8_eq_ofNat (x : Word) (n : Nat) (h : x.toNat % 256 = n % 256) :
+    x.toUInt8 = UInt8.ofNat n := by
+  apply UInt8.toNat_inj.mp
+  rw [UInt64.toNat_toUInt8, UInt8.toNat_ofNat']; exact h
+
+theorem names_ga : KSpongeNames "h_" "ga_in" "ga_out" := by names_ok
+
+/-- Row `i` of `A` from `seedA` in `ga_in[2..18)`. -/
+theorem run_genRow (p : Params) (hprg : p.prg = .shake) (hD : p.D = 15 ∨ p.D = 16)
+    (hn : p.n < 2 ^ 15) (σ : State) (i : Nat) (hi : i < p.n) (h0 : σ.get "i0" = i.toUInt64)
+    (hseed : IsBytes σ "ga_in" 2 16) :
+    (∀ k < p.n, ((run (genRow p (v "i0")) σ).cell "Arow" k).toNat =
+      (KemSpec.Frodo.genSHAKE p (bytesOf σ "ga_in" 2 16))[i * p.n + k]!) ∧
+    (∀ k, 2 ≤ k → (run (genRow p (v "i0")) σ).cell "ga_in" k = σ.cell "ga_in" k) ∧
+    (∀ a, a ≠ "Arow" → a ≠ "ga_in" → a ≠ "ga_out" → a ≠ "h_S" → a ≠ "h_f_RC" →
+      (run (genRow p (v "i0")) σ).arr a = σ.arr a) := by
+  rw [genRow_shake p hprg, run_block_cons, run_block_cons, run_block_cons, run_block_cons,
+    run_block_nil]
+  generalize hσ2 : run (st "ga_in" 1 (v "i0" >>> 8)) (run (st "ga_in" 0 (v "i0" &&& 0xFF)) σ) = σ2
+  have r1 : run (st "ga_in" 0 (v "i0" &&& 0xFF)) σ = σ.store "ga_in" 0 (i.toUInt64 &&& 255) := by
+    show State.store σ "ga_in" (eval σ 0) (eval σ (v "i0" &&& 0xFF)) = _
+    rw [eval_and, eval_var, h0, Exp.ofNat_def, Exp.ofNat_def, eval_const, eval_const]
+  rw [r1] at hσ2
+  have r2 : σ2 = (σ.store "ga_in" 0 (i.toUInt64 &&& 255)).store "ga_in" 1 (i.toUInt64 >>> 8) := by
+    rw [← hσ2]
+    show State.store (σ.store "ga_in" 0 (i.toUInt64 &&& 255)) "ga_in" (eval _ 1) (eval _ (v "i0" >>> 8)) = _
+    rw [eval_shr, eval_var, State.get_store, h0, Exp.ofNat_def, Exp.ofNat_def, eval_const, eval_const]
+  have c20 : σ2.cell "ga_in" 0 = i.toUInt64 &&& 255 := by
+    rw [r2, State.cell_store_self, State.cell_store_self]; rfl
+  have c21 : σ2.cell "ga_in" 1 = i.toUInt64 >>> 8 := by
+    rw [r2, State.cell_store_self]; rfl
+  have c2 : ∀ k, 2 ≤ k → σ2.cell "ga_in" k = σ.cell "ga_in" k := by
+    intro k hk
+    rw [r2, State.cell_store_self, State.cell_store_self, ite_neg' (by simp; omega),
+      ite_neg' (by simp; omega)]
+  have a2 : ∀ a, a ≠ "ga_in" → σ2.arr a = σ.arr a := fun a ha => by
+    rw [← hσ2]
+    show (State.store (State.store σ _ _ _) _ _ _).arr _ = _
+    rw [State.arr_store, ite_neg' (fun h => ha h.symm), State.arr_store, ite_neg' (fun h => ha h.symm)]
+  have hlo : (i.toUInt64 &&& 255).toNat = i % 256 := by
+    rw [UInt64.toNat_and, w_toNat' i (by omega), show (255 : UInt64).toNat = 2 ^ 8 - 1 from rfl,
+      Nat.and_two_pow_sub_one_eq_mod]
+  have hhi : (i.toUInt64 >>> 8).toNat = i / 256 := by
+    rw [UInt64.toNat_shiftRight, w_toNat' i (by omega)]
+    show i >>> (8 % 64) = i / 256
+    rw [Nat.shiftRight_eq_div_pow]
+  have hin : bytesOf σ2 "ga_in" 0 18 =
+      ⟨#[UInt8.ofNat (i % 256), UInt8.ofNat (i / 256)]⟩ ++ bytesOf σ "ga_in" 2 16 := by
+    rw [show (18 : Nat) = 2 + 16 from rfl, bytesOf_append]
+    congr 1
+    · apply bytes_eq _ _ 2 (size_bytesOf _ _ _ _) rfl
+      intro k hk
+      rw [bytesOf_get _ _ _ _ _ hk]
+      rcases (show k = 0 ∨ k = 1 by omega) with rfl | rfl
+      · rw [Nat.zero_add, c20, toUInt8_eq_ofNat _ _ (by rw [hlo])]; rfl
+      · rw [Nat.zero_add, c21, toUInt8_eq_ofNat _ _ (by rw [hhi])]; rfl
+    · apply bytesOf_congr'
+      intro k hk
+      rw [c2 _ (by omega)]
+  have hbytes : IsBytes σ2 "ga_in" 0 18 := by
+    intro k hk
+    rcases (show k = 0 ∨ k = 1 ∨ 2 ≤ k by omega) with rfl | rfl | h
+    · rw [c20, hlo]; omega
+    · rw [c21, hhi]; omega
+    · rw [c2 _ (by omega)]
+      have := hseed (k - 2) (by omega); rwa [show 2 + (k - 2) = 0 + k by omega] at this
+  have hob : "h_" ++ "ob" ∉ (KemImpl.Keccak.keccakF ("h_" ++ "f_") ("h_" ++ "S")).wv := by
+    decide +kernel
+  obtain ⟨s1, s2, s3, s4⟩ := run_kSponge "h_" 168 0x1F "ga_in" 0 18 "ga_out" 0 (2 * p.n) σ2 names_ga
+    hob (by decide) (by decide) (by decide) (by decide) (by omega) hbytes
+  rw [show KemImpl.Keccak.shake128 "h_" "ga_in" 0 18 "ga_out" 0 (2 * p.n) =
+    KemImpl.Keccak.sponge "h_" 168 0x1F "ga_in" (KemImpl.MLKEM.cst 0) 18 "ga_out"
+      (KemImpl.MLKEM.cst 0) (2 * p.n) from rfl]
+  generalize hσ3 : run (KemImpl.Keccak.sponge "h_" 168 0x1F "ga_in" (KemImpl.MLKEM.cst 0) 18
+    "ga_out" (KemImpl.MLKEM.cst 0) (2 * p.n)) σ2 = σ3 at s1 s2 s3 s4
+  obtain ⟨l1, l2⟩ := run_rowLoop p hD (by omega) σ3 s2
+  refine ⟨fun k hk => ?_, fun k hk => ?_, fun a h1 h2 h3 h4 h5 => ?_⟩
+  · rw [l1 k hk, genSHAKE_get p _ i k hi hk, ← hin]
+    rw [show KemSpec.Keccak.shake128 (bytesOf σ2 "ga_in" 0 18) (2 * p.n) = bytesOf σ3 "ga_out" 0 (2 * p.n)
+      from s1.symm]
+    rw [cell_byte_toNat _ _ _ _ _ s2 (by omega), cell_byte_toNat _ _ _ _ _ s2 (by omega),
+      Nat.zero_add, Nat.zero_add]
+  · rw [cell_of_arr (l2 "ga_in" (by decide)), cell_of_arr (s4 "ga_in" (by decide) (by decide) (by decide)),
+      c2 _ hk]
+  · rw [l2 a h1, s4 a h4 h3 h5, a2 a h2]
 
 end KemImpl.Correct.FrodoProof
