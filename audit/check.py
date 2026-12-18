@@ -32,6 +32,7 @@ READBACK = [":(exclude)wallet/src/bin/scenarios.rs", ":(exclude)wallet/src/bin/e
 # record: the files it ran on, relative to the repository root (the spec/kem sets as in spec/kem/check.py;
 # spec/kem/rust/wasm_record.py writes its own record and is read by neither record.py nor the crate)
 RECORDS = {
+    "2026-12-18-a64-model.json": ["spec/a64", ":(exclude)*.md"],
     "2026-12-17-lean-spec-check-2.json": ["spec/lean", "spec/vcvio", ":(exclude)*.md"],
     "2026-12-17-kem-ct-families.json": ["spec/kem", ":(exclude)*.md", ":(exclude)spec/kem/analysis",
                                         ":(exclude)spec/kem/check.py", ":(exclude)spec/kem/rust"],

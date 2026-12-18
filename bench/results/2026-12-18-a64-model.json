@@ -1,0 +1,62 @@
+{
+ "what": "PLAN 13.1: the ARM64 model (asm-core and arm64 of arm64-semantics) pinned, fetched, checked against its lock and built with the toolchain of spec/kem; the smoke test checks that the model's decoder accepts the instructions the emitter will use",
+ "retrieved": "2026-12-18",
+ "commit": "11d04bf3f4dbcf9487f94e170da30c4bbd8cd570",
+ "command": "python3 -I spec/a64/record.py /root/.elan/bin/lake bench/results/2026-12-18-a64-model.json",
+ "inputs": {
+  "model_repository": "https://github.com/google-deepmind/code-verification",
+  "model_commit": "d0650dd3a2ec5f02e3fb75f21ecaca0e26ebc979",
+  "model_license": "Apache-2.0",
+  "model_files": 133,
+  "model_lock_sha256": "74079b28f0d0ec80895873e043e142727d10178799a39438cd6314b524a69f13",
+  "lean_toolchain": "leanprover/lean4:v4.36.0",
+  "smoke_words_from": "llvm-mc -triple=aarch64 -show-encoding (LLVM 18.1.3)"
+ },
+ "machine": {
+  "platform": "Linux-6.18.44-fc-v2836-x86_64-with-glibc2.39",
+  "cpus": 4,
+  "loadavg_before_build": [
+   0.35,
+   0.86,
+   0.49
+  ]
+ },
+ "disk": {
+  "model_sources_bytes": 1513405,
+  "model_build_bytes": 148462454,
+  "a64_build_bytes": 216287
+ },
+ "checks": [
+  {
+   "check": "fetch.py: the model at the pinned commit matches model.lock.json",
+   "pass": true,
+   "detail": "ok: 133 files at d0650dd3a2ec match model.lock.json"
+  },
+  {
+   "check": "lake build (the model's asm-core and arm64 packages, and A64)",
+   "pass": true,
+   "detail": {
+    "wall_seconds": 102.8,
+    "jobs": 421,
+    "tail": [
+     "Build completed successfully (421 jobs)."
+    ]
+   }
+  },
+  {
+   "check": "every theorem in A64/ uses only propext, Classical.choice, Quot.sound",
+   "pass": true,
+   "detail": [
+    {
+     "theorem": "A64.Smoke.decodes",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    }
+   ]
+  }
+ ],
+ "pass": true
+}
