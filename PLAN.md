@@ -1074,6 +1074,22 @@ listing with `llvm-mc` and compares bytes.
 
 Would show it wrong: a listing that `llvm-mc` assembles to other bytes.
 
+Result: holds. `spec/a64` at b080806. The emitter is `A64/Emit.lean`, in `spec/a64` and not in
+`spec/kem/CT`, so that `spec/kem` does not depend on the model. Variables and arrays live in a
+context block that `x0` points to, not in the argument registers: one slot per variable, three
+per loop depth, and each array at a fixed offset with the capacity the C printer uses. Record
+`bench/results/2026-12-18-a64-emit.json` (dbc4d65): the 32 programs `spec/kem` prints as C come
+to 802,241 instructions; every word decodes back to the instruction chosen under the model's
+decoder, and `llvm-mc` (LLVM 18.1.3) assembles every listing to the same bytes. Every
+instruction is in the model's `FEAT_DIT` list except 60 `udiv`s, one for each `/` and `%` in the
+ML-KEM and X-Wing programs and BIKE's key generation, which `check` makes public, and the
+`brk #1` a store past its capacity runs. Seven tests and the two negative controls run under the
+model, one `Arm64.Step` at a time (`step_sound`), and end with the interpreter's state; an
+expression that needs 16 registers is refused, and a store past a capacity stops at `brk #1`.
+The KEM programs were not run under the model: its memory is a chain of closures, so a run's
+time grows with the square of its stores. The frame lemmas 13.3 needs can fix that; 13.4 runs
+them under qemu.
+
 ### 13.3 The emitter proved
 
 Claim: for every IR program and every state, running the emitted bytes under the model ends in the
