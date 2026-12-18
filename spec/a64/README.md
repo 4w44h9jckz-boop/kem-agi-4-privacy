@@ -84,7 +84,9 @@ bytes). They need at most 10 of the 15 expression registers (HQC-1's decapsulati
 McEliece's encapsulation) and 1,177 slots, and the longest branch, in CSIDH-512, spans 90,302
 instructions, where a conditional branch reaches 262,143. Every instruction is in Arm's
 `FEAT_DIT` list but 60 `udiv`s, in the ML-KEM and X-Wing programs and BIKE's key generation, one
-for each of their `/` and `%`, and the `brk #1`s of the store checks.
+for each of their `/` and `%`, and the `brk #1`s of the store checks. The record at 11e1c32
+(`bench/results/2026-12-18-a64-emit-2.json`) adds ML-KEM-1024's three programs, for 13.4: 35
+programs, 846,976 instructions and 84 `udiv`s, with the same checks passing.
 
 The tests and the two negative controls run under the model and end with the interpreter's
 final state: every operation on edge-case operands, loops with no iterations or with bounds near
@@ -127,7 +129,8 @@ Each step of the run is the only step the model allows from its state, so the re
 every run of the model that stops (`Run.unique`). `decode_enc` (`Decode.lean`) proves that the
 model's decoder gives back each instruction the encoder writes. Every theorem rests on
 `propext`, `Classical.choice` and `Quot.sound` only; no `sorry`, `native_decide` or
-`bv_decide`.
+`bv_decide`. The record at 11e1c32 (`bench/results/2026-12-18-a64-emit-2.json`) prints the axioms
+of all 324 theorems in `A64/`, those of 13.6 included, after a cold build of `A64` in 41 s.
 
 ## A function compiled by clang
 
@@ -155,7 +158,8 @@ sits at the return address (`Call.WF`), `A64/Clang/Proof.lean` proves:
 
 The proof walks the three steps before the loop, 32 passes of 11 steps, and the return, over
 per-instruction lemmas (`A64/Clang/Steps.lean`). It holds for these 15 words only: another
-clang version or flag gives other words, and `clang.py` then fails.
+clang version or flag gives other words, and `clang.py` then fails. The record at 11e1c32 runs
+`clang.py` and prints the theorems' axioms.
 
 ## Running it
 

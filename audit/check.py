@@ -32,12 +32,12 @@ READBACK = [":(exclude)wallet/src/bin/scenarios.rs", ":(exclude)wallet/src/bin/e
 # record: the files it ran on, relative to the repository root (the spec/kem sets as in spec/kem/check.py;
 # spec/kem/rust/wasm_record.py writes its own record and is read by neither record.py nor the crate)
 RECORDS = {
-    # the model's pin and the decoder theorem; spec/a64's build since 13.2 is in the a64-emit record
+    # the model's pin and the decoder theorem; spec/a64's build since 13.2 is in the a64-emit records
     "2026-12-18-a64-model.json": ["spec/a64/fetch.py", "spec/a64/model.lock.json", "spec/a64/lean-toolchain",
                                   "spec/a64/A64/Smoke.lean"],
-    "2026-12-18-a64-emit.json": ["spec/a64", ":(exclude)*.md", "spec/kem/CT", "spec/kem/KemImpl",
-                                 "spec/kem/KemSpec", "spec/kem/KemCheck/EmitC.lean", "spec/kem/lakefile.lean",
-                                 *PROOFS],
+    # the emitter's proof (13.3) and the clang function's (13.6) import spec/kem's correctness proofs
+    "2026-12-18-a64-emit-2.json": ["spec/a64", ":(exclude)*.md", "spec/kem/CT", "spec/kem/KemImpl",
+                                   "spec/kem/KemSpec", "spec/kem/KemCheck/EmitC.lean", "spec/kem/lakefile.lean"],
     "2026-12-17-lean-spec-check-2.json": ["spec/lean", "spec/vcvio", ":(exclude)*.md"],
     "2026-12-17-kem-ct-families.json": ["spec/kem", ":(exclude)*.md", ":(exclude)spec/kem/analysis",
                                         ":(exclude)spec/kem/check.py", ":(exclude)spec/kem/rust"],
