@@ -251,6 +251,79 @@ theorem simS_ite {c : Exp} {s t : Stmt} {depth p : Nat} {cc cs ct : Array Instr}
       (by simp [run, h0']) hend
       (Sim.seq (Nat.le_refl _) (hs z1 z2 σ1 σ2 K1 K2 qc1 qc2 F1 F2 (hos h0)) cont)
 
+theorem simS_loop {i : Var} {lo hi : Exp} {body : Stmt} {depth p si : Nat}
+    {clo chi cb : Array Instr} (hlo : compileE F.L 0 lo = .ok clo)
+    (hhi : compileE F.L 1 hi = .ok chi) (hsi : F.L.slots[i]? = some si)
+    (hsub : Sub F.C p (clo ++ chi ++ loopInit (F.L.hidden + 3 * depth) ++
+      loopTop (F.L.hidden + 3 * depth) si cb.size ++ cb ++
+      loopNext (F.L.hidden + 3 * depth) cb.size))
+    (hd : F.L.hidden + 3 * (depth + 1) ≤ F.L.nslots)
+    (hbody : SimS prog F body (depth + 1) (p + clo.size + chi.size + 5 + 7) cb) :
+    SimS prog F (.loop i lo hi body) depth p (clo ++ chi ++ loopInit (F.L.hidden + 3 * depth) ++
+      loopTop (F.L.hidden + 3 * depth) si cb.size ++ cb ++
+      loopNext (F.L.hidden + 3 * depth) cb.size) := by
+  intro s1 s2 σ1 σ2 hI1 hI2 hpc1 hpc2 hE1 hE2 hobs
+  obtain ⟨hol, hoh, el, eh, hrest⟩ := exec_obs_loop hobs
+  have hh : F.L.hidden + 3 * depth + 2 < F.L.nslots := by omega
+  have hd0 : F.L.hidden + 3 * depth ≤ F.L.nslots := by omega
+  obtain ⟨t1, t2, tr, r1, r2, nv, I1, I2, pc1, pc2, m1, m2, v1, v2, -⟩ :=
+    simE hF prog hlo hsub.app_l.app_l.app_l.app_l.app_l hI1 hI2 hpc1 hpc2 hE1 hE2 hol
+  obtain ⟨u1, u2, tr', q1, q2, nv', J1, J2, qc1, qc2, n1, n2, w1, w2, oo⟩ :=
+    simE hF prog hhi hsub.app_l.app_l.app_l.app_l.app_r I1 I2 pc1 pc2 (m1 ▸ hE1) (m2 ▸ hE2) hoh
+  rw [← el] at v2
+  rw [← eh] at w2
+  have hinit := hsub.app_l.app_l.app_l.app_r.at_eq (q := p + clo.size + chi.size)
+    (by simp [Nat.add_assoc])
+  obtain ⟨y1, x1, L1, yc1, l1⟩ := loop_init hF prog J1 qc1 hh hinit
+    ((oo 1 (by omega) (by omega)).1.trans v1) w1
+  obtain ⟨y2, x2, L2, yc2, l2⟩ := loop_init hF prog J2 qc2 hh hinit
+    ((oo 1 (by omega) (by omega)).2.trans v2) w2
+  have htop := hsub.app_l.app_l.app_r.at_eq (q := p + clo.size + chi.size + 5)
+    (by simp [loopInit, Nat.add_assoc])
+  have hnext := hsub.app_r.at_eq (q := p + clo.size + chi.size + 5 + 7 + cb.size)
+    (by simp [loopInit, loopTop, Nat.add_assoc])
+  have hE : ∀ (σ : CT.State) (m : Mem LinuxVmMeta), Enc F σ m → Enc F σ
+      (((m.write64 (F.slot (F.L.hidden + 3 * depth)) (eval σ1 lo).toBitVec).write64
+        (F.slot (F.L.hidden + 3 * depth + 1))
+        (BitVec.ofNat 64 (iters (eval σ1 lo) (eval σ1 hi)))).write64
+        (F.slot (F.L.hidden + 3 * depth + 2)) 0) := by
+    intro σ m hm
+    exact Enc.hidden hF (Enc.hidden hF (Enc.hidden hF hm (by omega) (by omega) _)
+      (by omega) (by omega) _) (by omega) (by omega) _
+  have hK : ∀ (m : Mem LinuxVmMeta), Keep F depth m
+      (((m.write64 (F.slot (F.L.hidden + 3 * depth)) (eval σ1 lo).toBitVec).write64
+        (F.slot (F.L.hidden + 3 * depth + 1))
+        (BitVec.ofNat 64 (iters (eval σ1 lo) (eval σ1 hi)))).write64
+        (F.slot (F.L.hidden + 3 * depth + 2)) 0) := by
+    intro m
+    exact ((Keep.write_slot hF hd0 (by omega) (Or.inr (by omega)) _ _).trans
+      (Keep.write_slot hF hd0 (by omega) (Or.inr (by omega)) _ _)).trans
+      (Keep.write_slot hF hd0 (by omega) (Or.inr (by omega)) _ _)
+  have hS : ∀ (m : Mem LinuxVmMeta), LoopSlots F (F.L.hidden + 3 * depth) (eval σ1 lo)
+      (iters (eval σ1 lo) (eval σ1 hi)) 0
+      (((m.write64 (F.slot (F.L.hidden + 3 * depth)) (eval σ1 lo).toBitVec).write64
+        (F.slot (F.L.hidden + 3 * depth + 1))
+        (BitVec.ofNat 64 (iters (eval σ1 lo) (eval σ1 hi)))).write64
+        (F.slot (F.L.hidden + 3 * depth + 2)) 0) := by
+    intro m
+    refine ⟨?_, ?_, ?_⟩
+    · rw [read64_write64_apart _ (slot_apart hF hh (by omega) (by omega)),
+        read64_write64_apart _ (slot_apart hF (by omega) (by omega) (by omega)),
+        read64_write64_same]
+    · rw [read64_write64_apart _ (slot_apart hF hh (by omega) (by omega)),
+        read64_write64_same]
+    · rw [read64_write64_same]; rfl
+  have hiter := loop_iter hF prog (lo := eval σ1 lo) hsi hd htop hnext hbody
+    (iters_lt (eval σ1 lo) (eval σ1 hi)) (iters (eval σ1 lo) (eval σ1 hi)) 0 y1 y2 σ1 σ2 (by omega) L1 L2 yc1 yc2
+    (by rw [l1, n1, m1]; exact hE _ _ hE1) (by rw [l2, n2, m2]; exact hE _ _ hE2)
+    (by rw [l1]; exact hS _) (by rw [l2]; exact hS _) hrest
+  refine Sim.pre ((r1.trans q1).trans x1) ((r2.trans q2).trans x2)
+    ((nv.append nv').append (by nvt)) (by rw [l1, n1, m1]; exact hK _)
+    (by rw [l2, n2, m2]; exact hK _) (Sim.congr Iff.rfl ?_ rfl ?_ ?_ hiter)
+  · simp only [Fits, el, eh]
+  · simp only [run, el, eh]
+  · simp [loopInit, loopTop, loopNext, Nat.add_assoc]
+
 end Cases
 
 theorem simS {F : Frame} (hF : F.WF) (prog : Program) {s : Stmt} {depth p : Nat}
