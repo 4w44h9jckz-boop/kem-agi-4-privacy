@@ -1014,4 +1014,147 @@ theorem tail_store {t1 t2 : Arm64.State} {σ1 σ2 : CT.State} {k o cap depth : N
 
 end Tails
 
+/-! ## `for` loops -/
+
+/-- The hidden slots of a loop at `h`: `lo`, the count `n` and the iteration number `k`. -/
+def LoopSlots (F : Frame) (h : Nat) (lo : Word) (n k : Nat) (m : Mem LinuxVmMeta) : Prop :=
+  m.read64 (F.slot h) = lo.toBitVec ∧ m.read64 (F.slot (h + 1)) = BitVec.ofNat 64 n ∧
+    m.read64 (F.slot (h + 2)) = BitVec.ofNat 64 k
+
+theorem val_add_k (lo : Word) (k : Nat) :
+    lo.toBitVec + BitVec.ofNat 64 k = (lo + k.toUInt64).toBitVec := by
+  simp; rfl
+
+theorem val_iters (lo hi : Word) :
+    (if lo.toNat ≤ hi.toNat then hi.toBitVec - lo.toBitVec else 0) =
+      BitVec.ofNat 64 (iters lo hi) := by
+  unfold iters
+  have h1 : lo.toNat < 2 ^ 64 := lo.toNat_lt_size
+  have h2 : hi.toNat < 2 ^ 64 := hi.toNat_lt_size
+  split
+  · apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_sub]; omega
+  · apply BitVec.eq_of_toNat_eq; simp; omega
+
+theorem val_succ (k : Nat) : BitVec.ofNat 64 k + (1#12).zeroExtend 64 = BitVec.ofNat 64 (k + 1) := by
+  apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]
+
+theorem iters_lt (lo hi : Word) : iters lo hi < 2 ^ 64 := by
+  have : hi.toNat < 2 ^ 64 := hi.toNat_lt_size
+  unfold iters; omega
+
+theorem LoopSlots.keep {F : Frame} {depth : Nat} {lo : Word} {n k : Nat}
+    {m m' : Mem LinuxVmMeta} (hs : LoopSlots F (F.L.hidden + 3 * depth) lo n k m)
+    (hk : Keep F (depth + 1) m m') : LoopSlots F (F.L.hidden + 3 * depth) lo n k m' := by
+  obtain ⟨a, b, c⟩ := hs
+  exact ⟨(hk _ (by omega) (by omega)).trans a, (hk _ (by omega) (by omega)).trans b,
+    (hk _ (by omega) (by omega)).trans c⟩
+
+section Loop
+
+variable {F : Frame} (hF : F.WF) (prog : Program)
+include hF
+
+theorem LoopSlots.write {h j : Nat} (hh : h + 2 < F.L.nslots) (hj : j < F.L.nslots)
+    (hne : j < h ∨ h + 2 < j) {lo : Word} {n k : Nat} {m : Mem LinuxVmMeta}
+    (hs : LoopSlots F h lo n k m) (v : BitVec 64) :
+    LoopSlots F h lo n k (m.write64 (F.slot j) v) := by
+  obtain ⟨a, b, c⟩ := hs
+  refine ⟨?_, ?_, ?_⟩
+  · rw [read64_write64_apart m (slot_apart hF hj (by omega) (by omega)) v, a]
+  · rw [read64_write64_apart m (slot_apart hF hj (by omega) (by omega)) v, b]
+  · rw [read64_write64_apart m (slot_apart hF hj (by omega) (by omega)) v, c]
+
+theorem loop_init {s : Arm64.State} (hI : Inv F s) {k : Nat} (hpc : s.pc = F.pcAt k) {h : Nat}
+    (hh : h + 2 < F.L.nslots) (hsub : Sub F.C k (loopInit h)) {lo hi : Word}
+    (h1 : R s 1 = lo.toBitVec) (h2 : R s 2 = hi.toBitVec) :
+    ∃ s', Run prog s s' ([.pc (F.pcAt k)] ++ [.pc (F.pcAt (k + 1))] ++
+      [.pc (F.pcAt (k + 1 + 1)), .memWrite (F.slot h) 8] ++
+      [.pc (F.pcAt (k + 1 + 1 + 1)), .memWrite (F.slot (h + 1)) 8] ++
+      [.pc (F.pcAt (k + 1 + 1 + 1 + 1)), .memWrite (F.slot (h + 2)) 8]) ∧ Inv F s' ∧
+      s'.pc = F.pcAt (k + 1 + 1 + 1 + 1 + 1) ∧
+      s'.mem = ((s.mem.write64 (F.slot h) lo.toBitVec).write64 (F.slot (h + 1))
+        (BitVec.ofNat 64 (iters lo hi))).write64 (F.slot (h + 2)) 0 := by
+  rw [loopInit, Sub.cons, Sub.cons, Sub.cons, Sub.cons, Sub.one] at hsub
+  obtain ⟨c1, c2, c3, c4, c5⟩ := hsub
+  obtain ⟨s1, r1, I1, p1, m1, cs1, -, o1⟩ :=
+    w_subs hF prog hI hpc c1 (Or.inr ⟨2, rfl, by omega, by omega⟩)
+  obtain ⟨s2, r2, I2, p2, m2, -, v2, o2⟩ :=
+    w_alu hF prog I1 p1 c2 (Alu.csel _ _ _ _) rfl (by omega) (by omega)
+  obtain ⟨s3, r3, I3, p3, m3, -, o3⟩ := w_str hF prog I2 p2 c3 (by omega)
+  obtain ⟨s4, r4, I4, p4, m4, -, o4⟩ := w_str hF prog I3 p3 c4 (by omega)
+  obtain ⟨s5, r5, I5, p5, m5, -, -⟩ := w_str hF prog I4 p4 c5 (by omega)
+  refine ⟨s5, (((r1.trans r2).trans r3).trans r4).trans r5, I5, p5, ?_⟩
+  have hx21 : ¬ (x 2 = x 1) := by decide
+  have e1 : R s2 1 = lo.toBitVec := by
+    rw [o2 1 (by omega) (by omega), o1 1 (by omega)]; simp only [hx21, ite_false, h1]
+  have e2 : R s2 2 = BitVec.ofNat 64 (iters lo hi) := by
+    rw [v2, cs1, readReg64_xzr]
+    simp only [readReg64_x]
+    rw [o1 2 (by omega)]
+    simp only [ite_true, readReg64_x, h1, h2, UInt64.toNat_toBitVec, decide_eq_true_eq]
+    exact val_iters lo hi
+  rw [m5, m4, m3, m2, m1, readReg64_xzr, readReg64_x, readReg64_x, o3 2 (by omega), e1, e2]
+
+theorem loop_check {s : Arm64.State} (hI : Inv F s) {T : Nat} (hpc : s.pc = F.pcAt T)
+    {h si nb : Nat} (hh : h + 2 < F.L.nslots) (hsub : Sub F.C T (loopTop h si nb)) {lo : Word}
+    {n k : Nat} (hn : n < 2 ^ 64) (hk : k ≤ n) (hs : LoopSlots F h lo n k s.mem) :
+    ∃ s', Run prog s s' ([.pc (F.pcAt T), .memRead (F.slot (h + 2)) 8] ++
+      [.pc (F.pcAt (T + 1)), .memRead (F.slot (h + 1)) 8] ++ [.pc (F.pcAt (T + 1 + 1))] ++
+      [.pc (F.pcAt (T + 1 + 1 + 1)), .branch (decide (n ≤ k))]) ∧ Inv F s' ∧
+      s'.pc = (if n ≤ k then F.pcAt (T + 7 + nb + 4) else F.pcAt (T + 4)) ∧ s'.mem = s.mem ∧
+      R s' 1 = BitVec.ofNat 64 k := by
+  rw [loopTop, Sub.cons, Sub.cons, Sub.cons, Sub.cons, Sub.cons, Sub.cons, Sub.one] at hsub
+  obtain ⟨c1, c2, c3, c4, -⟩ := hsub
+  obtain ⟨s1, r1, I1, p1, m1, -, v1, o1⟩ := w_ldr hF prog hI hpc c1 (by omega) (by omega) (by omega)
+  obtain ⟨s2, r2, I2, p2, m2, -, v2, o2⟩ := w_ldr hF prog I1 p1 c2 (by omega) (by omega) (by omega)
+  obtain ⟨s3, r3, I3, p3, m3, cs3, -, o3⟩ := w_subs hF prog I2 p2 c3 (Or.inl rfl)
+  have e1 : R s2 1 = BitVec.ofNat 64 k := by rw [o2 1 (by omega) (by omega), v1, hs.2.2]
+  have e2 : R s2 2 = BitVec.ofNat 64 n := by rw [v2, m1, hs.2.1]
+  have hc : ConditionHolds .CS s3.pstate = decide (n ≤ k) := by
+    rw [cs3, readReg64_x, readReg64_x, e1, e2, BitVec.toNat_ofNat, BitVec.toNat_ofNat,
+      Nat.mod_eq_of_lt hn, Nat.mod_eq_of_lt (by omega : k < 2 ^ 64)]
+  obtain ⟨s4, r4, I4, p4, m4, -, o4⟩ := w_bcond hF prog I3 p3 c4 rfl
+    (k' := T + 7 + nb + 4) (by omega) hc
+  refine ⟨s4, ((r1.trans r2).trans r3).trans r4, I4, ?_, by rw [m4, m3, m2, m1], ?_⟩
+  · rw [p4]; simp only [decide_eq_true_eq]
+  · rw [o4 1 (by omega), o3 1 (by omega), ite_eq_right_of_eq_false _ _ (by simp [x]), e1]
+
+theorem loop_set {s : Arm64.State} (hI : Inv F s) {T : Nat} (hpc : s.pc = F.pcAt (T + 4))
+    {h si nb : Nat} (hh : h + 2 < F.L.nslots) (hsi : si < F.L.nslots)
+    (hsub : Sub F.C T (loopTop h si nb)) {lo : Word} {n k : Nat} (hs : LoopSlots F h lo n k s.mem)
+    (h1 : R s 1 = BitVec.ofNat 64 k) :
+    ∃ s', Run prog s s' ([.pc (F.pcAt (T + 4)), .memRead (F.slot h) 8] ++
+      [.pc (F.pcAt (T + 4 + 1))] ++ [.pc (F.pcAt (T + 4 + 1 + 1)), .memWrite (F.slot si) 8]) ∧
+      Inv F s' ∧ s'.pc = F.pcAt (T + 7) ∧
+      s'.mem = s.mem.write64 (F.slot si) (lo + k.toUInt64).toBitVec := by
+  rw [loopTop, Sub.cons, Sub.cons, Sub.cons, Sub.cons, Sub.cons, Sub.cons, Sub.one] at hsub
+  obtain ⟨-, -, -, -, c5, c6, c7⟩ := hsub
+  obtain ⟨s1, r1, I1, p1, m1, -, v1, o1⟩ := w_ldr hF prog hI hpc c5 (by omega) (by omega) (by omega)
+  obtain ⟨s2, r2, I2, p2, m2, -, v2, o2⟩ :=
+    w_alu hF prog I1 p1 c6 (Alu.add _ _ _) rfl (by omega) (by omega)
+  obtain ⟨s3, r3, I3, p3, m3, -, -⟩ := w_str hF prog I2 p2 c7 hsi
+  refine ⟨s3, (r1.trans r2).trans r3, I3, p3, ?_⟩
+  rw [m3, m2, m1, readReg64_x, v2, readReg64_x, readReg64_x, v1, o1 1 (by omega) (by omega), h1,
+    hs.1, val_add_k]
+
+theorem loop_next {s : Arm64.State} (hI : Inv F s) {N T : Nat} (hpc : s.pc = F.pcAt N)
+    {h nb : Nat} (hN : N = T + 7 + nb) (hh : h + 2 < F.L.nslots) (hsub : Sub F.C N (loopNext h nb))
+    {k : Nat} (hk : s.mem.read64 (F.slot (h + 2)) = BitVec.ofNat 64 k) :
+    ∃ s', Run prog s s' ([.pc (F.pcAt N), .memRead (F.slot (h + 2)) 8] ++
+      [.pc (F.pcAt (N + 1))] ++ [.pc (F.pcAt (N + 1 + 1)), .memWrite (F.slot (h + 2)) 8] ++
+      [.pc (F.pcAt (N + 1 + 1 + 1))]) ∧ Inv F s' ∧ s'.pc = F.pcAt T ∧
+      s'.mem = s.mem.write64 (F.slot (h + 2)) (BitVec.ofNat 64 (k + 1)) := by
+  rw [loopNext, Sub.cons, Sub.cons, Sub.cons, Sub.one] at hsub
+  obtain ⟨c1, c2, c3, c4⟩ := hsub
+  obtain ⟨s1, r1, I1, p1, m1, -, v1, o1⟩ := w_ldr hF prog hI hpc c1 (by omega) (by omega) (by omega)
+  obtain ⟨s2, r2, I2, p2, m2, -, v2, o2⟩ :=
+    w_alu hF prog I1 p1 c2 (Alu.addImm _ _ _ _) rfl (by omega) (by omega)
+  obtain ⟨s3, r3, I3, p3, m3, -, -⟩ := w_str hF prog I2 p2 c3 (by omega)
+  obtain ⟨s4, r4, I4, p4, m4, -, -⟩ := w_b hF prog I3 p3 c4 rfl (k' := T) (by omega)
+  refine ⟨s4, ((r1.trans r2).trans r3).trans r4, I4, p4, ?_⟩
+  rw [m4, m3, m2, m1, readReg64_x, v2, readReg64_x, v1, hk]
+  simp only [Bool.false_eq_true, ite_false, val_succ]
+
+end Loop
+
 end A64.Proof
