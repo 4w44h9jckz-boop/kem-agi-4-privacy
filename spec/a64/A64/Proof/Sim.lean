@@ -324,6 +324,97 @@ theorem simS_loop {i : Var} {lo hi : Exp} {body : Stmt} {depth p si : Nat}
   · simp only [run, el, eh]
   · simp [loopInit, loopTop, loopNext, Nat.add_assoc]
 
+/-- The iterations of a `while` loop from the top of its loop, with fuel `f` left. -/
+theorem whl_iter {c : Exp} {body : Stmt} {depth T : Nat} {cc cb : Array Instr}
+    (hcc : compileE F.L 0 c = .ok cc) (hd : F.L.hidden + 3 * (depth + 1) ≤ F.L.nslots)
+    (htop : Sub F.C T (whlTop (F.L.hidden + 3 * depth) cc.size cb.size))
+    (hcsub : Sub F.C (T + 4) cc)
+    (hx : F.C[T + 4 + cc.size]? =
+      some (.cbz .W64 false (x 1) (BitVec.ofInt 64 (4 * ((cb.size : Int) + 2)))))
+    (hbody : SimS prog F body (depth + 1) (T + 4 + cc.size + 1) cb)
+    (hback : F.C[T + 4 + cc.size + 1 + cb.size]? =
+      some (.b (BitVec.ofInt 64 (4 * (-(4 + (cc.size : Int) + 1 + cb.size)))))) :
+    ∀ f (t1 t2 : Arm64.State) (σ1 σ2 : CT.State), f < 2 ^ 64 → Inv F t1 → Inv F t2 →
+      t1.pc = F.pcAt T → t2.pc = F.pcAt T → Enc F σ1 t1.mem → Enc F σ2 t2.mem →
+      t1.mem.read64 (F.slot (F.L.hidden + 3 * depth)) = BitVec.ofNat 64 f →
+      t2.mem.read64 (F.slot (F.L.hidden + 3 * depth)) = BitVec.ofNat 64 f →
+      (execWhile .std c (exec .std body) f σ1).2 = (execWhile .std c (exec .std body) f σ2).2 →
+      Sim prog F depth (T + 4 + cc.size + 1 + cb.size + 1)
+        (whileAll c (Fits F.L body) (run body) f σ1) (whileAll c (Fits F.L body) (run body) f σ2)
+        (runWhile c (run body) f σ1) (runWhile c (run body) f σ2) t1 t2 := by
+  have hh : F.L.hidden + 3 * depth < F.L.nslots := by omega
+  have hd0 : F.L.hidden + 3 * depth ≤ F.L.nslots := by omega
+  intro f
+  induction f with
+  | zero =>
+    intro t1 t2 σ1 σ2 _ I1 I2 pc1 pc2 E1 E2 S1 S2 _
+    obtain ⟨u1, r1, J1, qc1, m1, -⟩ := whl_check hF prog I1 pc1 hh htop (by omega) S1
+    obtain ⟨u2, r2, J2, qc2, m2, -⟩ := whl_check hF prog I2 pc2 hh htop (by omega) S2
+    simp only [ite_true] at qc1 qc2
+    exact Sim.pre r1 r2 (by nvt) (Keep.of_eq m1) (Keep.of_eq m2)
+      (Sim.done trivial trivial J1 J2 qc1 qc2 (m1 ▸ E1) (m2 ▸ E2))
+  | succ f ih =>
+    intro t1 t2 σ1 σ2 hf I1 I2 pc1 pc2 E1 E2 S1 S2 hobs
+    obtain ⟨hoc, hiff, hrest⟩ := execWhile_obs_succ hobs
+    obtain ⟨u1, r1, J1, qc1, m1, R1⟩ := whl_check hF prog I1 pc1 hh htop hf S1
+    obtain ⟨u2, r2, J2, qc2, m2, R2⟩ := whl_check hF prog I2 pc2 hh htop hf S2
+    simp only [Nat.add_one_ne_zero, ite_false] at qc1 qc2
+    obtain ⟨v1, q1, K1, vc1, n1⟩ := whl_dec hF prog J1 qc1 hh htop R1
+    obtain ⟨v2, q2, K2, vc2, n2⟩ := whl_dec hF prog J2 qc2 hh htop R2
+    have EV1 : Enc F σ1 v1.mem := by rw [n1, m1]; exact Enc.hidden hF E1 (by omega) hh _
+    have EV2 : Enc F σ2 v2.mem := by rw [n2, m2]; exact Enc.hidden hF E2 (by omega) hh _
+    obtain ⟨z1, z2, tr, x1, x2, nv, L1, L2, zc1, zc2, l1, l2, e1, e2, -⟩ :=
+      simE hF prog hcc hcsub K1 K2 vc1 vc2 EV1 EV2 hoc
+    have hdec : decide (eval σ2 c = 0) = decide (eval σ1 c = 0) := by
+      by_cases h : eval σ1 c = 0
+      · have : eval σ2 c = 0 := Classical.byContradiction fun h' => (hiff.mpr h') h
+        simp [h, this]
+      · simp [h, hiff.mp h]
+    have c1 : (z1.readReg64 (x 1) == 0#64) = decide (eval σ1 c = 0) := by
+      rw [readReg64_x, e1, beq_zero]
+    have c2 : (z2.readReg64 (x 1) == 0#64) = decide (eval σ1 c = 0) := by
+      rw [readReg64_x, e2, beq_zero, hdec]
+    obtain ⟨y1, w1, M1, yc1, k1, -, -⟩ := w_cbz hF prog L1 zc1 hx rfl
+      (k' := T + 4 + cc.size + 1 + cb.size + 1) (by omega) c1
+    obtain ⟨y2, w2, M2, yc2, k2, -, -⟩ := w_cbz hF prog L2 zc2 hx rfl
+      (k' := T + 4 + cc.size + 1 + cb.size + 1) (by omega) c2
+    have FY1 : Enc F σ1 y1.mem := by rw [k1, l1]; exact EV1
+    have FY2 : Enc F σ2 y2.mem := by rw [k2, l2]; exact EV2
+    have SY1 : y1.mem.read64 (F.slot (F.L.hidden + 3 * depth)) = BitVec.ofNat 64 f := by
+      rw [k1, l1, n1, read64_write64_same]
+    have SY2 : y2.mem.read64 (F.slot (F.L.hidden + 3 * depth)) = BitVec.ofNat 64 f := by
+      rw [k2, l2, n2, read64_write64_same]
+    refine Sim.pre (((r1.trans q1).trans x1).trans w1) (((r2.trans q2).trans x2).trans w2)
+      (by nvt; exact nv) (by rw [k1, l1, n1, m1]; exact Keep.write_slot hF hd0 hh (Or.inr (by omega)) _ _)
+      (by rw [k2, l2, n2, m2]; exact Keep.write_slot hF hd0 hh (Or.inr (by omega)) _ _) ?_
+    by_cases h0 : eval σ1 c = 0
+    · have h0' : eval σ2 c = 0 := Classical.byContradiction fun h' => (hiff.mpr h') h0
+      simp only [h0, decide_true, ite_true] at yc1 yc2
+      exact Sim.congr (by simp [whileAll, h0]) (by simp [whileAll, h0']) (by simp [runWhile, h0])
+        (by simp [runWhile, h0']) rfl (Sim.done trivial trivial M1 M2 yc1 yc2 FY1 FY2)
+    · have h0' : eval σ2 c ≠ 0 := hiff.mp h0
+      simp only [h0, decide_false, Bool.false_eq_true, ite_false] at yc1 yc2
+      obtain ⟨hob, hrest'⟩ := hrest h0
+      have cont : ∀ u1 u2, Inv F u1 → Inv F u2 → u1.pc = F.pcAt (T + 4 + cc.size + 1 + cb.size) →
+          u2.pc = F.pcAt (T + 4 + cc.size + 1 + cb.size) → Enc F (run body σ1) u1.mem →
+          Enc F (run body σ2) u2.mem → Keep F (depth + 1) y1.mem u1.mem →
+          Keep F (depth + 1) y2.mem u2.mem →
+          Sim prog F depth (T + 4 + cc.size + 1 + cb.size + 1)
+            (whileAll c (Fits F.L body) (run body) f (run body σ1))
+            (whileAll c (Fits F.L body) (run body) f (run body σ2))
+            (runWhile c (run body) f (run body σ1)) (runWhile c (run body) f (run body σ2))
+            u1 u2 := by
+        intro u1 u2 U1 U2 up1 up2 UE1 UE2 UK1 UK2
+        obtain ⟨g1, h1, G1, gc1, g1m, -, -⟩ := w_b hF prog U1 up1 hback rfl (k' := T) (by omega)
+        obtain ⟨g2, h2, G2, gc2, g2m, -, -⟩ := w_b hF prog U2 up2 hback rfl (k' := T) (by omega)
+        exact Sim.pre h1 h2 (by nvt) (Keep.of_eq g1m) (Keep.of_eq g2m)
+          (ih g1 g2 _ _ (by omega) G1 G2 gc1 gc2 (g1m ▸ UE1) (g2m ▸ UE2)
+            (by rw [g1m, UK1 _ (by omega) (by omega), SY1])
+            (by rw [g2m, UK2 _ (by omega) (by omega), SY2]) hrest')
+      exact Sim.congr (by simp [whileAll, h0]) (by simp [whileAll, h0']) (by simp [runWhile, h0])
+        (by simp [runWhile, h0']) rfl
+        (Sim.seq (Nat.le_succ depth) (hbody y1 y2 σ1 σ2 M1 M2 yc1 yc2 FY1 FY2 hob) cont)
+
 end Cases
 
 theorem simS {F : Frame} (hF : F.WF) (prog : Program) {s : Stmt} {depth p : Nat}
