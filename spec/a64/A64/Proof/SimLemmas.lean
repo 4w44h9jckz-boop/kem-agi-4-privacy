@@ -574,14 +574,11 @@ theorem val_mulhi (a b : Word) :
   simp [BinOp.apply, BitVec.toNat_mul, BitVec.toNat_ushiftRight, Nat.mod_eq_of_lt hab, hb',
     Nat.shiftRight_eq_div_pow]
 
-/-- `Alu.umulh`'s value, as `Machine.lean` writes it, is the IR's `mulhi`.
-FIXME: `Machine.lean` writes `n * m >>> 64`, which Lean reads as `n * (m >>> 64)`; the model
-computes `(n * m) >>> 64`. Once `Alu.umulh` has the parentheses, add them here too and prove
-this with `(val_mulhi a b).symm`. -/
+/-- `Alu.umulh`'s value is the IR's `mulhi`. -/
 theorem umulh_val (a b : Word) :
-    ((a.toBitVec.zeroExtend 128 * b.toBitVec.zeroExtend 128 >>> 64).truncate 64 : BitVec 64) =
-      (BinOp.apply .mulhi a b).toBitVec := by
-  sorry
+    (((a.toBitVec.zeroExtend 128 * b.toBitVec.zeroExtend 128) >>> 64).truncate 64 : BitVec 64) =
+      (BinOp.apply .mulhi a b).toBitVec :=
+  (val_mulhi a b).symm
 
 theorem val_div (a b : Word) :
     (BinOp.apply .div a b).toBitVec =
@@ -665,5 +662,93 @@ theorem w_binOp {s : Arm64.State} (hI : Inv F s) {k : Nat} (hpc : s.pc = F.pcAt 
     simp [ha, hb, BinOp.apply, sarW]
 
 end BinOp
+
+/-! ## Comparing with a capacity, an array's address -/
+
+theorem ofNat_toNat_word (w : Word) : BitVec.ofNat 64 w.toNat = w.toBitVec := by
+  apply BitVec.eq_of_toNat_eq
+  simp
+
+theorem ofNat12 {o : Nat} (h : o < 4096) :
+    (BitVec.ofNat 12 o).zeroExtend 64 = BitVec.ofNat 64 o := by
+  apply BitVec.eq_of_toNat_eq
+  simp [Nat.mod_eq_of_lt h, Nat.mod_eq_of_lt (by omega : o < 2 ^ 64)]
+
+theorem ofNat12_shift {o : Nat} (h1 : o % 4096 = 0) (h2 : o / 4096 < 4096) :
+    (BitVec.ofNat 12 (o / 4096)).zeroExtend 64 <<< 12 = BitVec.ofNat 64 o := by
+  apply BitVec.eq_of_toNat_eq
+  simp [BitVec.toNat_shiftLeft, Nat.mod_eq_of_lt h2, Nat.shiftLeft_eq]
+  have : o / 4096 * 4096 = o := by omega
+  rw [this, Nat.mod_eq_of_lt (by omega : o < 2 ^ 64)]
+
+section Pieces
+
+variable {F : Frame} (hF : F.WF) (prog : Program)
+include hF
+
+/-- `cmpImm x1 cap` sets `lo` to `x1 < cap` and writes only `x17`. -/
+theorem w_cmpImm {s : Arm64.State} (hI : Inv F s) {k : Nat} (hpc : s.pc = F.pcAt k)
+    {cap : Nat} (hcap : cap < 2 ^ 64) (hsub : Sub F.C k (cmpImm (x 1) cap)) :
+    ∃ s', Run prog s s' (pcs F k (cmpImm (x 1) cap).size) ∧ Inv F s' ∧
+      s'.pc = F.pcAt (k + (cmpImm (x 1) cap).size) ∧ s'.mem = s.mem ∧
+      ConditionHolds .CC s'.pstate = decide ((R s 1).toNat < cap) ∧
+      ∀ j, j < 31 → j ≠ 17 → R s' j = R s j := by
+  unfold cmpImm at hsub ⊢
+  by_cases hc : cap < 4096
+  · simp only [hc, ↓reduceIte] at hsub ⊢
+    obtain ⟨s', r1, I1, pc1, m1, c1, o1⟩ := w_cmpi hF prog hI hpc (Sub.one.mp hsub)
+    refine ⟨s', by simpa [pcs] using r1, I1, by simpa using pc1, m1, ?_,
+      fun j hj _ => o1 j hj⟩
+    rw [c1]; simp [Nat.mod_eq_of_lt hc]
+  · simp only [hc, ↓reduceIte] at hsub ⊢
+    obtain ⟨s1, r1, I1, pc1, m1, -, v1, o1⟩ :=
+      w_movImm hF prog hI hpc (by omega) (by omega) hsub.push_l
+    obtain ⟨s2, r2, I2, pc2, m2, -, c2, o2⟩ :=
+      w_subs hF prog I1 pc1 hsub.push_r (Or.inl rfl)
+    refine ⟨s2, ?_, I2, by rw [pc2]; simp [Nat.add_assoc], m2.trans m1, ?_, fun j hj hj17 => ?_⟩
+    · have := r1.trans r2
+      rw [show [Arm64.Effect.pc (F.pcAt (k + (movImm (x 17) cap).size))] =
+        pcs F (k + (movImm (x 17) cap).size) 1 from rfl, ← pcs_add] at this
+      simpa using this
+    · rw [c2]
+      simp only [readReg64_x, v1, BitVec.toNat_ofNat]
+      rw [Nat.mod_eq_of_lt hcap, o1 1 (by omega) (by omega)]
+    · rw [o2 j hj, ite_eq_right_of_eq_false _ _ (by simp [x]), o1 j hj hj17]
+
+/-- `arrBase o` puts the address of offset `o` in `x16`, and changes nothing else. -/
+theorem w_arrBase {s : Arm64.State} (hI : Inv F s) {k : Nat} (hpc : s.pc = F.pcAt k)
+    {o : Nat} (hsub : Sub F.C k (arrBase o)) :
+    ∃ s', Run prog s s' (pcs F k (arrBase o).size) ∧ Inv F s' ∧
+      s'.pc = F.pcAt (k + (arrBase o).size) ∧ s'.mem = s.mem ∧ s'.pstate = s.pstate ∧
+      R s' 16 = F.bb + BitVec.ofNat 64 o ∧ ∀ j, j < 31 → j ≠ 16 → R s' j = R s j := by
+  unfold arrBase at hsub ⊢
+  by_cases h1 : o < 4096
+  · simp only [h1, ↓reduceIte] at hsub ⊢
+    obtain ⟨s', r1, I1, pc1, m1, p1, v1, o1⟩ :=
+      w_alu hF prog hI hpc (Sub.one.mp hsub) (Alu.addImm _ _ _ _) rfl (by omega) (by omega)
+    refine ⟨s', by simpa [pcs] using r1, I1, by simpa using pc1, m1, p1, ?_, o1⟩
+    rw [v1]; simp only [readReg64_x, hI.2.2.1, Bool.false_eq_true, ite_false, ofNat12 h1]
+  · simp only [h1, ↓reduceIte] at hsub ⊢
+    by_cases h2 : o % 4096 = 0 ∧ o / 4096 < 4096
+    · simp only [h2, and_self, ↓reduceIte] at hsub ⊢
+      obtain ⟨s', r1, I1, pc1, m1, p1, v1, o1⟩ :=
+        w_alu hF prog hI hpc (Sub.one.mp hsub) (Alu.addImm _ _ _ _) rfl (by omega) (by omega)
+      refine ⟨s', by simpa [pcs] using r1, I1, by simpa using pc1, m1, p1, ?_, o1⟩
+      rw [v1]; simp only [readReg64_x, hI.2.2.1, ite_true, ofNat12_shift h2.1 h2.2]
+    · simp only [h2, ↓reduceIte] at hsub ⊢
+      obtain ⟨s1, r1, I1, pc1, m1, p1, v1, o1⟩ :=
+        w_movImm hF prog hI hpc (by omega) (by omega) hsub.push_l
+      obtain ⟨s2, r2, I2, pc2, m2, p2, v2, o2⟩ :=
+        w_alu hF prog I1 pc1 hsub.push_r (Alu.add _ _ _) rfl (by omega) (by omega)
+      refine ⟨s2, ?_, I2, by rw [pc2]; simp [Nat.add_assoc], m2.trans m1, p2.trans p1, ?_,
+        fun j hj hj16 => by rw [o2 j hj hj16, o1 j hj hj16]⟩
+      · have := r1.trans r2
+        rw [show [Arm64.Effect.pc (F.pcAt (k + (movImm (x 16) o).size))] =
+          pcs F (k + (movImm (x 16) o).size) 1 from rfl, ← pcs_add] at this
+        simpa using this
+      · rw [v2]
+        simp only [readReg64_x, v1, o1 0 (by omega) (by omega), hI.2.2.1]
+
+end Pieces
 
 end A64.Proof
