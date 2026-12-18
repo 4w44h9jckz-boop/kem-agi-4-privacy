@@ -1,12 +1,13 @@
-"""Build spec/a64, emit every program as ARM64, check it, and write a record (PLAN 13.2).
+"""Build spec/a64, emit every program as ARM64, check it, and write a record (PLAN 13.2, 13.3, 13.6).
 
 Usage (from the repository root, on an idle machine, with spec/a64 and spec/kem committed):
     python3 -I spec/a64/record.py LAKE OUT.json
 
 It runs fetch.py (the model, checked against model.lock.json), deletes spec/a64's own build
 output so that A64 and emit-a64 build cold, runs `lake build` and `lake build emit-a64`,
-`#print axioms` for every theorem in A64/, then emit-a64 and check.py on its output, and writes
-OUT.json with the commit, the command, the inputs, the wall times and every check.
+`#print axioms` for every theorem in A64/ (the proofs of 13.3 and 13.6 among them), then emit-a64
+and check.py on its output and clang.py, and writes OUT.json with the commit, the command, the
+inputs, the wall times and every check.
 
 The build is in place: spec/a64 imports spec/kem's programs, and lake reuses spec/kem's build
 after checking its hashes (`lake build` in spec/kem builds it). The PLAN 13.1 record
@@ -35,7 +36,7 @@ lock = json.loads((pkg / "model.lock.json").read_text())
 shutil.rmtree(pkg / ".lake" / "build", ignore_errors=True)
 load = os.getloadavg()
 builds = {}
-for target in (["build"], ["build", "emit-a64"]):
+for target in (["build"], ["build", "emit-a64"], ["build", "print-clang"]):
     t0 = time.monotonic()
     r = subprocess.run([lake, *target], cwd=pkg, capture_output=True, text=True)
     wall = round(time.monotonic() - t0, 1)
@@ -44,16 +45,23 @@ for target in (["build"], ["build", "emit-a64"]):
         "pass": r.returncode == 0 and bool(jobs), "wall_seconds": wall,
         "jobs": int(jobs[0]) if jobs else None,
         "tail": r.stdout.strip().splitlines()[-1:] + r.stderr.strip().splitlines()[-5:]}
-checks.append({"check": "lake build (A64, cold; the model and spec/kem reused after their hashes) "
-                        "and lake build emit-a64",
+checks.append({"check": "lake build (A64, cold; the model and spec/kem reused after their hashes), "
+                        "lake build emit-a64 and lake build print-clang",
                "pass": all(b["pass"] for b in builds.values()), "detail": builds})
 
 names = []
 for f in sorted((pkg / "A64").rglob("*.lean")):
     mod = ".".join(f.relative_to(pkg).with_suffix("").parts)
-    ns = re.findall(r"^namespace (\S+)", f.read_text(), re.M)
-    for t in re.findall(r"^theorem (\S+)", f.read_text(), re.M):
-        names.append((mod, ".".join(ns + [t])))
+    scopes = []  # namespaces and sections open at each line; a theorem's name is the namespaces'
+    for line in f.read_text().splitlines():
+        if m := re.match(r"namespace (\S+)", line):
+            scopes.append(m.group(1))
+        elif re.match(r"(noncomputable )?section\b", line):
+            scopes.append(None)
+        elif re.match(r"end\b", line) and scopes:
+            scopes.pop()
+        elif m := re.match(r"(?:protected )?theorem (\S+)", line):
+            names.append((mod, ".".join([s for s in scopes if s] + [m.group(1)])))
 with tempfile.TemporaryDirectory(prefix="a64-axioms-") as tmp:
     probe = pathlib.Path(tmp) / "Axioms.lean"
     probe.write_text("".join(f"import {m}\n" for m in sorted({m for m, _ in names}))
@@ -89,14 +97,25 @@ with tempfile.TemporaryDirectory(prefix="a64-emit-") as tmp:
                    "detail": r.stdout.strip().splitlines()})
     checks += check["checks"]
 
+r = subprocess.run([sys.executable, "-I", str(pkg / "clang.py"), "--json"], capture_output=True, text=True)
+try:
+    clang = json.loads(r.stdout)
+except json.JSONDecodeError:
+    clang = {"checks": [], "error": (r.stdout + r.stderr).strip().splitlines()[-5:]}
+checks.append({"check": "clang.py ran", "pass": r.returncode == 0 and bool(clang["checks"])})
+checks += clang["checks"]
+
 manifest = [{k: (int(v) if v.isdigit() else v) for k, v in row.items()} for row in check["manifest"]]
 progs = [m for m in manifest if not m["name"].startswith(("test_", "neg_"))]
 record = {
-    "what": "PLAN 13.2: an emitter from spec/kem's constant-time language to ARM64 machine code; "
-            "every program spec/kem emits as C, emitted as ARM64, encoded, decoded back by the "
-            "model's decoder and assembled by llvm-mc to the same bytes, using only instructions in "
-            "Arm's FEAT_DIT list besides udiv for public division and brk; small programs run "
-            "under the model and end as the interpreter does",
+    "what": "PLAN 13.2, 13.3 and 13.6: an emitter from spec/kem's constant-time language to ARM64 "
+            "machine code; every program spec/kem emits as C, emitted as ARM64, encoded, decoded "
+            "back by the model's decoder and assembled by llvm-mc to the same bytes, using only "
+            "instructions in Arm's FEAT_DIT list besides udiv for public division and brk; small "
+            "programs run under the model and end as the interpreter does; the emitter's "
+            "correctness and constant-time theorems (A64.Proof) and the theorems about the words "
+            "clang -O2 gives for cmov32 (A64.Clang.Proof), checked by #print axioms; clang.py "
+            "checks that clang still gives those words",
     "retrieved": time.strftime("%Y-%m-%d"),
     "commit": commit,
     "command": f"python3 -I spec/a64/record.py {lake} {os.path.relpath(out, root)}",
@@ -104,6 +123,7 @@ record = {
         "model_repository": lock["repository"], "model_commit": lock["commit"],
         "lean_toolchain": (pkg / "lean-toolchain").read_text().strip(),
         "llvm_mc": check["llvm_mc"],
+        "clang": {k: clang.get(k) for k in ("clang", "flags", "source_sha3_256", "text_sha3_256", "words")},
         "programs": "spec/kem/KemCheck/EmitC.lean's entries and families, same inputs (A64/Entries.lean)",
     },
     "machine": {"platform": platform.platform(), "cpus": os.cpu_count(),
