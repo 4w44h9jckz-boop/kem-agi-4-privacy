@@ -1155,6 +1155,76 @@ theorem loop_next {s : Arm64.State} (hI : Inv F s) {N T : Nat} (hpc : s.pc = F.p
   rw [m4, m3, m2, m1, readReg64_x, v2, readReg64_x, v1, hk]
   simp only [Bool.false_eq_true, ite_false, val_succ]
 
+/-- The iterations of a `for` loop from the top of its loop, `m` iterations left of `n`. -/
+theorem loop_iter {i : Var} {body : Stmt} {depth T si : Nat} {cb : Array Instr} {lo : Word}
+    {n : Nat} (hsi : F.L.slots[i]? = some si) (hd : F.L.hidden + 3 * (depth + 1) ≤ F.L.nslots)
+    (htop : Sub F.C T (loopTop (F.L.hidden + 3 * depth) si cb.size))
+    (hnext : Sub F.C (T + 7 + cb.size) (loopNext (F.L.hidden + 3 * depth) cb.size))
+    (hbody : SimS prog F body (depth + 1) (T + 7) cb) (hn : n < 2 ^ 64) :
+    ∀ m k (t1 t2 : Arm64.State) (σ1 σ2 : CT.State), k + m = n → Inv F t1 → Inv F t2 →
+      t1.pc = F.pcAt T → t2.pc = F.pcAt T → Enc F σ1 t1.mem → Enc F σ2 t2.mem →
+      LoopSlots F (F.L.hidden + 3 * depth) lo n k t1.mem →
+      LoopSlots F (F.L.hidden + 3 * depth) lo n k t2.mem →
+      (execLoop (exec .std body) i lo m k σ1).2 = (execLoop (exec .std body) i lo m k σ2).2 →
+      Sim prog F depth (T + 7 + cb.size + 4) (loopAll (Fits F.L body) (run body) i lo m k σ1)
+        (loopAll (Fits F.L body) (run body) i lo m k σ2)
+        (runLoop (run body) i lo m k σ1) (runLoop (run body) i lo m k σ2) t1 t2 := by
+  have hh : F.L.hidden + 3 * depth + 2 < F.L.nslots := by omega
+  have hd0 : F.L.hidden + 3 * depth ≤ F.L.nslots := by omega
+  have hsin := slot_lt_n hF hsi
+  have hsih := hF.layout.slot_lt i si hsi
+  intro m
+  induction m with
+  | zero =>
+    intro k t1 t2 σ1 σ2 hkm I1 I2 pc1 pc2 E1 E2 S1 S2 _
+    obtain ⟨u1, r1, J1, qc1, m1, -⟩ := loop_check hF prog I1 pc1 hh htop hn (by omega) S1
+    obtain ⟨u2, r2, J2, qc2, m2, -⟩ := loop_check hF prog I2 pc2 hh htop hn (by omega) S2
+    have hnk : n ≤ k := by omega
+    simp only [hnk, ite_true] at qc1 qc2
+    exact Sim.pre r1 r2 (by nvt) (Keep.of_eq m1) (Keep.of_eq m2)
+      (Sim.done trivial trivial J1 J2 qc1 qc2 (m1 ▸ E1) (m2 ▸ E2))
+  | succ m ih =>
+    intro k t1 t2 σ1 σ2 hkm I1 I2 pc1 pc2 E1 E2 S1 S2 hobs
+    obtain ⟨hob, hrest⟩ := execLoop_obs_succ hobs
+    have hnk : ¬ n ≤ k := by omega
+    obtain ⟨u1, r1, J1, qc1, m1, R1⟩ := loop_check hF prog I1 pc1 hh htop hn (by omega) S1
+    obtain ⟨u2, r2, J2, qc2, m2, R2⟩ := loop_check hF prog I2 pc2 hh htop hn (by omega) S2
+    simp only [hnk, ite_false] at qc1 qc2
+    obtain ⟨v1, q1, K1, vc1, n1⟩ := loop_set hF prog J1 qc1 hh hsin htop (m1 ▸ S1) R1
+    obtain ⟨v2, q2, K2, vc2, n2⟩ := loop_set hF prog J2 qc2 hh hsin htop (m2 ▸ S2) R2
+    have EV1 : Enc F (σ1.set i (lo + k.toUInt64)) v1.mem := by
+      rw [n1, m1]; exact Enc.set hF E1 hsi _
+    have EV2 : Enc F (σ2.set i (lo + k.toUInt64)) v2.mem := by
+      rw [n2, m2]; exact Enc.set hF E2 hsi _
+    have SV1 : LoopSlots F (F.L.hidden + 3 * depth) lo n k v1.mem := by
+      rw [n1, m1]; exact S1.write hF hh hsin (Or.inl (by omega)) _
+    have SV2 : LoopSlots F (F.L.hidden + 3 * depth) lo n k v2.mem := by
+      rw [n2, m2]; exact S2.write hF hh hsin (Or.inl (by omega)) _
+    refine Sim.pre (r1.trans q1) (r2.trans q2) (by nvt)
+      (by rw [n1, m1]; exact Keep.write_slot hF hd0 hsin (Or.inl hsih) _ _)
+      (by rw [n2, m2]; exact Keep.write_slot hF hd0 hsin (Or.inl hsih) _ _) ?_
+    refine Sim.seq (Nat.le_succ depth) (hbody v1 v2 _ _ K1 K2 vc1 vc2 EV1 EV2 hob) ?_
+    intro w1 w2 W1 W2 wp1 wp2 WE1 WE2 WK1 WK2
+    have SW1 := SV1.keep WK1
+    have SW2 := SV2.keep WK2
+    obtain ⟨y1, x1, L1, yc1, l1⟩ := loop_next hF prog W1 wp1 rfl hh hnext SW1.2.2
+    obtain ⟨y2, x2, L2, yc2, l2⟩ := loop_next hF prog W2 wp2 rfl hh hnext SW2.2.2
+    have SY : ∀ (w : Mem LinuxVmMeta), LoopSlots F (F.L.hidden + 3 * depth) lo n k w →
+        LoopSlots F (F.L.hidden + 3 * depth) lo n (k + 1)
+          (w.write64 (F.slot (F.L.hidden + 3 * depth + 2)) (BitVec.ofNat 64 (k + 1))) := by
+      intro w hw
+      obtain ⟨a, b, -⟩ := hw
+      refine ⟨?_, ?_, read64_write64_same _ _ _⟩
+      · rw [read64_write64_apart w (slot_apart hF hh (by omega) (by omega)), a]
+      · rw [read64_write64_apart w (slot_apart hF hh (by omega) (by omega)), b]
+    refine Sim.pre x1 x2 (by nvt)
+      (by rw [l1]; exact Keep.write_slot hF hd0 hh (Or.inr (by omega)) _ _)
+      (by rw [l2]; exact Keep.write_slot hF hd0 hh (Or.inr (by omega)) _ _)
+      (ih (k + 1) y1 y2 _ _ (by omega) L1 L2 yc1 yc2
+        (by rw [l1]; exact Enc.hidden hF WE1 (by omega) hh _)
+        (by rw [l2]; exact Enc.hidden hF WE2 (by omega) hh _)
+        (by rw [l1]; exact SY _ SW1) (by rw [l2]; exact SY _ SW2) hrest)
+
 end Loop
 
 end A64.Proof
