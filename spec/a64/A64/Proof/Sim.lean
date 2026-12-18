@@ -9,6 +9,10 @@ trace. Each also says what the code computes: an expression's value in its regis
 statement's final IR state in the block. A statement either reaches the end of its code with
 `Inv` intact, or, if a store of the run goes past its array's capacity, stops at `brk #1`; with
 equal IR traces both runs do the same.
+
+`simE` is by induction on the expression. `simS` goes through `simS_sim`, by induction on the
+statement, with one lemma per construct (`simS_assign` to `simS_whl`); a `while` loop's
+iterations are `whl_iter`, by induction on the fuel left. The helpers are in `SimLemmas.lean`.
 -/
 
 namespace A64.Proof

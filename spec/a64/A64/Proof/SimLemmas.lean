@@ -7,14 +7,18 @@ import A64.Proof.IR
 
 What `compileE` and `compileS` return, case by case; `Sub` on appended code; one lemma per
 instruction form, with the trace written from the instruction's index and public values only,
-so that two runs of it have one trace; and the pieces of straight-line code the statements use.
+so that two runs of it have one trace; `movImm`, `cmpImm`, `arrBase` and `binOp`; and the pieces
+of straight-line code the statements use.
+
+`Sim` says that two runs from two states have one trace and end as `simS` says: both at the end
+of the code with the block holding the two IR states and the hidden slots below the depth kept
+(`Keep`), or both at `brk #1`. `Sim.pre`, `Sim.seq` and `Sim.congr` put the pieces together.
+`loop_iter` runs the iterations of a `for` loop, by induction on the iterations left.
 -/
 
 namespace A64.Proof
 
 open Arm64 AsmCore CT
-
-set_option linter.unusedSimpArgs false
 
 /-! ## What the compiler returns -/
 
@@ -461,7 +465,7 @@ theorem movk_bit (v : BitVec 64) (w h i : Nat) (hi : i < 64) :
     ((v &&& ~~~(0xffff#64 <<< (16 * h))) |||
       ((BitVec.ofNat 16 (w >>> (16 * h) % 65536)).zeroExtend 64 <<< (16 * h))).getLsbD i =
       if 16 * h ≤ i ∧ i < 16 * h + 16 then w.testBit i else v.getLsbD i := by
-  simp [BitVec.getLsbD_shiftLeft, hi, chunk_bit]
+  simp [hi, chunk_bit]
   by_cases h1 : i < 16 * h
   · simp [h1]; omega
   · have e : 16 * h + (i - 16 * h) = i := by omega
@@ -521,7 +525,7 @@ theorem movImm_val (w : Nat) :
         exact ⟨⟨i / 16 - 1, by omega, by omega⟩, hne⟩
       have := chunk_bit w (i / 16) (i - 16 * (i / 16))
       rw [hz] at this
-      simp only [BitVec.ofNat_eq_ofNat, BitVec.getLsbD_zero] at this
+      simp only [BitVec.getLsbD_zero] at this
       rw [show 16 * (i / 16) + (i - 16 * (i / 16)) = i by omega] at this
       have h' : i - 16 * (i / 16) < 16 := by omega
       simp [h'] at this
