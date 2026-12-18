@@ -93,6 +93,166 @@ theorem simE {F : Frame} (hF : F.WF) (prog : Program) {e : Exp} {d p : Nat}
       · rw [p1 j (by omega) (by omega), (o j h1 h2).1]
       · rw [p2 j (by omega) (by omega), (o j h1 h2).2]
 
+theorem beq_zero (w : Word) : (w.toBitVec == 0#64) = decide (w = 0) := by
+  by_cases h : w = 0
+  · simp [h]
+  · have : w.toBitVec ≠ 0#64 := fun h' => h (UInt64.toBitVec_inj.mp (by simpa using h'))
+    simp [h, this]
+
+section Cases
+
+variable {F : Frame} (hF : F.WF) (prog : Program)
+include hF
+
+theorem simS_assign {v : Var} {e : Exp} {depth p : Nat} {code : Array Instr}
+    (hc : compileS F.L depth (.assign v e) = .ok code) (hsub : Sub F.C p code)
+    (hd : F.L.hidden + 3 * depth ≤ F.L.nslots) : SimS prog F (.assign v e) depth p code := by
+  intro s1 s2 σ1 σ2 hI1 hI2 hpc1 hpc2 hE1 hE2 hobs
+  obtain ⟨ce, j, hce, hj, rfl⟩ := compileS_assign hc
+  obtain ⟨t1, t2, tr, r1, r2, nv, I1, I2, pc1, pc2, m1, m2, v1, v2, -⟩ :=
+    simE hF prog hce hsub.push_l hI1 hI2 hpc1 hpc2 hE1 hE2 (exec_obs_assign hobs)
+  have hjn := slot_lt_n hF hj
+  have hjh := hF.layout.slot_lt v j hj
+  obtain ⟨u1, q1, J1, qc1, n1, -, -⟩ := w_str hF prog I1 pc1 hsub.push_r hjn
+  obtain ⟨u2, q2, J2, qc2, n2, -, -⟩ := w_str hF prog I2 pc2 hsub.push_r hjn
+  refine Sim.pre (r1.trans q1) (r2.trans q2) (nv.append (by nvt)) ?_ ?_
+    (Sim.done trivial trivial J1 J2 (by rw [qc1]; simp [Nat.add_assoc]) (by rw [qc2]; simp [Nat.add_assoc]) ?_ ?_)
+  · rw [n1, m1]; exact Keep.write_slot hF hd hjn (Or.inl hjh) _ _
+  · rw [n2, m2]; exact Keep.write_slot hF hd hjn (Or.inl hjh) _ _
+  · rw [n1, m1, readReg64_x, v1]; exact Enc.set hF hE1 hj _
+  · rw [n2, m2, readReg64_x, v2]; exact Enc.set hF hE2 hj _
+
+theorem simS_declassify {v : Var} {e : Exp} {depth p : Nat} {code : Array Instr}
+    (hc : compileS F.L depth (.declassify v e) = .ok code) (hsub : Sub F.C p code)
+    (hd : F.L.hidden + 3 * depth ≤ F.L.nslots) : SimS prog F (.declassify v e) depth p code := by
+  intro s1 s2 σ1 σ2 hI1 hI2 hpc1 hpc2 hE1 hE2 hobs
+  obtain ⟨ce, j, hce, hj, rfl⟩ := compileS_declassify hc
+  obtain ⟨t1, t2, tr, r1, r2, nv, I1, I2, pc1, pc2, m1, m2, v1, v2, -⟩ :=
+    simE hF prog hce hsub.push_l hI1 hI2 hpc1 hpc2 hE1 hE2 (exec_obs_declassify hobs)
+  have hjn := slot_lt_n hF hj
+  have hjh := hF.layout.slot_lt v j hj
+  obtain ⟨u1, q1, J1, qc1, n1, -, -⟩ := w_str hF prog I1 pc1 hsub.push_r hjn
+  obtain ⟨u2, q2, J2, qc2, n2, -, -⟩ := w_str hF prog I2 pc2 hsub.push_r hjn
+  refine Sim.pre (r1.trans q1) (r2.trans q2) (nv.append (by nvt)) ?_ ?_
+    (Sim.done trivial trivial J1 J2 (by rw [qc1]; simp [Nat.add_assoc]) (by rw [qc2]; simp [Nat.add_assoc]) ?_ ?_)
+  · rw [n1, m1]; exact Keep.write_slot hF hd hjn (Or.inl hjh) _ _
+  · rw [n2, m2]; exact Keep.write_slot hF hd hjn (Or.inl hjh) _ _
+  · rw [n1, m1, readReg64_x, v1]; exact Enc.set hF hE1 hj _
+  · rw [n2, m2, readReg64_x, v2]; exact Enc.set hF hE2 hj _
+
+theorem simS_load {v : Var} {a : Arr} {i : Exp} {depth p : Nat} {code : Array Instr}
+    (hc : compileS F.L depth (.load v a i) = .ok code) (hsub : Sub F.C p code)
+    (hd : F.L.hidden + 3 * depth ≤ F.L.nslots) : SimS prog F (.load v a i) depth p code := by
+  intro s1 s2 σ1 σ2 hI1 hI2 hpc1 hpc2 hE1 hE2 hobs
+  obtain ⟨o, cap, ci, j, ha, hci, hj, rfl⟩ := compileS_load hc
+  obtain ⟨hoi, heq⟩ := exec_obs_load hobs
+  obtain ⟨t1, t2, tr, r1, r2, nv, I1, I2, pc1, pc2, m1, m2, v1, v2, -⟩ :=
+    simE hF prog hci hsub.app_l.app_l.app_l.app_l hI1 hI2 hpc1 hpc2 hE1 hE2 hoi
+  rw [← heq] at v2
+  have h := tail_load hF prog (depth := depth) ha hj hd hsub.app_l.app_l.app_l.app_r
+    (Sub.one.mp (hsub.app_l.app_l.app_r.at_eq (by simp [Nat.add_assoc])))
+    (hsub.app_l.app_r.at_eq (by simp [Nat.add_assoc]))
+    (hsub.app_r.at_eq (by simp [Nat.add_assoc])) I1 I2 pc1 pc2 (m1 ▸ hE1) (m2 ▸ hE2) v1 v2
+  refine Sim.pre r1 r2 nv (Keep.of_eq m1) (Keep.of_eq m2)
+    (Sim.congr Iff.rfl Iff.rfl rfl (by simp only [run, heq]) ?_ h)
+  simp [Nat.add_assoc]
+
+theorem simS_store {a : Arr} {i e : Exp} {depth p : Nat} {code : Array Instr}
+    (hc : compileS F.L depth (.store a i e) = .ok code) (hsub : Sub F.C p code)
+    (hd : F.L.hidden + 3 * depth ≤ F.L.nslots) : SimS prog F (.store a i e) depth p code := by
+  intro s1 s2 σ1 σ2 hI1 hI2 hpc1 hpc2 hE1 hE2 hobs
+  obtain ⟨o, cap, ci, ce, ha, hci, hce, rfl⟩ := compileS_store hc
+  obtain ⟨hoi, hoe, heq⟩ := exec_obs_store hobs
+  obtain ⟨t1, t2, tr, r1, r2, nv, I1, I2, pc1, pc2, m1, m2, v1, v2, -⟩ :=
+    simE hF prog hci hsub.app_l.app_l.app_l.app_l.app_l hI1 hI2 hpc1 hpc2 hE1 hE2 hoi
+  obtain ⟨u1, u2, tr', q1, q2, nv', J1, J2, qc1, qc2, n1, n2, w1, w2, oo⟩ :=
+    simE hF prog hce hsub.app_l.app_l.app_l.app_l.app_r I1 I2 pc1 pc2 (m1 ▸ hE1) (m2 ▸ hE2) hoe
+  rw [← heq] at v2
+  have h := tail_store hF prog (depth := depth) (iv := eval σ1 i) ha hd
+    (hsub.app_l.app_l.app_l.app_r.at_eq (by simp [Nat.add_assoc]))
+    (hsub.app_l.app_l.app_r.at_eq (by simp [Nat.add_assoc]))
+    (hsub.app_l.app_r.at_eq (by simp [Nat.add_assoc]))
+    (by simpa [Nat.add_assoc] using hsub.push_r) J1 J2 qc1 qc2
+    (by rw [n1, m1]; exact hE1) (by rw [n2, m2]; exact hE2)
+    ((oo 1 (by omega) (by omega)).1.trans v1) ((oo 1 (by omega) (by omega)).2.trans v2) w1 w2
+  refine Sim.pre (r1.trans q1) (r2.trans q2) (nv.append nv') (Keep.of_eq (n1.trans m1))
+    (Keep.of_eq (n2.trans m2)) (Sim.congr ?_ ?_ rfl (by simp only [run, heq]) ?_ h)
+  · exact ⟨fun h o' c' h' => by rw [ha] at h'; cases h'; exact h, fun h => h o cap ha⟩
+  · rw [heq]; exact ⟨fun h o' c' h' => by rw [ha] at h'; cases h'; exact h, fun h => h o cap ha⟩
+  · simp [Nat.add_assoc]
+
+omit hF in
+theorem simS_seq {s t : Stmt} {depth p : Nat} {cs ct : Array Instr}
+    (hs : SimS prog F s depth p cs) (ht : SimS prog F t depth (p + cs.size) ct) :
+    SimS prog F (.seq s t) depth p (cs ++ ct) := by
+  intro s1 s2 σ1 σ2 hI1 hI2 hpc1 hpc2 hE1 hE2 hobs
+  obtain ⟨ho1, ho2⟩ := exec_obs_seq hobs
+  exact Sim.congr Iff.rfl Iff.rfl rfl rfl (by simp [Nat.add_assoc])
+    (Sim.seq (Nat.le_refl _) (hs s1 s2 σ1 σ2 hI1 hI2 hpc1 hpc2 hE1 hE2 ho1)
+      (fun t1 t2 I1 I2 p1 p2 E1 E2 _ _ => ht t1 t2 _ _ I1 I2 p1 p2 E1 E2 ho2))
+
+theorem simS_ite {c : Exp} {s t : Stmt} {depth p : Nat} {cc cs ct : Array Instr}
+    (hcc : compileE F.L 0 c = .ok cc)
+    (hsub : Sub F.C p (cc ++ #[.cbz .W64 false (x 1) (BitVec.ofInt 64 (4 * ((cs.size : Int) + 2)))] ++
+      cs ++ #[.b (BitVec.ofInt 64 (4 * ((ct.size : Int) + 1)))] ++ ct))
+    (hs : SimS prog F s depth (p + cc.size + 1) cs)
+    (ht : SimS prog F t depth (p + cc.size + 1 + cs.size + 1) ct) :
+    SimS prog F (.ite c s t) depth p (cc ++
+      #[.cbz .W64 false (x 1) (BitVec.ofInt 64 (4 * ((cs.size : Int) + 2)))] ++
+      cs ++ #[.b (BitVec.ofInt 64 (4 * ((ct.size : Int) + 1)))] ++ ct) := by
+  intro s1 s2 σ1 σ2 hI1 hI2 hpc1 hpc2 hE1 hE2 hobs
+  obtain ⟨hoc, hiff, hos, hot⟩ := exec_obs_ite hobs
+  obtain ⟨t1, t2, tr, r1, r2, nv, I1, I2, pc1, pc2, m1, m2, v1, v2, -⟩ :=
+    simE hF prog hcc hsub.app_l.app_l.app_l.app_l hI1 hI2 hpc1 hpc2 hE1 hE2 hoc
+  have hC := Sub.one.mp hsub.app_l.app_l.app_l.app_r
+  have hdec : decide (eval σ2 c = 0) = decide (eval σ1 c = 0) := by
+    by_cases h : eval σ1 c = 0
+    · have : eval σ2 c = 0 := Classical.byContradiction fun h' => (hiff.mpr h') h
+      simp [h, this]
+    · simp [h, hiff.mp h]
+  have c1 : (t1.readReg64 (x 1) == 0#64) = decide (eval σ1 c = 0) := by
+    rw [readReg64_x, v1, beq_zero]
+  have c2 : (t2.readReg64 (x 1) == 0#64) = decide (eval σ1 c = 0) := by
+    rw [readReg64_x, v2, beq_zero, hdec]
+  have hend : p + cc.size + 1 + cs.size + 1 + ct.size = p + (cc ++
+      #[Instr.cbz .W64 false (x 1) (BitVec.ofInt 64 (4 * ((cs.size : Int) + 2)))] ++
+      cs ++ #[Instr.b (BitVec.ofInt 64 (4 * ((ct.size : Int) + 1)))] ++ ct).size := by
+    simp; omega
+  obtain ⟨z1, q1, K1, qc1, n1, -, -⟩ := w_cbz hF prog I1 pc1 hC rfl
+    (k' := p + cc.size + 1 + cs.size + 1) (by omega) c1
+  obtain ⟨z2, q2, K2, qc2, n2, -, -⟩ := w_cbz hF prog I2 pc2 hC rfl
+    (k' := p + cc.size + 1 + cs.size + 1) (by omega) c2
+  have F1 : Enc F σ1 z1.mem := by rw [n1, m1]; exact hE1
+  have F2 : Enc F σ2 z2.mem := by rw [n2, m2]; exact hE2
+  refine Sim.pre (r1.trans q1) (r2.trans q2) (nv.append (by nvt)) (Keep.of_eq (n1.trans m1))
+    (Keep.of_eq (n2.trans m2)) ?_
+  by_cases h0 : eval σ1 c = 0
+  · have h0' : eval σ2 c = 0 := Classical.byContradiction fun h' => (hiff.mpr h') h0
+    simp only [h0, decide_true, ite_true] at qc1 qc2
+    exact Sim.congr (by simp [Fits, h0]) (by simp [Fits, h0']) (by simp [run, h0])
+      (by simp [run, h0']) hend (ht z1 z2 σ1 σ2 K1 K2 qc1 qc2 F1 F2 (hot h0))
+  · have h0' : eval σ2 c ≠ 0 := hiff.mp h0
+    simp only [h0, decide_false, Bool.false_eq_true, ite_false] at qc1 qc2
+    have hb := Sub.one.mp (hsub.app_l.app_r.at_eq (q := p + cc.size + 1 + cs.size)
+      (by simp; omega))
+    have cont : ∀ u1 u2, Inv F u1 → Inv F u2 → u1.pc = F.pcAt (p + cc.size + 1 + cs.size) →
+        u2.pc = F.pcAt (p + cc.size + 1 + cs.size) → Enc F (run s σ1) u1.mem →
+        Enc F (run s σ2) u2.mem → Keep F depth z1.mem u1.mem → Keep F depth z2.mem u2.mem →
+        Sim prog F depth (p + cc.size + 1 + cs.size + 1 + ct.size) True True
+          (run s σ1) (run s σ2) u1 u2 := by
+      intro u1 u2 U1 U2 up1 up2 UE1 UE2 _ _
+      obtain ⟨y1, x1, L1, yc1, l1, -, -⟩ := w_b hF prog U1 up1 hb rfl
+        (k' := p + cc.size + 1 + cs.size + 1 + ct.size) (by omega)
+      obtain ⟨y2, x2, L2, yc2, l2, -, -⟩ := w_b hF prog U2 up2 hb rfl
+        (k' := p + cc.size + 1 + cs.size + 1 + ct.size) (by omega)
+      exact Sim.pre x1 x2 (by nvt) (Keep.of_eq l1) (Keep.of_eq l2)
+        (Sim.done trivial trivial L1 L2 yc1 yc2 (l1 ▸ UE1) (l2 ▸ UE2))
+    exact Sim.congr (by simp [Fits, h0]) (by simp [Fits, h0']) (by simp [run, h0])
+      (by simp [run, h0']) hend
+      (Sim.seq (Nat.le_refl _) (hs z1 z2 σ1 σ2 K1 K2 qc1 qc2 F1 F2 (hos h0)) cont)
+
+end Cases
+
 theorem simS {F : Frame} (hF : F.WF) (prog : Program) {s : Stmt} {depth p : Nat}
     {code : Array Instr} (hc : compileS F.L depth s = .ok code) (hsub : Sub F.C p code)
     (hdepth : F.L.hidden + 3 * (depth + loopDepth s) ≤ F.L.nslots)
