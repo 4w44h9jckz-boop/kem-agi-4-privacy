@@ -1,0 +1,15 @@
+# The ARM64 back end of spec/kem (PLAN 13). The model is fetched by fetch.py into .deps/.
+name = "a64"
+version = "0.1.0"
+defaultTargets = ["A64"]
+
+[leanOptions]
+autoImplicit = false
+relaxedAutoImplicit = false
+
+[[require]]
+name = "arm64"
+path = ".deps/code-verification/arm64-semantics/Arm64"
+
+[[lean_lib]]
+name = "A64"
