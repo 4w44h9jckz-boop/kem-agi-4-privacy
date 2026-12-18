@@ -1,4 +1,5 @@
 import A64.Run
+import Arm64.Trusted.Linux.Effects
 
 /-!
 # Emitting a program and checking it
@@ -28,6 +29,9 @@ structure Result where
   maxBranch : Nat := 0
   slots : Nat := 0
   blockBytes : Nat := 0
+  /-- `udiv`s in the code, and `/` and `%` in the program. -/
+  udivs : Nat := 0
+  divMods : Nat := 0
   decodeOk : Bool := false
   /-- `"same"`, `"not run"`, or what went wrong. -/
   model : String := "not run"
@@ -41,11 +45,12 @@ def Result.ok (r : Result) : Bool :=
 
 def Result.line (r : Result) : String :=
   "\t".intercalate [r.name, toString r.instrs, toString (4 * r.instrs), toString r.regs,
-    toString r.maxBranch, toString r.slots, toString r.blockBytes, toString r.decodeOk, r.model,
+    toString r.maxBranch, toString r.slots, toString r.blockBytes, toString r.udivs,
+    toString r.divMods, toString r.decodeOk, r.model,
     toString r.steps, toString r.interpMs, toString r.modelMs, if r.error.isEmpty then "-" else r.error]
 
 def header : String :=
-  "name\tinstructions\tbytes\tregisters\tmax_branch\tslots\tblock_bytes\tdecode\tmodel\tsteps\tinterp_ms\tmodel_ms\terror"
+  "name\tinstructions\tbytes\tregisters\tmax_branch\tslots\tblock_bytes\tudiv\tdiv_mod\tdecode\tmodel\tsteps\tinterp_ms\tmodel_ms\terror"
 
 /-- Capacities: the size given for each input and output, raised to the size the run reached. -/
 def capacities (inputs : List (Arr × Array Word)) (outs : List (Arr × Nat)) (σ : CT.State) :
@@ -73,7 +78,15 @@ def emitWith (dir : System.FilePath) (name : String) (prog : Stmt) (L : Layout) 
   | .ok code =>
     let r := { r with
       instrs := code.size, regs := maxDepthE prog, maxBranch := maxBranch code,
-      slots := L.nslots, blockBytes := L.size }
+      slots := L.nslots, blockBytes := L.size, udivs := (code.filter isUdiv).size,
+      divMods := divMods prog }
+    let outside := code.filter fun i => !isDitCovered i && !allowedNonDit i
+    let r := match outside[0]? with
+      | some i => { r with error := s!"outside FEAT_DIT: {reprStr i}" }
+      | none =>
+        if r.udivs != r.divMods then
+          { r with error := s!"{r.udivs} udiv for {r.divMods} divisions and remainders" }
+        else r
     match code.mapM enc with
     | none =>
       let bad := (code.find? fun i => (enc i).isNone).map (fun i => reprStr i) |>.getD "?"

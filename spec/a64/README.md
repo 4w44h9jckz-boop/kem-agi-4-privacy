@@ -17,6 +17,8 @@ We TL;DR:
   (`A64/Emit.lean`), and encode them as words (`A64/Encode.lean`)
 - check each word two ways: the model's decoder gives back the instruction the emitter chose,
   and `llvm-mc` assembles the printed listing to the same bytes
+- check that every instruction is in Arm's `FEAT_DIT` list, as the model defines it, except
+  `udiv` for the program's own divisions, which `spec/kem` already makes public, and `brk`
 - run small programs under the model, step by step, and compare the final memory with the
   interpreter's final state
 
@@ -60,6 +62,14 @@ Each construct follows `CT.run`:
 The emitter refuses, with a message, an expression that needs more than 15 registers, more than
 4,096 slots, or a branch that does not reach.
 
+Every instruction the emitter writes is in Arm's `FEAT_DIT` list, the instructions whose timing
+does not depend on their data when `PSTATE.DIT` is set, as the model's `isDitCovered` defines
+it, except two. One is `udiv`, for the IR's `/` and `%`: `spec/kem`'s default leakage model
+already counts division as variable-time, so a program that passes `check` divides only public
+values. The other is the `brk #1` of a store past a capacity, which depends only on an index, and
+`check` makes indices public. `emitWith` refuses any other instruction outside the list, and
+counts the `udiv`s against the program's `/` and `%`.
+
 ## What we found
 
 `emit-a64` emits the 32 programs `spec/kem/ctc/` compiles besides its negative controls (the
@@ -69,7 +79,9 @@ to the instruction the emitter chose, and every listing assembles with `llvm-mc`
 to the same bytes. The 32 programs come to 802,241 instructions; the largest is X-Wing's
 decapsulation, at 119,712 instructions (478,848 bytes). They need at most 8 of the 15 expression
 registers and 1,177 slots, and the longest branch, in CSIDH-512, spans 90,302 instructions,
-where a conditional branch reaches 262,143.
+where a conditional branch reaches 262,143. Every instruction is in Arm's `FEAT_DIT` list but 60
+`udiv`s, in the ML-KEM and X-Wing programs and BIKE's key generation, one for each of their `/`
+and `%`, and the `brk #1`s of the store checks.
 
 The tests and the two negative controls run under the model and end with the interpreter's
 final state: every operation on edge-case operands, loops with no iterations or with bounds near
@@ -117,5 +129,7 @@ record.
 - the emitter for every program. The checks run on the programs listed above, on fixed inputs
 - whether the model matches a CPU. A proof about the model says nothing about a core where it
   is wrong
+- `PSTATE.DIT`. The code does not set it; the caller sets it before the call, on a core that has
+  `FEAT_DIT`
 - speed. The code keeps every variable in memory and is not tuned; 13.4 times it
 - speculation, caches and power, as in `spec/kem`

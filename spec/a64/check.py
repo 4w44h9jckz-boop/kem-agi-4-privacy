@@ -7,8 +7,9 @@ Usage (from the repository root):
 For every NAME.s in OUT it assembles the listing with `llvm-mc -triple=aarch64`, extracts the
 .text section with llvm-objcopy, and compares it byte for byte with NAME.bin, the words the
 emitter's encoder wrote. It also reads OUT/manifest.tsv (the emitter's own checks: the model's
-decoder gives each instruction back, and the small programs run under the model) and checks
-that the KEM programs are the ones spec/kem/KemCheck/EmitC.lean emits as C (with
+decoder gives each instruction back, every instruction is in Arm's FEAT_DIT list except a
+`udiv` for each `/` and `%` and the `brk #1` of the store checks, and the small programs run
+under the model) and checks that the KEM programs are the ones spec/kem/KemCheck/EmitC.lean emits as C (with
 --no-families, the five that come before the families). Exit status 1 on any difference.
 """
 import json, pathlib, re, subprocess, sys, tempfile
@@ -56,6 +57,12 @@ checks = [
     {"check": "the model's decoder gives back every instruction the emitter wrote",
      "pass": all(r["decode"] == "true" for r in rows if r["name"] != "test_deep16"),
      "detail": [r["name"] for r in rows if r["decode"] != "true"]},
+    {"check": "every instruction is in Arm's FEAT_DIT list (the model's isDitCovered), except a udiv "
+              "for each / and % in the program and the brk #1 of the store checks",
+     "pass": all(not r["error"].startswith("outside FEAT_DIT") and r["udiv"] == r["div_mod"] for r in rows),
+     "detail": {"udiv": {r["name"]: int(r["udiv"]) for r in rows if r["udiv"] != "0"},
+                "other": {r["name"]: r["error"] for r in rows
+                          if r["error"].startswith("outside FEAT_DIT") or r["udiv"] != r["div_mod"]}}},
     {"check": "every program run under the model ends as the interpreter does",
      "pass": all(r["model"] in ("same", "not run", "refused, as it should be", "stopped at brk #1")
                  and r["error"] == "-" for r in rows),

@@ -94,8 +94,9 @@ progs = [m for m in manifest if not m["name"].startswith(("test_", "neg_"))]
 record = {
     "what": "PLAN 13.2: an emitter from spec/kem's constant-time language to ARM64 machine code; "
             "every program spec/kem emits as C, emitted as ARM64, encoded, decoded back by the "
-            "model's decoder and assembled by llvm-mc to the same bytes; small programs run under "
-            "the model and end as the interpreter does",
+            "model's decoder and assembled by llvm-mc to the same bytes, using only instructions in "
+            "Arm's FEAT_DIT list besides udiv for public division and brk; small programs run "
+            "under the model and end as the interpreter does",
     "retrieved": time.strftime("%Y-%m-%d"),
     "commit": commit,
     "command": f"python3 -I spec/a64/record.py {lake} {os.path.relpath(out, root)}",
@@ -116,6 +117,8 @@ record = {
         "max_registers": max((m["registers"] for m in manifest), default=0),
         "max_branch_instructions": max((m["max_branch"] for m in manifest), default=0),
         "max_slots": max((m["slots"] for m in manifest), default=0),
+        "udiv_spec_kem": sum(m["udiv"] for m in progs),
+        "programs_with_udiv": [m["name"] for m in progs if m["udiv"]],
         "run_under_model": [m["name"] for m in manifest if m["model"] == "same"],
     },
     "manifest": manifest,

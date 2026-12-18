@@ -261,6 +261,36 @@ def maxDepthE : Stmt → Nat
   | .whl c _ b => max (depthE c) (maxDepthE b)
   | .skip => 0
 
+/-- Divisions and remainders in a program's expressions. -/
+def divModsE : Exp → Nat
+  | .bin op a b => divModsE a + divModsE b + (match op with | .div | .mod => 1 | _ => 0)
+  | .un _ a => divModsE a
+  | _ => 0
+
+def divMods : Stmt → Nat
+  | .assign _ e | .declassify _ e => divModsE e
+  | .load _ _ i => divModsE i
+  | .store _ i e => divModsE i + divModsE e
+  | .seq s t => divMods s + divMods t
+  | .ite c s t => divModsE c + divMods s + divMods t
+  | .loop _ lo hi b => divModsE lo + divModsE hi + divMods b
+  | .whl c _ b => divModsE c + divMods b
+  | .skip => 0
+
+/-- The instructions outside Arm's `FEAT_DIT` list (the model's `isDitCovered`) that the emitter
+uses: `udiv`, for the IR's `/` and `%`, which `CT.LeakModel.std` already counts as variable-time,
+so a program that `spec/kem`'s constant-time check accepts under that model divides only public
+values; and the `brk #1` of a store's capacity check, which runs only on an index past the
+capacity, and the check makes indices public. -/
+def allowedNonDit : Instr → Bool
+  | .dataProc2 _ .UDIV _ _ _ => true
+  | .system true imm => imm == 1#16
+  | _ => false
+
+def isUdiv : Instr → Bool
+  | .dataProc2 _ .UDIV _ _ _ => true
+  | _ => false
+
 /-- The largest branch distance in the code, in instructions. -/
 def maxBranch (code : Array Instr) : Nat :=
   code.foldl (fun m i =>
