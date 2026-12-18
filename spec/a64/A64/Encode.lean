@@ -18,14 +18,15 @@ namespace A64
 
 open Arm64
 
-/-- A register in a 5-bit field where 31 means `xzr`: `x0` to `x30` and `xzr`. There `sp`, and
-`.gpr 31`, which the decoder never gives, have no encoding. -/
+/-- The 5-bit field of a register operand where 31 means `xzr`. Only `x0` to `x30` and `xzr`
+have one: the decoder gives neither `sp` there nor `.gpr 31` anywhere. -/
 def zrBits : Reg → Option (BitVec 5)
   | .gpr i => if i = 31#5 then none else some i
   | .xzr => some 31#5
   | .sp => none
 
-/-- A register in a 5-bit field where 31 means `sp`: `x0` to `x30` and `sp`. -/
+/-- The 5-bit field of a register operand where 31 means `sp`. Only `x0` to `x30` and `sp` have
+one. -/
 def spBits : Reg → Option (BitVec 5)
   | .gpr i => if i = 31#5 then none else some i
   | .sp => some 31#5
@@ -164,7 +165,8 @@ def enc : Instr → Option (BitVec 32)
     let m ← zrBits rm
     some (0x9A800000#32 ||| fld m 16 ||| fld (condBits c) 12 ||| fld n 5 ||| fld d 0)
   | .b off => (branchField off 26).map fun f => 0x14000000#32 ||| fld f 0
-  | .bCond c off => (branchField off 19).map fun f => 0x54000000#32 ||| fld f 5 ||| fld (condBits c) 0
+  | .bCond c off =>
+    (branchField off 19).map fun f => 0x54000000#32 ||| fld f 5 ||| fld (condBits c) 0
   | .cbz .W64 nz rt off => do
     let t ← zrBits rt
     let f ← branchField off 19
