@@ -24,6 +24,8 @@ We TL;DR:
 - prove, for every program and every input, that the emitted code ends as `run` does and that
   its trace on the model is fixed by the IR's trace (`A64/Proof/`, PLAN 13.3), so each
   `ConstantTime` theorem of `spec/kem` carries over to the machine code
+- prove one function that clang 18.1.3 compiles at `-O2`, ML-KEM's 32-word conditional copy,
+  correct and constant-time on the same model (`A64/Clang/`, PLAN 13.6)
 
 ## The model
 
@@ -127,6 +129,34 @@ model's decoder gives back each instruction the encoder writes. Every theorem re
 `propext`, `Classical.choice` and `Quot.sound` only; no `sorry`, `native_decide` or
 `bv_decide`.
 
+## A function compiled by clang
+
+`A64/Clang/` proves one function that clang compiles, instead of our emitter (PLAN 13.6). The
+function is `cmov32`, the IR program for step 10 of ML-KEM decapsulation: it copies the 32 words
+of `x` into `r` when `c` is 1 and keeps `r` when `c` is 0, with a mask and no branch on `c`.
+`print-clang` prints it with `spec/kem`'s C printer (value barrier on), and `clang.py` compiles it
+with clang 18.1.3 at `-O2 -ffreestanding --target=aarch64-linux-gnu` and checks that `.text` is
+the 15 words of `A64/Clang/Code.lean`. `decode_words` proves that the model decodes them to the
+instructions listed there.
+
+For a call where `x0`, `x1` and `x2` point at `c`, `r` and `x`, the code sits at an executable
+address, `r` is mapped read-write and apart from the code and from `x`, and nothing executable
+sits at the return address (`Call.WF`), `A64/Clang/Proof.lean` proves:
+
+- `cmov32_run`: the code returns with `r[j] = r[j] ^^^ ((0 - c) &&& (x[j] ^^^ r[j]))` for every
+  `j < 32`, memory outside `r` and every permission unchanged, and `x13` to `x30` and `sp`
+  unchanged
+- `cmov32_unique`: every run that stops ends there, with the trace `trace A`
+- `cmov32_ct`: two calls with the same addresses give equal traces, with no effect of unknown
+  timing, whatever `c`, `r` and `x` hold. `trace A` depends only on the addresses
+- `cmov32_ir`: for `c` in {0, 1}, `r` ends as the IR's `run cmov32` leaves it
+- `fetch_of_words`: the 15 words, placed at an aligned, executable address, fetch as the
+  instructions
+
+The proof walks the three steps before the loop, 32 passes of 11 steps, and the return, over
+per-instruction lemmas (`A64/Clang/Steps.lean`). It holds for these 15 words only: another
+clang version or flag gives other words, and `clang.py` then fails.
+
 ## Running it
 
 ```
@@ -140,7 +170,8 @@ python3 -I check.py out       # llvm-mc against the emitter's bytes
 
 `spec/kem` must be built first (`lake build` in `spec/kem`). From the repository root,
 `python3 -I spec/a64/record.py LAKE OUT.json` runs all of this from a clean commit and writes a
-record.
+record. After `lake build print-clang`, `python3 -I spec/a64/clang.py` from the root checks
+the clang function's words.
 
 ## Files
 
@@ -156,6 +187,8 @@ record.
 - `A64/Harness.lean`, `A64/Tests.lean`, `A64/Entries.lean`, `EmitA64.lean`: the programs, their
   inputs and `emit-a64`
 - `A64/Proof/`: the proof (`Main.lean` for the statements), and `A64/Proof.lean`
+- `A64/Clang/`, `PrintClang.lean`, `clang.py`: the clang function, its proof (PLAN 13.6), its C
+  source and the check of clang's words
 - `check.py`: the `llvm-mc` check; `record.py`: the record
 
 ## What it does not cover

@@ -6,3 +6,4 @@ import A64.Harness
 import A64.Tests
 import A64.Entries
 import A64.Proof
+import A64.Clang.Proof
