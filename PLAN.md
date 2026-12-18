@@ -1017,3 +1017,79 @@ and `audit/` follow once 12.1 to 12.3 land.
 Result: README at d99146a. It opens with what a sender needs, has a table of the descriptor's
 parts with where each is written and what checks it, and groups the status table the same way.
 No claim or figure changed.
+
+## 13. Machine code from the IR
+
+The owner asked (2026-12-18) whether the repository can verify binaries and generate assembly
+directly, as the bitminetech/lantern beacon node does. Lantern proves, function by function, that
+the machine-code bytes of its build run under a Lean model of each ISA to the reference result,
+and that the addresses read and written, the calls and the step count depend only on public data.
+It proves what the assembler produced, one function at a time.
+
+Here the programs are written in our own IR (`spec/kem/CT/Lang.lean`), so the plan is to emit
+machine code from the IR in Lean and prove the emitter once, for every program. A program that
+passes `check` then keeps its constant-time theorem in machine code, and the programs proved equal
+to their specification (ML-KEM, X-Wing, FrodoKEM) keep that too. This closes the first item of
+`spec/kem/README.md`, "What the model does not cover": today the C and Rust printers are not
+verified and `ctc/run.sh` tests one binary on one input.
+
+ARM64 first:
+- the model: `arm64-semantics` in google-deepmind/code-verification (Apache-2.0). Its trusted
+  packages `asm-core` and `arm64` need Lean core only, on Lean v4.36.0, the toolchain of
+  `spec/kem`. Its step semantics emits leakage events (`pc`, `branch`, `memRead`, `memWrite`,
+  `divOp`, `nonDit` for instructions outside `FEAT_DIT`, `varTime`), close to the IR's trace
+- the IR's operations map to one or two instructions: `add`, `sub`, `mul`, `umulh`, `and`,
+  `orr`, `eor`, `lslv`, `lsrv`, `asrv` (shift amounts mod 64, as in the IR), `udiv` (division by
+  zero gives zero, as in Lean) and `udiv` with `msub` for `mod`
+- this machine is x86-64. `llvm-mc` (clang 18) assembles ARM64, and qemu-user runs it
+
+What it does not cover: that the CPU matches the model, the microarchitecture (speculation,
+caches) and power. Speed is measured, not promised: a simple emitter will be slower than the
+Rust crate at first.
+
+### 13.1 The ARM64 model, pinned and built
+
+Fetch `asm-core` and `arm64` at a pinned commit with a script that checks every file against a
+sha256 lock (no copy of the model is committed), build them with the toolchain of `spec/kem`,
+and record the commit, the license, build time and disk.
+
+Would show it wrong: the pinned packages do not build with v4.36.0, or need more than Lean core.
+
+### 13.2 An emitter from the IR to ARM64
+
+`CT/EmitA64.lean`: IR programs to machine-code bytes and a listing. Arrays and variables live in a
+frame addressed from the argument registers; each operation is one or two instructions; `for` is
+a counted loop; `if` and `while` branch on a public condition. Only instructions the model
+classifies as data-independent with `FEAT_DIT` are used on secret data. A test assembles the
+listing with `llvm-mc` and compares bytes.
+
+Would show it wrong: a listing that `llvm-mc` assembles to other bytes.
+
+### 13.3 The emitter proved
+
+Claim: for every IR program and every state, running the emitted bytes under the model ends in the
+state `exec` gives (arrays and variables read back from the frame), and the model's trace is a
+function of the IR trace and the program text. So two runs whose IR traces are equal have equal
+machine traces, and every `ConstantTime` theorem carries over. The families' theorems then carry
+over to machine code: constant time for all eleven, equality with the specification for ML-KEM,
+X-Wing and FrodoKEM.
+
+Would show it wrong: a program that passes `check` whose emitted code, under the model or qemu,
+gives another result than `exec`, or a branch, address or `divOp` that depends on a secret.
+
+### 13.4 The emitted code run
+
+The emitted functions linked into a test harness, run under qemu-aarch64 on the existing vectors
+and timed against the Rust crate, on an idle machine; record in `bench/results`.
+
+Would show it wrong: a vector that fails.
+
+### 13.5 x86-64
+
+The same for x86-64 with bitminetech/x86lean, if its license allows. `div` traps on zero, so the
+emitter guards it; `check` already requires public operands for division.
+
+### 13.6 One compiled function verified the lantern way, for comparison
+
+One small function as clang -O2 compiles the printed C (a conditional move or a compare), proved
+against the same model, to compare the effort with 13.3.
