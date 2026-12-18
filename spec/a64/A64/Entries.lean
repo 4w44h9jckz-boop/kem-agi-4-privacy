@@ -75,19 +75,20 @@ def small (dir : System.FilePath) (acc : IO.Ref (List Result)) (fuel : Nat) : IO
   let _ ← emitProg dir acc "neg_secret_index" negSecretIndex [("in", #[7])] [("out", 1)] Tests.fuel
   let _ ← emitProg dir acc "neg_secret_branch" negSecretBranch [("in", #[7])] [("out", 1)] Tests.fuel
 
-/-- Key generation, encapsulation and decapsulation of one parameter set per family. -/
+/-- Key generation, encapsulation and decapsulation of one parameter set per family, and also
+ML-KEM-1024, which the Rust crate has too. -/
 def families (dir : System.FilePath) (acc : IO.Ref (List Result)) : IO Unit := do
   let b := deterministicBytes
   let e := emitProg dir acc
-  -- ML-KEM-768
-  let p := KemSpec.MLKEM.mlkem768
-  let o ← e "mlkem768_keygen" (KemImpl.MLKEM.keyGenProg p) [("d", b 10 32), ("z", b 11 32)]
-    [("ek", p.ekLen), ("dk", p.dkLen)]
-  let (ek, dk) := (o[0]!, o[1]!)
-  let o ← e "mlkem768_encaps" (KemImpl.MLKEM.encapsProg p) [("ek", ek), ("m", b 12 32)]
-    [("ct", p.ctLen), ("ss", 32)]
-  let _ ← e "mlkem768_decaps" (KemImpl.MLKEM.decapsProg p)
-    [("dk", dk), ("ek", dk.extract (384 * p.k) (768 * p.k + 32)), ("ct", o[0]!)] [("ss", 32)]
+  -- ML-KEM-768 and ML-KEM-1024
+  for (n, p) in [("mlkem768", KemSpec.MLKEM.mlkem768), ("mlkem1024", KemSpec.MLKEM.mlkem1024)] do
+    let o ← e s!"{n}_keygen" (KemImpl.MLKEM.keyGenProg p) [("d", b 10 32), ("z", b 11 32)]
+      [("ek", p.ekLen), ("dk", p.dkLen)]
+    let (ek, dk) := (o[0]!, o[1]!)
+    let o ← e s!"{n}_encaps" (KemImpl.MLKEM.encapsProg p) [("ek", ek), ("m", b 12 32)]
+      [("ct", p.ctLen), ("ss", 32)]
+    let _ ← e s!"{n}_decaps" (KemImpl.MLKEM.decapsProg p)
+      [("dk", dk), ("ek", dk.extract (384 * p.k) (768 * p.k + 32)), ("ct", o[0]!)] [("ss", 32)]
   -- X25519 and X-Wing (draft-06)
   let _ ← e "x25519" KemImpl.X25519.x25519Prog [("k", b 20 32), ("u", #[9] ++ Array.replicate 31 0)]
     [("out", 32)]

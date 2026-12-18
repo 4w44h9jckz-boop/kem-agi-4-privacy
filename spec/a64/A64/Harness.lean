@@ -1,5 +1,6 @@
 import A64.Run
 import Arm64.Trusted.Linux.Effects
+import Lean.Data.Json
 
 /-!
 # Emitting a program and checking it
@@ -10,7 +11,9 @@ reached (as `spec/kem`'s C printer does), compiles it, encodes every instruction
 the model's decoder gives each instruction back, and writes:
 
 - `NAME.s`: the listing in GNU syntax, for `llvm-mc`;
-- `NAME.bin`: the code as little-endian words, for comparing with what `llvm-mc` assembles.
+- `NAME.bin`: the code as little-endian words, for comparing with what `llvm-mc` assembles;
+- `NAME.layout.json`: the block's size and each array's byte offset and capacity, for running
+  the code outside Lean (`qemu.py`).
 
 With `fuel > 0` it also runs the code under the model for at most `fuel` steps, from a block
 holding the inputs, and compares the final block with the interpreter's final state.
@@ -67,6 +70,14 @@ def wordsBytes (ws : Array (BitVec 32)) : ByteArray :=
     ((b.push (n % 256).toUInt8).push ((n >>> 8) % 256).toUInt8 |>.push ((n >>> 16) % 256).toUInt8
       |>.push ((n >>> 24) % 256).toUInt8)) ByteArray.empty
 
+/-- The block's layout as JSON: its size in bytes, the number of slots, and each array's name,
+byte offset and capacity in words. -/
+def layoutJson (L : Layout) : String :=
+  let arr := fun (x : Arr × Nat × Nat) =>
+    Lean.Json.mkObj [("name", x.1), ("offset", x.2.1), ("cap", x.2.2)]
+  (Lean.Json.mkObj [("block_bytes", L.size), ("slots", L.nslots),
+    ("arrays", Lean.Json.arr (L.arrList.map arr).toArray)]).compress
+
 def listing (code : Array Instr) : Option String :=
   code.foldlM (fun acc i => (asm i).map fun t => acc ++ "  " ++ t ++ "\n") ".text\n"
 
@@ -101,6 +112,7 @@ def emitWith (dir : System.FilePath) (name : String) (prog : Stmt) (L : Layout) 
       | some text =>
         IO.FS.writeFile (dir / s!"{name}.s") text
         IO.FS.writeBinFile (dir / s!"{name}.bin") (wordsBytes words)
+        IO.FS.writeFile (dir / s!"{name}.layout.json") (layoutJson L ++ "\n")
         return (r, words)
 
 /-- Run under the model and compare with the interpreter's final state. -/
