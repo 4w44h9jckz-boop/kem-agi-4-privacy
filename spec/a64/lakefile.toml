@@ -21,3 +21,7 @@ name = "A64"
 [[lean_exe]]
 name = "emit-a64"
 root = "EmitA64"
+
+[[lean_exe]]
+name = "print-clang"
+root = "PrintClang"
