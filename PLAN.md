@@ -1047,6 +1047,11 @@ What it does not cover: that the CPU matches the model, the microarchitecture (s
 caches) and power. Speed is measured, not promised: a simple emitter will be slower than the
 Rust crate at first.
 
+Status, 2026-12-18: 13.1 to 13.4 and 13.6 done; for 13.5 the emitter, its checks and its native
+runs are done and its proof is not started. The open items are the x86-64 proof, a leakage
+trace for x86lean to state it on, naming the families' machine-code theorems one by one, and
+times on ARM64 hardware.
+
 ### 13.1 The ARM64 model, pinned and built
 
 Fetch `asm-core` and `arm64` at a pinned commit with a script that checks every file against a
@@ -1102,6 +1107,23 @@ X-Wing and FrodoKEM.
 Would show it wrong: a program that passes `check` whose emitted code, under the model or qemu,
 gives another result than `exec`, or a branch, address or `divOp` that depends on a secret.
 
+Result: holds for the emitter. `spec/a64/A64/Proof/` at 11e1c32, about 4,100 lines. For every
+program `compile` accepts and every IR state, with the code fetching back as `compile`'s
+instructions, the context block mapped read-write apart from the code, nothing wrapping the
+address space, `PSTATE.DIT` set and `x0` at the block: `emit_correct` (some run stops, and
+every run that stops returns with the block holding `run s σ` and memory outside it unchanged,
+or ends at `brk #1` when a store goes past its capacity), `emit_trace` (equal IR traces give
+equal machine traces) and `emit_ct` (a `ConstantTime .std` theorem gives `ctTraceEquiv` traces
+on the model), and their forms for `emit-a64`'s layout. The proof is a simulation of two runs
+at once by induction on the program, over one lemma per instruction form, with `decode_enc`
+(the model's decoder gives back each word the encoder writes) and `Run.unique` (each step is
+the only one the model allows). Record `bench/results/2026-12-18-a64-emit-2.json` (ac24590): a
+cold build of `A64` in 41 s and the axioms of all 324 theorems in `A64/`, each `propext`,
+`Classical.choice` and `Quot.sound` at most. The families' theorems carry over by applying
+`emit_ct_layout` and `emit_correct_layout` to each; only ML-KEM-768's decapsulation is stated
+by name (`mlkem768_decaps_machine_ct`). Not covered: programs `compile` refuses, whether the
+model matches a CPU, and setting `PSTATE.DIT`, which the caller does.
+
 ### 13.4 The emitted code run
 
 The emitted functions linked into a test harness, run under qemu-aarch64 on the existing vectors
@@ -1109,12 +1131,54 @@ and timed against the Rust crate, on an idle machine; record in `bench/results`.
 
 Would show it wrong: a vector that fails.
 
+Result: holds. `spec/a64/qemu.py` at ac24590 links each ML-KEM and X-Wing program with `stub.s`
+(no libc) and runs it under qemu-aarch64 8.2.2. Record `bench/results/2026-12-18-a64-qemu.json`
+(625533f): every vector passes, 28, 28 and 16 for ML-KEM-768's and ML-KEM-1024's key generation,
+encapsulation and decapsulation (liboqs 0.16.0 and NIST ACVP) and 3 for each of X-Wing's
+(draft-06). Per call under qemu, median of 5 runs of 100 calls: ML-KEM-768 2,797, 2,768 and
+3,081 µs, ML-KEM-1024 4,438, 4,634 and 5,708 µs, X-Wing 5,150, 7,585 and 10,619 µs, which is
+3.0 to 4.4 times `spec/kem/rust`'s crate built for aarch64 under the same qemu. These compare
+the two under one emulator only; there is no ARM64 hardware here. ML-KEM-1024's three programs
+were added to `emit-a64` for this step, since the vectors cover it and the Rust crate has it.
+
 ### 13.5 x86-64
 
 The same for x86-64 with bitminetech/x86lean, if its license allows. `div` traps on zero, so the
 emitter guards it; `check` already requires public operands for division.
 
+Result: the emitter and its runs hold; the proof is not started. x86lean is Apache-2.0, Lean core
+only, so `spec/x86/fetch.py` pins it at 34cb6ab, checks every file against `model.lock.json` and
+applies `v4.36.patch`, one proof step in `X86/Theorems.lean` that `omega` no longer closes on
+v4.36.0. The emitter (`X64/Emit.lean`) follows `spec/a64`'s: System V, the block in `rdi`, 11
+expression registers, `div` behind a test of the public divisor, `cmov` for loads past a
+capacity and `ud2` for stores past it. Record `bench/results/2026-12-18-x64-emit.json` (a6ef79b, at
+e01307a): the 35 Keccak and family programs come to 806,273 instructions; every
+listing assembles with `llvm-mc` to the encoder's bytes and `llvm-objdump` reads each back as
+the listing's instructions; every instruction is a data instruction in Intel's DOIT list,
+control flow on public values, a `div` for each `/` and `%` or a `ud2` for each store; the small
+programs run under the model's `runP` and end as the interpreter does. Record
+`bench/results/2026-12-18-x64-native.json` (14d674a, at 625533f): every ML-KEM-768,
+ML-KEM-1024 and X-Wing vector passes natively, all 43 programs `emit-x64` ran under the
+interpreter end natively with its state, and per call the code takes 628 to 2,356 µs, 2.8 to
+4.3 times `spec/kem/rust`'s crate on the same machine. Not done: the 13.3 proof for x86-64. The
+model has no leakage trace, so constant time cannot yet be stated on it; it rests on the IR's
+theorem and the DOIT list, which `isDoitData` writes by hand from Intel's document, and on the
+caller setting `DOITM` where the core has it.
+
 ### 13.6 One compiled function verified the lantern way, for comparison
 
 One small function as clang -O2 compiles the printed C (a conditional move or a compare), proved
 against the same model, to compare the effort with 13.3.
+
+Result: done. `spec/a64/A64/Clang/` at 11e1c32. The function is `cmov32`, ML-KEM decapsulation's
+32-word conditional copy (`cmovArr`), printed by `spec/kem`'s C printer with the value barrier
+and compiled by clang 18.1.3 at `-O2 -ffreestanding --target=aarch64-linux-gnu` to 15 words.
+`clang.py` checks the words; `decode_words` proves the model decodes them. `cmov32_run`: the
+code returns with `r[j] = r[j] ^^^ ((0 - c) &&& (x[j] ^^^ r[j]))`, memory outside `r`, the
+permissions, `x13` to `x30` and `sp` unchanged; `cmov32_unique` and `cmov32_ct`: every run
+that stops has one trace, fixed by the addresses; `cmov32_ir`: for `c` in {0, 1}, `r` ends as
+the IR's `run` leaves it. The same record checks the words and prints the axioms. Effort: about
+930 lines for 15 instructions, against about 4,100 for every program the emitter accepts. The
+proof walks the code's 3 + 32 x 11 + 2 steps one at a time, and it holds for these words only:
+another clang version or flag gives other words and needs a new proof, where the emitter's
+proof covers every program and every later change to a program.
