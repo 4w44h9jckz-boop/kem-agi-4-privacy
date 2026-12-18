@@ -58,6 +58,38 @@ a fixed capacity, the same layout as `spec/a64`'s. Then:
 - every branch uses the 32-bit form, written `{disp32}` in the listing so that `llvm-mc` does
   not shorten it
 
+## What we found
+
+`emit-x64` emits the 32 programs `spec/kem` prints as C, ML-KEM-1024's three, the two negative
+controls and eight tests (`bench/results/2026-12-18-x64-emit.json`, at e01307a). The Keccak and
+family programs come to 806,273 instructions and 4,308,465 bytes; the largest is X-Wing's
+decapsulation, at 118,801 instructions (645,283 bytes). They need at most 10 of the 11 expression
+registers and 1,177 slots, and run 84 `div`s, all in the ML-KEM and X-Wing programs and BIKE's key
+generation. Every listing assembles with `llvm-mc` (LLVM 18.1.3) to the encoder's bytes,
+`llvm-objdump` reads every program back as the listing's instructions, and every instruction's
+length in the model's syntax is its encoding's. The tests and the negative controls run under
+the model and end as the interpreter does; an expression that needs 12 registers is refused,
+and a store past a capacity stops at `ud2`.
+
+`native.py` links each program with `stub.s`, a start-up stub with no libc, and runs it on this
+machine (`bench/results/2026-12-18-x64-native.json`, at 625533f). Every ML-KEM-768, ML-KEM-1024 and
+X-Wing vector gives the expected outputs, and all 43 programs `emit-x64` ran under the
+interpreter, the families' included, end natively with the interpreter's variables and arrays.
+Times per call, median of 5 runs of 100 calls, next to `spec/kem/rust`'s crate on the same
+machine (an Intel Xeon at 2.1 GHz):
+
+| program | emitted (µs) | Rust crate (µs) | ratio |
+|---|---|---|---|
+| ML-KEM-768 keygen | 654.3 | 154.7 | 4.23 |
+| ML-KEM-768 encaps | 628.0 | 153.5 | 4.09 |
+| ML-KEM-768 decaps | 684.8 | 170.9 | 4.01 |
+| ML-KEM-1024 keygen | 1,077.2 | 252.9 | 4.26 |
+| ML-KEM-1024 encaps | 1,118.0 | 259.3 | 4.31 |
+| ML-KEM-1024 decaps | 1,164.7 | 278.8 | 4.18 |
+| X-Wing keygen | 1,146.5 | 362.4 | 3.16 |
+| X-Wing encaps | 1,662.2 | 586.3 | 2.84 |
+| X-Wing decaps | 2,355.7 | 744.5 | 3.16 |
+
 ## Running it
 
 ```
@@ -79,7 +111,8 @@ python3 -I spec/x86/native.py OUT VECTORS --rust
 `spec/kem` must be built first (`lake build` in `spec/kem`). `VECTORS` is `spec/kem`'s vector
 root, as for `spec/a64/qemu.py`. `native.py` writes `bench/results/<date>-x64-native.json` on a
 committed tree; with `--dry` it runs every check and writes nothing. Its times are only
-meaningful on an otherwise idle machine.
+meaningful on an otherwise idle machine. `check.py OUT --json FILE` writes the LLVM checks as a
+record.
 
 ## Files
 
@@ -107,5 +140,6 @@ meaningful on an otherwise idle machine.
   theorem and on the instruction check above
 - whole KEM programs under the model. Each store adds to the memory's list and each load reads
   through it, so a run's time grows with the square of its stores; they run natively instead
-- speed. The code keeps every variable in memory and is not tuned
+- speed. The code keeps every variable in memory and is not tuned: about 2.8 to 4.3 times the
+  Rust crate's time
 - speculation, caches and power, as in `spec/kem`
