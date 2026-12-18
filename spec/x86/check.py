@@ -4,6 +4,10 @@ Usage (from the repository root):
     spec/x86/.lake/build/bin/emit-x64 OUT
     python3 -I spec/x86/check.py OUT [--json FILE] [--no-families]
 
+With --json FILE it writes the checks and emit-x64's manifest as a record: the commit, whether
+spec/x86 or spec/kem had uncommitted changes, the command, the model's commit and the versions.
+For bench/results, run emit-x64 and this on a committed tree.
+
 For every NAME.s in OUT it assembles the listing with `llvm-mc -triple=x86_64-linux-gnu`,
 extracts the .text section with llvm-objcopy, and compares it byte for byte with NAME.bin, the
 bytes the emitter's encoder wrote. It then disassembles the object with `llvm-objdump -d` and
@@ -16,7 +20,7 @@ the model) and checks that the KEM programs are the ones spec/kem/KemCheck/EmitC
 C, with ML-KEM-1024's three after ML-KEM-768's, as spec/a64 has them (with --no-families, the
 five that come before the families). Exit status 1 on any difference.
 """
-import json, pathlib, re, subprocess, sys, tempfile
+import datetime, hashlib, json, pathlib, re, subprocess, sys, tempfile
 
 out = pathlib.Path(sys.argv[1])
 json_out = pathlib.Path(sys.argv[sys.argv.index("--json") + 1]) if "--json" in sys.argv else None
@@ -182,5 +186,23 @@ for c in checks:
     if not c["pass"]:
         print("     " + json.dumps(c["detail"])[:600])
 if json_out:
-    json_out.write_text(json.dumps({"llvm_mc": version, "checks": checks, "manifest": rows}, indent=1) + "\n")
+    git = lambda *a: subprocess.run(["git", *a], cwd=root, capture_output=True, text=True).stdout.strip()  # noqa: E731
+    lock = json.loads((root / "spec/x86/model.lock.json").read_text())
+    record = {
+        "what": "x86-64 code emit-x64 writes for spec/kem's programs, checked against llvm-mc and "
+                "llvm-objdump, with emit-x64's own checks (PLAN 13.5)",
+        "retrieved": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "commit": git("rev-parse", "HEAD"),
+        "worktree_dirty": bool(git("status", "--porcelain", "--", "spec/x86", "spec/kem")),
+        "command": ["spec/x86/.lake/build/bin/emit-x64 OUT",
+                    "python3 -I spec/x86/check.py OUT --json " + json_out.name],
+        "inputs": {"model_repository": lock["repository"], "model_commit": lock["commit"],
+                   "model_patch_sha256": hashlib.sha256((root / "spec/x86/v4.36.patch").read_bytes()).hexdigest(),
+                   "lean_toolchain": (root / "spec/x86/lean-toolchain").read_text().strip(),
+                   "llvm_mc": version},
+        "pass": all(c["pass"] for c in checks),
+        "checks": checks,
+        "manifest": rows,
+    }
+    json_out.write_text(json.dumps(record, indent=1) + "\n")
 sys.exit(0 if all(c["pass"] for c in checks) else 1)
