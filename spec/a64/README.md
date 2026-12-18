@@ -76,12 +76,13 @@ counts the `udiv`s against the program's `/` and `%`.
 three Keccak programs, and key generation, encapsulation and decapsulation of one parameter set
 per family), the two negative controls, and seven tests. Every one compiles, every word decodes
 to the instruction the emitter chose, and every listing assembles with `llvm-mc` (LLVM 18.1.3)
-to the same bytes. The 32 programs come to 802,241 instructions; the largest is X-Wing's
-decapsulation, at 119,712 instructions (478,848 bytes). They need at most 8 of the 15 expression
-registers and 1,177 slots, and the longest branch, in CSIDH-512, spans 90,302 instructions,
-where a conditional branch reaches 262,143. Every instruction is in Arm's `FEAT_DIT` list but 60
-`udiv`s, in the ML-KEM and X-Wing programs and BIKE's key generation, one for each of their `/`
-and `%`, and the `brk #1`s of the store checks.
+to the same bytes (`bench/results/2026-12-18-a64-emit.json`, at b080806). The 32 programs come
+to 802,241 instructions; the largest is X-Wing's decapsulation, at 119,712 instructions (478,848
+bytes). They need at most 10 of the 15 expression registers (HQC-1's decapsulation and Classic
+McEliece's encapsulation) and 1,177 slots, and the longest branch, in CSIDH-512, spans 90,302
+instructions, where a conditional branch reaches 262,143. Every instruction is in Arm's
+`FEAT_DIT` list but 60 `udiv`s, in the ML-KEM and X-Wing programs and BIKE's key generation, one
+for each of their `/` and `%`, and the `brk #1`s of the store checks.
 
 The tests and the two negative controls run under the model and end with the interpreter's
 final state: every operation on edge-case operands, loops with no iterations or with bounds near
