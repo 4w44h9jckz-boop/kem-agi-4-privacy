@@ -1,0 +1,19 @@
+# The x86-64 back end of spec/kem (PLAN 13.5). The model is fetched by fetch.py into .deps/.
+name = "x64"
+version = "0.1.0"
+defaultTargets = ["X64"]
+
+[leanOptions]
+autoImplicit = false
+relaxedAutoImplicit = false
+
+[[require]]
+name = "x86lean"
+path = ".deps/x86lean"
+
+[[require]]
+name = "kem"
+path = "../kem"
+
+[[lean_lib]]
+name = "X64"

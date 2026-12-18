@@ -1,0 +1,43 @@
+{
+ "repository": "https://github.com/bitminetech/x86lean",
+ "commit": "34cb6ab9d736992086c6214de269a01f5707ed7b",
+ "license": "Apache-2.0",
+ "paths": [
+  "/LICENSE",
+  "/PROVENANCE.md",
+  "/TRUSTBASE.md",
+  "/lean-toolchain",
+  "/lakefile.toml",
+  "/lake-manifest.json",
+  "/X86.lean",
+  "/X86/"
+ ],
+ "patch": "v4.36.patch",
+ "patch_sha256": "3166e06c1a043cf4dda3b80e5ee472dab41de7bfa2146d350c86f1fb25b1a062",
+ "sha256": {
+  "LICENSE": "ef395f50a85d34be5598311e5f8df6c7f3be58d5e64e88ccb0c9a0486dc81a18",
+  "PROVENANCE.md": "18f5d1866db50647d8956f0aa455b5b1ecda2273910da121dfc2f45085901d89",
+  "TRUSTBASE.md": "b4e49e74db10bed214d16f6ecdd9e24771ad72bfbe434234c4d19c978f727287",
+  "X86/Basic.lean": "4d0739e47ad1ffd185e9369d4c1cc240e85a9e2a586ccb07290ec450ee798eb4",
+  "X86/Coverage.lean": "c056aa8e791a4fa16da5c84b4753b1fbe372f3ac096aed66bc6490aeb123fd6d",
+  "X86/Effects.lean": "0473a840f8ceb2417aa823ef2873d4209586489499a28439ccbaa415b5a22c82",
+  "X86/Flags.lean": "dd407a225f7edb52973fc558088deb97de24165a1cff0f2a51076a5791fd6bf5",
+  "X86/Logic.lean": "5ea560eb3dd6a93c1bb53b35956df5199653de57bdc73530c045d514414790e3",
+  "X86/Memory.lean": "de15bf880eca53ead7cbad96405f4d00229a80116fb7de52b4725168ede21102",
+  "X86/Oracle.lean": "6b11b60df3a022eee33ed9c5aee363253d97246a36fcc09dc68af28592cab957",
+  "X86/Program.lean": "d328edd157aa6b5755e97fed76a20455e6b90df20b09e2346286bda577708435",
+  "X86/Semantics.lean": "e36cc71e42cb0cf39a22428f3e6eb27b8d0ceabf8c6133b1f28bce852474c7d7",
+  "X86/Serialize.lean": "591a75689baa47735a115306e1750bb1215055e24888a8d4a1e9b3dd6e84cf85",
+  "X86/SoftFloat.lean": "c49357d6f620ca7ea13cc0ca7e8df1ce4f68806b341de8ba08b417915185a126",
+  "X86/State.lean": "efb95a0635ea7263a65e301ca6e8db16e60517992f0b889b079d81fe98e97efc",
+  "X86/Syntax.lean": "ce5834b666d1e3acc0f12126d10420881ed1495fec00694a3eb0a9398facbf7f",
+  "X86/Theorems.lean": "be62b8dfe2ef0eb68f49227c2cbd4749c9eb6f7ea0e05befd792b5555237870c",
+  "X86/Value.lean": "8d364f1dc18eac5fc81ec9af634aac9ff743a657a0bd407f61817d0034ebdda7",
+  "X86/Vex.lean": "b775bd9c6c5de017dd3426ffdaad47711cb82392294417bed2064e2f577ca2f7",
+  "X86/YmmHi.lean": "da39063776007b2e9e398e54d1636f433bba6efba13fa870a3ab5ac7a68349e8",
+  "X86.lean": "5ba24ee5a40f757a81121b879138daade216f36cee24af34cb55d3a32ea31062",
+  "lake-manifest.json": "e9c85f8302f72bf17aa46120a61753d7e7e59a8a8d1ee5439e2fc4b7807b3b3c",
+  "lakefile.toml": "13bfc9542b7c9f5a0e1729011e70f8f1af01ad0d22aa7feec558f1361ffb83b5",
+  "lean-toolchain": "72681913b978b3f7c2f48229836771f736f6e97d833917726b2263afbc6108ed"
+ }
+}
