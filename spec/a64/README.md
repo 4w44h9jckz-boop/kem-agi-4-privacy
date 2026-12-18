@@ -11,12 +11,17 @@ too.
 
 We TL;DR:
 - fetch the trusted ARM64 model of `arm64-semantics` (google-deepmind/code-verification,
-  Apache-2.0) at a pinned commit, and check every file against `model.lock.json`
-- build it with Lean v4.36.0, the toolchain of `spec/kem`. Its two trusted packages, `asm-core`
-  and `arm64`, need Lean core only
-- check that the model's decoder accepts the instructions the emitter will use (`A64/Smoke.lean`)
+  Apache-2.0) at a pinned commit, check every file against `model.lock.json`, and build it with
+  Lean v4.36.0, the toolchain of `spec/kem`
+- emit every program `spec/kem` prints as C as ARM64 instructions in the model's own syntax
+  (`A64/Emit.lean`), and encode them as words (`A64/Encode.lean`)
+- check each word two ways: the model's decoder gives back the instruction the emitter chose,
+  and `llvm-mc` assembles the printed listing to the same bytes
+- run small programs under the model, step by step, and compare the final memory with the
+  interpreter's final state
 
-The emitter (13.2) and its proof (13.3) come next. Nothing here is a claim about machine code yet.
+The proof that the emitter is correct for every program (13.3) comes next. Until then, the
+checks above are tests, and nothing here is a theorem about the emitted code.
 
 ## The model
 
@@ -32,30 +37,85 @@ The model is part of what a theorem here trusts, with the Lean kernel. Its autho
 against LLVM, Unicorn and Arm's Sail model (`arm64-semantics/Arm64/TESTING.md` upstream); that
 testing is not re-run here.
 
+## The emitter
+
+A program becomes one function with no stack frame. `x0` points to a context block, the only
+memory the code touches: one 8-byte slot per variable, three hidden slots per loop nesting depth,
+then each array at a fixed offset with a fixed capacity. `x1` to `x15` hold the intermediate
+values of an expression, `x16` an array's address, `x17` scratch, and `x30` the return address.
+Branches are relative, so the code runs wherever it is loaded.
+
+Each construct follows `CT.run`:
+- the operations map to `add sub mul umulh and orr eor lslv lsrv asrv udiv`, with `msub` after
+  `udiv` for the remainder, `orn` for complement and `sub` from `xzr` for negation. ARM64's shifts
+  take the amount mod 64 and its `udiv` returns 0 on division by zero, as `UInt64` does in Lean
+- a load past an array's capacity gives 0 without a branch (two `csel`s), as the interpreter
+  gives 0 past an array's end
+- a store past an array's capacity runs `brk #1`. The interpreter grows the array instead, so
+  each capacity is the size the interpreter's run reached, as for the C printer
+- a `for` loop evaluates its bounds once, keeps the count and the iteration number in its hidden
+  slots, and sets the loop variable before each iteration; a `while` loop checks its fuel before
+  its condition
+
+The emitter refuses, with a message, an expression that needs more than 15 registers, more than
+4,096 slots, or a branch that does not reach.
+
+## What we found
+
+`emit-a64` emits the 32 programs `spec/kem/ctc/` compiles besides its negative controls (the
+three Keccak programs, and key generation, encapsulation and decapsulation of one parameter set
+per family), the two negative controls, and seven tests. Every one compiles, every word decodes
+to the instruction the emitter chose, and every listing assembles with `llvm-mc` (LLVM 18.1.3)
+to the same bytes. The 32 programs come to 802,241 instructions; the largest is X-Wing's
+decapsulation, at 119,712 instructions (478,848 bytes). They need at most 8 of the 15 expression
+registers and 1,177 slots, and the longest branch, in CSIDH-512, spans 90,302 instructions,
+where a conditional branch reaches 262,143.
+
+The tests and the two negative controls run under the model and end with the interpreter's
+final state: every operation on edge-case operands, loops with no iterations or with bounds near
+`2^64`, while loops that stop on their fuel or on their condition, loads past a capacity, arrays
+at large offsets, and an expression that needs all 15 registers. An expression that needs 16 does
+not compile, and a store past a capacity stops the machine at `brk #1`.
+
+The 32 programs do not run under the model here. Its memory is a function, and each store wraps
+the previous one, so each step gets slower as the run goes on, and a run's time grows with the
+square of its stores. Lemmas that say what each instruction does to memory would let the runner
+keep memory flat, and 13.3 needs them anyway. Whole programs run under `qemu-aarch64` in 13.4.
+
 ## Running it
 
 ```
 cd spec/a64
 python3 -I fetch.py           # the model into .deps/, checked against model.lock.json
-lake build                    # the model and A64
+lake build                    # the model, spec/kem's programs and A64
+lake build emit-a64
+.lake/build/bin/emit-a64 out  # listings, code and manifest.tsv; --no-families for the small set
+python3 -I check.py out       # llvm-mc against the emitter's bytes
 ```
 
-From the repository root, `python3 -I spec/a64/record.py LAKE OUT.json` builds a clean export of
-HEAD and writes a record with the build time, the disk it used and the axioms of each theorem.
+`spec/kem` must be built first (`lake build` in `spec/kem`). From the repository root,
+`python3 -I spec/a64/record.py LAKE OUT.json` runs all of this from a clean commit and writes a
+record.
 
 ## Files
 
 - `fetch.py`, `model.lock.json`: the pinned commit, the paths fetched (a shallow, sparse checkout),
   and the sha256 of each of the 133 files
-- `lakefile.toml`: the package, with the model as a path requirement into `.deps/`
-- `A64/Smoke.lean`: the instruction words `llvm-mc -triple=aarch64` (LLVM 18.1.3) gives for
-  `add`, `sub`, `mul`, `umulh`, `and`, `orr`, `eor`, `lsl`, `lsr`, `asr`, `udiv`, `msub`, `mvn`,
-  `neg`, `ldr` and `str` with a scaled register index, `cbnz` and `ret`, and the kernel-checked
-  theorem that the model decodes each of them
-- `record.py`: the record
+- `lakefile.toml`: the package, with the model and `spec/kem` as path requirements
+- `A64/Smoke.lean`: the instruction words `llvm-mc` gives for the forms the emitter uses, and the
+  kernel-checked theorem that the model decodes each of them (PLAN 13.1)
+- `A64/Encode.lean`: the encoder and the listing printer, for the forms the emitter uses
+- `A64/Emit.lean`: the layout of the context block and the emitter
+- `A64/Run.lean`: `step`, one step of `Arm64.Step` as a function (`step_sound`), the starting
+  memory, and the comparison with the interpreter
+- `A64/Harness.lean`, `A64/Tests.lean`, `A64/Entries.lean`, `EmitA64.lean`: the programs, their
+  inputs and `emit-a64`
+- `check.py`: the `llvm-mc` check; `record.py`: the record
 
 ## What it does not cover
 
+- the emitter for every program. The checks run on the programs listed above, on fixed inputs
 - whether the model matches a CPU. A proof about the model says nothing about a core where it
   is wrong
+- speed. The code keeps every variable in memory and is not tuned; 13.4 times it
 - speculation, caches and power, as in `spec/kem`

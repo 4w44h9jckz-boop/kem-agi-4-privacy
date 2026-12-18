@@ -11,5 +11,13 @@ relaxedAutoImplicit = false
 name = "arm64"
 path = ".deps/code-verification/arm64-semantics/Arm64"
 
+[[require]]
+name = "kem"
+path = "../kem"
+
 [[lean_lib]]
 name = "A64"
+
+[[lean_exe]]
+name = "emit-a64"
+root = "EmitA64"
