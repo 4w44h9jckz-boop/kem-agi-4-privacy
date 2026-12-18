@@ -6,7 +6,7 @@ Usage (from spec/x86): python3 -I fetch.py            fetch and patch if needed,
 
 The model is bitminetech/x86lean (Apache-2.0, Lean core only). Only its model library (X86/,
 X86.lean) and its package files are fetched, as a shallow, sparse checkout in .deps/ that is not
-committed. x86lean pins Lean v4.32.0-rc1; v4.36.0.patch changes one proof step so that the
+committed. x86lean pins Lean v4.32.0-rc1; v4.36.patch changes one proof step so that the
 library builds with v4.36.0, the toolchain of spec/kem (see the patch's header). The lock holds
 the commit and the sha256 of every file after the patch. Lake reads the checkout through the
 path requirement in lakefile.toml.
