@@ -9,7 +9,8 @@ For every NAME.s in OUT it assembles the listing with `llvm-mc -triple=aarch64`,
 emitter's encoder wrote. It also reads OUT/manifest.tsv (the emitter's own checks: the model's
 decoder gives each instruction back, every instruction is in Arm's FEAT_DIT list except a
 `udiv` for each `/` and `%` and the `brk #1` of the store checks, and the small programs run
-under the model) and checks that the KEM programs are the ones spec/kem/KemCheck/EmitC.lean emits as C (with
+under the model) and checks that the KEM programs are the ones spec/kem/KemCheck/EmitC.lean emits as C,
+with ML-KEM-1024's three after ML-KEM-768's, which A64/Entries.lean adds for qemu.py (with
 --no-families, the five that come before the families). Exit status 1 on any difference.
 """
 import json, pathlib, re, subprocess, sys, tempfile
@@ -48,6 +49,10 @@ c_names = re.findall(r'name := "([a-z0-9_]+)"', emitc) + re.findall(r'emitProg d
 a_names = [r["name"] for r in rows if not r["name"].startswith("test_")]
 if "--no-families" in sys.argv:
     c_names = c_names[:5]
+    want_names = c_names
+else:
+    k = c_names.index("mlkem768_decaps") + 1
+    want_names = c_names[:k] + ["mlkem1024_keygen", "mlkem1024_encaps", "mlkem1024_decaps"] + c_names[k:]
 
 checks = [
     {"check": "every listing assembles with llvm-mc to the bytes the emitter wrote",
@@ -69,11 +74,11 @@ checks = [
      "detail": {"same": [r["name"] for r in rows if r["model"] == "same"],
                 "other": {r["name"]: r["model"] for r in rows if r["model"] not in ("same", "not run")},
                 "errors": {r["name"]: r["error"] for r in rows if r["error"] != "-"}}},
-    {"check": "the KEM programs are the ones spec/kem/KemCheck/EmitC.lean emits as C",
-     "pass": c_names == a_names,
+    {"check": "the KEM programs are the ones spec/kem/KemCheck/EmitC.lean emits as C, and ML-KEM-1024",
+     "pass": want_names == a_names,
      "detail": {"emit_c": len(c_names), "emit_a64": len(a_names),
-                "only_c": [n for n in c_names if n not in a_names],
-                "only_a64": [n for n in a_names if n not in c_names]}},
+                "missing": [n for n in want_names if n not in a_names],
+                "extra": [n for n in a_names if n not in want_names]}},
 ]
 
 for c in checks:
