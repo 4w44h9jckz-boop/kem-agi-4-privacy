@@ -17,3 +17,7 @@ path = "../kem"
 
 [[lean_lib]]
 name = "X64"
+
+[[lean_exe]]
+name = "emit-x64"
+root = "EmitX64"
