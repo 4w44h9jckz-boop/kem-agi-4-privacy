@@ -121,8 +121,10 @@ The main files and directories:
   wallet runs, printed from the ML-KEM and X-Wing programs; `spec/kem/REVIEW.md` is the place to
   start
 - `spec/a64/`: an ARM64 back end for `spec/kem`'s programs (PLAN 13): the ARM64 model, pinned
-  and built, and an emitter whose output is checked against the model's decoder and `llvm-mc`;
-  the proof that the emitter is correct comes next
+  and built, an emitter whose output is checked against the model's decoder and `llvm-mc`, and
+  a proof, for every program, that the emitted code ends as the IR's `run` does and that its
+  trace on the model is fixed by the IR's trace, so `spec/kem`'s constant-time theorems hold
+  for the machine code
 - `checklist/`: a kit that runs the checks a program can make for the steps below against a
   protocol's own code through a small adapter, checks descriptors of the protocol's KEMs and
   suites, and checks the protocol's declaration of how it meets each step; start at its README

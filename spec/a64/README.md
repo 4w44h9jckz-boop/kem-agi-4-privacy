@@ -21,9 +21,9 @@ We TL;DR:
   `udiv` for the program's own divisions, which `spec/kem` already makes public, and `brk`
 - run small programs under the model, step by step, and compare the final memory with the
   interpreter's final state
-
-The proof that the emitter is correct for every program (13.3) comes next. Until then, the
-checks above are tests, and nothing here is a theorem about the emitted code.
+- prove, for every program and every input, that the emitted code ends as `run` does and that
+  its trace on the model is fixed by the IR's trace (`A64/Proof/`, PLAN 13.3), so each
+  `ConstantTime` theorem of `spec/kem` carries over to the machine code
 
 ## The model
 
@@ -95,6 +95,38 @@ the previous one, so each step gets slower as the run goes on, and a run's time 
 square of its stores. Lemmas that say what each instruction does to memory would let the runner
 keep memory flat, and 13.3 needs them anyway. Whole programs run under `qemu-aarch64` in 13.4.
 
+## The proof
+
+`A64/Proof/Main.lean` states what the emitter guarantees, for every IR program `s` that
+`compile` accepts and every IR state `σ`. A `Frame` fixes where the code, the context block and
+the return address are, and the memory at the call; `Frame.WF` is what the caller provides: the
+code fetches back as `compile`'s instructions (`fetch_of_enc` derives this from the encoder's
+bytes at an aligned, executable address), the block is mapped read-write and does not overlap
+the code, nothing wraps the address space, and nothing executable sits at the return address.
+The machine starts at the first instruction with `PSTATE.DIT` set, `x0` at the block, `x30` at
+the return address, and the block holding `σ` (`Inv`, `Enc`).
+
+- `emit_correct`: some run stops, and every run that stops either returns with the block holding
+  `run s σ`, memory outside the block unchanged and no `.varTime` effect, or, when a store of
+  the IR's run goes past its array's capacity, ends at `brk #1` (exit status 101)
+- `emit_trace`: two inputs with equal IR traces give equal machine traces: the same `pc`s,
+  branch outcomes, load and store addresses and `udiv` operands
+- `emit_ct`: for a program with a `ConstantTime .std` theorem, two inputs that agree on the
+  public part give traces the model calls constant-time equivalent (`ctTraceEquiv`)
+- `emit_correct_layout`, `emit_ct_layout`: the same for the layout `emit-a64` uses
+- `mlkem768_decaps_machine_ct` (`A64/Proof/Families.lean`): ML-KEM-768 decapsulation's
+  constant-time theorem, carried over to its machine code. Every other program follows the same
+  line with its own theorem, and `emit_correct_layout` turns each theorem about `run` into one
+  about the final memory
+
+The proof is a simulation of two runs at once, by induction on the program (`Sim.lean`), over
+one lemma per instruction form (`Machine.lean`) and the memory lemmas (`Mem.lean`, `Block.lean`).
+Each step of the run is the only step the model allows from its state, so the result holds for
+every run of the model that stops (`Run.unique`). `decode_enc` (`Decode.lean`) proves that the
+model's decoder gives back each instruction the encoder writes. Every theorem rests on
+`propext`, `Classical.choice` and `Quot.sound` only; no `sorry`, `native_decide` or
+`bv_decide`.
+
 ## Running it
 
 ```
@@ -123,11 +155,14 @@ record.
   memory, and the comparison with the interpreter
 - `A64/Harness.lean`, `A64/Tests.lean`, `A64/Entries.lean`, `EmitA64.lean`: the programs, their
   inputs and `emit-a64`
+- `A64/Proof/`: the proof (`Main.lean` for the statements), and `A64/Proof.lean`
 - `check.py`: the `llvm-mc` check; `record.py`: the record
 
 ## What it does not cover
 
-- the emitter for every program. The checks run on the programs listed above, on fixed inputs
+- programs `compile` refuses (an expression that needs 16 registers, more than 4,096 slots, a
+  branch that does not reach). The theorems assume `compile` succeeded, as it does for every
+  program above
 - whether the model matches a CPU. A proof about the model says nothing about a core where it
   is wrong
 - `PSTATE.DIT`. The code does not set it; the caller sets it before the call, on a core that has
