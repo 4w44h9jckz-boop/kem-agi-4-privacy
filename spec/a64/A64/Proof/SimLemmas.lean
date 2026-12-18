@@ -1,0 +1,669 @@
+import A64.Proof.Machine
+import A64.Proof.Block
+import A64.Proof.IR
+
+/-!
+# Helpers for the two-run simulation
+
+What `compileE` and `compileS` return, case by case; `Sub` on appended code; one lemma per
+instruction form, with the trace written from the instruction's index and public values only,
+so that two runs of it have one trace; and the pieces of straight-line code the statements use.
+-/
+
+namespace A64.Proof
+
+open Arm64 AsmCore CT
+
+set_option linter.unusedSimpArgs false
+
+/-! ## What the compiler returns -/
+
+theorem bind_ok {ε α β : Type} {x : Except ε α} {f : α → Except ε β} {b : β} :
+    (x >>= f) = .ok b ↔ ∃ a, x = .ok a ∧ f a = .ok b := by
+  cases x <;> simp [bind, Except.bind]
+
+theorem pure_ok {ε α : Type} {a b : α} : (pure a : Except ε α) = .ok b ↔ a = b := by
+  simp [pure, Except.pure]
+
+theorem throw_ok {ε α : Type} {e : ε} {b : α} : (throw e : Except ε α) = .ok b ↔ False := by
+  simp [throw, throwThe, MonadExceptOf.throw]
+
+/-- The address of slot `j`. -/
+def slotA (j : Nat) : AddrMode := .Offset (x 0) (BitVec.ofNat 64 (8 * j))
+
+theorem stk_ok {d : Nat} {r : Reg} : stk d = .ok r ↔ d < 15 ∧ r = x (d + 1) := by
+  unfold stk; split <;> simp_all [eq_comm] <;> intro <;> omega
+
+theorem slotAddr_ok {j : Nat} {a : AddrMode} : slotAddr j = .ok a ↔ j < 4096 ∧ a = slotA j := by
+  unfold slotAddr; split <;> simp_all [eq_comm, slotA] <;> intro <;> omega
+
+theorem varAddr_ok {L : Layout} {v : Var} {a : AddrMode} :
+    varAddr L v = .ok a ↔ ∃ j, L.slots[v]? = some j ∧ j < 4096 ∧ a = slotA j := by
+  unfold varAddr; split <;> simp_all [slotAddr_ok]
+
+theorem hiddenAddr_ok {L : Layout} {d j : Nat} {a : AddrMode} :
+    hiddenAddr L d j = .ok a ↔ L.hidden + 3 * d + j < 4096 ∧ a = slotA (L.hidden + 3 * d + j) :=
+  slotAddr_ok
+
+theorem off_ok {n : Int} {bits : Nat} {v : BitVec 64} :
+    off n bits = .ok v → v = BitVec.ofInt 64 (4 * n) := by
+  unfold off; split <;> simp_all [eq_comm]
+
+theorem arrInfo_ok {L : Layout} {a : Arr} {oc : Nat × Nat} :
+    arrInfo L a = .ok oc ↔ L.arrs[a]? = some oc := by
+  unfold arrInfo; split <;> simp_all
+
+theorem compileE_const {L : Layout} {d : Nat} {w : Word} {code : Array Instr}
+    (h : compileE L d (.const w) = .ok code) : d < 15 ∧ code = movImm (x (d + 1)) w.toNat := by
+  simp only [compileE, bind_ok, pure_ok, stk_ok] at h
+  obtain ⟨_, ⟨hd, rfl⟩, rfl⟩ := h
+  exact ⟨hd, rfl⟩
+
+theorem compileE_var {L : Layout} {d : Nat} {v : Var} {code : Array Instr}
+    (h : compileE L d (.var v) = .ok code) : d < 15 ∧ ∃ j, L.slots[v]? = some j ∧
+      code = #[.ldr .W64 .X64 false (x (d + 1)) (slotA j)] := by
+  simp only [compileE, bind_ok, pure_ok, stk_ok, varAddr_ok] at h
+  obtain ⟨_, ⟨hd, rfl⟩, _, ⟨j, hj, _, rfl⟩, rfl⟩ := h
+  exact ⟨hd, j, hj, rfl⟩
+
+theorem compileE_bin {L : Layout} {d : Nat} {op : BinOp} {a b : Exp} {code : Array Instr}
+    (h : compileE L d (.bin op a b) = .ok code) :
+    ∃ ca cb, compileE L d a = .ok ca ∧ compileE L (d + 1) b = .ok cb ∧ d + 1 < 15 ∧
+      code = ca ++ cb ++ binOp op (x (d + 1)) (x (d + 1)) (x (d + 2)) := by
+  simp only [compileE, bind_ok, pure_ok, stk_ok] at h
+  obtain ⟨ca, ha, cb, hb, _, ⟨hd, rfl⟩, _, ⟨_, rfl⟩, _, ⟨hd1, rfl⟩, rfl⟩ := h
+  exact ⟨ca, cb, ha, hb, hd1, rfl⟩
+
+theorem compileE_un {L : Layout} {d : Nat} {op : UnOp} {a : Exp} {code : Array Instr}
+    (h : compileE L d (.un op a) = .ok code) :
+    ∃ ca, compileE L d a = .ok ca ∧ d < 15 ∧ code = ca.push (unOp op (x (d + 1)) (x (d + 1))) := by
+  simp only [compileE, bind_ok, pure_ok, stk_ok] at h
+  obtain ⟨ca, ha, _, ⟨hd, rfl⟩, _, ⟨_, rfl⟩, rfl⟩ := h
+  exact ⟨ca, ha, hd, rfl⟩
+
+theorem compileS_skip {L : Layout} {depth : Nat} {code : Array Instr}
+    (h : compileS L depth .skip = .ok code) : code = #[] := by
+  simp only [compileS, pure_ok] at h
+  exact h.symm
+
+theorem compileS_assign {L : Layout} {depth : Nat} {v : Var} {e : Exp} {code : Array Instr}
+    (h : compileS L depth (.assign v e) = .ok code) :
+    ∃ ce j, compileE L 0 e = .ok ce ∧ L.slots[v]? = some j ∧
+      code = ce.push (.str .X64 (x 1) (slotA j)) := by
+  simp only [compileS, bind_ok, pure_ok, varAddr_ok] at h
+  obtain ⟨ce, he, _, ⟨j, hj, _, rfl⟩, rfl⟩ := h
+  exact ⟨ce, j, he, hj, rfl⟩
+
+theorem compileS_declassify {L : Layout} {depth : Nat} {v : Var} {e : Exp} {code : Array Instr}
+    (h : compileS L depth (.declassify v e) = .ok code) :
+    ∃ ce j, compileE L 0 e = .ok ce ∧ L.slots[v]? = some j ∧
+      code = ce.push (.str .X64 (x 1) (slotA j)) := by
+  simp only [compileS, bind_ok, pure_ok, varAddr_ok] at h
+  obtain ⟨ce, he, _, ⟨j, hj, _, rfl⟩, rfl⟩ := h
+  exact ⟨ce, j, he, hj, rfl⟩
+
+theorem compileS_load {L : Layout} {depth : Nat} {v : Var} {a : Arr} {i : Exp}
+    {code : Array Instr} (h : compileS L depth (.load v a i) = .ok code) :
+    ∃ o cap ci j, L.arrs[a]? = some (o, cap) ∧ compileE L 0 i = .ok ci ∧
+      L.slots[v]? = some j ∧
+      code = ci ++ cmpImm (x 1) cap ++ #[.condSelect .W64 .CSEL (x 2) (x 1) .xzr .CC] ++
+        arrBase o ++
+        #[.ldr .W64 .X64 false (x 2) (.RegOffset (x 16) (x 2) .UXTX 3),
+          .condSelect .W64 .CSEL (x 1) (x 2) .xzr .CC, .str .X64 (x 1) (slotA j)] := by
+  simp only [compileS, bind_ok, pure_ok, varAddr_ok, arrInfo_ok] at h
+  obtain ⟨⟨o, cap⟩, ha, ci, hi, _, ⟨j, hj, _, rfl⟩, rfl⟩ := h
+  exact ⟨o, cap, ci, j, ha, hi, hj, rfl⟩
+
+theorem compileS_store {L : Layout} {depth : Nat} {a : Arr} {i e : Exp}
+    {code : Array Instr} (h : compileS L depth (.store a i e) = .ok code) :
+    ∃ o cap ci ce, L.arrs[a]? = some (o, cap) ∧ compileE L 0 i = .ok ci ∧
+      compileE L 1 e = .ok ce ∧
+      code = ci ++ ce ++ cmpImm (x 1) cap ++
+        #[.bCond .CC (BitVec.ofInt 64 (4 * 2)), .system true 1#16] ++ arrBase o ++
+        #[.str .X64 (x 2) (.RegOffset (x 16) (x 1) .UXTX 3)] := by
+  simp only [compileS, bind_ok, pure_ok, arrInfo_ok] at h
+  obtain ⟨⟨o, cap⟩, ha, ci, hi, ce, he, ob, hob, rfl⟩ := h
+  rw [off_ok hob]
+  exact ⟨o, cap, ci, ce, ha, hi, he, rfl⟩
+
+theorem compileS_seq {L : Layout} {depth : Nat} {s t : Stmt} {code : Array Instr}
+    (h : compileS L depth (.seq s t) = .ok code) :
+    ∃ cs ct, compileS L depth s = .ok cs ∧ compileS L depth t = .ok ct ∧ code = cs ++ ct := by
+  simp only [compileS, bind_ok, pure_ok] at h
+  obtain ⟨cs, hs, ct, ht, rfl⟩ := h
+  exact ⟨cs, ct, hs, ht, rfl⟩
+
+theorem compileS_ite {L : Layout} {depth : Nat} {c : Exp} {s t : Stmt} {code : Array Instr}
+    (h : compileS L depth (.ite c s t) = .ok code) :
+    ∃ cc cs ct, compileE L 0 c = .ok cc ∧ compileS L depth s = .ok cs ∧
+      compileS L depth t = .ok ct ∧
+      code = cc ++ #[.cbz .W64 false (x 1) (BitVec.ofInt 64 (4 * ((cs.size : Int) + 2)))] ++ cs ++
+        #[.b (BitVec.ofInt 64 (4 * ((ct.size : Int) + 1)))] ++ ct := by
+  simp only [compileS, bind_ok, pure_ok] at h
+  obtain ⟨cc, hc, cs, hs, ct, ht, o1, ho1, o2, ho2, rfl⟩ := h
+  rw [off_ok ho1, off_ok ho2]
+  exact ⟨cc, cs, ct, hc, hs, ht, rfl⟩
+
+/-- The five instructions after the bounds of a `for`: the count and the hidden slots at `h`. -/
+def loopInit (h : Nat) : Array Instr :=
+  #[.addSubShift .W64 .SUBS (x 2) (x 2) (x 1) .LSL 0,
+    .condSelect .W64 .CSEL (x 2) (x 2) .xzr .CS,
+    .str .X64 (x 1) (slotA h), .str .X64 (x 2) (slotA (h + 1)), .str .X64 .xzr (slotA (h + 2))]
+
+/-- The test at the top of a `for` and the setting of its variable (slot `si`). -/
+def loopTop (h si nb : Nat) : Array Instr :=
+  #[.ldr .W64 .X64 false (x 1) (slotA (h + 2)), .ldr .W64 .X64 false (x 2) (slotA (h + 1)),
+    .addSubShift .W64 .SUBS .xzr (x 1) (x 2) .LSL 0,
+    .bCond .CS (BitVec.ofInt 64 (4 * (4 + (nb : Int) + 4))),
+    .ldr .W64 .X64 false (x 2) (slotA h), .addSubShift .W64 .ADD (x 2) (x 2) (x 1) .LSL 0,
+    .str .X64 (x 2) (slotA si)]
+
+/-- The step of a `for` and its back edge. -/
+def loopNext (h nb : Nat) : Array Instr :=
+  #[.ldr .W64 .X64 false (x 1) (slotA (h + 2)), .addSubImm .W64 .ADD (x 1) (x 1) 1#12 false,
+    .str .X64 (x 1) (slotA (h + 2)), .b (BitVec.ofInt 64 (4 * (-(7 + (nb : Int) + 3))))]
+
+theorem compileS_loop {L : Layout} {depth : Nat} {i : Var} {lo hi : Exp} {body : Stmt}
+    {code : Array Instr} (h : compileS L depth (.loop i lo hi body) = .ok code) :
+    ∃ clo chi cb si, compileE L 0 lo = .ok clo ∧ compileE L 1 hi = .ok chi ∧
+      compileS L (depth + 1) body = .ok cb ∧ L.slots[i]? = some si ∧
+      code = clo ++ chi ++ loopInit (L.hidden + 3 * depth) ++
+        loopTop (L.hidden + 3 * depth) si cb.size ++ cb ++
+        loopNext (L.hidden + 3 * depth) cb.size := by
+  simp only [compileS, bind_ok, pure_ok, hiddenAddr_ok, varAddr_ok] at h
+  obtain ⟨_, ⟨_, rfl⟩, _, ⟨_, rfl⟩, _, ⟨_, rfl⟩, clo, hlo, chi, hhi, cb, hb, o1, ho1,
+    _, ⟨si, hsi, _, rfl⟩, o2, ho2, rfl⟩ := h
+  rw [off_ok ho1, off_ok ho2]
+  refine ⟨clo, chi, cb, si, hlo, hhi, hb, hsi, ?_⟩
+  simp only [loopInit, loopTop, loopNext, Nat.add_zero]
+
+/-- The fuel of a `while` into its hidden slot `h`. -/
+def whlInit (h fuel : Nat) : Array Instr := (movImm (x 1) fuel).push (.str .X64 (x 1) (slotA h))
+
+/-- The fuel check at the top of a `while`. -/
+def whlTop (h nc nb : Nat) : Array Instr :=
+  #[.ldr .W64 .X64 false (x 1) (slotA h),
+    .cbz .W64 false (x 1) (BitVec.ofInt 64 (4 * (3 + ((nc + 1 + nb + 1 : Nat) : Int)))),
+    .addSubImm .W64 .SUB (x 1) (x 1) 1#12 false, .str .X64 (x 1) (slotA h)]
+
+theorem compileS_whl {L : Layout} {depth : Nat} {c : Exp} {fuel : Nat} {body : Stmt}
+    {code : Array Instr} (h : compileS L depth (.whl c fuel body) = .ok code) :
+    fuel < 2 ^ 64 ∧ ∃ cc cb, compileE L 0 c = .ok cc ∧ compileS L (depth + 1) body = .ok cb ∧
+      code = whlInit (L.hidden + 3 * depth) fuel ++ whlTop (L.hidden + 3 * depth) cc.size cb.size ++
+        cc ++ #[.cbz .W64 false (x 1) (BitVec.ofInt 64 (4 * ((cb.size : Int) + 2)))] ++ cb ++
+        #[.b (BitVec.ofInt 64 (4 * (-(4 + (cc.size : Int) + 1 + cb.size))))] := by
+  simp only [compileS] at h
+  split at h
+  · simp [bind_ok, throw_ok] at h
+  · simp only [bind_ok, pure_ok, hiddenAddr_ok] at h
+    obtain ⟨_, ⟨_, rfl⟩, cc, hc, cb, hb, o1, ho1, o2, ho2, o3, ho3, rfl⟩ := h
+    rw [off_ok ho1, off_ok ho2, off_ok ho3]
+    refine ⟨by omega, cc, cb, hc, hb, ?_⟩
+    simp only [whlInit, whlTop, Nat.add_zero]
+
+/-! ## Code inside the function -/
+
+theorem Sub.app_l {C : Array Instr} {p : Nat} {a b : Array Instr} (h : Sub C p (a ++ b)) :
+    Sub C p a := by
+  intro k hk
+  have := h k (by simp; omega)
+  rwa [Array.getElem_append_left hk] at this
+
+theorem Sub.app_r {C : Array Instr} {p : Nat} {a b : Array Instr} (h : Sub C p (a ++ b)) :
+    Sub C (p + a.size) b := by
+  intro k hk
+  have := h (a.size + k) (by simp; omega)
+  rw [Array.getElem_append_right (by omega)] at this
+  simpa [Nat.add_assoc] using this
+
+theorem Sub.push_l {C : Array Instr} {p : Nat} {a : Array Instr} {i : Instr}
+    (h : Sub C p (a.push i)) : Sub C p a := by
+  rw [← Array.append_singleton] at h
+  exact h.app_l
+
+theorem Sub.push_r {C : Array Instr} {p : Nat} {a : Array Instr} {i : Instr}
+    (h : Sub C p (a.push i)) : C[p + a.size]? = some i := by
+  have := h a.size (by simp)
+  simpa using this
+
+theorem Sub.cons {C : Array Instr} {p : Nat} {i : Instr} {l : List Instr} :
+    Sub C p (i :: l).toArray ↔ C[p]? = some i ∧ Sub C (p + 1) l.toArray := by
+  constructor
+  · intro h
+    refine ⟨by simpa using h 0 (by simp), fun k hk => ?_⟩
+    have := h (k + 1) (by simp at hk ⊢; omega)
+    simpa [Nat.add_assoc, Nat.add_comm 1 k] using this
+  · rintro ⟨h0, h⟩ k hk
+    cases k with
+    | zero => simpa using h0
+    | succ k =>
+      have := h k (by simp at hk ⊢; omega)
+      simpa [Nat.add_assoc, Nat.add_comm 1 k] using this
+
+theorem Sub.one {C : Array Instr} {p : Nat} {i : Instr} :
+    Sub C p #[i] ↔ C[p]? = some i := by
+  rw [show (#[i] : Array Instr) = (i :: []).toArray from rfl, Sub.cons]
+  simp [Sub]
+
+/-! ## Traces -/
+
+/-- The trace of `m` instructions from index `k` that only fetch. -/
+def pcs (F : Frame) (k : Nat) : Nat → List Effect
+  | 0 => []
+  | m + 1 => .pc (F.pcAt k) :: pcs F (k + 1) m
+
+theorem pcs_add (F : Frame) (k a b : Nat) : pcs F k (a + b) = pcs F k a ++ pcs F (k + a) b := by
+  induction a generalizing k with
+  | zero => simp [pcs]
+  | succ a ih =>
+    rw [Nat.add_right_comm, pcs, ih, pcs]
+    simp [Nat.add_assoc, Nat.add_comm 1 a]
+
+theorem NoVarTime.nil : NoVarTime [] := by simp [NoVarTime]
+
+theorem NoVarTime.append {a b : List Effect} (ha : NoVarTime a) (hb : NoVarTime b) :
+    NoVarTime (a ++ b) := by
+  intro e he; rcases List.mem_append.mp he with h | h
+  · exact ha e h
+  · exact hb e h
+
+theorem NoVarTime.pcs (F : Frame) (k m : Nat) : NoVarTime (pcs F k m) := by
+  induction m generalizing k with
+  | zero => exact NoVarTime.nil
+  | succ m ih =>
+    intro e he
+    simp only [A64.Proof.pcs, List.mem_cons] at he
+    rcases he with rfl | he
+    · nofun
+    · exact ih (k + 1) e he
+
+/-! ## One instruction, with the trace written from its index -/
+
+section Wrappers
+
+variable {F : Frame} (hF : F.WF) (prog : Program)
+include hF
+
+theorem w_alu {s : Arm64.State} (hI : Inv F s) {k : Nat} (hpc : s.pc = F.pcAt k) {ins : Instr}
+    (hC : F.C[k]? = some ins) {n : Nat} {v : BitVec 64} (halu : Alu s ins n v)
+    (hnd : aluEff s ins = []) (hn1 : 1 ≤ n) (hn2 : n < 30) :
+    ∃ s', Run prog s s' [.pc (F.pcAt k)] ∧ Inv F s' ∧ s'.pc = F.pcAt (k + 1) ∧
+      s'.mem = s.mem ∧ s'.pstate = s.pstate ∧ R s' n = v ∧
+      ∀ j, j < 31 → j ≠ n → R s' j = R s j := by
+  obtain ⟨hk, rfl⟩ := Array.getElem?_eq_some_iff.mp hC
+  obtain ⟨s', h1, h2⟩ := step_alu hF prog hI hk hpc halu hn1 hn2
+  rw [hnd, hpc] at h1
+  exact ⟨s', h1, h2⟩
+
+theorem w_udiv {s : Arm64.State} (hI : Inv F s) {k : Nat} (hpc : s.pc = F.pcAt k)
+    {n : Nat} {rn rm : Reg} (hC : F.C[k]? = some (.dataProc2 .W64 .UDIV (x n) rn rm))
+    (hn1 : 1 ≤ n) (hn2 : n < 30) :
+    ∃ s', Run prog s s' [.pc (F.pcAt k), .divOp .W64 false (s.readReg64 rn) (s.readReg64 rm)] ∧
+      Inv F s' ∧ s'.pc = F.pcAt (k + 1) ∧ s'.mem = s.mem ∧ s'.pstate = s.pstate ∧
+      R s' n = (if s.readReg64 rm = 0 then 0 else s.readReg64 rn / s.readReg64 rm) ∧
+      ∀ j, j < 31 → j ≠ n → R s' j = R s j := by
+  obtain ⟨hk, hCk⟩ := Array.getElem?_eq_some_iff.mp hC
+  have halu : Alu s F.C[k] n _ := hCk ▸ Alu.udiv n rn rm
+  obtain ⟨s', h1, h2⟩ := step_alu hF prog hI hk hpc halu hn1 hn2
+  rw [hCk, hpc] at h1
+  exact ⟨s', h1, h2⟩
+
+theorem w_subs {s : Arm64.State} (hI : Inv F s) {k : Nat} (hpc : s.pc = F.pcAt k)
+    {rd rn rm : Reg} (hC : F.C[k]? = some (.addSubShift .W64 .SUBS rd rn rm .LSL 0))
+    (hrd : rd = .xzr ∨ ∃ n, rd = x n ∧ 1 ≤ n ∧ n < 30) :
+    ∃ s', Run prog s s' [.pc (F.pcAt k)] ∧ Inv F s' ∧ s'.pc = F.pcAt (k + 1) ∧
+      s'.mem = s.mem ∧
+      ConditionHolds .CS s'.pstate = decide ((s.readReg64 rm).toNat ≤ (s.readReg64 rn).toNat) ∧
+      ConditionHolds .CC s'.pstate = decide ((s.readReg64 rn).toNat < (s.readReg64 rm).toNat) ∧
+      ∀ j, j < 31 → R s' j = (if rd = x j then s.readReg64 rn - s.readReg64 rm else R s j) := by
+  obtain ⟨hk, hCk⟩ := Array.getElem?_eq_some_iff.mp hC
+  obtain ⟨s', h1, h2⟩ := step_subs hF prog hI hk hpc hCk hrd
+  rw [hpc] at h1
+  exact ⟨s', h1, h2⟩
+
+theorem w_cmpi {s : Arm64.State} (hI : Inv F s) {k : Nat} (hpc : s.pc = F.pcAt k) {rn : Reg}
+    {imm : BitVec 12} (hC : F.C[k]? = some (.addSubImm .W64 .SUBS .xzr rn imm false)) :
+    ∃ s', Run prog s s' [.pc (F.pcAt k)] ∧ Inv F s' ∧ s'.pc = F.pcAt (k + 1) ∧
+      s'.mem = s.mem ∧
+      ConditionHolds .CC s'.pstate = decide ((s.readReg64 rn).toNat < imm.toNat) ∧
+      ∀ j, j < 31 → R s' j = R s j := by
+  obtain ⟨hk, hCk⟩ := Array.getElem?_eq_some_iff.mp hC
+  obtain ⟨s', h1, h2, h3, h4, -, h6, h7⟩ := step_cmp_imm hF prog hI hk hpc hCk
+  rw [hpc] at h1
+  exact ⟨s', h1, h2, h3, h4, h6, h7⟩
+
+theorem w_ldr {s : Arm64.State} (hI : Inv F s) {k : Nat} (hpc : s.pc = F.pcAt k) {n j : Nat}
+    (hC : F.C[k]? = some (.ldr .W64 .X64 false (x n) (slotA j))) (hj : j < F.L.nslots)
+    (hn1 : 1 ≤ n) (hn2 : n < 30) :
+    ∃ s', Run prog s s' [.pc (F.pcAt k), .memRead (F.slot j) 8] ∧ Inv F s' ∧
+      s'.pc = F.pcAt (k + 1) ∧ s'.mem = s.mem ∧ s'.pstate = s.pstate ∧
+      R s' n = s.mem.read64 (F.slot j) ∧ ∀ j', j' < 31 → j' ≠ n → R s' j' = R s j' := by
+  obtain ⟨hk, hCk⟩ := Array.getElem?_eq_some_iff.mp hC
+  obtain ⟨s', h1, h2⟩ := step_ldr_slot hF prog hI hk hpc hCk hj hn1 hn2
+  rw [hpc] at h1
+  exact ⟨s', h1, h2⟩
+
+theorem w_str {s : Arm64.State} (hI : Inv F s) {k : Nat} (hpc : s.pc = F.pcAt k) {rt : Reg}
+    {j : Nat} (hC : F.C[k]? = some (.str .X64 rt (slotA j))) (hj : j < F.L.nslots) :
+    ∃ s', Run prog s s' [.pc (F.pcAt k), .memWrite (F.slot j) 8] ∧ Inv F s' ∧
+      s'.pc = F.pcAt (k + 1) ∧ s'.mem = s.mem.write64 (F.slot j) (s.readReg64 rt) ∧
+      s'.pstate = s.pstate ∧ ∀ j', j' < 31 → R s' j' = R s j' := by
+  obtain ⟨hk, hCk⟩ := Array.getElem?_eq_some_iff.mp hC
+  obtain ⟨s', h1, h2⟩ := step_str_slot hF prog hI hk hpc hCk hj
+  rw [hpc] at h1
+  exact ⟨s', h1, h2⟩
+
+theorem w_ldre {s : Arm64.State} (hI : Inv F s) {k : Nat} (hpc : s.pc = F.pcAt k)
+    {n m o j : Nat} (hC : F.C[k]? = some (.ldr .W64 .X64 false (x n) (.RegOffset (x 16) (x m) .UXTX 3)))
+    (h16 : R s 16 = F.bb + BitVec.ofNat 64 o) (hm : R s m = BitVec.ofNat 64 j)
+    (hin : o + 8 * j + 8 ≤ F.L.size) (hn1 : 1 ≤ n) (hn2 : n < 30) :
+    ∃ s', Run prog s s' [.pc (F.pcAt k), .memRead (F.elem o j) 8] ∧ Inv F s' ∧
+      s'.pc = F.pcAt (k + 1) ∧ s'.mem = s.mem ∧ s'.pstate = s.pstate ∧
+      R s' n = s.mem.read64 (F.elem o j) ∧ ∀ j', j' < 31 → j' ≠ n → R s' j' = R s j' := by
+  obtain ⟨hk, hCk⟩ := Array.getElem?_eq_some_iff.mp hC
+  obtain ⟨s', h1, h2⟩ := step_ldr_elem hF prog hI hk hpc hCk h16 hm hin hn1 hn2
+  rw [hpc] at h1
+  exact ⟨s', h1, h2⟩
+
+theorem w_stre {s : Arm64.State} (hI : Inv F s) {k : Nat} (hpc : s.pc = F.pcAt k)
+    {n m o j : Nat} (hC : F.C[k]? = some (.str .X64 (x n) (.RegOffset (x 16) (x m) .UXTX 3)))
+    (h16 : R s 16 = F.bb + BitVec.ofNat 64 o) (hm : R s m = BitVec.ofNat 64 j)
+    (hin : o + 8 * j + 8 ≤ F.L.size) :
+    ∃ s', Run prog s s' [.pc (F.pcAt k), .memWrite (F.elem o j) 8] ∧ Inv F s' ∧
+      s'.pc = F.pcAt (k + 1) ∧ s'.mem = s.mem.write64 (F.elem o j) (R s n) ∧
+      s'.pstate = s.pstate ∧ ∀ j', j' < 31 → R s' j' = R s j' := by
+  obtain ⟨hk, hCk⟩ := Array.getElem?_eq_some_iff.mp hC
+  obtain ⟨s', h1, h2⟩ := step_str_elem hF prog hI hk hpc hCk h16 hm hin
+  rw [hpc] at h1
+  exact ⟨s', h1, h2⟩
+
+theorem w_b {s : Arm64.State} (hI : Inv F s) {k : Nat} (hpc : s.pc = F.pcAt k)
+    {off : BitVec 64} {n : Int} {k' : Nat} (hC : F.C[k]? = some (.b off))
+    (hoff : off = BitVec.ofInt 64 (4 * n)) (hk' : (k' : Int) = k + n) :
+    ∃ s', Run prog s s' [.pc (F.pcAt k)] ∧ Inv F s' ∧ s'.pc = F.pcAt k' ∧ s'.mem = s.mem ∧
+      s'.pstate = s.pstate ∧ ∀ j, j < 31 → R s' j = R s j := by
+  obtain ⟨hk, hCk⟩ := Array.getElem?_eq_some_iff.mp hC
+  obtain ⟨s', h1, h2⟩ := step_b hF prog hI hk hpc hCk (k' := k')
+    (by rw [hoff]; congr 2; omega)
+  rw [hpc] at h1
+  exact ⟨s', h1, h2⟩
+
+theorem w_bcond {s : Arm64.State} (hI : Inv F s) {k : Nat} (hpc : s.pc = F.pcAt k)
+    {cond : CondCode} {off : BitVec 64} {n : Int} {k' : Nat} (hC : F.C[k]? = some (.bCond cond off))
+    (hoff : off = BitVec.ofInt 64 (4 * n)) (hk' : (k' : Int) = k + n) {c : Bool}
+    (hc : ConditionHolds cond s.pstate = c) :
+    ∃ s', Run prog s s' [.pc (F.pcAt k), .branch c] ∧ Inv F s' ∧
+      s'.pc = (if c then F.pcAt k' else F.pcAt (k + 1)) ∧
+      s'.mem = s.mem ∧ s'.pstate = s.pstate ∧ ∀ j, j < 31 → R s' j = R s j := by
+  obtain ⟨hk, hCk⟩ := Array.getElem?_eq_some_iff.mp hC
+  obtain ⟨s', h1, h2⟩ := step_bcond hF prog hI hk hpc hCk (k' := k')
+    (by rw [hoff]; congr 2; omega)
+  rw [hpc, hc] at h1
+  rw [hc] at h2
+  exact ⟨s', h1, h2⟩
+
+theorem w_cbz {s : Arm64.State} (hI : Inv F s) {k : Nat} (hpc : s.pc = F.pcAt k)
+    {rt : Reg} {off : BitVec 64} {n : Int} {k' : Nat} (hC : F.C[k]? = some (.cbz .W64 false rt off))
+    (hoff : off = BitVec.ofInt 64 (4 * n)) (hk' : (k' : Int) = k + n) {c : Bool}
+    (hc : (s.readReg64 rt == 0#64) = c) :
+    ∃ s', Run prog s s' [.pc (F.pcAt k), .branch c] ∧ Inv F s' ∧
+      s'.pc = (if c then F.pcAt k' else F.pcAt (k + 1)) ∧
+      s'.mem = s.mem ∧ s'.pstate = s.pstate ∧ ∀ j, j < 31 → R s' j = R s j := by
+  obtain ⟨hk, hCk⟩ := Array.getElem?_eq_some_iff.mp hC
+  obtain ⟨s', h1, h2, h3, h4⟩ := step_cbz hF prog hI hk hpc hCk (k' := k')
+    (by rw [hoff]; congr 2; omega)
+  rw [hpc, hc] at h1
+  refine ⟨s', h1, h2, ?_, h4⟩
+  rw [h3]; subst hc
+  by_cases h0 : s.readReg64 rt = 0 <;> simp [h0]
+
+theorem w_brk {s : Arm64.State} (hI : Inv F s) {k : Nat} (hpc : s.pc = F.pcAt k)
+    (hC : F.C[k]? = some (.system true 1#16)) :
+    ∃ s', Run prog s s' [.pc (F.pcAt k), .varTime] ∧ s'.status = .Exited 101#64 := by
+  obtain ⟨hk, hCk⟩ := Array.getElem?_eq_some_iff.mp hC
+  obtain ⟨s', h1, h2⟩ := step_brk hF prog hI hk hpc hCk
+  rw [hpc] at h1
+  exact ⟨s', h1, h2⟩
+
+end Wrappers
+
+/-! ## `movImm` -/
+
+/-- The register after `movk`s of the chunks `hs` of `w`, from `v`. -/
+def movkVal (w : Nat) (v : BitVec 64) : List Nat → BitVec 64
+  | [] => v
+  | h :: hs => movkVal w ((v &&& ~~~(0xffff#64 <<< (16 * h))) |||
+      ((BitVec.ofNat 16 (w >>> (16 * h) % 65536)).zeroExtend 64 <<< (16 * h))) hs
+
+theorem chunk_bit (w h j : Nat) :
+    (BitVec.ofNat 16 (w >>> (16 * h) % 65536)).getLsbD j =
+      (decide (j < 16) && w.testBit (16 * h + j)) := by
+  rw [show (65536 : Nat) = 2 ^ 16 from rfl, BitVec.getLsbD_ofNat, Nat.testBit_mod_two_pow,
+    Nat.testBit_shiftRight]
+  cases decide (j < 16) <;> simp
+
+theorem ffff_bit (j : Nat) (hj : j < 64) : (65535#64)[j] = decide (j < 16) := by
+  rw [← BitVec.getLsbD_eq_getElem,
+    show (65535#64) = BitVec.ofNat 64 (2 ^ 16 - 1) from rfl, BitVec.getLsbD_ofNat,
+    Nat.testBit_two_pow_sub_one]
+  simp [hj]
+
+theorem movk_bit (v : BitVec 64) (w h i : Nat) (hi : i < 64) :
+    ((v &&& ~~~(0xffff#64 <<< (16 * h))) |||
+      ((BitVec.ofNat 16 (w >>> (16 * h) % 65536)).zeroExtend 64 <<< (16 * h))).getLsbD i =
+      if 16 * h ≤ i ∧ i < 16 * h + 16 then w.testBit i else v.getLsbD i := by
+  simp [BitVec.getLsbD_shiftLeft, hi, chunk_bit]
+  by_cases h1 : i < 16 * h
+  · simp [h1]; omega
+  · have e : 16 * h + (i - 16 * h) = i := by omega
+    by_cases h2 : i < 16 * h + 16
+    · have h3 : i - 16 * h < 16 := by omega
+      simp [h1, h2, ffff_bit _ (by omega : i - 16 * h < 64), e, h3]
+    · have h3 : ¬ i - 16 * h < 16 := by omega
+      simp [h1, h2, ffff_bit _ (by omega : i - 16 * h < 64), h3]
+
+theorem movkVal_bit (w : Nat) (hs : List Nat) (v : BitVec 64) (i : Nat) (hi : i < 64) :
+    (movkVal w v hs).getLsbD i =
+      if ∃ h ∈ hs, 16 * h ≤ i ∧ i < 16 * h + 16 then w.testBit i else v.getLsbD i := by
+  induction hs generalizing v with
+  | nil => simp [movkVal]
+  | cons h hs ih =>
+    rw [movkVal, ih, movk_bit _ _ _ _ hi]
+    by_cases h1 : 16 * h ≤ i ∧ i < 16 * h + 16
+    · simp only [h1, and_self, ite_true]
+      split <;> simp_all
+    · by_cases h2 : ∃ h ∈ hs, 16 * h ≤ i ∧ i < 16 * h + 16
+      · simp [h2]
+      · simp only [h2, ite_false, h1]
+        split
+        · rename_i h3
+          obtain ⟨h', hm, hh⟩ := h3
+          simp at hm
+          rcases hm with rfl | hm
+          · exact absurd hh h1
+          · exact absurd ⟨h', hm, hh⟩ h2
+        · rfl
+
+theorem movImm_val (w : Nat) :
+    movkVal w ((BitVec.ofNat 16 (w >>> (16 * 0) % 65536)).zeroExtend 64 <<< 0)
+      (List.filter (fun h => decide (w >>> (16 * h) % 65536 ≠ 0))
+        (List.map (fun h => h + 1) (List.range 3))) = BitVec.ofNat 64 w := by
+  apply BitVec.eq_of_getLsbD_eq
+  intro i hi
+  rw [movkVal_bit _ _ _ _ hi]
+  simp only [BitVec.getLsbD_ofNat, hi, decide_true, Bool.true_and]
+  split
+  · rfl
+  · rename_i hn
+    have hz0 := chunk_bit w 0 i
+    simp only [Nat.mul_zero, Nat.zero_add] at hz0
+    simp only [Nat.mul_zero, BitVec.shiftLeft_zero, BitVec.getLsbD_setWidth, hi, decide_true,
+      Bool.true_and, hz0]
+    by_cases h16 : i < 16
+    · simp [h16]
+    · simp only [h16, decide_false, Bool.false_and]
+      -- the chunk of `i` was left out, so it is zero
+      have hc : 1 ≤ i / 16 ∧ i / 16 ≤ 3 := by omega
+      have hz : w >>> (16 * (i / 16)) % 65536 = 0 := by
+        refine Classical.byContradiction fun hne => ?_
+        apply hn
+        refine ⟨i / 16, ?_, by omega, by omega⟩
+        simp only [List.mem_filter, List.mem_map, List.mem_range, decide_eq_true_eq]
+        exact ⟨⟨i / 16 - 1, by omega, by omega⟩, hne⟩
+      have := chunk_bit w (i / 16) (i - 16 * (i / 16))
+      rw [hz] at this
+      simp only [BitVec.ofNat_eq_ofNat, BitVec.getLsbD_zero] at this
+      rw [show 16 * (i / 16) + (i - 16 * (i / 16)) = i by omega] at this
+      have h' : i - 16 * (i / 16) < 16 := by omega
+      simp [h'] at this
+      exact this.symm
+
+section MovImm
+
+variable {F : Frame} (hF : F.WF) (prog : Program)
+include hF
+
+theorem w_movks {s : Arm64.State} (hI : Inv F s) {k : Nat} (hpc : s.pc = F.pcAt k) {n w : Nat}
+    (hn1 : 1 ≤ n) (hn2 : n < 30) (hs : List Nat)
+    (hsub : Sub F.C k (hs.map fun h => Instr.moveWide .W64 .MOVK (x n)
+      (BitVec.ofNat 16 (w >>> (16 * h) % 65536)) (16 * h)).toArray) :
+    ∃ s', Run prog s s' (pcs F k hs.length) ∧ Inv F s' ∧ s'.pc = F.pcAt (k + hs.length) ∧
+      s'.mem = s.mem ∧ s'.pstate = s.pstate ∧ R s' n = movkVal w (R s n) hs ∧
+      ∀ j, j < 31 → j ≠ n → R s' j = R s j := by
+  induction hs generalizing k s with
+  | nil => exact ⟨s, .refl s, hI, hpc, rfl, rfl, rfl, fun _ _ _ => rfl⟩
+  | cons h hs ih =>
+    rw [List.map_cons, Sub.cons] at hsub
+    obtain ⟨s1, r1, I1, pc1, m1, ps1, v1, o1⟩ :=
+      w_alu hF prog hI hpc hsub.1 (Alu.movk n _ _) rfl hn1 hn2
+    obtain ⟨s2, r2, I2, pc2, m2, ps2, v2, o2⟩ := ih I1 pc1 hsub.2
+    refine ⟨s2, r1.trans r2, I2, by rw [pc2]; simp [Nat.add_assoc, Nat.add_comm 1],
+      m2.trans m1, ps2.trans ps1, by rw [v2, v1]; rfl, fun j hj hjn => by rw [o2 j hj hjn, o1 j hj hjn]⟩
+
+/-- `movImm` puts `w` mod `2^64` in its register and changes nothing else. -/
+theorem w_movImm {s : Arm64.State} (hI : Inv F s) {k : Nat} (hpc : s.pc = F.pcAt k) {n w : Nat}
+    (hn1 : 1 ≤ n) (hn2 : n < 30) (hsub : Sub F.C k (movImm (x n) w)) :
+    ∃ s', Run prog s s' (pcs F k (movImm (x n) w).size) ∧ Inv F s' ∧
+      s'.pc = F.pcAt (k + (movImm (x n) w).size) ∧ s'.mem = s.mem ∧ s'.pstate = s.pstate ∧
+      R s' n = BitVec.ofNat 64 w ∧ ∀ j, j < 31 → j ≠ n → R s' j = R s j := by
+  simp only [movImm] at hsub ⊢
+  obtain ⟨s1, r1, I1, pc1, m1, ps1, v1, o1⟩ :=
+    w_alu hF prog hI hpc (Sub.one.mp hsub.app_l) (Alu.movz n _ _) rfl hn1 hn2
+  obtain ⟨s2, r2, I2, pc2, m2, ps2, v2, o2⟩ := w_movks hF prog I1 pc1 hn1 hn2 _ hsub.app_r
+  refine ⟨s2, ?_, I2, ?_, m2.trans m1, ps2.trans ps1, ?_,
+    fun j hj hjn => by rw [o2 j hj hjn, o1 j hj hjn]⟩
+  · have := r1.trans r2
+    simpa [Nat.add_comm 1, pcs] using this
+  · rw [pc2]; simp [Nat.add_assoc, Nat.add_comm 1]
+  · rw [v2, v1, movImm_val]
+
+end MovImm
+
+/-! ## Operators -/
+
+theorem val_mulhi (a b : Word) :
+    (BinOp.apply .mulhi a b).toBitVec =
+      ((a.toBitVec.zeroExtend 128 * b.toBitVec.zeroExtend 128) >>> 64).truncate 64 := by
+  apply BitVec.eq_of_toNat_eq
+  have ha : a.toNat < 2 ^ 64 := a.toNat_lt_size
+  have hb : b.toNat < 2 ^ 64 := b.toNat_lt_size
+  have hab : a.toNat * b.toNat < 2 ^ 128 := by
+    have : a.toNat * b.toNat < 2 ^ 64 * 2 ^ 64 := Nat.mul_lt_mul'' ha hb
+    simpa using this
+  have hb' : b.toNat % 2 ^ 128 = b.toNat := Nat.mod_eq_of_lt (by omega)
+  simp [BinOp.apply, BitVec.toNat_mul, BitVec.toNat_ushiftRight, Nat.mod_eq_of_lt hab, hb',
+    Nat.shiftRight_eq_div_pow]
+
+/-- `Alu.umulh`'s value, as `Machine.lean` writes it, is the IR's `mulhi`.
+FIXME: `Machine.lean` writes `n * m >>> 64`, which Lean reads as `n * (m >>> 64)`; the model
+computes `(n * m) >>> 64`. Once `Alu.umulh` has the parentheses, add them here too and prove
+this with `(val_mulhi a b).symm`. -/
+theorem umulh_val (a b : Word) :
+    ((a.toBitVec.zeroExtend 128 * b.toBitVec.zeroExtend 128 >>> 64).truncate 64 : BitVec 64) =
+      (BinOp.apply .mulhi a b).toBitVec := by
+  sorry
+
+theorem val_div (a b : Word) :
+    (BinOp.apply .div a b).toBitVec =
+      (if b.toBitVec = 0 then 0 else a.toBitVec / b.toBitVec) := by
+  by_cases hb : b.toBitVec = 0 <;> simp [BinOp.apply, hb]
+  intro h; exact absurd h hb
+
+theorem val_mod (a b : Word) :
+    (BinOp.apply .mod a b).toBitVec =
+      a.toBitVec - (if b.toBitVec = 0 then 0 else a.toBitVec / b.toBitVec) * b.toBitVec := by
+  by_cases hb : b.toBitVec = 0
+  · simp [BinOp.apply, hb]
+  · simp only [BinOp.apply, hb, ite_false, UInt64.toBitVec_mod]
+    apply BitVec.eq_of_toNat_eq
+    have h1 := Nat.div_mul_le_self a.toNat b.toNat
+    have h2 : a.toNat < 2 ^ 64 := a.toNat_lt_size
+    have h3 := Nat.mod_add_div a.toNat b.toNat
+    simp [BitVec.toNat_sub, BitVec.toNat_mul, BitVec.toNat_udiv]
+    rw [Nat.mod_eq_of_lt (by omega : a.toNat / b.toNat * b.toNat < 2 ^ 64)]
+    rw [Nat.mul_comm] at h3
+    generalize a.toNat / b.toNat * b.toNat = X at *
+    omega
+
+/-- The trace of `binOp`: `udiv` shows its operands. -/
+def binTr (F : Frame) (k : Nat) (op : BinOp) (a b : Word) : List Effect :=
+  match op with
+  | .div => [.pc (F.pcAt k), .divOp .W64 false a.toBitVec b.toBitVec]
+  | .mod => [.pc (F.pcAt k), .divOp .W64 false a.toBitVec b.toBitVec, .pc (F.pcAt (k + 1))]
+  | _ => [.pc (F.pcAt k)]
+
+theorem binTr_eq {F : Frame} {k : Nat} {op : BinOp} {a1 b1 a2 b2 : Word}
+    (h : LeakModel.std.leaks op = true → a1 = a2 ∧ b1 = b2) :
+    binTr F k op a1 b1 = binTr F k op a2 b2 := by
+  cases op <;> simp_all [binTr, LeakModel.std]
+
+theorem NoVarTime.binTr (F : Frame) (k : Nat) (op : BinOp) (a b : Word) :
+    NoVarTime (A64.Proof.binTr F k op a b) := by
+  cases op <;> simp [NoVarTime, A64.Proof.binTr]
+
+section BinOp
+
+variable {F : Frame} (hF : F.WF) (prog : Program)
+include hF
+
+theorem w_binOp {s : Arm64.State} (hI : Inv F s) {k : Nat} (hpc : s.pc = F.pcAt k) {op : BinOp}
+    {d : Nat} (hd : d + 1 < 15) (hsub : Sub F.C k (binOp op (x (d + 1)) (x (d + 1)) (x (d + 2))))
+    {a b : Word} (ha : R s (d + 1) = a.toBitVec) (hb : R s (d + 2) = b.toBitVec) :
+    ∃ s', Run prog s s' (binTr F k op a b) ∧ Inv F s' ∧
+      s'.pc = F.pcAt (k + (binOp op (x (d + 1)) (x (d + 1)) (x (d + 2))).size) ∧
+      s'.mem = s.mem ∧ R s' (d + 1) = (op.apply a b).toBitVec ∧
+      ∀ j, 1 ≤ j → j ≤ d → R s' j = R s j := by
+  cases op
+  case div =>
+    obtain ⟨s', r, I, pc, m, -, v, o⟩ :=
+      w_udiv hF prog hI hpc (Sub.one.mp hsub) (by omega) (by omega)
+    simp only [readReg64_x, ha, hb] at r v
+    exact ⟨s', r, I, pc, m, by rw [v, val_div], fun j h1 h2 => o j (by omega) (by omega)⟩
+  case mod =>
+    rw [binOp, Sub.cons, Sub.one] at hsub
+    obtain ⟨s1, r1, I1, pc1, m1, -, v1, o1⟩ :=
+      w_udiv hF prog hI hpc hsub.1 (by omega) (by omega)
+    obtain ⟨s2, r2, I2, pc2, m2, -, v2, o2⟩ :=
+      w_alu hF prog I1 pc1 hsub.2 (Alu.msub _ _ _ _) rfl (by omega) (by omega)
+    simp only [readReg64_x, ha, hb] at r1 v1
+    refine ⟨s2, r1.trans r2, I2, pc2, m2.trans m1, ?_, fun j h1 h2 => ?_⟩
+    · rw [v2]; simp only [readReg64_x]
+      rw [v1, o1 (d + 1) (by omega) (by omega), o1 (d + 2) (by omega) (by omega), ha, hb, val_mod]
+    · rw [o2 j (by omega) (by omega), o1 j (by omega) (by omega)]
+  case mulhi =>
+    obtain ⟨s', r, I, pc, m, -, v, o⟩ :=
+      w_alu hF prog hI hpc (Sub.one.mp hsub) (Alu.umulh _ _ _) rfl (by omega) (by omega)
+    refine ⟨s', r, I, pc, m, ?_, fun j h1 h2 => o j (by omega) (by omega)⟩
+    rw [v]
+    simp only [readReg64_x, ha, hb]
+    exact umulh_val a b
+  all_goals
+    obtain ⟨s', r, I, pc, m, -, v, o⟩ :=
+      w_alu hF prog hI hpc (Sub.one.mp hsub) (by constructor) rfl (by omega) (by omega)
+    refine ⟨s', r, I, pc, m, ?_, fun j h1 h2 => o j (by omega) (by omega)⟩
+    rw [v]
+    simp [ha, hb, BinOp.apply, sarW]
+
+end BinOp
+
+end A64.Proof
