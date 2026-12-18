@@ -1055,6 +1055,15 @@ and record the commit, the license, build time and disk.
 
 Would show it wrong: the pinned packages do not build with v4.36.0, or need more than Lean core.
 
+Result: holds. `spec/a64` at 11d04bf: `fetch.py` takes `asm-core` and `arm64` at d0650dd as a
+shallow, sparse checkout (4 MB, 133 files, each checked against `model.lock.json`). Record
+`bench/results/2026-12-18-a64-model.json` (b142e1f): a clean export of 11d04bf builds in 102.8 s
+(421 jobs, 148 MB of build output) on 4 cores, and `A64.Smoke.decodes`, the kernel's check that
+the model's decoder accepts the 18 words `llvm-mc` gives for the instructions the emitter will
+use, rests on the three standard axioms. The model also classifies each instruction against
+Arm's `FEAT_DIT` list (`Arm64/Trusted/Linux/Effects.lean`) and has a constant-time vocabulary for
+subroutines (`Specs/Dsl/Ct.lean`), which 13.3 can state its theorem in.
+
 ### 13.2 An emitter from the IR to ARM64
 
 `CT/EmitA64.lean`: IR programs to machine-code bytes and a listing. Arrays and variables live in a
