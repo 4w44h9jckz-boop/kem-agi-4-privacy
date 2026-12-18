@@ -1227,4 +1227,64 @@ theorem loop_iter {i : Var} {body : Stmt} {depth T si : Nat} {cb : Array Instr} 
 
 end Loop
 
+/-! ## `while` loops -/
+
+section Whl
+
+variable {F : Frame} (hF : F.WF) (prog : Program)
+include hF
+
+theorem whl_init {s : Arm64.State} (hI : Inv F s) {k : Nat} (hpc : s.pc = F.pcAt k) {h fuel : Nat}
+    (hh : h < F.L.nslots) (hsub : Sub F.C k (whlInit h fuel)) :
+    ∃ s', Run prog s s' (pcs F k (movImm (x 1) fuel).size ++
+      [.pc (F.pcAt (k + (movImm (x 1) fuel).size)), .memWrite (F.slot h) 8]) ∧ Inv F s' ∧
+      s'.pc = F.pcAt (k + (movImm (x 1) fuel).size + 1) ∧
+      s'.mem = s.mem.write64 (F.slot h) (BitVec.ofNat 64 fuel) := by
+  unfold whlInit at hsub
+  obtain ⟨s1, r1, I1, p1, m1, -, v1, -⟩ := w_movImm hF prog hI hpc (by omega) (by omega) hsub.push_l
+  obtain ⟨s2, r2, I2, p2, m2, -, -⟩ := w_str hF prog I1 p1 hsub.push_r hh
+  exact ⟨s2, r1.trans r2, I2, p2, by rw [m2, m1, readReg64_x, v1]⟩
+
+theorem whl_check {s : Arm64.State} (hI : Inv F s) {T : Nat} (hpc : s.pc = F.pcAt T)
+    {h nc nb : Nat} (hh : h < F.L.nslots) (hsub : Sub F.C T (whlTop h nc nb)) {f : Nat}
+    (hf : f < 2 ^ 64) (hs : s.mem.read64 (F.slot h) = BitVec.ofNat 64 f) :
+    ∃ s', Run prog s s' ([.pc (F.pcAt T), .memRead (F.slot h) 8] ++
+      [.pc (F.pcAt (T + 1)), .branch (decide (f = 0))]) ∧ Inv F s' ∧
+      s'.pc = (if f = 0 then F.pcAt (T + 4 + nc + 1 + nb + 1) else F.pcAt (T + 1 + 1)) ∧
+      s'.mem = s.mem ∧ R s' 1 = BitVec.ofNat 64 f := by
+  rw [whlTop, Sub.cons, Sub.cons, Sub.cons, Sub.one] at hsub
+  obtain ⟨c1, c2, -, -⟩ := hsub
+  obtain ⟨s1, r1, I1, p1, m1, -, v1, -⟩ := w_ldr hF prog hI hpc c1 hh (by omega) (by omega)
+  have hz : (s1.readReg64 (x 1) == 0#64) = decide (f = 0) := by
+    rw [readReg64_x, v1, hs]
+    by_cases h0 : f = 0
+    · simp [h0]
+    · have : BitVec.ofNat 64 f ≠ 0#64 := by
+        intro he; have := congrArg BitVec.toNat he; simp [Nat.mod_eq_of_lt hf] at this; omega
+      simp [h0, this]
+  obtain ⟨s2, r2, I2, p2, m2, -, o2⟩ := w_cbz hF prog I1 p1 c2 rfl
+    (k' := T + 4 + nc + 1 + nb + 1) (by omega) hz
+  refine ⟨s2, r1.trans r2, I2, by rw [p2]; simp only [decide_eq_true_eq], by rw [m2, m1], ?_⟩
+  rw [o2 1 (by omega), v1, hs]
+
+theorem whl_dec {s : Arm64.State} (hI : Inv F s) {T : Nat} (hpc : s.pc = F.pcAt (T + 1 + 1))
+    {h nc nb : Nat} (hh : h < F.L.nslots) (hsub : Sub F.C T (whlTop h nc nb)) {f : Nat}
+    (h1 : R s 1 = BitVec.ofNat 64 (f + 1)) :
+    ∃ s', Run prog s s' ([.pc (F.pcAt (T + 1 + 1))] ++
+      [.pc (F.pcAt (T + 1 + 1 + 1)), .memWrite (F.slot h) 8]) ∧ Inv F s' ∧
+      s'.pc = F.pcAt (T + 4) ∧ s'.mem = s.mem.write64 (F.slot h) (BitVec.ofNat 64 f) := by
+  rw [whlTop, Sub.cons, Sub.cons, Sub.cons, Sub.one] at hsub
+  obtain ⟨-, -, c3, c4⟩ := hsub
+  obtain ⟨s1, r1, I1, p1, m1, -, v1, -⟩ :=
+    w_alu hF prog hI hpc c3 (Alu.subImm _ _ _) rfl (by omega) (by omega)
+  obtain ⟨s2, r2, I2, p2, m2, -, -⟩ := w_str hF prog I1 p1 c4 hh
+  refine ⟨s2, r1.trans r2, I2, p2, ?_⟩
+  rw [m2, m1, readReg64_x, v1, readReg64_x, h1]
+  congr 1
+  apply BitVec.eq_of_toNat_eq
+  simp [BitVec.toNat_sub]
+  omega
+
+end Whl
+
 end A64.Proof
