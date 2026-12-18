@@ -38,6 +38,8 @@ RECORDS = {
     # the emitter's proof (13.3) and the clang function's (13.6) import spec/kem's correctness proofs
     "2026-12-18-a64-emit-2.json": ["spec/a64", ":(exclude)*.md", "spec/kem/CT", "spec/kem/KemImpl",
                                    "spec/kem/KemSpec", "spec/kem/KemCheck/EmitC.lean", "spec/kem/lakefile.lean"],
+    "2026-12-18-a64-qemu.json": ["spec/a64", ":(exclude)*.md", "spec/kem/CT", "spec/kem/KemImpl",
+                                 "spec/kem/KemSpec", "spec/kem/rust", ":(exclude)spec/kem/rust/*.md"],
     "2026-12-17-lean-spec-check-2.json": ["spec/lean", "spec/vcvio", ":(exclude)*.md"],
     "2026-12-17-kem-ct-families.json": ["spec/kem", ":(exclude)*.md", ":(exclude)spec/kem/analysis",
                                         ":(exclude)spec/kem/check.py", ":(exclude)spec/kem/rust"],

@@ -97,7 +97,31 @@ not compile, and a store past a capacity stops the machine at `brk #1`.
 The 32 programs do not run under the model here. Its memory is a function, and each store wraps
 the previous one, so each step gets slower as the run goes on, and a run's time grows with the
 square of its stores. Lemmas that say what each instruction does to memory would let the runner
-keep memory flat, and 13.3 needs them anyway. Whole programs run under `qemu-aarch64` in 13.4.
+keep memory flat, and 13.3 needs them anyway. Whole programs run under `qemu-aarch64` instead.
+
+`qemu.py` links each ML-KEM and X-Wing program with `stub.s`, a start-up stub with no libc, and
+runs it under `qemu-aarch64` 8.2.2 on liboqs 0.16.0's, NIST ACVP's and X-Wing draft-06's vectors
+(PLAN 13.4). Every vector gives the expected outputs: 28, 28 and 16 for each ML-KEM parameter
+set's key generation, encapsulation and decapsulation, and 3 for each of X-Wing's
+(`bench/results/2026-12-18-a64-qemu.json`, at ac24590). Times per call under qemu, median of 5
+runs of 100 calls, next to `spec/kem/rust`'s crate built for `aarch64-unknown-linux-musl` under
+the same qemu:
+
+| program | emitted (µs) | Rust crate (µs) | ratio |
+|---|---|---|---|
+| ML-KEM-768 keygen | 2,796.5 | 678.9 | 4.12 |
+| ML-KEM-768 encaps | 2,768.1 | 697.3 | 3.97 |
+| ML-KEM-768 decaps | 3,081.4 | 793.5 | 3.88 |
+| ML-KEM-1024 keygen | 4,437.5 | 1,047.6 | 4.24 |
+| ML-KEM-1024 encaps | 4,634.1 | 1,293.1 | 3.58 |
+| ML-KEM-1024 decaps | 5,707.9 | 1,300.0 | 4.39 |
+| X-Wing keygen | 5,150.2 | 1,517.4 | 3.39 |
+| X-Wing encaps | 7,585.1 | 2,497.0 | 3.04 |
+| X-Wing decaps | 10,619.0 | 3,295.7 | 3.22 |
+
+Note that qemu-user translates the code to x86-64, so these times compare the two under the same
+emulator only; they say nothing about ARM64 hardware, nor about timing in the constant-time
+sense, which is the proof's.
 
 ## The proof
 
@@ -174,7 +198,8 @@ python3 -I check.py out       # llvm-mc against the emitter's bytes
 
 `spec/kem` must be built first (`lake build` in `spec/kem`). From the repository root,
 `python3 -I spec/a64/record.py LAKE OUT.json` runs all of this from a clean commit and writes a
-record. After `lake build print-clang`, `python3 -I spec/a64/clang.py` from the root checks
+record. `python3 -I spec/a64/qemu.py OUT VECTORS --rust` runs the ML-KEM and X-Wing programs
+under `qemu-aarch64` on `spec/kem`'s vectors and writes a record (`--dry` writes none). After `lake build print-clang`, `python3 -I spec/a64/clang.py` from the root checks
 the clang function's words.
 
 ## Files
@@ -194,6 +219,7 @@ the clang function's words.
 - `A64/Clang/`, `PrintClang.lean`, `clang.py`: the clang function, its proof (PLAN 13.6), its C
   source and the check of clang's words
 - `check.py`: the `llvm-mc` check; `record.py`: the record
+- `stub.s`, `qemu.py`: the start-up stub and the qemu run (PLAN 13.4)
 
 ## What it does not cover
 
@@ -204,5 +230,6 @@ the clang function's words.
   is wrong
 - `PSTATE.DIT`. The code does not set it; the caller sets it before the call, on a core that has
   `FEAT_DIT`
-- speed. The code keeps every variable in memory and is not tuned; 13.4 times it
+- speed. The code keeps every variable in memory and is not tuned: about 3 to 4.4 times the
+  Rust crate's time under qemu. No time on ARM64 hardware
 - speculation, caches and power, as in `spec/kem`

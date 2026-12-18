@@ -1,0 +1,238 @@
+{
+  "retrieved": "2026-12-18T10:06:53.639820+00:00",
+  "commit": "ac24590d34b63fd96eee5b86b56a01572af2c9bb",
+  "command": "python3 spec/a64/qemu.py /tmp/claude-0/-home-user-kem-agi-4-privacy/58897219-6f24-5d93-b3da-d72f63eeeb22/scratchpad/emit-rec /tmp/claude-0/-home-user-kem-agi-4-privacy/58897219-6f24-5d93-b3da-d72f63eeeb22/scratchpad/vectors --qemu=/tmp/claude-0/-home-user-kem-agi-4-privacy/58897219-6f24-5d93-b3da-d72f63eeeb22/scratchpad/qemu/qemu-aarch64-static --rust",
+  "what": "the ARM64 code spec/a64 emits for ML-KEM-768, ML-KEM-1024 and X-Wing, linked with a start-up stub and run under qemu-aarch64 on liboqs 0.16.0's, NIST ACVP's and X-Wing draft-06's vectors; time per call under qemu, and the Rust crate's under the same qemu",
+  "pass": true,
+  "checks": [
+    {
+      "check": "mlkem1024_decaps: every vector gives the expected outputs under qemu-aarch64",
+      "pass": true,
+      "detail": "16 of 16"
+    },
+    {
+      "check": "mlkem1024_encaps: every vector gives the expected outputs under qemu-aarch64",
+      "pass": true,
+      "detail": "28 of 28"
+    },
+    {
+      "check": "mlkem1024_keygen: every vector gives the expected outputs under qemu-aarch64",
+      "pass": true,
+      "detail": "28 of 28"
+    },
+    {
+      "check": "mlkem768_decaps: every vector gives the expected outputs under qemu-aarch64",
+      "pass": true,
+      "detail": "16 of 16"
+    },
+    {
+      "check": "mlkem768_encaps: every vector gives the expected outputs under qemu-aarch64",
+      "pass": true,
+      "detail": "28 of 28"
+    },
+    {
+      "check": "mlkem768_keygen: every vector gives the expected outputs under qemu-aarch64",
+      "pass": true,
+      "detail": "28 of 28"
+    },
+    {
+      "check": "xwing_decaps: every vector gives the expected outputs under qemu-aarch64",
+      "pass": true,
+      "detail": "3 of 3"
+    },
+    {
+      "check": "xwing_encaps: every vector gives the expected outputs under qemu-aarch64",
+      "pass": true,
+      "detail": "3 of 3"
+    },
+    {
+      "check": "xwing_keygen: every vector gives the expected outputs under qemu-aarch64",
+      "pass": true,
+      "detail": "3 of 3"
+    },
+    {
+      "check": "spec/kem/rust's speed example builds for aarch64-unknown-linux-musl",
+      "pass": true
+    },
+    {
+      "check": "the speed example runs under qemu-aarch64",
+      "pass": true
+    }
+  ],
+  "vectors_sha3_256": {
+    "acvp/encapDecap.internalProjection.json": "858ee96d0ae6ae320995ad776bd8f3f9bdaceaa84fbbc4558cdbe199460569f4",
+    "acvp/keyGen.internalProjection.json": "17590953e438c7c6c029b1469d76b92cdb30081a7d5deaed8d90e6bb828db387",
+    "out/ML-KEM-1024.json": "970f6c9b403ef556efd235d4f5c4052014483746290d5268e427a23dafaf3e55",
+    "out/ML-KEM-768.json": "3725bd8255b60ce572dc06a76d76aa6b25febccb40a6da966c62c4ec4a3a0399",
+    "xwing-draft06.json": "7b118aaa6d36ef3599665286ca8c49db5fe1c0c967349abeca19e78999bc5c48"
+  },
+  "code_sha3_256": {
+    "mlkem1024_decaps": "6f718b9a17df79d60184742c0d5f1205579b99c9bf7ade58d0b55f2a6b32a9ca",
+    "mlkem1024_encaps": "c6afedebae3c806f500154d2adcf391df6a6fd7b5421232b1740daa84a7087fa",
+    "mlkem1024_keygen": "c3ecb1c94080feb38637912ce58162010e9cb6102167f3924338293d978cafce",
+    "mlkem768_decaps": "8ea78741cec3644ba5828d10c75c9b17aebf856222d6d6918b0131489f6c7062",
+    "mlkem768_encaps": "9363d9777162bd35441b84976d4e25907badbb94183ee29cba9e88b8bcf31909",
+    "mlkem768_keygen": "21c4b919d2d649b1fd0347b73edaa8244e317907c57bf4f691a3abe082fa5da3",
+    "xwing_decaps": "6ba8664f6eb3b58b6c1bf3a90209afc231add19f8eb30cd0a2ebd4c9be3a2393",
+    "xwing_encaps": "55721636f0137c2c8fcb2a0ec95a35ed0933b674787b982c33149a60c5961e0d",
+    "xwing_keygen": "cb95700c02c6238e7d7c0c7c2f23de3a0b09be06cc135a912b194ed26b1642f0"
+  },
+  "stub_sha3_256": "b8da1f2ca5b5cc6fc5bc6109a1ecf304749180dad61392bc69de7b24c74ce507",
+  "versions": {
+    "qemu": "qemu-aarch64 version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.20)",
+    "llvm-mc": "Ubuntu LLVM version 18.1.3",
+    "ld.lld": "Ubuntu LLD 18.1.3 (compatible with GNU linkers)",
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)"
+  },
+  "machine": {
+    "cpu": "x86_64",
+    "nproc": 4,
+    "load_before_timing": [
+      1.00927734375,
+      0.9580078125,
+      0.9521484375
+    ]
+  },
+  "vectors_per_program": {
+    "mlkem1024_decaps": 16,
+    "mlkem1024_encaps": 28,
+    "mlkem1024_keygen": 28,
+    "mlkem768_decaps": 16,
+    "mlkem768_encaps": 28,
+    "mlkem768_keygen": 28,
+    "xwing_decaps": 3,
+    "xwing_encaps": 3,
+    "xwing_keygen": 3
+  },
+  "us_per_call_under_qemu": {
+    "mlkem1024_decaps": 5707.9,
+    "mlkem1024_encaps": 4634.1,
+    "mlkem1024_keygen": 4437.5,
+    "mlkem768_decaps": 3081.4,
+    "mlkem768_encaps": 2768.1,
+    "mlkem768_keygen": 2796.5,
+    "xwing_decaps": 10619.0,
+    "xwing_encaps": 7585.1,
+    "xwing_keygen": 5150.2
+  },
+  "iterations": 100,
+  "repetitions": 5,
+  "rust_speed_us_under_qemu": {
+    "mlkem768 keygen, this crate": 678.9,
+    "mlkem768 keygen, libcrux": 224.9,
+    "mlkem768 encaps, this crate": 697.3,
+    "mlkem768 encaps, libcrux": 256.4,
+    "mlkem768 decaps, this crate": 793.5,
+    "mlkem768 decaps, libcrux": 296.6,
+    "mlkem1024 keygen, this crate": 1047.6,
+    "mlkem1024 keygen, libcrux": 295.5,
+    "mlkem1024 encaps, this crate": 1293.1,
+    "mlkem1024 encaps, libcrux": 327.9,
+    "mlkem1024 decaps, this crate": 1300.0,
+    "mlkem1024 decaps, libcrux": 409.8,
+    "xwing keygen, this crate": 1517.4,
+    "xwing keygen, libcrux": 394.7,
+    "xwing encaps, this crate": 2497.0,
+    "xwing encaps, libcrux": 639.2,
+    "xwing decaps, this crate": 3295.7,
+    "xwing decaps, libcrux": 1080.2
+  },
+  "emitted_over_rust": {
+    "mlkem1024_decaps": 4.39,
+    "mlkem1024_encaps": 3.58,
+    "mlkem1024_keygen": 4.24,
+    "mlkem768_decaps": 3.88,
+    "mlkem768_encaps": 3.97,
+    "mlkem768_keygen": 4.12,
+    "xwing_decaps": 3.22,
+    "xwing_encaps": 3.04,
+    "xwing_keygen": 3.39
+  },
+  "worktree_dirty": false,
+  "commands": [
+    {
+      "command": "llvm-mc -triple=aarch64-linux-gnu -filetype=obj /tmp/a64-qemu-mxczswmr/mlkem1024_decaps.s -o /tmp/a64-qemu-mxczswmr/mlkem1024_decaps.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/a64-qemu-mxczswmr/mlkem1024_decaps.o -o /tmp/a64-qemu-mxczswmr/mlkem1024_decaps",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=aarch64-linux-gnu -filetype=obj /tmp/a64-qemu-mxczswmr/mlkem1024_encaps.s -o /tmp/a64-qemu-mxczswmr/mlkem1024_encaps.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/a64-qemu-mxczswmr/mlkem1024_encaps.o -o /tmp/a64-qemu-mxczswmr/mlkem1024_encaps",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=aarch64-linux-gnu -filetype=obj /tmp/a64-qemu-mxczswmr/mlkem1024_keygen.s -o /tmp/a64-qemu-mxczswmr/mlkem1024_keygen.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/a64-qemu-mxczswmr/mlkem1024_keygen.o -o /tmp/a64-qemu-mxczswmr/mlkem1024_keygen",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=aarch64-linux-gnu -filetype=obj /tmp/a64-qemu-mxczswmr/mlkem768_decaps.s -o /tmp/a64-qemu-mxczswmr/mlkem768_decaps.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/a64-qemu-mxczswmr/mlkem768_decaps.o -o /tmp/a64-qemu-mxczswmr/mlkem768_decaps",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=aarch64-linux-gnu -filetype=obj /tmp/a64-qemu-mxczswmr/mlkem768_encaps.s -o /tmp/a64-qemu-mxczswmr/mlkem768_encaps.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/a64-qemu-mxczswmr/mlkem768_encaps.o -o /tmp/a64-qemu-mxczswmr/mlkem768_encaps",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=aarch64-linux-gnu -filetype=obj /tmp/a64-qemu-mxczswmr/mlkem768_keygen.s -o /tmp/a64-qemu-mxczswmr/mlkem768_keygen.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/a64-qemu-mxczswmr/mlkem768_keygen.o -o /tmp/a64-qemu-mxczswmr/mlkem768_keygen",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=aarch64-linux-gnu -filetype=obj /tmp/a64-qemu-mxczswmr/xwing_decaps.s -o /tmp/a64-qemu-mxczswmr/xwing_decaps.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/a64-qemu-mxczswmr/xwing_decaps.o -o /tmp/a64-qemu-mxczswmr/xwing_decaps",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=aarch64-linux-gnu -filetype=obj /tmp/a64-qemu-mxczswmr/xwing_encaps.s -o /tmp/a64-qemu-mxczswmr/xwing_encaps.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/a64-qemu-mxczswmr/xwing_encaps.o -o /tmp/a64-qemu-mxczswmr/xwing_encaps",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=aarch64-linux-gnu -filetype=obj /tmp/a64-qemu-mxczswmr/xwing_keygen.s -o /tmp/a64-qemu-mxczswmr/xwing_keygen.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/a64-qemu-mxczswmr/xwing_keygen.o -o /tmp/a64-qemu-mxczswmr/xwing_keygen",
+      "returncode": 0
+    },
+    {
+      "command": "cargo build --release --example speed --target aarch64-unknown-linux-musl",
+      "returncode": 0
+    },
+    {
+      "command": "/tmp/claude-0/-home-user-kem-agi-4-privacy/58897219-6f24-5d93-b3da-d72f63eeeb22/scratchpad/qemu/qemu-aarch64-static /home/user/kem-agi-4-privacy/spec/kem/rust/target/aarch64-unknown-linux-musl/release/examples/speed",
+      "returncode": 0
+    }
+  ],
+  "not_shown": [
+    "time on ARM64 hardware: qemu-user translates the code to x86-64, so these times compare the emitted code with the Rust crate under the same emulator only",
+    "constant time: qemu says nothing about timing; that is PLAN 13.3's proof, against the model"
+  ]
+}
