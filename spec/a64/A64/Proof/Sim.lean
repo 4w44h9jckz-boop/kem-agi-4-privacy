@@ -415,7 +415,88 @@ theorem whl_iter {c : Exp} {body : Stmt} {depth T : Nat} {cc cb : Array Instr}
         (by simp [runWhile, h0']) rfl
         (Sim.seq (Nat.le_succ depth) (hbody y1 y2 σ1 σ2 M1 M2 yc1 yc2 FY1 FY2 hob) cont)
 
+theorem simS_whl {c : Exp} {fuel : Nat} {body : Stmt} {depth p : Nat} {cc cb : Array Instr}
+    (hcc : compileE F.L 0 c = .ok cc) (hfuel : fuel < 2 ^ 64)
+    (hsub : Sub F.C p (whlInit (F.L.hidden + 3 * depth) fuel ++
+      whlTop (F.L.hidden + 3 * depth) cc.size cb.size ++ cc ++
+      #[Instr.cbz .W64 false (x 1) (BitVec.ofInt 64 (4 * ((cb.size : Int) + 2)))] ++ cb ++
+      #[Instr.b (BitVec.ofInt 64 (4 * (-(4 + (cc.size : Int) + 1 + cb.size))))]))
+    (hd : F.L.hidden + 3 * (depth + 1) ≤ F.L.nslots)
+    (hbody : SimS prog F body (depth + 1) (p + (movImm (x 1) fuel).size + 1 + 4 + cc.size + 1) cb) :
+    SimS prog F (.whl c fuel body) depth p (whlInit (F.L.hidden + 3 * depth) fuel ++
+      whlTop (F.L.hidden + 3 * depth) cc.size cb.size ++ cc ++
+      #[Instr.cbz .W64 false (x 1) (BitVec.ofInt 64 (4 * ((cb.size : Int) + 2)))] ++ cb ++
+      #[Instr.b (BitVec.ofInt 64 (4 * (-(4 + (cc.size : Int) + 1 + cb.size))))]) := by
+  intro s1 s2 σ1 σ2 hI1 hI2 hpc1 hpc2 hE1 hE2 hobs
+  have hh : F.L.hidden + 3 * depth < F.L.nslots := by omega
+  have hd0 : F.L.hidden + 3 * depth ≤ F.L.nslots := by omega
+  obtain ⟨y1, x1, L1, yc1, l1⟩ :=
+    whl_init hF prog hI1 hpc1 hh hsub.app_l.app_l.app_l.app_l.app_l
+  obtain ⟨y2, x2, L2, yc2, l2⟩ :=
+    whl_init hF prog hI2 hpc2 hh hsub.app_l.app_l.app_l.app_l.app_l
+  have hiter := whl_iter hF prog hcc hd
+    (hsub.app_l.app_l.app_l.app_l.app_r.at_eq (by simp [whlInit, Nat.add_assoc]))
+    (hsub.app_l.app_l.app_l.app_r.at_eq (by simp [whlInit, whlTop, Nat.add_assoc]))
+    (Sub.one.mp (hsub.app_l.app_l.app_r.at_eq (by simp [whlInit, whlTop, Nat.add_assoc])))
+    hbody (Sub.one.mp (hsub.app_r.at_eq (by simp [whlInit, whlTop, Nat.add_assoc])))
+    fuel y1 y2 σ1 σ2 hfuel L1 L2 yc1 yc2
+    (by rw [l1]; exact Enc.hidden hF hE1 (by omega) hh _)
+    (by rw [l2]; exact Enc.hidden hF hE2 (by omega) hh _)
+    (by rw [l1, read64_write64_same]) (by rw [l2, read64_write64_same]) hobs
+  refine Sim.pre x1 x2 (by nvt)
+    (by rw [l1]; exact Keep.write_slot hF hd0 hh (Or.inr (by omega)) _ _)
+    (by rw [l2]; exact Keep.write_slot hF hd0 hh (Or.inr (by omega)) _ _)
+    (Sim.congr Iff.rfl Iff.rfl rfl rfl ?_ hiter)
+  simp [whlInit, whlTop, Nat.add_assoc]
+
 end Cases
+
+/-- `simS` as a `Sim`, by induction on the statement. -/
+theorem simS_sim {F : Frame} (hF : F.WF) (prog : Program) (s : Stmt) :
+    ∀ {depth p : Nat} {code : Array Instr}, compileS F.L depth s = .ok code → Sub F.C p code →
+      F.L.hidden + 3 * (depth + loopDepth s) ≤ F.L.nslots → SimS prog F s depth p code := by
+  induction s with
+  | skip =>
+    intro depth p code hc hsub hd
+    obtain rfl := compileS_skip hc
+    intro s1 s2 σ1 σ2 hI1 hI2 hpc1 hpc2 hE1 hE2 _
+    exact Sim.done trivial trivial hI1 hI2 (by simpa using hpc1) (by simpa using hpc2) hE1 hE2
+  | assign v e =>
+    intro depth p code hc hsub hd
+    exact simS_assign hF prog hc hsub (by simp [loopDepth] at hd; omega)
+  | declassify v e =>
+    intro depth p code hc hsub hd
+    exact simS_declassify hF prog hc hsub (by simp [loopDepth] at hd; omega)
+  | load v a i =>
+    intro depth p code hc hsub hd
+    exact simS_load hF prog hc hsub (by simp [loopDepth] at hd; omega)
+  | store a i e =>
+    intro depth p code hc hsub hd
+    exact simS_store hF prog hc hsub (by simp [loopDepth] at hd; omega)
+  | seq s t ihs iht =>
+    intro depth p code hc hsub hd
+    obtain ⟨cs, ct, hs, ht, rfl⟩ := compileS_seq hc
+    simp only [loopDepth] at hd
+    exact simS_seq prog (ihs hs hsub.app_l (by omega)) (iht ht hsub.app_r (by omega))
+  | ite c s t ihs iht =>
+    intro depth p code hc hsub hd
+    obtain ⟨cc, cs, ct, hcc, hs, ht, rfl⟩ := compileS_ite hc
+    simp only [loopDepth] at hd
+    exact simS_ite hF prog hcc hsub
+      (ihs hs (hsub.app_l.app_l.app_r.at_eq (by simp [Nat.add_assoc])) (by omega))
+      (iht ht (hsub.app_r.at_eq (by simp; omega)) (by omega))
+  | loop i lo hi b ih =>
+    intro depth p code hc hsub hd
+    obtain ⟨clo, chi, cb, si, hlo, hhi, hb, hsi, rfl⟩ := compileS_loop hc
+    simp only [loopDepth] at hd
+    exact simS_loop hF prog hlo hhi hsi hsub (by omega)
+      (ih hb (hsub.app_l.app_r.at_eq (by simp [loopInit, loopTop]; omega)) (by omega))
+  | whl c fuel b ih =>
+    intro depth p code hc hsub hd
+    obtain ⟨hfuel, cc, cb, hcc, hb, rfl⟩ := compileS_whl hc
+    simp only [loopDepth] at hd
+    exact simS_whl hF prog hcc hfuel hsub (by omega)
+      (ih hb (hsub.app_l.app_r.at_eq (by simp [whlInit, whlTop]; omega)) (by omega))
 
 theorem simS {F : Frame} (hF : F.WF) (prog : Program) {s : Stmt} {depth p : Nat}
     {code : Array Instr} (hc : compileS F.L depth s = .ok code) (hsub : Sub F.C p code)
@@ -433,6 +514,11 @@ theorem simS {F : Frame} (hF : F.WF) (prog : Program) {s : Stmt} {depth p : Nat}
           s2'.mem.read64 (F.slot k) = s2.mem.read64 (F.slot k)) ∨
        (¬ Fits F.L s σ1 ∧ ¬ Fits F.L s σ2 ∧
         s1'.status = .Exited 101#64 ∧ s2'.status = .Exited 101#64)) := by
-  sorry
+  obtain ⟨s1', s2', tr, r1, r2, h⟩ :=
+    simS_sim hF prog s hc hsub hdepth s1 s2 σ1 σ2 hI1 hI2 hpc1 hpc2 hE1 hE2 hobs
+  refine ⟨s1', s2', tr, r1, r2, ?_⟩
+  rcases h with ⟨a1, a2, nv, I1, I2, p1, p2, E1, E2, k1, k2⟩ | h
+  · exact Or.inl ⟨a1, a2, nv, I1, I2, p1, p2, E1, E2, fun k h1 h2 => ⟨k1 k h1 h2, k2 k h1 h2⟩⟩
+  · exact Or.inr h
 
 end A64.Proof
