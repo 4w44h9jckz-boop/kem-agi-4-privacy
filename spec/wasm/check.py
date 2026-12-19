@@ -16,8 +16,9 @@ For every NAME.wasm in OUT it checks, with the wasm-tools at PATH:
 It also reads OUT/manifest.tsv (the emitter's own checks: one `i64.div_u` or `i64.rem_u` for each
 `/` and `%` in the program and one `unreachable` for each store; the programs that must not
 compile do not) and checks that the KEM programs are the ones spec/kem/KemCheck/EmitC.lean emits
-as C, with ML-KEM-1024's three after ML-KEM-768's, as spec/a64 and spec/x86 have them (with
---no-families, the five that come before the families). It also checks that each capacity list
+as C, with ML-KEM-512's three before ML-KEM-768's and ML-KEM-1024's three after them, where
+spec/a64 and spec/x86 have ML-KEM-1024's too (with --no-families, the five that come before the
+families). It also checks that each capacity list
 in spec/wasm/WasmProof/Fits/*.lean, which the proofs that a module never traps use, is the list
 of arrays and capacities in the NAME.layout.json its file names (not with --no-families). Exit
 status 1 on any difference.
@@ -104,8 +105,10 @@ if "no-families" in opts:
     c_names = c_names[:5]
     want_names = c_names
 else:
+    j = c_names.index("mlkem768_keygen")
     k = c_names.index("mlkem768_decaps") + 1
-    want_names = c_names[:k] + ["mlkem1024_keygen", "mlkem1024_encaps", "mlkem1024_decaps"] + c_names[k:]
+    want_names = (c_names[:j] + ["mlkem512_keygen", "mlkem512_encaps", "mlkem512_decaps"] + c_names[j:k]
+                  + ["mlkem1024_keygen", "mlkem1024_encaps", "mlkem1024_decaps"] + c_names[k:])
 
 # the capacities the no-trap proofs use (WasmProof/Fits/*.lean, `def caps… : List (Arr × Nat)`):
 # each file names the NAME.layout.json its list is copied from, and the list must be that file's
@@ -153,7 +156,7 @@ checks = [
      "pass": "no-families" in opts or (bool(fits) and all(x["same"] for x in fits)),
      "detail": {"not run": "--no-families"} if "no-families" in opts else
                {"files": len(fits), "different": [x for x in fits if not x["same"]]}},
-    {"check": "the KEM programs are the ones spec/kem/KemCheck/EmitC.lean emits as C, and ML-KEM-1024",
+    {"check": "the KEM programs are the ones spec/kem/KemCheck/EmitC.lean emits as C, and ML-KEM-512 and ML-KEM-1024",
      "pass": want_names == w_names,
      "detail": {"emit_c": len(c_names), "emit_wasm": len(w_names),
                 "missing": [n for n in want_names if n not in w_names],
