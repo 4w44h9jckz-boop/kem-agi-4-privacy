@@ -1182,3 +1182,101 @@ the IR's `run` leaves it. The same record checks the words and prints the axioms
 proof walks the code's 3 + 32 x 11 + 2 steps one at a time, and it holds for these words only:
 another clang version or flag gives other words and needs a new proof, where the emitter's
 proof covers every program and every later change to a program.
+
+## 14. Verified WebAssembly for the KEMs, ML-KEM-1024 first
+
+The owner asked (2026-12-19) for formally verified WebAssembly for the KEMs, with ML-KEM-1024 as
+the first pilot: a binary that comes from the Lean specification through code and proofs written
+by AI agents and checked by Lean's kernel, with no vendor library or compiler in between.
+
+Today the WebAssembly in this repository is rustc's build of the generated Rust crate (11.5): the
+printer and the compiler are not verified. Section 13 shows the way: emit from the IR in Lean and
+prove the emitter once. For ML-KEM-1024 the chain would be, each link a Lean theorem:
+- FIPS 203's ML-KEM-1024 in Lean (`KemSpec.MLKEM`, checked on vectors), read by hand against the
+  standard
+- the IR programs compute it (`mlkem_keyGen`, `mlkem_encaps`, `mlkem_decaps`, on inputs where
+  each matrix entry samples within 1,029 SHAKE128 blocks) and are constant time (`check`)
+- new: the emitted module computes what the IR computes, and its trace (branch outcomes, memory
+  addresses, `div` and `rem` operands) is fixed by the IR's trace
+- new: the module's bytes decode to the module the emitter built
+
+So one statement about the bytes of `mlkem1024.wasm`: run under the Wasm semantics, they give
+FIPS 203's outputs, and what they leak depends only on public inputs. What a reader trusts:
+Lean's kernel, `KemSpec.MLKEM` against FIPS 203, the Wasm semantics against the Wasm
+specification, and the engine that runs the module (V8, wasmtime) with the few lines of host code
+that copy bytes in and out. libcrux, liboqs, rustc, LLVM and wasm-bindgen are not in that list;
+liboqs's and NIST ACVP's vectors are tests only.
+
+There is no Wasm semantics in Lean to pin. WasmCert is in Isabelle and Coq; the Wasm
+specification's SpecTec has no Lean backend in the spec repository at 281d7a7; a NeurIPS 2026
+workshop paper (Fornés, Estevez-Moya, Johnston and Nobre, "Verifying Compiler-Emitted WebAssembly
+in Lean") describes one, and we found no code. So we write one for the subset the emitter needs,
+and test it against the specification's own test suite (`test/core`, Apache-2.0), fetched at a
+pinned commit and not copied.
+
+ML-KEM-1024's programs use no `mulhi`, so `i64` instructions cover them: `mul`, and 8 public
+divisions per program, which Wasm's `div_u` and `rem_u` do once the emitter guards the zero
+divisor, as in 13.5.
+
+### 14.1 A Wasm semantics in Lean for the subset
+
+`spec/wasm/Wasm/`, Lean core on v4.36.0, no dependency on `spec/kem`: the syntax
+(`Wasm/Syntax.lean`, after Section 2 of the specification), a validator for the subset, the
+binary format's decoder (LEB128, sections), and an executable semantics with fuel that returns
+the final state, a trap or the result values, and a trace of branch outcomes, memory addresses
+and `div`/`rem` operands. A runner takes the specification's `.wast` tests, converted to JSON by
+a pinned `wasm-tools`, and checks every `assert_return`, `assert_trap`, `assert_invalid` and
+`assert_malformed` whose module stays in the subset, listing each skipped directive and why.
+
+Would show it wrong: an assertion in the subset that the semantics gets wrong, or a module in the
+subset that the decoder and `wasm-tools validate` disagree on.
+
+### 14.2 An emitter from the IR to Wasm
+
+`spec/wasm/WasmEmit/`: the IR to a module. The context block lives in linear memory with
+`spec/a64`'s layout; expressions are evaluated on Wasm's operand stack, so there is no register
+allocation; `for` is a `block` around a `loop`; `if` and `while` branch on public conditions;
+`div` and `rem` skip on a zero divisor; a load past an array's capacity gives 0 through `select`,
+and a store past it ends at `unreachable`. An encoder writes the bytes, and a printer the text
+format. Checks: `wasm-tools validate` and `wasm-tools print` against our text; the emitted
+modules run in Node's V8 on the vectors, and the small tests under 14.1's semantics end as
+`CT.run` does.
+
+Would show it wrong: a vector that fails in V8, or bytes `wasm-tools` rejects.
+
+### 14.3 The emitter proved
+
+As 13.3, against 14.1's semantics: `emit_correct`, `emit_trace` and `emit_ct` for every program
+the emitter accepts, and `decode (encode m) = m` for the subset. Then the pilot's theorem: for
+ML-KEM-1024's key generation, encapsulation and decapsulation, the bytes run under the semantics
+give `KemSpec.MLKEM`'s outputs, joining `mlkem_keyGen`, `mlkem_encaps` and `mlkem_decaps`, and
+two runs that agree on the public inputs have equal traces.
+
+Would show it wrong: as 13.3.
+
+### 14.4 The pilot
+
+One `mlkem1024.wasm` with the three functions, and a host harness of a few lines. A record with
+the module's sha256 and size, every liboqs 0.16.0 and NIST ACVP vector passing in V8 (and in
+wasmtime if it installs), the time per call next to 11.5's rustc build and libcrux under the same
+Node, and the build's dependencies (Lean core and `spec/kem`, from the Lake manifest). A review
+list: what a person must read to trust the result (`KemSpec.MLKEM`, the Wasm semantics, the
+theorem statements, the host harness), with line counts, and what agents wrote and the kernel
+checked, with the lines and the agent time.
+
+Would show it wrong: a vector that fails, or a dependency outside Lean core and `spec/kem` in
+the build.
+
+### 14.5 The other KEMs
+
+ML-KEM-512 and -768, X-Wing and FrodoKEM, whose programs are proved equal to their
+specifications, then the other families with constant time only. X-Wing's X25519 needs no
+`mulhi` either; a program that does would need it from 32-bit halves.
+
+What section 14 does not cover: the engine's compiler. V8 and wasmtime compile the module to
+machine code, and a Wasm program whose trace is fixed can become machine code whose timing is
+not; CT-Wasm (Watt et al., POPL 2019) and Constant-Time Wasmtime (Gu and Shacham, arXiv
+2311.14246) work on this, not re-run here. Also not covered: whether the semantics matches the
+specification beyond its tests, the host code beyond its tests, and speed.
+
+Order: 14.1 and 14.2 in parallel, 14.3 after both, 14.4 on an idle machine, then 14.5.
