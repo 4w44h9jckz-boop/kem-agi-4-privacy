@@ -1325,8 +1325,10 @@ Result (2026-12-19): `spec/xcheck/`, no patch needed on v4.36.0. A run at d0f849
 comparisons, 56,223 per parameter set, over the liboqs and ACVP vectors, edge cases and 2,000
 seeded inputs per parameter set, and found no difference; both specifications give every known
 answer, including every rejection FIPS 203 asks for. Neither checks the modulus of the `ek`
-inside `dk`, which §7.3 does not ask for. The record for `bench/results`, with the times, is to
-be made on an idle machine.
+inside `dk`, which §7.3 does not ask for. The record
+`bench/results/2026-12-19-fips203-xcheck.json`, made at 4a0f3d8 on an idle machine, gives the
+same counts, no difference, and the times per call (ours 6.25 to 22.86 ms, theirs 8.57 to 34.56
+ms, over keygen, encaps and decaps of the three parameter sets).
 
 What section 14 does not cover: the engine's compiler. V8 and wasmtime compile the module to
 machine code, and a Wasm program whose trace is fixed can become machine code whose timing is
