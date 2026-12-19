@@ -1,5 +1,6 @@
 import WasmProof.Roundtrip
 import KemImpl.Correct.MLKEMRefine
+import KemImpl.Correct.GenMatrix
 
 /-!
 # ML-KEM-1024 in Wasm
@@ -11,7 +12,10 @@ For a memory whose block at `base` holds the inputs, as `progMLKEM` puts them in
 - `keyGen_wasm`, `encaps_wasm`, `decaps_wasm`: the module's bytes `encode M` decode to `M`,
   and with enough fuel, `run(base)` returns with no values or traps at `unreachable`. When it
   returns, the block holds a state whose outputs are FIPS 203's (`KemSpec.MLKEM.det`), joining
-  `emit_correct` with `mlkem_keyGen`, `mlkem_encaps` and `mlkem_decaps` and their hypotheses.
+  `emit_correct` with `mlkem_keyGen`, `mlkem_encaps` and `mlkem_decaps`. Their contract on the
+  matrix generation is discharged here (`genOK_K`, `genOK_E`, from `genMatrixOK`); what remains
+  is the input sizes and `MatrixWithin`, that each entry of the matrix is sampled within the
+  programs' bound on SHAKE128 blocks.
   It returns when the IR's run leaves each array within its capacity (`Within`).
 - `encaps_wasm_ct`, `decaps_wasm_ct`: two runs on blocks whose states agree on the public part
   give the same result and the same trace. `keyGen_wasm_ct`: the same, unless the IR traces
@@ -29,8 +33,16 @@ open Wasm WasmEmit CT KemSpec KemSpec.MLKEM
 open Wasm.Binary (decode)
 open KemImpl.MLKEM (keyGenProg encapsProg decapsProg keyGenPolicy encapsPolicy decapsPolicy
   sampleBlocks sampleFuel mlkem1024_encaps_ct mlkem1024_decaps_ct mlkem1024_keygen_ct)
-open KemImpl.Correct (GenMatrixOK progInputs progOutput progMLKEM)
+open KemImpl.Correct (GenMatrixOK genMatrixOK progInputs progOutput progMLKEM)
 open KemImpl.Correct.KPKE (mlkem_keyGen mlkem_encaps mlkem_decaps)
+
+/-- The matrix generation of key generation meets its contract (`genMatrixOK`). -/
+theorem genOK_K : GenMatrixOK ("MK" ++ "a") mlkem1024.k ("MK" ++ "A") :=
+  genMatrixOK _ _ _ ⟨by decide +kernel, by decide +kernel⟩ (by (repeat' constructor) <;> decide +kernel)
+
+/-- The matrix generation of encapsulation and decapsulation meets its contract. -/
+theorem genOK_E : GenMatrixOK ("ME" ++ "a") mlkem1024.k ("ME" ++ "A") :=
+  genMatrixOK _ _ _ ⟨by decide +kernel, by decide +kernel⟩ (by (repeat' constructor) <;> decide +kernel)
 
 /-- What `run(base)` does, for the layout `layout s caps`: the result, the memory and the trace
 are those of `emit_correct`; when the stores fit (the run returns), the block holds `run s σ`;
@@ -52,7 +64,7 @@ theorem wasm_run {s : Stmt} {caps : List (Arr × Nat)} {M : Module}
 /-- **ML-KEM-1024 key generation in Wasm.** -/
 theorem keyGen_wasm {caps : List (Arr × Nat)} {M : Module}
     (hc : compile (layout (keyGenProg mlkem1024) caps) (keyGenProg mlkem1024) = .ok M)
-    (hK : GenMatrixOK ("MK" ++ "a") mlkem1024.k ("MK" ++ "A")) (c : Bytes) (hc64 : c.size = 64)
+    (c : Bytes) (hc64 : c.size = 64)
     (hd : MatrixWithin (sampleBlocks + sampleFuel) mlkem1024.k (keyGenRho mlkem1024 c))
     {base : UInt32} {mem : Mem}
     (hE : Enc (layout (keyGenProg mlkem1024) caps) base
@@ -77,12 +89,12 @@ theorem keyGen_wasm {caps : List (Arr × Nat)} {M : Module}
           (progInputs [("d", c.extract 0 32), ("z", c.extract 32 64)]) = true) := by
   obtain ⟨F, mem', ho, hr, he, hw⟩ := wasm_run hc hE hm h32 t depth
   refine ⟨decode_encode_size_layout hc (by decide +kernel), F, mem', ho, hr, fun h => ⟨_, he h, ?_⟩, hw⟩
-  exact mlkem_keyGen mlkem1024 (Or.inr (Or.inr rfl)) hK c hc64 hd
+  exact mlkem_keyGen mlkem1024 (Or.inr (Or.inr rfl)) genOK_K c hc64 hd
 
 /-- **ML-KEM-1024 encapsulation in Wasm.** -/
 theorem encaps_wasm {caps : List (Arr × Nat)} {M : Module}
     (hc : compile (layout (encapsProg mlkem1024) caps) (encapsProg mlkem1024) = .ok M)
-    (hG : GenMatrixOK ("ME" ++ "a") mlkem1024.k ("ME" ++ "A")) (ek m : Bytes)
+    (ek m : Bytes)
     (hek : ek.size = mlkem1024.ekLen) (hm32 : m.size = 32)
     (hd : MatrixWithin (sampleBlocks + sampleFuel) mlkem1024.k
       (ek.extract (384 * mlkem1024.k) (384 * mlkem1024.k + 32)))
@@ -108,12 +120,12 @@ theorem encaps_wasm {caps : List (Arr × Nat)} {M : Module}
           (progInputs [("ek", ek), ("m", m)]) = true) := by
   obtain ⟨F, mem', ho, hr, he, hw⟩ := wasm_run hc hE hm h32 t depth
   refine ⟨decode_encode_size_layout hc (by decide +kernel), F, mem', ho, hr, fun h => ⟨_, he h, ?_⟩, hw⟩
-  exact mlkem_encaps mlkem1024 (Or.inr (Or.inr rfl)) hG ek m hek hm32 hd
+  exact mlkem_encaps mlkem1024 (Or.inr (Or.inr rfl)) genOK_E ek m hek hm32 hd
 
 /-- **ML-KEM-1024 decapsulation in Wasm.** -/
 theorem decaps_wasm {caps : List (Arr × Nat)} {M : Module}
     (hc : compile (layout (decapsProg mlkem1024) caps) (decapsProg mlkem1024) = .ok M)
-    (hG : GenMatrixOK ("ME" ++ "a") mlkem1024.k ("ME" ++ "A")) (dk c : Bytes)
+    (dk c : Bytes)
     (hdk : dk.size = mlkem1024.dkLen) (hct : c.size = mlkem1024.ctLen)
     (hd : MatrixWithin (sampleBlocks + sampleFuel) mlkem1024.k
       (dk.extract (768 * mlkem1024.k) (768 * mlkem1024.k + 32)))
@@ -145,7 +157,7 @@ theorem decaps_wasm {caps : List (Arr × Nat)} {M : Module}
             ("ct", c)]) = true) := by
   obtain ⟨F, mem', ho, hr, he, hw⟩ := wasm_run hc hE hm h32 t depth
   refine ⟨decode_encode_size_layout hc (by decide +kernel), F, mem', ho, hr, fun h => ⟨_, he h, ?_⟩, hw⟩
-  exact mlkem_decaps mlkem1024 (Or.inr (Or.inr rfl)) hG dk c hdk hct hd
+  exact mlkem_decaps mlkem1024 (Or.inr (Or.inr rfl)) genOK_E dk c hdk hct hd
 
 /-! ## Constant time -/
 
