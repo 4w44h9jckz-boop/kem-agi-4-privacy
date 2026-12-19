@@ -1,4 +1,4 @@
-import WasmProof.Main
+import WasmProof.Roundtrip
 import KemImpl.Correct.MLKEMRefine
 
 /-!
@@ -8,8 +8,9 @@ The pilot of PLAN 14.3: ML-KEM-1024's key generation, encapsulation and decapsul
 compiled with the layout `emit-wasm` uses (`layout prog caps`, for any capacities `caps`).
 For a memory whose block at `base` holds the inputs, as `progMLKEM` puts them in the IR state:
 
-- `keyGen_wasm`, `encaps_wasm`, `decaps_wasm`: with enough fuel, `run(base)` returns with no
-  values or traps at `unreachable`; it returns when the IR's run leaves each array within its
+- `keyGen_wasm`, `encaps_wasm`, `decaps_wasm`: the module's bytes `encode M` decode to `M`
+  (when there are fewer than `2 ^ 32` of them), and with enough fuel, `run(base)` returns with
+  no values or traps at `unreachable`; it returns when the IR's run leaves each array within its
   capacity (`Within`), and then the block holds a state whose outputs are FIPS 203's
   (`KemSpec.MLKEM.det`), joining `emit_correct` with `mlkem_keyGen`, `mlkem_encaps` and
   `mlkem_decaps` and their hypotheses.
@@ -19,12 +20,14 @@ For a memory whose block at `base` holds the inputs, as `progMLKEM` puts them in
 
 The hypothesis `Within` is about the IR alone: it holds when the capacities are the sizes the
 IR's run reaches, which is how `emit-wasm` picks them from one run. It is not proved here for
-every input.
+every input. The size bound `(encode M).size < 2 ^ 32` is a hypothesis as well: the binary format
+needs it for the length of the code section, and the proof does not compute the size.
 -/
 
 namespace WasmProof.MLKEM1024
 
 open Wasm WasmEmit CT KemSpec KemSpec.MLKEM
+open Wasm.Binary (decode)
 open KemImpl.MLKEM (keyGenProg encapsProg decapsProg keyGenPolicy encapsPolicy decapsPolicy
   sampleBlocks sampleFuel mlkem1024_encaps_ct mlkem1024_decaps_ct mlkem1024_keygen_ct)
 open KemImpl.Correct (GenMatrixOK progInputs progOutput progMLKEM)
@@ -52,6 +55,7 @@ theorem wasm_run {s : Stmt} {caps : List (Arr × Nat)} {M : Module}
 /-- **ML-KEM-1024 key generation in Wasm.** -/
 theorem keyGen_wasm {caps : List (Arr × Nat)} {M : Module}
     (hc : compile (layout (keyGenProg mlkem1024) caps) (keyGenProg mlkem1024) = .ok M)
+    (hsz : (encode M).size < 2 ^ 32)
     (hK : GenMatrixOK ("MK" ++ "a") mlkem1024.k ("MK" ++ "A")) (c : Bytes) (hc64 : c.size = 64)
     (hd : MatrixWithin (sampleBlocks + sampleFuel) mlkem1024.k (keyGenRho mlkem1024 c))
     {base : UInt32} {mem : Mem}
@@ -59,7 +63,7 @@ theorem keyGen_wasm {caps : List (Arr × Nat)} {M : Module}
       (progInputs [("d", c.extract 0 32), ("z", c.extract 32 64)]) mem)
     (hm : base.toNat + (layout (keyGenProg mlkem1024) caps).size ≤ mem.size)
     (h32 : mem.size ≤ 2 ^ 32) (t : List Event) (depth : Nat) :
-    ∃ F mem', (∀ j, Outside (layout (keyGenProg mlkem1024) caps) base j → mem'.byte j = mem.byte j) ∧
+    decode (encode M) = .ok M ∧ ∃ F mem', (∀ j, Outside (layout (keyGenProg mlkem1024) caps) base j → mem'.byte j = mem.byte j) ∧
       (∀ fuel, F ≤ fuel →
         invoke M.inst Trace.snoc fuel (depth + 1) 0 [.i32 base] mem t =
           (runResult (fits (layout (keyGenProg mlkem1024) caps) (keyGenProg mlkem1024)
@@ -74,12 +78,13 @@ theorem keyGen_wasm {caps : List (Arr × Nat)} {M : Module}
           (progOutput σ' "ek" mlkem1024.ekLen, progOutput σ' "dk" mlkem1024.dkLen) =
             (MLKEM.det mlkem1024).keyGen c) := by
   obtain ⟨F, mem', ho, hr, hw⟩ := wasm_run hc hE hm h32 t depth
-  refine ⟨F, mem', ho, hr, fun h => ⟨(hw h).1, _, (hw h).2, ?_⟩⟩
+  refine ⟨decode_encode_layout hc hsz, F, mem', ho, hr, fun h => ⟨(hw h).1, _, (hw h).2, ?_⟩⟩
   exact mlkem_keyGen mlkem1024 (Or.inr (Or.inr rfl)) hK c hc64 hd
 
 /-- **ML-KEM-1024 encapsulation in Wasm.** -/
 theorem encaps_wasm {caps : List (Arr × Nat)} {M : Module}
     (hc : compile (layout (encapsProg mlkem1024) caps) (encapsProg mlkem1024) = .ok M)
+    (hsz : (encode M).size < 2 ^ 32)
     (hG : GenMatrixOK ("ME" ++ "a") mlkem1024.k ("ME" ++ "A")) (ek m : Bytes)
     (hek : ek.size = mlkem1024.ekLen) (hm32 : m.size = 32)
     (hd : MatrixWithin (sampleBlocks + sampleFuel) mlkem1024.k
@@ -88,7 +93,7 @@ theorem encaps_wasm {caps : List (Arr × Nat)} {M : Module}
     (hE : Enc (layout (encapsProg mlkem1024) caps) base (progInputs [("ek", ek), ("m", m)]) mem)
     (hm : base.toNat + (layout (encapsProg mlkem1024) caps).size ≤ mem.size)
     (h32 : mem.size ≤ 2 ^ 32) (t : List Event) (depth : Nat) :
-    ∃ F mem', (∀ j, Outside (layout (encapsProg mlkem1024) caps) base j → mem'.byte j = mem.byte j) ∧
+    decode (encode M) = .ok M ∧ ∃ F mem', (∀ j, Outside (layout (encapsProg mlkem1024) caps) base j → mem'.byte j = mem.byte j) ∧
       (∀ fuel, F ≤ fuel →
         invoke M.inst Trace.snoc fuel (depth + 1) 0 [.i32 base] mem t =
           (runResult (fits (layout (encapsProg mlkem1024) caps) (encapsProg mlkem1024)
@@ -103,12 +108,13 @@ theorem encaps_wasm {caps : List (Arr × Nat)} {M : Module}
           (progOutput σ' "ss" 32, progOutput σ' "ct" mlkem1024.ctLen) =
             (MLKEM.det mlkem1024).encaps ek m) := by
   obtain ⟨F, mem', ho, hr, hw⟩ := wasm_run hc hE hm h32 t depth
-  refine ⟨F, mem', ho, hr, fun h => ⟨(hw h).1, _, (hw h).2, ?_⟩⟩
+  refine ⟨decode_encode_layout hc hsz, F, mem', ho, hr, fun h => ⟨(hw h).1, _, (hw h).2, ?_⟩⟩
   exact mlkem_encaps mlkem1024 (Or.inr (Or.inr rfl)) hG ek m hek hm32 hd
 
 /-- **ML-KEM-1024 decapsulation in Wasm.** -/
 theorem decaps_wasm {caps : List (Arr × Nat)} {M : Module}
     (hc : compile (layout (decapsProg mlkem1024) caps) (decapsProg mlkem1024) = .ok M)
+    (hsz : (encode M).size < 2 ^ 32)
     (hG : GenMatrixOK ("ME" ++ "a") mlkem1024.k ("ME" ++ "A")) (dk c : Bytes)
     (hdk : dk.size = mlkem1024.dkLen) (hct : c.size = mlkem1024.ctLen)
     (hd : MatrixWithin (sampleBlocks + sampleFuel) mlkem1024.k
@@ -119,7 +125,7 @@ theorem decaps_wasm {caps : List (Arr × Nat)} {M : Module}
         ("ct", c)]) mem)
     (hm : base.toNat + (layout (decapsProg mlkem1024) caps).size ≤ mem.size)
     (h32 : mem.size ≤ 2 ^ 32) (t : List Event) (depth : Nat) :
-    ∃ F mem', (∀ j, Outside (layout (decapsProg mlkem1024) caps) base j → mem'.byte j = mem.byte j) ∧
+    decode (encode M) = .ok M ∧ ∃ F mem', (∀ j, Outside (layout (decapsProg mlkem1024) caps) base j → mem'.byte j = mem.byte j) ∧
       (∀ fuel, F ≤ fuel →
         invoke M.inst Trace.snoc fuel (depth + 1) 0 [.i32 base] mem t =
           (runResult (fits (layout (decapsProg mlkem1024) caps) (decapsProg mlkem1024)
@@ -137,7 +143,7 @@ theorem decaps_wasm {caps : List (Arr × Nat)} {M : Module}
         ∃ σ', Enc (layout (decapsProg mlkem1024) caps) base σ' mem' ∧
           progOutput σ' "ss" 32 = (MLKEM.det mlkem1024).decaps dk c) := by
   obtain ⟨F, mem', ho, hr, hw⟩ := wasm_run hc hE hm h32 t depth
-  refine ⟨F, mem', ho, hr, fun h => ⟨(hw h).1, _, (hw h).2, ?_⟩⟩
+  refine ⟨decode_encode_layout hc hsz, F, mem', ho, hr, fun h => ⟨(hw h).1, _, (hw h).2, ?_⟩⟩
   exact mlkem_decaps mlkem1024 (Or.inr (Or.inr rfl)) hG dk c hdk hct hd
 
 /-! ## Constant time -/
