@@ -94,7 +94,8 @@ SMITH_BYTES = 4096
 def smith_flags(i):
     """SMITH_FLAGS, and --disallow-traps true for odd seeds: smith then guards each load and
     store with a bounds check and each division with a test of its operands, so that the code
-    after them runs, where the modules of even seeds mostly trap at their first access."""
+    after them runs. With even seeds, more than half of the calls trap, nearly all at a memory
+    access out of bounds."""
     return SMITH_FLAGS + ["--disallow-traps", "true" if i % 2 else "false"]
 
 

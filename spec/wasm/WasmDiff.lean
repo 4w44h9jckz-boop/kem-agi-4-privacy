@@ -35,7 +35,8 @@ open Wasm Lean
 namespace Diff
 
 /-- Fuel and call depth of every invocation. Fuel bounds the length of the longest chain of
-instructions, loop iterations and calls (see `Wasm/Exec.lean`), not the number of steps. -/
+instructions, loop iterations and calls (see `Wasm/Exec.lean`); the number of steps can be
+larger. -/
 def fuel : Nat := 1000000
 def maxDepth : Nat := 1000
 /-- The largest initial memory instantiated here, in pages; a module asking for more is
