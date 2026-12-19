@@ -1,0 +1,19 @@
+# Verified WebAssembly for spec/kem's programs (PLAN 14). `Wasm` is a semantics of the subset of
+# WebAssembly the emitter uses, on Lean core only; `WasmEmit` emits spec/kem's programs as Wasm.
+name = "wasm"
+version = "0.1.0"
+defaultTargets = ["Wasm", "WasmEmit"]
+
+[leanOptions]
+autoImplicit = false
+relaxedAutoImplicit = false
+
+[[require]]
+name = "kem"
+path = "../kem"
+
+[[lean_lib]]
+name = "Wasm"
+
+[[lean_lib]]
+name = "WasmEmit"
