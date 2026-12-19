@@ -17,7 +17,10 @@ It also reads OUT/manifest.tsv (the emitter's own checks: one `i64.div_u` or `i6
 `/` and `%` in the program and one `unreachable` for each store; the programs that must not
 compile do not) and checks that the KEM programs are the ones spec/kem/KemCheck/EmitC.lean emits
 as C, with ML-KEM-1024's three after ML-KEM-768's, as spec/a64 and spec/x86 have them (with
---no-families, the five that come before the families). Exit status 1 on any difference.
+--no-families, the five that come before the families). It also checks that each capacity list
+in spec/wasm/WasmProof/Fits/*.lean, which the proofs that a module never traps use, is the list
+of arrays and capacities in the NAME.layout.json its file names (not with --no-families). Exit
+status 1 on any difference.
 
 With --json FILE it writes the checks and the manifest as a record: the commit, whether spec/wasm
 or spec/kem had uncommitted changes, the command and the wasm-tools version. For bench/results,
@@ -104,6 +107,22 @@ else:
     k = c_names.index("mlkem768_decaps") + 1
     want_names = c_names[:k] + ["mlkem1024_keygen", "mlkem1024_encaps", "mlkem1024_decaps"] + c_names[k:]
 
+# the capacities the no-trap proofs use (WasmProof/Fits/*.lean, `def caps… : List (Arr × Nat)`):
+# each file names the NAME.layout.json its list is copied from, and the list must be that file's
+# arrays and capacities in order (the layout pads a capacity of 0 to 1), so that
+# `layout prog caps` in the proof is the layout emit-wasm used for NAME.wasm
+fits = []
+for f in sorted((root / "spec/wasm/WasmProof/Fits").glob("*.lean")):
+    t = f.read_text()
+    m = re.search(r"def (caps\w*) : List \(Arr × Nat\) :=\s*\[(.*?)\]\n", t, re.S)
+    names = sorted(set(re.findall(r"`(\w+)\.layout\.json`", t)))
+    pairs = [(a, max(1, int(b))) for a, b in re.findall(r'\(\s*"([^"]+)"\s*,\s*(\d+)\s*\)', m.group(2))] if m else []
+    lj = out / f"{names[0]}.layout.json" if len(names) == 1 else None
+    arrs = ([(x["name"], x["cap"]) for x in json.loads(lj.read_text())["arrays"]]
+            if lj is not None and lj.exists() else None)
+    fits.append({"file": f.name, "caps": m.group(1) if m else None, "layout": names,
+                 "arrays": len(pairs), "same": bool(pairs) and arrs == pairs})
+
 emitted = {r["name"] for r in rows if r["status"] == "emitted"}
 wasm_names = {m["name"] for m in modules}
 checks = [
@@ -130,6 +149,10 @@ checks = [
                 "other": {r["name"]: r["error"] for r in rows
                           if r["status"] not in ("emitted", "refused, as it should be") or r["error"] != "-"
                           or r["div"] != r["div_mod"] or r["unreachable"] != r["stores"]}}},
+    {"check": "the capacities in WasmProof/Fits/*.lean are the ones emit-wasm wrote to each NAME.layout.json",
+     "pass": "no-families" in opts or (bool(fits) and all(x["same"] for x in fits)),
+     "detail": {"not run": "--no-families"} if "no-families" in opts else
+               {"files": len(fits), "different": [x for x in fits if not x["same"]]}},
     {"check": "the KEM programs are the ones spec/kem/KemCheck/EmitC.lean emits as C, and ML-KEM-1024",
      "pass": want_names == w_names,
      "detail": {"emit_c": len(c_names), "emit_wasm": len(w_names),

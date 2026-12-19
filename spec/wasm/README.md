@@ -12,15 +12,17 @@ between (Lean's own compiler builds the emitter). AI agents wrote the semantics,
 We TL;DR:
 - write a semantics of the Wasm subset in Lean core (`Wasm/`), with a decoder for the binary
   format, and run the WebAssembly specification's own tests under it: of the commands whose
-  module is in the subset, 2,789 pass and none fails
+  module is in the subset, 2,789 pass and none fails; and run it against V8 on 7,000 modules
+  that `wasm-tools smith` generates from fixed seeds: no difference on 28,612 calls
 - emit every program `spec/kem` prints as C, and ML-KEM-1024's three, as Wasm modules
   (`WasmEmit/`), check them with `wasm-tools`, and run them in Node's V8 on liboqs's, NIST
   ACVP's and X-Wing draft-06's vectors, every vector passing
 - prove the emitter once (`WasmProof/`): for every program it accepts, the module computes what
   the IR computes, its trace is fixed by the IR's, it is constant time when the IR program is,
   and its bytes decode back to it
-- join that proof with `spec/kem`'s ML-KEM-1024 theorems: whenever the bytes return, the outputs
-  are FIPS 203's, and two runs that agree on the public inputs leak the same trace
+- join that proof with `spec/kem`'s ML-KEM-1024 theorems: the modules return on every input of
+  the right sizes, their outputs are FIPS 203's when each matrix entry samples within 1,029
+  SHAKE128 blocks, and two runs that agree on the public inputs leak the same trace
 - test `KemSpec.MLKEM` against a second Lean reading of FIPS 203, Axiom's (`spec/xcheck`): no
   difference on 168,669 comparisons
 
@@ -34,7 +36,8 @@ reads:
 - the emitted module computes what the IR computes, with a trace fixed by the IR's
   (`emit_correct`, `emit_trace`, `emit_ct`)
 - the bytes decode to the module the emitter built (`decode_encode`)
-- the semantics (`Wasm/`) matches the Wasm specification, which its tests check
+- the semantics (`Wasm/`) matches the Wasm specification, which its tests check, and V8 on
+  generated modules
 - the engine that runs the module (V8 here) and the 71 lines of `run.mjs` that copy bytes in and
   out
 
@@ -90,17 +93,35 @@ most `2^32` bytes:
 The proof is a simulation by induction on the program over one lemma per instruction form, with
 the semantics' memory and sequencing lemmas. `WasmProof/MLKEM.lean` joins it with `spec/kem`'s
 refinement theorems for ML-KEM-1024:
-- `keyGen_wasm`, `encaps_wasm`, `decaps_wasm`: the bytes decode to the module; `run(base)`
-  returns or traps; when it returns, the block holds FIPS 203's outputs (`KemSpec.MLKEM.det`);
-  it returns when the IR's arrays stay within their capacities (`Within`)
+- `keyGen_wasm_total`, `encaps_wasm_total`, `decaps_wasm_total`: the bytes decode to the
+  module; on every input of the right sizes, `run(base)` returns, with memory outside the block
+  unchanged; and when each entry of the matrix is sampled within the programs' bound on
+  SHAKE128 blocks (`MatrixWithin`), the block holds FIPS 203's outputs (`KemSpec.MLKEM.det`)
+- `keyGen_wasm`, `encaps_wasm`, `decaps_wasm`: the earlier forms, which leave the return as a
+  condition on the IR's run (`fits`, or `Within`)
 - `keyGen_wasm_ct`, `encaps_wasm_ct`, `decaps_wasm_ct`: two runs whose blocks agree on the
   public part give the same result and trace (for key generation, unless the IR's traces differ
   at a `declassify`, as its constant-time theorem allows)
 
-What remains in these statements: the input sizes, and `MatrixWithin`, that each entry of the
-matrix is sampled within the programs' bound on SHAKE128 blocks, which FIPS 203's unbounded loop
-makes a condition on the input. The matrix generation's contract is discharged (`genOK_K`,
-`genOK_E`). Every theorem rests on `propext`, `Classical.choice` and `Quot.sound` only.
+The return rests on `WasmProof/Bound.lean` (PLAN 14.7), an interval analysis `storesFit` that
+`decide +kernel` runs on one program and its capacities, with `fits_of_storesFit`: when it
+passes, every store of every run of the program lands below its array's capacity. It follows
+the variables that reach a store index, a loop bound or a condition, narrows them under guards
+such as `ltBit (v n) 256`, and unrolls, iterates to a fixed point or forgets across loops.
+`WasmProof/Fits/` runs it on ML-KEM-1024's three programs with the capacities `emit-wasm` writes
+to each `NAME.layout.json`, which `check.py` compares with the lists in those files. On its own
+it also passes on most of the other programs `emit-wasm` emits; it fails on the sorting
+networks of NTRU and sntrup761 key generation and encapsulation, whose indices relate two
+variables, and on Kopis and two Classic McEliece programs.
+
+What remains in these statements: the input sizes, and for the outputs `MatrixWithin`, that
+each entry of the matrix is sampled within the programs' bound on SHAKE128 blocks, which FIPS
+203's unbounded loop makes a condition on the input. Past that bound the program stops sampling
+the entry and still returns, with outputs that may differ from FIPS 203's. Only an entry that
+takes the rare branch after five blocks can get there, and that branch is taken with
+probability about 2^-261 per entry. The matrix generation's contract is discharged
+(`genOK_K`, `genOK_E`). Every theorem rests on `propext`, `Classical.choice` and `Quot.sound`
+only.
 
 ## What we found
 
@@ -137,7 +158,17 @@ run through Node's WASI for the rest, both under the same Node.
 The review list in the record: a reader reads 3,247 lines (`KemSpec/MLKEM.lean` and
 `KemSpec/Keccak.lean`, `Wasm/Syntax`, `Num`, `Exec` and `Binary`, the definitions the statements
 use in `WasmProof/Defs.lean`, `WasmProof/MLKEM.lean`, and `run.mjs`); the kernel checks 4,870
-lines of `WasmProof`, 1,216 of `WasmEmit`, and `spec/kem`'s programs and proofs.
+lines of `WasmProof`, 1,216 of `WasmEmit`, and `spec/kem`'s programs and proofs. These counts
+are from before PLAN 14.7, which added `Bound.lean` and `Fits/` to what the kernel checks.
+
+`bench/results/2026-12-19-wasm-diff.json` (034a2ce, PLAN 14.9) runs the semantics against V8 on
+7,000 modules that `wasm-tools smith` 1.262.0 generates from fixed seeds, every exported function
+three times on one instance with arguments drawn from the seed. Of 28,612 calls compared on the
+result or the trap's cause and the memory's FNV-1a 64 hash after the call, 20,074 return values
+and 8,538 trap on both sides, and none differs. Calls that reach a resource limit (Lean's fuel,
+V8's stack or a 2 s time limit) are counted and not compared. `DIFF.md` describes the test, the
+change it makes to smith's modules (smith adds globals, which are outside the subset), and its
+gaps: no integer overflow trap was reached, and few calls leave a memory that is not all zeros.
 
 ## Running it
 
@@ -147,6 +178,7 @@ spec/wasm/.lake/build/bin/emit-wasm OUT
 python3 -I spec/wasm/check.py OUT --wasm-tools=PATH
 python3 -I spec/wasm/v8.py OUT VECTORS --node=PATH [--dry]
 python3 -I spec/wasm/spectest.py --wasm-tools=PATH --lake=PATH
+python3 -I spec/wasm/diff.py --wasm-tools=PATH --node=PATH --lake=PATH -n 7000 [--json OUT.json]
 python3 -I spec/wasm/record.py LAKE WASM_TOOLS EMIT_DIR OUT.json
 ```
 
@@ -160,19 +192,21 @@ machine. `record.py` writes the record above.
 - `WasmEmit/`: the emitter (`Layout`, `Emit`, `Encode`, `Wat`), and `Entries`, `Tests`,
   `Harness` for `emit-wasm`
 - `WasmProof/`: the proof, `Main.lean` for the statements, `MLKEM.lean` for the pilot,
-  `Roundtrip.lean` and `Decode*.lean` for the bytes
+  `Roundtrip.lean` and `Decode*.lean` for the bytes, `Bound.lean` and `Fits/` for the stores
+  that fit
 - `WasmSpectest.lean`, `spectest.py`, `spectest.lock.json`: the specification's tests
 - `EmitWasm.lean`, `check.py`, `run.mjs`, `v8.py`, `record.py`: emitting, checking, running and
   recording
+- `WasmDiff.lean`, `diff.mjs`, `diff.py`, `DIFF.md`: the semantics against V8
 
 ## What it does not cover
 
 - the engine's compiler. V8 compiles the module to machine code, and a module whose trace is
   fixed can become machine code whose timing is not; CT-Wasm (Watt et al., POPL 2019) works on
-  this, not re-run here. For a proof down to the instructions, the same IR goes to ARM64 through a proved emitter in `spec/a64`
-- a trap on some input. `Within` is not proved for every input yet (PLAN 14.7); a run that
-  breaks it traps at `unreachable` and returns no outputs
-- the semantics beyond its tests, and `run.mjs` beyond its tests
+  this, not re-run here. For a proof down to the instructions, the same IR goes to ARM64
+  through a proved emitter in `spec/a64`
+- the semantics beyond the specification's tests and the generated modules, and `run.mjs`
+  beyond its tests
 - the compiled emitter. The theorems are about `encode (compile …)` as Lean defines it; the file
   on disk is that value computed by `emit-wasm`, which Lean's compiler built. `wasm-tools`
   checks the file independently
