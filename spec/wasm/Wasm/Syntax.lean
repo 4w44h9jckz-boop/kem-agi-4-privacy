@@ -58,7 +58,7 @@ inductive BlockType where
 /-- Instructions (Section 2.4). Numeric instructions carry their type: `ibin .i64 .add` is
 `i64.add`. Loads and stores of `i64` with a width below 64 bits are the `load8_u`,
 `load32_u`, `store8` and `store32` forms. The constructors after `memory_size` and after
-`i64_extend_i32_s`, and `select_t`, are not emitted by `WasmEmit`; they are here so that more of
+`i64_extend_i32_s`, and `select_t` and `br_table`, are not emitted by `WasmEmit`; they are here so that more of
 the specification's test suite runs against the semantics. -/
 inductive Instr where
   -- parametric
@@ -76,6 +76,8 @@ inductive Instr where
   | br_if (l : Nat)
   | return_
   | call (f : Nat)
+  /-- `br_table l* l_N`: branch to `l*[i]`, or to `l_N` if `i` is past the end. -/
+  | br_table (ls : List Nat) (l : Nat)
   -- variables
   | local_get (i : Nat)
   | local_set (i : Nat)

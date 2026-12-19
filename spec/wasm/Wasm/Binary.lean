@@ -391,7 +391,7 @@ def instrs : Nat → Array Instr → Dec (List Instr × Term)
     | 0x0A => do out "exception handling"; skip
     | 0x0C => next (.br (← u32))
     | 0x0D => next (.br_if (← u32))
-    | 0x0E => do out "br_table"; let _ ← vec u32; let _ ← u32; skip
+    | 0x0E => do let ls ← vec u32; let ln ← u32; next (.br_table ls.toList ln)
     | 0x0F => next .return_
     | 0x10 => next (.call (← u32))
     | 0x11 | 0x13 => do out "indirect call"; let _ ← u32; let _ ← u32; skip

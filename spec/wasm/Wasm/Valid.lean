@@ -145,6 +145,15 @@ def checkInstr (C : Ctx) : Instr → Frame → M Frame
     let fr ← popExpect fr .i32
     let fr ← popVals fr ts
     pure (pushVals fr ts)
+  | .br_table ls ln, fr => do
+    let fr ← popExpect fr .i32
+    let tn ← label? C ln
+    for l in ls do
+      let tl ← label? C l
+      unless tl.length = tn.length do throw "type mismatch"
+      let _ ← popVals fr tl
+    let _ ← popVals fr tn
+    pure (unreachable fr)
   | .return_, fr => do
     let _ ← popVals fr C.ret
     pure (unreachable fr)

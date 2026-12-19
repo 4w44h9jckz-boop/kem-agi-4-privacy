@@ -34,8 +34,9 @@ the reduction rules of Section 4.4 ("Instructions"), with the administrative ins
 The leakage trace. `exec` takes a sink `emit : τ → Event → τ` and adds an `Event` to the trace
 for each `br_if` and `if` (whether the condition was nonzero), each load and store (the
 effective address and the width in bytes, recorded before the bounds check, so also when the
-access traps), each `div_*` and `rem_*` (both operands, also when it traps) and each
-`memory.grow` (the number of pages asked for). `select` adds nothing: it is a data instruction at
+access traps), each `div_*` and `rem_*` (both operands, also when it traps), and, for the two
+instructions outside what the emitter uses whose effect depends on an operand, each
+`br_table` (its operand) and `memory.grow` (the number of pages asked for). `select` adds nothing: it is a data instruction at
 the WebAssembly level, which engines compile to a conditional move, and the leakage model treats
 it as one. The sink makes the same definitions serve for proofs (`τ := List Event`,
 `emit := fun t e => t ++ [e]`, `Trace.snoc`) and for long runs that must not keep the trace
@@ -245,6 +246,8 @@ inductive Event where
   | divrem (op : IBinOp) (a b : Val)
   /-- `memory.grow`: the number of pages asked for. -/
   | grow (pages : Nat)
+  /-- `br_table`: its operand, which chooses the label. -/
+  | table (index : Nat)
   deriving DecidableEq, Repr, Inhabited
 
 /-- The sink that keeps the trace as a list, in order: the one for proofs. -/
@@ -447,6 +450,10 @@ def exec : Nat → Nat → List Instr → State τ → State τ × Outcome
         if c != 0 then (⟨s, l, m, emit t (.branch true)⟩, .br n)
         else exec fuel d is ⟨s, l, m, emit t (.branch false)⟩
       | st => (st, .stuck "br_if: no i32 condition")
+    | .br_table ls ln =>
+      match st with
+      | ⟨.i32 c :: s, l, m, t⟩ => (⟨s, l, m, emit t (.table c.toNat)⟩, .br (ls.getD c.toNat ln))
+      | st => (st, .stuck "br_table: no i32 operand")
     | .return_ => (st, .ret)
     | .call f =>
       match I.funcs[f]?, d with
