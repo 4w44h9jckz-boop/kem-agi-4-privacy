@@ -327,6 +327,10 @@ def checkoutMatchesLock (here : System.FilePath) (lock : Json) : IO Bool := do
   let commit ← cmdOut "git" #["-C", dest.toString, "rev-parse", "HEAD"]
   return got == want && some commit == (lock.getObjValAs? String "commit").toOption
 
+/-- The load averages over 1, 5 and 15 minutes, and the running and total tasks. -/
+def loadAvg : IO String := do
+  return (← IO.FS.readFile "/proc/loadavg").trimAscii.toString
+
 def cpuName : IO String := do
   let s ← IO.FS.readFile "/proc/cpuinfo"
   let l := (s.splitOn "\n").find? (·.startsWith "model name") |>.getD ""
@@ -356,6 +360,7 @@ def main (args : List String) : IO UInt32 := do
   -- spec/xcheck: the executable is .lake/build/bin/xcheck
   let some here := (← IO.appPath).parent >>= (·.parent) >>= (·.parent) >>= (·.parent)
     | throw (IO.userError "cannot find spec/xcheck from the executable's path")
+  let loadBefore ← loadAvg
   let lock ← loadJson (here / "lean-openssl.lock.json")
   let theirCommit ← IO.ofExcept (lock.getObjValAs? String "commit")
   IO.println s!"xcheck: KemSpec.MLKEM (spec/kem) against Axiom's FIPS 203 (lean-openssl {theirCommit.take 7}), {o.count} seeded inputs per parameter set, seed \"{seed}\""
@@ -394,6 +399,7 @@ def main (args : List String) : IO UInt32 := do
       ("what", toJson ("PLAN 14.6: KemSpec.MLKEM (spec/kem) against Axiom's FIPS 203 in Lean " ++
         "(AxiomMath/lean-openssl spec/key-exchange/mlkem), run in one Lean program on the same " ++
         "inputs for ML-KEM-512, -768 and -1024, outputs compared byte for byte")),
+      ("retrieved", toJson (← cmdOut "date" #["-u", "+%Y-%m-%d"])),
       ("commit", toJson (← cmdOut "git" #["-C", root, "rev-parse", "HEAD"])),
       ("dirty", Json.mkObj [("spec/xcheck", toJson (← dirty "spec/xcheck")),
         ("spec/kem", toJson (← dirty "spec/kem"))]),
@@ -410,7 +416,8 @@ def main (args : List String) : IO UInt32 := do
         ("vectors", Json.mkObj (← vecFiles.mapM fun (f : String) => do
           return (f, toJson (← sha3File (o.vectors / f))))),
         ("vectors_hash", toJson "SHA3-256")]),
-      ("machine", Json.mkObj [("cpu", toJson (← cpuName))]),
+      ("machine", Json.mkObj [("cpu", toJson (← cpuName)),
+        ("loadavg_before", toJson loadBefore), ("loadavg_after", toJson (← loadAvg))]),
       ("results", toJson results),
       ("comparisons", toJson total), ("differences", toJson diffs),
       ("pass", toJson ok)]

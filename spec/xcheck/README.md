@@ -19,8 +19,6 @@ We TL;DR:
 - the two agree on all 168,669 comparisons (56,223 per parameter set), and both give every
   known answer: the vectors' outputs, the encapsulated key on a valid ciphertext, `J(z ‖ c)`
   on a changed one, and a rejection where FIPS 203 asks for one
-- theirs takes 1.4 to 1.6 times our time per call for key generation, encapsulation and
-  decapsulation
 - their `MlKem.lean` has no encapsulation, but their theorem file `MlKemTheorems.lean` has
   `Encaps` and the encapsulation key check of §7.2. We compare ours with those, and with
   Algorithm 17 written again in a few lines of ours over their K-PKE
@@ -104,8 +102,8 @@ specification; it exits with status 1 on any difference or wrong known answer. W
 `--json FILE` it writes a record: the commit, whether `spec/xcheck` or `spec/kem` had
 uncommitted changes, the command, Axiom's repository and commit, the sha256 of the lock file,
 whether the checkout matches it, the toolchain, the seed, the SHA3-256 of each vector file, and
-the counts and times of each row. With the default count the run takes about 24 minutes on one
-core here. `lake build` also builds the three modules of `spec/kem` it needs if they are not
+the counts and times of each row. With the default count the run takes about half an hour on one
+core. `lake build` also builds the three modules of `spec/kem` it needs if they are not
 built yet.
 
 ## Fetching and building
@@ -131,7 +129,7 @@ uses that module beyond importing it.
 
 The two specifications agree on every input. A run at d0f8494 made 168,669 comparisons,
 56,223 per parameter set, and found no difference (the record for `bench/results` is to be
-made from the merged tree). The counts are the same for ML-KEM-512, -768 and -1024:
+made from the merged tree on an idle machine). The counts are the same for ML-KEM-512, -768 and -1024:
 
 | row | inputs | agree | rejected by both | known answers, ours / theirs |
 |---|---|---|---|---|
@@ -152,22 +150,9 @@ least `q`, ours in `checkEncapsKey` and theirs in `checkEncapsulationKey`, so `e
 not ask for it. Such a `dk`, with `H(ek)` made to match, passes the checks of §7.3 in both,
 and both return `J(z ‖ c)`, since re-encryption under the changed key does not give `c`.
 
-Speed, the mean time per call in milliseconds, ours / theirs (ratio), on one core of an Intel
-Xeon at 2.3 GHz:
-
-| function | ML-KEM-512 | ML-KEM-768 | ML-KEM-1024 |
-|---|---|---|---|
-| keygen | 6.25 / 8.68 (1.39) | 10.51 / 15.63 (1.49) | 16.86 / 24.80 (1.47) |
-| encaps | 7.57 / 11.28 (1.49) | 12.69 / 19.12 (1.51) | 19.63 / 29.26 (1.49) |
-| encaps_internal | 7.22 / 10.13 (1.40) | 12.17 / 17.42 (1.43) | 18.89 / 26.96 (1.43) |
-| decaps, valid ciphertext | 9.06 / 14.04 (1.55) | 14.73 / 22.76 (1.54) | 22.29 / 33.94 (1.52) |
-| decaps, implicit rejection | 9.92 / 14.26 (1.44) | 16.04 / 23.08 (1.44) | 24.03 / 34.34 (1.43) |
-
-For the checks alone the means differ in both directions. The check of §7.3, which hashes
-`ek` with SHA3-256 once the lengths are right, takes 0.49 to 0.97 ms in ours and 0.16 to 0.31
-ms in theirs; the check of §7.2, which decodes and encodes `t̂`, takes 0.18 to 0.35 ms in ours
-and 0.58 to 1.15 ms in theirs. Over the whole run
-ours took 585 s and theirs 812 s.
+The program also times each specification per call. The run above shared the machine with a
+Lean build, so its times are not given here; they come with the record, made on an idle
+machine, with the load average in it.
 
 ## Files
 
