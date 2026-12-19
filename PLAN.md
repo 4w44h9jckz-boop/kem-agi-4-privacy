@@ -1347,6 +1347,18 @@ once per program) costs little more, do that instead, so that 14.5 gets it too.
 
 Would show it wrong: an input of the right sizes on which a store goes past its capacity.
 
+Result (2026-12-19, ac39528): done for ML-KEM-1024, with the general argument.
+`WasmProof/Bound.lean` is an interval analysis, `storesFit`, that `decide +kernel` runs on a
+program and its capacities, with `fits_of_storesFit`: when it passes, every store of every run
+fits. It passes on ML-KEM-1024's three programs with `emit-wasm`'s capacities (about 20 s and
+2.5 GB each in the kernel), so `keyGen_wasm_total`, `encaps_wasm_total` and `decaps_wasm_total`
+say the modules return on every input of the right sizes; `MatrixWithin` remains only for the
+outputs being FIPS 203's. `check.py` compares the capacity lists in the proofs with the
+layouts `emit-wasm` writes (dd7a8d2). By `#eval`, the analysis also passes on most other
+programs; it fails on the sorting networks of NTRU and sntrup761 key generation and
+encapsulation, and on Kopis and two Classic McEliece programs. X-Wing's checks need more memory
+than one declaration allows and will be split (14.5). No input was found past the capacities.
+
 ### 14.8 A faster emitter
 
 The emitter keeps every variable in linear memory, so each use is a load and each assignment a
@@ -1365,6 +1377,14 @@ arguments, and compare results, traps and memory. Each difference is a bug in th
 V8, or in the generator's configuration; say which.
 
 Would show it wrong: a difference that is the semantics'.
+
+Result (2026-12-19, `bench/results/2026-12-19-wasm-diff.json` at 034a2ce): 7,000 modules from
+`wasm-tools smith` 1.262.0, all in the subset after removing the globals smith adds for dropped
+values (no flag turns them off), each export called three times on one instance. 28,612 calls
+compared on the result or the trap's cause and the memory's hash: 20,074 values and 8,538 traps
+on both sides, no difference. Calls that reach a resource limit are counted and not compared.
+Gaps: no integer overflow trap was reached, and only 965 compared calls leave a memory that is
+not all zeros.
 
 Order: 14.1 and 14.2 in parallel, 14.3 after both, 14.4 on an idle machine, then 14.5;
 14.6 once 14.1 and 14.2 are merged (the owner asked for it on 2026-12-19). Then (the owner,
