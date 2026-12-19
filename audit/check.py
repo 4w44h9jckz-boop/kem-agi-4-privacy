@@ -46,9 +46,9 @@ RECORDS = {
     "2026-12-18-x64-native.json": ["spec/x86", ":(exclude)*.md", ":(exclude)spec/x86/check.py", "spec/kem/CT", "spec/kem/KemImpl",
                                    "spec/kem/KemSpec", "spec/kem/rust", ":(exclude)spec/kem/rust/*.md"],
     # PLAN 14: the Wasm back end imports spec/kem's correctness proofs; v8.py runs emit-wasm's modules
-    "2026-12-19-wasm.json": ["spec/wasm", ":(exclude)*.md", "spec/kem/CT", "spec/kem/KemImpl",
+    "2026-12-19-wasm-2.json": ["spec/wasm", ":(exclude)*.md", "spec/kem/CT", "spec/kem/KemImpl",
                              "spec/kem/KemSpec", "spec/kem/KemCheck/EmitC.lean", "spec/kem/lakefile.lean"],
-    "2026-12-19-wasm-v8.json": ["spec/wasm", ":(exclude)*.md", "spec/kem/CT", "spec/kem/KemImpl",
+    "2026-12-19-wasm-v8-2.json": ["spec/wasm", ":(exclude)*.md", "spec/kem/CT", "spec/kem/KemImpl",
                                 "spec/kem/KemSpec", "spec/kem/KemCheck/EmitC.lean"],
     "2026-12-19-wasm-diff.json": ["spec/wasm/Wasm", "spec/wasm/Wasm.lean", "spec/wasm/WasmDiff.lean",
                                   "spec/wasm/diff.py", "spec/wasm/diff.mjs", "spec/wasm/spectest.py",
