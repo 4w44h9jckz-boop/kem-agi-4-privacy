@@ -57,13 +57,17 @@ inductive BlockType where
 
 /-- Instructions (Section 2.4). Numeric instructions carry their type: `ibin .i64 .add` is
 `i64.add`. Loads and stores of `i64` with a width below 64 bits are the `load8_u`,
-`load32_u`, `store8` and `store32` forms. -/
+`load32_u`, `store8` and `store32` forms. The constructors after `memory_size` and after
+`i64_extend_i32_s`, and `select_t`, are not emitted by `WasmEmit`; they are here so that more of
+the specification's test suite runs against the semantics. -/
 inductive Instr where
   -- parametric
   | unreachable
   | nop
   | drop
   | select
+  /-- `select t*`, the typed form (Section 2.4.4); valid only with one value type. -/
+  | select_t (ts : List ValType)
   -- control
   | block (bt : BlockType) (body : List Instr)
   | loop (bt : BlockType) (body : List Instr)
@@ -86,6 +90,19 @@ inductive Instr where
   | i64_store8 (m : MemArg)
   | i64_store32 (m : MemArg)
   | memory_size
+  -- memory, beyond what the emitter uses (for the specification's tests)
+  | i32_load8_s (m : MemArg)
+  | i32_load8_u (m : MemArg)
+  | i32_load16_s (m : MemArg)
+  | i32_load16_u (m : MemArg)
+  | i64_load8_s (m : MemArg)
+  | i64_load16_s (m : MemArg)
+  | i64_load16_u (m : MemArg)
+  | i64_load32_s (m : MemArg)
+  | i32_store8 (m : MemArg)
+  | i32_store16 (m : MemArg)
+  | i64_store16 (m : MemArg)
+  | memory_grow
   -- numeric
   | i32_const (v : UInt32)
   | i64_const (v : UInt64)
@@ -96,6 +113,12 @@ inductive Instr where
   | i32_wrap_i64
   | i64_extend_i32_u
   | i64_extend_i32_s
+  -- sign extension (Section 2.4.1), for the specification's tests
+  | i32_extend8_s
+  | i32_extend16_s
+  | i64_extend8_s
+  | i64_extend16_s
+  | i64_extend32_s
   deriving Repr, Inhabited
 
 /-- Function types (Section 2.3.5). -/

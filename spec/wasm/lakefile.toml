@@ -17,3 +17,7 @@ name = "Wasm"
 
 [[lean_lib]]
 name = "WasmEmit"
+
+[[lean_exe]]
+name = "wasm-spectest"
+root = "WasmSpectest"
