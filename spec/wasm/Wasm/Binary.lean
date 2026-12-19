@@ -38,13 +38,14 @@ inductive Error where
   deriving Repr, Inhabited
 
 /-- The decoder's state: the position, the end of the current section or function, the first
-reason (if any) why the function being decoded is outside the subset, and whether the module
-has a data count section. -/
+reason (if any) why the function being decoded is outside the subset, whether the module
+has a data count section, and the module's types (for block types given by a type index). -/
 structure DState where
   pos : Nat
   lim : Nat
   outside : Option String
   dataCount : Bool
+  types : Array (Option FuncType)
 
 abbrev Dec := ReaderT ByteArray (EStateM Error DState)
 
@@ -252,8 +253,12 @@ def blockType : Dec BlockType := do
   else
     let x ← s33
     unless 0 ≤ x do malformed "malformed block type"
-    out "block type with a type index"
-    return .none
+    -- A type index for `[] → []` or `[] → [t]` is the same block type as `none` or `t`.
+    match (← get).types[x.toNat]? with
+    | some (some ⟨[], []⟩) => return .none
+    | some (some ⟨[], [t]⟩) => return .val t
+    | some (some _) => do out "block type with parameters or several results"; return .none
+    | _ => do out "block type with a type index outside the subset"; return .none
 
 def iRelOp : Nat → IRelOp
   | 0 => .eq | 1 => .ne | 2 => .lt_s | 3 => .lt_u | 4 => .gt_s | 5 => .gt_u
@@ -599,7 +604,9 @@ def sectionBody (id : Nat) (d : Decoded) : Dec Decoded := do
     return d
   | 1 => do
     let ts ← vec recType
-    return { d with types := ts.foldl (· ++ ·) #[] }
+    let types := ts.foldl (· ++ ·) #[]
+    modify fun s => { s with types }
+    return { d with types }
   | 2 => do
     let is ← vec import_
     return if is.isEmpty then d else { d with blockers := d.blockers.push "imports" }
@@ -677,7 +684,7 @@ def decodeModule (b : ByteArray) : Except Error Decoded :=
       unless n == d.datas.size do
         malformed "data count and data section have inconsistent lengths"
     return d
-  match (p.run b).run ⟨0, b.size, none, false⟩ with
+  match (p.run b).run ⟨0, b.size, none, false, #[]⟩ with
   | .ok d _ => .ok d
   | .error e _ => .error e
 
