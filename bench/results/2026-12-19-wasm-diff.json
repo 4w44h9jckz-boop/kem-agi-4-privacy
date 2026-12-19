@@ -1,0 +1,182 @@
+{
+ "commit": "034a2ce1ddf6dd308d86596ed405b403d5238f50",
+ "worktree_dirty": false,
+ "command": "python3 -I spec/wasm/diff.py --wasm-tools=PATH --node=PATH -n 7000 --start 0 --node-limit 2000 --lean-limit 120 --json rec.json",
+ "wasm_tools_version": "wasm-tools 1.262.0 (e22db44da 2026-10-13)",
+ "wasm_tools_sha256": "fe6a056dc03269b06f53e0cff926101c17d4f4ea37fbaa077d049c0d18acb211",
+ "node_version": "v22.23.5",
+ "v8_version": "12.4.254.21-node.57",
+ "node_sha256": "561c10bc8802df97ae95a19be97def3e3abfca249b755c34b93244622d06d4d2",
+ "lean_toolchain": "leanprover/lean4:v4.36.0",
+ "smith_flags": [
+  "--allow-floats",
+  "false",
+  "--simd-enabled",
+  "false",
+  "--relaxed-simd-enabled",
+  "false",
+  "--reference-types-enabled",
+  "false",
+  "--bulk-memory-enabled",
+  "false",
+  "--multi-value-enabled",
+  "false",
+  "--tail-call-enabled",
+  "false",
+  "--threads-enabled",
+  "false",
+  "--shared-everything-threads-enabled",
+  "false",
+  "--exceptions-enabled",
+  "false",
+  "--gc-enabled",
+  "false",
+  "--memory64-enabled",
+  "false",
+  "--custom-descriptors-enabled",
+  "false",
+  "--custom-page-sizes-enabled",
+  "false",
+  "--wide-arithmetic-enabled",
+  "false",
+  "--extended-const-enabled",
+  "false",
+  "--saturating-float-to-int-enabled",
+  "false",
+  "--compact-imports-enabled",
+  "false",
+  "--sign-extension-ops-enabled",
+  "true",
+  "--max-imports",
+  "0",
+  "--max-tables",
+  "0",
+  "--max-globals",
+  "0",
+  "--max-tags",
+  "0",
+  "--max-data-segments",
+  "0",
+  "--max-element-segments",
+  "0",
+  "--min-memories",
+  "1",
+  "--max-memories",
+  "1",
+  "--max-memory32-bytes",
+  "262144",
+  "--memory-max-size-required",
+  "true",
+  "--allow-start-export",
+  "false",
+  "--export-everything",
+  "true",
+  "--min-types",
+  "1",
+  "--max-types",
+  "10",
+  "--min-funcs",
+  "1",
+  "--max-funcs",
+  "8",
+  "--max-instructions",
+  "100",
+  "--max-nesting-depth",
+  "4"
+ ],
+ "smith_flags_by_seed": "--disallow-traps false for even i, true for odd i",
+ "seed_derivation": {
+  "smith_input": "SHAKE256(label || u64le(i)), the first 4096 bytes, written to a file and passed to wasm-tools smith",
+  "smith_label": "spec/wasm/diff.py smith input ",
+  "arguments": "SHAKE256(label || u64le(i)) read in order after its first byte: per argument a byte k; k mod 16 < 4: 0, 1, -1, the least or the greatest signed value (next byte mod 5); < 6: 2^(next byte mod bits); < 8: the next byte; < 10: next u32 mod 262144; else a uniform value",
+  "arguments_label": "spec/wasm/diff.py arguments ",
+  "memory": "the first byte of the arguments' stream, if odd, grows the memory to its maximum before the first call (both runners, as an embedder)",
+  "invocations": "every exported function in export order, 3 times, on one instance; after a resource limit, again on a fresh instance without the calls of that export",
+  "seeds": {
+   "start": 0,
+   "count": 7000
+  }
+ },
+ "rewrite": "a module with globals is printed, each `global.get g; iN.xor; global.set g` becomes `drop`, the globals and their exports are removed, and it is parsed and validated with wasm-tools",
+ "limits": {
+  "lean": {
+   "depth": 1000,
+   "fuel": 1000000,
+   "mem_limit_pages": 1024
+  },
+  "lean_seconds_per_run": 120,
+  "v8_ms_per_invocation": 2000,
+  "v8_worker_stack": "Node's default for worker threads"
+ },
+ "modules": {
+  "seeds": 7000,
+  "generated": 7000,
+  "smith_failed": 0,
+  "rewritten": 6929,
+  "rewrite_failed": 0,
+  "in_subset": 7000,
+  "rejected": {},
+  "skipped_by_reason": {},
+  "with_invocations": 7000,
+  "memory_grown_before_first_call": 2547,
+  "smith_output_sha256": "ad73ab703abd7eb5f4b985966a5245c77033d8f73226538d552be13e63ec59f7"
+ },
+ "invocations": {
+  "planned": 42144,
+  "instances": 9798,
+  "compared": 28612,
+  "memory_nonzero": 965,
+  "after_limit": 9033,
+  "after_difference": 0,
+  "outcome_pairs": {
+   "values / values": 20074,
+   "trap / trap": 8538,
+   "exhausted / stack overflow": 2493,
+   "exhausted / timeout": 2034
+  },
+  "lean": {
+   "values": 20074,
+   "trap": 8538,
+   "exhausted": 4527
+  },
+  "v8": {
+   "values": 20074,
+   "trap": 8538,
+   "stack overflow": 2493,
+   "timeout": 2034
+  },
+  "traps_compared": {
+   "out of bounds memory access": 8200,
+   "integer divide by zero": 199,
+   "unreachable": 139
+  },
+  "by_seed_parity": {
+   "--disallow-traps false": {
+    "planned": 21078,
+    "instances": 4576,
+    "compared": 15694,
+    "memory_nonzero": 450,
+    "after_limit": 3600,
+    "outcome_pairs": {
+     "trap / trap": 8538,
+     "values / values": 7156,
+     "exhausted / stack overflow": 1058,
+     "exhausted / timeout": 752
+    }
+   },
+   "--disallow-traps true": {
+    "planned": 21066,
+    "instances": 5222,
+    "compared": 12918,
+    "memory_nonzero": 515,
+    "after_limit": 5433,
+    "outcome_pairs": {
+     "values / values": 12918,
+     "exhausted / stack overflow": 1435,
+     "exhausted / timeout": 1282
+    }
+   }
+  }
+ },
+ "differences": []
+}
