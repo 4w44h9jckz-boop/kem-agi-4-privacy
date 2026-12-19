@@ -33,6 +33,10 @@ import WasmProof.Fits.XWingKeyGen
 import WasmProof.Fits.XWingEncaps
 import WasmProof.Fits.XWingDecaps
 import WasmProof.XWing
+import WasmProof.Fits.Frodo640ShakeKeyGen
+import WasmProof.Fits.Frodo640ShakeEncaps
+import WasmProof.Fits.Frodo640ShakeDecaps
+import WasmProof.Frodo
 
 /-!
 # The Wasm emitter proved (PLAN 14.3)
@@ -54,4 +58,6 @@ import WasmProof.XWing
   decapsulation, which return on every input and give FIPS 203's outputs when the matrix is
   sampled within the programs' bound.
 - `XWing.lean`: X-Wing's key generation, encapsulation and decapsulation, the same.
+- `Frodo.lean`: FrodoKEM-640-SHAKE's key generation, encapsulation and decapsulation, which
+  return on every input and give the specification's outputs on every input of the right sizes.
 -/
