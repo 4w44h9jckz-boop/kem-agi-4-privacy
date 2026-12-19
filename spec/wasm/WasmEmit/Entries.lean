@@ -23,7 +23,8 @@ negative controls, and key generation, encapsulation and decapsulation of one pa
 family (and ML-KEM-1024), each fed the outputs of the one before. None of those modules can be
 imported here (the first defines `main`, the others need their machine models), so this file is
 `spec/x86/X64/Entries.lean` with the namespace changed and without the model runs, and
-`check.py` compares the names with `spec/kem`'s list.
+`check.py` compares the names with `spec/kem`'s list. ML-KEM-512's three programs come first,
+before ML-KEM-768's, so that each ML-KEM parameter set has modules for `WasmProof/MLKEM.lean`.
 -/
 
 namespace WasmEmit.Entries
@@ -77,12 +78,13 @@ def small (dir : System.FilePath) (acc : IO.Ref (List Result)) : IO Unit := do
   let _ ← emitProg dir acc "neg_secret_branch" negSecretBranch [("in", #[7])] [("out", 1)]
 
 /-- Key generation, encapsulation and decapsulation of one parameter set per family, and also
-ML-KEM-1024, which the Rust crate has too. -/
+ML-KEM-1024, which the Rust crate has too, and ML-KEM-512. -/
 def families (dir : System.FilePath) (acc : IO.Ref (List Result)) : IO Unit := do
   let b := deterministicBytes
   let e := emitProg dir acc
-  -- ML-KEM-768 and ML-KEM-1024
-  for (n, p) in [("mlkem768", KemSpec.MLKEM.mlkem768), ("mlkem1024", KemSpec.MLKEM.mlkem1024)] do
+  -- ML-KEM-512, ML-KEM-768 and ML-KEM-1024
+  for (n, p) in [("mlkem512", KemSpec.MLKEM.mlkem512), ("mlkem768", KemSpec.MLKEM.mlkem768),
+      ("mlkem1024", KemSpec.MLKEM.mlkem1024)] do
     let o ← e s!"{n}_keygen" (KemImpl.MLKEM.keyGenProg p) [("d", b 10 32), ("z", b 11 32)]
       [("ek", p.ekLen), ("dk", p.dkLen)]
     let (ek, dk) := (o[0]!, o[1]!)

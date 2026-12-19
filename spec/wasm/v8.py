@@ -6,11 +6,12 @@ Usage, from the repository root, on a committed tree and an otherwise idle machi
 
 EMIT_OUT is the directory `emit-wasm` wrote: NAME.wasm, NAME.layout.json, NAME.init.bin and
 NAME.expect.bin for each program. VECTORS is spec/kem's vector root (see spec/kem/record.py):
-`out/ML-KEM-768.json` and `out/ML-KEM-1024.json` from vectors/gen_kem.sh (liboqs 0.16.0),
-`acvp/keyGen.internalProjection.json` and `acvp/encapDecap.internalProjection.json` (NIST
-ACVP-Server, ML-KEM-keyGen-FIPS203 and ML-KEM-encapDecap-FIPS203) and `xwing-draft06.json`
-(vectors/gen_xwing.py, Appendix C of draft-connolly-cfrg-xwing-kem-06). The vectors and their
-handling are the same as spec/x86/native.py's and spec/a64/qemu.py's.
+`out/ML-KEM-512.json`, `out/ML-KEM-768.json` and `out/ML-KEM-1024.json` from vectors/gen_kem.sh
+(liboqs 0.16.0), `acvp/keyGen.internalProjection.json` and
+`acvp/encapDecap.internalProjection.json` (NIST ACVP-Server, ML-KEM-keyGen-FIPS203 and
+ML-KEM-encapDecap-FIPS203) and `xwing-draft06.json` (vectors/gen_xwing.py, Appendix C of
+draft-connolly-cfrg-xwing-kem-06). The vectors and their handling are the same as
+spec/x86/native.py's and spec/a64/qemu.py's (which have no ML-KEM-512).
 
 Each module runs under `run.mjs` in Node (`--node`, default `node`), which instantiates it,
 copies a block into its memory and calls `run(base)` (see run.mjs for the protocol, which is
@@ -132,8 +133,8 @@ def h(s):
 
 def mlkem_cases(name, k):
     """(program, inputs, expected outputs, label) for one ML-KEM parameter set."""
-    pname = {3: "ML-KEM-768", 4: "ML-KEM-1024"}[k]
-    ek_len, dk_len, ct_len = 384 * k + 32, 768 * k + 96, {3: 1088, 4: 1568}[k]
+    pname = {2: "ML-KEM-512", 3: "ML-KEM-768", 4: "ML-KEM-1024"}[k]
+    ek_len, dk_len, ct_len = 384 * k + 32, 768 * k + 96, {2: 768, 3: 1088, 4: 1568}[k]
     cases = []
 
     def keygen(d, z, ek, dk, label):
@@ -185,7 +186,7 @@ def xwing_cases():
     return cases
 
 
-cases = mlkem_cases("mlkem1024", 4) + mlkem_cases("mlkem768", 3) + xwing_cases()
+cases = mlkem_cases("mlkem1024", 4) + mlkem_cases("mlkem768", 3) + mlkem_cases("mlkem512", 2) + xwing_cases()
 programs = list(dict.fromkeys(c[0] for c in cases))
 
 results = {}
@@ -265,7 +266,8 @@ if DRY:
 sys.path.insert(0, str(ROOT / "bench" / "data"))
 from _snapshot import write_snapshot  # noqa: E402
 
-vec_files = sorted(p for p in [VEC / "out" / "ML-KEM-768.json", VEC / "out" / "ML-KEM-1024.json",
+vec_files = sorted(p for p in [VEC / "out" / "ML-KEM-512.json", VEC / "out" / "ML-KEM-768.json",
+                               VEC / "out" / "ML-KEM-1024.json",
                                VEC / "acvp" / "keyGen.internalProjection.json",
                                VEC / "acvp" / "encapDecap.internalProjection.json",
                                VEC / "xwing-draft06.json"])
@@ -273,7 +275,7 @@ cpu = next((l.split(":", 1)[1].strip() for l in pathlib.Path("/proc/cpuinfo").re
             if l.startswith("model name")), platform.processor() or platform.machine())
 os.chdir(ROOT)
 path = write_snapshot("wasm-v8", {
-    "what": "the WebAssembly spec/wasm emits for ML-KEM-1024, ML-KEM-768 and X-Wing, run in "
+    "what": "the WebAssembly spec/wasm emits for ML-KEM-1024, ML-KEM-768, ML-KEM-512 and X-Wing, run in "
             "Node's V8 on liboqs 0.16.0's, NIST ACVP's and X-Wing draft-06's vectors, every "
             "emitted program against the interpreter's final state, and time per call",
     "pass": ok, "checks": checks,

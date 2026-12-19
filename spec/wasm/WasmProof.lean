@@ -17,10 +17,44 @@ import WasmProof.DecodeInstr
 import WasmProof.Decode
 import WasmProof.Roundtrip
 import WasmProof.Bound
+import WasmProof.Kem
+import WasmProof.Fits.MLKEM512KeyGen
+import WasmProof.Fits.MLKEM512Encaps
+import WasmProof.Fits.MLKEM512Decaps
+import WasmProof.Fits.MLKEM768KeyGen
+import WasmProof.Fits.MLKEM768Encaps
+import WasmProof.Fits.MLKEM768Decaps
 import WasmProof.Fits.MLKEM1024KeyGen
 import WasmProof.Fits.MLKEM1024Encaps
 import WasmProof.Fits.MLKEM1024Decaps
 import WasmProof.MLKEM
+import WasmProof.BoundSplit
+import WasmProof.Fits.XWingKeyGen
+import WasmProof.Fits.XWingEncaps
+import WasmProof.Fits.XWingDecaps
+import WasmProof.XWing
+import WasmProof.Fits.Frodo640ShakeKeyGen
+import WasmProof.Fits.Frodo640ShakeEncaps
+import WasmProof.Fits.Frodo640ShakeDecaps
+import WasmProof.Frodo
+import WasmProof.Fits.X25519
+import WasmProof.X25519
+import WasmProof.Fits.NTRUHps2048509Decaps
+import WasmProof.NTRU
+import WasmProof.Fits.Sntrup761Decaps
+import WasmProof.NTRUPrime
+import WasmProof.Kopis
+import WasmProof.CSIDH
+import WasmProof.Fits.HQC1KeyGen
+import WasmProof.Fits.HQC1Encaps
+import WasmProof.Fits.HQC1Decaps
+import WasmProof.HQC
+import WasmProof.Fits.McEliece348864Encaps
+import WasmProof.McEliece
+import WasmProof.Fits.BIKEL1KeyGen
+import WasmProof.Fits.BIKEL1Encaps
+import WasmProof.Fits.BIKEL1Decaps
+import WasmProof.BIKE
 
 /-!
 # The Wasm emitter proved (PLAN 14.3)
@@ -34,7 +68,18 @@ import WasmProof.MLKEM
   decode to it.
 - `fits_of_storesFit` (`Bound.lean`): an interval analysis of a program's store indices, checked
   by `decide +kernel`, that shows every store of every run lands below its array's capacity.
-  `Fits/` runs it on ML-KEM-1024's programs with the capacities `emit-wasm` gives them.
-- `MLKEM.lean`: ML-KEM-1024's key generation, encapsulation and decapsulation, which return on
-  every input and give FIPS 203's outputs when the matrix is sampled within the programs' bound.
+  `Fits/` runs it on each program with the capacities `emit-wasm` gives it, one program per file.
+  `BoundSplit.lean` runs the same analysis in pieces, for the programs too large to check in one
+  (`fits_of_chain`).
+- `Kem.lean`: the emitter's theorems in the form the KEM files use.
+- `MLKEM.lean`: ML-KEM-512's, ML-KEM-768's and ML-KEM-1024's key generation, encapsulation and
+  decapsulation, which return on every input and give FIPS 203's outputs when the matrix is
+  sampled within the programs' bound.
+- `XWing.lean`: X-Wing's key generation, encapsulation and decapsulation, the same.
+- `Frodo.lean`: FrodoKEM-640-SHAKE's key generation, encapsulation and decapsulation, which
+  return on every input and give the specification's outputs on every input of the right sizes.
+- `X25519.lean`, `NTRU.lean`, `NTRUPrime.lean`, `Kopis.lean`, `CSIDH.lean`, `HQC.lean`,
+  `McEliece.lean`, `BIKE.lean`: the other programs `emit-wasm` emits, constant time, and for
+  those the analysis passes on (X25519, NTRU-HPS-2048-509's and sntrup761's decapsulation, HQC-1,
+  Classic-McEliece-348864's encapsulation and BIKE-L1), no trap on any input.
 -/
