@@ -1,0 +1,24 @@
+# PLAN 14.6: KemSpec.MLKEM against a second Lean reading of FIPS 203, Axiom's, which fetch.py
+# fetches into .deps/ (not committed).
+name = "xcheck"
+version = "0.1.0"
+defaultTargets = ["xcheck"]
+
+[leanOptions]
+autoImplicit = false
+relaxedAutoImplicit = false
+
+[[require]]
+name = "kem"
+path = "../kem"
+
+[[require]]
+name = "axm_spec"
+path = ".deps/lean-openssl/spec"
+
+[[lean_lib]]
+name = "XCheck"
+
+[[lean_exe]]
+name = "xcheck"
+root = "Main"
