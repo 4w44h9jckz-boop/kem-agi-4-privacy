@@ -4,8 +4,9 @@ import WasmProof.Roundtrip
 /-!
 # The emitter's theorems in the form the KEM files use
 
-`MLKEM.lean`, `XWing.lean`, `Frodo.lean` and `Families.lean` join the emitter's theorems with
-`spec/kem`'s, for the layout `emit-wasm` uses (`layout s caps`). The pieces they share:
+`MLKEM.lean`, `XWing.lean`, `Frodo.lean` and the files of the other families join the emitter's
+theorems with `spec/kem`'s, for the layout `emit-wasm` uses (`layout s caps`). The pieces they
+share:
 
 - `wasm_run`: what `run(base)` does: the result, the memory and the trace of `emit_correct`;
   when the stores fit, the block holds `run s σ`; and the stores fit when the IR's run stays

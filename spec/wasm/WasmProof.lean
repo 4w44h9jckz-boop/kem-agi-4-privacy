@@ -37,6 +37,24 @@ import WasmProof.Fits.Frodo640ShakeKeyGen
 import WasmProof.Fits.Frodo640ShakeEncaps
 import WasmProof.Fits.Frodo640ShakeDecaps
 import WasmProof.Frodo
+import WasmProof.Fits.X25519
+import WasmProof.X25519
+import WasmProof.Fits.NTRUHps2048509Decaps
+import WasmProof.NTRU
+import WasmProof.Fits.Sntrup761Decaps
+import WasmProof.NTRUPrime
+import WasmProof.Kopis
+import WasmProof.CSIDH
+import WasmProof.Fits.HQC1KeyGen
+import WasmProof.Fits.HQC1Encaps
+import WasmProof.Fits.HQC1Decaps
+import WasmProof.HQC
+import WasmProof.Fits.McEliece348864Encaps
+import WasmProof.McEliece
+import WasmProof.Fits.BIKEL1KeyGen
+import WasmProof.Fits.BIKEL1Encaps
+import WasmProof.Fits.BIKEL1Decaps
+import WasmProof.BIKE
 
 /-!
 # The Wasm emitter proved (PLAN 14.3)
@@ -60,4 +78,8 @@ import WasmProof.Frodo
 - `XWing.lean`: X-Wing's key generation, encapsulation and decapsulation, the same.
 - `Frodo.lean`: FrodoKEM-640-SHAKE's key generation, encapsulation and decapsulation, which
   return on every input and give the specification's outputs on every input of the right sizes.
+- `X25519.lean`, `NTRU.lean`, `NTRUPrime.lean`, `Kopis.lean`, `CSIDH.lean`, `HQC.lean`,
+  `McEliece.lean`, `BIKE.lean`: the other programs `emit-wasm` emits, constant time, and for
+  those the analysis passes on (X25519, NTRU-HPS-2048-509's and sntrup761's decapsulation, HQC-1,
+  Classic-McEliece-348864's encapsulation and BIKE-L1), no trap on any input.
 -/
