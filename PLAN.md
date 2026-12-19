@@ -1210,9 +1210,19 @@ liboqs's and NIST ACVP's vectors are tests only.
 There is no Wasm semantics in Lean to pin. WasmCert is in Isabelle and Coq; the Wasm
 specification's SpecTec has no Lean backend in the spec repository at 281d7a7; a NeurIPS 2026
 workshop paper (Fornés, Estevez-Moya, Johnston and Nobre, "Verifying Compiler-Emitted WebAssembly
-in Lean") describes one, and we found no code. So we write one for the subset the emitter needs,
-and test it against the specification's own test suite (`test/core`, Apache-2.0), fetched at a
+in Lean") describes one, and we found no code. Axiom's OpenSSL work (technical report,
+2026-12-16, not re-run here) proves a Wasm binary of OpenSSL 4.1.0's TLS 1.3 client, built by
+clang 23.1.1, equal to a Lean reference of about 14k lines, over a Wasm semantics of its own; its
+public repository (AxiomMath/lean-openssl at a539d74, Apache-2.0) holds the reference and the
+framework, and no file in it mentions Wasm. So we write one for the subset the emitter needs, and
+test it against the specification's own test suite (`test/core`, Apache-2.0), fetched at a
 pinned commit and not copied.
+
+Axiom proves one binary that clang built, and its report leaves timing out. Here the emitter is
+proved once, so every program it accepts gets its bytes, its outputs and its trace without a new
+proof, and the trace carries constant time from the IR to the bytes. Their FIPS 203 reading
+(`spec/key-exchange/mlkem`, 366 lines without theorems, on Mathlib and Lean v4.35.0) is a second
+specification that `KemSpec.MLKEM` can be tested against on vectors.
 
 ML-KEM-1024's programs use no `mulhi`, so `i64` instructions cover them: `mul`, and 8 public
 divisions per program, which Wasm's `div_u` and `rem_u` do once the emitter guards the zero
