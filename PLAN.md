@@ -1283,10 +1283,35 @@ ML-KEM-512 and -768, X-Wing and FrodoKEM, whose programs are proved equal to the
 specifications, then the other families with constant time only. X-Wing's X25519 needs no
 `mulhi` either; a program that does would need it from 32-bit halves.
 
+### 14.6 A second reading of FIPS 203
+
+`KemSpec.MLKEM` was read by hand against FIPS 203 and checked on vectors; in 14.3's theorem it is
+the one link that no proof covers. Axiom's lean-openssl has a FIPS 203 of its own in Lean
+(`spec/key-exchange/mlkem`, Apache-2.0), written apart from ours, on Lean core with no Mathlib
+under it. `spec/xcheck/` fetches it at a539d74 (not copied; with a patch if it needs one to build
+on v4.36.0, as `spec/x86` has for its model) and runs both specifications in one Lean program on
+the same inputs, for ML-KEM-512, -768 and -1024:
+- key generation from `(d, z)` against their `KeyGen_internal`
+- decapsulation with FIPS 203's input checks against their `Decaps`, on valid ciphertexts, on
+  ciphertexts that take the implicit-rejection path, and on keys of the wrong length or with a
+  bad hash
+- encapsulation from `(ek, m)` against their `Encrypt` with their SHA3's `G` and `H`; their
+  specification has no `Encaps`, since a TLS client does not encapsulate, so these few lines are
+  ours
+- the inputs: the liboqs 0.16.0 and NIST ACVP vectors, and a few thousand drawn from a fixed seed
+
+A record gives the counts per function and parameter set. A Lean proof that the two are equal
+can follow; it would leave a reader one specification to read against the standard and a second
+one, written by others, proved equal to it.
+
+Would show it wrong: an input on which the two differ. FIPS 203 then says which one is wrong; if
+it is ours, every theorem above `KemSpec.MLKEM` is about the wrong function.
+
 What section 14 does not cover: the engine's compiler. V8 and wasmtime compile the module to
 machine code, and a Wasm program whose trace is fixed can become machine code whose timing is
 not; CT-Wasm (Watt et al., POPL 2019) and Constant-Time Wasmtime (Gu and Shacham, arXiv
 2311.14246) work on this, not re-run here. Also not covered: whether the semantics matches the
 specification beyond its tests, the host code beyond its tests, and speed.
 
-Order: 14.1 and 14.2 in parallel, 14.3 after both, 14.4 on an idle machine, then 14.5.
+Order: 14.1 and 14.2 in parallel, 14.3 after both, 14.4 on an idle machine, then 14.5;
+14.6 once 14.1 and 14.2 are merged (the owner asked for it on 2026-12-19).
