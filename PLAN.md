@@ -1277,6 +1277,21 @@ checked, with the lines and the agent time.
 Would show it wrong: a vector that fails, or a dependency outside Lean core and `spec/kem` in
 the build.
 
+Result (2026-12-19): three modules, one per function, since the proof is per module: 46,797,
+60,025 and 69,776 bytes, 176,598 in all, with their sha256 in `bench/results/2026-12-19-wasm.json`
+(a43af1a). That record builds spec/wasm cold in 36 s, prints the axioms of its 393 public
+theorems (the three standard ones only), emits the 46 programs and passes wasm-tools' checks and
+the specification's tests (2,789 pass, 0 fail, 833 outside the subset). Every vector passes in
+V8; ML-KEM-1024 takes 922.2, 1,022.0 and 1,077.5 µs per call, 1.3 to 1.4 times 11.5's rustc build
+and 10.6 to 14.5 times libcrux's Wasm, both re-run on the same machine that day
+(`2026-12-19-wasm-v8.json`, `2026-12-19-kem-ct-wasm.json`, 240f4fe). The build depends on Lean
+core and `spec/kem` only. The review list: 3,247 lines to read (`KemSpec.MLKEM` and Keccak, the
+semantics' syntax, numerics, execution and decoder, the definitions in the statements, the
+ML-KEM-1024 theorems, `run.mjs`); the kernel checks 4,870 lines of proof, the emitter, and
+`spec/kem`'s programs and proofs. Two hypotheses were removed after the agents: the pilot now
+says that whenever the bytes return, the outputs are FIPS 203's, with no hypothesis on
+capacities, and `GenMatrixOK` is discharged from `genMatrixOK`.
+
 ### 14.5 The other KEMs
 
 ML-KEM-512 and -768, X-Wing and FrodoKEM, whose programs are proved equal to their
@@ -1319,5 +1334,37 @@ not; CT-Wasm (Watt et al., POPL 2019) and Constant-Time Wasmtime (Gu and Shacham
 2311.14246) work on this, not re-run here. Also not covered: whether the semantics matches the
 specification beyond its tests, the host code beyond its tests, and speed.
 
+### 14.7 No trap on any input
+
+The pilot returns when the IR's run leaves each array within its capacity (`Within`), and traps
+otherwise; it never returns other outputs. `Within` is proved for no input yet. Prove it for
+ML-KEM-1024's three programs for every input of the right sizes, from the programs' structure
+(the loops' bounds and the indices are public and fixed by the parameter set), and state the
+pilot with no `Within`. If a general argument (a static bound on each array's size, checked
+once per program) costs little more, do that instead, so that 14.5 gets it too.
+
+Would show it wrong: an input of the right sizes on which a store goes past its capacity.
+
+### 14.8 A faster emitter
+
+The emitter keeps every variable in linear memory, so each use is a load and each assignment a
+store. Keep the variables in Wasm locals instead, with the arrays still in the block, and prove
+this second emitter as the first (outputs, trace, constant time, bytes), as new files beside
+the first, which stays. Then the ML-KEM-1024 theorems for its modules, and a timed record next
+to 14.4's.
+
+Would show it wrong: a vector that fails, or no speed gain over 14.4.
+
+### 14.9 The semantics against V8
+
+The semantics is tested on the specification's tests only. Generate modules in the subset with
+`wasm-tools smith` from fixed seeds, run each export under the semantics and in V8 on the same
+arguments, and compare results, traps and memory. Each difference is a bug in the semantics, in
+V8, or in the generator's configuration; say which.
+
+Would show it wrong: a difference that is the semantics'.
+
 Order: 14.1 and 14.2 in parallel, 14.3 after both, 14.4 on an idle machine, then 14.5;
-14.6 once 14.1 and 14.2 are merged (the owner asked for it on 2026-12-19).
+14.6 once 14.1 and 14.2 are merged (the owner asked for it on 2026-12-19). Then (the owner,
+2026-12-19, "go ahead and all the way"): 14.7 and 14.9 in parallel, 14.5 after 14.7, 14.8 last,
+with its timing on an idle machine.
