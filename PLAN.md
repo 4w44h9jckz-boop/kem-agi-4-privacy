@@ -1298,6 +1298,31 @@ ML-KEM-512 and -768, X-Wing and FrodoKEM, whose programs are proved equal to the
 specifications, then the other families with constant time only. X-Wing's X25519 needs no
 `mulhi` either; a program that does would need it from 32-bit halves.
 
+Result (2026-12-19, b09a14c; `bench/results/2026-12-19-wasm-2.json` at fe10418): done for the five
+KEMs whose programs are proved equal to their specifications, and constant time for the others.
+`WasmProof/Kem.lean` states the join once (`wasm_run`, `wasm_run_total`, `wasm_ct_related`).
+ML-KEM-512 and ML-KEM-768 have the pilot's theorems (`MLKEM.lean`, now stated for any parameter
+set). X-Wing has them with `KemSpec.XWing.det` for the outputs and `MatrixWithin` for the
+ML-KEM-768 matrix inside; its encapsulation is constant time with no condition, its key
+generation and decapsulation unless the traces differ at a `declassify`. FrodoKEM-640-SHAKE has
+them with no condition but the sizes. The interval analysis passes in the kernel on 25 programs
+(`WasmProof/Fits/`), X-Wing's in pieces (`BoundSplit.lean`), since one piece needed more memory
+than the machine has. For the other families, each module carries its program's constant-time
+theorem, and returns on every input where the analysis passes: X25519, HQC-1's and BIKE-L1's
+three, NTRU-HPS-2048-509's and sntrup761's decapsulation, and Classic McEliece's encapsulation.
+It does not pass on the sorting networks of NTRU's and sntrup761's key generation and
+encapsulation, on Kopis (a guard in its TurboSHAKE that it does not narrow), on Classic
+McEliece's key generation and decapsulation, or in the kernel on CSIDH-512 (it passes in Lean's
+interpreter, and the kernel's check went past 11 GB). ML-KEM-512 joined `emit-wasm` and `v8.py`.
+The record: 588 public theorems on the three standard axioms, a cold build of `Wasm`,
+`WasmEmit` and `WasmProof` in 184 s (377 jobs); the review list for the ML-KEM results now
+includes `KemSpec/Refine.lean`, which the earlier list left out. In V8
+(`2026-12-19-wasm-v8-2.json`), every ML-KEM-512, -768, -1024 and X-Wing vector passes and the 46
+programs with an interpreter run end as the interpreter does; its times are 3 to 23% above
+14.4's on byte-identical ML-KEM-1024 modules, and X-Wing's up to twice, so times on this machine
+compare only within one session. Left: X25519's output theorem (`x25519Prog_correct`) is not
+joined to its module, and ten of the other families' modules are not proved to return.
+
 ### 14.6 A second reading of FIPS 203
 
 `KemSpec.MLKEM` was read by hand against FIPS 203 and checked on vectors; in 14.3's theorem it is
@@ -1364,8 +1389,9 @@ than one declaration allows and will be split (14.5). No input was found past th
 The emitter keeps every variable in linear memory, so each use is a load and each assignment a
 store. Keep the variables in Wasm locals instead, with the arrays still in the block, and prove
 this second emitter as the first (outputs, trace, constant time, bytes), as new files beside
-the first, which stays. Then the ML-KEM-1024 theorems for its modules, and a timed record next
-to 14.4's.
+the first, which stays. Then the ML-KEM-1024 theorems for its modules, and a timed record that
+runs the first emitter's modules and the second's in one session (times on this machine move by
+up to twice over a day, see 14.5).
 
 Would show it wrong: a vector that fails, or no speed gain over 14.4.
 
