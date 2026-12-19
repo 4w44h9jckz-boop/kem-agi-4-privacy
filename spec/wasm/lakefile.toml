@@ -21,3 +21,7 @@ name = "WasmEmit"
 [[lean_exe]]
 name = "emit-wasm"
 root = "EmitWasm"
+
+[[lean_exe]]
+name = "wasm-spectest"
+root = "WasmSpectest"

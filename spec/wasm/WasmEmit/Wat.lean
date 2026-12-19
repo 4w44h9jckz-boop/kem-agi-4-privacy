@@ -44,10 +44,12 @@ def plain : Instr → String
   | .nop => "nop"
   | .drop => "drop"
   | .select => "select"
+  | .select_t ts => "select (result" ++ String.join (ts.map (" " ++ valTypeName ·)) ++ ")"
   | .br l => s!"br {l}"
   | .br_if l => s!"br_if {l}"
   | .return_ => "return"
   | .call f => s!"call {f}"
+  | .br_table ls l => "br_table" ++ String.join (ls.map (s!" {·}")) ++ s!" {l}"
   | .local_get i => s!"local.get {i}"
   | .local_set i => s!"local.set {i}"
   | .local_tee i => s!"local.tee {i}"
@@ -60,6 +62,18 @@ def plain : Instr → String
   | .i64_store8 m => "i64.store8" ++ memArgText m
   | .i64_store32 m => "i64.store32" ++ memArgText m
   | .memory_size => "memory.size"
+  | .i32_load8_s m => "i32.load8_s" ++ memArgText m
+  | .i32_load8_u m => "i32.load8_u" ++ memArgText m
+  | .i32_load16_s m => "i32.load16_s" ++ memArgText m
+  | .i32_load16_u m => "i32.load16_u" ++ memArgText m
+  | .i64_load8_s m => "i64.load8_s" ++ memArgText m
+  | .i64_load16_s m => "i64.load16_s" ++ memArgText m
+  | .i64_load16_u m => "i64.load16_u" ++ memArgText m
+  | .i64_load32_s m => "i64.load32_s" ++ memArgText m
+  | .i32_store8 m => "i32.store8" ++ memArgText m
+  | .i32_store16 m => "i32.store16" ++ memArgText m
+  | .i64_store16 m => "i64.store16" ++ memArgText m
+  | .memory_grow => "memory.grow"
   | .i32_const v => s!"i32.const {signed 32 v.toNat}"
   | .i64_const v => s!"i64.const {signed 64 v.toNat}"
   | .iun t op => s!"{valTypeName t}.{unName op}"
@@ -69,6 +83,11 @@ def plain : Instr → String
   | .i32_wrap_i64 => "i32.wrap_i64"
   | .i64_extend_i32_u => "i64.extend_i32_u"
   | .i64_extend_i32_s => "i64.extend_i32_s"
+  | .i32_extend8_s => "i32.extend8_s"
+  | .i32_extend16_s => "i32.extend16_s"
+  | .i64_extend8_s => "i64.extend8_s"
+  | .i64_extend16_s => "i64.extend16_s"
+  | .i64_extend32_s => "i64.extend32_s"
   | .block .. | .loop .. | .if_ .. => ""
 
 def indent (n : Nat) : String := "".pushn ' ' (2 * n)

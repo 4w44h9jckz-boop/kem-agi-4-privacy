@@ -87,6 +87,7 @@ def encInstr (b : ByteArray) : Instr → ByteArray
   | .nop => b.push 0x01
   | .drop => b.push 0x1A
   | .select => b.push 0x1B
+  | .select_t ts => ts.foldl (fun b t => b.push (valType t)) (uleb (b.push 0x1C) ts.length)
   | .block bt body => (encInstrs (blockType (b.push 0x02) bt) body).push 0x0B
   | .loop bt body => (encInstrs (blockType (b.push 0x03) bt) body).push 0x0B
   | .if_ bt thn els =>
@@ -98,6 +99,7 @@ def encInstr (b : ByteArray) : Instr → ByteArray
   | .br_if l => uleb (b.push 0x0D) l
   | .return_ => b.push 0x0F
   | .call f => uleb (b.push 0x10) f
+  | .br_table ls l => uleb (ls.foldl uleb (uleb (b.push 0x0E) ls.length)) l
   | .local_get i => uleb (b.push 0x20) i
   | .local_set i => uleb (b.push 0x21) i
   | .local_tee i => uleb (b.push 0x22) i
@@ -110,6 +112,18 @@ def encInstr (b : ByteArray) : Instr → ByteArray
   | .i64_store8 m => memArg (b.push 0x3C) m
   | .i64_store32 m => memArg (b.push 0x3E) m
   | .memory_size => (b.push 0x3F).push 0x00
+  | .i32_load8_s m => memArg (b.push 0x2C) m
+  | .i32_load8_u m => memArg (b.push 0x2D) m
+  | .i32_load16_s m => memArg (b.push 0x2E) m
+  | .i32_load16_u m => memArg (b.push 0x2F) m
+  | .i64_load8_s m => memArg (b.push 0x30) m
+  | .i64_load16_s m => memArg (b.push 0x32) m
+  | .i64_load16_u m => memArg (b.push 0x33) m
+  | .i64_load32_s m => memArg (b.push 0x34) m
+  | .i32_store8 m => memArg (b.push 0x3A) m
+  | .i32_store16 m => memArg (b.push 0x3B) m
+  | .i64_store16 m => memArg (b.push 0x3D) m
+  | .memory_grow => (b.push 0x40).push 0x00
   | .i32_const v => sleb (b.push 0x41) (signed 32 v.toNat)
   | .i64_const v => sleb (b.push 0x42) (signed 64 v.toNat)
   | .iun t op => b.push (arithBase t + unIndex op)
@@ -119,6 +133,11 @@ def encInstr (b : ByteArray) : Instr → ByteArray
   | .i32_wrap_i64 => b.push 0xA7
   | .i64_extend_i32_s => b.push 0xAC
   | .i64_extend_i32_u => b.push 0xAD
+  | .i32_extend8_s => b.push 0xC0
+  | .i32_extend16_s => b.push 0xC1
+  | .i64_extend8_s => b.push 0xC2
+  | .i64_extend16_s => b.push 0xC3
+  | .i64_extend32_s => b.push 0xC4
 
 def encInstrs (b : ByteArray) : List Instr → ByteArray
   | [] => b
