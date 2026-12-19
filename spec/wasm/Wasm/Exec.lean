@@ -36,9 +36,9 @@ for each `br_if` and `if` (whether the condition was nonzero), each load and sto
 effective address and the width in bytes, recorded before the bounds check, so also when the
 access traps), each `div_*` and `rem_*` (both operands, also when it traps), and, for the two
 instructions outside what the emitter uses whose effect depends on an operand, each
-`br_table` (its operand) and `memory.grow` (the number of pages asked for). `select` adds nothing: it is a data instruction at
-the WebAssembly level, which engines compile to a conditional move, and the leakage model treats
-it as one. The sink makes the same definitions serve for proofs (`τ := List Event`,
+`br_table` (its operand) and `memory.grow` (the number of pages asked for). `select` adds
+nothing: it is a data instruction at the WebAssembly level, which engines compile to a
+conditional move, and the leakage model treats it as one. The sink makes the same definitions serve for proofs (`τ := List Event`,
 `emit := fun t e => t ++ [e]`, `Trace.snoc`) and for long runs that must not keep the trace
 (`τ := Unit`) or that keep a digest of it.
 
@@ -503,6 +503,274 @@ def invoke (fuel depth : Nat) (f : Nat) (args : List Val) (m : Mem) (t : τ) :
       | (⟨_, _, m', t'⟩, .exhausted) => (.exhausted, m', t')
       | (⟨_, _, m', t'⟩, .stuck w) => (.stuck w, m', t')
       | (⟨_, _, m', t'⟩, _) => (.stuck "branch out of the invocation", m', t')
+
+end
+
+/-! ## Lemmas about runs
+
+Fuel monotonicity and sequencing, the facts a proof about compiled code composes runs with,
+and that stores keep the memory's size. -/
+
+section
+variable {τ : Type} (I : Inst) (emit : τ → Event → τ)
+
+/-- The empty sequence ends normally, with any fuel. -/
+theorem exec_nil (fuel d : Nat) (st : State τ) : exec I emit fuel d [] st = (st, .normal) := by
+  cases fuel <;> rfl
+
+/-- A non-empty sequence with no fuel is `exhausted`. -/
+theorem exec_zero (d : Nat) (i : Instr) (is : List Instr) (st : State τ) :
+    exec I emit 0 d (i :: is) st = (st, .exhausted) := rfl
+
+/-- More fuel does not change a run that did not run out of it (or out of call depth). -/
+theorem exec_fuel_mono : ∀ (fuel fuel' d : Nat) (is : List Instr) (st : State τ),
+    fuel ≤ fuel' → (exec I emit fuel d is st).2 ≠ .exhausted →
+    exec I emit fuel' d is st = exec I emit fuel d is st
+  | _, _, _, [], _, _, _ => by simp [exec_nil]
+  | 0, _, _, _ :: _, _, _, h => by simp [exec] at h
+  | fuel + 1, 0, _, _ :: _, _, hle, _ => by omega
+  | fuel + 1, fuel' + 1, d, i :: is, st, hle, h => by
+    have ih := exec_fuel_mono fuel fuel'
+    have hle' : fuel ≤ fuel' := by omega
+    cases i with
+    | block bt body =>
+      obtain ⟨stk, l, m, t⟩ := st
+      simp only [exec] at h ⊢
+      rcases hb : exec I emit fuel d body ⟨[], l, m, t⟩ with ⟨⟨s', l', m', t'⟩, o⟩
+      rw [hb] at h
+      have hb' := ih d body ⟨[], l, m, t⟩ hle' (by rw [hb]; intro hx; subst hx; exact h rfl)
+      rw [hb', hb]
+      rcases o with _ | (_ | n) | _ | _ | _ | _ <;> simp only at h ⊢
+      · exact ih _ _ _ hle' h
+      · exact ih _ _ _ hle' h
+    | loop bt body =>
+      obtain ⟨stk, l, m, t⟩ := st
+      simp only [exec] at h ⊢
+      rcases hb : exec I emit fuel d body ⟨[], l, m, t⟩ with ⟨⟨s', l', m', t'⟩, o⟩
+      rw [hb] at h
+      have hb' := ih d body ⟨[], l, m, t⟩ hle' (by rw [hb]; intro hx; subst hx; exact h rfl)
+      rw [hb', hb]
+      rcases o with _ | (_ | n) | _ | _ | _ | _ <;> simp only at h ⊢
+      · exact ih _ _ _ hle' h
+      · exact ih _ _ _ hle' h
+    | if_ bt thn els =>
+      obtain ⟨stk, l, m, t⟩ := st
+      rcases stk with _ | ⟨_ | _, s⟩ <;> simp only [exec] at h ⊢
+      exact ih _ _ _ hle' h
+    | br_if n =>
+      obtain ⟨stk, l, m, t⟩ := st
+      rcases stk with _ | ⟨_ | _, s⟩ <;> simp only [exec] at h ⊢
+      split at h
+      · simp only [*, ite_true]
+      · simp only [*, ite_false, Bool.false_eq_true]
+        exact ih _ _ _ hle' h
+    | call f =>
+      obtain ⟨stk, l, m, t⟩ := st
+      simp only [exec] at h ⊢
+      rcases hf : I.funcs[f]? with _ | fi
+      · simp
+      rcases d with _ | d
+      · simp
+      simp only [hf] at h ⊢
+      split at h
+      · rename_i hn
+        simp only [hn, ite_true] at h ⊢
+        rcases hb : exec I emit fuel d fi.body
+            ⟨[], ((stk.take fi.type.params.length).reverse ++
+              fi.locals.map ValType.default).toArray, m, t⟩ with ⟨⟨s', l', m', t'⟩, o⟩
+        rw [hb] at h
+        have hb' := ih d fi.body _ hle' (by rw [hb]; intro hx; subst hx; exact h rfl)
+        rw [hb', hb]
+        rcases o with _ | (_ | n) | _ | _ | _ | _ <;> simp only at h ⊢
+        · exact ih _ _ _ hle' h
+        · exact ih _ _ _ hle' h
+        · exact ih _ _ _ hle' h
+      · rename_i hn
+        simp [hn]
+    | _ =>
+      simp only [exec] at h ⊢
+      all_goals
+        rcases hs : stepData I emit _ st with st' | ⟨st', o⟩ <;> simp only [hs] at h ⊢
+        exact ih _ _ _ hle' h
+
+/-- A data instruction stops only with a trap or `stuck`, never `normal`. -/
+theorem stepData_stop_ne_normal {i : Instr} {st st' : State τ} {o : Outcome}
+    (h : stepData I emit i st = .stop st' o) : o ≠ .normal := by
+  intro ho; subst ho
+  unfold stepData at h
+  split at h <;> (try simp only [load, store] at h) <;> (repeat' split at h) <;> simp_all
+
+/-- Sequencing: if `is₁` ends normally with fuel `F` and `is₂` does not run out of fuel `G`
+from there, then `is₁ ++ is₂` with fuel `F + G` is `is₂`'s run. -/
+theorem exec_append_normal : ∀ (F G d : Nat) (is₁ is₂ : List Instr) (st st₁ : State τ),
+    exec I emit F d is₁ st = (st₁, .normal) →
+    (exec I emit G d is₂ st₁).2 ≠ .exhausted →
+    exec I emit (F + G) d (is₁ ++ is₂) st = exec I emit G d is₂ st₁
+  | F, G, d, [], is₂, st, st₁, h, h₂ => by
+    rw [exec_nil] at h; cases h
+    simp only [List.nil_append]
+    exact exec_fuel_mono I emit G (F + G) d is₂ st (by omega) h₂
+  | 0, _, _, _ :: _, _, _, _, h, _ => by simp [exec] at h
+  | F + 1, G, d, i :: is₁, is₂, st, st₁, h, h₂ => by
+    have ih := exec_append_normal F G d
+    rw [show F + 1 + G = (F + G) + 1 by omega, List.cons_append]
+    cases i with
+    | block bt body =>
+      obtain ⟨stk, l, m, t⟩ := st
+      simp only [exec] at h ⊢
+      rcases hb : exec I emit F d body ⟨[], l, m, t⟩ with ⟨⟨s', l', m', t'⟩, o⟩
+      rw [hb] at h
+      rcases o with _ | (_ | n) | _ | _ | _ | _ <;>
+        simp only [Prod.mk.injEq, reduceCtorEq, and_false] at h
+      all_goals
+        rw [exec_fuel_mono I emit F (F + G) d body _ (by omega) (by rw [hb]; simp), hb]
+        exact ih _ _ _ _ h h₂
+    | loop bt body =>
+      obtain ⟨stk, l, m, t⟩ := st
+      simp only [exec] at h ⊢
+      rcases hb : exec I emit F d body ⟨[], l, m, t⟩ with ⟨⟨s', l', m', t'⟩, o⟩
+      rw [hb] at h
+      rcases o with _ | (_ | n) | _ | _ | _ | _ <;>
+        simp only [Prod.mk.injEq, reduceCtorEq, and_false] at h
+      all_goals
+        rw [exec_fuel_mono I emit F (F + G) d body _ (by omega) (by rw [hb]; simp), hb]
+        exact ih _ _ _ _ h h₂
+    | if_ bt thn els =>
+      obtain ⟨stk, l, m, t⟩ := st
+      rcases stk with _ | ⟨_ | _, s⟩ <;>
+        simp only [exec, Prod.mk.injEq, reduceCtorEq, and_false] at h ⊢
+      exact ih _ _ _ _ h h₂
+    | br_if n =>
+      obtain ⟨stk, l, m, t⟩ := st
+      rcases stk with _ | ⟨_ | _, s⟩ <;>
+        simp only [exec, Prod.mk.injEq, reduceCtorEq, and_false] at h ⊢
+      split at h
+      · simp only [Prod.mk.injEq, reduceCtorEq, and_false] at h
+      · simp only [*, ite_false, Bool.false_eq_true]
+        exact ih _ _ _ _ h h₂
+    | call f =>
+      obtain ⟨stk, l, m, t⟩ := st
+      simp only [exec] at h ⊢
+      rcases hf : I.funcs[f]? with _ | fi
+      · simp [hf] at h
+      rcases d with _ | d
+      · simp [hf] at h
+      simp only [hf] at h ⊢
+      split at h
+      · rename_i hn
+        simp only [hn, ite_true] at h ⊢
+        rcases hb : exec I emit F d fi.body
+            ⟨[], ((stk.take fi.type.params.length).reverse ++
+              fi.locals.map ValType.default).toArray, m, t⟩ with ⟨⟨s', l', m', t'⟩, o⟩
+        rw [hb] at h
+        rcases o with _ | (_ | n) | _ | _ | _ | _ <;>
+          simp only [Prod.mk.injEq, reduceCtorEq, and_false] at h
+        all_goals
+          rw [exec_fuel_mono I emit F (F + G) d fi.body _ (by omega) (by rw [hb]; simp), hb]
+          exact ih _ _ _ _ h h₂
+      · simp at h
+    | br_table ls ln =>
+      obtain ⟨stk, l, m, t⟩ := st
+      rcases stk with _ | ⟨_ | _, s⟩ <;> simp [exec] at h
+    | _ =>
+      simp only [exec, Prod.mk.injEq, reduceCtorEq, and_false] at h ⊢
+      all_goals
+        rcases hs : stepData I emit _ st with st' | ⟨st', o⟩ <;> simp only [hs] at h ⊢
+        · exact ih _ _ _ _ h h₂
+        · cases h; exact absurd rfl (stepData_stop_ne_normal I emit hs)
+
+/-- Sequencing: if `is₁` ends with a branch, `return`, a trap or `stuck` (not `normal`, not
+`exhausted`), then so does `is₁ ++ is₂`, with the same state, given any more fuel. -/
+theorem exec_append_abrupt : ∀ (F G d : Nat) (is₁ is₂ : List Instr) (st st₁ : State τ)
+    (o : Outcome), exec I emit F d is₁ st = (st₁, o) → o ≠ .normal → o ≠ .exhausted →
+    exec I emit (F + G) d (is₁ ++ is₂) st = (st₁, o)
+  | _, _, _, [], _, _, _, _, h, hn, _ => by rw [exec_nil] at h; cases h; exact absurd rfl hn
+  | 0, _, _, _ :: _, _, _, _, _, h, _, hx => by
+    simp only [exec_zero, Prod.mk.injEq] at h; exact absurd h.2.symm hx
+  | F + 1, G, d, i :: is₁, is₂, st, st₁, o, h, hn, hx => by
+    have ih := exec_append_abrupt F G d
+    rw [show F + 1 + G = (F + G) + 1 by omega, List.cons_append]
+    cases i with
+    | block bt body =>
+      obtain ⟨stk, l, m, t⟩ := st
+      simp only [exec] at h ⊢
+      rcases hb : exec I emit F d body ⟨[], l, m, t⟩ with ⟨⟨s', l', m', t'⟩, o'⟩
+      rw [hb] at h
+      have hne : o' ≠ .exhausted := by
+        rintro rfl; simp only [Prod.mk.injEq] at h; exact hx h.2.symm
+      rw [exec_fuel_mono I emit F (F + G) d body _ (by omega) (by rw [hb]; exact hne), hb]
+      rcases o' with _ | (_ | n) | _ | _ | _ | _ <;> simp only at h ⊢
+      all_goals first | exact h | exact ih _ _ _ _ _ h hn hx
+    | loop bt body =>
+      obtain ⟨stk, l, m, t⟩ := st
+      simp only [exec] at h ⊢
+      rcases hb : exec I emit F d body ⟨[], l, m, t⟩ with ⟨⟨s', l', m', t'⟩, o'⟩
+      rw [hb] at h
+      have hne : o' ≠ .exhausted := by
+        rintro rfl; simp only [Prod.mk.injEq] at h; exact hx h.2.symm
+      rw [exec_fuel_mono I emit F (F + G) d body _ (by omega) (by rw [hb]; exact hne), hb]
+      rcases o' with _ | (_ | n) | _ | _ | _ | _ <;> simp only at h ⊢
+      all_goals first | exact h | exact ih _ _ _ _ _ h hn hx
+    | if_ bt thn els =>
+      obtain ⟨stk, l, m, t⟩ := st
+      rcases stk with _ | ⟨_ | _, s⟩ <;> simp only [exec] at h ⊢
+      all_goals first | exact h | exact ih _ _ _ _ _ h hn hx
+    | br_if n =>
+      obtain ⟨stk, l, m, t⟩ := st
+      rcases stk with _ | ⟨_ | _, s⟩ <;> simp only [exec] at h ⊢
+      all_goals first | exact h | skip
+      split at h
+      · simp only [*, ite_true]
+      · simp only [*, ite_false, Bool.false_eq_true]
+        exact ih _ _ _ _ _ h hn hx
+    | call f =>
+      obtain ⟨stk, l, m, t⟩ := st
+      simp only [exec] at h ⊢
+      rcases hf : I.funcs[f]? with _ | fi
+      · simp only [hf] at h ⊢; exact h
+      rcases d with _ | d
+      · simp only [hf] at h ⊢; exact h
+      simp only [hf] at h ⊢
+      split at h
+      · rename_i hn'
+        simp only [hn', ite_true] at h ⊢
+        rcases hb : exec I emit F d fi.body
+            ⟨[], ((stk.take fi.type.params.length).reverse ++
+              fi.locals.map ValType.default).toArray, m, t⟩ with ⟨⟨s', l', m', t'⟩, o'⟩
+        rw [hb] at h
+        have hne : o' ≠ .exhausted := by
+          rintro rfl; simp only [Prod.mk.injEq] at h; exact hx h.2.symm
+        rw [exec_fuel_mono I emit F (F + G) d fi.body _ (by omega) (by rw [hb]; exact hne), hb]
+        rcases o' with _ | (_ | n) | _ | _ | _ | _ <;> simp only at h ⊢
+        all_goals first | exact h | exact ih _ _ _ _ _ h hn hx
+      · rename_i hn'
+        simp only [hn', ite_false] at h ⊢; exact h
+    | br_table ls ln =>
+      obtain ⟨stk, l, m, t⟩ := st
+      rcases stk with _ | ⟨_ | _, s⟩ <;> simp only [exec] at h ⊢ <;> exact h
+    | _ =>
+      simp only [exec] at h ⊢
+      all_goals first
+        | exact h
+        | (rcases hs : stepData I emit _ st with st' | ⟨st', o'⟩ <;> simp only [hs] at h ⊢
+           · exact ih _ _ _ _ _ h hn hx
+           · exact h)
+
+/-- A store does not change the size of the memory. -/
+theorem store_size {ma : MemArg} {w : Nat} {v : UInt64} {a : UInt32} {s : List Val}
+    {l : Array Val} {m : Mem} {t : τ} {st' : State τ}
+    (h : store emit ma w v a s l m t = .cont st') : st'.mem.size = m.size := by
+  simp only [store] at h
+  split at h
+  · cases h; exact Mem.size_write ..
+  · cases h
+
+/-- No data instruction but `memory.grow` changes the size of the memory. -/
+theorem stepData_size {i : Instr} {st st' : State τ} (hi : i ≠ .memory_grow)
+    (h : stepData I emit i st = .cont st') : st'.mem.size = st.mem.size := by
+  unfold stepData at h
+  split at h <;> (try simp only [load, store] at h) <;> (repeat' split at h) <;>
+    (try cases h) <;> simp_all
 
 end
 
