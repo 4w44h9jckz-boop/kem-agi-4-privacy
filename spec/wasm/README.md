@@ -5,24 +5,29 @@
 In this README we describe the WebAssembly back end of `spec/kem` (PLAN 14). An emitter written
 in Lean turns `spec/kem`'s constant-time programs into Wasm modules, and a proof checked by
 Lean's kernel says what those modules do under a Lean semantics of the Wasm subset they use.
-ML-KEM-1024 is the pilot: from FIPS 203 in Lean to the bytes of three modules, every link is a
+ML-KEM-1024 was the pilot: from FIPS 203 in Lean to the bytes of three modules, every link is a
 theorem or a file a person reads, and no vendor library and no C or Rust compiler sits in
-between (Lean's own compiler builds the emitter). AI agents wrote the semantics, the emitter and the proofs; the kernel checked them.
+between (Lean's own compiler builds the emitter). ML-KEM-512 and ML-KEM-768, X-Wing and
+FrodoKEM-640 now have the same theorems, and the other families' modules have their programs'
+constant-time theorems. AI agents wrote the semantics, the emitter and the proofs; the kernel
+checked them.
 
 We TL;DR:
 - write a semantics of the Wasm subset in Lean core (`Wasm/`), with a decoder for the binary
   format, and run the WebAssembly specification's own tests under it: of the commands whose
   module is in the subset, 2,789 pass and none fails; and run it against V8 on 7,000 modules
   that `wasm-tools smith` generates from fixed seeds: no difference on 28,612 calls
-- emit every program `spec/kem` prints as C, and ML-KEM-1024's three, as Wasm modules
-  (`WasmEmit/`), check them with `wasm-tools`, and run them in Node's V8 on liboqs's, NIST
-  ACVP's and X-Wing draft-06's vectors, every vector passing
+- emit every program `spec/kem` prints as C, and ML-KEM-512's and ML-KEM-1024's three each, as
+  Wasm modules (`WasmEmit/`), check them with `wasm-tools`, and run them in Node's V8 on liboqs's,
+  NIST ACVP's and X-Wing draft-06's vectors, every vector passing
 - prove the emitter once (`WasmProof/`): for every program it accepts, the module computes what
   the IR computes, its trace is fixed by the IR's, it is constant time when the IR program is,
   and its bytes decode back to it
-- join that proof with `spec/kem`'s ML-KEM-1024 theorems: the modules return on every input of
-  the right sizes, their outputs are FIPS 203's when each matrix entry samples within 1,029
-  SHAKE128 blocks, and two runs that agree on the public inputs leak the same trace
+- join that proof with `spec/kem`'s theorems for ML-KEM-512, -768 and -1024, X-Wing and
+  FrodoKEM-640: the modules return on every input of the right sizes, their outputs are the
+  specifications' (for ML-KEM and X-Wing, when each matrix entry samples within 1,029 SHAKE128
+  blocks), and two runs that agree on the public inputs leak the same trace; and carry the other
+  families' constant-time theorems to their modules
 - test `KemSpec.MLKEM` against a second Lean reading of FIPS 203, Axiom's (`spec/xcheck`): no
   difference on 168,669 comparisons
 
@@ -92,7 +97,9 @@ most `2^32` bytes:
 
 The proof is a simulation by induction on the program over one lemma per instruction form, with
 the semantics' memory and sequencing lemmas. `WasmProof/MLKEM.lean` joins it with `spec/kem`'s
-refinement theorems for ML-KEM-1024:
+refinement theorems for ML-KEM, once for each parameter set (`MLKEM512`, `MLKEM768` and
+`MLKEM1024`), through the join that `WasmProof/Kem.lean` states for any program (`wasm_run`,
+`wasm_run_total`, `wasm_ct_related`):
 - `keyGen_wasm_total`, `encaps_wasm_total`, `decaps_wasm_total`: the bytes decode to the
   module; on every input of the right sizes, `run(base)` returns, with memory outside the block
   unchanged; and when each entry of the matrix is sampled within the programs' bound on
@@ -103,47 +110,72 @@ refinement theorems for ML-KEM-1024:
   public part give the same result and trace (for key generation, unless the IR's traces differ
   at a `declassify`, as its constant-time theorem allows)
 
+The other KEMs (PLAN 14.5) use the same join:
+- `XWing.lean`: the same three kinds of theorem for X-Wing (draft-06), whose outputs are
+  `KemSpec.XWing.det` when the ML-KEM-768 matrix inside samples within the bound. Encapsulation
+  is constant time with no condition, key generation and decapsulation unless the traces differ
+  at a `declassify`
+- `Frodo.lean`: the same for FrodoKEM-640 with SHAKE, salted, whose outputs are
+  `KemSpec.Frodo.det` with no condition but the sizes, since FrodoKEM samples from a fixed number
+  of SHAKE bits
+- `X25519.lean`, `NTRU.lean`, `NTRUPrime.lean`, `Kopis.lean`, `CSIDH.lean`, `HQC.lean`,
+  `McEliece.lean` and `BIKE.lean`: each program's constant-time theorem carried to its module,
+  and the return on every input where the analysis below passes. Of these programs, `spec/kem`
+  proves the outputs of X25519's only (`x25519Prog_correct`), which is not joined here yet
+
 The return rests on `WasmProof/Bound.lean` (PLAN 14.7), an interval analysis `storesFit` that
 `decide +kernel` runs on one program and its capacities, with `fits_of_storesFit`: when it
 passes, every store of every run of the program lands below its array's capacity. It follows
 the variables that reach a store index, a loop bound or a condition, narrows them under guards
 such as `ltBit (v n) 256`, and unrolls, iterates to a fixed point or forgets across loops.
-`WasmProof/Fits/` runs it on ML-KEM-1024's three programs with the capacities `emit-wasm` writes
-to each `NAME.layout.json`, which `check.py` compares with the lists in those files. On its own
-it also passes on most of the other programs `emit-wasm` emits; it fails on the sorting
-networks of NTRU and sntrup761 key generation and encapsulation, whose indices relate two
-variables, and on Kopis and two Classic McEliece programs.
+`WasmProof/Fits/` runs it on 25 programs with the capacities `emit-wasm` writes to each
+`NAME.layout.json`, which `check.py` compares with the lists in those files: the three programs
+of each of ML-KEM-512, -768 and -1024, X-Wing, FrodoKEM-640, HQC-1 and BIKE-L1, X25519, the
+decapsulation of NTRU-HPS-2048-509 and of sntrup761, and Classic McEliece's encapsulation.
+X-Wing's are checked in pieces (`WasmProof/BoundSplit.lean`), because in one piece its
+decapsulation needed more memory than the machine has. The analysis does not pass on the
+sorting networks of NTRU's and sntrup761's key generation and encapsulation, whose indices
+relate two variables, on Kopis, where it does not narrow a guard in TurboSHAKE's squeeze, or on
+Classic McEliece's key generation and decapsulation, whose networks it does not bound. On CSIDH-512 it passes when
+Lean's interpreter runs it, and the kernel's check went past 11 GB.
 
 What remains in these statements: the input sizes, and for the outputs `MatrixWithin`, that
 each entry of the matrix is sampled within the programs' bound on SHAKE128 blocks, which FIPS
 203's unbounded loop makes a condition on the input. Past that bound the program stops sampling
 the entry and still returns, with outputs that may differ from FIPS 203's. Only an entry that
 takes the rare branch after five blocks can get there, and that branch is taken with
-probability about 2^-261 per entry. The matrix generation's contract is discharged
+probability about 2^-261 per entry. X-Wing's theorems have the same condition on the ML-KEM-768
+matrix inside; FrodoKEM's have none. The matrix generation's contract is discharged
 (`genOK_K`, `genOK_E`). Every theorem rests on `propext`, `Classical.choice` and `Quot.sound`
 only.
 
 ## What we found
 
-`bench/results/2026-12-19-wasm.json` (a43af1a) builds `Wasm`, `WasmEmit` and `WasmProof` cold in
-36 s (253 jobs, `spec/kem` reused), prints the axioms of all 393 public theorems, emits the 46
-programs and passes every check: `wasm-tools validate` (also with Wasm 1.0's features only), the
-text format parses to the same bytes, print and parse give the bytes back, a `div_u` or `rem_u`
-per division and an `unreachable` per store, and the specification's tests.
+`bench/results/2026-12-19-wasm-2.json` (fe10418) builds `Wasm`, `WasmEmit` and `WasmProof` cold
+in 184 s (377 jobs, `spec/kem` reused), prints the axioms of all 588 public theorems, emits the
+49 programs and passes every check: `wasm-tools validate` (also with Wasm 1.0's features only),
+the text format parses to the same bytes, print and parse give the bytes back, a `div_u` or
+`rem_u` per division and an `unreachable` per store, the capacities in `WasmProof/Fits/` are the
+ones `emit-wasm` wrote, and the specification's tests. The pilot's record, from before PLAN 14.5
+and 14.7, is `2026-12-19-wasm.json` (a43af1a: 393 theorems, built in 36 s).
 
-ML-KEM-1024's modules:
+The modules of the KEMs whose outputs are proved, in bytes (each one's sha256 is in the record;
+ML-KEM-1024's are the pilot's, byte for byte):
 
-| function | bytes | sha256 (first 16 hex) |
-|---|---|---|
-| key generation | 46,797 | 798e3f0fc313d124 |
-| encapsulation | 60,025 | 1f88a94f2ba07db7 |
-| decapsulation | 69,776 | 19aae2724934c9ce |
+| | key generation | encapsulation | decapsulation |
+|---|---|---|---|
+| ML-KEM-512 | 46,966 | 60,021 | 69,583 |
+| ML-KEM-768 | 46,797 | 59,858 | 69,423 |
+| ML-KEM-1024 | 46,797 | 60,025 | 69,776 |
+| X-Wing | 214,055 | 388,265 | 451,464 |
+| FrodoKEM-640-SHAKE | 71,541 | 94,277 | 83,487 |
 
-In V8 (Node 22, `bench/results/2026-12-19-wasm-v8.json`, 240f4fe), every vector passes: 28 key
-generations, 28 encapsulations and 16 decapsulations for each of ML-KEM-768 and ML-KEM-1024, and
-3 per function for X-Wing. Each of the 43 programs with an interpreter run ends in V8 with the
-interpreter's variables and arrays, with the block at address 0 and at 65,544, and a store past
-a capacity traps. Time per call in µs, next to 11.5's rustc build of the generated crate and
+In V8 (Node 22, `bench/results/2026-12-19-wasm-v8-2.json`, fe10418), every vector passes: 28 key
+generations, 28 encapsulations and 16 decapsulations for each of ML-KEM-512, ML-KEM-768 and
+ML-KEM-1024, and 3 per function for X-Wing. Each of the 46 programs with an interpreter run ends
+in V8 with the interpreter's variables and arrays, with the block at address 0 and at 65,544, and
+a store past a capacity traps. Time per call in µs from the first record
+(`2026-12-19-wasm-v8.json`, 240f4fe), next to 11.5's rustc build of the generated crate and
 libcrux's Wasm, re-run on the same machine that day (`2026-12-19-kem-ct-wasm.json`):
 
 | ML-KEM-1024 | this emitter | rustc, the crate | rustc, no barriers | libcrux |
@@ -153,13 +185,18 @@ libcrux's Wasm, re-run on the same machine that day (`2026-12-19-kem-ct-wasm.jso
 | decapsulation | 1,077.5 | 792.5 | 308.6 | 102.0 |
 
 The two harnesses differ: `run.mjs` for this emitter, the crate built for `wasm32-wasip1` and
-run through Node's WASI for the rest, both under the same Node.
+run through Node's WASI for the rest, both under the same Node. The second record's times, on
+byte-identical ML-KEM-1024 modules a few hours later, are 3 to 23% higher, and X-Wing's up to
+twice the first's, so times on this machine compare only within one session.
 
-The review list in the record: a reader reads 3,247 lines (`KemSpec/MLKEM.lean` and
-`KemSpec/Keccak.lean`, `Wasm/Syntax`, `Num`, `Exec` and `Binary`, the definitions the statements
-use in `WasmProof/Defs.lean`, `WasmProof/MLKEM.lean`, and `run.mjs`); the kernel checks 4,870
-lines of `WasmProof`, 1,216 of `WasmEmit`, and `spec/kem`'s programs and proofs. These counts
-are from before PLAN 14.7, which added `Bound.lean` and `Fits/` to what the kernel checks.
+The review list in the record: for the ML-KEM results a reader reads 4,100 lines
+(`KemSpec/MLKEM.lean`, `KemSpec/Keccak.lean` and `KemSpec/Refine.lean`, `Wasm/Syntax`, `Num`,
+`Exec` and `Binary`, the definitions the statements use in `WasmProof/Defs.lean`,
+`WasmProof/MLKEM.lean`, and `run.mjs`); X-Wing's add 530 (`KemSpec/XWing.lean` and its
+instance, `KemSpec/X25519.lean`, `WasmProof/XWing.lean`) and FrodoKEM's 859 (`KemSpec/Frodo.lean`
+with its AES file, `KemSpec/FrodoRefine.lean`, `WasmProof/Frodo.lean`). The kernel checks 9,823
+lines of `WasmProof`, 1,218 of `WasmEmit`, and `spec/kem`'s programs and proofs. The pilot's list
+(3,247 lines) left out `KemSpec/Refine.lean`, which defines `MLKEM.det` and `MatrixWithin`.
 
 `bench/results/2026-12-19-wasm-diff.json` (034a2ce, PLAN 14.9) runs the semantics against V8 on
 7,000 modules that `wasm-tools smith` 1.262.0 generates from fixed seeds, every exported function
@@ -191,9 +228,10 @@ machine. `record.py` writes the record above.
 - `Wasm/`: the semantics (`Syntax`, `Num`, `Exec`, `Binary`, `Valid`)
 - `WasmEmit/`: the emitter (`Layout`, `Emit`, `Encode`, `Wat`), and `Entries`, `Tests`,
   `Harness` for `emit-wasm`
-- `WasmProof/`: the proof, `Main.lean` for the statements, `MLKEM.lean` for the pilot,
-  `Roundtrip.lean` and `Decode*.lean` for the bytes, `Bound.lean` and `Fits/` for the stores
-  that fit
+- `WasmProof/`: the proof, `Main.lean` for the statements, `Kem.lean` for the join with
+  `spec/kem`, `MLKEM.lean`, `XWing.lean`, `Frodo.lean` and one file per other family for the
+  KEMs, `Roundtrip.lean` and `Decode*.lean` for the bytes, `Bound.lean`, `BoundSplit.lean` and
+  `Fits/` for the stores that fit
 - `WasmSpectest.lean`, `spectest.py`, `spectest.lock.json`: the specification's tests
 - `EmitWasm.lean`, `check.py`, `run.mjs`, `v8.py`, `record.py`: emitting, checking, running and
   recording
@@ -210,5 +248,11 @@ machine. `record.py` writes the record above.
 - the compiled emitter. The theorems are about `encode (compile …)` as Lean defines it; the file
   on disk is that value computed by `emit-wasm`, which Lean's compiler built. `wasm-tools`
   checks the file independently
+- the return of ten of the other families' modules: NTRU's and sntrup761's key generation and
+  encapsulation, Kopis's three, CSIDH-512, and Classic McEliece's key generation and
+  decapsulation. Their theorems say the module returns or traps at `unreachable`, and returns
+  when the IR's run leaves each array within its capacity
+- the outputs of the other families' modules, which `spec/kem` does not prove for their programs
+  (X25519's excepted)
 - speed. Every variable lives in memory, and the modules take 10.6 to 14.5 times libcrux's time
   (PLAN 14.8 keeps the variables in locals)
