@@ -16,6 +16,10 @@ import WasmProof.Bytes
 import WasmProof.DecodeInstr
 import WasmProof.Decode
 import WasmProof.Roundtrip
+import WasmProof.Bound
+import WasmProof.Fits.MLKEM1024KeyGen
+import WasmProof.Fits.MLKEM1024Encaps
+import WasmProof.Fits.MLKEM1024Decaps
 import WasmProof.MLKEM
 
 /-!
@@ -28,5 +32,9 @@ import WasmProof.MLKEM
   `emit-wasm` uses.
 - `decode_encode`, `decode_encode_layout` (`Roundtrip.lean`): the bytes of a compiled module
   decode to it.
-- `MLKEM.lean`: ML-KEM-1024's key generation, encapsulation and decapsulation.
+- `fits_of_storesFit` (`Bound.lean`): an interval analysis of a program's store indices, checked
+  by `decide +kernel`, that shows every store of every run lands below its array's capacity.
+  `Fits/` runs it on ML-KEM-1024's programs with the capacities `emit-wasm` gives them.
+- `MLKEM.lean`: ML-KEM-1024's key generation, encapsulation and decapsulation, which return on
+  every input and give FIPS 203's outputs when the matrix is sampled within the programs' bound.
 -/

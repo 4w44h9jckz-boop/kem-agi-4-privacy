@@ -1,4 +1,7 @@
 import WasmProof.Roundtrip
+import WasmProof.Fits.MLKEM1024KeyGen
+import WasmProof.Fits.MLKEM1024Encaps
+import WasmProof.Fits.MLKEM1024Decaps
 import KemImpl.Correct.MLKEMRefine
 import KemImpl.Correct.GenMatrix
 
@@ -6,25 +9,39 @@ import KemImpl.Correct.GenMatrix
 # ML-KEM-1024 in Wasm
 
 The pilot of PLAN 14.3: ML-KEM-1024's key generation, encapsulation and decapsulation programs,
-compiled with the layout `emit-wasm` uses (`layout prog caps`, for any capacities `caps`).
-For a memory whose block at `base` holds the inputs, as `progMLKEM` puts them in the IR state:
+compiled with the layout `emit-wasm` uses (`layout prog caps`). For a memory whose block at
+`base` holds the inputs, as `progMLKEM` puts them in the IR state:
 
-- `keyGen_wasm`, `encaps_wasm`, `decaps_wasm`: the module's bytes `encode M` decode to `M`,
-  and with enough fuel, `run(base)` returns with no values or traps at `unreachable`. When it
-  returns, the block holds a state whose outputs are FIPS 203's (`KemSpec.MLKEM.det`), joining
-  `emit_correct` with `mlkem_keyGen`, `mlkem_encaps` and `mlkem_decaps`. Their contract on the
-  matrix generation is discharged here (`genOK_K`, `genOK_E`, from `genMatrixOK`); what remains
-  is the input sizes and `MatrixWithin`, that each entry of the matrix is sampled within the
-  programs' bound on SHAKE128 blocks.
-  It returns when the IR's run leaves each array within its capacity (`Within`).
+- `keyGen_wasm_total`, `encaps_wasm_total`, `decaps_wasm_total` (PLAN 14.7): with the
+  capacities `emit-wasm` gives the arrays (`capsK`, `capsE`, `capsD`), for every input of the
+  right sizes, the module's bytes `encode M` decode to `M`, and with enough fuel `run(base)`
+  returns with no values (`runResult true`) and leaves the memory outside the block as it was.
+  When each entry of the matrix is sampled within the programs' bound on SHAKE128 blocks
+  (`MatrixWithin`), the block then holds a state whose outputs are FIPS 203's
+  (`KemSpec.MLKEM.det`).
+- `keyGen_wasm`, `encaps_wasm`, `decaps_wasm`: the same for any capacities `caps`, where
+  `run(base)` returns with no values or traps at `unreachable`, and returns when the IR's run
+  leaves each array within its capacity (`Within`).
 - `encaps_wasm_ct`, `decaps_wasm_ct`: two runs on blocks whose states agree on the public part
   give the same result and the same trace. `keyGen_wasm_ct`: the same, unless the IR traces
   differ at a `declassify` (`Diverge`), as `mlkem1024_keygen_ct` allows.
 
-Only the return needs `Within`: a run that does not return traps, and gives no other outputs.
-`Within` is about the IR alone. It holds when the capacities are the sizes the IR's run reaches,
-which is how `emit-wasm` picks them from one run, and it is not proved here for every input. The bytes decode to the module because each program has fewer than 200000 nodes
-(`sizeS`, checked by `decide +kernel`), so the module has fewer than `2 ^ 32` bytes.
+The outputs come from joining `emit_correct` with `mlkem_keyGen`, `mlkem_encaps` and
+`mlkem_decaps`. Their contract on the matrix generation is discharged here (`genOK_K`,
+`genOK_E`, from `genMatrixOK`); what remains is the input sizes and `MatrixWithin`.
+
+The modules return on every input because every store of every run lands below its array's
+capacity (`keyGen_fits`, `encaps_fits`, `decaps_fits`). The interval analysis of
+`WasmProof/Bound.lean` shows this for `capsK`, `capsE` and `capsD` (`WasmProof/Fits/`), whatever
+the state. That includes the rare branch of the matrix sampling, which squeezes up to
+`sampleFuel` more SHAKE128 blocks, and the inputs for which `MatrixWithin` fails. On those
+inputs the programs stop sampling some entry after `sampleBlocks + sampleFuel` blocks, so their
+outputs need not be FIPS 203's, and the modules still return. `MatrixWithin` can fail only for a
+matrix with an entry that takes the rare branch, which happens with probability about
+`2 ^ -261` per entry (`KemImpl/MLKEM/Sample.lean`).
+
+The bytes decode to the module because each program has fewer than 200000 nodes (`sizeS`,
+checked by `decide +kernel`), so the module has fewer than `2 ^ 32` bytes.
 -/
 
 namespace WasmProof.MLKEM1024
@@ -157,6 +174,123 @@ theorem decaps_wasm {caps : List (Arr × Nat)} {M : Module}
             ("ct", c)]) = true) := by
   obtain ⟨F, mem', ho, hr, he, hw⟩ := wasm_run hc hE hm h32 t depth
   refine ⟨decode_encode_size_layout hc (by decide +kernel), F, mem', ho, hr, fun h => ⟨_, he h, ?_⟩, hw⟩
+  exact mlkem_decaps mlkem1024 (Or.inr (Or.inr rfl)) genOK_E dk c hdk hct hd
+
+/-! ## No trap on any input
+
+`emit-wasm` gives each array the capacity its run of the IR reaches on a test input (`capacities`
+in `WasmEmit/Harness.lean`, on the inputs of `WasmEmit/Entries.lean`) and writes the list to
+`layout.json`. `capsK`, `capsE` and `capsD` (in `WasmProof/Fits/`) are those lists, and
+`keyGen_storesFit`, `encaps_storesFit` and `decaps_storesFit` there are the analysis passing on
+each program. -/
+
+/-- Every store of key generation lands below its array's capacity in `layout _ capsK`, from
+every state. -/
+theorem keyGen_fits (σ : CT.State) :
+    fits (layout (keyGenProg mlkem1024) capsK) (keyGenProg mlkem1024) σ = true :=
+  Bound.fits_of_storesFit keyGen_storesFit σ
+
+/-- Every store of encapsulation lands below its array's capacity in `layout _ capsE`, from
+every state. -/
+theorem encaps_fits (σ : CT.State) :
+    fits (layout (encapsProg mlkem1024) capsE) (encapsProg mlkem1024) σ = true :=
+  Bound.fits_of_storesFit encaps_storesFit σ
+
+/-- Every store of decapsulation lands below its array's capacity in `layout _ capsD`, from
+every state. -/
+theorem decaps_fits (σ : CT.State) :
+    fits (layout (decapsProg mlkem1024) capsD) (decapsProg mlkem1024) σ = true :=
+  Bound.fits_of_storesFit decaps_storesFit σ
+
+/-- **ML-KEM-1024 key generation in Wasm, on every input.** With the capacities of `emit-wasm`,
+for every 64-byte `c`, the bytes decode to the module, and with enough fuel `run(base)` returns
+(`runResult true`, no values) and leaves the memory outside the block as it was. When the matrix
+is sampled within the programs' bound (`MatrixWithin`), the block then holds FIPS 203's keys. -/
+theorem keyGen_wasm_total {M : Module}
+    (hc : compile (layout (keyGenProg mlkem1024) capsK) (keyGenProg mlkem1024) = .ok M)
+    (c : Bytes) (hc64 : c.size = 64) {base : UInt32} {mem : Mem}
+    (hE : Enc (layout (keyGenProg mlkem1024) capsK) base
+      (progInputs [("d", c.extract 0 32), ("z", c.extract 32 64)]) mem)
+    (hm : base.toNat + (layout (keyGenProg mlkem1024) capsK).size ≤ mem.size)
+    (h32 : mem.size ≤ 2 ^ 32) (t : List Event) (depth : Nat) :
+    decode (encode M) = .ok M ∧ ∃ F mem',
+      (∀ j, Outside (layout (keyGenProg mlkem1024) capsK) base j → mem'.byte j = mem.byte j) ∧
+      (∀ fuel, F ≤ fuel →
+        invoke M.inst Trace.snoc fuel (depth + 1) 0 [.i32 base] mem t =
+          (runResult true, mem',
+           t ++ ST (layout (keyGenProg mlkem1024) capsK) base 0 (keyGenProg mlkem1024)
+            (progInputs [("d", c.extract 0 32), ("z", c.extract 32 64)]))) ∧
+      (MatrixWithin (sampleBlocks + sampleFuel) mlkem1024.k (keyGenRho mlkem1024 c) →
+        ∃ σ', Enc (layout (keyGenProg mlkem1024) capsK) base σ' mem' ∧
+          (progOutput σ' "ek" mlkem1024.ekLen, progOutput σ' "dk" mlkem1024.dkLen) =
+            (MLKEM.det mlkem1024).keyGen c) := by
+  obtain ⟨F, mem', ho, hr, he, -⟩ := wasm_run hc hE hm h32 t depth
+  have hf := keyGen_fits (progInputs [("d", c.extract 0 32), ("z", c.extract 32 64)])
+  refine ⟨decode_encode_size_layout hc (by decide +kernel), F, mem', ho,
+    fun fuel hF => by rw [hr fuel hF, hf], fun hd => ⟨_, he hf, ?_⟩⟩
+  exact mlkem_keyGen mlkem1024 (Or.inr (Or.inr rfl)) genOK_K c hc64 hd
+
+/-- **ML-KEM-1024 encapsulation in Wasm, on every input.** With the capacities of `emit-wasm`,
+for every encapsulation key `ek` and message `m` of the right sizes, the bytes decode to the
+module, and with enough fuel `run(base)` returns (`runResult true`, no values) and leaves the
+memory outside the block as it was. When the matrix is sampled within the programs' bound
+(`MatrixWithin`), the block then holds FIPS 203's shared secret and ciphertext. -/
+theorem encaps_wasm_total {M : Module}
+    (hc : compile (layout (encapsProg mlkem1024) capsE) (encapsProg mlkem1024) = .ok M)
+    (ek m : Bytes) (hek : ek.size = mlkem1024.ekLen) (hm32 : m.size = 32)
+    {base : UInt32} {mem : Mem}
+    (hE : Enc (layout (encapsProg mlkem1024) capsE) base (progInputs [("ek", ek), ("m", m)]) mem)
+    (hm : base.toNat + (layout (encapsProg mlkem1024) capsE).size ≤ mem.size)
+    (h32 : mem.size ≤ 2 ^ 32) (t : List Event) (depth : Nat) :
+    decode (encode M) = .ok M ∧ ∃ F mem',
+      (∀ j, Outside (layout (encapsProg mlkem1024) capsE) base j → mem'.byte j = mem.byte j) ∧
+      (∀ fuel, F ≤ fuel →
+        invoke M.inst Trace.snoc fuel (depth + 1) 0 [.i32 base] mem t =
+          (runResult true, mem',
+           t ++ ST (layout (encapsProg mlkem1024) capsE) base 0 (encapsProg mlkem1024)
+            (progInputs [("ek", ek), ("m", m)]))) ∧
+      (MatrixWithin (sampleBlocks + sampleFuel) mlkem1024.k
+          (ek.extract (384 * mlkem1024.k) (384 * mlkem1024.k + 32)) →
+        ∃ σ', Enc (layout (encapsProg mlkem1024) capsE) base σ' mem' ∧
+          (progOutput σ' "ss" 32, progOutput σ' "ct" mlkem1024.ctLen) =
+            (MLKEM.det mlkem1024).encaps ek m) := by
+  obtain ⟨F, mem', ho, hr, he, -⟩ := wasm_run hc hE hm h32 t depth
+  have hf := encaps_fits (progInputs [("ek", ek), ("m", m)])
+  refine ⟨decode_encode_size_layout hc (by decide +kernel), F, mem', ho,
+    fun fuel hF => by rw [hr fuel hF, hf], fun hd => ⟨_, he hf, ?_⟩⟩
+  exact mlkem_encaps mlkem1024 (Or.inr (Or.inr rfl)) genOK_E ek m hek hm32 hd
+
+/-- **ML-KEM-1024 decapsulation in Wasm, on every input.** With the capacities of `emit-wasm`,
+for every decapsulation key `dk` and ciphertext `c` of the right sizes, the bytes decode to the
+module, and with enough fuel `run(base)` returns (`runResult true`, no values) and leaves the
+memory outside the block as it was. When the matrix is sampled within the programs' bound
+(`MatrixWithin`), the block then holds FIPS 203's shared secret. -/
+theorem decaps_wasm_total {M : Module}
+    (hc : compile (layout (decapsProg mlkem1024) capsD) (decapsProg mlkem1024) = .ok M)
+    (dk c : Bytes) (hdk : dk.size = mlkem1024.dkLen) (hct : c.size = mlkem1024.ctLen)
+    {base : UInt32} {mem : Mem}
+    (hE : Enc (layout (decapsProg mlkem1024) capsD) base
+      (progInputs [("dk", dk), ("ek", dk.extract (384 * mlkem1024.k) (768 * mlkem1024.k + 32)),
+        ("ct", c)]) mem)
+    (hm : base.toNat + (layout (decapsProg mlkem1024) capsD).size ≤ mem.size)
+    (h32 : mem.size ≤ 2 ^ 32) (t : List Event) (depth : Nat) :
+    decode (encode M) = .ok M ∧ ∃ F mem',
+      (∀ j, Outside (layout (decapsProg mlkem1024) capsD) base j → mem'.byte j = mem.byte j) ∧
+      (∀ fuel, F ≤ fuel →
+        invoke M.inst Trace.snoc fuel (depth + 1) 0 [.i32 base] mem t =
+          (runResult true, mem',
+           t ++ ST (layout (decapsProg mlkem1024) capsD) base 0 (decapsProg mlkem1024)
+            (progInputs [("dk", dk),
+              ("ek", dk.extract (384 * mlkem1024.k) (768 * mlkem1024.k + 32)), ("ct", c)]))) ∧
+      (MatrixWithin (sampleBlocks + sampleFuel) mlkem1024.k
+          (dk.extract (768 * mlkem1024.k) (768 * mlkem1024.k + 32)) →
+        ∃ σ', Enc (layout (decapsProg mlkem1024) capsD) base σ' mem' ∧
+          progOutput σ' "ss" 32 = (MLKEM.det mlkem1024).decaps dk c) := by
+  obtain ⟨F, mem', ho, hr, he, -⟩ := wasm_run hc hE hm h32 t depth
+  have hf := decaps_fits (progInputs [("dk", dk),
+    ("ek", dk.extract (384 * mlkem1024.k) (768 * mlkem1024.k + 32)), ("ct", c)])
+  refine ⟨decode_encode_size_layout hc (by decide +kernel), F, mem', ho,
+    fun fuel hF => by rw [hr fuel hF, hf], fun hd => ⟨_, he hf, ?_⟩⟩
   exact mlkem_decaps mlkem1024 (Or.inr (Or.inr rfl)) genOK_E dk c hdk hct hd
 
 /-! ## Constant time -/
