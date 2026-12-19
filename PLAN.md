@@ -1221,8 +1221,8 @@ pinned commit and not copied.
 Axiom proves one binary that clang built, and its report leaves timing out. Here the emitter is
 proved once, so every program it accepts gets its bytes, its outputs and its trace without a new
 proof, and the trace carries constant time from the IR to the bytes. Their FIPS 203 reading
-(`spec/key-exchange/mlkem`, 366 lines without theorems, on Mathlib and Lean v4.35.0) is a second
-specification that `KemSpec.MLKEM` can be tested against on vectors.
+(`spec/key-exchange/mlkem`, 366 lines without theorems, on Lean core v4.35.0 with no Mathlib) is a
+second specification that `KemSpec.MLKEM` can be tested against on vectors.
 
 ML-KEM-1024's programs use no `mulhi`, so `i64` instructions cover them: `mul`, and 8 public
 divisions per program, which Wasm's `div_u` and `rem_u` do once the emitter guards the zero
@@ -1295,9 +1295,8 @@ the same inputs, for ML-KEM-512, -768 and -1024:
 - decapsulation with FIPS 203's input checks against their `Decaps`, on valid ciphertexts, on
   ciphertexts that take the implicit-rejection path, and on keys of the wrong length or with a
   bad hash
-- encapsulation from `(ek, m)` against their `Encrypt` with their SHA3's `G` and `H`; their
-  specification has no `Encaps`, since a TLS client does not encapsulate, so these few lines are
-  ours
+- encapsulation from `(ek, m)` against their `Encaps` (Algorithm 20, in `MlKemTheorems.lean`),
+  and against Algorithm 17 written in a few lines of ours over their `Encrypt`, `G` and `H`
 - the inputs: the liboqs 0.16.0 and NIST ACVP vectors, and a few thousand drawn from a fixed seed
 
 A record gives the counts per function and parameter set. A Lean proof that the two are equal
@@ -1306,6 +1305,13 @@ one, written by others, proved equal to it.
 
 Would show it wrong: an input on which the two differ. FIPS 203 then says which one is wrong; if
 it is ours, every theorem above `KemSpec.MLKEM` is about the wrong function.
+
+Result (2026-12-19): `spec/xcheck/`, no patch needed on v4.36.0. A run at d0f8494 made 168,669
+comparisons, 56,223 per parameter set, over the liboqs and ACVP vectors, edge cases and 2,000
+seeded inputs per parameter set, and found no difference; both specifications give every known
+answer, including every rejection FIPS 203 asks for. Neither checks the modulus of the `ek`
+inside `dk`, which §7.3 does not ask for. The record for `bench/results`, with the times, is to
+be made on an idle machine.
 
 What section 14 does not cover: the engine's compiler. V8 and wasmtime compile the module to
 machine code, and a Wasm program whose trace is fixed can become machine code whose timing is
