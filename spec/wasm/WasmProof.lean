@@ -17,6 +17,13 @@ import WasmProof.DecodeInstr
 import WasmProof.Decode
 import WasmProof.Roundtrip
 import WasmProof.Bound
+import WasmProof.Kem
+import WasmProof.Fits.MLKEM512KeyGen
+import WasmProof.Fits.MLKEM512Encaps
+import WasmProof.Fits.MLKEM512Decaps
+import WasmProof.Fits.MLKEM768KeyGen
+import WasmProof.Fits.MLKEM768Encaps
+import WasmProof.Fits.MLKEM768Decaps
 import WasmProof.Fits.MLKEM1024KeyGen
 import WasmProof.Fits.MLKEM1024Encaps
 import WasmProof.Fits.MLKEM1024Decaps
@@ -34,7 +41,9 @@ import WasmProof.MLKEM
   decode to it.
 - `fits_of_storesFit` (`Bound.lean`): an interval analysis of a program's store indices, checked
   by `decide +kernel`, that shows every store of every run lands below its array's capacity.
-  `Fits/` runs it on ML-KEM-1024's programs with the capacities `emit-wasm` gives them.
-- `MLKEM.lean`: ML-KEM-1024's key generation, encapsulation and decapsulation, which return on
-  every input and give FIPS 203's outputs when the matrix is sampled within the programs' bound.
+  `Fits/` runs it on each program with the capacities `emit-wasm` gives it, one program per file.
+- `Kem.lean`: the emitter's theorems in the form the KEM files use.
+- `MLKEM.lean`: ML-KEM-512's, ML-KEM-768's and ML-KEM-1024's key generation, encapsulation and
+  decapsulation, which return on every input and give FIPS 203's outputs when the matrix is
+  sampled within the programs' bound.
 -/
