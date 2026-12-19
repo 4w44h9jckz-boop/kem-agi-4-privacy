@@ -3,8 +3,8 @@ import CT.Lang
 /-!
 # Traces of the IR: equal traces split into equal pieces
 
-The two-run simulation walks two IR runs with equal traces. These lemmas take an equality of
-whole traces apart: the trace of an expression has a length that does not depend on the state,
+`Trace.lean` compares two IR runs with equal traces. These lemmas take an equality of whole
+traces apart: the trace of an expression has a length that does not depend on the state,
 and no trace of a statement is a strict prefix of another trace of the same statement
 (`exec_prefix`).
 -/
