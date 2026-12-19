@@ -28,3 +28,7 @@ root = "EmitWasm"
 [[lean_exe]]
 name = "wasm-spectest"
 root = "WasmSpectest"
+
+[[lean_exe]]
+name = "wasm-diff"
+root = "WasmDiff"
