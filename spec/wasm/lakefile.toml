@@ -2,7 +2,7 @@
 # WebAssembly the emitter uses, on Lean core only; `WasmEmit` emits spec/kem's programs as Wasm.
 name = "wasm"
 version = "0.1.0"
-defaultTargets = ["Wasm", "WasmEmit"]
+defaultTargets = ["Wasm", "WasmEmit", "WasmProof"]
 
 [leanOptions]
 autoImplicit = false
@@ -17,6 +17,9 @@ name = "Wasm"
 
 [[lean_lib]]
 name = "WasmEmit"
+
+[[lean_lib]]
+name = "WasmProof"
 
 [[lean_exe]]
 name = "emit-wasm"
