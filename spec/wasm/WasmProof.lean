@@ -8,6 +8,7 @@ import WasmProof.Layout
 import WasmProof.Pieces
 import WasmProof.Mulhi
 import WasmProof.Expr
+import WasmProof.Stmt
 
 /-!
 # The Wasm emitter proved (PLAN 14.3)

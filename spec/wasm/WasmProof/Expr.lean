@@ -112,11 +112,10 @@ theorem elem_addr (base : UInt32) (j : UInt64) (h : base.toNat + 8 * j.toNat < 2
 
 theorem run_elemAddr {jc : List Instr} {j : UInt64} {stk : List Val} {l l' : Array Val}
     {m : Mem} {t t' : List Event} (hl : LocOK base l)
-    (hj : Runs I d jc ⟨.i32 base :: stk, l, m, t⟩ ⟨.i64 j :: .i32 base :: stk, l', m, t'⟩ .normal)
-    (hb : base.toNat + 8 * j.toNat < 2 ^ 32) :
-    ∃ a : UInt32, a.toNat = base.toNat + 8 * j.toNat ∧
+    (hj : Runs I d jc ⟨.i32 base :: stk, l, m, t⟩ ⟨.i64 j :: .i32 base :: stk, l', m, t'⟩ .normal) :
+    ∃ a : UInt32, (base.toNat + 8 * j.toNat < 2 ^ 32 → a.toNat = base.toNat + 8 * j.toNat) ∧
       Runs I d (elemAddr jc) ⟨stk, l, m, t⟩ ⟨.i32 a :: stk, l', m, t'⟩ .normal :=
-  ⟨_, elem_addr base j hb, Runs.local_get hl.get0 (hj.append (Runs.wrap (Runs.i32_const
+  ⟨_, elem_addr base j, Runs.local_get hl.get0 (hj.append (Runs.wrap (Runs.i32_const
     (Runs.ibin32 rfl (Num.I32.binop_shl _ _) (Runs.ibin32 rfl (Num.I32.binop_add _ _)
       (Runs.nil _))))))⟩
 
@@ -151,7 +150,8 @@ theorem run_loadAt (hL : LayoutWF L) {σ : CT.State} {a : Arr} {o cap : Nat}
     obtain ⟨ad, had, r⟩ := run_elemAddr (I := I) (d := d) (j := iv) (stk := .i32 base :: stk)
       (jc := .local_get idx :: .i64_const 0 :: inCap cap ++ [.select])
       (m := m) (t := t) hl (Runs.local_get hidx (Runs.i64_const ((run_inCap hidx hc).append
-        (Runs.select' (v := .i64 iv) (by simp [hi]) (Runs.nil _))))) (by omega)
+        (Runs.select' (v := .i64 iv) (by simp [hi]) (Runs.nil _)))))
+    replace had := had (by omega)
     have hea : ad.toNat + (word o).offset = base.toNat + o + 8 * iv.toNat := by
       simp only [word]; omega
     refine r.append (Runs.i64_load (by rw [hea]; omega) ?_)
@@ -163,7 +163,8 @@ theorem run_loadAt (hL : LayoutWF L) {σ : CT.State} {a : Arr} {o cap : Nat}
     obtain ⟨ad, had, r⟩ := run_elemAddr (I := I) (d := d) (j := 0) (stk := .i32 base :: stk)
       (jc := .local_get idx :: .i64_const 0 :: inCap cap ++ [.select])
       (m := m) (t := t) hl (Runs.local_get hidx (Runs.i64_const ((run_inCap hidx hc).append
-        (Runs.select' (v := .i64 0) (by simp [hi]) (Runs.nil _))))) (by simp; omega)
+        (Runs.select' (v := .i64 0) (by simp [hi]) (Runs.nil _)))))
+    replace had := had (by simp; omega)
     have hea : ad.toNat + (word o).offset = base.toNat + (o + 8 * 0) := by
       simp only [word]; simp at had; omega
     refine r.append (Runs.i64_load (by rw [hea]; omega) ?_)

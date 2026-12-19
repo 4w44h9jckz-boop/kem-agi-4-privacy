@@ -129,6 +129,12 @@ theorem Runs.br_if_not {n : Nat} {is : List Instr} {s : List Val}
     Runs I d (.br_if n :: is) ⟨.i32 0 :: s, l, m, t⟩ st' o :=
   Runs.step (fun _ => by simp [exec, Trace.snoc]) h
 
+theorem Runs.br_if_not' {n : Nat} {c : UInt32} {is : List Instr} {s : List Val}
+    {l : Array Val} {m : Mem} {t : List Event} {st' : WState} {o : Outcome} (hc : c = 0)
+    (h : Runs I d is ⟨s, l, m, t ++ [.branch false]⟩ st' o) :
+    Runs I d (.br_if n :: is) ⟨.i32 c :: s, l, m, t⟩ st' o :=
+  hc ▸ Runs.br_if_not h
+
 theorem Runs.if_ {bt : BlockType} {thn els : List Instr} {c : UInt32} {is : List Instr}
     {s : List Val} {l : Array Val} {m : Mem} {t : List Event} {st' : WState} {o : Outcome}
     (h : Runs I d (.block bt (if c != 0 then thn else els) :: is)
@@ -136,6 +142,20 @@ theorem Runs.if_ {bt : BlockType} {thn els : List Instr} {c : UInt32} {is : List
     Runs I d (.if_ bt thn els :: is) ⟨.i32 c :: s, l, m, t⟩ st' o := by
   obtain ⟨ho, F, hF⟩ := h
   exact ⟨ho, F + 1, hF⟩
+
+theorem Runs.if_true {bt : BlockType} {thn els : List Instr} {c : UInt32} {is : List Instr}
+    {s : List Val} {l : Array Val} {m : Mem} {t : List Event} {st' : WState} {o : Outcome}
+    (hc : c ≠ 0) (h : Runs I d (.block bt thn :: is) ⟨s, l, m, t ++ [.branch true]⟩ st' o) :
+    Runs I d (.if_ bt thn els :: is) ⟨.i32 c :: s, l, m, t⟩ st' o := by
+  have e : (c != 0) = true := by simp [bne, hc]
+  exact Runs.if_ (by rw [e]; exact h)
+
+theorem Runs.if_false {bt : BlockType} {thn els : List Instr} {c : UInt32} {is : List Instr}
+    {s : List Val} {l : Array Val} {m : Mem} {t : List Event} {st' : WState} {o : Outcome}
+    (hc : c = 0) (h : Runs I d (.block bt els :: is) ⟨s, l, m, t ++ [.branch false]⟩ st' o) :
+    Runs I d (.if_ bt thn els :: is) ⟨.i32 c :: s, l, m, t⟩ st' o := by
+  subst hc
+  exact Runs.if_ h
 
 /-- A block whose body ends normally, or branches to the block's own label. -/
 theorem Runs.block {bt : BlockType} {body is : List Instr} {stk s' : List Val}
