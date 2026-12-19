@@ -24,7 +24,7 @@ an input has a known answer (a vector's output, the encapsulated `K` for a valid
 Usage (from spec/xcheck): `.lake/build/bin/xcheck [--vectors DIR] [--count N] [--json FILE]`.
 `DIR` holds `out/ML-KEM-*.json` (spec/kem/vectors/gen_kem.sh) and `acvp/` (the ACVP-Server
 internalProjection files); the default is `../kem/vectors/data`. Exit status 1 on any
-difference.
+difference or wrong known answer.
 -/
 
 open KemSpec XCheck Lean
@@ -142,7 +142,8 @@ def Ctx.encapsBad (cx : Ctx) (src : Src) (ek m : ByteArray) : IO Unit := do
   let _ ← cx.run rEkCheck src [("ek", ek)] (fun _ => Ours.ekCheck cx.p ek)
     (fun _ => Theirs.ekCheck cx.p ek) (some none)
 
-/-- `Decaps` both ways, and the checks of §7.3, which reject exactly in row `rDecapsBad`. -/
+/-- `Decaps` both ways, and the checks of §7.3, which must reject in row `rDecapsBad` and accept
+in the others. -/
 def Ctx.decaps (cx : Ctx) (row : Nat) (src : Src) (dk c : ByteArray) (exp : Option Out := none) :
     IO Unit := do
   let input := [("dk", dk), ("c", c)]
