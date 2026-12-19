@@ -127,9 +127,10 @@ uses that module beyond importing it.
 
 ## What we found
 
-The two specifications agree on every input. A run at d0f8494 made 168,669 comparisons,
-56,223 per parameter set, and found no difference (the record for `bench/results` is to be
-made from the merged tree on an idle machine). The counts are the same for ML-KEM-512, -768 and -1024:
+The two specifications agree on every input. The record
+`bench/results/2026-12-19-fips203-xcheck.json`, made at 4a0f3d8 on an idle machine, has
+168,669 comparisons, 56,223 per parameter set, and no difference; an earlier run at d0f8494 gave
+the same counts. They are the same for ML-KEM-512, -768 and -1024:
 
 | row | inputs | agree | rejected by both | known answers, ours / theirs |
 |---|---|---|---|---|
@@ -150,9 +151,18 @@ least `q`, ours in `checkEncapsKey` and theirs in `checkEncapsulationKey`, so `e
 not ask for it. Such a `dk`, with `H(ek)` made to match, passes the checks of §7.3 in both,
 and both return `J(z ‖ c)`, since re-encryption under the changed key does not give `c`.
 
-The program also times each specification per call. The run above shared the machine with a
-Lean build, so its times are not given here; they come with the record, made on an idle
-machine, with the load average in it.
+The program also times each specification per call, compiled by Lean, as the mean over
+the row's inputs. In the record, with a load average of 1.00 during the run (the run itself), in
+milliseconds per call:
+
+| | keygen, ours | keygen, theirs | encaps, ours | encaps, theirs | decaps, ours | decaps, theirs |
+|---|---|---|---|---|---|---|
+| ML-KEM-512 | 6.25 | 8.57 | 7.53 | 11.13 | 9.01 | 13.81 |
+| ML-KEM-768 | 10.68 | 15.76 | 12.87 | 19.25 | 14.93 | 22.89 |
+| ML-KEM-1024 | 17.33 | 25.32 | 20.15 | 29.78 | 22.86 | 34.56 |
+
+Decapsulation is on a valid ciphertext. Both are reference specifications written to be read,
+and these times say how long a run of the cross-check takes, nothing about an implementation.
 
 ## Files
 
