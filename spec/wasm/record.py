@@ -1,5 +1,5 @@
 """Build spec/wasm cold, check the axioms of every theorem, emit and check every module, run the
-specification's tests, and write a record (PLAN 14.1 to 14.4).
+specification's tests, and write a record (PLAN 14.1 to 14.5 and 14.7).
 
 Usage (from the repository root, on an idle machine, with spec/wasm and spec/kem committed):
     python3 -I spec/wasm/record.py LAKE WASM_TOOLS EMIT_DIR OUT.json
@@ -9,8 +9,9 @@ build is reused after Lake checks its hashes), runs `lake build`, `lake build em
 `lake build wasm-spectest`, prints the axioms of every theorem in Wasm/, WasmEmit/ and
 WasmProof/, runs emit-wasm into EMIT_DIR (kept, for v8.py), check.py on it, and spectest.py, and
 writes OUT.json with the commit, the command, the inputs, the wall times, every check, the
-sha256 and size of every module, and the review list: the files a reader reads to trust the
-ML-KEM-1024 result and the files the kernel checks, with their line counts.
+sha256 and size of every module, and the review lists: the files a reader reads to trust the
+ML-KEM results, and the files X-Wing's and FrodoKEM-640's add, and the files the kernel checks,
+with their line counts.
 """
 import hashlib, json, os, pathlib, platform, re, shutil, subprocess, sys, tempfile, time
 
@@ -127,8 +128,15 @@ def lines(paths):
 
 kem = root / "spec" / "kem"
 read = lines([kem / "KemSpec" / "MLKEM.lean", kem / "KemSpec" / "Keccak.lean",
+              kem / "KemSpec" / "Refine.lean",
               *[pkg / "Wasm" / f for f in ("Syntax.lean", "Num.lean", "Exec.lean", "Binary.lean")],
               pkg / "WasmProof" / "Defs.lean", pkg / "WasmProof" / "MLKEM.lean", pkg / "run.mjs"])
+read_more = {
+    "X-Wing": lines([kem / "KemSpec" / "XWing.lean", kem / "KemSpec" / "XWing" / "Instance.lean",
+                     kem / "KemSpec" / "X25519.lean", pkg / "WasmProof" / "XWing.lean"]),
+    "FrodoKEM-640-SHAKE": lines([kem / "KemSpec" / "Frodo.lean", kem / "KemSpec" / "Frodo" / "AES.lean",
+                                 kem / "KemSpec" / "FrodoRefine.lean", pkg / "WasmProof" / "Frodo.lean"]),
+}
 checked = {
     "spec/wasm/WasmProof": lines(sorted((pkg / "WasmProof").rglob("*.lean"))),
     "spec/wasm/WasmEmit": lines(sorted((pkg / "WasmEmit").rglob("*.lean"))),
@@ -138,11 +146,13 @@ checked = {
 }
 mlkem = {k: v for k, v in modules.items() if k.startswith("mlkem1024_")}
 record = {
-    "what": "PLAN 14.1 to 14.4: WebAssembly for spec/kem's programs from a Lean emitter, proved "
-            "against a Lean semantics of the Wasm subset that runs the specification's tests; "
-            "every module checked by wasm-tools; the emitter's correctness, trace, constant-time "
-            "and decode-encode theorems and ML-KEM-1024's theorems over its bytes (WasmProof), "
-            "checked by #print axioms; the review list for the ML-KEM-1024 pilot",
+    "what": "PLAN 14.1 to 14.5 and 14.7: WebAssembly for spec/kem's programs from a Lean emitter, "
+            "proved against a Lean semantics of the Wasm subset that runs the specification's "
+            "tests; every module checked by wasm-tools; the emitter's correctness, trace, "
+            "constant-time and decode-encode theorems, the theorems over the modules' bytes for "
+            "ML-KEM-512, -768 and -1024, X-Wing and FrodoKEM-640 (outputs, return on every input, "
+            "constant time) and the constant-time theorems for the other families' modules "
+            "(WasmProof), checked by #print axioms; the review lists",
     "retrieved": time.strftime("%Y-%m-%d"),
     "commit": commit,
     "command": f"python3 -I spec/wasm/record.py LAKE WASM_TOOLS EMIT_DIR {os.path.relpath(out, root)}",
@@ -152,8 +162,8 @@ record = {
                                    for p in json.loads((pkg / "lake-manifest.json").read_text())["packages"]],
         "wasm_tools": check.get("inputs", {}).get("wasm_tools"),
         "spec_tests": {k: spec.get(k) for k in ("spec_repository", "spec_commit")},
-        "programs": "spec/kem/KemCheck/EmitC.lean's entries and families, and ML-KEM-1024's three "
-                    "programs (WasmEmit/Entries.lean)",
+        "programs": "spec/kem/KemCheck/EmitC.lean's entries and families, and ML-KEM-512's and "
+                    "ML-KEM-1024's three programs each (WasmEmit/Entries.lean)",
     },
     "machine": {"platform": platform.platform(), "cpus": os.cpu_count(),
                 "loadavg_before_build": [round(x, 2) for x in load]},
@@ -164,12 +174,13 @@ record = {
     "spec_tests_per_file": spec.get("files"),
     "review": {
         "read": read, "read_total": sum(read.values()),
+        "read_more": {k: {"files": v, "total": sum(v.values())} for k, v in read_more.items()},
         "kernel_checked": checked,
         "kernel_checked_totals": {k: sum(v.values()) for k, v in checked.items()},
         "agent_wall_minutes": {
             "note": "from the agents' task reports in this session, not measured by this script; "
                     "14.1's covers its second run, after a machine restart cut the first short",
-            "14.1": 39, "14.2": 23, "14.3": 74, "14.6": 48},
+            "14.1": 39, "14.2": 23, "14.3": 74, "14.5": 58, "14.6": 48, "14.7": 92},
     },
     "checks": checks,
     "pass": all(c["pass"] for c in checks),
