@@ -60,28 +60,31 @@ def arrSize (σ : CT.State) (a : Arr) : Nat := (σ.mem[a]?.map (·.size)).getD 0
 /-- Emit `prog` on `ins`; returns the result and the outputs (a size of 0 means the size the run
 reached). -/
 def emitProg (dir : System.FilePath) (acc : IO.Ref (List Result)) (name : String) (prog : Stmt)
-    (ins : List (Arr × Array Word)) (outs : List (Arr × Nat)) : IO (Array (Array Word)) := do
-  let (r, σ) ← emitCase dir name prog ins outs
+    (ins : List (Arr × Array Word)) (outs : List (Arr × Nat))
+    (comp : Layout → Stmt → M Wasm.Module := compile) : IO (Array (Array Word)) := do
+  let (r, σ) ← emitCase dir name prog ins outs none comp
   acc.modify (· ++ [r])
   return (outs.map fun (a, n) => σ.take a (max n (arrSize σ a))).toArray
 
-/-- The Keccak programs and the negative controls. -/
-def small (dir : System.FilePath) (acc : IO.Ref (List Result)) : IO Unit := do
+/-- The Keccak programs and the negative controls, compiled with `comp`. -/
+def small (dir : System.FilePath) (acc : IO.Ref (List Result))
+    (comp : Layout → Stmt → M Wasm.Module := compile) : IO Unit := do
   let b := deterministicBytes
   let _ ← emitProg dir acc "shake256_100_200" (KemImpl.Keccak.shake256 "h_" "in" 0 100 "out" 0 200)
-    [("in", b 1 100)] [("out", 200)]
+    [("in", b 1 100)] [("out", 200)] comp
   let _ ← emitProg dir acc "sha3_512_200" (KemImpl.Keccak.sha3_512 "h_" "in" 0 200 "out" 0)
-    [("in", b 2 200)] [("out", 64)]
+    [("in", b 2 200)] [("out", 64)] comp
   let _ ← emitProg dir acc "shake128_34_840" (KemImpl.Keccak.shake128 "h_" "in" 0 34 "out" 0 840)
-    [("in", b 3 34)] [("out", 840)]
-  let _ ← emitProg dir acc "neg_secret_index" negSecretIndex [("in", #[7])] [("out", 1)]
-  let _ ← emitProg dir acc "neg_secret_branch" negSecretBranch [("in", #[7])] [("out", 1)]
+    [("in", b 3 34)] [("out", 840)] comp
+  let _ ← emitProg dir acc "neg_secret_index" negSecretIndex [("in", #[7])] [("out", 1)] comp
+  let _ ← emitProg dir acc "neg_secret_branch" negSecretBranch [("in", #[7])] [("out", 1)] comp
 
 /-- Key generation, encapsulation and decapsulation of one parameter set per family, and also
-ML-KEM-1024, which the Rust crate has too, and ML-KEM-512. -/
-def families (dir : System.FilePath) (acc : IO.Ref (List Result)) : IO Unit := do
+ML-KEM-1024, which the Rust crate has too, and ML-KEM-512, compiled with `comp`. -/
+def families (dir : System.FilePath) (acc : IO.Ref (List Result))
+    (comp : Layout → Stmt → M Wasm.Module := compile) : IO Unit := do
   let b := deterministicBytes
-  let e := emitProg dir acc
+  let e := fun name prog ins outs => emitProg dir acc name prog ins outs comp
   -- ML-KEM-512, ML-KEM-768 and ML-KEM-1024
   for (n, p) in [("mlkem512", KemSpec.MLKEM.mlkem512), ("mlkem768", KemSpec.MLKEM.mlkem768),
       ("mlkem1024", KemSpec.MLKEM.mlkem1024)] do

@@ -100,11 +100,12 @@ def wordsBytes (ws : Array Word) : ByteArray :=
   ws.foldl (fun b w => (List.range 8).foldl (fun b k => b.push (w >>> (8 * k).toUInt64).toUInt8) b)
     (ByteArray.emptyWithCapacity (8 * ws.size))
 
-/-- Compile `prog` with layout `L`, encode, check the counts, and write the module's files.
-Returns the module if it compiled. -/
-def emitWith (dir : System.FilePath) (name : String) (prog : Stmt) (L : Layout) (r : Result) :
-    IO (Result × Option Module) := do
-  match compile L prog with
+/-- Compile `prog` with layout `L` (with `comp`, `compile` unless `emit-wasm --locals` asks for
+`compileL`), encode, check the counts, and write the module's files. Returns the module if it
+compiled. -/
+def emitWith (dir : System.FilePath) (name : String) (prog : Stmt) (L : Layout) (r : Result)
+    (comp : Layout → Stmt → M Wasm.Module := compile) : IO (Result × Option Module) := do
+  match comp L prog with
   | .error e => return ({ r with error := e }, none)
   | .ok m =>
     let body := (m.funcs.map (·.body)).flatten
@@ -128,14 +129,15 @@ def emitWith (dir : System.FilePath) (name : String) (prog : Stmt) (L : Layout) 
 /-- With `caps`, the layout uses those capacities instead of the ones from the run. -/
 def emitCase (dir : System.FilePath) (name : String) (prog : Stmt)
     (inputs : List (Arr × Array Word)) (outs : List (Arr × Nat))
-    (caps : Option (List (Arr × Nat)) := none) : IO (Result × CT.State) := do
+    (caps : Option (List (Arr × Nat)) := none) (comp : Layout → Stmt → M Wasm.Module := compile) :
+    IO (Result × CT.State) := do
   let σ0 := State.ofInputs [] inputs
   let t0 ← IO.monoMsNow
   let σ ← IO.lazyPure fun _ => run prog σ0
   let _ := σ.mem.size
   let t1 ← IO.monoMsNow
   let L := layout prog (caps.getD (capacities inputs outs σ))
-  let (r, m) ← emitWith dir name prog L { name, interpMs := t1 - t0 }
+  let (r, m) ← emitWith dir name prog L { name, interpMs := t1 - t0 } comp
   if m.isSome then
     IO.FS.writeBinFile (dir / s!"{name}.init.bin") (wordsBytes (startBlock L inputs))
     IO.FS.writeBinFile (dir / s!"{name}.expect.bin") (wordsBytes (expectBlock L σ))
