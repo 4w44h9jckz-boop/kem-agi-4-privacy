@@ -1,0 +1,2526 @@
+{
+ "what": "the delivery descriptor draft's and the agility part's vectors and schemas: ids, reformatted copies, the number rule, receiver's parts, addresses, envelopes, commitments, lists, the sender's choice, valid and invalid cases by rule; kitlib.py's rules and jsonschema, and an independent JavaScript cross-check",
+ "date": "2026-12-21",
+ "commit": "bc41048c15ce1261f1acf6a665b51e7caa70de31",
+ "uncommitted_changes_in_checked_code": [],
+ "command": "python3 erc/assets/delivery-descriptor/vectors.py --record bench/results/2026-12-21-delivery-descriptor.json",
+ "machine": {
+  "platform": "Linux-6.18.44-fc-v3140-x86_64-with-glibc2.39",
+  "python": "3.13.18",
+  "node": "v22.23.5"
+ },
+ "inputs": {
+  "descriptors": {
+   "checklist/descriptors/kems/erc-8441-hybrid-1024.json": "2a6a2f110fbd33c8d20e4f5ca4f857fbee24b4738cdfc0a883363c95764b44e1",
+   "checklist/descriptors/kems/erc-8441-hybrid-768.json": "9f2729cabe292f7d834f3eb951fb7eb9baa2f443ff1c497ae441e460049501cd",
+   "checklist/descriptors/kems/frodokem-640-aes-salted.json": "55ac3c2f8d50b14a3bf6965632befed09890d0137029a0db43813585f2eb481b",
+   "checklist/descriptors/kems/ml-kem-1024.json": "1b656ee940f7adc925910d725002ba6274b40085266ab98693ad41e5301d3d35",
+   "checklist/descriptors/kems/ml-kem-768.json": "10fbd2a635d2cee9fcfe766afbc20a9a3bb02ebd587f3d7f041b6a5e6bce20d8",
+   "checklist/descriptors/kems/railgun-ecdh-frodokem-640.json": "69e7ae672e7d3aa75dc6a0be5e4357378df60b5ceaa0468b09a4f3d49607373b",
+   "checklist/descriptors/kems/railgun-ecdh-ml-kem-768.json": "14921feac91946998a03fce26918e5f16892d7d9b48248a9db6896053d8e14dc",
+   "checklist/descriptors/kems/railgun-ecdh.json": "f4638e1d7105296fbea6ea52c54a34854b38b3eb047075e01a7e287c2dfd4c1d",
+   "checklist/descriptors/kems/secp256k1-ecdh.json": "e41bd056d89dc0d8bc447a093b760ad5b33302e0c21e4fbc09335a7f8fa62036",
+   "checklist/descriptors/kems/x-wing.json": "e60052aacb895d0765e32694fe5098bc317852e4e11d3e2f57385bd84f05a5c8",
+   "checklist/descriptors/kems/x25519.json": "2a345b37f77cf4a70e56f6e16d4936a3693020f572ea948cc14f90195d3ddd9f",
+   "checklist/descriptors/profiles/erc-8441-1024.json": "f26f8b896186f756dfbd343437dd1ed91d099bff92d3753c2a015f760931d0e4",
+   "checklist/descriptors/profiles/erc-8441-blob.json": "36675ed93790464b527f396b9fca98e61458126022686a41e81b8c85a1232f8b",
+   "checklist/descriptors/profiles/erc-8441.json": "0c9e94d7d00babf8e40d1ae76b8e1836d28d42873e3d8824fd7aaacd960847b0",
+   "checklist/descriptors/profiles/railgun-v1.json": "7111ea85780219a531bbae089e2620a93f4f160f0339dcec9d1955d9ceed2743",
+   "checklist/descriptors/profiles/railgun.json": "cc79ee9a137899f024f54667044bdee5fdb830d5e506e1b5f25057e7afbd638b",
+   "checklist/descriptors/profiles/schemeid5-channel.json": "1257c0d016abd27245e5f3e325d730b368dc8833739547a0a0ea42347afdfab1",
+   "checklist/descriptors/profiles/wallet-scenario8.json": "9aac8547a7aa1a8c189157f8ee6825e85e75dab65cbd2a60c5f68c57688d64f8",
+   "checklist/descriptors/profiles/wallet.json": "17f2a2ce575a991895d9cd86fa93dd1a1b2572d0b512e5d6ed99de98e3595574"
+  },
+  "schemas": {
+   "erc/assets/agile-kem-suites/agility.schema.json": "48c8c198d0beba1353a5b1848e9eb35f507f7e7b64045218ac91887feec97909",
+   "erc/assets/delivery-descriptor/schema/delivery-profile.schema.json": "cd317a813b2065dfbdc3a99e78be2fb6d6171ce2a6db563c5572cd6c01a46610",
+   "erc/assets/delivery-descriptor/schema/kem.schema.json": "d2a1c6fac83f7a47e5c2359c98559356007f18a951dd545a73dc58faf5b570ab",
+   "erc/assets/delivery-descriptor/schema/receiver.schema.json": "7de97490a5a7412430d43a4d6cabe3d785df8caac2e6da1b2fa84b80ad407e58"
+  },
+  "vectors": {
+   "erc/assets/delivery-descriptor/vectors.json": "9288deb1468858cc2d40b0440a123eef07efb060b324070de24b165a365ce792",
+   "erc/assets/agile-kem-suites/vectors.json": "0d316d5da7ff28c0c342423c7d37464835e609a13512700557a3473d84213c23"
+  },
+  "meta_address_vectors": {
+   "erc/assets/vectors/meta_address.json": "0f3d36252e0834dfe3239b23c3e238e6bd6d4598973a66344b0f8c6aa58a892b"
+  },
+  "jsonschema": "4.26.0",
+  "crosscheck_dependencies": {
+   "@noble/hashes": "1.8.0",
+   "ajv": "8.17.1",
+   "canonicalize": "2.1.0"
+  }
+ },
+ "pass": true,
+ "summary": {
+  "vectors_json_are_current": true,
+  "kitlib": true,
+  "crosscheck": true,
+  "jsonschema_and_ajv_agree_on_the_invalid_cases": true,
+  "kems": 11,
+  "profiles": 8,
+  "receivers": 10,
+  "numbers": 14,
+  "addresses": 47,
+  "envelopes": 24,
+  "commitments": 3,
+  "lists": 23,
+  "choices": 9,
+  "valid_accepted": "34 of 34",
+  "invalid_rejected_under_their_rule": "89 of 89",
+  "not_ok": {}
+ },
+ "ids": {
+  "kems": {
+   "checklist/descriptors/kems/erc-8441-hybrid-1024.json": "0xb83282bc309520a802d3e235f5586329295c17ac0f6dd1ea86f448d3c5d4be6d",
+   "checklist/descriptors/kems/erc-8441-hybrid-768.json": "0x0a47f2b6cd526ef6e63b4c4046a545e24657a243834c4183df3fb4d6cc9b38e8",
+   "checklist/descriptors/kems/frodokem-640-aes-salted.json": "0x5de286191ae0f45cd05ebc41a25035627a4c9ba9b39304fd3c20db2765361ed3",
+   "checklist/descriptors/kems/ml-kem-1024.json": "0xb703d33c06640f81ee8c06ab4527f986d769e3222ce731a82c34ae04223aed45",
+   "checklist/descriptors/kems/ml-kem-768.json": "0xe9243f7cdefe7853926c48cbe249af0214675bcaa918bc7665e573056dc7fc5f",
+   "checklist/descriptors/kems/railgun-ecdh-frodokem-640.json": "0xb69a1bd491acc8ebf1f1413f886e3e407cef1392c190d2bb7ce1715078c5ae9d",
+   "checklist/descriptors/kems/railgun-ecdh-ml-kem-768.json": "0x6cd41a6f2ecbf60a54dc21b04cb84c7fb3f4e41e6196d73c2d2dd3349f91d73f",
+   "checklist/descriptors/kems/railgun-ecdh.json": "0x89c614643e1baafba0419591f6f7b6ee79b4d35d3d9d5ff9e33f0c987eb19aa0",
+   "checklist/descriptors/kems/secp256k1-ecdh.json": "0x9054a54cce14f8618dbbb9d15f4b612826fe074efc832bc768fa9c57dde0e755",
+   "checklist/descriptors/kems/x-wing.json": "0xbdd62a2d25871394a0eae7495fc351c3e60d4a48136fc4c1496491c8533ae00d",
+   "checklist/descriptors/kems/x25519.json": "0xec5914ef0220c49330a3ceb967c820a0af0d99045f29f2fdec084fd3a0f35065"
+  },
+  "profiles": {
+   "checklist/descriptors/profiles/erc-8441.json": "0xecd15cd9a7575a9121e72896b8b4db5d4e2d49ef6710fd95f9c703d6f63f8535",
+   "checklist/descriptors/profiles/erc-8441-1024.json": "0x1a836dcdae46fb45dfbfc1616400fa4f11d97671b155051168634d71a5cf46e1",
+   "checklist/descriptors/profiles/erc-8441-blob.json": "0x2c7c4cba2190e4018f7c899d20d8ffa0414bf4544b02d36222266f7366950520",
+   "checklist/descriptors/profiles/railgun.json": "0xd227cf57d3bcfabb969961ee845976bb4cadc6be2dbe6cc0f71dc0135447b1cb",
+   "checklist/descriptors/profiles/railgun-v1.json": "0x4455f0516e6cb0f933aed5c252a53539d9b31c35c07b980e4aa74e01ce75613d",
+   "checklist/descriptors/profiles/schemeid5-channel.json": "0x1b34d6322d08035f1f4e04682f2aa483fe15a540036f5f1238dc3eb54599d812",
+   "checklist/descriptors/profiles/wallet.json": "0xa7b7e4e48c2fea4b76c4466009407391c30acfc4a722bed5295fb7aa145bef50",
+   "checklist/descriptors/profiles/wallet-scenario8.json": "0xd39fe7f7b3af02fea9bc55c14d97abbb0ca1cc157d88813bf0f54700cb97193b"
+  }
+ },
+ "kitlib": {
+  "kems": {
+   "checklist/descriptors/kems/erc-8441-hybrid-1024.json": {
+    "failed": [],
+    "schema_errors": []
+   },
+   "checklist/descriptors/kems/erc-8441-hybrid-768.json": {
+    "failed": [],
+    "schema_errors": []
+   },
+   "checklist/descriptors/kems/frodokem-640-aes-salted.json": {
+    "failed": [],
+    "schema_errors": []
+   },
+   "checklist/descriptors/kems/ml-kem-1024.json": {
+    "failed": [],
+    "schema_errors": []
+   },
+   "checklist/descriptors/kems/ml-kem-768.json": {
+    "failed": [],
+    "schema_errors": []
+   },
+   "checklist/descriptors/kems/railgun-ecdh-frodokem-640.json": {
+    "failed": [],
+    "schema_errors": []
+   },
+   "checklist/descriptors/kems/railgun-ecdh-ml-kem-768.json": {
+    "failed": [],
+    "schema_errors": []
+   },
+   "checklist/descriptors/kems/railgun-ecdh.json": {
+    "failed": [],
+    "schema_errors": []
+   },
+   "checklist/descriptors/kems/secp256k1-ecdh.json": {
+    "failed": [],
+    "schema_errors": []
+   },
+   "checklist/descriptors/kems/x-wing.json": {
+    "failed": [],
+    "schema_errors": []
+   },
+   "checklist/descriptors/kems/x25519.json": {
+    "failed": [],
+    "schema_errors": []
+   }
+  },
+  "profiles": {
+   "checklist/descriptors/profiles/erc-8441.json": {
+    "failed": [],
+    "schema_errors": []
+   },
+   "checklist/descriptors/profiles/erc-8441-1024.json": {
+    "failed": [],
+    "schema_errors": []
+   },
+   "checklist/descriptors/profiles/erc-8441-blob.json": {
+    "failed": [],
+    "schema_errors": []
+   },
+   "checklist/descriptors/profiles/railgun.json": {
+    "failed": [],
+    "schema_errors": []
+   },
+   "checklist/descriptors/profiles/railgun-v1.json": {
+    "failed": [],
+    "schema_errors": []
+   },
+   "checklist/descriptors/profiles/schemeid5-channel.json": {
+    "failed": [],
+    "schema_errors": []
+   },
+   "checklist/descriptors/profiles/wallet.json": {
+    "failed": [],
+    "schema_errors": []
+   },
+   "checklist/descriptors/profiles/wallet-scenario8.json": {
+    "failed": [],
+    "schema_errors": []
+   }
+  },
+  "same_id": [
+   {
+    "what": "X-Wing's kem part, reformatted",
+    "ok": true
+   },
+   {
+    "what": "the wallet profile's profile part, reformatted",
+    "ok": true
+   },
+   {
+    "what": "the schemeId 5 channel profile's profile part, reformatted",
+    "ok": true
+   }
+  ],
+  "numbers": [
+   {
+    "case": "a KEM descriptor as written",
+    "ok": true
+   },
+   {
+    "case": "pk written as 32.0",
+    "ok": true
+   },
+   {
+    "case": "pk written as 3.2e1",
+    "ok": true
+   },
+   {
+    "case": "pk written as 32e0",
+    "ok": true
+   },
+   {
+    "case": "pk negative",
+    "ok": true
+   },
+   {
+    "case": "pk written as -0",
+    "ok": true
+   },
+   {
+    "case": "pk 2^53",
+    "ok": true
+   },
+   {
+    "case": "pk 2^53 - 1",
+    "ok": true
+   },
+   {
+    "case": "a channel profile as written",
+    "ok": true
+   },
+   {
+    "case": "first_counter written as 1.0",
+    "ok": true
+   },
+   {
+    "case": "first_counter written as 1E0",
+    "ok": true
+   },
+   {
+    "case": "the name with an escaped surrogate pair",
+    "ok": true
+   },
+   {
+    "case": "the name with an escaped lone surrogate",
+    "ok": true
+   },
+   {
+    "case": "a member name outside ASCII",
+    "ok": true
+   }
+  ],
+  "receivers": [
+   {
+    "case": "X-Wing then ML-KEM-1024",
+    "failed": [],
+    "schema_errors": [],
+    "commitment_equals_vector": true
+   },
+   {
+    "case": "ML-KEM-1024 then X-Wing",
+    "failed": [],
+    "schema_errors": [],
+    "commitment_equals_vector": true
+   },
+   {
+    "case": "an unknown suite, skipped, then X-Wing",
+    "failed": [],
+    "schema_errors": [],
+    "commitment_equals_vector": true
+   },
+   {
+    "case": "the candidate's held suite 0x02, unknown, skipped, then X-Wing",
+    "failed": [],
+    "schema_errors": [],
+    "commitment_equals_vector": true
+   },
+   {
+    "case": "the candidate's held suite 0x02 alone (decodes with no known suite; a sender must not pay)",
+    "failed": [],
+    "schema_errors": [],
+    "commitment_equals_vector": true
+   },
+   {
+    "case": "version 2: spending schemes 0x02 then 0x01, one key; X-Wing then ML-KEM-1024",
+    "failed": [],
+    "schema_errors": [],
+    "commitment_equals_vector": true
+   },
+   {
+    "case": "version 2: 0x01 and 0x02 with different keys; X-Wing",
+    "failed": [],
+    "schema_errors": [],
+    "commitment_equals_vector": true
+   },
+   {
+    "case": "version 2: 0x01 alone (the same as version 1)",
+    "failed": [],
+    "schema_errors": [],
+    "commitment_equals_vector": true
+   },
+   {
+    "case": "version 2: an unknown spending scheme, skipped, then 0x02",
+    "failed": [],
+    "schema_errors": [],
+    "commitment_equals_vector": true
+   },
+   {
+    "case": "version 2: only an unknown spending scheme (decodes; a sender must not pay)",
+    "failed": [],
+    "schema_errors": [],
+    "commitment_equals_vector": true
+   }
+  ],
+  "addresses": [
+   {
+    "case": "X-Wing then ML-KEM-1024",
+    "ok": true
+   },
+   {
+    "case": "ML-KEM-1024 then X-Wing",
+    "ok": true
+   },
+   {
+    "case": "an unknown suite, skipped, then X-Wing",
+    "ok": true
+   },
+   {
+    "case": "the candidate's held suite 0x02, unknown, skipped, then X-Wing",
+    "ok": true
+   },
+   {
+    "case": "the candidate's held suite 0x02 alone (decodes with no known suite; a sender must not pay)",
+    "ok": true
+   },
+   {
+    "case": "version 2: spending schemes 0x02 then 0x01, one key; X-Wing then ML-KEM-1024",
+    "ok": true
+   },
+   {
+    "case": "version 2: 0x01 and 0x02 with different keys; X-Wing",
+    "ok": true
+   },
+   {
+    "case": "version 2: 0x01 alone (the same as version 1)",
+    "ok": true
+   },
+   {
+    "case": "version 2: an unknown spending scheme, skipped, then 0x02",
+    "ok": true
+   },
+   {
+    "case": "version 2: only an unknown spending scheme (decodes; a sender must not pay)",
+    "ok": true
+   },
+   {
+    "case": "version 0x04 (unknown)",
+    "ok": true
+   },
+   {
+    "case": "a meta that is itself version 3 (the commitment to X-Wing then ML-KEM-1024)",
+    "ok": true
+   },
+   {
+    "case": "version 0x00",
+    "ok": true
+   },
+   {
+    "case": "version 2: spend_count 0",
+    "ok": true
+   },
+   {
+    "case": "version 2: duplicate spend_id 0x02",
+    "ok": true
+   },
+   {
+    "case": "version 2: reserved spend_id 0x00",
+    "ok": true
+   },
+   {
+    "case": "version 2: reserved spend_id 0xff",
+    "ok": true
+   },
+   {
+    "case": "version 2: 0x02's spend_pk one byte short",
+    "ok": true
+   },
+   {
+    "case": "version 2: 0x01's spend_pk uncompressed (65 bytes)",
+    "ok": true
+   },
+   {
+    "case": "version 2: 0x02's spend_pk with tag 0x04",
+    "ok": true
+   },
+   {
+    "case": "version 2: 0x02's spend_pk not on the curve",
+    "ok": true
+   },
+   {
+    "case": "version 2: truncated spending entry",
+    "ok": true
+   },
+   {
+    "case": "version 2: a trailing byte",
+    "ok": true
+   },
+   {
+    "case": "version 2: reserved suite 0x00",
+    "ok": true
+   },
+   {
+    "case": "a trailing byte",
+    "ok": true
+   },
+   {
+    "case": "spending key with tag 0x04",
+    "ok": true
+   },
+   {
+    "case": "spending key not on the curve",
+    "ok": true
+   },
+   {
+    "case": "count 0",
+    "ok": true
+   },
+   {
+    "case": "duplicate suite 0x01",
+    "ok": true
+   },
+   {
+    "case": "reserved suite 0x00",
+    "ok": true
+   },
+   {
+    "case": "duplicate suite 0x02, unknown here",
+    "ok": true
+   },
+   {
+    "case": "reserved suite 0xff",
+    "ok": true
+   },
+   {
+    "case": "X-Wing key one byte short",
+    "ok": true
+   },
+   {
+    "case": "truncated entry",
+    "ok": true
+   },
+   {
+    "case": "empty (not registered)",
+    "ok": true
+   },
+   {
+    "case": "ERC-8441: a 1250-byte meta-address, its single form with no leading value",
+    "ok": true
+   },
+   {
+    "case": "ERC-8441: 1249 bytes",
+    "ok": true
+   },
+   {
+    "case": "ERC-8441: 1251 bytes",
+    "ok": true
+   },
+   {
+    "case": "ERC-8441: spending_pk with tag 0x04",
+    "ok": true
+   },
+   {
+    "case": "ERC-8441: spending_pk not on the curve",
+    "ok": true
+   },
+   {
+    "case": "ERC-8441 at ML-KEM-1024: a 1634-byte meta-address",
+    "ok": true
+   },
+   {
+    "case": "ERC-8441 at ML-KEM-1024: the 1250-byte meta-address of ML-KEM-768",
+    "ok": true
+   },
+   {
+    "case": "wallet: the commitment form, led by the commitment's value 0x03",
+    "ok": true
+   },
+   {
+    "case": "wallet: a leading byte no form has (0x05)",
+    "ok": true
+   },
+   {
+    "case": "wallet: empty",
+    "ok": true
+   },
+   {
+    "case": "wallet meta-v2: spending scheme 0x01 and an unknown 0x7e, X-Wing",
+    "ok": true
+   },
+   {
+    "case": "wallet meta-v2: spending scheme 0x02 not on the curve",
+    "ok": true
+   }
+  ],
+  "envelopes": [
+   {
+    "case": "ERC-8441: epk || ct, the view tag, no token metadata",
+    "ok": true
+   },
+   {
+    "case": "ERC-8441: with 56 bytes of token metadata",
+    "ok": true
+   },
+   {
+    "case": "ERC-8441: no view tag",
+    "ok": true
+   },
+   {
+    "case": "ERC-8441 at ML-KEM-1024, the calldata form",
+    "ok": true
+   },
+   {
+    "case": "ERC-8441 blob form: the announcement's part and the ciphertext read from the blob",
+    "ok": true
+   },
+   {
+    "case": "ERC-8441 blob form: the ciphertext one byte short",
+    "ok": true
+   },
+   {
+    "case": "ERC-8441 blob form: the ciphertext one byte long",
+    "ok": true
+   },
+   {
+    "case": "ERC-8441 blob form: no view tag",
+    "ok": true
+   },
+   {
+    "case": "schemeId 5 memo: the view tag",
+    "ok": true
+   },
+   {
+    "case": "schemeId 5 memo: the view tag and token metadata",
+    "ok": true
+   },
+   {
+    "case": "schemeId 5 memo: empty metadata",
+    "ok": true
+   },
+   {
+    "case": "scenario 8: no memo",
+    "ok": true
+   },
+   {
+    "case": "scenario 8: a sealed empty memo (the tag)",
+    "ok": true
+   },
+   {
+    "case": "scenario 8: a sealed memo of 10 bytes (26 bytes)",
+    "ok": true
+   },
+   {
+    "case": "scenario 8: 10 bytes, shorter than the tag",
+    "ok": true
+   },
+   {
+    "case": "wallet, suite 0x01: no sealed note",
+    "ok": true
+   },
+   {
+    "case": "wallet, suite 0x01: a sealed note of 2 bytes",
+    "ok": true
+   },
+   {
+    "case": "wallet, suite 0x01: a sealed note of 15 bytes",
+    "ok": true
+   },
+   {
+    "case": "wallet, suite 0x01: a sealed note of 16 bytes",
+    "ok": true
+   },
+   {
+    "case": "wallet, suite 0x03: the ciphertext is ML-KEM-1024's",
+    "ok": true
+   },
+   {
+    "case": "wallet, suite 0x00: reserved",
+    "ok": true
+   },
+   {
+    "case": "wallet, suite 0x7e: not a suite of the profile",
+    "ok": true
+   },
+   {
+    "case": "wallet, suite 0x01: truncated ciphertext",
+    "ok": true
+   },
+   {
+    "case": "railgun, suite 0xf1: the listed component's ciphertext, then the engine's memo",
+    "ok": true
+   }
+  ],
+  "commitments": [
+   {
+    "case": "the wallet's construction under SHA3-256",
+    "ok": true
+   },
+   {
+    "case": "the wallet's construction under SHA-256",
+    "ok": true
+   },
+   {
+    "case": "the wallet's construction under keccak256",
+    "ok": true
+   }
+  ],
+  "lists": [
+   {
+    "case": "one entry",
+    "ok": true
+   },
+   {
+    "case": "two entries in the receiver's order",
+    "ok": true
+   },
+   {
+    "case": "an unknown id, kept with its key",
+    "ok": true
+   },
+   {
+    "case": "only an unknown id",
+    "ok": true
+   },
+   {
+    "case": "count 0",
+    "ok": true
+   },
+   {
+    "case": "empty",
+    "ok": true
+   },
+   {
+    "case": "a duplicate id",
+    "ok": true
+   },
+   {
+    "case": "a duplicate unknown id",
+    "ok": true
+   },
+   {
+    "case": "reserved id 0x00",
+    "ok": true
+   },
+   {
+    "case": "reserved id 0xff after a known one",
+    "ok": true
+   },
+   {
+    "case": "a known id whose key is one byte short",
+    "ok": true
+   },
+   {
+    "case": "a trailing byte",
+    "ok": true
+   },
+   {
+    "case": "a key past the end",
+    "ok": true
+   },
+   {
+    "case": "an entry's header past the end",
+    "ok": true
+   },
+   {
+    "case": "width 2: two entries",
+    "ok": true
+   },
+   {
+    "case": "width 2: an unknown id 0x00ff, kept",
+    "ok": true
+   },
+   {
+    "case": "width 2: reserved id 0xffff",
+    "ok": true
+   },
+   {
+    "case": "width 2: a duplicate id",
+    "ok": true
+   },
+   {
+    "case": "width 2 bytes read as width 1: a key past the end",
+    "ok": true
+   },
+   {
+    "case": "spending: 0x01, a point on secp256k1",
+    "ok": true
+   },
+   {
+    "case": "spending: 0x02, tag 0x04",
+    "ok": true
+   },
+   {
+    "case": "spending: 0x01, x not on the curve",
+    "ok": true
+   },
+   {
+    "case": "spending: 0x01, x at least p",
+    "ok": true
+   }
+  ],
+  "choices": [
+   {
+    "case": "the first listed suite",
+    "ok": true
+   },
+   {
+    "case": "the receiver's order",
+    "ok": true
+   },
+   {
+    "case": "an unknown suite skipped",
+    "ok": true
+   },
+   {
+    "case": "a suite the sender does not implement skipped",
+    "ok": true
+   },
+   {
+    "case": "a denied suite skipped",
+    "ok": true
+   },
+   {
+    "case": "every suite denied",
+    "ok": true
+   },
+   {
+    "case": "a key that fails its input checks skipped",
+    "ok": true
+   },
+   {
+    "case": "a retired suite skipped",
+    "ok": true
+   },
+   {
+    "case": "only a retired suite: none",
+    "ok": true
+   }
+  ],
+  "valid": [
+   {
+    "file": "base",
+    "case": "erc-8441.json: one KEM",
+    "rule": "A2",
+    "ok": true,
+    "rules": [],
+    "failed": [],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "schemeid5-channel.json: a channel",
+    "rule": "A2",
+    "ok": true,
+    "rules": [],
+    "failed": [],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "wallet.json: an extension member, agility",
+    "rule": "A2",
+    "ok": true,
+    "rules": [],
+    "failed": [],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "erc-8441-blob.json: two parts, ledger-log and data-availability",
+    "rule": "A3",
+    "ok": true,
+    "rules": [],
+    "failed": [],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "wallet-scenario8.json: a transaction-calldata part",
+    "rule": "A3",
+    "ok": true,
+    "rules": [],
+    "failed": [],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "erc-8441.json: one ciphertext field per component, in the components' order",
+    "rule": "A4",
+    "ok": true,
+    "rules": [],
+    "failed": [],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "erc-8441-blob.json: a pointer to a field of another part",
+    "rule": "A4",
+    "ok": true,
+    "rules": [],
+    "failed": [],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "wallet.json: min and allow_empty on the rest",
+    "rule": "A4",
+    "ok": true,
+    "rules": [],
+    "failed": [],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "wallet.json: three forms led by 0x01, 0x02 and the commitment's 0x03; an encoding on spend_pk",
+    "rule": "A5",
+    "ok": true,
+    "rules": [],
+    "failed": [],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "erc-8441.json: a single form with no leading value",
+    "rule": "A5",
+    "ok": true,
+    "rules": [],
+    "failed": [],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "schemeid5-channel.json: a key source of profiles, a consent option",
+    "rule": "A6",
+    "ok": true,
+    "rules": [],
+    "failed": [],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "wallet-scenario8.json: a key source of text, a ratchet",
+    "rule": "A6",
+    "ok": true,
+    "rules": [],
+    "failed": [],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "erc-8441-blob.json: an option in the address",
+    "rule": "A7",
+    "ok": true,
+    "rules": [],
+    "failed": [],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "railgun.json: a commitment field inside a form the commitment is not over",
+    "rule": "A9",
+    "ok": true,
+    "rules": [],
+    "failed": [],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "wallet.json: claims with the suites they cover",
+    "rule": "A10",
+    "ok": true,
+    "rules": [],
+    "failed": [],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "schemeid5-channel.json: a claim without suites",
+    "rule": "A10",
+    "ok": true,
+    "rules": [],
+    "failed": [],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "wallet.json: spending schemes with a key's length and encoding",
+    "rule": "A11",
+    "ok": true,
+    "rules": [],
+    "failed": [],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "x-wing.json: a hybrid whose sizes, level and components agree",
+    "rule": "kem",
+    "ok": true,
+    "rules": [],
+    "failed": [],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "secp256k1-ecdh.json: a classical primitive without a level",
+    "rule": "kem",
+    "ok": true,
+    "rules": [],
+    "failed": [],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "erc-8441-hybrid-768.json: a cited claim and an open one",
+    "rule": "claims",
+    "ok": true,
+    "rules": [],
+    "failed": [],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "a two-byte option, bit 15",
+    "rule": "A7",
+    "ok": true,
+    "rules": [],
+    "failed": [],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "the wallet's commitment under keccak256",
+    "rule": "A9",
+    "ok": true,
+    "rules": [],
+    "failed": [],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "a profile without note_encryption",
+    "rule": "A6",
+    "ok": true,
+    "rules": [],
+    "failed": [],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "ERC-8441: kem_pk and the spending key, no commitment",
+    "rule": "A9",
+    "ok": true,
+    "rules": [],
+    "failed": [],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "wallet: the part alone, without the address's bytes",
+    "rule": "A9",
+    "ok": true,
+    "rules": [],
+    "failed": [],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "agility",
+    "case": "wallet.json",
+    "rule": "agility",
+    "ok": true,
+    "rules": [],
+    "failed": [],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "agility",
+    "case": "railgun.json: suites that list one component's key",
+    "rule": "agility",
+    "ok": true,
+    "rules": [],
+    "failed": [],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "agility",
+    "case": "an experimental range of one id",
+    "rule": "B1",
+    "ok": true,
+    "rules": [],
+    "failed": [],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "agility",
+    "case": "a retired suite beside two active ones",
+    "rule": "B4",
+    "ok": true,
+    "rules": [],
+    "failed": [],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "agility",
+    "case": "no mandatory suite",
+    "rule": "B5",
+    "ok": true,
+    "rules": [],
+    "failed": [],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "agility",
+    "case": "suite ids two bytes wide",
+    "rule": "B2",
+    "ok": true,
+    "rules": [],
+    "failed": [],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "agility",
+    "case": "the receiver's suites as its address lists them",
+    "rule": "B6",
+    "ok": true,
+    "rules": [],
+    "failed": [],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "agility",
+    "case": "the receiver's keys in the address's order",
+    "rule": "receiver",
+    "ok": true,
+    "rules": [],
+    "failed": [],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "agility",
+    "case": "an unlisted suite 0x02 with a key of any length",
+    "rule": "B6",
+    "ok": true,
+    "rules": [],
+    "failed": [],
+    "schema_errors": [],
+    "exception": null
+   }
+  ],
+  "invalid": [
+   {
+    "file": "base",
+    "case": "a classical KEM with a level",
+    "rule": "kem",
+    "ok": true,
+    "rules": [
+     "kem"
+    ],
+    "failed": [
+     "a level if and only if post-quantum"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "a hybrid whose level is above its post-quantum component's",
+    "rule": "kem",
+    "ok": true,
+    "rules": [
+     "kem"
+    ],
+    "failed": [
+     "level is the lowest of the post-quantum components'"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "a hybrid without a combiner",
+    "rule": "kem",
+    "ok": true,
+    "rules": [
+     "kem",
+     "schema"
+    ],
+    "failed": [
+     "a combiner"
+    ],
+    "schema_errors": [
+     "kem: 'combiner' is a required property"
+    ],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "a hybrid whose pk is not its components' concatenated",
+    "rule": "kem",
+    "ok": true,
+    "rules": [
+     "kem"
+    ],
+    "failed": [
+     "pk is the components' pks concatenated"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "a size of zero",
+    "rule": "kem",
+    "ok": true,
+    "rules": [
+     "kem",
+     "schema"
+    ],
+    "failed": [
+     "sizes pk, sk, ct, ss"
+    ],
+    "schema_errors": [
+     "kem/sizes/ct: 0 is less than the minimum of 1"
+    ],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "an unknown kind",
+    "rule": "kem",
+    "ok": true,
+    "rules": [
+     "kem",
+     "schema"
+    ],
+    "failed": [
+     "kind is primitive or hybrid"
+    ],
+    "schema_errors": [
+     "kem/kind: 'combined' is not one of ['primitive', 'hybrid']"
+    ],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "a claim without a source",
+    "rule": "claims",
+    "ok": true,
+    "rules": [
+     "claims",
+     "schema"
+    ],
+    "failed": [
+     "claim IND-CCA: a status, a source, and for proved-here the files"
+    ],
+    "schema_errors": [
+     "claims/0: 'source' is a required property"
+    ],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "one KEM and the agility part",
+    "rule": "A2",
+    "ok": true,
+    "rules": [
+     "A2",
+     "kem"
+    ],
+    "failed": [
+     "one delivery choice: kem, channel or an extension member",
+     "an address form carries kem_pk, of the KEM's pk length"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "one KEM and a channel",
+    "rule": "A2",
+    "ok": true,
+    "rules": [
+     "A2",
+     "kem",
+     "schema"
+    ],
+    "failed": [
+     "one delivery choice: kem, channel or an extension member",
+     "an address form carries kem_pk, of the KEM's pk length"
+    ],
+    "schema_errors": [
+     "profile: {'name': 'ERC-WWWW schemeId 5 memos on channels that ERC-KKKK opens', 'specification': 'ERC-WWWW (spec/ERC-WWWW-schemeid5.md, Sections 1 to 9), with ERC-KKKK (spec/ERC-KKKK-erc8441-channels.md, Sectio"
+    ],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "no delivery choice",
+    "rule": "A2",
+    "ok": true,
+    "rules": [
+     "A2",
+     "A4"
+    ],
+    "failed": [
+     "one delivery choice: kem, channel or an extension member",
+     "the ciphertext is one kem_ct field, or one field per component of a concatenated hybrid, in its order"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "a member the format does not define",
+    "rule": "A2",
+    "ok": true,
+    "rules": [
+     "A2",
+     "schema"
+    ],
+    "failed": [
+     "every member is one the base draft or an extension defines"
+    ],
+    "schema_errors": [
+     "profile/extra: 'x' is not of type 'object'"
+    ],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "an object member no extension defines",
+    "rule": "A2",
+    "ok": true,
+    "rules": [
+     "A2"
+    ],
+    "failed": [
+     "every member is one the base draft or an extension defines"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "the notification as one object, the old format",
+    "rule": "A3",
+    "ok": true,
+    "rules": [
+     "A3",
+     "schema"
+    ],
+    "failed": [
+     "the notification is a non-empty list of parts",
+     "a known notification channel"
+    ],
+    "schema_errors": [
+     "profile/notification: {'part': 'announcement', 'channel': 'ledger-log', 'where': \"an Announcement event of ERC-5564's announcer at 0x55649E01B5Df198D18D95b5cc5051630cfD45564, under schemeId 3\", 'fields': {'schemeId': '3', "
+    ],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "an empty notification",
+    "rule": "A3",
+    "ok": true,
+    "rules": [
+     "A3",
+     "schema"
+    ],
+    "failed": [
+     "the notification is a non-empty list of parts",
+     "a known notification channel"
+    ],
+    "schema_errors": [
+     "profile/notification: [] should be non-empty"
+    ],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "an unknown notification channel",
+    "rule": "A3",
+    "ok": true,
+    "rules": [
+     "A3",
+     "schema"
+    ],
+    "failed": [
+     "a known notification channel"
+    ],
+    "schema_errors": [
+     "profile/notification/0/channel: 'email' is not one of ['ledger-log', 'protocol-event', 'data-availability', 'off-ledger', 'transaction-calldata']"
+    ],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "two parts under one name",
+    "rule": "A3",
+    "ok": true,
+    "rules": [
+     "A3",
+     "A4"
+    ],
+    "failed": [
+     "notification part names distinct, of lowercase letters, digits and hyphens",
+     "a part on every envelope field if and only if the notification has more than one, naming one of its parts"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "a part name with a capital letter",
+    "rule": "A3",
+    "ok": true,
+    "rules": [
+     "A3",
+     "schema"
+    ],
+    "failed": [
+     "notification part names distinct, of lowercase letters, digits and hyphens"
+    ],
+    "schema_errors": [
+     "profile/notification/0/part: 'Announcement' does not match '^[a-z][a-z0-9-]*$'"
+    ],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "two envelope fields that take the rest",
+    "rule": "A4",
+    "ok": true,
+    "rules": [
+     "A4"
+    ],
+    "failed": [
+     "only a part's last envelope field takes the rest"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "the rest before the part's last field",
+    "rule": "A4",
+    "ok": true,
+    "rules": [
+     "A4"
+    ],
+    "failed": [
+     "only a part's last envelope field takes the rest"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "a field of a two-part notification without its part",
+    "rule": "A4",
+    "ok": true,
+    "rules": [
+     "A4"
+    ],
+    "failed": [
+     "a part on every envelope field if and only if the notification has more than one, naming one of its parts"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "a field naming a part the notification does not have",
+    "rule": "A4",
+    "ok": true,
+    "rules": [
+     "A4"
+    ],
+    "failed": [
+     "a part on every envelope field if and only if the notification has more than one, naming one of its parts"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "a part on a field of a one-part notification",
+    "rule": "A4",
+    "ok": true,
+    "rules": [
+     "A4"
+    ],
+    "failed": [
+     "a part on every envelope field if and only if the notification has more than one, naming one of its parts"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "the components' fields out of their order",
+    "rule": "A4",
+    "ok": true,
+    "rules": [
+     "A4"
+    ],
+    "failed": [
+     "the ciphertext is one kem_ct field, or one field per component of a concatenated hybrid, in its order"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "a component that is not one of the KEM's",
+    "rule": "A4",
+    "ok": true,
+    "rules": [
+     "A4"
+    ],
+    "failed": [
+     "the ciphertext is one kem_ct field, or one field per component of a concatenated hybrid, in its order"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "kem_ct beside a component's field",
+    "rule": "A4",
+    "ok": true,
+    "rules": [
+     "A4"
+    ],
+    "failed": [
+     "the ciphertext is one kem_ct field, or one field per component of a concatenated hybrid, in its order"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "a component on a field of a fixed length",
+    "rule": "A4",
+    "ok": true,
+    "rules": [
+     "A4",
+     "schema"
+    ],
+    "failed": [
+     "a component only on a ciphertext field"
+    ],
+    "schema_errors": [
+     "profile/envelope/fields/2/bytes: 'ct' was expected"
+    ],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "a pointer to a field of its own part",
+    "rule": "A4",
+    "ok": true,
+    "rules": [
+     "A4"
+    ],
+    "failed": [
+     "a pointer has an integer length and locates a field of another part"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "a pointer to a field that does not exist",
+    "rule": "A4",
+    "ok": true,
+    "rules": [
+     "A4"
+    ],
+    "failed": [
+     "a pointer has an integer length and locates a field of another part"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "a pointer whose length is ct",
+    "rule": "A4",
+    "ok": true,
+    "rules": [
+     "A4",
+     "schema"
+    ],
+    "failed": [
+     "a pointer has an integer length and locates a field of another part",
+     "the ciphertext is one kem_ct field, or one field per component of a concatenated hybrid, in its order"
+    ],
+    "schema_errors": [
+     "profile/envelope/fields/1/bytes: 'ct' is not of type 'integer'"
+    ],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "min on a field of a fixed length",
+    "rule": "A4",
+    "ok": true,
+    "rules": [
+     "A4",
+     "schema"
+    ],
+    "failed": [
+     "min and allow_empty only on a field that takes the rest"
+    ],
+    "schema_errors": [
+     "profile/envelope/fields/2/bytes: 'rest' was expected"
+    ],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "allow_empty on a field of a fixed length",
+    "rule": "A4",
+    "ok": true,
+    "rules": [
+     "A4",
+     "schema"
+    ],
+    "failed": [
+     "min and allow_empty only on a field that takes the rest"
+    ],
+    "schema_errors": [
+     "profile/envelope/fields/2/bytes: 'rest' was expected"
+    ],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "a ciphertext field under a channel",
+    "rule": "A4",
+    "ok": true,
+    "rules": [
+     "A4"
+    ],
+    "failed": [
+     "no ciphertext field under channel"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "two forms with one leading value",
+    "rule": "A5",
+    "ok": true,
+    "rules": [
+     "A5"
+    ],
+    "failed": [
+     "the forms' leading values are prefix-free"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "one form's leading value a prefix of another's",
+    "rule": "A5",
+    "ok": true,
+    "rules": [
+     "A5"
+    ],
+    "failed": [
+     "the forms' leading values are prefix-free"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "a form with no leading value beside others",
+    "rule": "A5",
+    "ok": true,
+    "rules": [
+     "A5"
+    ],
+    "failed": [
+     "with more than one form, every form starts with a value or the commitment"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "an encoding on a 32-byte field",
+    "rule": "A5",
+    "ok": true,
+    "rules": [
+     "A5"
+    ],
+    "failed": [
+     "an encoding only on a bytes field of the encoding's length"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "a list with no id width",
+    "rule": "A5",
+    "ok": true,
+    "rules": [
+     "A5"
+    ],
+    "failed": [
+     "every list field has an id width: suites under the agility part, or spending"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "a suite list without the agility part",
+    "rule": "A5",
+    "ok": true,
+    "rules": [
+     "A5"
+    ],
+    "failed": [
+     "every list field has an id width: suites under the agility part, or spending"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "a spending list without spending schemes",
+    "rule": "A5",
+    "ok": true,
+    "rules": [
+     "A5"
+    ],
+    "failed": [
+     "a spending list with the profile's spending schemes"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "one field name twice in a form",
+    "rule": "A5",
+    "ok": true,
+    "rules": [
+     "A5",
+     "kem"
+    ],
+    "failed": [
+     "field names distinct within each address form",
+     "an address form carries kem_pk, of the KEM's pk length"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "a channel profile with an address",
+    "rule": "A6",
+    "ok": true,
+    "rules": [
+     "A6",
+     "schema"
+    ],
+    "failed": [
+     "a channel profile has no address"
+    ],
+    "schema_errors": [
+     "profile: {'name': 'ERC-WWWW schemeId 5 memos on channels that ERC-KKKK opens', 'specification': 'ERC-WWWW (spec/ERC-WWWW-schemeid5.md, Sections 1 to 9), with ERC-KKKK (spec/ERC-KKKK-erc8441-channels.md, Sectio"
+    ],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "a key source with profiles and a text",
+    "rule": "A6",
+    "ok": true,
+    "rules": [
+     "A6",
+     "schema"
+    ],
+    "failed": [
+     "the key source names profiles or states a text"
+    ],
+    "schema_errors": [
+     "profile/channel/key_source: {'profiles': ['0x1a836dcdae46fb45dfbfc1616400fa4f11d97671b155051168634d71a5cf46e1', '0x2c7c4cba2190e4018f7c899d20d8ffa0414bf4544b02d36222266f7366950520'], 'derivation': \"k_pairwise = hybrid_combine('p"
+    ],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "a key source with no profile",
+    "rule": "A6",
+    "ok": true,
+    "rules": [
+     "A6",
+     "schema"
+    ],
+    "failed": [
+     "the key source's profiles are distinct ids, with the channel key's derivation"
+    ],
+    "schema_errors": [
+     "profile/channel/key_source: {'profiles': [], 'derivation': \"k_pairwise = hybrid_combine('pq-stealth/pairwise/v1', ss_ec, ss_pq, epk, ct, viewing_pk_ec, ek), from the same six inputs as the opening payment's secret under ERC-8441"
+    ],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "a key source naming one profile twice",
+    "rule": "A6",
+    "ok": true,
+    "rules": [
+     "A6",
+     "schema"
+    ],
+    "failed": [
+     "the key source's profiles are distinct ids, with the channel key's derivation"
+    ],
+    "schema_errors": [
+     "profile/channel/key_source: {'profiles': ['0x1a836dcdae46fb45dfbfc1616400fa4f11d97671b155051168634d71a5cf46e1', '0x1a836dcdae46fb45dfbfc1616400fa4f11d97671b155051168634d71a5cf46e1'], 'derivation': \"k_pairwise = hybrid_combine('p"
+    ],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "a key source naming a profile the reader does not have",
+    "rule": "A6",
+    "ok": true,
+    "rules": [
+     "A6"
+    ],
+    "failed": [
+     "the key source's profiles are known profiles"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "a window of 0",
+    "rule": "A6",
+    "ok": true,
+    "rules": [
+     "A6",
+     "schema"
+    ],
+    "failed": [
+     "the channel's first counter and window are integers, the window at least 1"
+    ],
+    "schema_errors": [
+     "profile/channel/window: 0 is less than the minimum of 1"
+    ],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "a channel without its consent requirement",
+    "rule": "A6",
+    "ok": true,
+    "rules": [
+     "A6",
+     "schema"
+    ],
+    "failed": [
+     "the channel states how it meets the five requirements"
+    ],
+    "schema_errors": [
+     "profile/channel/requirements: 'consent' is a required property"
+    ],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "an option's bit outside its byte",
+    "rule": "A7",
+    "ok": true,
+    "rules": [
+     "A7"
+    ],
+    "failed": [
+     "an option's bit is within its bytes"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "a consent option's bit outside its byte",
+    "rule": "A7",
+    "ok": true,
+    "rules": [
+     "A7"
+    ],
+    "failed": [
+     "an option's bit is within its bytes"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "a commitment over a form that does not exist",
+    "rule": "A9",
+    "ok": true,
+    "rules": [
+     "A9"
+    ],
+    "failed": [
+     "the commitment is over named forms"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "a commitment field of the wrong length",
+    "rule": "A9",
+    "ok": true,
+    "rules": [
+     "A9"
+    ],
+    "failed": [
+     "a commitment field is 31 bytes"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "a commitment hash outside the three",
+    "rule": "A9",
+    "ok": true,
+    "rules": [
+     "A9",
+     "schema"
+    ],
+    "failed": [
+     "a commitment hash the kit computes"
+    ],
+    "schema_errors": [
+     "profile/address/commitment/hash: 'BLAKE2b' is not one of ['SHA3-256', 'SHA-256', 'keccak256']"
+    ],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "a commitment field without the commitment",
+    "rule": "A9",
+    "ok": true,
+    "rules": [
+     "A5",
+     "A9"
+    ],
+    "failed": [
+     "with more than one form, every form starts with a value or the commitment",
+     "a commitment field only with the address's commitment"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "a claim covering a suite the profile does not list",
+    "rule": "A10",
+    "ok": true,
+    "rules": [
+     "A10"
+    ],
+    "failed": [
+     "claim SAP receiver unlinkability: the suites it covers are suites of the profile"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "a claim with suites on a profile without suites",
+    "rule": "A10",
+    "ok": true,
+    "rules": [
+     "A10"
+    ],
+    "failed": [
+     "claim SAP receiver unlinkability: the suites it covers are suites of the profile"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "a spending scheme as text, the old format",
+    "rule": "A11",
+    "ok": true,
+    "rules": [
+     "A11",
+     "schema"
+    ],
+    "failed": [
+     "every spending scheme states its construction and its key's length and encoding"
+    ],
+    "schema_errors": [
+     "profile/one_time_address/spending_schemes/0x01: 'the Ethereum address of spend_pk + tweak * G' is not of type 'object'"
+    ],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "a spending key encoding on 32 bytes",
+    "rule": "A11",
+    "ok": true,
+    "rules": [
+     "A11"
+    ],
+    "failed": [
+     "every spending scheme states its construction and its key's length and encoding"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "a spending scheme under a reserved id",
+    "rule": "A11",
+    "ok": true,
+    "rules": [
+     "A11"
+    ],
+    "failed": [
+     "no spending scheme uses a reserved id"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "ERC-8441: a commitment where the profile has none",
+    "rule": "A9",
+    "ok": true,
+    "rules": [
+     "A9"
+    ],
+    "failed": [
+     "the receiver's part carries a commitment if and only if the profile's address has one"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "wallet: no commitment where the profile has one",
+    "rule": "A9",
+    "ok": true,
+    "rules": [
+     "A9"
+    ],
+    "failed": [
+     "the receiver's part carries a commitment if and only if the profile's address has one",
+     "the commitment is the profile's construction over the address form"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "wallet: a commitment the construction does not give",
+    "rule": "A9",
+    "ok": true,
+    "rules": [
+     "A9"
+    ],
+    "failed": [
+     "the commitment is the profile's construction over the address form"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "ERC-8441: suites under a profile with one KEM",
+    "rule": "A2",
+    "ok": true,
+    "rules": [
+     "A2"
+    ],
+    "failed": [
+     "every member of the receiver's part is one the base draft or the profile's extension defines"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "ERC-8441: kem_pk one byte short",
+    "rule": "kem",
+    "ok": true,
+    "rules": [
+     "kem",
+     "receiver"
+    ],
+    "failed": [
+     "the receiver's kem_pk has the KEM's pk length",
+     "the receiver's kem_pk is the address's"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "ERC-8441: a meta-address of 1249 bytes",
+    "rule": "A5",
+    "ok": true,
+    "rules": [
+     "A5"
+    ],
+    "failed": [
+     "the address decodes under the profile"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "base",
+    "case": "a receiver's part under a channel profile",
+    "rule": "A6",
+    "ok": true,
+    "rules": [
+     "A6"
+    ],
+    "failed": [
+     "a receiver's part only under kem or an extension"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "agility",
+    "case": "the experimental range as a list, the old format",
+    "rule": "B1",
+    "ok": true,
+    "rules": [
+     "B1",
+     "schema"
+    ],
+    "failed": [
+     "the experimental range is two ids suite_id_bytes long, first at most last, with no reserved id in it"
+    ],
+    "schema_errors": [
+     "profile/agility/experimental_ids: ['0xf0', '0xfe'] is not of type 'object'"
+    ],
+    "exception": null
+   },
+   {
+    "file": "agility",
+    "case": "an experimental range whose first id is above its last",
+    "rule": "B1",
+    "ok": true,
+    "rules": [
+     "B1"
+    ],
+    "failed": [
+     "the experimental range is two ids suite_id_bytes long, first at most last, with no reserved id in it"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "agility",
+    "case": "an experimental range over a reserved id",
+    "rule": "B1",
+    "ok": true,
+    "rules": [
+     "B1"
+    ],
+    "failed": [
+     "the experimental range is two ids suite_id_bytes long, first at most last, with no reserved id in it"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "agility",
+    "case": "an experimental id two bytes wide under one-byte ids",
+    "rule": "B1",
+    "ok": true,
+    "rules": [
+     "B1"
+    ],
+    "failed": [
+     "the experimental range is two ids suite_id_bytes long, first at most last, with no reserved id in it"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "agility",
+    "case": "two default suites",
+    "rule": "B4",
+    "ok": true,
+    "rules": [
+     "B4"
+    ],
+    "failed": [
+     "one default suite"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "agility",
+    "case": "no default suite",
+    "rule": "B4",
+    "ok": true,
+    "rules": [
+     "B4"
+    ],
+    "failed": [
+     "one default suite"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "agility",
+    "case": "three active suites, at most two",
+    "rule": "B4",
+    "ok": true,
+    "rules": [
+     "B4"
+    ],
+    "failed": [
+     "no more active suites than max_active_suites"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "agility",
+    "case": "a mandatory suite that is not listed",
+    "rule": "B5",
+    "ok": true,
+    "rules": [
+     "B5"
+    ],
+    "failed": [
+     "mandatory suites are listed suites"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "agility",
+    "case": "the suite id not first in the envelope",
+    "rule": "agility",
+    "ok": true,
+    "rules": [
+     "agility"
+    ],
+    "failed": [
+     "the suite id is the envelope's first field, suite_id_bytes long"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "agility",
+    "case": "a suite under a reserved id",
+    "rule": "agility",
+    "ok": true,
+    "rules": [
+     "A10",
+     "B5",
+     "agility"
+    ],
+    "failed": [
+     "no suite uses a reserved id",
+     "mandatory suites are listed suites",
+     "claim SAP receiver unlinkability: the suites it covers are suites of the profile"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "agility",
+    "case": "two suites under one id",
+    "rule": "agility",
+    "ok": true,
+    "rules": [
+     "A10",
+     "B5",
+     "agility"
+    ],
+    "failed": [
+     "suite ids present and distinct",
+     "mandatory suites are listed suites",
+     "claim SAP receiver unlinkability: the suites it covers are suites of the profile"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "agility",
+    "case": "a suite id two bytes wide under one-byte ids",
+    "rule": "agility",
+    "ok": true,
+    "rules": [
+     "A10",
+     "B5",
+     "agility"
+    ],
+    "failed": [
+     "suite ids are suite_id_bytes long",
+     "mandatory suites are listed suites",
+     "claim SAP receiver unlinkability: the suites it covers are suites of the profile"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "agility",
+    "case": "a reserved id two bytes wide under one-byte ids",
+    "rule": "agility",
+    "ok": true,
+    "rules": [
+     "agility"
+    ],
+    "failed": [
+     "reserved ids are suite_id_bytes long"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "agility",
+    "case": "a suite naming an unknown KEM",
+    "rule": "agility",
+    "ok": true,
+    "rules": [
+     "agility"
+    ],
+    "failed": [
+     "every suite names a known KEM descriptor by id"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "agility",
+    "case": "a suite whose name differs from its KEM's",
+    "rule": "agility",
+    "ok": true,
+    "rules": [
+     "agility"
+    ],
+    "failed": [
+     "suite 0x01 names its KEM as the descriptor does"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "agility",
+    "case": "no binding of the suite id",
+    "rule": "agility",
+    "ok": true,
+    "rules": [
+     "agility",
+     "schema"
+    ],
+    "failed": [
+     "the suite id's binding is stated"
+    ],
+    "schema_errors": [
+     "profile/agility: 'binding' is a required property"
+    ],
+    "exception": null
+   },
+   {
+    "file": "agility",
+    "case": "a listed component that is not a component",
+    "rule": "agility",
+    "ok": true,
+    "rules": [
+     "agility"
+    ],
+    "failed": [
+     "suite 0xf1: the listed component is a component"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "agility",
+    "case": "component fields under a suite that is not a hybrid",
+    "rule": "A4",
+    "ok": true,
+    "rules": [
+     "A4"
+    ],
+    "failed": [
+     "the ciphertext is one kem_ct field, or one field per component of a concatenated hybrid, in its order"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "agility",
+    "case": "a reserved suite id 0x00",
+    "rule": "B6",
+    "ok": true,
+    "rules": [
+     "B6"
+    ],
+    "failed": [
+     "the receiver lists no reserved suite id"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "agility",
+    "case": "reserved suite id 0xff",
+    "rule": "B6",
+    "ok": true,
+    "rules": [
+     "B6"
+    ],
+    "failed": [
+     "the receiver lists no reserved suite id"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "agility",
+    "case": "suite 0x01's key one byte short",
+    "rule": "B6",
+    "ok": true,
+    "rules": [
+     "B6"
+    ],
+    "failed": [
+     "suite 0x01: the key has the descriptor's length"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "agility",
+    "case": "one suite id twice",
+    "rule": "B6",
+    "ok": true,
+    "rules": [
+     "B6"
+    ],
+    "failed": [
+     "the receiver's suite ids are distinct and suite_id_bytes long"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "agility",
+    "case": "a suite id two bytes wide",
+    "rule": "B6",
+    "ok": true,
+    "rules": [
+     "B6"
+    ],
+    "failed": [
+     "the receiver's suite ids are distinct and suite_id_bytes long"
+    ],
+    "schema_errors": [],
+    "exception": null
+   },
+   {
+    "file": "agility",
+    "case": "the receiver's order differs from the address's",
+    "rule": "receiver",
+    "ok": true,
+    "rules": [
+     "receiver"
+    ],
+    "failed": [
+     "the address lists the receiver's keys in the receiver's order"
+    ],
+    "schema_errors": [],
+    "exception": null
+   }
+  ]
+ },
+ "crosscheck": {
+  "kems": 11,
+  "profiles": 8,
+  "descriptor_texts_under_the_number_rule": 21,
+  "same_id": 3,
+  "numbers": 14,
+  "receivers": 10,
+  "commitments": 3,
+  "lists": 23,
+  "valid_schema_valid": 34,
+  "invalid_rejected_by_schema": 24,
+  "invalid_schema_valid": [
+   "agility: a listed component that is not a component",
+   "agility: a mandatory suite that is not listed",
+   "agility: a reserved id two bytes wide under one-byte ids",
+   "agility: a reserved suite id 0x00",
+   "agility: a suite id two bytes wide",
+   "agility: a suite id two bytes wide under one-byte ids",
+   "agility: a suite naming an unknown KEM",
+   "agility: a suite under a reserved id",
+   "agility: a suite whose name differs from its KEM's",
+   "agility: an experimental id two bytes wide under one-byte ids",
+   "agility: an experimental range over a reserved id",
+   "agility: an experimental range whose first id is above its last",
+   "agility: component fields under a suite that is not a hybrid",
+   "agility: no default suite",
+   "agility: one suite id twice",
+   "agility: reserved suite id 0xff",
+   "agility: suite 0x01's key one byte short",
+   "agility: the receiver's order differs from the address's",
+   "agility: the suite id not first in the envelope",
+   "agility: three active suites, at most two",
+   "agility: two default suites",
+   "agility: two suites under one id",
+   "base: ERC-8441: a commitment where the profile has none",
+   "base: ERC-8441: a meta-address of 1249 bytes",
+   "base: ERC-8441: kem_pk one byte short",
+   "base: ERC-8441: suites under a profile with one KEM",
+   "base: a ciphertext field under a channel",
+   "base: a claim covering a suite the profile does not list",
+   "base: a claim with suites on a profile without suites",
+   "base: a classical KEM with a level",
+   "base: a commitment field of the wrong length",
+   "base: a commitment field without the commitment",
+   "base: a commitment over a form that does not exist",
+   "base: a component that is not one of the KEM's",
+   "base: a consent option's bit outside its byte",
+   "base: a field naming a part the notification does not have",
+   "base: a field of a two-part notification without its part",
+   "base: a form with no leading value beside others",
+   "base: a hybrid whose level is above its post-quantum component's",
+   "base: a hybrid whose pk is not its components' concatenated",
+   "base: a key source naming a profile the reader does not have",
+   "base: a list with no id width",
+   "base: a part on a field of a one-part notification",
+   "base: a pointer to a field of its own part",
+   "base: a pointer to a field that does not exist",
+   "base: a receiver's part under a channel profile",
+   "base: a spending key encoding on 32 bytes",
+   "base: a spending list without spending schemes",
+   "base: a spending scheme under a reserved id",
+   "base: a suite list without the agility part",
+   "base: an encoding on a 32-byte field",
+   "base: an object member no extension defines",
+   "base: an option's bit outside its byte",
+   "base: kem_ct beside a component's field",
+   "base: no delivery choice",
+   "base: one KEM and the agility part",
+   "base: one field name twice in a form",
+   "base: one form's leading value a prefix of another's",
+   "base: the components' fields out of their order",
+   "base: the rest before the part's last field",
+   "base: two envelope fields that take the rest",
+   "base: two forms with one leading value",
+   "base: two parts under one name",
+   "base: wallet: a commitment the construction does not give",
+   "base: wallet: no commitment where the profile has one"
+  ],
+  "ok": true,
+  "wrong": [],
+  "versions": {
+   "canonicalize": "2.1.0",
+   "ajv": "8.17.1",
+   "@noble/hashes": "1.8.0"
+  }
+ }
+}
