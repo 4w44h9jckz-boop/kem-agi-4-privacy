@@ -352,14 +352,14 @@ In the current run every case agrees:
 | total | 562 | 562 | 0 |
 
 The verdicts agree on all 287 descriptors and parts, the format verdicts on all 287, and the rule
-sets on all 257 compared. The decoded keys agree on all 133 parts with bytes. All 467 cases with
-an expected verdict meet it on both sides. The 19 file ids equal both vectors files' and
-kitlib's, the 19 canonical texts equal the vectors' and kitlib's byte for byte, the 3 `same_id`
-texts have their ids, Lean's keccak256 equals `spec/kem`'s sponge on the 19 canonical texts, and
-the 5 KEM sizes equal the files'. The group `disagreement` is empty (see the section on what
-the first run found). We have not recorded this run; `--record PATH` writes a
-record. The last record, `bench/results/2026-12-17-descriptor-lean-3.json` (at commit `6d09267`),
-is of the former format.
+sets on all 257 compared. The decoded keys agree on all 133 parts with bytes. All 467 cases with an
+expected verdict meet it on both sides. The 19 file ids equal both vectors files' and kitlib's, the
+19 canonical texts equal the vectors' and kitlib's byte for byte, the 3 `same_id` texts have their
+ids, Lean's keccak256 equals `spec/kem`'s sponge on the 19 canonical texts, and the 5 KEM sizes
+equal the files'. The group `disagreement` is empty (see the section on what the first run found).
+The run is recorded in `bench/results/2026-12-21-descriptor-lean.json`, at commit `3069a52` with a
+clean worktree. The records before it, up to `bench/results/2026-12-17-descriptor-lean-3.json` (at
+`6d09267`), are of the former format.
 
 ## Readings chosen
 
