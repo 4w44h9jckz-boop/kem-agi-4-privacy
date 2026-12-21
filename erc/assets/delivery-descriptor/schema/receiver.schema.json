@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "receiver.schema.json",
   "title": "Receiver's part, receiver/v1",
-  "description": "One receiver's keys under a delivery profile, in the receiver's order, with the commitment its address carries. It has no id of its own; the profile's commitment binds it.",
+  "description": "One receiver's keys under a delivery profile with `kem` or an extension, with the commitment its address carries if the profile's address has one. It has no id of its own; the profile's commitment binds it. An extension may add members to `receiver` (the agile KEM suites draft adds `suites`, whose schema is in erc/assets/agile-kem-suites/agility.schema.json); the draft's rules decide which members a reader accepts.",
   "type": "object",
   "required": ["descriptor", "receiver"],
   "additionalProperties": false,
@@ -11,19 +11,8 @@
     "receiver": {
       "type": "object",
       "required": ["profile"],
-      "additionalProperties": false,
       "properties": {
         "profile": {"type": "string", "pattern": "^0x[0-9a-f]{64}$"},
-        "suites": {
-          "type": "array",
-          "minItems": 1,
-          "items": {
-            "type": "object",
-            "required": ["id", "pk"],
-            "additionalProperties": false,
-            "properties": {"id": {"$ref": "#/$defs/hexbytes"}, "pk": {"$ref": "#/$defs/hexbytes"}}
-          }
-        },
         "kem_pk": {"$ref": "#/$defs/hexbytes"},
         "spending": {
           "type": "array",
@@ -37,8 +26,7 @@
         },
         "fields": {"type": "object", "additionalProperties": {"$ref": "#/$defs/hexbytes"}},
         "commitment": {"$ref": "#/$defs/hexbytes"}
-      },
-      "oneOf": [{"required": ["suites"]}, {"required": ["kem_pk"]}]
+      }
     }
   },
   "$defs": {

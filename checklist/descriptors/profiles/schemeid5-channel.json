@@ -1,0 +1,89 @@
+{
+  "descriptor": "delivery-profile/v1",
+  "profile": {
+    "name": "ERC-WWWW schemeId 5 memos on channels that ERC-KKKK opens",
+    "specification": "ERC-WWWW (spec/ERC-WWWW-schemeid5.md, Sections 1 to 9), with ERC-KKKK (spec/ERC-KKKK-erc8441-channels.md, Sections 2 to 6) as the key source, in 4w44h9jckz-boop/pq-stealth-scheme5-public at eae09a9",
+    "notification": [
+      {
+        "part": "announcement",
+        "channel": "ledger-log",
+        "where": "an Announcement event of ERC-5564's announcer at 0x55649E01B5Df198D18D95b5cc5051630cfD45564, under schemeId 5 (ERC-WWWW Section 8)",
+        "fields": {
+          "schemeId": "5",
+          "stealthAddress": "the address of ss_i and spending_pk",
+          "ephemeralPubKey": "empty",
+          "metadata": "view_tag || token_metadata (token_metadata may be empty)"
+        }
+      }
+    ],
+    "envelope": {
+      "fields": [
+        {
+          "name": "view_tag",
+          "bytes": 1
+        },
+        {
+          "name": "token_metadata",
+          "bytes": "rest",
+          "allow_empty": true
+        }
+      ]
+    },
+    "derivation": {
+      "from": "ss_i, the payment secret at counter i (ERC-WWWW Section 3)",
+      "offset": "H(ss_i) = u256be(SHA256('pq-stealth/offset/v1' || ss_i)), used only if it is in (0, n) and never reduced; otherwise the sender skips counter i (ERC-WWWW Sections 1 and 4)",
+      "view_tag": "SHA256('pq-stealth/view-tag/v1' || ss_i)[0] (ERC-WWWW Section 1)"
+    },
+    "one_time_address": {
+      "form": "address(spending_pk + H(ss_i) * G) = keccak256(uncompressed(stealth_pk)[1..65])[12..32], with the key source's spending_pk (ERC-WWWW Sections 1 and 3)"
+    },
+    "match": "for a channel and a counter c in its window, view_tag(ss_c) equals metadata[0] and address(spending_pk + H(ss_c) * G) equals the Announcement's stealthAddress; the address comparison decides, and a memo that matches no channel is not reported (ERC-WWWW Section 5)",
+    "channel": {
+      "key_source": {
+        "profiles": [
+          "0x1a836dcdae46fb45dfbfc1616400fa4f11d97671b155051168634d71a5cf46e1",
+          "0x2c7c4cba2190e4018f7c899d20d8ffa0414bf4544b02d36222266f7366950520"
+        ],
+        "derivation": "k_pairwise = hybrid_combine('pq-stealth/pairwise/v1', ss_ec, ss_pq, epk, ct, viewing_pk_ec, ek), from the same six inputs as the opening payment's secret under ERC-8441's combiner, in the calldata or the blob form; every schemeId 3 payment the receiver matches opens a channel when its options entry sets CHANNEL, and spending_pk is the first field of its schemeId 3 meta-address (ERC-KKKK Sections 4 to 6, ERC-BBBB Section 4)"
+      },
+      "payment_secret": "ss_i = SHA256('pq-stealth/pairwise-payment/v1' || k_pairwise || u128be(i)), 32 bytes, for counter i >= 1; counter 0 is the opening payment and is never a memo (ERC-WWWW Section 3, ERC-KKKK Section 5)",
+      "first_counter": 1,
+      "counter_rule": "the sender uses each counter at most once, in increasing order, persists the next unused counter before it sends the memo that uses it, skips counter i if H(ss_i) fails, and keeps every counter below 2^128 - 1 (ERC-WWWW Section 4)",
+      "window": 20,
+      "requirements": {
+        "same_inputs": "k_pairwise is a 32-byte digest, and spending_pk is the first field of the schemeId 3 meta-address (ERC-KKKK Section 6, item 1)",
+        "secrecy": "k_pairwise stays secret as long as either ML-KEM-1024 or secp256k1 ECDH does; the sender encapsulated to the receiver's registered keys, so only the receiver, or a holder of its tracking key, can derive it (ERC-KKKK Section 6, item 2)",
+        "independence": "ss_3 and k_pairwise are outputs of one hash under different domain separators, so neither gives the other; a fresh esk and fresh encapsulation randomness give a fresh key (ERC-KKKK Section 6, item 3)",
+        "consent": "the CHANNEL bit of the receiver's options entry under schemeId 5 (ERC-KKKK Section 2 and Section 6, item 4)",
+        "recovery": "the scanner needs only its tracking key, its meta-address and the opening's epk || ct, and the earliest a memo on the channel can be published is the opening's block (ERC-KKKK Section 6, item 5)"
+      },
+      "consent_option": {
+        "where": "bit 0 (CHANNEL, 0x01) of the 1-byte ERC-6538 entry under schemeId 5, registerKeys(5, entry), which ERC-KKKK and ERC-BBBB share (ERC-KKKK Section 2)",
+        "authorization": "ERC-6538 registerKeys(5, entry) from the registrant, or registerKeysOnBehalf with the registrant's signature, both authorized by a secp256k1 key; once a sender considers forgery of that authorization possible, it uses the option only if the current entry sets the bit and an entry it read before that point also set it, or it authenticates the change by other means (ERC-KKKK Section 2, item 7)",
+        "bytes": 1,
+        "bit": 0,
+        "meaning": "the receiver's scanner opens a channel from every schemeId 3 payment it matches and scans the channel for ERC-WWWW memos; a sender sends no memo on a channel unless the entry sets the bit (ERC-KKKK Section 2, items 4 and 5)"
+      }
+    }
+  },
+  "claims": [
+    {
+      "property": "SAP receiver unlinkability",
+      "model": "standard model, for an abstract PRF F whose output F k x at an input x (label and counter) is the payment secret; taking ERC-WWWW's SHA-256 under its separator as that PRF is an assumption",
+      "status": "proved-here",
+      "source": "for n payments on a pairwise channel whose key k is established, uniform and independent, at distinct inputs, when the tweak hides the spending key (TweakHides): the advantage is at most PRF(redPRF true) + PRF(redPRF false) + (2 n Q + n (n - 1)) / |SS| for an adversary making Q derivation queries, with no KEM term, and at most PRF + PRF + 2 n q / |SS| with q = Q + n. With SHA-256 a random oracle, H(k, .) for a uniform k is a PRF with advantage at most qH / |K| against a distinguisher making qH hash queries. Not proved: the channel game with the adversary given the hash, the key derived from the opening payment, and the deployed tweak range [1, N - 1], which would add at most n / (N - 1) (spec/vcvio/README.md)",
+      "where": [
+        "spec/vcvio/Privacy/UnlinkabilityChannel.lean#PQSAP.UnlinkChannel.chan_unlinkability",
+        "spec/vcvio/Privacy/UnlinkabilityChannel.lean#PQSAP.UnlinkChannel.chan_unlinkability_le",
+        "spec/vcvio/Privacy/UnlinkabilityChannel.lean#PQSAP.UnlinkChannel.romPrf_le",
+        "spec/vcvio/README.md",
+        "audit/claims.md#c4"
+      ]
+    }
+  ],
+  "notes": [
+    "A memo carries no ciphertext. Whoever later breaks the KEM of a channel's opening, from a copy of the opening kept while it was readable, links every memo on the channel and derives their secrets, so a channel's retention is its opening's: the announcement for the calldata form, the blob for the blob form.",
+    "schemeId 5 has no registry entry of its own; ERC-KKKK and ERC-BBBB use its ERC-6538 slot for the options entry (ERC-WWWW Section 8). The window is ERC-WWWW's SCAN_LOOKAHEAD: the counters c >= 1 with h - 20 < c <= h + 20 not yet matched, h the highest counter matched (ERC-WWWW Section 5).",
+    "The key source names the two profiles under which a schemeId 3 payment opens a channel in ERC-KKKK: the calldata form and the blob form at ML-KEM-1024. This repository's copy of ERC-8441 is at ML-KEM-768 (erc-8441.json), which ERC-KKKK does not apply."
+  ]
+}

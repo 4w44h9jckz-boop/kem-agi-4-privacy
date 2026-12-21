@@ -3,22 +3,25 @@
   "profile": {
     "name": "ERC-5564 profile of the agile KEM suites draft",
     "specification": "draft ERC 'Agile KEM suites for privacy protocols', Sections 3 to 10 (erc/erc-agile-kem-suites.md in the companion repository)",
-    "notification": {
-      "channel": "ledger-log",
-      "where": "an Announcement event of ERC-5564's announcer at 0x55649E01B5Df198D18D95b5cc5051630cfD45564, under schemeId 0x50514147 (experimental, unassigned)",
-      "fields": {
-        "schemeId": "0x50514147",
-        "stealthAddress": "the one-time address",
-        "ephemeralPubKey": "suite_id || kem_ct",
-        "metadata": "view_tag || sealed_note (sealed_note may be empty)"
+    "notification": [
+      {
+        "part": "announcement",
+        "channel": "ledger-log",
+        "where": "an Announcement event of ERC-5564's announcer at 0x55649E01B5Df198D18D95b5cc5051630cfD45564, under schemeId 0x50514147 (experimental, unassigned)",
+        "fields": {
+          "schemeId": "0x50514147",
+          "stealthAddress": "the one-time address",
+          "ephemeralPubKey": "suite_id || kem_ct",
+          "metadata": "view_tag || sealed_note (sealed_note may be empty)"
+        }
       }
-    },
+    ],
     "envelope": {
       "fields": [
         {"name": "suite_id", "bytes": 1},
         {"name": "kem_ct", "bytes": "ct"},
         {"name": "view_tag", "bytes": 1},
-        {"name": "sealed_note", "bytes": "rest"}
+        {"name": "sealed_note", "bytes": "rest", "min": 16, "allow_empty": true}
       ]
     },
     "derivation": {
@@ -36,8 +39,10 @@
     "one_time_address": {
       "form": "by the spending scheme the sender picks from the receiver's spending list",
       "spending_schemes": {
-        "0x01": "the Ethereum address of spend_pk + tweak * G on secp256k1",
-        "0x02": "the frame account whose initial signer is the address of spend_pk + tweak * G"
+        "0x01": {"construction": "the Ethereum address of spend_pk + tweak * G on secp256k1",
+                 "key": {"bytes": 33, "encoding": "sec1-compressed-secp256k1"}},
+        "0x02": {"construction": "the frame account whose initial signer is the address of spend_pk + tweak * G",
+                 "key": {"bytes": 33, "encoding": "sec1-compressed-secp256k1"}}
       },
       "reserved_spending_schemes": ["0x00", "0xff"]
     },
@@ -48,7 +53,7 @@
       "forms": [
         {"name": "meta-v1", "fields": [
           {"name": "version", "value": "0x01"},
-          {"name": "spend_pk", "bytes": 33},
+          {"name": "spend_pk", "bytes": 33, "encoding": "sec1-compressed-secp256k1"},
           {"name": "suites", "list": true}
         ]},
         {"name": "meta-v2", "fields": [
@@ -71,7 +76,7 @@
     "agility": {
       "suite_id_bytes": 1,
       "reserved_ids": ["0x00", "0xff"],
-      "experimental_ids": ["0xf0", "0xfe"],
+      "experimental_ids": {"first": "0xf0", "last": "0xfe"},
       "binding": {
         "where": "the key derivation",
         "construction": "ss = SHA3-256('pqsap/kdf/v1' || suite_id || SHA3-256(view_pk) || u32be(len(kem_ct)) || kem_ct || ss_kem)"
@@ -116,6 +121,43 @@
       "name": "the wallet crate: derivations, note encryption, one-time addresses, meta-address forms",
       "code": ["wallet/src/kem.rs", "wallet/src/spend.rs", "wallet/src/wallet.rs"],
       "evidence": ["bench/results/2026-12-16-wallet-scenarios.json", "bench/results/2026-12-16-erc-behaviour-tests.json"]
+    }
+  ],
+  "claims": [
+    {
+      "property": "SAP receiver unlinkability",
+      "suites": [
+        "0x01"
+      ],
+      "model": "classical random oracle",
+      "status": "proved-here",
+      "source": "of the suites draft's derivations over X-Wing (suite 0x01), the derivations a random oracle: one payment, n payments to one of two receivers, and one payment with a scan oracle, from the suite's IND-CCA and ANO-CCA terms, when the tweak hides the spending key (TweakHides); on the suite record and on X-Wing's specification with key generation from its seed",
+      "where": [
+        "spec/vcvio/Privacy/UnlinkabilityROM.lean#PQSAP.UnlinkROM.xwingSuite_unlinkability",
+        "spec/vcvio/Privacy/UnlinkabilityMulti.lean#PQSAP.UnlinkMulti.xwingSuite_multi_unlinkability",
+        "spec/vcvio/Privacy/UnlinkabilityScanROM.lean#PQSAP.UnlinkScan.xwingSuite_scan_unlinkability",
+        "spec/vcvio/Privacy/UnlinkabilitySpec.lean#PQSAP.SpecSuites.xwingSpecSuite_unlinkability",
+        "spec/vcvio/Privacy/UnlinkabilitySpec.lean#PQSAP.SpecSuites.xwingSpecSuite_multi_unlinkability",
+        "spec/vcvio/Privacy/UnlinkabilitySpec.lean#PQSAP.SpecSuites.xwingSpecSuite_scan_unlinkability",
+        "audit/claims.md#c4"
+      ]
+    },
+    {
+      "property": "SAP receiver unlinkability",
+      "suites": [
+        "0x03"
+      ],
+      "model": "standard model for the KEM, the derivations a random oracle",
+      "status": "proved-here",
+      "source": "of the suites draft's derivations over ML-KEM-1024 (suite 0x03): one payment, n payments to one of two receivers, and one payment with a scan oracle, from the cited IND-CCA and ANO-CCA, when the tweak hides the spending key (TweakHides); on FIPS 203's specification and on spec/kem's programs, whose terms add 2 eps_dom and 4 eps_dom",
+      "where": [
+        "spec/vcvio/Privacy/Unlinkability.lean#PQSAP.unlinkabilityBound_ofCited",
+        "spec/vcvio/Privacy/UnlinkabilitySpec.lean#PQSAP.SpecSuites.mlkem1024SpecSuite_unlinkability",
+        "spec/vcvio/Privacy/UnlinkabilitySpec.lean#PQSAP.SpecSuites.mlkem1024SpecSuite_multi_unlinkability",
+        "spec/vcvio/Privacy/UnlinkabilitySpec.lean#PQSAP.SpecSuites.mlkem1024SpecSuite_scan_unlinkability",
+        "spec/vcvio/Privacy/UnlinkabilitySpec.lean#PQSAP.SpecSuites.mlkem1024ProgSuite_unlinkability_spec",
+        "audit/claims.md#c4"
+      ]
     }
   ]
 }

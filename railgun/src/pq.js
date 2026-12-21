@@ -245,6 +245,8 @@ const COMMITMENT_LEN = 31;
 const COMMITMENT_LABEL = 'pqsap/railgun/suites/v1';
 /** Each suite's post-quantum public key length. */
 const PK_BYTES = { 0xf1: 1184, 0xf2: 9616 };
+/** The reserved suite ids (the profile's reserved_ids), which a list must not carry. */
+const RESERVED = new Set([0x00, 0xff]);
 /** The address version that carries a commitment, after today's version 1. */
 const ADDRESS_V2 = 0x02;
 /** Today's address fields after the version byte: master public key, network id, viewing public key. */
@@ -274,8 +276,9 @@ function commitment(listBytes) {
 
 /**
  * Decodes a suite list, as the ERC decodes a meta-address: the version must be 1 (a value that
- * is itself version 3 is a commitment, not a list), at least one entry, distinct ids, the right
- * key length for a suite this wallet knows, no trailing bytes. Unknown suites are skipped.
+ * is itself version 3 is a commitment, not a list), at least one entry, distinct ids, no reserved
+ * id, the right key length for a suite this wallet knows, no trailing bytes. Unknown suites are
+ * skipped.
  * Returns { suites: [{ id, pk }], skipped } or throws an Error whose message is the reason.
  */
 function decodeSuiteList(b) {
@@ -299,6 +302,7 @@ function decodeSuiteList(b) {
     at += 3 + len;
     if (seen.has(id)) throw new Error(`Duplicate(${id})`);
     seen.add(id);
+    if (RESERVED.has(id)) throw new Error(`Reserved(${id})`);
     if (!SUITES[id]) { skipped.push(id); continue; }
     if (len !== PK_BYTES[id]) throw new Error(`KeyLength(${id},${len})`);
     suites.push({ id, pk });

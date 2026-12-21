@@ -1,6 +1,6 @@
-"""Claims that point at Lean: the `where` entries of KEM descriptors' claims that name a Lean
-declaration, as `path#Namespace.declaration`, checked against the Lean source and the latest axiom
-record of the declaration's package.
+"""Claims that point at Lean: the `where` entries of the claims of KEM descriptors and of delivery
+profiles that name a Lean declaration, as `path#Namespace.declaration`, checked against the Lean
+source and the latest axiom record of the declaration's package.
 
     python3 checklist/leanclaims.py        # prints each claim's declarations and their status
 
@@ -168,12 +168,19 @@ def status(path, decl, recs, cache):
     return "missing", None, "not in spec/vcvio, spec/lean or spec/kem"
 
 
-def check_claims(kems, recs=None):
-    """For every claim of every KEM descriptor: a dict with the KEM, the property, its status, the
+def check_claims(kems, recs=None, profiles=None):
+    """For every claim of every KEM descriptor and of every profile (`profiles`, {name: document};
+    the kit's profiles when None): a dict with the KEM or the profile, the property, its status, the
     declarations and their status, and `ok`."""
     recs = recs or Records()
+    if profiles is None:
+        sys.path.insert(0, str(ROOT))
+        import kitlib as K  # noqa: PLC0415
+        profiles = K.load_profiles()
+    docs = [("kem", d["kem"]["name"], d) for d in sorted(kems.values(), key=lambda d: d["_path"])]
+    docs += [("profile", n, d) for n, d in sorted(profiles.items(), key=lambda x: x[1]["_path"])]
     cache, out = {}, []
-    for kid, d in sorted(kems.items(), key=lambda x: x[1]["_path"]):
+    for kind, name, d in docs:
         for c in d.get("claims", []):
             refs = lean_refs(c.get("where"))
             decls = []
@@ -182,11 +189,19 @@ def check_claims(kems, recs=None):
                 decls.append({"path": path, "declaration": decl, "status": st, "axioms": ax, "why": why})
             bad = [x for x in decls if x["status"] in FAILING]
             ok = not bad and (bool(refs) or c.get("status") != "proved-here")
-            out.append({"kem": d["kem"]["name"], "descriptor": d["_path"], "property": c.get("property"),
+            out.append({kind: name, "descriptor": d["_path"], "property": c.get("property"),
+                        **({"suites": c["suites"]} if "suites" in c else {}),
                         "status": c.get("status"), "declarations": decls, "ok": ok,
                         "why": None if ok else ("names no Lean declaration" if not refs else
                                                 "; ".join(f"{x['declaration']}: {x['status']}" for x in bad))})
     return out
+
+
+def label(r):
+    """The KEM's name, or `profile NAME`, with the suites a profile's claim covers."""
+    if "kem" in r:
+        return r["kem"]
+    return f"profile {r['profile']}" + (f" (suites {', '.join(r['suites'])})" if r.get("suites") else "")
 
 
 def summary(results, recs):
@@ -195,7 +210,7 @@ def summary(results, recs):
     for x in decls:
         by[x["status"]] = by.get(x["status"], 0) + 1
     pending = sorted({f"{x['path']}#{x['declaration']}" for x in decls if x["status"] == "not in the record yet"})
-    return {"records": recs.paths(), "claims": len(results), "claims_failed": [f"{r['kem']}: {r['property']}" for r in results if not r["ok"]],
+    return {"records": recs.paths(), "claims": len(results), "claims_failed": [f"{label(r)}: {r['property']}" for r in results if not r["ok"]],
             "declarations": len(decls), "by_status": by, "not_in_the_record_yet": pending}
 
 
@@ -205,7 +220,7 @@ def main():
     recs = Records()
     res = check_claims(K.load_kems(), recs)
     for r in res:
-        print(f"{'ok  ' if r['ok'] else 'FAIL'} {r['kem']}: {r['property']} ({r['status']})" + (f"  {r['why']}" if not r["ok"] else ""))
+        print(f"{'ok  ' if r['ok'] else 'FAIL'} {label(r)}: {r['property']} ({r['status']})" + (f"  {r['why']}" if not r["ok"] else ""))
         for x in r["declarations"]:
             print(f"       {x['status']:<22} {x['path']}#{x['declaration']}")
     s = summary(res, recs)

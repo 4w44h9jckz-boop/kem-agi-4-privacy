@@ -1,0 +1,105 @@
+{
+  "descriptor": "delivery-profile/v1",
+  "profile": {
+    "name": "ERC-8441 schemeId 3 at ML-KEM-1024, the blob form",
+    "specification": "ERC-BBBB (spec/ERC-BBBB-erc8441-blobs.md, Sections 1 to 8) in 4w44h9jckz-boop/pq-stealth-scheme5-public at eae09a9, over ERC-8441 at parameter set ML-KEM-1024; erc/eip-8441.md (ERC-8441 as copied from ethereum/ERCs at b336f7b) is normative for the payment, its match and its spend",
+    "notification": [
+      {
+        "part": "announcement",
+        "channel": "ledger-log",
+        "where": "an Announcement event of ERC-5564's announcer at 0x55649E01B5Df198D18D95b5cc5051630cfD45564, under schemeId 3, with a 67-byte ephemeralPubKey (ERC-BBBB Section 4)",
+        "fields": {
+          "schemeId": "3",
+          "stealthAddress": "the one-time address",
+          "ephemeralPubKey": "epk || blob_ref, 67 bytes, where blob_ref = versioned_hash(32) || u16be(index)",
+          "metadata": "view_tag || token_metadata (token_metadata may be empty)"
+        }
+      },
+      {
+        "part": "blob",
+        "channel": "data-availability",
+        "where": "the EIP-4844 blob whose versioned hash is blob_ref's, carried by a transaction in the same block as the announcement; the ciphertext occupies 51 field elements from field element index, at most 4045 (ERC-BBBB Sections 3 and 5)",
+        "fields": {
+          "field elements index to index + 50": "ct || 0^13, 31 bytes in bytes 1 to 31 of each field element, whose byte 0 is zero; a scanner reads ct as their bytes 1 to 31 concatenated, first 1568 bytes (ERC-BBBB Section 3)"
+        },
+        "retention": "consensus clients prune a blob after about 18 days (4096 epochs) (ERC-BBBB, Rationale); a scanner that cannot obtain the blob holds the announcement unresolved and reports nothing for it (ERC-BBBB Sections 6 and 7)"
+      }
+    ],
+    "envelope": {
+      "fields": [
+        {
+          "name": "epk",
+          "bytes": "ct",
+          "component": "secp256k1 ECDH",
+          "part": "announcement"
+        },
+        {
+          "name": "blob_ref",
+          "bytes": 34,
+          "part": "announcement",
+          "points_to": "ct"
+        },
+        {
+          "name": "ct",
+          "bytes": "ct",
+          "component": "ML-KEM-1024",
+          "part": "blob"
+        },
+        {
+          "name": "view_tag",
+          "bytes": 1,
+          "part": "announcement"
+        },
+        {
+          "name": "token_metadata",
+          "bytes": "rest",
+          "allow_empty": true,
+          "part": "announcement"
+        }
+      ]
+    },
+    "derivation": {
+      "from": "ss, the hybrid KEM's shared secret (ERC-BBBB Section 4, as ERC-8441 Sections 1 and 1.1)",
+      "offset": "H(ss) = u256be(SHA256('pq-stealth/offset/v1' || ss)), used only if it is in (0, n) and never reduced; otherwise the sender draws new randomness and a scanner skips the announcement (ERC-BBBB Section 4, as ERC-8441 Sections 1 and 1.1)",
+      "view_tag": "SHA256('pq-stealth/view-tag/v1' || ss)[0] (ERC-BBBB Section 4, as ERC-8441 Sections 1 and 1.1)"
+    },
+    "one_time_address": {
+      "form": "address(spending_pk + H(ss) * G) = keccak256(uncompressed(stealth_pk)[1..65])[12..32] (ERC-8441 Section 1)"
+    },
+    "match": "ERC-8441's match with epk || ct in place of ephemeralPubKey, ct read from the blob: the view tag equals metadata[0], then address(spending_pk + H(ss) * G) equals the Announcement's stealthAddress (ERC-BBBB Section 6, ERC-8441 Section 2.5)",
+    "address": {
+      "where": "an ERC-6538 registry entry, at 0x6538E6bf4B0eBd30A8Ea093027Ac2422ce5d6538, under schemeId 3",
+      "authorization": "ERC-6538 registerKeys from the registrant, or registerKeysOnBehalf with the registrant's EIP-712 or EIP-1271 signature",
+      "forms": [
+        {
+          "name": "meta",
+          "fields": [
+            {
+              "name": "spending_pk",
+              "bytes": 33,
+              "encoding": "sec1-compressed-secp256k1"
+            },
+            {
+              "name": "kem_pk",
+              "bytes": 1601
+            }
+          ]
+        }
+      ],
+      "option": {
+        "where": "bit 1 (BLOB, 0x02) of the 1-byte ERC-6538 entry under schemeId 5, registerKeys(5, entry), which ERC-KKKK and ERC-BBBB share (ERC-BBBB Section 2)",
+        "authorization": "ERC-6538 registerKeys(5, entry) from the registrant, or registerKeysOnBehalf with the registrant's signature, both authorized by a secp256k1 key; once a sender considers forgery of that authorization possible, it uses the option only if the current entry sets the bit and an entry it read before that point also set it, or it authenticates the change by other means (ERC-BBBB Section 2, item 7)",
+        "bytes": 1,
+        "bit": 1,
+        "meaning": "the receiver's scanner reads schemeId 3 payments in the blob form; a sender pays in the blob form only if the entry sets the bit, and in the calldata form otherwise (ERC-BBBB Section 2, items 4 and 5)"
+      }
+    },
+    "kem": "0xb83282bc309520a802d3e235f5586329295c17ac0f6dd1ea86f448d3c5d4be6d"
+  },
+  "notes": [
+    "Under schemeId 3, a 67-byte ephemeralPubKey is the blob form and a 1601-byte one the calldata form (erc-8441-1024.json). Every input of ERC-8441's combiner is the calldata form's, so the payment secret, the stealth address and the view tag are the same in both forms (ERC-BBBB Section 4).",
+    "blob_ref locates ct: its versioned hash names the blob of the announcement's block, and its index the first of the 51 field elements that carry ct. A versioned hash is 0x01 || SHA256(commitment)[1..32] for the blob's KZG commitment (EIP-4844), and its first byte must be 0x01 (ERC-BBBB Sections 1 and 4).",
+    "The drafts ERC-KKKK and ERC-BBBB (4w44h9jckz-boop/pq-stealth-scheme5-public at eae09a9) apply ERC-8441 at parameter set ML-KEM-1024 (erc-8441-1024.json, erc-8441-blob.json), while this repository's copy of ERC-8441 is at ML-KEM-768 (erc-8441.json).",
+    "ERC-8441 carries no note. A sender may follow the view tag with ERC-5564's token metadata; schemeId 3 gives no meaning to any byte after the first, and those bytes are the sender's unauthenticated claim (ERC-8441 Section 3)."
+  ]
+}
