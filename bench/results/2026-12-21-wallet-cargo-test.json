@@ -1,0 +1,265 @@
+{
+  "retrieved": "2026-12-21T10:26:28Z",
+  "commit": "9144a57028b2f1d4d694d59801831df0ec219579",
+  "command": "cd wallet && cargo test --release",
+  "what": "the wallet crate's unit and integration tests on the current kem-ct, the ERC's conformance vectors (tests/vectors.rs), X-Wing's draft-06 and draft-11 vectors (tests/xwing_drafts.rs) and the WOTS+ signer (src/wots.rs) among them",
+  "inputs": {
+    "cargo_lock": "wallet/Cargo.lock at the commit",
+    "conformance_vectors": "erc/assets/vectors at the commit",
+    "toolchain": "rustc 1.97.0 (2d8144b78 2026-07-07)"
+  },
+  "machine": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "nproc": 4,
+    "os": "Linux 6.18.44-fc-v3140",
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)"
+  },
+  "worktree_dirty": false,
+  "record_from": "the test harness's output (started 10:26:28, finished 10:26:50 UTC), parsed into this file; no test was filtered",
+  "binaries": [
+    {
+      "target": "src/lib.rs (unit tests)",
+      "tests": [
+        {
+          "name": "suites::jazzline::tests::hash_matches_build_rs",
+          "result": "ok"
+        },
+        {
+          "name": "suites::jazzline::tests::x87_state_after_a_call",
+          "result": "ok"
+        },
+        {
+          "name": "suites::mlkem1024::tests::agrees_with_libcrux",
+          "result": "ok"
+        },
+        {
+          "name": "suites::symcrypt::tests::commit_matches_cargo_toml",
+          "result": "ok"
+        },
+        {
+          "name": "suites::symcrypt::tests::input_checks",
+          "result": "ok"
+        },
+        {
+          "name": "suites::mlkem1024::tests::agrees_with_symcrypt",
+          "result": "ok"
+        },
+        {
+          "name": "suites::xwing::tests::jazzline_agrees_with_libcrux",
+          "result": "ok"
+        },
+        {
+          "name": "suites::mlkem1024::tests::decaps_returns_the_encapsulated_secret",
+          "result": "ok"
+        },
+        {
+          "name": "suites::xwing::tests::low_order_points_are_libcrux_failures",
+          "result": "ok"
+        },
+        {
+          "name": "suites::xwing::tests::modulus_check",
+          "result": "ok"
+        },
+        {
+          "name": "wots::tests::address_layout",
+          "result": "ok"
+        },
+        {
+          "name": "wots::tests::checksum_bounds_the_steps",
+          "result": "ok"
+        },
+        {
+          "name": "wots::tests::parameters",
+          "result": "ok"
+        },
+        {
+          "name": "wots::tests::signs_and_verifies_and_refuses",
+          "result": "ok"
+        },
+        {
+          "name": "suites::xwing::tests::kem_ct_agrees_with_libcrux_and_jazzline",
+          "result": "ok"
+        },
+        {
+          "name": "suites::mlkem768_frodo640::tests::decaps_returns_the_encapsulated_secret",
+          "result": "ok"
+        },
+        {
+          "name": "suites::xwing::tests::decaps_returns_the_encapsulated_secret",
+          "result": "ok"
+        }
+      ]
+    },
+    {
+      "target": "tests/differential.rs",
+      "tests": [
+        {
+          "name": "rust_trace_equals_lean_trace",
+          "result": "ok"
+        }
+      ]
+    },
+    {
+      "target": "tests/frame_vector.rs",
+      "tests": [
+        {
+          "name": "encoder_matches_the_eels_test_vector",
+          "result": "ok"
+        }
+      ]
+    },
+    {
+      "target": "tests/relabel.rs",
+      "tests": [
+        {
+          "name": "relabel_between_registered_suites_is_refused_at_parsing",
+          "result": "ok"
+        },
+        {
+          "name": "control_without_the_kdf_binding_reports_the_relabelled_envelope_as_a_payment",
+          "result": "ok"
+        },
+        {
+          "name": "relabel_to_a_suite_with_the_same_key_and_format_is_refused_by_the_kdf",
+          "result": "ok"
+        }
+      ]
+    },
+    {
+      "target": "tests/suites.rs",
+      "tests": [
+        {
+          "name": "a_matched_payment_is_reported_even_if_its_note_does_not_open",
+          "result": "ok"
+        },
+        {
+          "name": "tweak_range_check_fails_instead_of_reducing",
+          "result": "ok"
+        },
+        {
+          "name": "xwing_matches_libcrux_seed_api",
+          "result": "ok"
+        },
+        {
+          "name": "spend_scheme_is_homomorphic",
+          "result": "ok"
+        },
+        {
+          "name": "every_suite_round_trips_and_spends",
+          "result": "ok"
+        },
+        {
+          "name": "every_registered_suite_is_correct_on_random_cases",
+          "result": "ok"
+        }
+      ]
+    },
+    {
+      "target": "tests/vectors.rs",
+      "tests": [
+        {
+          "name": "range_check",
+          "result": "ok"
+        },
+        {
+          "name": "meta_address_decoding",
+          "result": "ok"
+        },
+        {
+          "name": "sender_choice",
+          "result": "ok"
+        },
+        {
+          "name": "commitments",
+          "result": "ok"
+        },
+        {
+          "name": "spending_scheme_constants",
+          "result": "ok"
+        },
+        {
+          "name": "derivations_and_wire",
+          "result": "ok"
+        },
+        {
+          "name": "scan_rows",
+          "result": "ok"
+        }
+      ]
+    },
+    {
+      "target": "tests/wallet.rs",
+      "tests": [
+        {
+          "name": "canary_rule_needs_every_trusted_poster",
+          "result": "ok"
+        },
+        {
+          "name": "after_an_ecdsa_break_notice_any_unauthenticated_change_pauses_payments",
+          "result": "ok"
+        },
+        {
+          "name": "meta_address_decoding_follows_section_4",
+          "result": "ok"
+        },
+        {
+          "name": "frodo_is_a_function_of_its_coins",
+          "result": "ok"
+        },
+        {
+          "name": "registry_entry_round_trips",
+          "result": "ok"
+        },
+        {
+          "name": "retired_suite_payments_are_still_found_as_public",
+          "result": "ok"
+        },
+        {
+          "name": "deny_falls_back_with_the_same_registry_entry",
+          "result": "ok"
+        },
+        {
+          "name": "a_flagged_implementation_is_not_decapsulated_until_fixed",
+          "result": "ok"
+        },
+        {
+          "name": "the_candidate_id_is_skipped_as_unknown",
+          "result": "ok"
+        },
+        {
+          "name": "sender_skips_a_listed_key_that_fails_its_check",
+          "result": "ok"
+        },
+        {
+          "name": "version_2_meta_address_follows_section_4",
+          "result": "ok"
+        },
+        {
+          "name": "version_3_commitment_follows_section_4_1",
+          "result": "ok"
+        },
+        {
+          "name": "sender_and_scanner_follow_the_spending_schemes",
+          "result": "ok"
+        }
+      ]
+    },
+    {
+      "target": "tests/xwing_drafts.rs",
+      "tests": [
+        {
+          "name": "draft_06_vectors",
+          "result": "ok"
+        },
+        {
+          "name": "draft_11_vectors",
+          "result": "ok"
+        }
+      ]
+    }
+  ],
+  "tests": 50,
+  "passed": 50,
+  "failed": 0,
+  "pass": true
+}
