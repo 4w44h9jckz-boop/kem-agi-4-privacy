@@ -67,6 +67,10 @@ the profile, and the fixed-scheme baseline's 100 entries, under its stand-in sch
 it. Its record is `bench/results/2026-12-17-kem-swap-drill.json`, a copy of the one committed in
 the fork at `937ed24`.
 
+A third run at the fork's `937ed24` (clean tree, 264 s) passed the same 18 checks. It ran after the
+delivery descriptor drafts' follow-up, which changed the profile's text and so its id, and its
+record is `bench/results/2026-12-21-kem-swap-drill.json`.
+
 The devnode mines one block per transaction, so "0 blocks" holds by construction, and in practice
 the delay is how often wallets read the canary contract. The run also does not measure the privacy
 cost of being among the 10 unprepared receivers, or on a rarely used suite.

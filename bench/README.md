@@ -47,4 +47,5 @@ field, `4ad502e`, is that repository's commit, which pins this repository's wall
 `2026-12-17-kem-swap-drill.json` is a byte-for-byte copy of the second run's record, committed in
 the fork at `937ed24`. Its `commit` field, `f681525`, is the fork's commit. That run lists every
 announcement and registry entry under the drill's delivery profile.
-`background/kohaku-drill.md` describes both runs.
+`2026-12-21-kem-swap-drill.json` is the record of a third run, at the fork's `937ed24`, under the
+profile's current id. `background/kohaku-drill.md` describes the three runs.

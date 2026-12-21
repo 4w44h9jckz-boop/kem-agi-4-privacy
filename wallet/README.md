@@ -78,7 +78,9 @@ Records from then are labeled round-3.
 
 The draft split at `362d162` into a core (Sections 1 to 9) and an ERC-5564 profile (Section 10),
 moving text without changing what the crate implements. The section numbers below are the new
-ones, while the conformance vectors keep the old ones in their headers.
+ones, while the conformance vectors keep the old ones in their headers. Since 2026-12-21 the draft
+is an extension of the delivery descriptor draft, and its Section 12 defines the descriptor's
+agility part, which `checklist/descriptors/profiles/wallet.json` states for this crate.
 
 | Section | What the crate does |
 |---|---|
@@ -162,6 +164,8 @@ for the `2026-12-11-*` records, `2026-12-15-kem-ct-rust.json` and
 
 | Record | Commit | What |
 |---|---|---|
+| `2026-12-21-wallet-scenarios.json`, `2026-12-21-erc-behaviour-tests.json`, `2026-12-21-e2e.json` | `4a307a8` | scenarios 1 to 8, the behavior tests and the end-to-end run again, after the delivery descriptor drafts' follow-up; the same checks pass, and test D's crafted announcements, whose 2-byte sealed note is shorter than the AEAD's tag, read as invalid under the profile, as the test now expects |
+| `2026-12-21-wallet-cargo-test.json` | `9144a57` | `cargo test --release`: the same 50 tests pass |
 | `2026-12-17-wallet-scenarios.json`, `2026-12-17-erc-behaviour-tests.json`, `2026-12-17-e2e.json`, `2026-12-17-wallet-cargo-test.json` | `b69026e` | scenarios 1 to 8, the behavior tests, the end-to-end run and `cargo test` again, each run listing the bytes it sends under its delivery profile; the same checks and the same 50 tests pass, with gas within 0.11% of the runs before |
 | `2026-12-16-wallet-suites-2.json` | `13ffd48` | the same as `2026-12-16-wallet-suites.json`, on an otherwise idle machine; 10,000 correctness cases per suite, no failure |
 | `2026-12-16-wallet-suites.json` | `c3eeb13` | the ERC's suites `0x01` and `0x03` on `kem-ct`, and decapsulation of X-Wing on `kem-ct`, Jazzline and libcrux-kem, and of ML-KEM-1024 on `kem-ct`, SymCrypt and libcrux |
@@ -503,8 +507,9 @@ keys and ciphertexts.
 
 `cargo run --release --bin e2e` takes one receiver through every step on one chain and one wallet
 state, with the Railgun legs (`railgun/e2e-leg.mjs`) on the same chain.
-`bench/results/2026-12-17-e2e.json` (`b69026e`, clean worktree) records all 19 checks passing, in
-51 seconds (48 in `2026-12-16-e2e-2.json`, at `a2b30ea`). Railgun's sender pays from the suite list the receiver delivers off chain, after
+`bench/results/2026-12-21-e2e.json` (`4a307a8`, clean worktree) records all 19 checks passing, in 44
+seconds (51 in `2026-12-17-e2e.json`, at `b69026e`, and 48 in `2026-12-16-e2e-2.json`, at
+`a2b30ea`). Railgun's sender pays from the suite list the receiver delivers off chain, after
 checking it against the 31-byte commitment in the receiver's address (`railgun/README.md`, scenario
 7); `2026-11-30-e2e-4.json` at `ced7eea` ran before that, and `2026-12-01-e2e.json` at `4decb07` was
 the first run with it.
@@ -523,8 +528,9 @@ the first run with it.
 
 The ERC's Test Cases list nine behavior tests. Scenarios 2, 3 and 4 are the first three, and
 `erc_behaviours` runs the other six, A to F, on a local chain with X-Wing and ML-KEM-1024 as the
-receivers' suites. All 41 checks pass (`2026-12-16-erc-behaviour-tests-2.json`, at `96aa4ea`, and
-`2026-12-17-erc-behaviour-tests.json`, at `b69026e`).
+receivers' suites. All 41 checks pass (`2026-12-16-erc-behaviour-tests-2.json`, at `96aa4ea`,
+`2026-12-17-erc-behaviour-tests.json`, at `b69026e`, and `2026-12-21-erc-behaviour-tests.json`, at
+`4a307a8`).
 The 27 checks of `2026-12-16-erc-behaviour-tests.json` (`c3eeb13`) ran before E's WOTS+ run.
 
 - A, an entry changed after an ECDSA-break notice without surviving authentication: each forged

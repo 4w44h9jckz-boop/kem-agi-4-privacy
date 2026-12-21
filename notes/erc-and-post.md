@@ -97,16 +97,16 @@ The suites draft's Cost section and `POST.md`'s keys-off-chain paragraph quote t
 
 ## Open in the delivery descriptor draft
 
-- `erc/erc-delivery-descriptor.md` (PLAN 10.8) states KEM agility as an optional part of a
-  delivery profile. The suites draft is unchanged: it does not cite the descriptor draft, and its
-  ERC-5564 profile (Section 10) still states the envelope, meta-address and lists in its own
-  text. Whether the suites draft should refer to the descriptor draft, and whether the two are
-  filed as one ERC or two, are the authors' decisions; the suites draft is not edited until they
-  approve the descriptor draft's text
+- the owner approved PLAN 10.8's text on 2026-12-21 and chose two ERCs:
+  `erc/erc-delivery-descriptor.md` is the base, and `erc/erc-agile-kem-suites.md` requires it and
+  defines its agility part (Section 12). `notes/descriptor-gaps.md` lists what the follow-up
+  changed and what stays open
 - the draft's ids hash RFC 8785 canonical JSON with keccak256. The vectors check two
-  canonicalizers and two JSON Schema validators (`bench/results/2026-12-17-delivery-descriptor.json`);
-  a canonicalizer that disagrees on numbers is the known risk, so the draft forbids floating point
-  numbers and `checklist/kitlib.py`'s canonicalizer rejects them
+  canonicalizers and two JSON Schema validators (`bench/results/2026-12-21-delivery-descriptor.json`),
+  and the Lean specification computes the ids a third time
+  (`bench/results/2026-12-21-descriptor-lean.json`). A canonicalizer that disagrees on numbers is
+  the known risk, so the draft allows only integers below 2^53 written as decimal digits, and a
+  reader rejects any other number before schema validation
 
 ## What the texts may say about the Lean proofs
 

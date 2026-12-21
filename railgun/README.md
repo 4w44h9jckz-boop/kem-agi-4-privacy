@@ -94,6 +94,9 @@ From these records in `bench/results/`, each from a clean worktree:
   `2026-12-17-railgun-baseline-{devnode,hardhat}.json` (commit `b69026e`): the same 30 checks pass
   on both chains, and the records list each output's envelope and each address under the profiles;
   `checklist/experiments/check.py` reads all of them as the runs expect
+- `2026-12-21-railgun-scenarios-{devnode,hardhat}.json` and
+  `2026-12-21-railgun-baseline-{devnode,hardhat}.json` (commit `4a307a8`): the same again, after
+  the delivery descriptor drafts' follow-up, under both profiles' current ids
 
 Older scenario records stay there: `2026-11-30-railgun-scenarios-{devnode,hardhat}-3.json` with
 the salted FrodoKEM, and earlier ones with the round-3 FrodoKEM (9,720-byte ciphertext).

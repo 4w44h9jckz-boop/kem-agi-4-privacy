@@ -36,8 +36,9 @@ or run, and where we measured something the notes point to its record in `bench/
   [ethereum/ERCs](https://github.com/ethereum/ERCs) at commit `b336f7b`, unchanged. They are CC0,
   like every ERC. With them the draft's relative links (`./eip-5564.md` and the others) resolve
   in this repository
-- `bench/results/2026-12-03-kem-swap-drill.json` and `bench/results/2026-12-17-kem-swap-drill.json`
-  are byte-for-byte copies of the drill's two records from the `kohaku-rs` fork (`kohaku-drill.md`)
+- `bench/results/2026-12-03-kem-swap-drill.json`, `2026-12-17-kem-swap-drill.json` and
+  `2026-12-21-kem-swap-drill.json` are byte-for-byte copies of the drill's three records from the
+  `kohaku-rs` fork (`kohaku-drill.md`)
 - the ERC-5564 announcer and the ERC-6538 registry in `wallet/contracts/` are the ERCs' CC0
   reference implementations, with only their pragma widened (the root `README.md` of the
   repository, "Third-party code")
