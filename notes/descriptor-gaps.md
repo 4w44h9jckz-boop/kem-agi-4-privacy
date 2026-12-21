@@ -1,149 +1,79 @@
-# What the delivery descriptor cannot describe yet
+# The delivery descriptor's gaps, and where the drafts close them
 
-This is draft text for the authors of `erc/erc-delivery-descriptor.md`. Nothing here is applied
-to the draft, its schemas or its vectors; each item waits for the authors.
+## TLDR;
 
-The public drafts in `pq-stealth-scheme5-public` (ERC-WWWW, `schemeId` 5 memos on a pairwise
-channel, and ERC-KKKK, a channel option and a blob option for ERC-8441) deliver payments in two ways
-the descriptor draft has no member for. So does this repository's wallet scenario 8. The items
-below are what the draft would need to describe them, with the rule each would add.
+In this note we record what the delivery descriptor draft could not describe on 2026-12-17, and
+where the drafts describe it now. The owner approved PLAN 10.8's text on 2026-12-21 and decided on
+two ERCs: `erc/erc-delivery-descriptor.md` is the base, and `erc/erc-agile-kem-suites.md` requires
+it and defines its agility part (Section 12). Every item below is applied to the drafts, their
+schemas and their vectors.
 
-## 1. A notification in parts
+We TL;DR:
+- describe a notification in parts, with pointers between them, for ERC-BBBB's blob form
+- add a third delivery choice, `channel`, for ERC-WWWW's memos and the wallet's scenario 8
+- add options in a second registry slot, for ERC-KKKK's options entry
+- state a channel's retention in Security Considerations
+- add profiles for ERC-8441 at both parameter sets, ERC-BBBB, ERC-WWWW and scenario 8
+- settle the points the Lean specification and the kit found in the draft
 
-Today `notification` names one channel kind, with `where`, `fields` and an optional `retention`.
+ERC-WWWW, ERC-KKKK and ERC-BBBB are the public drafts in `4w44h9jckz-boop/pq-stealth-scheme5-public`
+at `eae09a9`.
 
-ERC-KKKK's blob form splits one payment over two channels. The ERC-5564 announcement, a
-`ledger-log`, carries `epk || versioned_hash || u16be(index)` and the view tag, and the ML-KEM
-ciphertext sits in a blob of the same block, a `data-availability` layer that consensus clients
-prune after about 18 days (4096 epochs). A scanner that cannot obtain the blob holds the
-announcement until anyone delivers a ciphertext that authenticates against the announced address.
+## Where each gap went
 
-Proposed change:
-- `notification` becomes a list of parts, each with `channel`, `where`, `fields` and an optional
-  `retention`, and each envelope field names the part that carries it
-- a field kind `pointer`, bytes in one part that locate a field carried by another part
-- rules: every envelope field is carried by one part; a pointer's target exists; the part that
-  the match rule reads keeps what the scanner needs to authenticate data delivered later, which
-  ERC-KKKK does with the address check over a secret that binds the ciphertext
+| gap | now |
+|---|---|
+| ERC-BBBB splits a payment over an announcement and a blob | `notification` is a list of parts, each with its channel and retention; each envelope field names its part, and a field may point to a field of another part (base, Sections 3.1 and 3.2); `erc-8441-blob.json` |
+| ERC-WWWW pays with no KEM, from a channel key and a counter | the `channel` delivery choice: key source, payment secret, first counter, counter rule, window, the five requirements of ERC-WWWW Section 2, consent option, ratchet; sender rules for counters and for the suite of a channel's opening (base, Section 4); `schemeid5-channel.json` |
+| the wallet's scenario 8 | a channel profile with a ratchet and a `transaction-calldata` part, the kind the base adds for a memo in the paying transaction's calldata; `wallet-scenario8.json` |
+| ERC-KKKK's options entry under `schemeId` 5 | `option`, at `address.option` or `channel.consent_option`, with the rule for entries changed after a possible forgery, shared with the agility part's pause rule (base, Section 3.6) |
+| retention of a channel | base, Security Considerations, Retention |
+| ERC-8441 | `erc-8441.json` at ML-KEM-768, as `erc/eip-8441.md` states it, and `erc-8441-1024.json` at ML-KEM-1024, as ERC-KKKK and ERC-BBBB apply it; its meta-address has no version byte, so each profile has one form |
 
-A profile with one part is written as today's single notification.
+## The points the Lean specification and the kit found
 
-## 2. A channel part
+Where the draft and `checklist/kitlib.py` disagreed:
+- a keccak256 commitment: allowed, and `kitlib.py` computes it (base, Section 3.4)
+- a receiver's part without its commitment: the part carries the commitment if and only if the
+  profile's address has one (base, Section 6)
+- a size written `32.0`: a reader rejects a number written with a fraction or an exponent before
+  schema validation (base, Section 1)
 
-Today a profile has either `kem` or `agility`. ERC-WWWW's memos have no KEM: each payment
-secret is `SHA256("pq-stealth/pairwise-payment/v1" || k_pairwise || u128be(i))` for a 32-byte
-channel key and a counter, and the announcement carries only the one-byte view tag.
+Where the text left a choice open:
+- "distinct fixed values": the leading values of a profile's forms are prefix-free, and a decoder
+  takes the one form whose leading value starts the bytes; a commitment-led form leads with the
+  commitment's first byte, so the wallet's three forms meet the rule (base, Section 3.3)
+- an unlisted suite in a receiver's part: allowed, with its key as opaque bytes, and a sender
+  skips it; a reserved id is invalid (suites draft, Section 12)
+- `retired`: a sender never encapsulates to it; a receiver keeps scanning it (Section 12)
+- the list's id width: `suite_id_bytes` for `suites`, 1 for `spending` (base, Section 3.3)
+- the number of active suites: at most `max_active_suites`, one of them `default`, as a validity
+  rule (Section 12)
+- a reserved id in a list: the decoder rejects the list, and Railgun's `decodeSuiteList` now throws
+  `Reserved(id)` as the wallet does
+- `experimental_ids`: `{first, last}`, with no reserved id in the range; a sender does not pay
+  under an experimental suite on a public network (suites draft, Sections 2 and 12)
+- `mandatory_suites`: every implementation encapsulates to and decapsulates from each
+- claims about a protocol: a profile has `claims`, with an optional `suites`; the SAP
+  unlinkability claims moved from the KEM descriptors to `wallet.json`, and the channel's
+  unlinkability (`UnlinkChannel.chan_unlinkability`) sits on `schemeid5-channel.json`
 
-Proposed change: a third choice, `channel`, with:
-- `key_source`: the id of the profile whose payments establish the key (ERC-KKKK derives it from
-  every ERC-8441 payment to a recipient that opts in), or a key agreed outside the ledger, stated
-  in text
-- `key_derivation`: how the key source derives the channel key, as text the specification defines
-- `payment_secret`: the pseudorandom function over the key and the counter, and the counter's
-  encoding
-- `counter`: the first counter used, that each is used once and in increasing order, and that the
-  sender persists the next one before it sends
-- `window`: the number of counters a scanner tries past the last one it found (ERC-WWWW's
-  `SCAN_LOOKAHEAD` is 20)
-- `requirements`: how the key source meets ERC-WWWW's Section 2 (same inputs, secrecy,
-  independence, consent, recovery)
+Where the experiments' bytes and the profiles' text parted:
+- the wallet refused meta-addresses that `wallet.json` allowed (an empty list, a reserved or
+  repeated id, a version 2 entry with no spending key, a spending key off the curve): the list
+  rules and the `sec1-compressed-secp256k1` encoding now make the profile refuse them too
+- a sealed note shorter than the AEAD's tag: the wallet's `sealed_note` is empty or at least 16
+  bytes, and test D's crafted 2-byte notes are expected invalid
+- Railgun's `annotationData`: both Railgun profiles name it as the engine's annotation data under
+  the sender's viewing key, outside the delivery, and `railgun-v1.json`'s sealed note no longer
+  includes it
+- a `rest` field after the ciphertext in one event field: no format change; the suites draft's
+  Security Considerations state that the binding and the match rule reject a relabeled envelope
 
-Rules it would add:
-- a channel profile's key source, when it is a profile, is one the sender implements
-- when the key source has the agility part, the channel records the suite that opened it; once
-  that suite is denied, a sender sends no memo on the channel and opens a new one under a suite it
-  does not deny. A memo names no KEM, so without this rule whoever breaks the opening's suite
-  later links every memo on the channel, past and future
-- a channel key is derived from the key source's inputs under its own label, so that disclosing
-  one payment's secret does not disclose the channel, as ERC-KKKK does
+## What stays open
 
-Wallet scenario 8 is a channel profile with an optional `ratchet` member: both sides replace the
-key at agreed points and erase the old one, which gives the forward secrecy that ERC-WWWW leaves
-out. Its payments make no announcement and are found by reading the balances of the next 20
-addresses, so its notification would be `none`, a kind the draft does not have.
-
-## 3. Options in a second registry slot
-
-Today `address` has one `where`. ERC-KKKK keeps a one-byte options entry under the ERC-6538 slot of
-`schemeId` 5, apart from ERC-8441's meta-address under `schemeId` 3, with bit 0 for the channel
-option and bit 1 for the blob option.
-
-Proposed change: an optional `options` member of `address`, with its own `where` and
-`authorization`, and its bits, each naming the part of the profile it enables. A rule for entries
-changed after the signature scheme that authorizes them breaks, as in ERC-KKKK's Section 2,
-item 7: a sender uses an option only if an entry it read before forgery became possible also set
-it. That rule and the suites draft's pause rule are the same idea, so the agility part's `pause`
-member and this one could share a text.
-
-## 4. Retention of a channel
-
-Proposed sentence for the draft's Retention section: a memo carries no ciphertext, but whoever
-later breaks the KEM of its channel's opening, from a copy of the opening kept while it was
-readable, links every memo on the channel and derives their secrets. A channel's retention is its
-key source's.
-
-## 5. Profiles to add
-
-- ERC-8441 (`schemeId` 3) can be described today: a profile with one KEM, a hybrid of ML-KEM-1024
-  and secp256k1 Diffie-Hellman whose combiner takes `ss_ec`, `ss_pq`, `epk`, `ct`, `viewing_pk_ec`
-  and `ek`
-- ERC-KKKK's blob form needs item 1
-- ERC-WWWW's memos need item 2, and ERC-KKKK's options item 3
-- wallet scenario 8 needs item 2 and a notification of kind `none`
-
-The Lean specification of the descriptor (`spec/descriptor/`) would take each change once its
-text is settled.
-
-## 6. Points the Lean specification and the kit found in the draft
-
-These are for the authors; the draft is not edited here. `spec/descriptor/README.md` lists the 16
-readings the Lean specification chose, and `checklist/README.md` ("Agility") how the kit maps each
-member of the agility part.
-
-Where the draft and `checklist/kitlib.py` disagree (record `2026-12-17-descriptor-lean.json`,
-kept outside its pass):
-- a commitment hash: the draft allows keccak256 and `kitlib.py` rejects it
-- a receiver's part: the draft marks its commitment optional and `kitlib.py` requires it
-- a size written `32.0`: the JSON Schema accepts it as an integer, and Section 1 rejects it
-
-Where the text leaves a choice open:
-- rule 3.2's "distinct fixed values": values that differ are not enough, since `0x01` and `0x0102`
-  both fit the bytes `0x0102`; Lean reads it as no value being a prefix of another, and under that
-  reading the wallet profile's meta-v2 and meta-v3 forms overlap (31 bytes read as either,
-  depending on the order of the forms)
-- rule 5.1 makes a receiver's part with an unlisted suite invalid, while Section 6 has a sender
-  skip an unlisted suite
-- Section 6 ignores `role`, so a sender may pick a `retired` suite, and `retired` has no stated
-  behavior
-- the `list` encoding fixes a one-byte id while `suite_id_bytes` may be 1 to 4
-- no validity rule ties the active suites to `max_active_suites`; only the kit's checklist rule
-  does
-- Section 4 does not say what a list decoder does with a reserved id: the suites draft and the
-  wallet reject the list, and Railgun's `decodeSuiteList` skips the entry
-- `experimental_ids` is a range given only in prose, and the rule against using it on a public
-  network cannot be checked from a profile
-- `mandatory_suites` says "supports" without saying whether that covers encapsulation and
-  decapsulation; the kit tests both
-- unlinkability is a property of a protocol, but a profile has no `claims`, so the kit's
-  unlinkability claims sit in the KEM descriptors, and the channel's unlinkability
-  (`UnlinkChannel.chan_unlinkability`) has no place in any descriptor
-
-Where the experiments' bytes and the profiles' text part (PLAN 12.3, record
-`2026-12-17-experiments-under-profiles.json`; `checklist/README.md`, "Experiments under profile
-ids"):
-- the wallet refuses meta-addresses that `wallet.json` allows: an empty suite list, a reserved id
-  (`0x00` or `0xff`) in a list, a suite id listed twice, a version 2 entry with no spending key,
-  and a spending key that is not a 33-byte compressed point on the curve. The checker reads such
-  bytes as valid under the profile, and skips a reserved id in a list as unknown
-- a sealed note shorter than the AEAD's 16-byte tag: test D posts 2-byte notes, and both the
-  wallet and the checker accept their framing, since the profile states no minimum length
-- Railgun's `annotationData` is encrypted under the sender's viewing key, not under a key from the
-  KEM, and `railgun.json` does not name it
-- a field of `bytes: "rest"` takes whatever follows, as `railgun.json`'s `engine_memo` and
-  `railgun-v1.json`'s `sealed_note` do. In `railgun.json` the whole envelope sits in one event
-  field, `memo`, so nothing pins its length to its suite: a `0xf2` (FrodoKEM-640) envelope from the
-  end-to-end run, relabeled `0xf1`, reads as a valid `0xf1` envelope, with the rest of the FrodoKEM
-  ciphertext taken as the engine's memo. In `wallet.json` the split between `ephemeralPubKey` and
-  `metadata` pins it, and scenario 4's copy relabeled `0x01` to `0x03` reads as invalid
-- Railgun's `decodeSuiteList` refuses an empty list and a suite id listed twice, and
-  `checklist/kitlib.py` decodes both
+- the wallet's scenario 8 still records its payments as gaps until its code names
+  `wallet-scenario8.json`, and no experiment here sends ERC-WWWW memos or ERC-BBBB's blob form
+- ERC-8441's two parameter sets share `schemeId` 3, and a reader tells their meta-addresses apart
+  by length alone
+- the retention rule of a channel is text, with no check and no vector
