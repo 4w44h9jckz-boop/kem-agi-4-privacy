@@ -16,26 +16,29 @@ since.
 | `2026-12-10-kem-constants.json` | `b538f3b` | the constants of the specifications recomputed from their definitions | C11 (S3) |
 | `2026-12-16-kem-differential-2.json` | `a2b30ea` | the wallet's KEMs against Go, BoringSSL and noble-post-quantum, and in process against SymCrypt, Jazzline and libcrux | C11, C12 |
 | `2026-12-16-wallet-suites-2.json` | `13ffd48` | suites `0x01` and `0x03` on kem-ct: correctness on 10,000 cases, sizes, timings | C1 |
-| `2026-12-17-wallet-cargo-test.json` | `b69026e` | the wallet's 50 tests, the conformance vectors, X-Wing's draft vectors and the WOTS+ signer among them | C3, C14 |
+| `2026-12-21-wallet-cargo-test.json` | `9144a57` | the wallet's 50 tests, the conformance vectors, X-Wing's draft vectors and the WOTS+ signer among them | C3, C14 |
 | `2026-12-16-vectors-regenerated.json` | `2d0b411` | the conformance vectors regenerated: only their `commit` field changed | C14 |
 | `2026-12-16-differential-trace.json` | `c3eeb13` | the wallet's protocol code against the Lean model's trace, on the toy suites | C14 (S8) |
-| `2026-12-17-erc-behaviour-tests.json` | `b69026e` | the draft's behavior tests on the test chain, E with a secp256k1 and a WOTS+ validator | C3, C14 |
-| `2026-12-17-wallet-scenarios.json` | `b69026e` | the swap scenarios on the test chain | C3 |
-| `2026-12-17-e2e.json` | `b69026e` | the end-to-end run on the test chain | C14 |
+| `2026-12-21-erc-behaviour-tests.json` | `4a307a8` | the draft's behavior tests on the test chain, E with a secp256k1 and a WOTS+ validator | C3, C14 |
+| `2026-12-21-wallet-scenarios.json` | `4a307a8` | the swap scenarios on the test chain | C3 |
+| `2026-12-21-e2e.json` | `4a307a8` | the end-to-end run on the test chain | C14 |
 
 ## The wallet's records on kem-ct
 
 We re-ran the wallet's records and `cargo test` in `wallet/` on kem-ct after suites `0x01` and
 `0x03` moved to it (`c233c93`) and `1592a91`, `2f5b88c` and `c722a44` changed
 `spec/kem/rust/src/lib.rs`. The first run was at `c3eeb13` (the `2026-12-16` records without a
-suffix), and the second later the same day: `2026-12-16-kem-differential-2.json` at
-`a2b30ea`, `2026-12-16-vectors-regenerated.json` at `2d0b411` and
-`2026-12-16-wallet-suites-2.json` at `13ffd48`, each from a clean worktree. The scenarios, the
-behavior tests, the end-to-end run and `cargo test` ran again at `b69026e` on 2026-12-17
-(`2026-12-17-wallet-scenarios.json`, `2026-12-17-erc-behaviour-tests.json`,
-`2026-12-17-e2e.json`, `2026-12-17-wallet-cargo-test.json`), when they began to list the bytes
-they send for `checklist/experiments/check.py`, with the same checks and tests. The differential
-trace is still the one at `c3eeb13`. Every check and test in these records passed.
+suffix), and the second later the same day: `2026-12-16-kem-differential-2.json` at `a2b30ea`,
+`2026-12-16-vectors-regenerated.json` at `2d0b411` and `2026-12-16-wallet-suites-2.json` at
+`13ffd48`, each from a clean worktree. The scenarios, the behavior tests, the end-to-end run and
+`cargo test` ran again at `b69026e` on 2026-12-17 (the `2026-12-17` records of those names), when
+they began to list the bytes they send for `checklist/experiments/check.py`, with the same checks
+and tests. They ran again on 2026-12-21, after the delivery profiles' ids changed with the
+descriptor draft's format and test D of the behavior tests named its crafted note invalid: the
+scenarios, the behavior tests and the end-to-end run at `4a307a8` and `cargo test` at `9144a57` (the
+`2026-12-21` records), with the same checks and tests; gas differs from the earlier runs by tens of
+units, since the keys and ciphertexts in the calldata are random. The differential trace is still
+the one at `c3eeb13`. Every check and test in these records passed.
 The earlier records stay in `bench/results/`, and `wallet/README.md` lists them.
 
 ## Re-running
