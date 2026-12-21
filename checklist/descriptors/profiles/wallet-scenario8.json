@@ -1,0 +1,65 @@
+{
+  "descriptor": "delivery-profile/v1",
+  "profile": {
+    "name": "Payments on a shared seed, the wallet's scenario 8",
+    "specification": "wallet/src/bin/scenarios.rs, scenario 8 (POST.md, 'When no PKE is left'; background/pq-privacy-kit.md, 'Pairwise seeds')",
+    "notification": [
+      {
+        "part": "payment",
+        "channel": "transaction-calldata",
+        "where": "the transaction that pays the one-time address",
+        "fields": {
+          "to": "the one-time address",
+          "value": "the payment",
+          "input": "sealed_memo (empty when the payment has no memo)"
+        }
+      }
+    ],
+    "envelope": {
+      "fields": [
+        {
+          "name": "sealed_memo",
+          "bytes": "rest",
+          "min": 16,
+          "allow_empty": true
+        }
+      ]
+    },
+    "derivation": {
+      "from": "the current seed k_AB and the counter i",
+      "tweak": "t_i = PRF(k_AB, 'tweak', i) as a big-endian integer, used only if it is in (0, n) and never reduced",
+      "note_key": "PRF(k_AB, 'memo', i)"
+    },
+    "note_encryption": {
+      "aead": "ChaCha20-Poly1305 (RFC 8439)",
+      "nonce": "12 zero bytes; each memo key seals one memo",
+      "associated_data": "bind",
+      "bind": "the 20-byte one-time address"
+    },
+    "one_time_address": {
+      "form": "address(spend_pk + t_i * G): the Ethereum address of the receiver's spending key tweaked by t_i, which only the receiver can spend"
+    },
+    "match": "the receiver derives the addresses of counters 0 to 19 under its current seed, skipping the counters it has found, and takes an address with a nonzero balance as a payment; the memo, if any, is the calldata of the transaction that paid it",
+    "channel": {
+      "key_source": {
+        "text": "a 32-byte seed k_AB that the sender and the receiver share once, before the first payment, with the receiver's secp256k1 spending public key; how they share it is outside this profile"
+      },
+      "payment_secret": "t_i = PRF(k_AB, 'tweak', i), where PRF(k, label, i) = SHAKE256(k || u8(len(label)) || label || u64be(i)), 32 bytes; the counter is u64be",
+      "first_counter": 0,
+      "counter_rule": "under each seed the counters start at 0 and the sender uses each at most once, in increasing order, within the receiver's window; the scenario pays at counters 0 and 7, ratchets, then pays at 0 and 19",
+      "window": 20,
+      "requirements": {
+        "same_inputs": "both sides hold the same seed k_AB and the receiver's spending public key from the one sharing",
+        "secrecy": "only the two parties hold k_AB, and the sender cannot spend: an address's key is spend_sk + t_i, which needs the receiver's spending key; against which adversaries k_AB stays secret depends on how it was shared, which this profile does not state",
+        "independence": "a seed serves one channel in one direction and is derived from no other secret the parties use; a payment's tweak and memo key are outputs of the PRF under different labels",
+        "consent": "the receiver agrees to scan the channel when the seed is shared",
+        "recovery": "the receiver needs its spending key, the current seed and the chain: it scans the window under the current seed; payments under an erased seed are not found from the current one"
+      },
+      "ratchet": "after every two payments, the number both sides agreed when the seed was shared, both replace k_AB with SHA3-256('pqsap/no-pke/ratchet' || k_AB) and restart the counter at 0; the receiver erases the old seed once every payment found under it is swept"
+    }
+  },
+  "notes": [
+    "The wallet's scenario 8 still records its payments as gaps (wallet/src/bin/scenarios.rs, NO_KEM) until it names this profile.",
+    "Nothing is announced or registered: the profile has no address and no KEM, and the payment's own transaction is the notification. The sealed memo is the transaction's whole input, 16 bytes longer than the memo, or empty when there is none."
+  ]
+}

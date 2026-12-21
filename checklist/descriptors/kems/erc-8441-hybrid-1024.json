@@ -1,0 +1,63 @@
+{
+  "descriptor": "kem/v1",
+  "kem": {
+    "name": "ERC-8441 hybrid (secp256k1 ECDH + ML-KEM-1024)",
+    "specification": "ERC-KKKK (spec/ERC-KKKK-erc8441-channels.md, Sections 3 to 6) and ERC-BBBB (spec/ERC-BBBB-erc8441-blobs.md, Section 1) in 4w44h9jckz-boop/pq-stealth-scheme5-public at eae09a9, which apply ERC-8441 at parameter set ML-KEM-1024: schemeId 3's announcement KEM, secp256k1 ECDH with ML-KEM-1024; pk = viewing_pk_ec || ek, ct = epk || ct, the calldata form's ephemeralPubKey",
+    "kind": "hybrid",
+    "post_quantum": true,
+    "level": 5,
+    "components": [
+      {
+        "name": "secp256k1 ECDH",
+        "id": "0x9054a54cce14f8618dbbb9d15f4b612826fe074efc832bc768fa9c57dde0e755"
+      },
+      {
+        "name": "ML-KEM-1024",
+        "id": "0xb703d33c06640f81ee8c06ab4527f986d769e3222ce731a82c34ae04223aed45"
+      }
+    ],
+    "combiner": "hybrid_combine('pq-stealth/hybrid-payment/v1', ss_ec, ss_pq, epk, ct, viewing_pk_ec, ek) = SHA3-256(DS || ss_ec || ss_pq || epk || ct || viewing_pk_ec || ek), with DS the 28 ASCII bytes 'pq-stealth/hybrid-payment/v1', ss_ec the 32-byte x-coordinate, epk and viewing_pk_ec compressed, ct the 1568-byte ML-KEM ciphertext and ek the 1568-byte encapsulation key as registered; the full 32-byte digest (ERC-KKKK Section 4, as ERC-8441 Section 1.1)",
+    "layout": {
+      "pk": "concatenation",
+      "ct": "concatenation",
+      "sk": "viewing_ec(32) || d(32) || z(32), the tracking key; dk is expanded from (d, z) (ERC-KKKK Section 3, as ERC-8441 Section 2.1)"
+    },
+    "sizes": {
+      "pk": 1601,
+      "sk": 96,
+      "ct": 1601,
+      "ss": 32
+    },
+    "seeded_inputs": {
+      "keygen": {
+        "bytes": 96,
+        "form": "viewing_ec_seed(32) || d(32) || z(32), the last 96 bytes of the 128-byte key generation seed, whose first 32 are the spending key's; key generation fails if viewing_ec_seed is not a valid scalar (ERC-KKKK Section 3, as ERC-8441 Section 2.1)"
+      },
+      "encaps": {
+        "bytes": 64,
+        "form": "esk(32), drawn again while it is not a valid scalar, then m(32) as ML-KEM.Encaps_internal takes it, which the test vectors fix (ERC-8441 Sections 2.4 and Test Cases)"
+      }
+    },
+    "input_checks": [
+      "viewing_pk_ec and epk: tag 0x02 or 0x03 and a point on secp256k1 (ERC-8441 Sections 2.2 and 2.7)",
+      "ek: FIPS 203 Section 7.2 encapsulation key check before its first use (ERC-8441 Section 2.2)",
+      "ct: the announcement's ephemeralPubKey is exactly 1601 bytes, which fixes the ML-KEM ciphertext at 1568 bytes (ERC-BBBB Sections 1 and 8, as ERC-8441 Section 3)"
+    ]
+  },
+  "claims": [
+    {
+      "property": "IND-CCA",
+      "model": "random oracle (the combiner's hash)",
+      "status": "cited",
+      "source": "ERC-KKKK Section 4 (4w44h9jckz-boop/pq-stealth-scheme5-public at eae09a9), as ERC-8441 Section 1.1: with the hash modelled as a random oracle, hashing both shared secrets with both ciphertexts gives a KEM that is IND-CCA if either component KEM is. ML-KEM-1024's IND-CCA is cited in ml-kem-1024.json"
+    },
+    {
+      "property": "ANO-CCA",
+      "status": "open",
+      "source": "ERC-KKKK, Security Considerations (4w44h9jckz-boop/pq-stealth-scheme5-public at eae09a9): it assumes that ML-KEM-1024 is ANO-CCA, as ERC-8441 does for ML-KEM-768 and for the reasons it gives. No proof for the hybrid is cited or given here"
+    }
+  ],
+  "notes": [
+    "The meta-address the drafts register under schemeId 3 is spending_pk(33) || viewing_pk_ec(33) || ek(1568), 1634 bytes. The drafts apply ERC-8441 at ML-KEM-1024, while this repository's copy of ERC-8441 is at ML-KEM-768 (erc-8441-hybrid-768.json)."
+  ]
+}

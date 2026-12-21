@@ -1,0 +1,45 @@
+{
+  "descriptor": "kem/v1",
+  "kem": {
+    "name": "secp256k1 ECDH",
+    "specification": "erc/eip-8441.md (ERC-8441 as copied from ethereum/ERCs at b336f7b), Sections 1, 2.1 and 2.4: the ECDH half of schemeId 3 as a KEM. The secret key is the viewing scalar viewing_ec, a valid scalar (0 < k < n); pk = viewing_pk_ec = viewing_ec * G and ct = epk = esk * G, both SEC1 compressed; ss = ECDH(esk, viewing_pk_ec).x, the 32-byte big-endian x-coordinate of esk * viewing_pk_ec",
+    "kind": "primitive",
+    "post_quantum": false,
+    "level": null,
+    "sizes": {
+      "pk": 33,
+      "sk": 32,
+      "ct": 33,
+      "ss": 32
+    },
+    "seeded_inputs": {
+      "keygen": {
+        "bytes": 32,
+        "form": "viewing_ec_seed, which is the viewing scalar; key generation fails if it is not a valid scalar (ERC-8441 Section 2.1)"
+      },
+      "encaps": {
+        "bytes": 32,
+        "form": "esk; 32 bytes that are not a valid scalar are discarded and drawn again (ERC-8441 Section 2.4)"
+      }
+    },
+    "input_checks": [
+      "pk and ct: tag 0x02 or 0x03 and a point on secp256k1, and no other SEC1 form (ERC-8441 Sections 2.2 and 2.7)",
+      "sk and esk: a valid scalar, 0 < k < n (ERC-8441 Sections 1 and 2.1)"
+    ]
+  },
+  "claims": [
+    {
+      "property": "IND-CCA",
+      "status": "open",
+      "source": "ERC-8441 states no IND-CCA property of its ECDH half alone. Its Section 1.1 states that the hybrid, with the hash a random oracle, is IND-CCA if either component KEM is, and its Security Considerations state that a quantum adversary computes ss_ec for every announcement"
+    },
+    {
+      "property": "ciphertext independent of the receiver's key",
+      "status": "cited",
+      "source": "ERC-8441, Security Considerations (KEM anonymity is assumed): epk is independent of the recipient's keys"
+    }
+  ],
+  "notes": [
+    "A component of the ERC-8441 hybrids (erc-8441-hybrid-768.json, erc-8441-hybrid-1024.json). Its shared secret is the raw x-coordinate, which ERC-8441 uses only as an input to the hybrid combiner."
+  ]
+}
