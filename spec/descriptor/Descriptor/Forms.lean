@@ -463,7 +463,7 @@ theorem decodeForm_sound (c : Ctx) (fs : List AddrField) (b : Bytes) (vs : List 
     simpa using this
   · cases h
 
-/-! ## Leading values and the decoder (rule 3.2) -/
+/-! ## Leading values and the decoder (rule A5) -/
 
 /-- The fixed bytes a form starts with: its first field's `value`, or the commitment's `value`
 when its first field is a `commitment` field and the profile has a commitment (`cv`). -/
@@ -679,7 +679,7 @@ theorem decodeAddress_perm (c : Ctx) (forms forms' : List Form) (hp : forms.Perm
 theorem incomparable_single (x y : UInt8) (h : x ≠ y) : Incomparable [x] [y] := by
   simp [Incomparable, h, Ne.symm h]
 
-/-! ## Rule 3.2's separation, as a check -/
+/-! ## Rule A5's separation, as a check -/
 
 def incomparableB (u v : Bytes) : Bool := !(v.take u.length == u) && !(u.take v.length == v)
 

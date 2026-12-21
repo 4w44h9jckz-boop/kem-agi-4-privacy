@@ -1,10 +1,10 @@
 import Lake
 open Lake DSL
 
-/-! A Lean specification of the delivery descriptor draft (erc/erc-delivery-descriptor.md): its
-three formats, the rules of its Sections 1 to 5 as decidable checks, the address forms, the
-envelope, the receiver's part and the sender's choice of Section 6, the ids (RFC 8785 and
-keccak256) and the KEM descriptors' sizes. Lean core only, the suites draft's model in `spec/lean`
+/-! A Lean specification of the delivery descriptor draft (erc/erc-delivery-descriptor.md) and of
+the agility part the suites draft defines: the three formats, the rules A1 to A11 and B1 to B6 as
+decidable checks, the address forms, the envelope, the receiver's part and the sender's choice,
+the ids (RFC 8785 and keccak256) and the KEM descriptors' sizes. Lean core only, the suites draft's model in `spec/lean`
 by path, and the KEM specifications of `spec/kem` (keccak256 and the sizes) by path. -/
 package descriptor where
   -- An unknown name is an error, not a new implicit argument.
@@ -24,7 +24,7 @@ lean_lib Checks where
   globs := #[.submodules `DescriptorChecks]
   leanOptions := #[⟨`warningAsError, true⟩]
 
-/-- Reads the draft's vectors and the kit's descriptors, runs the checks, prints verdicts as
+/-- Reads both vectors files and the kit's descriptors, runs the checks, prints the results as
 JSON. `differential.py` compares them with `checklist/kitlib.py`. -/
 @[default_target]
 lean_exe differential where

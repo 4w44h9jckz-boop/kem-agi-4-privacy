@@ -282,8 +282,8 @@ structure Experimental where
   deriving DecidableEq, Repr
 
 /-- The agility part, which the suites draft defines as an extension member of a profile.
-`binding` and `unknownSuite` are required by the schema and by rule 4.5; they are `Option` here
-so that rule 4.5 states them. -/
+`binding` and `unknownSuite` are required by the schema and by `rule45`; they are `Option` here
+so that `rule45` states them. -/
 structure Agility where
   suiteIdBytes : Nat
   reservedIds : List Bytes
@@ -348,6 +348,9 @@ structure Part where
   spending : Option (List (Prod Bytes Bytes))
   fields : Option (List (Prod String Bytes))
   commitment : Option Bytes
+  /-- The names of members neither the base draft nor the agility part defines; the schema
+  allows them and the rules reject them. -/
+  otherMembers : List String
   deriving DecidableEq, Repr
 
 /-! ## KEM descriptors by id -/

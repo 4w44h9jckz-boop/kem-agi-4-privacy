@@ -1,5 +1,5 @@
 /-
-Descriptor/Examples.lean -- rule 3.2 on the kit's profiles.
+Descriptor/Examples.lean -- rule A5 on the kit's profiles.
 
 The address forms of `checklist/descriptors/profiles/wallet.json` and `railgun.json`, and what
 a reader checks while decoding under the wallet profile, written here as Lean values (the

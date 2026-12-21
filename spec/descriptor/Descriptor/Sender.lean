@@ -16,7 +16,7 @@ it read before that point also set it, or it authenticated the change by other m
 Proved here:
   * `pick` returns the first qualifying entry (`pick_first`), none if and only if no entry
     qualifies (`pick_none_iff`), never a denied suite (`pick_not_denied`), and, with distinct
-    suite ids (rule 4.2), never a retired suite (`pick_not_retired`);
+    suite ids (`rule42`), never a retired suite (`pick_not_retired`);
   * a sender that uses an option has read the bit set, and after a possible forgery had read it
     set before or authenticated the change (`optionAllows_sound`);
   * on the same inputs it equals `chooseSuite` of spec/lean's Lists.lean (`pick_eq_chooseSuite`).
@@ -100,7 +100,7 @@ theorem suite_eq_of_id (l : List Suite) (hnd : (l.map (·.id)).Nodup) (s t : Sui
     · exact absurd ⟨s, hs, h⟩ hnd.1
     · exact ih hnd.2 hs ht
 
-/-- With distinct suite ids (rule 4.2), the suite picked is not `retired`. -/
+/-- With distinct suite ids (`rule42`), the suite picked is not `retired`. -/
 theorem pick_not_retired (a : Agility) (hnd : (a.suites.map (·.id)).Nodup) (w : Policy)
     (l : List (Prod Bytes Bytes)) (e : Prod Bytes Bytes) (h : pick a w l = some e) (s : Suite)
     (hs : s ∈ a.suites) (hid : s.id = e.1) : s.role ≠ .retired := by
@@ -278,7 +278,7 @@ theorem senderChoice_sound (H : HashFn) (al : Alias) (c : Ctx) (ad : Address) (p
     (delivered : Option Bytes) (part : Part) (a : Agility) (w : Policy) (e : Prod Bytes Bytes)
     (h : senderChoice H al c ad pid published delivered part a w = some e) :
     exists k l, usePart H al c ad pid published delivered part = some k /\ k.suites = some l /\
-      part.suites = some l /\ pick a w l = some e := by
+      part.suites.getD [] = l /\ pick a w l = some e := by
   unfold senderChoice at h
   rw [Option.bind_eq_some_iff] at h
   obtain ⟨k, hk, hl⟩ := h
@@ -286,6 +286,6 @@ theorem senderChoice_sound (H : HashFn) (al : Alias) (c : Ctx) (ad : Address) (p
   obtain ⟨l, hkl, hp⟩ := hl
   obtain ⟨_, hag, _⟩ := usePart_sound H al c ad pid published delivered part k hk
   have := ((agrees_iff part k).mp hag).1
-  exact ⟨k, l, hk, hkl, by rw [this, hkl], hp⟩
+  exact ⟨k, l, hk, hkl, this l hkl, hp⟩
 
 end Descriptor

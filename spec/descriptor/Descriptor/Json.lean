@@ -6,14 +6,17 @@ member: no number written with a fraction or an exponent, even when its value is
 (`32.0`, `3.2e1`), every integer in `[0, 2^53)`, every member name ASCII. Core's parser reads
 `3.2e1` as the integer 32 and forgets how it was written, so `parse` is core's parser with
 another number reader (`numToken`): a number written with a fraction or an exponent keeps its
-value and gets a nonzero exponent, which `section1` rejects. A negative zero is the integer 0,
-as in Python's `json`.
+value and gets a nonzero exponent, which `section1` rejects. A number is decimal digits only:
+the parser rejects a sign, `-0` included. It also rejects a `\u` escape of a lone surrogate, which
+I-JSON excludes and core's parser would read as U+FFFD.
 
 The readers check each member's JSON type, the required members, the enumerations and the byte
 strings' form (`0x` and lowercase hex, two digits per byte), and reject a member the format does
 not define. A profile's member that the base draft does not define is read as an extension
-member if it is an object (`agility`, which this reader implements, or another, which rule 3.0
-rejects). The parser rejects a duplicate member name, as I-JSON requires.
+member if it is an object (`agility`, which this reader implements, or another, which rule A2
+rejects). A receiver's part may carry members the base draft and the agility part do not define,
+as its schema allows, and rule A2 rejects them. The parser rejects a duplicate member name, as
+I-JSON requires.
 
 This module is the executable's input side; no theorem depends on it.
 -/
@@ -32,10 +35,11 @@ section Parser
 
 open Std.Internal.Parsec Std.Internal.Parsec.String
 
-/-- A number. One written with a fraction or an exponent keeps its value, with an exponent of
-at least 1 (`32.0` and `3.2e1` are both `320 * 10^-1`). -/
+/-- A number, without a sign. One written with a fraction or an exponent keeps its value, with
+an exponent of at least 1 (`32.0` and `3.2e1` are both `320 * 10^-1`). -/
 def numToken : Parser JsonNumber := do
   let sign ← Lean.Json.Parser.numSign
+  if sign == -1 then fail "a number with a sign"
   let whole ← Lean.Json.Parser.nat
   let mut res : JsonNumber := JsonNumber.fromInt (sign * whole)
   let mut written := false
@@ -140,9 +144,38 @@ mutual
 
 end
 
-/-- A JSON text, surrounded by optional whitespace. -/
+/-- The value of four hexadecimal digits. -/
+def hex4 (cs : List Char) : Option Nat :=
+  cs.foldlM (fun acc c =>
+    if '0' <= c && c <= '9' then some (16 * acc + (c.toNat - '0'.toNat))
+    else if 'a' <= c && c <= 'f' then some (16 * acc + (c.toNat - 'a'.toNat + 10))
+    else if 'A' <= c && c <= 'F' then some (16 * acc + (c.toNat - 'A'.toNat + 10))
+    else none) 0
+
+/-- I-JSON (RFC 7493, Section 2.1): a `\u` escape of a surrogate is a high surrogate followed by
+an escaped low one. Core's parser reads a lone surrogate as U+FFFD; this scan of the text's
+escapes rejects it first. A backslash appears only inside a string of a JSON text. -/
+partial def surrogatesPaired : List Char -> Bool
+  | [] => true
+  | '\\' :: 'u' :: a :: b :: c :: d :: rest =>
+    match hex4 [a, b, c, d] with
+    | none => surrogatesPaired rest
+    | some v =>
+      if 0xD800 <= v && v < 0xDC00 then
+        match rest with
+        | '\\' :: 'u' :: e :: f :: g :: h :: rest' =>
+          match hex4 [e, f, g, h] with
+          | some x => 0xDC00 <= x && x < 0xE000 && surrogatesPaired rest'
+          | none => false
+        | _ => false
+      else !(0xDC00 <= v && v < 0xE000) && surrogatesPaired rest
+  | '\\' :: _ :: rest => surrogatesPaired rest
+  | _ :: rest => surrogatesPaired rest
+
+/-- A JSON text, surrounded by optional whitespace, with no lone surrogate escape. -/
 def parse (s : String) : Except String Json :=
-  Parser.run (do ws; let res ← anyCore; eof; return res) s
+  if surrogatesPaired s.toList then Parser.run (do ws; let res ← anyCore; eof; return res) s
+  else .error "a \\u escape of a lone surrogate (I-JSON)"
 
 end Parser
 
@@ -535,16 +568,22 @@ def entry (ctx : String) (j : Json) : R (Prod Bytes Bytes) := do
   let j ← obj ctx ["id", "pk"] j
   pure (← bytes s!"{ctx}/id" (← req ctx j "id"), ← bytes s!"{ctx}/pk" (← req ctx j "pk"))
 
+/-- The members of `receiver` the base draft defines, with the agility part's `suites`. -/
+def partMembers : List String := ["profile", "suites", "kem_pk", "spending", "fields", "commitment"]
+
 def partDoc (j : Json) : R Part := do
   let j ← obj "(root)" ["descriptor", "receiver"] j
   format "(root)" j "receiver/v1"
-  let r ← obj "receiver" ["profile", "suites", "kem_pk", "spending", "fields", "commitment"]
-    (← req "(root)" j "receiver")
+  let r ← req "(root)" j "receiver"
+  let names ← match r with
+    | .obj kvs => pure (kvs.toList.map (·.1))
+    | _ => throw "receiver: not an object"
   pure { profile := ← bytes "receiver/profile" (← req "receiver" r "profile")
          suites := ← opt r "suites" (arr "receiver/suites" entry)
          kemPk := ← opt r "kem_pk" (bytes "receiver/kem_pk")
          spending := ← opt r "spending" (arr "receiver/spending" entry)
          fields := ← opt r "fields" (bytesMap "receiver/fields")
-         commitment := ← opt r "commitment" (bytes "receiver/commitment") }
+         commitment := ← opt r "commitment" (bytes "receiver/commitment")
+         otherMembers := names.filter (fun n => !partMembers.contains n) }
 
 end Descriptor.Read

@@ -1,28 +1,30 @@
 /-
-Descriptor/Envelope.lean -- the envelope (draft Section 3, `envelope`, and rule 4.1).
+Descriptor/Envelope.lean -- the envelope (rule A4, and the agility part's first field).
 
 An envelope is the bytes the sender produces: the profile's fields in order, each of a fixed
 length, of a ciphertext length `ct`, or `rest`. A field of length `ct` with a `component` is that
 component's ciphertext; without one, it is the ciphertext of the KEM whose key the receiver
-lists. With more than one notification part, each part carries its own fields, and `split`
-applies to the fields and bytes of one part (`Profile.fieldsIn`). A `rest` field takes the bytes
-that remain in its part; with `min` and `allow_empty` it is empty (if `allow_empty`) or at least
-`min` bytes long (`restOk`).
+lists. With more than one notification part, each part carries its own fields, `split` applies
+to the fields and bytes of one part (`Profile.fieldsIn`), and `readParts` splits each part's
+bytes in the notification's order. A `rest` field takes the bytes that remain in its part; it is
+at least `min` bytes long (0 without `min`), or empty with `allow_empty` (`restOk`).
 
 Proved here:
   * an envelope splits into the profile's fields and joins back to the same bytes
     (`split_sound`), and fields of the right lengths, with a rest that meets its `min` and
     `allow_empty`, join to bytes that split back into them (`split_join`); a split's rest meets
-    them (`split_rest`), so a rest shorter than `min`, or empty without `allow_empty`, is
-    rejected (`split_rest_short`, `split_rest_empty`);
-  * under rule 4.1 the first field is the suite id, `suite_id_bytes` long
+    them (`split_rest`), so a rest shorter than `min`, and an empty rest with a positive `min`
+    and without `allow_empty`, are rejected (`restOk_short`, `restOk_empty`), while without
+    `min` any rest passes (`restOk_no_min`);
+  * under the agility part's `rule41` the first field is the suite id, `suite_id_bytes` long
     (`split_first_suite_id`), and with the ciphertext as one field `kem_ct`, that field has
     length `ct` (`split_kem_ct`);
   * reading an envelope under the agility part takes the suite from its first bytes and splits
     with that suite's `ct`, so `kem_ct` has the chosen suite's ciphertext length
     (`readEnvelope_sound`); an envelope a sender writes for a listed suite reads back as that
-    suite and its fields (`readEnvelope_join`, which needs rule 4.2's distinct ids); an envelope
-    whose suite id the profile does not list is skipped (`readEnvelope_unknown`).
+    suite and its fields (`readEnvelope_join`, which needs `rule42`'s distinct ids); an envelope
+    whose suite id the profile does not list is skipped (`readEnvelope_unknown`);
+  * with one part, reading the envelope from its parts is splitting its bytes (`readParts_one`).
 -/
 import Descriptor.Rules
 
@@ -36,10 +38,10 @@ def lenOf (ct : Option String -> Nat) (f : EnvField) : Option Nat :=
   | .ct => some (ct f.component)
   | .rest => none
 
-/-- A `rest` field's bytes: empty only if `allow_empty` (or, without it, if `min` is absent),
-and otherwise at least `min` bytes. -/
+/-- A `rest` field's bytes: at least `min` bytes (`min` is 0 when absent), or empty with
+`allow_empty`. -/
 def restOk (f : EnvField) (x : Bytes) : Bool :=
-  if x.isEmpty then f.allowEmpty.getD (f.min.getD 0 == 0) else decide (f.min.getD 0 <= x.length)
+  decide (f.min.getD 0 <= x.length) || (x.isEmpty && f.allowEmpty == some true)
 
 /-- Splits an envelope into the profile's fields. `rest` takes what remains, must be the last
 field and meets its `min` and `allow_empty`; without `rest`, no byte may remain. -/
@@ -200,15 +202,15 @@ theorem restOk_short (f : EnvField) (m : Nat) (hm : f.min = some m) (x : Bytes) 
     simp [restOk, hm]
     omega
 
-/-- A rest field with `allow_empty = false` takes no empty rest, and one with `min = m > 0` and
-no `allow_empty` neither. -/
-theorem restOk_empty (f : EnvField)
-    (h : f.allowEmpty = some false \/ (f.allowEmpty = none /\ exists m, f.min = some m /\ 0 < m)) :
-    restOk f [] = false := by
-  rcases h with h | ⟨h, m, hm, hpos⟩
-  · simp [restOk, h]
-  · simp [restOk, h, hm]
-    omega
+/-- A rest field with `min = m > 0` and without `allow_empty: true` takes no empty rest. -/
+theorem restOk_empty (f : EnvField) (m : Nat) (hm : f.min = some m) (hpos : 0 < m)
+    (ha : f.allowEmpty ≠ some true) : restOk f [] = false := by
+  simp [restOk, hm, ha]
+  omega
+
+/-- A rest field without `min` takes any rest, the empty one included. -/
+theorem restOk_no_min (f : EnvField) (hm : f.min = none) (x : Bytes) : restOk f x = true := by
+  simp [restOk, hm]
 
 /-- A sealed note's rest under `min: 16, allow_empty: true`: empty, or at least 16 bytes. -/
 theorem restOk_sealed (f : EnvField) (hm : f.min = some 16) (ha : f.allowEmpty = some true)
@@ -219,7 +221,7 @@ theorem restOk_sealed (f : EnvField) (hm : f.min = some 16) (ha : f.allowEmpty =
 
 /-! ## Under the agility part -/
 
-/-- Rule 4.1 holds: the envelope's first field is the suite id, of `suite_id_bytes` bytes,
+/-- `rule41` holds: the envelope's first field is the suite id, of `suite_id_bytes` bytes,
 and the envelope is the suite id followed by the other fields. -/
 theorem split_first_suite_id (p : Profile) (a : Agility) (h41 : rule41 p a = true)
     (ct : Option String -> Nat) (b : Bytes) (ps : List (Prod String Bytes))
@@ -333,7 +335,7 @@ theorem find_suite_by_id (suites : List Suite) (hnd : (suites.map (·.id)).Nodup
       exact ih hnd' hs
 
 /-- An envelope a sender writes for a listed suite (its fields of the suite's lengths, the
-suite id first) reads back as that suite and those fields. Rule 4.2's distinct ids make the
+suite id first) reads back as that suite and those fields. `rule42`'s distinct ids make the
 suite id name one suite. -/
 theorem readEnvelope_join (reg : Registry) (p : Profile) (a : Agility) (h42 : rule42 a = true)
     (s : Suite) (hs : s ∈ a.suites) (c : Option String -> Nat) (hc : suiteCtFn reg s = some c)
@@ -360,5 +362,33 @@ theorem readEnvelope_unknown (reg : Registry) (p : Profile) (a : Agility) (b : B
     intro s hs
     simp [h s hs]
   simp [readEnvelope, this]
+
+/-! ## Under `kem` and `channel`, over the notification's parts -/
+
+/-- The ciphertext lengths under `kem`: the KEM's, or the named component's. -/
+def kemCtFn (reg : Registry) (id : Bytes) : Option (Option String -> Nat) :=
+  (reg.lookup id).map (fun k c => match c with
+    | none => k.sizes.ct
+    | some n => (((k.componentList.find? (·.name == n)).bind (fun c => reg.lookup c.id)).map
+        (·.sizes.ct)).getD 0)
+
+/-- Reads an envelope from each part's bytes (`none` names the one part of a one-part
+notification): in the notification's order, each part's fields split from its bytes. A part that
+carries fields must be given. -/
+def readParts (ct : Option String -> Nat) (p : Profile) (data : List (Prod (Option String) Bytes)) :
+    Option (List (Prod String Bytes)) :=
+  p.partKeys.foldlM (fun acc k =>
+    if (p.fieldsIn k).isEmpty then some acc
+    else match data.lookup k with
+      | none => none
+      | some b => (split ct (p.fieldsIn k) b).map (acc ++ ·)) []
+
+/-- With one part, reading the parts is splitting the envelope. -/
+theorem readParts_one (ct : Option String -> Nat) (p : Profile) (h : p.notification.length <= 1)
+    (hf : (p.fieldsIn none).isEmpty = false) (b : Bytes) :
+    readParts ct p [(none, b)] = split ct (p.fieldsIn none) b := by
+  simp only [readParts, Profile.partKeys, h, ite_true, List.foldlM, hf, Bool.false_eq_true,
+    ite_false, List.lookup, beq_self_eq_true]
+  cases hs : split ct (p.fieldsIn none) b <;> simp
 
 end Descriptor

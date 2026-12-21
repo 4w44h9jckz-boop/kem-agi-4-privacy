@@ -1,29 +1,30 @@
 /-
-Descriptor/Receiver.lean -- the receiver's part (draft Section 5) and Section 6's steps 1 and 2.
+Descriptor/Receiver.lean -- the receiver's part, its rules, and the sender's first steps.
 
 A receiver's bytes decode under the profile's forms (Descriptor/Forms.lean) to named values. The
 draft gives four names a meaning in every profile: `suites` (the receiver's suite list),
-`spending` (its spending keys), `kem_pk` (the key of a one-KEM profile) and `commitment`. Every
-other `bytes` field is one of the receiver's `fields`. `keysOf` reads the values this way.
+`spending` (its spending keys), `kem_pk` (the key of a one-KEM profile) and `commitment`.
+`keysOf` reads the values this way, and keeps every `bytes` field by its name.
 
-The draft has no way to say that a `bytes` field is a spending key under a given spending
-scheme, as the suites draft's meta-address version 1 carries `spend_pk` for scheme `0x01`.
-`checklist/kitlib.py` reads a field named `spend_pk` as the spending list `[(0x01, spend_pk)]`,
-and the vectors' receiver's parts follow it. `keysOf` takes this reading as a parameter
-(`Alias`): `noAlias` is the draft as written, `kitAlias` is kitlib's.
+A field named `spend_pk` (the suites draft's meta-address version 1) counts as the spending list
+`[(0x01, spend_pk)]`, as `checklist/kitlib.py` reads it and the vectors' receiver's parts follow.
+`keysOf` takes this reading as a parameter (`Alias`): `kitAlias` is it, and `noAlias` reads no
+`bytes` field as a spending key.
 
 The commitment's hash is a parameter (`HashFn`) of the theorems; `hashOf` computes the three
 hashes the draft names (SHA3-256 and keccak256 with spec/kem's Keccak, SHA-256 from
 `Descriptor/Sha256.lean`), and the executable uses it.
 
 A receiver's part is defined for profiles under `kem` or an extension (here `agility`), and a
-channel profile has none. It carries a `commitment` if and only if the profile's address has
-one, and it is the construction over the receiver's bytes under a form `over` names (`rule53`).
-Under the agility part a part may list a suite id the profile does not list (its key is opaque
-bytes, and a sender skips it), and no reserved id (`rule51`).
+channel profile has none (rule A6). Its members are the base draft's and the extension's (A2).
+It carries a `commitment` if and only if the profile's address has one (A9): over a form the
+commitment is over, the construction over the receiver's bytes; over another form, the bytes'
+own `commitment` field. Under the agility part a part may list a suite id the profile does not
+list (its key is opaque bytes, and a sender skips it), and no reserved id (B6). It states the
+keys its bytes state, in their order (`agrees`, rule `receiver`).
 
 Proved here, for any hash and any alias:
-  * a sender uses a part only if the part names the profile's id and its keys equal what the
+  * a sender uses a part only if the part names the profile's id and states the keys the
     receiver's bytes decode to; with a commitment in the published bytes, only if the delivered
     bytes decode under a form the commitment is over, their commitment equals the published one,
     and the part states that commitment (`usePart_sound`);
@@ -33,9 +34,7 @@ Proved here, for any hash and any alias:
   * under a commitment, the bytes a sender uses are what spec/lean's `resolve` gives for the
     commitment construction (`usePart_resolve`), so spec/lean's theorems on committed
     meta-addresses (`payCommitted_matches`, `pay_found_committed`) speak of the same bytes;
-  * `commitOk` holds exactly when the part's commitment is present if and only if the address
-    has one, and is then the construction over the bytes under an `over` form
-    (`commitOk_iff`).
+  * `agrees_iff` and `commitOk_iff` state the two checks as propositions.
 -/
 import Descriptor.Forms
 import Descriptor.Rules
@@ -47,8 +46,8 @@ namespace Descriptor
 
 /-! ## What the receiver's bytes state -/
 
-/-- The keys and fields a receiver's bytes state, by the draft's names, and the commitment they
-carry. Each list entry is `(id, key)`. -/
+/-- The keys a receiver's bytes state, by the draft's names, every `bytes` field by its name, and
+the commitment they carry. Each list entry is `(id, key)`. -/
 structure Keys where
   suites : Option (List (Prod Bytes Bytes))
   spending : Option (List (Prod Bytes Bytes))
@@ -90,36 +89,36 @@ def keysOf (al : Alias) (vs : List (Prod String Val)) : Keys :=
         | _, _ => none)
     kemPk := getBytes "kem_pk" vs
     fields := vs.filterMap (fun e => match e.2 with
-      | .bytes k => if reservedName e.1 || (al e.1).isSome then none else some (e.1, k)
+      | .bytes k => some (e.1, k)
       | .list _ => none)
     commitment := getBytes "commitment" vs }
 
 /-- The receiver's part that states these keys, for the output of the executable. -/
 def partOfKeys (pid : Bytes) (k : Keys) : Part :=
   { profile := pid, suites := k.suites, kemPk := k.kemPk, spending := k.spending,
-    fields := if k.fields.isEmpty then none else some k.fields, commitment := none }
+    fields := (let fs := k.fields.filter (fun e => !reservedName e.1)
+      if fs.isEmpty then none else some fs),
+    commitment := none, otherMembers := [] }
 
-/-! ## Rule 5.2: the same keys in the same order -/
+/-! ## Rule `receiver`: the keys the bytes state, in their order -/
 
-/-- Two field maps with the same entries. -/
-def sameFields (a b : List (Prod String Bytes)) : Bool :=
-  a.all (fun x => b.contains x) && b.all (fun x => a.contains x)
-
-/-- The part states the keys the bytes state: the same suites, spending keys and `kem_pk`, in
-the same order (an absent list matches only an absent list), and, if it states `fields`, the
-same fields. -/
+/-- The part states the keys the bytes state: the bytes' suite list, `kem_pk` and spending
+keys, each in the bytes' order, where the bytes have them; and each field the part states is a
+`bytes` field of the bytes with that value. -/
 def agrees (part : Part) (k : Keys) : Bool :=
-  part.suites == k.suites && part.spending == k.spending && part.kemPk == k.kemPk &&
-  part.fields.all (fun fs => sameFields fs k.fields)
+  k.suites.all (fun s => part.suites.getD [] == s) &&
+  k.kemPk.all (fun x => part.kemPk == some x) &&
+  k.spending.all (fun s => part.spending == some s) &&
+  part.fields.all (fun fs => fs.all (fun e => k.fields.contains e))
 
 theorem agrees_iff (part : Part) (k : Keys) :
     agrees part k = true <->
-      part.suites = k.suites /\ part.spending = k.spending /\ part.kemPk = k.kemPk /\
-      forall fs, part.fields = some fs -> sameFields fs k.fields = true := by
-  unfold agrees
-  cases hf : part.fields with
-  | none => simp [and_assoc]
-  | some fs => simp [and_assoc]
+      (forall s, k.suites = some s -> part.suites.getD [] = s) /\
+      (forall x, k.kemPk = some x -> part.kemPk = some x) /\
+      (forall s, k.spending = some s -> part.spending = some s) /\
+      (forall fs, part.fields = some fs -> forall e, e ∈ fs -> e ∈ k.fields) := by
+  simp only [agrees, Bool.and_eq_true, Option.all_eq_true, beq_iff_eq, List.all_eq_true,
+    List.contains_iff_mem, and_assoc]
 
 /-! ## The commitment -/
 
@@ -136,62 +135,93 @@ def hashOf : HashFn
 def commitmentOf (H : HashFn) (c : Commitment) (b : Bytes) : Bytes :=
   c.value ++ (H c.hash (utf8 c.label ++ b)).take c.take
 
-/-- The part's commitment: present if and only if the address has a commitment, and then the
-construction over the receiver's bytes, which decode under a form the commitment is over. -/
+/-- The commitment a part states, against the bytes it was decoded from under form `f`: under a
+form the commitment is over, the construction over the bytes; under another form, the bytes'
+own `commitment` field, if they have one. -/
+def commitBytesOk (H : HashFn) (com : Commitment) (f : Form) (vs : List (Prod String Val))
+    (b : Bytes) (part : Part) : Bool :=
+  if com.over.contains f.name then part.commitment == some (commitmentOf H com b)
+  else (getBytes "commitment" vs).all (fun x => part.commitment == some x)
+
+/-- The part's commitment: present if and only if the address has a commitment, and then what
+`commitBytesOk` asks of the bytes, which must decode. -/
 def commitOk (H : HashFn) (c : Ctx) (ad : Address) (b : Bytes) (part : Part) : Bool :=
-  match ad.commitment, part.commitment with
-  | none, none => true
-  | some com, some x =>
+  match ad.commitment with
+  | none => part.commitment.isNone
+  | some com =>
+    part.commitment.isSome &&
     match decodeAddress c ad.forms b with
-    | some (f, _) => com.over.contains f.name && x == commitmentOf H com b
+    | some (f, vs) => commitBytesOk H com f vs b part
     | none => false
-  | _, _ => false
 
 theorem commitOk_iff (H : HashFn) (c : Ctx) (ad : Address) (b : Bytes) (part : Part) :
     commitOk H c ad b part = true <->
       (ad.commitment = none /\ part.commitment = none) \/
-      exists com f vs, ad.commitment = some com /\ part.commitment = some (commitmentOf H com b) /\
-        decodeAddress c ad.forms b = some (f, vs) /\ f.name ∈ com.over := by
+      exists com f vs, ad.commitment = some com /\ part.commitment.isSome = true /\
+        decodeAddress c ad.forms b = some (f, vs) /\
+        ((f.name ∈ com.over /\ part.commitment = some (commitmentOf H com b)) \/
+         (f.name ∉ com.over /\ forall x, getBytes "commitment" vs = some x ->
+           part.commitment = some x)) := by
   unfold commitOk
   cases h1 : ad.commitment with
   | none =>
-    cases h2 : part.commitment with
-    | none => simp
-    | some x => simp
+    simp only [Option.isNone_iff_eq_none, true_and, reduceCtorEq, false_and, exists_false,
+      or_false]
   | some com =>
-    cases h2 : part.commitment with
-    | none => simp
-    | some x =>
+    simp only [reduceCtorEq, false_and, false_or]
+    constructor
+    · intro h
+      simp only [Bool.and_eq_true] at h
+      obtain ⟨hs, hb⟩ := h
       cases hd : decodeAddress c ad.forms b with
-      | none => simp
+      | none => simp [hd] at hb
       | some fv =>
         obtain ⟨f, vs⟩ := fv
-        simp only [Bool.and_eq_true, List.contains_iff_mem, beq_iff_eq]
-        constructor
-        · intro ⟨hf, hx⟩
-          exact Or.inr ⟨com, f, vs, rfl, by rw [hx], rfl, hf⟩
-        · intro hor
-          rcases hor with ⟨h, _⟩ | ⟨com', f', vs', hc, hx, hd', hf'⟩
-          · cases h
-          · cases hc
-            cases hd'
-            simp only [Option.some.injEq] at hx
-            exact ⟨hf', hx⟩
+        simp only [hd] at hb
+        refine ⟨com, f, vs, rfl, hs, rfl, ?_⟩
+        unfold commitBytesOk at hb
+        by_cases hf : f.name ∈ com.over
+        · simp only [List.contains_iff_mem, hf, ite_true, beq_iff_eq] at hb
+          exact Or.inl ⟨hf, hb⟩
+        · simp only [List.contains_iff_mem, hf, ite_false, Option.all_eq_true, beq_iff_eq] at hb
+          exact Or.inr ⟨hf, hb⟩
+    · rintro ⟨com', f, vs, hc, hs, hd, hor⟩
+      cases hc
+      simp only [hs, hd, Bool.true_and, commitBytesOk]
+      rcases hor with ⟨hf, hx⟩ | ⟨hf, hx⟩
+      · simp [hf, hx]
+      · simp only [List.contains_iff_mem, hf, ite_false, Option.all_eq_true, beq_iff_eq]
+        exact hx
 
-/-! ## The rules of Section 5 -/
+/-! ## The receiver's part's rules -/
 
-/-- The table of Section 5: the part names the profile's id; the profile is not a channel
-profile; under the agility part the part has `suites` and no `kem_pk`, under one KEM `kem_pk`
-and no `suites`. -/
-def recTable (pid : Bytes) (p : Profile) (part : Part) : Bool :=
-  part.profile == pid && p.channel.isNone &&
-  (match p.agility with
-   | some _ => part.suites.isSome && part.kemPk.isNone
-   | none => part.kemPk.isSome && part.suites.isNone)
+/-- Rule A2: the part's members are the base draft's (`profile`, `kem_pk`, `spending`,
+`fields`, `commitment`) and, under the agility part, `suites`; `kem_pk` only under `kem`. -/
+def ruleMembers (p : Profile) (part : Part) : Bool :=
+  part.otherMembers.isEmpty && (part.suites.isNone || p.agility.isSome) &&
+  (part.kemPk.isNone || p.kem.isSome)
 
-/-- Rule 5.1, under the agility part: no suite id is reserved, and the key of each suite the
+/-- Rule `kem`: under `kem`, the part has `kem_pk` of the KEM's `pk` length. -/
+def ruleKemPk (reg : Registry) (p : Profile) (part : Part) : Bool :=
+  match p.kem with
+  | none => true
+  | some id => match reg.lookup id, part.kemPk with
+    | some k, some x => x.length == k.sizes.pk
+    | _, _ => false
+
+/-- Rule B6, under the agility part: the part lists suites with distinct ids `suite_id_bytes`
+long. -/
+def ruleSuiteIds (p : Profile) (part : Part) : Bool :=
+  match p.agility with
+  | none => true
+  | some a =>
+    let ids := (part.suites.getD []).map (·.1)
+    !ids.isEmpty && nodupB ids && ids.all (·.length == a.suiteIdBytes)
+
+/-- Rule B6, under the agility part: no suite id is reserved, and the key of each suite the
 profile lists has the `pk` length of the KEM the receiver lists for it. A suite id the profile
-does not list is allowed; its key is opaque bytes. -/
+does not list is allowed; its key is opaque bytes. A suite whose listed KEM is not in the
+registry is not checked here, as in kitlib.py; `rule43` or `rule44` rejects its profile. -/
 def rule51 (reg : Registry) (p : Profile) (part : Part) : Bool :=
   match p.agility with
   | none => true
@@ -200,28 +230,41 @@ def rule51 (reg : Registry) (p : Profile) (part : Part) : Bool :=
       (match a.suites.find? (·.id == e.1) with
        | none => true
        | some s => match listedKem reg s with
-         | none => false
+         | none => true
          | some k => e.2.length == k.sizes.pk))
 
-/-- Rule 5.2: the part is what the receiver's bytes decode to under the profile's forms: the
-same keys in the same order. -/
-def rule52 (reg : Registry) (al : Alias) (p : Profile) (b : Bytes) (part : Part) : Bool :=
-  match decodeAddress (ctxOf reg p) p.forms b with
-  | none => false
-  | some (_, vs) => agrees part (keysOf al vs)
+/-- Rule A11: the part's spending keys are under the profile's spending schemes, with distinct
+ids, none reserved, and each known scheme's key of its length and encoding. -/
+def ruleSpending (p : Profile) (part : Part) : Bool :=
+  part.spending.all (fun sp => p.oneTimeAddress.spendingSchemes.isSome &&
+    (spendingRule p).entriesOk sp)
 
-/-- Rule 5.3: the part carries a `commitment` if and only if the profile's address has one, and
-it is the profile's construction over the bytes, which fit a form the commitment is over. -/
-def rule53 (H : HashFn) (reg : Registry) (p : Profile) (b : Bytes) (part : Part) : Bool :=
-  match p.address with
-  | none => part.commitment.isNone
-  | some ad => commitOk H (ctxOf reg p) ad b part
+/-- Rule A9: the part carries a `commitment` if and only if the profile's address has one. -/
+def ruleCommitPresent (p : Profile) (part : Part) : Bool :=
+  (p.address.bind (·.commitment)).isSome == part.commitment.isSome
 
-/-- The rules of Section 5 for one part and the receiver's bytes, by number. -/
+/-- The checks on the receiver's bytes, once they decode under form `f` to `vs`: the part
+states the keys they state (rule `receiver`), and its commitment is what `commitBytesOk` asks
+(rule A9). -/
+def bytesChecks (H : HashFn) (al : Alias) (p : Profile) (b : Bytes) (part : Part) (f : Form)
+    (vs : List (Prod String Val)) : List (Prod String Bool) :=
+  [("receiver", agrees part (keysOf al vs)),
+   ("A9", (p.address.bind (·.commitment)).all (fun com => commitBytesOk H com f vs b part))]
+
+/-- The rules for one receiver's part, each labeled with the rule it checks, given the
+receiver's bytes if any. A channel profile has no part (rule A6). -/
 def receiverChecks (reg : Registry) (al : Alias) (H : HashFn) (pid : Bytes) (p : Profile)
-    (b : Bytes) (part : Part) : List (Prod String Bool) :=
-  [("5.table", recTable pid p part), ("5.1", rule51 reg p part), ("5.2", rule52 reg al p b part),
-   ("5.3", rule53 H reg p b part)]
+    (b : Option Bytes) (part : Part) : List (Prod String Bool) :=
+  [("receiver", part.profile == pid)] ++
+  if p.channel.isSome then [("A6", false)] else
+  [("A2", ruleMembers p part), ("kem", ruleKemPk reg p part), ("B6", ruleSuiteIds p part),
+   ("B6", rule51 reg p part), ("A11", ruleSpending p part), ("A9", ruleCommitPresent p part)] ++
+  match b with
+  | none => []
+  | some b =>
+    match decodeAddress (ctxOf reg p) p.forms b with
+    | none => [("A5", false)]
+    | some (f, vs) => bytesChecks H al p b part f vs
 
 /-! ## What a sender does with a part (Section 5's last rule, Section 6 steps 1 and 2) -/
 

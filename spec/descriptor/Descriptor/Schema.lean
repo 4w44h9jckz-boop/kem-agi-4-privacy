@@ -5,9 +5,10 @@ The reader in `Descriptor/Json.lean` checks each member's JSON type, the require
 no member is outside the format (Section 1), the enumerations, and the byte strings' form. The
 checks here are the rest of the schemas in `erc/assets/delivery-descriptor/schema/` and of the
 agility part's schema in `erc/assets/agile-kem-suites/`: non-empty text (`minLength`), the name
-patterns, `minItems`, the ranges of sizes, levels, `take`, `suite_id_bytes`, counters, windows
-and option bits, ids of 32 bytes, and the `if`/`then`/`else` and `oneOf` constraints. A
-descriptor validates against its schema when it reads and these checks pass.
+patterns, `minItems` and `uniqueItems`, the ranges of sizes, levels, `take`, `suite_id_bytes`,
+counters, windows and option bits, ids of 32 bytes and one-byte values, and the
+`if`/`then`/`else`, `allOf` and `oneOf` constraints. A descriptor validates against its schema
+when it reads and these checks pass.
 -/
 import Descriptor.Types
 
@@ -64,7 +65,7 @@ def schemaKem (k : Kem) : Bool :=
 
 def schemaClaim (c : Claim) : Bool :=
   c.property.any textOk && c.status.isSome && c.source.any textOk && c.where.all (·.all textOk) &&
-  c.suites.all (·.all hexOk)
+  c.suites.all (fun l => !l.isEmpty && l.all hexOk && nodupB l)
 
 def schemaKemDoc (d : KemDoc) : Bool :=
   schemaKem d.kem && (d.claims.getD []).all (fun c => schemaClaim c && c.suites.isNone)
@@ -80,7 +81,12 @@ def schemaEnvField (f : EnvField) : Bool :=
    | .fixed n => 1 <= n
    | _ => true) &&
   f.part.all formNameOk && f.component.all textOk && f.pointsTo.all fieldNameOk &&
-  f.min.all (1 <= ·)
+  f.min.all (1 <= ·) &&
+  ((f.min.isNone && f.allowEmpty.isNone) || f.len == .rest) &&
+  (f.component.isNone || f.len == .ct) &&
+  (f.pointsTo.isNone || (match f.len with
+    | .fixed _ => true
+    | _ => false))
 
 def schemaAddrField (f : AddrField) : Bool :=
   fieldNameOk f.name &&
@@ -93,7 +99,7 @@ def schemaForm (f : Form) : Bool :=
   formNameOk f.name && !f.fields.isEmpty && f.fields.all schemaAddrField
 
 def schemaCommitment (c : Commitment) : Bool :=
-  hexOk c.value && 16 <= c.take && c.take <= 32 && !c.over.isEmpty
+  c.value.length == 1 && 16 <= c.take && c.take <= 32 && !c.over.isEmpty
 
 def schemaSuite (s : Suite) : Bool :=
   hexOk s.id && textOk s.name && idOk s.kem && s.listedComponent.all textOk &&
@@ -106,7 +112,7 @@ def schemaKeySpec (k : KeySpec) : Bool := 1 <= k.bytes
 
 def schemaChannel (c : ChannelPart) : Bool :=
   (match c.keySource with
-   | .profiles ids d => !ids.isEmpty && ids.all idOk && textOk d
+   | .profiles ids d => !ids.isEmpty && nodupB ids && ids.all idOk && textOk d
    | .text t => textOk t) &&
   textOk c.paymentSecret && textOk c.counterRule && 1 <= c.window &&
   textOk c.requirements.sameInputs && textOk c.requirements.secrecy &&
@@ -130,7 +136,8 @@ def schemaAddress (a : Address) : Bool :=
   a.commitment.all schemaCommitment && a.option.all schemaOption
 
 /-- The base schema's `profile`. An extension member is an object of its extension's schema
-(the agility part's is `schemaAgility`); which members a reader implements is rule 3.0. -/
+(the agility part's is `schemaAgility`); which members a reader implements is rule A2. The
+schema's `allOf`: not both `kem` and `channel`, and an `address` if and only if no `channel`. -/
 def schemaProfile (p : Profile) : Bool :=
   textOk p.name && textOk p.specification &&
   !p.notification.isEmpty && p.notification.all schemaNotePart &&
@@ -141,9 +148,11 @@ def schemaProfile (p : Profile) : Bool :=
   textOk p.oneTimeAddress.form &&
   p.oneTimeAddress.spendingSchemes.all (·.all (fun e => spendIdOk e.1 &&
     textOk e.2.construction && schemaKeySpec e.2.key)) &&
-  p.oneTimeAddress.reservedSpendingSchemes.all (·.all hexOk) &&
+  p.oneTimeAddress.reservedSpendingSchemes.all (·.all (·.length == 1)) &&
   textOk p.match && p.address.all schemaAddress &&
-  p.kem.all idOk && p.channel.all schemaChannel && p.agility.all schemaAgility
+  p.kem.all idOk && p.channel.all schemaChannel && p.agility.all schemaAgility &&
+  !(p.kem.isSome && p.channel.isSome) &&
+  (if p.channel.isSome then p.address.isNone else p.address.isSome)
 
 def schemaImplementation (i : Implementation) : Bool := i.suite.all hexOk && textOk i.name
 
@@ -156,8 +165,8 @@ def schemaProfileDoc (d : ProfileDoc) : Bool :=
 def schemaEntries (l : List (Prod Bytes Bytes)) : Bool :=
   !l.isEmpty && l.all (fun e => hexOk e.1 && hexOk e.2)
 
-/-- The base schema's `receiver`, with the agility part's `suites`. Which of `suites` and
-`kem_pk` a part has is the table of Section 5 (`recTable`). -/
+/-- The base schema's `receiver`, with the agility part's `suites`. Which members a part may
+have under a profile is rule A2 (`receiverChecks`). -/
 def schemaPart (r : Part) : Bool :=
   idOk r.profile && r.suites.all schemaEntries && r.kemPk.all hexOk &&
   r.spending.all schemaEntries && r.fields.all (·.all (fun e => hexOk e.2)) &&
