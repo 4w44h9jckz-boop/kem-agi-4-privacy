@@ -3,16 +3,16 @@
 ## TLDR;
 
 In this repository we write down what a sender in a privacy protocol needs to deliver a secret
-to a receiver as one document, the delivery descriptor, with KEM agility as its optional part. It
+to a receiver as one document, the delivery descriptor, and KEM agility as an extension of it. It
 is the companion repository of our post on KEM agility for privacy protocols (`POST.md`), i.e.
 swapping the KEM that carries a secret from a sender to a receiver, quickly and without a new
 circuit or contract, and keeping its ciphertexts out of centralized and permanent storage as a
 hedge for when a KEM breaks.
 
 We TL;DR:
-- draft a standard for delivery descriptors, i.e. JSON documents for a KEM, a protocol's delivery
-  profile and a receiver's keys, and a standard for KEM agility whose core is one choice of the
-  descriptor's agility part; neither draft is filed
+- draft two standards: one for delivery descriptors, i.e. JSON documents for a KEM, a protocol's
+  delivery profile and a receiver's keys, and one for agile KEM suites, which requires the first
+  and defines its agility part; neither draft is filed
 - specify ten KEM families in Lean with constant-time programs, and prove that the ML-KEM and
   X-Wing programs compute their specifications on every input where each matrix entry samples
   within 1,029 SHAKE128 blocks, and the FrodoKEM programs with SHAKE theirs on every input of the
@@ -37,20 +37,21 @@ receiver's key, through a key encapsulation mechanism (KEM). To do so it needs t
 receiver's key, how the shared secret becomes the note key and the one-time address, the layout of
 what it sends, and the channel that carries it. Each protocol states these today in its own
 specification and code. We state them in one document, the delivery descriptor, with KEM agility
-as its optional part, and organize the rest of our work by the parts of a descriptor:
+as an extension of it, and organize the rest of our work by the parts of a descriptor:
 
 | part | what it states | where it is written | what checks it |
 |---|---|---|---|
-| KEM descriptor (`kem/v1`) | one KEM: its sizes, seeded inputs and input checks, and for a hybrid its components and combiner; claims about it sit outside its id | `checklist/descriptors/kems/`, eight KEMs | Lean specifications and constant-time programs proved to compute them (`spec/kem/`), privacy terms on VCVio (`spec/vcvio/`), and tests on NIST's ACVP and X-Wing's vectors and against other implementations (`spec/kem/rust/`, `wallet/`); its sizes proved equal to `spec/kem`'s lengths for five KEMs (`spec/descriptor/`) |
-| delivery profile (`delivery-profile/v1`) | what every sender of a protocol needs: the notification channel and its fields, the envelope, the derivations, the note encryption, the one-time address, the match rule, the address forms and their commitment, and one KEM or the agility part | `checklist/descriptors/profiles/`: the suites draft's ERC-5564 profile, Railgun with hybrid suites, and Railgun today | the checklist kit, which decodes each protocol's addresses from its profile alone and tests its code through an adapter (`checklist/`); the Lean specification of the draft's rules, with the address forms' and the envelope's round trips and the sender's choice (`spec/descriptor/`) |
-| agility part | suite ids and how they are bound into the secret, unknown suites, the receiver's order, deny lists, canaries and the pause rule; the suites draft's core is one choice of it, and its Section 10 a profile for ERC-5564 | `erc/erc-agile-kem-suites.md` | conformance vectors (`erc/assets/vectors/`), the wallet's behavior tests, the sender and the scanner in Lean under any deny list (`spec/lean/`), and the unlinkability of payments in VCVio (`spec/vcvio/`) |
+| KEM descriptor (`kem/v1`) | one KEM: its sizes, seeded inputs and input checks, and for a hybrid its components and combiner; claims about it sit outside its id | `checklist/descriptors/kems/`, eleven KEMs | Lean specifications and constant-time programs proved to compute them (`spec/kem/`), privacy terms on VCVio (`spec/vcvio/`), and tests on NIST's ACVP and X-Wing's vectors and against other implementations (`spec/kem/rust/`, `wallet/`); its sizes proved equal to `spec/kem`'s lengths for five KEMs (`spec/descriptor/`) |
+| delivery profile (`delivery-profile/v1`) | what every sender of a protocol needs: the notification channel and its fields, the envelope, the derivations, the note encryption, the one-time address, the match rule, the address forms and their commitment, and its delivery choice: one KEM, a pairwise channel, or an extension such as the agility part | `checklist/descriptors/profiles/`: the suites draft's ERC-5564 profile, Railgun with hybrid suites, Railgun today, ERC-8441 at ML-KEM-768 and at ML-KEM-1024 and with its ciphertext in a blob, and two pairwise channels, wallet scenario 8's and the public scheme 5 drafts' | the checklist kit, which decodes each protocol's addresses from its profile alone and tests its code through an adapter (`checklist/`); the Lean specification of the draft's rules, with the address forms' and the envelope's round trips and the sender's choice (`spec/descriptor/`) |
+| agility part | suite ids and how they are bound into the secret, unknown suites, the receiver's order, deny lists, canaries and the pause rule; the suites draft defines it as an extension of the descriptor (Section 12), and its Section 10 is a profile for ERC-5564 | `erc/erc-agile-kem-suites.md`, `erc/assets/agile-kem-suites/` | conformance vectors (`erc/assets/vectors/`), the wallet's behavior tests, the sender and the scanner in Lean under any deny list (`spec/lean/`), and the unlinkability of payments in VCVio (`spec/vcvio/`) |
 | receiver's part (`receiver/v1`) | one receiver's keys, bound by the commitment in its address | built by the kit for every test receiver | the kit, against the receiver's address, and the Lean specification of the draft's rules (`spec/descriptor/`) |
-| experiments | profiles run end to end on a local chain | `wallet/` and `chain/` under the suites draft's profile, `railgun/` under both Railgun profiles, and the kohaku-rs drill, whose experimental suite `0xf3` no profile here describes yet | records in `bench/results/` |
+| experiments | profiles run end to end on a local chain | `wallet/` and `chain/` under the suites draft's profile, `railgun/` under both Railgun profiles, and the kohaku-rs drill under a profile of its own with its experimental suite `0xf3` (`checklist/experiments/profiles/`) | records in `bench/results/` |
 
 The three formats are defined in `erc/erc-delivery-descriptor.md`, with JSON schemas and vectors in
-`erc/assets/delivery-descriptor/`. Neither draft is filed. Whether the suites draft becomes the
-descriptor's agility part, and whether the two are filed as one ERC or two, are the authors'
-decisions.
+`erc/assets/delivery-descriptor/`. The agility part is defined in `erc/erc-agile-kem-suites.md`,
+Section 12, with its schema and vectors in `erc/assets/agile-kem-suites/`. The authors chose two
+ERCs: the delivery descriptor as the base, and the agile KEM suites as an extension that requires
+it. Neither draft is filed.
 
 ## What this repository adds
 
@@ -62,11 +63,12 @@ another ERC and a new entry from every receiver. In this repository we add:
 - a draft standard for delivery descriptors (`erc/erc-delivery-descriptor.md`): JSON documents for
   a KEM, a protocol's delivery profile and a receiver's keys, each identified by the keccak256
   hash of its canonical encoding, so that a wallet, an address or a registry entry can name it and
-  two parties can compare theirs. A protocol with one KEM uses a profile without the agility part,
-  and adds the part to move to several. It comes with JSON schemas, vectors that a second
-  implementation in JavaScript recomputes, and the descriptors of three profiles
-- a draft standard for KEM agility in a privacy protocol (`erc/erc-agile-kem-suites.md`), whose
-  core is one choice of the descriptor's agility part: suite ids, the receiver's
+  two parties can compare theirs. A profile makes one delivery choice: one KEM, a pairwise channel,
+  or an extension. A protocol with one KEM adds the agility part to move to several. It comes with
+  JSON schemas, vectors that a second implementation in JavaScript recomputes, and the descriptors
+  of eight profiles
+- a draft standard for KEM agility in a privacy protocol (`erc/erc-agile-kem-suites.md`), an
+  extension of the descriptor draft that defines its agility part: suite ids, the receiver's
   ordered list of suites in one registry entry, the sender's deny list and pause rule, canaries
   that signal a break from the chain alone, and an envelope that binds the suite id into the key
   derivation. It comes with conformance vectors (`erc/assets/vectors/`), a reference
@@ -112,9 +114,9 @@ The main files and directories:
   is published
 - `APPENDIX.md`: the draft of an appendix post on the KEM swap dry runs
 - `erc/erc-delivery-descriptor.md`: the delivery descriptor draft, not filed, i.e. one document with
-  what a sender needs to deliver a ciphertext to a receiver, with KEM agility as an optional part
-- `erc/erc-agile-kem-suites.md`: the KEM agility draft, not filed; its core is one choice of the
-  descriptor's agility part, and its Section 10 a profile for ERC-5564
+  what a sender needs to deliver a ciphertext to a receiver; the base of the two drafts
+- `erc/erc-agile-kem-suites.md`: the KEM agility draft, not filed; an extension of the descriptor
+  draft, whose Section 12 defines the agility part and whose Section 10 is a profile for ERC-5564
 - `spec/TUTORIAL.md`: the Lean specification and its proofs, for a reader new to Lean
 - `spec/kem/`: KEM specifications and constant-time programs in Lean, with a proof that the
   ML-KEM, X-Wing and FrodoKEM-with-SHAKE programs compute their specifications, and the Rust the
@@ -162,7 +164,7 @@ These are steps that a team running a privacy protocol can take now. Section 14.
 `STATE-OF-KEM-AGILITY.md` gives the reasons and the sources; each step here also names the part of
 this repository that shows it, if any. Steps 1 to 3 need no new cryptography. `checklist/` runs the
 checks a program can make for these steps against a protocol's own code, and checks a declaration
-for all fourteen (`bench/results/2026-12-17-checklist-2.json`).
+for all fourteen (`bench/results/2026-12-21-checklist.json`).
 
 Audit what is fixed:
 
@@ -194,7 +196,7 @@ Change the format once:
    Behavior test E does the same with hash-based one-time keys, WOTS+ over keccak256: one frame
    transaction deploys the account, rotates it from the stealth secp256k1 key and writes its
    entry, and updates signed by the old ECDSA key or by a spent one-time key are refused
-   (`bench/results/2026-12-17-erc-behaviour-tests.json`)
+   (`bench/results/2026-12-21-erc-behaviour-tests.json`)
 
 Ship:
 
@@ -230,11 +232,11 @@ Rehearse day 0:
 | Part | Where | Status |
 |---|---|---|
 | the post | `POST.md` | draft |
-| the delivery descriptor draft: KEM descriptors, delivery profiles with an optional agility part, receivers' parts, and their JSON schemas | `erc/erc-delivery-descriptor.md`, `erc/assets/delivery-descriptor/` | not filed; the kit's 8 KEM descriptors and 3 profiles meet it, each receiver's part matches its address, 20 invalid descriptors are rejected, and two JSON Schema validators agree (`bench/results/2026-12-17-delivery-descriptor.json`, `8ea3efc`) |
-| the Lean specification of the delivery descriptor draft, on core Lean and `spec/lean` and `spec/kem` by path | `spec/descriptor/` | each numbered rule of the draft as a decidable check; proved: the list, form and envelope round trips, that at most one address form fits when no form's leading value is a prefix of another's (Railgun's forms meet this and the wallet profile's do not), that a sender uses a receiver's part only if it states the decoded keys and commitment, that the sender's choice is `chooseSuite` of `spec/lean`, and that the sizes of the ML-KEM-768, ML-KEM-1024, X-Wing, X25519 and salted FrodoKEM-640 descriptors equal `spec/kem`'s lengths; run: Lean and `checklist/kitlib.py` give the same verdict on 74 documents and receivers' parts, and Lean's JCS and keccak256 recompute the 11 ids and canonical texts of the vectors; three disagreements between the draft and `kitlib.py` recorded for the authors (`bench/results/2026-12-17-descriptor-lean-3.json`, `6d09267`) |
-| the KEM agility draft: a core for any privacy protocol (Sections 1 to 9) and an ERC-5564 profile (Section 10) | `erc/erc-agile-kem-suites.md` | not filed |
-| the checklist kit for the fourteen steps | `checklist/` | the wallet passes all 74 of its checks and the Railgun drill all 43 of its adapter's; the control, the wallet with four faults, fails the 9 checks they target and passes the other 65; every member of the agility part maps to checks, profile rules or a declared step, and each of ten mutants that breaks one member (eight apply to Railgun) fails only checks mapped to that member; both declarations pass `check.py`, with the drill's step 11 open, and the KEM descriptors' claims name Lean declarations that the records show on the standard axioms (`bench/results/2026-12-17-checklist-2.json`, `b69026e`) |
-| the experiments, each under the delivery profile it names | `checklist/experiments/` | every experiment here that sends a ciphertext names its profile and lists the bytes it sent; all 561 items in 8 records, from the wallet, the end-to-end run, the Railgun drill and the kohaku-rs drill, read as their experiments expect, and every profile id matches (`bench/results/2026-12-17-experiments-under-profiles.json`, `402936e`); wallet scenario 8, the public scheme 5 drafts' memos and a Railgun shield to another user have no profile |
+| the delivery descriptor draft: KEM descriptors, delivery profiles with one KEM, a pairwise channel or an extension, receivers' parts, and their JSON schemas | `erc/erc-delivery-descriptor.md`, `erc/assets/delivery-descriptor/` | not filed; the kit's 11 KEM descriptors and 8 profiles meet it, each receiver's part matches its address, with the agility part's vectors all 34 valid cases are accepted and all 89 invalid ones rejected under their rule, and two JSON Schema validators agree (`bench/results/2026-12-21-delivery-descriptor.json`, `bc41048`) |
+| the Lean specification of the delivery descriptor draft and its agility part, on core Lean and `spec/lean` and `spec/kem` by path | `spec/descriptor/` | each rule of the two drafts as a decidable check; proved: the list, form and envelope round trips, that at most one address form fits when no form's leading value is a prefix of another's (the wallet's and Railgun's forms meet this), that a sender uses a receiver's part only if it states the decoded keys and commitment, that the sender's choice is `chooseSuite` of `spec/lean`, and that the sizes of the ML-KEM-768, ML-KEM-1024, X-Wing, X25519 and salted FrodoKEM-640 descriptors equal `spec/kem`'s lengths; run: Lean and `checklist/kitlib.py` agree on all 562 cases, among them the verdicts on 287 descriptors and receivers' parts, and Lean's JCS and keccak256 recompute the ids and canonical texts of the 19 files; the first run's two cases where `kitlib.py` read Section 1 differently from the draft are fixed (`bench/results/2026-12-21-descriptor-lean.json`, `3069a52`) |
+| the KEM agility draft, an extension of the delivery descriptor draft: a core for any privacy protocol (Sections 1 to 9), an ERC-5564 profile (Section 10) and the agility part (Section 12) | `erc/erc-agile-kem-suites.md` | not filed |
+| the checklist kit for the fourteen steps | `checklist/` | the wallet passes all 74 of its checks and the Railgun drill all 43 of its adapter's; the control, the wallet with four faults, fails the 9 checks they target and passes the other 65; every member of the agility part maps to checks, profile rules or a declared step, and each of ten mutants that breaks one member (eight apply to Railgun) fails only checks mapped to that member; all 11 KEM descriptors and 8 profiles pass; both declarations pass `check.py`, with step 12 open in both and step 11 in the drill's, and the claims of ten KEM descriptors and two profiles name 64 Lean declarations that the records show on the standard axioms (`bench/results/2026-12-21-checklist.json`, `31fd9a8`) |
+| the experiments, each under the delivery profile it names | `checklist/experiments/` | every experiment here that sends a ciphertext names its profile and lists the bytes it sent; all 561 items in 8 records, from the wallet, the end-to-end run, the Railgun drill and the kohaku-rs drill, read as their experiments expect, and every profile id matches (`bench/results/2026-12-21-experiments-under-profiles.json`, `bc41048`, with the records at `4a307a8`); wallet scenario 8 and the public scheme 5 drafts' memos have channel profiles that no experiment names yet, and a Railgun shield to another user has no profile |
 
 ### KEMs and their proofs
 
@@ -253,7 +255,7 @@ Rehearse day 0:
 
 | Part | Where | Status |
 |---|---|---|
-| its reference implementation, vectors and behavior tests | `wallet/`, `erc/assets/vectors/` | suites `0x01` X-Wing and `0x03` ML-KEM-1024, both on `kem-ct`, with the candidate `0x02` skipped as unknown (built only behind the `candidate` feature); spending schemes `0x01` and `0x02`; meta-address versions 1 to 3; all nine behavior tests pass, E with a secp256k1 and with a WOTS+ validator (`bench/results/2026-12-17-erc-behaviour-tests.json`, `b69026e`), and 50 crate tests (`2026-12-17-wallet-cargo-test.json`, `b69026e`); vectors generated at `1f12ffc`; X-Wing pinned at draft-06, whose test vectors draft-11 shares |
+| its reference implementation, vectors and behavior tests | `wallet/`, `erc/assets/vectors/` | suites `0x01` X-Wing and `0x03` ML-KEM-1024, both on `kem-ct`, with the candidate `0x02` skipped as unknown (built only behind the `candidate` feature); spending schemes `0x01` and `0x02`; meta-address versions 1 to 3; all nine behavior tests pass, E with a secp256k1 and with a WOTS+ validator (`bench/results/2026-12-21-erc-behaviour-tests.json`, `4a307a8`), and 50 crate tests (`2026-12-21-wallet-cargo-test.json`, `9144a57`); vectors generated at `1f12ffc`; X-Wing pinned at draft-06, whose test vectors draft-11 shares |
 | the SAP specification, generic in the KEM, with the ERC's lists | `spec/lean/` | Lean 4.36.0, standard axioms only: every payment found and spendable under any deny list, the pause rule, non-interference, both spending schemes, the commitment check; a fourth suite added with 19 lines in one file |
 | the cost of hiding the suite id: no id, the ciphertext padded to 1,568 bytes, trial decapsulation | `bench/hidden-suite/` | an entry grows from 1,414 bytes on average to 1,637, and a wallet listing both suites scans another's entry in 1,147 us instead of 584; none of 20,000 payments missed or misread; the padded bytes still show the suite to two simple tests (`bench/results/2026-12-16-hidden-suite.json`, `0afc608`) |
 
@@ -262,10 +264,10 @@ Rehearse day 0:
 | Part | Where | Status |
 |---|---|---|
 | a local chain with EIP-8141 frame transactions | `chain/` | the execution specs at `21f50fe`, behind JSON-RPC |
-| KEM swaps in a wallet, scenarios 1 to 8 | `wallet/`, `chain/` | all pass (`bench/results/2026-12-17-wallet-scenarios.json`, `b69026e`) |
-| the end-to-end run, prepare to retire | `wallet/src/bin/e2e.rs`, `railgun/e2e-leg.mjs` | all pass, SAP and Railgun on one chain (`bench/results/2026-12-17-e2e.json`, `b69026e`) |
+| KEM swaps in a wallet, scenarios 1 to 8 | `wallet/`, `chain/` | all pass (`bench/results/2026-12-21-wallet-scenarios.json`, `4a307a8`) |
+| the end-to-end run, prepare to retire | `wallet/src/bin/e2e.rs`, `railgun/e2e-leg.mjs` | all pass, SAP and Railgun on one chain (`bench/results/2026-12-21-e2e.json`, `4a307a8`) |
 | a KEM swap in Railgun, scenarios 1 to 7 | `railgun/` | all pass, on Railgun's contracts at `36bcf5e`, fetched and never copied |
-| a dry run: 100 receivers leave a broken suite | [`kohaku-rs`, `experiment/kem-swap-drill`](https://github.com/4w44h9jckz-boop/kohaku-rs/tree/experiment/kem-swap-drill/crates/kem-swap-drill) | all 17 checks pass: no transaction from the 90 prepared receivers, one each from the 10 others, and the attacker reads the 100 payments made before the deny and none after (`bench/results/2026-12-03-kem-swap-drill.json`, copied from the fork, run at its `4ad502e`; `background/kohaku-drill.md`). A sweep over the ship delay of the backup suite and the canary read interval passes every check in 15 settings and reproduces that run at the defaults; with a read every 100 blocks, 53 of the 153 payments after the last claim go under the broken suite (`bench/results/2026-12-16-kem-swap-drill-sweep.json`, at the fork's `bf04163`). Upstream is MIT; no pull request opened |
+| a dry run: 100 receivers leave a broken suite | [`kohaku-rs`, `experiment/kem-swap-drill`](https://github.com/4w44h9jckz-boop/kohaku-rs/tree/experiment/kem-swap-drill/crates/kem-swap-drill) | all 17 checks pass: no transaction from the 90 prepared receivers, one each from the 10 others, and the attacker reads the 100 payments made before the deny and none after (`bench/results/2026-12-03-kem-swap-drill.json`, copied from the fork, run at its `4ad502e`; `background/kohaku-drill.md`). A sweep over the ship delay of the backup suite and the canary read interval passes every check in 15 settings and reproduces that run at the defaults; with a read every 100 blocks, 53 of the 153 payments after the last claim go under the broken suite (`bench/results/2026-12-16-kem-swap-drill-sweep.json`, at the fork's `bf04163`). Under its delivery profile, at the fork's `937ed24`, the drill passes those 17 checks and an 18th, that it reproduces the `4ad502e` run outside gas, time and code hashes (`bench/results/2026-12-21-kem-swap-drill.json`). Upstream is MIT; no pull request opened |
 
 ### Data
 
