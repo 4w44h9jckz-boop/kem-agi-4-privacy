@@ -674,6 +674,7 @@ All `N` claims show that the suite is broken, or that every poster kept its secr
 A poster erases the decapsulation key, the encapsulation randomness and `ss_kem` after posting; the encapsulator knows `ss_kem`, so erasing the decapsulation key alone does not suffice.
 A claim triggers only steps that can be undone, such as denying the suite, and nothing that moves funds or changes accounts.
 A wallet that reads the canary contract only now and then keeps paying under a broken suite until its next read; reading the claim events with every block it scans, or before each payment, closes that gap.
+In the companion repository's dry run of a swap, on a local chain with one transaction per block, senders that read the canaries every block made none of the payments after the last claim under the broken suite, every 10 blocks 3 of 103, and every 100 blocks 53 of 153 (`bench/results/2026-12-16-kem-swap-drill-sweep.json`).
 
 ### Responding to a break
 
