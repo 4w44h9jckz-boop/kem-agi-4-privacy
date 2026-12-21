@@ -61,6 +61,8 @@ import WasmProof.L.Sim
 import WasmProof.L.Loop
 import WasmProof.L.Trace
 import WasmProof.L.Main
+import WasmProof.L.Decode
+import WasmProof.L.Roundtrip
 
 /-!
 # The Wasm emitter proved (PLAN 14.3)
