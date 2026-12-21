@@ -55,6 +55,12 @@ import WasmProof.Fits.BIKEL1KeyGen
 import WasmProof.Fits.BIKEL1Encaps
 import WasmProof.Fits.BIKEL1Decaps
 import WasmProof.BIKE
+import WasmProof.L.Frame
+import WasmProof.L.Defs
+import WasmProof.L.Sim
+import WasmProof.L.Loop
+import WasmProof.L.Trace
+import WasmProof.L.Main
 
 /-!
 # The Wasm emitter proved (PLAN 14.3)
@@ -82,4 +88,6 @@ import WasmProof.BIKE
   `McEliece.lean`, `BIKE.lean`: the other programs `emit-wasm` emits, constant time, and for
   those the analysis passes on (X25519, NTRU-HPS-2048-509's and sntrup761's decapsulation, HQC-1,
   Classic-McEliece-348864's encapsulation and BIKE-L1), no trap on any input.
+- `L/`: the same theorems for the second emitter, `WasmEmit.compileL`, which keeps the
+  variables in Wasm locals (PLAN 14.8): `emitL_correct`, `emitL_trace`, `emitL_ct` (`L/Main.lean`).
 -/
