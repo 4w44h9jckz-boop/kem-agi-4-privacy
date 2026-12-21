@@ -108,17 +108,18 @@ def fuel64 : Stmt := .whl 1 (2 ^ 64) ("x" ::= 1)
 def huge : Stmt := block [st "a" 0 1]
 
 /-- A refused program's result: refused with a message that starts with `want`. -/
-def refused (dir : System.FilePath) (name : String) (prog : Stmt) (L : Layout) (want : String) :
-    IO Result := do
-  let (r, _) ← emitWith dir name prog L { name }
+def refused (dir : System.FilePath) (name : String) (prog : Stmt) (L : Layout) (want : String)
+    (comp : Layout → Stmt → M Wasm.Module := compile) : IO Result := do
+  let (r, _) ← emitWith dir name prog L { name } comp
   let r := if r.error.startsWith want then
       { r with error := "", status := "refused, as it should be" }
     else { r with error := s!"compiled, or failed otherwise: {r.error}" }
   IO.println r.line
   return r
 
-/-- Run the tests; returns their results. -/
-def run (dir : System.FilePath) : IO (List Result) := do
+/-- Run the tests with `comp` (`compile` by default); returns their results. -/
+def run (dir : System.FilePath) (comp : Layout → Stmt → M Wasm.Module := compile) :
+    IO (List Result) := do
   let mut rs := []
   for (name, prog, ins, outs, caps) in [
       ("test_ops", ops, [], [], none),
@@ -127,17 +128,17 @@ def run (dir : System.FilePath) : IO (List Result) := do
       ("test_far", far, [("near", #[9])], [], some farCaps),
       ("test_zero", zero, [], [("a", 3)], none),
       ("test_deep", deep 199, [], [], none)] do
-    let (r, _) ← emitCase dir name prog ins outs caps
+    let (r, _) ← emitCase dir name prog ins outs caps comp
     rs := rs ++ [r]
   -- Must trap in V8: `v8.py` runs it from `test_trap.init.bin`; there is no expected block.
   let L := layout trap [("a", 2)]
-  let (r, m) ← emitWith dir "test_trap" trap L { name := "test_trap" }
+  let (r, m) ← emitWith dir "test_trap" trap L { name := "test_trap" } comp
   if m.isSome then IO.FS.writeBinFile (dir / "test_trap.init.bin") (wordsBytes (startBlock L []))
   IO.println r.line
   rs := rs ++ [r]
   -- Must not compile.
-  rs := rs ++ [← refused dir "test_fuel64" fuel64 (layout fuel64 []) "while fuel"]
-  rs := rs ++ [← refused dir "test_huge" huge (layout huge [("a", 2 ^ 29)]) "a block of"]
+  rs := rs ++ [← refused dir "test_fuel64" fuel64 (layout fuel64 []) "while fuel" comp]
+  rs := rs ++ [← refused dir "test_huge" huge (layout huge [("a", 2 ^ 29)]) "a block of" comp]
   return rs
 
 end WasmEmit.Tests

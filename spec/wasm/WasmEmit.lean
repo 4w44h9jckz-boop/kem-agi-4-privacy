@@ -7,6 +7,7 @@ import WasmEmit.Wat
 import WasmEmit.Harness
 import WasmEmit.Tests
 import WasmEmit.Entries
+import WasmEmit.EmitL
 
 /-!
 # Emitting spec/kem's programs as WebAssembly (PLAN 14.2)
