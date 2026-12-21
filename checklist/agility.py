@@ -1,7 +1,9 @@
-"""The kit's agility module: the checks of a delivery profile's agility part (Section 4 of
-erc/erc-delivery-descriptor.md), derived from the profile and run through the protocol's adapter.
+"""The kit's agility module: the checks of a delivery profile's agility part (the extension of the
+delivery descriptor draft that erc/erc-agile-kem-suites.md defines), derived from the profile and
+run through the protocol's adapter.
 
-The members of the agility part, and of each suite, are read from the draft's schema. Each one is
+The members of the agility part, and of each suite, are read from the extension's schema
+(erc/assets/agile-kem-suites/agility.schema.json). Each one is
 mapped, in steps.toml's `[[agility]]` tables, to the checks that test it: checks of steps 4 to 12
 that kit.py already runs, the checks below that this module adds, the draft's validity rules and
 the checklist's rules for the profile, or a step the protocol's team declares. kit.py records, per
@@ -16,18 +18,18 @@ The checks added here, each listed in steps.toml with its procedure and pass con
 
 The unknown suite id is chosen from the profile alone (`unknown_id`). A profile with one KEM gets
 every agility check marked not applicable, and a report of what the agility part would change
-(`one_kem_report`).
+(`one_kem_report`); so does a profile that delivers on a channel, without the report.
 """
 import json, os
 
 import kitlib as K
 
-SCHEMA = K.SCHEMA_DIR / "delivery-profile.schema.json"
+SCHEMA = K.AGILITY_SCHEMA
 ACTIVE = ("default", "backup")
 
 
 def members():
-    """The agility part's members and each suite's, as the draft's schema names them."""
+    """The agility part's members and each suite's, as the extension's schema names them."""
     d = json.loads(SCHEMA.read_text())["$defs"]
     top = [m for m in d["agility"]["properties"] if m != "suites"]
     return top + [f"suites.{m}" for m in d["suite"]["properties"]]
@@ -75,7 +77,8 @@ def unknown_id(prof, avoid=()):
     its test aliases). A list carries one byte per id, so the id is below 256."""
     ag = prof["agility"]
     taken = {K.h2i(s["id"]) for s in ag["suites"]} | {K.h2i(x) for x in ag.get("reserved_ids", [])} | set(avoid)
-    lo, hi = (K.h2i(x) for x in ag["experimental_ids"]) if ag.get("experimental_ids") else (1, 0)
+    ex = ag.get("experimental_ids")
+    lo, hi = (K.h2i(ex["first"]), K.h2i(ex["last"])) if ex else (1, 0)
     width = ag.get("suite_id_bytes", 1)
     return next(i for i in range(1, min(256, 2 ** (8 * width))) if i not in taken and not lo <= i <= hi)
 
@@ -234,7 +237,8 @@ def member_table(mp, doc, adapter, checks, gaps, rules):
     for m in members():
         a = mp.get(m, {})
         if not present(prof, m):
-            out[m] = {"status": "not in the profile" if "agility" in prof else "not applicable: the profile has one KEM"}
+            out[m] = {"status": "not in the profile" if "agility" in prof else
+                      "not applicable: the profile delivers on a channel" if "channel" in prof else "not applicable: the profile has one KEM"}
             continue
         res = {}
         for cid in a.get("checks", []):

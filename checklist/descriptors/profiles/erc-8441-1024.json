@@ -1,0 +1,79 @@
+{
+  "descriptor": "delivery-profile/v1",
+  "profile": {
+    "name": "ERC-8441 schemeId 3 at ML-KEM-1024, the calldata form",
+    "specification": "ERC-8441 at parameter set ML-KEM-1024 as ERC-KKKK (spec/ERC-KKKK-erc8441-channels.md, Sections 3 to 6) and ERC-BBBB (spec/ERC-BBBB-erc8441-blobs.md, Section 1, the calldata form) apply it, in 4w44h9jckz-boop/pq-stealth-scheme5-public at eae09a9; erc/eip-8441.md (ERC-8441 as copied from ethereum/ERCs at b336f7b) is normative for the payment, its match and its spend",
+    "notification": [
+      {
+        "part": "announcement",
+        "channel": "ledger-log",
+        "where": "an Announcement event of ERC-5564's announcer at 0x55649E01B5Df198D18D95b5cc5051630cfD45564, under schemeId 3",
+        "fields": {
+          "schemeId": "3",
+          "stealthAddress": "the one-time address",
+          "ephemeralPubKey": "epk || ct, exactly 1601 bytes",
+          "metadata": "view_tag || token_metadata (token_metadata may be empty)"
+        }
+      }
+    ],
+    "envelope": {
+      "fields": [
+        {
+          "name": "epk",
+          "bytes": "ct",
+          "component": "secp256k1 ECDH"
+        },
+        {
+          "name": "ct",
+          "bytes": "ct",
+          "component": "ML-KEM-1024"
+        },
+        {
+          "name": "view_tag",
+          "bytes": 1
+        },
+        {
+          "name": "token_metadata",
+          "bytes": "rest",
+          "allow_empty": true
+        }
+      ]
+    },
+    "derivation": {
+      "from": "ss, the hybrid KEM's shared secret (ERC-KKKK Sections 1 and 4, as ERC-8441 Sections 1 and 1.1)",
+      "offset": "H(ss) = u256be(SHA256('pq-stealth/offset/v1' || ss)), used only if it is in (0, n) and never reduced; otherwise the sender draws new randomness and a scanner skips the announcement (ERC-KKKK Sections 1 and 4, as ERC-8441 Sections 1 and 1.1)",
+      "view_tag": "SHA256('pq-stealth/view-tag/v1' || ss)[0] (ERC-KKKK Sections 1 and 4, as ERC-8441 Sections 1 and 1.1)"
+    },
+    "one_time_address": {
+      "form": "address(spending_pk + H(ss) * G) = keccak256(uncompressed(stealth_pk)[1..65])[12..32] (ERC-8441 Section 1)"
+    },
+    "match": "the view tag equals metadata[0], then address(spending_pk + H(ss) * G) equals the Announcement's stealthAddress; the address comparison decides, and a successful decapsulation is not a match (ERC-8441 Section 2.5)",
+    "address": {
+      "where": "an ERC-6538 registry entry, at 0x6538E6bf4B0eBd30A8Ea093027Ac2422ce5d6538, under schemeId 3",
+      "authorization": "ERC-6538 registerKeys from the registrant, or registerKeysOnBehalf with the registrant's EIP-712 or EIP-1271 signature",
+      "forms": [
+        {
+          "name": "meta",
+          "fields": [
+            {
+              "name": "spending_pk",
+              "bytes": 33,
+              "encoding": "sec1-compressed-secp256k1"
+            },
+            {
+              "name": "kem_pk",
+              "bytes": 1601
+            }
+          ]
+        }
+      ]
+    },
+    "kem": "0xb83282bc309520a802d3e235f5586329295c17ac0f6dd1ea86f448d3c5d4be6d"
+  },
+  "notes": [
+    "ERC-8441's meta-address carries no version byte: a decoder rejects any other length, and the registry slot under schemeId 3 tells it apart from other schemes' entries (ERC-8441 Section 2.2, applied at ML-KEM-1024 by ERC-KKKK Section 3). The profile has a single form, which needs no leading value. This is a gap that the prefix-free rule exposes: two parameter sets under schemeId 3, such as erc-8441.json and erc-8441-1024.json, are told apart only by the meta-address's length (1250 or 1634 bytes) and the announcement's (1121 or 1601 bytes), and the rule for forms within one profile does not cover two profiles under one schemeId.",
+    "The drafts ERC-KKKK and ERC-BBBB (4w44h9jckz-boop/pq-stealth-scheme5-public at eae09a9) apply ERC-8441 at parameter set ML-KEM-1024 (erc-8441-1024.json, erc-8441-blob.json), while this repository's copy of ERC-8441 is at ML-KEM-768 (erc-8441.json).",
+    "ERC-8441 carries no note. A sender may follow the view tag with ERC-5564's token metadata; schemeId 3 gives no meaning to any byte after the first, and those bytes are the sender's unauthenticated claim (ERC-8441 Section 3).",
+    "ERC-BBBB names this the calldata form: under schemeId 3, a 1601-byte ephemeralPubKey is the calldata form and a 67-byte one the blob form (erc-8441-blob.json), so the two profiles share the announcement and are told apart by its length (ERC-BBBB Section 4)."
+  ]
+}

@@ -24,16 +24,21 @@ the bytes it produced:
 `profile` may be left out when the record names one profile. `expect` is what the experiment meant
 the bytes to be, and this script reads them under the profile and gives its own verdict:
 
-- valid: they decode under the profile. An announcement is under the profile's schemeId, its
-  ephemeralPubKey and metadata join into an envelope that splits into the profile's fields with
-  the suite's `ct` (the ciphertext length of the KEM the receiver lists), and the split between
-  the two event fields is the one `notification` states. A registry entry or an address fits one
-  of the profile's address forms, and each listed key has its suite's `pk` length.
+- valid: they decode under the profile. An announcement is under the schemeId of the profile's
+  notification part, its ephemeralPubKey and metadata join into an envelope that splits into the
+  profile's fields with the suite's `ct` (the ciphertext length of the KEM the receiver lists),
+  the field that takes the rest meets its `min` and `allow_empty`, and the split between the two
+  event fields is the one the part states ("empty" carries no field). A registry entry or an
+  address decodes under the profile's address (kitlib.decode_address: the one form whose leading
+  value starts the bytes, its lists with their id widths and rejections, its encodings), and each
+  listed key has its suite's `pk` length.
 - skipped: the envelope's suite id is not one of the profile's suites (a reserved or unknown id),
   which the profile's `unknown_suite` rule tells a receiver to skip.
 - invalid: they do not decode under the profile.
 - outside: an announcement or registry entry under another schemeId than the profile's.
-- gap: a payment the draft cannot describe yet (PLAN 12.4), listed and not read.
+- gap: a payment the experiment does not read under a profile, listed and not read: one no
+  profile here describes (GAPS), or one a profile describes that the experiment does not name yet
+  (DESCRIBED).
 
 A record passes if every id it names is the id of the profile file at this commit (keccak256 of the
 RFC 8785 encoding of `profile`, from checklist/kitlib.py) and every verdict equals its `expect`.
@@ -56,30 +61,27 @@ RESULTS = REPO / "bench" / "results"
 EXPERIMENTS = ["wallet-scenarios", "erc-behaviour-tests", "e2e", "railgun-scenarios-devnode", "railgun-scenarios-hardhat",
                "railgun-baseline-devnode", "railgun-baseline-hardhat", "kem-swap-drill"]
 
-# deliveries no profile here describes: two the draft cannot describe until it has a channel part
-# (PLAN 12.4, notes/descriptor-gaps.md), and one the Railgun drill tries that has no channel in Railgun
+# deliveries no profile here describes: the one the Railgun drill tries that has no channel in Railgun
 GAPS = [
-    {"where": "wallet scenario 8 (wallet/src/bin/scenarios.rs)",
-     "reason": "no KEM per payment: Alice and Bob share a seed, and each payment goes to Alice's spending key tweaked by a PRF of it; there is no envelope to read"},
-    {"where": "the public scheme 5 drafts' memos (pq-stealth-scheme5-public)",
-     "reason": "a pairwise channel from a key the parties already share: the memo carries no KEM ciphertext, and the draft has no channel part to describe it"},
     {"where": "Railgun drill scenario 6, a shield to another user (railgun/scenarios.js)",
      "reason": "ShieldCiphertext has no room for a KEM ciphertext, and calldata appended to a shield does not reach the Shield event, so there is no channel to describe until the contract changes"},
+]
+# deliveries a profile describes, with the `channel` delivery choice, that no experiment names yet
+DESCRIBED = [
+    {"where": "wallet scenario 8 (wallet/src/bin/scenarios.rs)", "profile": "checklist/descriptors/profiles/wallet-scenario8.json",
+     "reason": "the wallet still records scenario 8's payments as gaps until it names the profile"},
+    {"where": "the schemeId 5 memos of ERC-WWWW on channels that ERC-KKKK opens (4w44h9jckz-boop/pq-stealth-scheme5-public at eae09a9)",
+     "profile": "checklist/descriptors/profiles/schemeid5-channel.json",
+     "reason": "no experiment in this repository sends them"},
 ]
 
 
 def load_kems():
-    kems = K.load_kems()
-    for p in sorted((HERE / "kems").glob("*.json")):
-        d = json.loads(p.read_text())
-        d["_path"] = str(p.relative_to(REPO))
-        kems[K.kem_id(d)] = d
-    return kems
+    return K.load_kems(K.ROOT / "descriptors" / "kems", HERE / "kems")
 
 
 def load_profile_file(rel):
-    p = REPO / rel
-    d = json.loads(p.read_text())
+    d = K.load_json(REPO / rel)
     d["_path"] = rel
     return d
 
@@ -94,61 +96,45 @@ def unhex(x):
     return K.unhex(x or "0x")
 
 
-def suite_ct(p, s, kems):
-    return K.suite_kem(p, s, kems)["sizes"]["ct"]
-
-
-def split(fields, ct, b):
-    """The envelope's fields as (name, bytes), or None if the bytes do not fit."""
-    out, at = [], 0
-    for f in fields:
-        n = f["bytes"]
-        if n == "rest":
-            out.append((f["name"], b[at:]))
-            at = len(b)
-            continue
-        n = ct if n == "ct" else n
-        if at + n > len(b):
-            return None
-        out.append((f["name"], b[at:at + n]))
-        at += n
-    return out if at == len(b) else None
-
-
 def read_envelope(p, kems, b):
-    """(verdict, detail): an envelope under the profile, as the draft's readEnvelope reads it."""
-    fields = p["envelope"]["fields"]
-    if "agility" in p:
-        a = p["agility"]
-        w = a.get("suite_id_bytes", 1)
-        if len(b) < w:
-            return "invalid", "shorter than the suite id"
-        sid = "0x" + b[:w].hex()
-        s = next((s for s in a["suites"] if K.h2i(s["id"]) == K.h2i(sid)), None)
-        if s is None:
-            return "skipped", {"suite": sid, "reserved": sid in a.get("reserved_ids", [])}
-        ct = suite_ct(p, s, kems)
-    else:
-        sid, ct = None, K.listed_kem(p, kems)["sizes"]["ct"]
-    parts = split(fields, ct, b)
-    if parts is None:
-        return "invalid", {"suite": sid, "bytes": len(b), "kem_ct": ct, "fields": [f["name"] for f in fields]}
-    return "valid", {"suite": sid, "lengths": {n: len(v) for n, v in parts}}
+    """(verdict, detail): an envelope under the profile, as kitlib.read_envelope reads it; a suite id
+    the profile does not list, reserved or unknown, is skipped."""
+    if len(K.parts(p)) != 1:
+        return "invalid", "the profile's notification has more than one part, and the record gives one byte string"
+    try:
+        vals = K.read_envelope(p, b, kems)
+    except K.UnknownSuite as e:
+        return "skipped", {"suite": e.detail, "reserved": False}
+    except K.DecodeError as e:
+        if e.kind == "reserved":
+            return "skipped", {"suite": e.detail, "reserved": True}
+        return "invalid", {"bytes": len(b), "error": str(e), "fields": [f["name"] for f in p["envelope"]["fields"]]}
+    sid = "0x" + vals["suite_id"].hex() if "suite_id" in vals else None
+    return "valid", {"suite": sid, "lengths": {n: len(v) for n, v in vals.items()}}
+
+
+def announcement_part(p):
+    """The notification part that carries the announcement: the ledger-log part with a schemeId."""
+    return next((x for x in p.get("notification", []) if x.get("channel") == "ledger-log" and "schemeId" in x.get("fields", {})), None)
 
 
 def carried(p, event_field):
-    """The envelope fields an event field carries, from `notification.fields` ("suite_id || kem_ct"),
-    or None if its text does not name envelope fields only."""
-    text = p["notification"].get("fields", {}).get(event_field)
+    """The envelope fields an event field carries, from the part's `fields` ("suite_id || kem_ct";
+    "empty" carries none), or None if its text does not name envelope fields only."""
+    part = announcement_part(p)
+    text = part and part.get("fields", {}).get(event_field)
     if not text:
         return None
+    if text.strip() == "empty":
+        return []
     names = [f["name"] for f in p["envelope"]["fields"]]
     got = [re.match(r"\s*([a-z_]+)", part).group(1) if re.match(r"\s*([a-z_]+)", part) else None for part in text.split("||")]
     return got if all(g in names for g in got) else None
 
 
 def scheme_of(p):
-    s = p["notification"].get("fields", {}).get("schemeId")
+    part = announcement_part(p)
+    s = part and part["fields"].get("schemeId")
     return K.h2i(s) if s else None
 
 
@@ -178,7 +164,7 @@ def read_keys(p, kems, vals):
     out = {"listed": [], "skipped": []}
     by_id = {K.h2i(s["id"]): s for s in p.get("agility", {}).get("suites", [])}
     for i, pk in vals.get("suites", []):
-        if i not in by_id:
+        if i not in by_id or by_id[i].get("kem") not in kems:
             out["skipped"].append(f"0x{i:02x}")
             continue
         want = K.suite_kem(p, by_id[i], kems)["sizes"]["pk"]
@@ -203,7 +189,7 @@ def read_keys(p, kems, vals):
 
 def read_address(p, kems, b, it):
     try:
-        form, vals = K.decode_address(p, b)
+        form, vals = K.decode_address(p, b, kems)
     except (ValueError, IndexError) as e:
         return "invalid", str(e)
     ok, keys = read_keys(p, kems, vals)
@@ -217,7 +203,7 @@ def read_address(p, kems, b, it):
     if it.get("list"):
         lb = unhex(it["list"])
         try:
-            lform, lvals = K.decode_address(p, lb)
+            lform, lvals = K.decode_address(p, lb, kems)
         except (ValueError, IndexError) as e:
             return "invalid", f"the list: {e}"
         ok, lkeys = read_keys(p, kems, lvals)
@@ -355,7 +341,7 @@ def check_profiles(kems):
             print("     " + e)
         ok &= not errs and not bad
     for p in sorted((HERE / "kems").glob("*.json")):
-        d = json.loads(p.read_text())
+        d = K.load_json(p)
         kid = K.kem_id(d)
         errs = K.schema_errors(d)
         bad = [w for good, w, _ in K.check_kem(kid, d, kems) if not good]
@@ -393,9 +379,12 @@ def main(argv):
     diffs = {f"{a} vs {b}": differences(docs[a], docs[b]) for i, a in enumerate(named) for b in named[i + 1:] if a in docs and b in docs}
     for k, v in diffs.items():
         print(f"     {k}: {', '.join(v)}")
-    print("gaps the draft cannot describe yet:")
+    print("gaps no profile here describes:")
     for g in GAPS:
         print(f"     {g['where']}: {g['reason']}")
+    print("described by a profile that no experiment names yet:")
+    for g in DESCRIBED:
+        print(f"     {g['where']}: {g['profile']}; {g['reason']}")
     ok = all(r["pass"] for r in results) and not missing
     if record:
         dirty = git("status", "--porcelain", "--untracked-files=no")
@@ -408,7 +397,7 @@ def main(argv):
                "commit": git("rev-parse", "HEAD"), "worktree_dirty": bool(dirty),
                "command": "python3 checklist/experiments/check.py --record " + " ".join([record, *argv]),
                "inputs": inputs, "pass": ok, "records": results, "missing": missing,
-               "profile_differences": diffs, "gaps": GAPS}
+               "profile_differences": diffs, "gaps": GAPS, "described_not_named": DESCRIBED}
         pathlib.Path(record).write_text(json.dumps(out, indent=1) + "\n")
         print(f"record: {record}")
     return 0 if ok else 1

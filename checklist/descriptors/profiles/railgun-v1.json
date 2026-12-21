@@ -3,14 +3,18 @@
   "profile": {
     "name": "Railgun note delivery to a version 1 address, one KEM",
     "specification": "@railgun-community/engine 9.9.1: note encryption V2, getNoteBlindingKeys, getSharedSymmetricKey, encodeAddress",
-    "notification": {
-      "channel": "protocol-event",
-      "where": "the CommitmentCiphertext of an output, which Transact emits and the proof binds through boundParamsHash",
-      "fields": {
-        "blindedSenderViewingKey, blindedReceiverViewingKey": "kem_ct",
-        "ciphertext, memo, annotationData": "the engine's note ciphertext"
+    "notification": [
+      {
+        "part": "commitment-ciphertext",
+        "channel": "protocol-event",
+        "where": "the CommitmentCiphertext of an output, which Transact emits and the proof binds through boundParamsHash",
+        "fields": {
+          "blindedSenderViewingKey, blindedReceiverViewingKey": "kem_ct",
+          "ciphertext, memo": "the engine's note ciphertext",
+          "annotationData": "the engine's annotation data, encrypted under the sender's viewing key; not part of the delivery to the receiver"
+        }
       }
-    },
+    ],
     "envelope": {
       "fields": [
         {"name": "kem_ct", "bytes": "ct"},

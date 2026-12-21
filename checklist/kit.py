@@ -12,9 +12,10 @@ kit requires it to fail the checks those faults target and pass the rest.
 
 agility.py derives the checks of the profile's agility part from the profile and maps each of its
 members to checks (steps.toml's [[agility]] tables); for a profile with one KEM it reports what the
-agility part would change. With --mutants the kit also runs its checks against mutants.py's
-proxies, each breaking one member, and records which checks fail. leanclaims.py checks that the
-KEM descriptors' claims name Lean declarations that exist and are recorded with the standard axioms.
+agility part would change, and a profile that delivers on a pairwise channel has no agility check.
+With --mutants the kit also runs its checks against mutants.py's proxies, each breaking one member,
+and records which checks fail. leanclaims.py checks that the claims of the KEM descriptors and of
+the profiles name Lean declarations that exist and are recorded with the standard axioms.
 """
 import argparse, datetime, hashlib, importlib.metadata, json, os, pathlib, platform, shlex, subprocess, sys, time, tomllib
 
@@ -123,13 +124,15 @@ def sha3(path):
 # ------------------------------------------------------------------ descriptors
 
 def descriptor_checks(run, kems, profiles, adapter_profiles):
-    """Every KEM descriptor and profile against the draft's schemas and validity rules; the
-    profiles of the adapters also against the checklist's rules."""
+    """Every KEM descriptor and profile against the draft's schemas and validity rules, and a
+    channel profile's key source against the profiles; the profiles of the adapters also against
+    the checklist's rules."""
     for kid, d in sorted(kems.items(), key=lambda x: x[1]["_path"]):
         failed = [w for ok, w, _ in K.check_kem(kid, d, kems) if not ok] + K.schema_errors(d)
         run.check("descriptors", 11, f"kem:{d['kem']['name']}", not failed, {"id": kid, "failed": failed} if failed else None)
     for name, p in sorted(profiles.items()):
-        failed = [w for ok, w, _ in K.check_profile(p, kems) if not ok] + K.schema_errors(p)
+        failed = ([w for ok, w, _ in K.check_profile(p, kems) + K.key_source_checks(p, profiles) if not ok]
+                  + K.schema_errors(p))
         run.check("descriptors", 0, f"profile:{name}", not failed, {"id": K.profile_id(p), "failed": failed} if failed else None)
     for name, p in adapter_profiles.items():
         for ok, what, detail in K.checklist_rules(p, kems):
@@ -524,7 +527,7 @@ def main():
     jobs = []
     all_profiles = K.load_profiles()
     if args.adapter:
-        p = json.loads(pathlib.Path(args.profile).read_text())
+        p = K.load_json(args.profile)
         p["_path"] = args.profile
         jobs.append((args.adapter, shlex.split(args.cmd), p))
     else:
@@ -624,15 +627,21 @@ def main():
     expect["every_check_is_listed_in_steps_toml"] = {"ok": not unlisted, "unlisted": unlisted}
 
     # The agility part: each member's checks and their results, per adapter; a profile with one KEM
-    # gets the report of what the agility part would change.
-    agility = {"members": AG.members(), "mapping": amap, "adapters": {}, "one_kem_profiles": {}}
+    # gets the report of what the agility part would change; a channel profile has no agility check.
+    agility = {"members": AG.members(), "mapping": amap, "adapters": {}, "one_kem_profiles": {}, "channel_profiles": {}}
     for name, cmd, p in jobs:
         if "agility" in p["profile"]:
             rules = [(ok_, w) for ok_, w, _ in K.check_profile(p, kems) + K.checklist_rules(p, kems)]
             agility["adapters"][name] = AG.member_table(amap, p, name, run.checks, run.gaps, rules)
     for n, p in sorted(all_profiles.items()):
-        if "agility" not in p["profile"]:
+        if "kem" in p["profile"]:
             agility["one_kem_profiles"][n] = AG.one_kem_report(p, kems, amap)
+        elif "channel" in p["profile"]:
+            ks = p["profile"]["channel"]["key_source"]
+            agility["channel_profiles"][n] = {
+                "agility_checks": "not applicable: the profile delivers on a pairwise channel, with no KEM per payment",
+                "key_source": {"profiles": {x: next((m for m, q in all_profiles.items() if K.profile_id(q) == x), None) for x in ks["profiles"]}}
+                if "profiles" in ks else {"text": ks["text"]}}
     merr = AG.mapping_errors(steps_doc) + [f"{m.member}: steps.toml names mutant {amap.get(m.member, {}).get('mutant')}, mutants.py has {m.key}"
                                            for m in MU.ALL if amap.get(m.member, {}).get("mutant") != m.key]
     expect["every_agility_member_mapped"] = {"ok": not merr, "errors": merr}
@@ -647,9 +656,9 @@ def main():
             "not_caught": [f"{x['adapter']}:{x['mutant']}" for x in tried if not x["caught"]],
             "unrelated": {f"{x['adapter']}:{x['mutant']}": x["unrelated_failures"] for x in tried if x["unrelated_failures"]}}
 
-    # The KEM descriptors' claims and the Lean declarations they name (leanclaims.py).
+    # The claims of the KEM descriptors and of the profiles, and the Lean declarations they name (leanclaims.py).
     recs = leanclaims.Records()
-    claims = leanclaims.check_claims(kems, recs)
+    claims = leanclaims.check_claims(kems, recs, all_profiles)
     lean = leanclaims.summary(claims, recs)
     expect["lean_claims_hold"] = {"ok": not lean["claims_failed"], "failed": lean["claims_failed"],
                                   "not_in_the_record_yet": len(lean["not_in_the_record_yet"])}
@@ -672,7 +681,7 @@ def main():
                     "Section 14.1, run against the wallet, the control (the wallet with four faults) and Railgun's adapter, with "
                     "noble-post-quantum as the second implementation; the checks of each profile's agility part by member "
                     "(checklist/agility.py)" + ("; the mutation tests of checklist/mutants.py" if mutation is not None else "")
-                    + "; and the Lean declarations the KEM descriptors' claims name (checklist/leanclaims.py)",
+                    + "; and the Lean declarations the claims of the KEM descriptors and the profiles name (checklist/leanclaims.py)",
             "date": datetime.date.today().isoformat(),
             "commit": commit,
             "uncommitted_changes_in_checked_code": dirty.splitlines(),
@@ -682,7 +691,8 @@ def main():
                 "steps": "checklist/steps.toml",
                 "kem_descriptors": {d["_path"]: kid for kid, d in sorted(kems.items(), key=lambda x: x[1]["_path"])},
                 "profiles": {n: {"path": p["_path"], "id": K.profile_id(p)} for n, p in sorted(all_profiles.items())},
-                "schemas": {str((K.SCHEMA_DIR / f).relative_to(REPO)): sha3(K.SCHEMA_DIR / f) for f in sorted(K.SCHEMAS.values())},
+                "schemas": {**{str((K.SCHEMA_DIR / f).relative_to(REPO)): sha3(K.SCHEMA_DIR / f) for f in sorted(K.SCHEMAS.values())},
+                            str(K.AGILITY_SCHEMA.relative_to(REPO)): sha3(K.AGILITY_SCHEMA)},
                 "jsonschema": importlib.metadata.version("jsonschema"),
                 "acvp": ({"source": "NIST ACVP-Server, ML-KEM-keyGen-FIPS203 and ML-KEM-encapDecap-FIPS203 internalProjection.json",
                           "sha3_256": {f.name: sha3(f) for f in sorted(acvp.glob("*.json"))}} if acvp else None),
