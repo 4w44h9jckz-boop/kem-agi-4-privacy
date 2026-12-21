@@ -98,21 +98,6 @@
         "spec/vcvio/Privacy/LinkXWing.lean#PQSAP.Link.xwing_decaps_eq_hybrid",
         "audit/claims.md#c11"
       ]
-    },
-    {
-      "property": "SAP receiver unlinkability",
-      "model": "classical random oracle",
-      "status": "proved-here",
-      "source": "of the suites draft's derivations over this KEM, the derivations a random oracle: one payment, n payments to one of two receivers, and one payment with a scan oracle, from the suite's IND-CCA and ANO-CCA terms, when the tweak hides the spending key (TweakHides); on the suite record and on X-Wing's specification with key generation from its seed",
-      "where": [
-        "spec/vcvio/Privacy/UnlinkabilityROM.lean#PQSAP.UnlinkROM.xwingSuite_unlinkability",
-        "spec/vcvio/Privacy/UnlinkabilityMulti.lean#PQSAP.UnlinkMulti.xwingSuite_multi_unlinkability",
-        "spec/vcvio/Privacy/UnlinkabilityScanROM.lean#PQSAP.UnlinkScan.xwingSuite_scan_unlinkability",
-        "spec/vcvio/Privacy/UnlinkabilitySpec.lean#PQSAP.SpecSuites.xwingSpecSuite_unlinkability",
-        "spec/vcvio/Privacy/UnlinkabilitySpec.lean#PQSAP.SpecSuites.xwingSpecSuite_multi_unlinkability",
-        "spec/vcvio/Privacy/UnlinkabilitySpec.lean#PQSAP.SpecSuites.xwingSpecSuite_scan_unlinkability",
-        "audit/claims.md#c4"
-      ]
     }
   ]
 }

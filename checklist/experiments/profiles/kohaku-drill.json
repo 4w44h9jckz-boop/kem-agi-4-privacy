@@ -3,16 +3,19 @@
   "profile": {
     "name": "ERC-5564 profile of the agile KEM suites draft, with the drill suite 0xf3 (the kohaku-rs KEM swap drill)",
     "specification": "the wallet profile (checklist/descriptors/profiles/wallet.json) with suite 0xf3 as the default and X-Wing as the backup, as the kohaku-rs drill runs it on a local chain through the wallet at bee85d7 with its drill feature (background/kohaku-drill.md)",
-    "notification": {
-      "channel": "ledger-log",
-      "where": "an Announcement event of the ERC-5564 announcer deployed on a local chain, under schemeId 0x50514147 (experimental, unassigned)",
-      "fields": {
-        "schemeId": "0x50514147",
-        "stealthAddress": "the one-time address",
-        "ephemeralPubKey": "suite_id || kem_ct",
-        "metadata": "view_tag || sealed_note (sealed_note may be empty)"
+    "notification": [
+      {
+        "part": "announcement",
+        "channel": "ledger-log",
+        "where": "an Announcement event of the ERC-5564 announcer deployed on a local chain, under schemeId 0x50514147 (experimental, unassigned)",
+        "fields": {
+          "schemeId": "0x50514147",
+          "stealthAddress": "the one-time address",
+          "ephemeralPubKey": "suite_id || kem_ct",
+          "metadata": "view_tag || sealed_note (sealed_note may be empty)"
+        }
       }
-    },
+    ],
     "envelope": {
       "fields": [
         {
@@ -29,7 +32,9 @@
         },
         {
           "name": "sealed_note",
-          "bytes": "rest"
+          "bytes": "rest",
+          "min": 16,
+          "allow_empty": true
         }
       ]
     },
@@ -48,8 +53,20 @@
     "one_time_address": {
       "form": "by the spending scheme the sender picks from the receiver's spending list",
       "spending_schemes": {
-        "0x01": "the Ethereum address of spend_pk + tweak * G on secp256k1",
-        "0x02": "the frame account whose initial signer is the address of spend_pk + tweak * G"
+        "0x01": {
+          "construction": "the Ethereum address of spend_pk + tweak * G on secp256k1",
+          "key": {
+            "bytes": 33,
+            "encoding": "sec1-compressed-secp256k1"
+          }
+        },
+        "0x02": {
+          "construction": "the frame account whose initial signer is the address of spend_pk + tweak * G",
+          "key": {
+            "bytes": 33,
+            "encoding": "sec1-compressed-secp256k1"
+          }
+        }
       },
       "reserved_spending_schemes": [
         "0x00",
@@ -70,7 +87,8 @@
             },
             {
               "name": "spend_pk",
-              "bytes": 33
+              "bytes": 33,
+              "encoding": "sec1-compressed-secp256k1"
             },
             {
               "name": "suites",
@@ -122,10 +140,10 @@
         "0x00",
         "0xff"
       ],
-      "experimental_ids": [
-        "0xf0",
-        "0xfe"
-      ],
+      "experimental_ids": {
+        "first": "0xf0",
+        "last": "0xfe"
+      },
       "binding": {
         "where": "the key derivation",
         "construction": "ss = SHA3-256('pqsap/kdf/v1' || suite_id || SHA3-256(view_pk) || u32be(len(kem_ct)) || kem_ct || ss_kem)"

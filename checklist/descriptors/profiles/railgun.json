@@ -3,15 +3,19 @@
   "profile": {
     "name": "Railgun with hybrid suites (the railgun/ drill)",
     "specification": "railgun/README.md and railgun/src/pq.js in the companion repository, over @railgun-community/engine 9.9.1",
-    "notification": {
-      "channel": "protocol-event",
-      "where": "the CommitmentCiphertext of an output, which Transact emits and the proof binds through boundParamsHash",
-      "fields": {
-        "memo": "suite_id || kem_ct || the engine's own memo bytes",
-        "blindedSenderViewingKey, blindedReceiverViewingKey": "the ciphertext of the hybrid's ECDH component",
-        "ciphertext": "the engine's note ciphertext under the hybrid's key"
+    "notification": [
+      {
+        "part": "commitment-ciphertext",
+        "channel": "protocol-event",
+        "where": "the CommitmentCiphertext of an output, which Transact emits and the proof binds through boundParamsHash",
+        "fields": {
+          "memo": "suite_id || kem_ct || the engine's own memo bytes",
+          "blindedSenderViewingKey, blindedReceiverViewingKey": "the ciphertext of the hybrid's ECDH component",
+          "ciphertext": "the engine's note ciphertext under the hybrid's key",
+          "annotationData": "the engine's annotation data, encrypted under the sender's viewing key; not part of the delivery to the receiver"
+        }
       }
-    },
+    ],
     "envelope": {
       "fields": [
         {"name": "suite_id", "bytes": 1},
@@ -60,7 +64,7 @@
     "agility": {
       "suite_id_bytes": 1,
       "reserved_ids": ["0x00", "0xff"],
-      "experimental_ids": ["0xf0", "0xfe"],
+      "experimental_ids": {"first": "0xf0", "last": "0xfe"},
       "binding": {
         "where": "the hybrid's combiner",
         "construction": "SHA3-256('railgun-pq/v1' || suite_id || ss_ECDH || ss_PQ || blindedSenderViewingKey || blindedReceiverViewingKey || kem_ct)"

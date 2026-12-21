@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "delivery-profile.schema.json",
   "title": "Delivery profile, delivery-profile/v1",
-  "description": "A delivery profile of the delivery descriptor draft. Its id is keccak256 of the RFC 8785 encoding of `profile`; `implementations` and `notes` are outside the id.",
+  "description": "A delivery profile of the delivery descriptor draft. Its id is keccak256 of the RFC 8785 encoding of `profile`; `implementations`, `claims` and `notes` are outside the id. A profile has one delivery choice: `kem`, `channel`, or one member that an extension defines (the agile KEM suites draft defines `agility`, whose schema is in erc/assets/agile-kem-suites/agility.schema.json). This schema accepts any extension member that is an object; the draft's rules decide which members a reader accepts.",
   "type": "object",
   "required": ["descriptor", "profile"],
   "additionalProperties": false,
@@ -10,98 +10,150 @@
     "descriptor": {"const": "delivery-profile/v1"},
     "profile": {"$ref": "#/$defs/profile"},
     "implementations": {"type": "array", "items": {"$ref": "#/$defs/implementation"}},
+    "claims": {"type": "array", "items": {"$ref": "#/$defs/claim"}},
     "notes": {"type": "array", "items": {"type": "string"}}
   },
   "$defs": {
     "id": {"type": "string", "pattern": "^0x[0-9a-f]{64}$"},
     "hexbytes": {"type": "string", "pattern": "^0x([0-9a-f]{2})+$"},
+    "byte": {"type": "string", "pattern": "^0x[0-9a-f]{2}$"},
     "text": {"type": "string", "minLength": 1},
     "texts": {"type": "object", "additionalProperties": {"type": "string", "minLength": 1}},
+    "fieldname": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+    "partname": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
+    "encoding": {"enum": ["sec1-compressed-secp256k1"]},
+    "part": {
+      "type": "object",
+      "required": ["part", "channel", "where", "fields"],
+      "additionalProperties": false,
+      "properties": {
+        "part": {"$ref": "#/$defs/partname"},
+        "channel": {"enum": ["ledger-log", "protocol-event", "data-availability", "off-ledger", "transaction-calldata"]},
+        "where": {"$ref": "#/$defs/text"},
+        "fields": {"$ref": "#/$defs/texts"},
+        "retention": {"$ref": "#/$defs/text"}
+      }
+    },
     "envelope_field": {
       "type": "object",
       "required": ["name", "bytes"],
       "additionalProperties": false,
       "properties": {
-        "name": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
-        "bytes": {"oneOf": [{"type": "integer", "minimum": 1}, {"enum": ["ct", "rest"]}]}
-      }
+        "name": {"$ref": "#/$defs/fieldname"},
+        "bytes": {"oneOf": [{"type": "integer", "minimum": 1}, {"enum": ["ct", "rest"]}]},
+        "part": {"$ref": "#/$defs/partname"},
+        "component": {"$ref": "#/$defs/text"},
+        "points_to": {"$ref": "#/$defs/fieldname"},
+        "min": {"type": "integer", "minimum": 1},
+        "allow_empty": {"type": "boolean"}
+      },
+      "allOf": [
+        {"if": {"anyOf": [{"required": ["min"]}, {"required": ["allow_empty"]}]}, "then": {"properties": {"bytes": {"const": "rest"}}}},
+        {"if": {"required": ["component"]}, "then": {"properties": {"bytes": {"const": "ct"}}}},
+        {"if": {"required": ["points_to"]}, "then": {"properties": {"bytes": {"type": "integer"}}}}
+      ]
     },
     "address_field": {
       "type": "object",
       "required": ["name"],
       "additionalProperties": false,
       "properties": {
-        "name": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+        "name": {"$ref": "#/$defs/fieldname"},
         "value": {"$ref": "#/$defs/hexbytes"},
         "bytes": {"type": "integer", "minimum": 1},
+        "encoding": {"$ref": "#/$defs/encoding"},
         "list": {"const": true}
       },
-      "oneOf": [{"required": ["value"]}, {"required": ["bytes"]}, {"required": ["list"]}]
+      "oneOf": [{"required": ["value"]}, {"required": ["bytes"]}, {"required": ["list"]}],
+      "dependentRequired": {"encoding": ["bytes"]}
     },
     "form": {
       "type": "object",
       "required": ["name", "fields"],
       "additionalProperties": false,
       "properties": {
-        "name": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
+        "name": {"$ref": "#/$defs/partname"},
         "fields": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/address_field"}}
       }
     },
-    "suite": {
+    "option": {
       "type": "object",
-      "required": ["id", "name", "kem", "role"],
+      "required": ["where", "authorization", "bytes", "bit", "meaning"],
       "additionalProperties": false,
       "properties": {
-        "id": {"$ref": "#/$defs/hexbytes"},
-        "name": {"$ref": "#/$defs/text"},
-        "kem": {"$ref": "#/$defs/id"},
-        "role": {"enum": ["default", "backup", "retired"]},
-        "listed_component": {"$ref": "#/$defs/text"},
-        "address_components": {"type": "object", "additionalProperties": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"}}
+        "where": {"$ref": "#/$defs/text"},
+        "authorization": {"$ref": "#/$defs/text"},
+        "bytes": {"type": "integer", "minimum": 1},
+        "bit": {"type": "integer", "minimum": 0},
+        "meaning": {"$ref": "#/$defs/text"}
       }
     },
-    "agility": {
+    "spending_scheme": {
       "type": "object",
-      "required": ["suite_id_bytes", "reserved_ids", "binding", "unknown_suite", "order", "max_active_suites", "deny", "suites"],
+      "required": ["construction", "key"],
       "additionalProperties": false,
       "properties": {
-        "suite_id_bytes": {"type": "integer", "minimum": 1, "maximum": 4},
-        "reserved_ids": {"type": "array", "items": {"$ref": "#/$defs/hexbytes"}},
-        "experimental_ids": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"$ref": "#/$defs/hexbytes"}},
-        "binding": {
+        "construction": {"$ref": "#/$defs/text"},
+        "key": {
           "type": "object",
-          "required": ["where", "construction"],
+          "required": ["bytes"],
           "additionalProperties": false,
-          "properties": {"where": {"$ref": "#/$defs/text"}, "construction": {"$ref": "#/$defs/text"}}
+          "properties": {"bytes": {"type": "integer", "minimum": 1}, "encoding": {"$ref": "#/$defs/encoding"}}
+        }
+      }
+    },
+    "channel": {
+      "type": "object",
+      "required": ["key_source", "payment_secret", "first_counter", "counter_rule", "window", "requirements"],
+      "additionalProperties": false,
+      "properties": {
+        "key_source": {
+          "oneOf": [
+            {
+              "type": "object",
+              "required": ["profiles", "derivation"],
+              "additionalProperties": false,
+              "properties": {
+                "profiles": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
+                "derivation": {"$ref": "#/$defs/text"}
+              }
+            },
+            {
+              "type": "object",
+              "required": ["text"],
+              "additionalProperties": false,
+              "properties": {"text": {"$ref": "#/$defs/text"}}
+            }
+          ]
         },
-        "unknown_suite": {"$ref": "#/$defs/text"},
-        "order": {"$ref": "#/$defs/text"},
-        "max_active_suites": {"type": "integer", "minimum": 1},
-        "deny": {"$ref": "#/$defs/text"},
-        "canary": {"$ref": "#/$defs/text"},
-        "pause": {"$ref": "#/$defs/text"},
-        "mandatory_suites": {"type": "array", "items": {"$ref": "#/$defs/hexbytes"}},
-        "suites": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/suite"}}
+        "payment_secret": {"$ref": "#/$defs/text"},
+        "first_counter": {"type": "integer", "minimum": 0},
+        "counter_rule": {"$ref": "#/$defs/text"},
+        "window": {"type": "integer", "minimum": 1},
+        "requirements": {
+          "type": "object",
+          "required": ["same_inputs", "secrecy", "independence", "consent", "recovery"],
+          "additionalProperties": false,
+          "properties": {
+            "same_inputs": {"$ref": "#/$defs/text"},
+            "secrecy": {"$ref": "#/$defs/text"},
+            "independence": {"$ref": "#/$defs/text"},
+            "consent": {"$ref": "#/$defs/text"},
+            "recovery": {"$ref": "#/$defs/text"}
+          }
+        },
+        "consent_option": {"$ref": "#/$defs/option"},
+        "ratchet": {"$ref": "#/$defs/text"}
       }
     },
     "profile": {
       "type": "object",
-      "required": ["name", "specification", "notification", "envelope", "derivation", "note_encryption", "one_time_address", "match", "address"],
-      "additionalProperties": false,
+      "required": ["name", "specification", "notification", "envelope", "derivation", "one_time_address", "match"],
+      "additionalProperties": {"type": "object"},
       "properties": {
         "name": {"$ref": "#/$defs/text"},
         "specification": {"$ref": "#/$defs/text"},
-        "notification": {
-          "type": "object",
-          "required": ["channel", "where", "fields"],
-          "additionalProperties": false,
-          "properties": {
-            "channel": {"enum": ["ledger-log", "protocol-event", "data-availability", "off-ledger"]},
-            "where": {"$ref": "#/$defs/text"},
-            "fields": {"$ref": "#/$defs/texts"},
-            "retention": {"$ref": "#/$defs/text"}
-          }
-        },
+        "notification": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/part"}},
         "envelope": {
           "type": "object",
           "required": ["fields"],
@@ -130,8 +182,8 @@
           "additionalProperties": false,
           "properties": {
             "form": {"$ref": "#/$defs/text"},
-            "spending_schemes": {"type": "object", "propertyNames": {"pattern": "^0x[0-9a-f]{2}$"}, "additionalProperties": {"type": "string", "minLength": 1}},
-            "reserved_spending_schemes": {"type": "array", "items": {"$ref": "#/$defs/hexbytes"}}
+            "spending_schemes": {"type": "object", "propertyNames": {"pattern": "^0x[0-9a-f]{2}$"}, "additionalProperties": {"$ref": "#/$defs/spending_scheme"}},
+            "reserved_spending_schemes": {"type": "array", "items": {"$ref": "#/$defs/byte"}}
           }
         },
         "match": {"$ref": "#/$defs/text"},
@@ -148,19 +200,27 @@
               "required": ["value", "hash", "label", "take", "over"],
               "additionalProperties": false,
               "properties": {
-                "value": {"$ref": "#/$defs/hexbytes"},
+                "value": {"$ref": "#/$defs/byte"},
                 "hash": {"enum": ["SHA3-256", "SHA-256", "keccak256"]},
                 "label": {"type": "string"},
                 "take": {"type": "integer", "minimum": 16, "maximum": 32},
                 "over": {"type": "array", "minItems": 1, "items": {"type": "string"}}
               }
-            }
+            },
+            "option": {"$ref": "#/$defs/option"}
           }
         },
         "kem": {"$ref": "#/$defs/id"},
-        "agility": {"$ref": "#/$defs/agility"}
+        "channel": {"$ref": "#/$defs/channel"}
       },
-      "oneOf": [{"required": ["kem"]}, {"required": ["agility"]}]
+      "allOf": [
+        {"not": {"required": ["kem", "channel"]}},
+        {
+          "if": {"required": ["channel"]},
+          "then": {"not": {"required": ["address"]}},
+          "else": {"required": ["address"]}
+        }
+      ]
     },
     "implementation": {
       "type": "object",
@@ -171,6 +231,19 @@
         "name": {"$ref": "#/$defs/text"},
         "code": {"type": "array", "items": {"type": "string"}},
         "evidence": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "claim": {
+      "type": "object",
+      "required": ["property", "status", "source"],
+      "additionalProperties": false,
+      "properties": {
+        "property": {"type": "string", "minLength": 1},
+        "model": {"type": "string"},
+        "status": {"enum": ["proved-here", "cited", "assumed", "open"]},
+        "source": {"type": "string", "minLength": 1},
+        "where": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "suites": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/hexbytes"}}
       }
     }
   }
