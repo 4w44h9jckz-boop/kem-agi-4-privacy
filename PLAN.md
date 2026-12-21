@@ -554,6 +554,39 @@ wallet's profile passes all 12 step rules and Railgun's 7, failing the same five
 the wallet passes 69 of 69, the control 60 of 69 (only its targets fail), and the drill 38 of 38.
 The suites draft is unchanged and waits for the owner's approval of this item's text.
 
+Result, 2026-12-21 (follow-up, `aaca684` to `0e48f99`; recorded in
+`2026-12-21-delivery-descriptor.json`, `2026-12-21-descriptor-lean.json`,
+`2026-12-21-experiments-under-profiles.json` and `2026-12-21-checklist.json`): the owner approved
+this item's text and chose two ERCs. `erc/erc-delivery-descriptor.md` is the base, and
+`erc/erc-agile-kem-suites.md` requires it and defines the agility part as an extension (its Section
+12). A profile makes one delivery choice: `kem`, `channel`, or a member that an extension defines.
+The gaps of `notes/descriptor-gaps.md` are closed in the drafts: a notification in parts with
+pointers between fields (ERC-BBBB's blob form), the `channel` choice (ERC-WWWW's memos and the
+wallet's scenario 8), options at `address.option` or `channel.consent_option` (ERC-KKKK), retention
+in Security Considerations, and profiles for ERC-8441 at both parameter sets, its blob form, the
+scheme 5 channel and scenario 8. The contradictions and open readings that the Lean specification
+and the kit found are settled in the text: prefix-free address forms, the commitment in the
+receiver's part if and only if the address has one, keccak256 commitments, unlisted and reserved
+suites, `retired`, the lists' id widths, `max_active_suites`, `experimental_ids`,
+`mandatory_suites`, and claims on a profile. The rules that fix what the bytes mean are MUSTs with
+vectors; the operational steps (canary reads, rollout, pausing) are guidance in Security
+Considerations, and the kit is cited for information only. The kit's 11 KEM descriptors and 8
+profiles meet both drafts, and the 34 valid and 89 invalid cases of the two vectors files read as
+they should under `kitlib.py`, jsonschema and the JavaScript cross-check. The Lean specification
+(`spec/descriptor/`) agrees with `kitlib.py` on all 562 cases. Its first run found two places where
+`kitlib.py` read Section 1 more loosely than the draft, a member name outside ASCII and a lone
+surrogate; both are fixed in `kitlib.py`, the draft's text and the vectors. The experiments that
+send a ciphertext were re-run at `4a307a8` under the profiles' current ids, and all 561 items read
+as expected; test D's crafted 2-byte sealed notes now read as invalid, as the test expects. The
+kit's results are those of 2026-12-17: the wallet 74 of 74, the control 65 with its 9 targets
+failing, the drill 43 of 43, and 18 of 20 mutant runs caught with 2 not applicable. The profiles'
+ids: wallet `0xa7b7e4e4...ef50`, Railgun `0xd227cf57...b1cb`, Railgun v1 `0x4455f051...613d`, the
+drill `0xfbf2312e...507f`. Not re-run: the mainnet monitor, since Blockscout answered with a bot
+check (HTTP 403), so its 2026-12-17 record stays stale for `kitlib.py`. The drill's 2026-12-21
+record is committed in the fork's local clone at `09ef1ee`, which is not pushed. Open: scenario 8's
+code does not name its profile yet; ERC-8441's two parameter sets share `schemeId` 3 and are told
+apart by length; the retention rule is text only.
+
 ## 11. The open problems that can be worked on here
 
 The report's Section 13 lists the open problems. The items below need no one outside the
@@ -819,10 +852,11 @@ on `[1, N - 1]`, which would add at most `n / (N - 1)`.
 
 ### The authors' decisions
 
-- whether the draft makes the tested steps of 10.1 MUST requirements, with a Conformance section
-  that points to the kit (an ERC edit)
-- whether the suites draft becomes the agility sub-part of the delivery descriptor draft (10.8),
-  and whether they are filed as one ERC or two
+- decided 2026-12-21: the rules that fix what the bytes mean are MUST requirements with vectors,
+  and the operational steps of 10.1 are guidance in Security Considerations, with the kit cited
+  for information only
+- decided 2026-12-21: two ERCs, the delivery descriptor draft as the base and the suites draft as
+  an extension that defines its agility part (10.8)
 - whether to ask for a passing kit record before an audit or a grant
 - outside review of the draft, the code and the proofs, and following X-Wing's RFC
 
