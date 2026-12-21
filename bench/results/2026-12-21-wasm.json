@@ -1,0 +1,8714 @@
+{
+ "what": "PLAN 14.1 to 14.5, 14.7 and 14.8: WebAssembly for spec/kem's programs from two Lean emitters (the second keeps the variables in Wasm locals), proved against a Lean semantics of the Wasm subset that runs the specification's tests; every module of both checked by wasm-tools; each emitter's correctness, trace, constant-time and decode-encode theorems, the theorems over the modules' bytes for ML-KEM-512, -768 and -1024, X-Wing and FrodoKEM-640 (outputs, return on every input, constant time) for both emitters, and the constant-time theorems for the first emitter's modules of the other families (WasmProof), checked by #print axioms; the review lists",
+ "retrieved": "2026-12-21",
+ "commit": "d9fac8435ce201e78d8e879baf2a30ce4f53073d",
+ "command": "python3 -I spec/wasm/record.py LAKE WASM_TOOLS EMIT_DIR EMIT_DIR_LOCALS ../../../tmp/claude-0/-home-user-kem-agi-4-privacy/58897219-6f24-5d93-b3da-d72f63eeeb22/scratchpad/wasm-rec3.json",
+ "inputs": {
+  "lean_toolchain": "leanprover/lean4:v4.36.0",
+  "lake_manifest_packages": [
+   "kem (path, ../kem)"
+  ],
+  "wasm_tools": "wasm-tools 1.262.0 (e22db44da 2026-10-13)",
+  "spec_tests": {
+   "spec_repository": "https://github.com/WebAssembly/spec",
+   "spec_commit": "281d7a72812a99624ab144b791c8349833ec2bb8"
+  },
+  "programs": "spec/kem/KemCheck/EmitC.lean's entries and families, and ML-KEM-512's and ML-KEM-1024's three programs each (WasmEmit/Entries.lean)"
+ },
+ "machine": {
+  "platform": "Linux-6.18.44-fc-v3140-x86_64-with-glibc2.39",
+  "cpus": 4,
+  "loadavg_before_build": [
+   0.41,
+   0.7,
+   0.68
+  ]
+ },
+ "mlkem1024_modules": {
+  "mlkem1024_decaps": {
+   "bytes": 69776,
+   "sha256": "19aae2724934c9ce65f7f52c40fa45eced5782ca96fbe06ecc1882775cba83f1"
+  },
+  "mlkem1024_encaps": {
+   "bytes": 60025,
+   "sha256": "1f88a94f2ba07db7a3658615ce1e0f324d00d727909342b86e663d3d2a6e2c29"
+  },
+  "mlkem1024_keygen": {
+   "bytes": 46797,
+   "sha256": "798e3f0fc313d1241361ecbd09b8fc94d4372b173870dbdfab3336fe013165e0"
+  }
+ },
+ "mlkem1024_total_bytes": 176598,
+ "modules": {
+  "bike_l1_decaps": {
+   "bytes": 70034,
+   "sha256": "d2811323d8eee27ec5ed0e317463b7cbce84f4ac6cad018c15bef553ad263ecd"
+  },
+  "bike_l1_encaps": {
+   "bytes": 57822,
+   "sha256": "10d145c2125cbffbd1833ac50241af99797cbb2a5772ea7fee8ea96dec3be5df"
+  },
+  "bike_l1_keygen": {
+   "bytes": 40569,
+   "sha256": "cdb48cf7b229306ba2355436caf55a62e5add18dfb1ad32d1f508df1a5b787b8"
+  },
+  "csidh512_keygen": {
+   "bytes": 486692,
+   "sha256": "d11402ff634835030491a1b9deb4c6d1ee844ce1ffd232f26dcfc24eb26b593d"
+  },
+  "frodo640shake_decaps": {
+   "bytes": 83487,
+   "sha256": "dec34607b5012c3e6e47c9123be72c880bf4c89a64c43fdbc59c06a52a6501c7"
+  },
+  "frodo640shake_encaps": {
+   "bytes": 94277,
+   "sha256": "b8fb9040606d63439e154df8102badbabb2306b5a912622619252cd762d161d0"
+  },
+  "frodo640shake_keygen": {
+   "bytes": 71541,
+   "sha256": "1660969fdc9b18fe4292b380206e28b698c2936b7605c2a4628254b781c3bcd9"
+  },
+  "hqc1_decaps": {
+   "bytes": 154048,
+   "sha256": "21b429c3f05e098764d280746dd70d16939eb7a2322f37dfe5511e8da3ffa2e1"
+  },
+  "hqc1_encaps": {
+   "bytes": 93877,
+   "sha256": "f28dad2aec86ed77a3f3e3550a378d99e58bce2001326ab661804128dd4177c0"
+  },
+  "hqc1_keygen": {
+   "bytes": 73742,
+   "sha256": "1e58ec54dc739b8a30d8f5833132ffe9821e883c0b8ce0546dd6333d31bcbc1c"
+  },
+  "kopis768_decaps": {
+   "bytes": 103492,
+   "sha256": "b348dee942e883317d066c1a74f2ddfd302608aca1bd5810cc1c9082e1e1427b"
+  },
+  "kopis768_encaps": {
+   "bytes": 59707,
+   "sha256": "10189d3fc2c1c99e2f49ad7ec1b2e557bba4bb177586d2e70ae76b49c35aea4d"
+  },
+  "kopis768_keygen": {
+   "bytes": 43001,
+   "sha256": "c30c67dc06c9c97c9d031c104dccc8b4d3fa68b9b53ce6056e77965006933d74"
+  },
+  "mceliece348864_decaps": {
+   "bytes": 28695,
+   "sha256": "0d2fdb31d0919aafc944f45d5d00c5712e0f32dfc812d64441619b1411f3bcc8"
+  },
+  "mceliece348864_encaps": {
+   "bytes": 19889,
+   "sha256": "94bd2da52b2fc0a58197726e7e49beb89d61b30224729ba3d16066e15713a590"
+  },
+  "mceliece348864_keygen": {
+   "bytes": 91456,
+   "sha256": "cb1c2137281259dfba3c6c1f2e8c47f2ebd05d27e2412c9252b04c4956738e73"
+  },
+  "mlkem1024_decaps": {
+   "bytes": 69776,
+   "sha256": "19aae2724934c9ce65f7f52c40fa45eced5782ca96fbe06ecc1882775cba83f1"
+  },
+  "mlkem1024_encaps": {
+   "bytes": 60025,
+   "sha256": "1f88a94f2ba07db7a3658615ce1e0f324d00d727909342b86e663d3d2a6e2c29"
+  },
+  "mlkem1024_keygen": {
+   "bytes": 46797,
+   "sha256": "798e3f0fc313d1241361ecbd09b8fc94d4372b173870dbdfab3336fe013165e0"
+  },
+  "mlkem512_decaps": {
+   "bytes": 69583,
+   "sha256": "74d64526c5a05ba99ccd74678e47f1bcca6fc14f8128324736c97d6e4b640cb8"
+  },
+  "mlkem512_encaps": {
+   "bytes": 60021,
+   "sha256": "afff04c4c3a4ea12f7632559a28cabcabdb62a76a43628bad42d5ae9bd48f533"
+  },
+  "mlkem512_keygen": {
+   "bytes": 46966,
+   "sha256": "d6853cef3dce67d5acfe9488ccdf757d2ced65fb531425d3fb424938157b30cd"
+  },
+  "mlkem768_decaps": {
+   "bytes": 69423,
+   "sha256": "95f46b4ba08254d8abec19de50fb06f3428329cf8ee87d34d62e7f1fc4f91881"
+  },
+  "mlkem768_encaps": {
+   "bytes": 59858,
+   "sha256": "1b4eb0fd8f140511e53aa2fed7f87954fbe5647c14ff497dbe5ee2a57de68528"
+  },
+  "mlkem768_keygen": {
+   "bytes": 46797,
+   "sha256": "3af40791131a7e6d45737ce8c3c15568d6b912c1a443d3a15a0f5b6d0f8b049f"
+  },
+  "neg_secret_branch": {
+   "bytes": 382,
+   "sha256": "8f9301e7a89ae53f1c4aff4689fe27064920b056fbf86cc8d5a952cfd626882f"
+  },
+  "neg_secret_index": {
+   "bytes": 299,
+   "sha256": "ab5b39e8fccdda0d92c873c5541ff7ad416d3acbd076bb937d6e7288efbc1255"
+  },
+  "ntru_hps2048509_decaps": {
+   "bytes": 45071,
+   "sha256": "05aadcff603592fa0a4f07d14bad33a74891d6becd4f791176fc12555ed326dc"
+  },
+  "ntru_hps2048509_encaps": {
+   "bytes": 24701,
+   "sha256": "cdc0206209cbc3387ce7dc21db2fa5c7ec7b79655a0437d702cc63fe3593e1cd"
+  },
+  "ntru_hps2048509_keygen": {
+   "bytes": 19779,
+   "sha256": "f1677d7145f3a2b712d9e73f4ef1564c1224f54a0800c1843c401fcdb930c04c"
+  },
+  "sha3_512_200": {
+   "bytes": 16143,
+   "sha256": "7363bb6acfa32b0b04a9ebd24cfd5e9478f468656c293f4a27af24a3169d3d76"
+  },
+  "shake128_34_840": {
+   "bytes": 11068,
+   "sha256": "ad578418094e7f9538973c797856c0891dac0207baf6e6e77f3c11ff55b50bd6"
+  },
+  "shake256_100_200": {
+   "bytes": 16147,
+   "sha256": "bcb97302e8531834b6001798292f57ff60ccc11495d9d217a4b7fa63ba361993"
+  },
+  "sntrup761_decaps": {
+   "bytes": 61327,
+   "sha256": "7597b54d45499ca89ee4f032d4c909eb70843dc4b2afcdee05397ca6643aaec9"
+  },
+  "sntrup761_encaps": {
+   "bytes": 57302,
+   "sha256": "26adaf7317195d71d6057ee20c0db862b671a655fd0b65e9af70cef8321384d8"
+  },
+  "sntrup761_keygen": {
+   "bytes": 24718,
+   "sha256": "05bff94e3702f4fbf0c7cd5763fd0623b0de5ca5514a3ebac29f0cc149a354b7"
+  },
+  "test_consts": {
+   "bytes": 357,
+   "sha256": "4acfba8175803952dd479369622373f7359b909b5ec814c826ef8162ec63db65"
+  },
+  "test_deep": {
+   "bytes": 1263,
+   "sha256": "f54dd284f133b51f9e8b6c848c2600e239afa456178b622c7659ffd8ab0b911f"
+  },
+  "test_far": {
+   "bytes": 802,
+   "sha256": "b83458a810bb390f552cb3c0794d0b01e614ecfa2ded60d8c774ec5a4fd3fab6"
+  },
+  "test_flow": {
+   "bytes": 2061,
+   "sha256": "50c635bdcbcb70343007ba05718e36cec518f6bbb8719843f39ba577a258ae98"
+  },
+  "test_ops": {
+   "bytes": 9697,
+   "sha256": "cc584e77d980327ad99b805dd7371aca95af3ec06ec95a36e9b17484f285bcf8"
+  },
+  "test_trap": {
+   "bytes": 131,
+   "sha256": "c8ca4d77835139a6b8febb79b03b9edfd6e348245d43650d218f6d80c4d2a6b9"
+  },
+  "test_zero": {
+   "bytes": 131,
+   "sha256": "48d0621611b7c0e5ab73e73e7a55dae3cf2d990c345a0f8f7a598271e36bbc6a"
+  },
+  "x25519": {
+   "bytes": 159466,
+   "sha256": "fafd13cf910c37c522ea3d478562af0adda3e1a20636ea25a409ff1bd7cfe4ed"
+  },
+  "xwing_decaps": {
+   "bytes": 451464,
+   "sha256": "3ab009ac19ae2a083c9663aabd594ace3602e7f18949147ead7ebe35777ef840"
+  },
+  "xwing_encaps": {
+   "bytes": 388265,
+   "sha256": "70cc487a2b6e74cf6c2e457aa9320fd7759c17b12d0864776d2b1cea87af17f5"
+  },
+  "xwing_keygen": {
+   "bytes": 214055,
+   "sha256": "75f72e693e5144b336b2dbf56261a8d281916d91a759d2f847f9756f3c73ca48"
+  }
+ },
+ "mlkem1024_modules_second_emitter": {
+  "mlkem1024_decaps": {
+   "bytes": 57610,
+   "sha256": "f7499f63db6646bc065277a7043dc49cc1697afaac302331d806ffe7358e4a9f"
+  },
+  "mlkem1024_encaps": {
+   "bytes": 49240,
+   "sha256": "388e97714528e5dc4aa4744a0d263521c84f97b439fa11367a634707dd34c05e"
+  },
+  "mlkem1024_keygen": {
+   "bytes": 39160,
+   "sha256": "813d6bea848038161a84a66661b41c8381ad6c952cdb2a47517599719d796a78"
+  }
+ },
+ "mlkem1024_total_bytes_second_emitter": 146010,
+ "modules_second_emitter": {
+  "bike_l1_decaps": {
+   "bytes": 57759,
+   "sha256": "9f958ab843e35c5e6d645ab32eccea65223489d79b4c5b9eb7697d95497d2aed"
+  },
+  "bike_l1_encaps": {
+   "bytes": 47971,
+   "sha256": "3797f8f29e79e864ac48f3fdef20efb1d1299bd53f5e06d9980d91eaec653351"
+  },
+  "bike_l1_keygen": {
+   "bytes": 33646,
+   "sha256": "442813ab190d5bd17cc60575b9e9e0738af61a2d437ebfba5bc44e0c0c7fbf8f"
+  },
+  "csidh512_keygen": {
+   "bytes": 316311,
+   "sha256": "0d089828f9b531d63c27df23a99547269add3def7ff31db5bfe61802dd56e0cb"
+  },
+  "frodo640shake_decaps": {
+   "bytes": 60981,
+   "sha256": "7d2e471b0693471e8604056156d4b51a25b7e45b3d0e03b9917efe9df20f5379"
+  },
+  "frodo640shake_encaps": {
+   "bytes": 69419,
+   "sha256": "ba371863101a2904c7f9165338e924b8f8284873bccc66256b758c2d99159fea"
+  },
+  "frodo640shake_keygen": {
+   "bytes": 52629,
+   "sha256": "4d4d1fe294c3475607b45ed27be7ec6e1d716a70170177d68f21f7f5b1f3b86f"
+  },
+  "hqc1_decaps": {
+   "bytes": 112256,
+   "sha256": "a90d6506120416b40a31909b0879e5f05588e46fb39057e0d4cf6bfd0e5a0d8a"
+  },
+  "hqc1_encaps": {
+   "bytes": 67274,
+   "sha256": "d72dd2697d3600cb88b96a5a2ee8ed38e9814228faecd958edff455233f1cf5b"
+  },
+  "hqc1_keygen": {
+   "bytes": 53094,
+   "sha256": "aa064251234b61df0900e03480f68110b037662870934567adf6725d712cc092"
+  },
+  "kopis768_decaps": {
+   "bytes": 76710,
+   "sha256": "e9499f3fe7fc99200a614f6cce8881f9fce723ce9d284a6c46e9b6f15dfb169b"
+  },
+  "kopis768_encaps": {
+   "bytes": 44722,
+   "sha256": "a678ce89fcdc5434be8649ddcbbad6d07850adccd5be270cff15bc55d758c207"
+  },
+  "kopis768_keygen": {
+   "bytes": 32498,
+   "sha256": "46565c8196c69229b596e274c340848b5e70cce7d956f8318136068a0867f4c5"
+  },
+  "mceliece348864_decaps": {
+   "bytes": 21272,
+   "sha256": "aad7fb7aeef3c9d81104e4d3c638a8d4a80aa9275095c05f4f24914393cb4922"
+  },
+  "mceliece348864_encaps": {
+   "bytes": 15101,
+   "sha256": "6544a7dd53bcba725fcf92f3dea239ca6d28a1fdfab5ab60dd14176b40f174c2"
+  },
+  "mceliece348864_keygen": {
+   "bytes": 64937,
+   "sha256": "aed753116f1ed006b6b1778b810e944bba4ab31041fb2c5a223de653658684a9"
+  },
+  "mlkem1024_decaps": {
+   "bytes": 57610,
+   "sha256": "f7499f63db6646bc065277a7043dc49cc1697afaac302331d806ffe7358e4a9f"
+  },
+  "mlkem1024_encaps": {
+   "bytes": 49240,
+   "sha256": "388e97714528e5dc4aa4744a0d263521c84f97b439fa11367a634707dd34c05e"
+  },
+  "mlkem1024_keygen": {
+   "bytes": 39160,
+   "sha256": "813d6bea848038161a84a66661b41c8381ad6c952cdb2a47517599719d796a78"
+  },
+  "mlkem512_decaps": {
+   "bytes": 57463,
+   "sha256": "2e213c43ebaa56219e6a73c0e5d5a9675c7e4f92f0fd55ed932d8b1410507468"
+  },
+  "mlkem512_encaps": {
+   "bytes": 49250,
+   "sha256": "a170c24024a1db7d0c561a4dcd0e4dfc607a056a7438ac8aa585129e9a5f3b8b"
+  },
+  "mlkem512_keygen": {
+   "bytes": 39308,
+   "sha256": "c1a1dd9d5e628d5ed495b39cc005f3a59ec15c1c9f6fc0f0fd88afb3f5c8dfde"
+  },
+  "mlkem768_decaps": {
+   "bytes": 57318,
+   "sha256": "e4a2693c840ef7be15287b122c99771a7b340939e01af9dbf674a7b97df5fbb3"
+  },
+  "mlkem768_encaps": {
+   "bytes": 49101,
+   "sha256": "308ccca86ff95a58c43e3708eb7ba0ee9031ed79a4ad3afa1406e53f38f47e50"
+  },
+  "mlkem768_keygen": {
+   "bytes": 39160,
+   "sha256": "841aa3fb64f5746994bb09eb728211361560ce97a1edbb940343d5c3e5f4dec8"
+  },
+  "neg_secret_branch": {
+   "bytes": 369,
+   "sha256": "943f58ba4e9b1ccde83711dead22bff4669074d59aecff8fee74f4a5970aef38"
+  },
+  "neg_secret_index": {
+   "bytes": 278,
+   "sha256": "92361f6bcdad4dd3c65506a7f4a8b6020b156d8af21a548bc421f9de3157a3de"
+  },
+  "ntru_hps2048509_decaps": {
+   "bytes": 32937,
+   "sha256": "7cb5293bc4516e198ccba9f524fa2cbd0bfbf609144d36dfa0121dec1e803aeb"
+  },
+  "ntru_hps2048509_encaps": {
+   "bytes": 18892,
+   "sha256": "de9a7b793af0dddc329fa1a9c6ef12006f69acbafee91d8585f948b34782bba3"
+  },
+  "ntru_hps2048509_keygen": {
+   "bytes": 14294,
+   "sha256": "29c0c990f0bbb7bf981d1ffdc48f6fa0c4dd6f8068e5f02b271644069f45c2b0"
+  },
+  "sha3_512_200": {
+   "bytes": 12524,
+   "sha256": "3f8b101ae01674daea508bf24f0293ef5078b68c26cf15aae2844ca8cd5cc477"
+  },
+  "shake128_34_840": {
+   "bytes": 8910,
+   "sha256": "ac6cb6902fd5de4fd16aaeebb7620031957434059c9f8e81e857d9b14ec677f7"
+  },
+  "shake256_100_200": {
+   "bytes": 12528,
+   "sha256": "a413f772a0de0bd5ab31ad499fca85cb2769e20c3fc3f714e261bb53e5c85003"
+  },
+  "sntrup761_decaps": {
+   "bytes": 48702,
+   "sha256": "1beab47e308ac1f3378ab81831bf72951a6083dc882f03eeb54095d3334ef675"
+  },
+  "sntrup761_encaps": {
+   "bytes": 47326,
+   "sha256": "dff8911ed1f9893250a43cb3dbcca102fa4576003356a5e51ab7d71a800bea9d"
+  },
+  "sntrup761_keygen": {
+   "bytes": 19815,
+   "sha256": "76b150c00248aca90a8ded25174b3c384c336593f4c365e997e82f5613997f0f"
+  },
+  "test_consts": {
+   "bytes": 665,
+   "sha256": "87f9c6edf35801c1491c8fc2a12257b37ddfc9f9c7b08039a42e4db64d4987c2"
+  },
+  "test_deep": {
+   "bytes": 685,
+   "sha256": "e790aa41bd48e3cef2671801c850a0d01d0f8e1a9518a631578a1e95fb8be147"
+  },
+  "test_far": {
+   "bytes": 919,
+   "sha256": "d896ace966844f2741b40083c3ee4325dde84370bdef09ae97add9bcdfbe792a"
+  },
+  "test_flow": {
+   "bytes": 1642,
+   "sha256": "96211d4d85b423e9450666ac5fa861559a0bb28ac4e1d3867a8e40e819b7881c"
+  },
+  "test_ops": {
+   "bytes": 13633,
+   "sha256": "63482dcbf59705ccf389b724bc25cb8e33b764380692d4fc52ac6751552eba75"
+  },
+  "test_trap": {
+   "bytes": 131,
+   "sha256": "c8ca4d77835139a6b8febb79b03b9edfd6e348245d43650d218f6d80c4d2a6b9"
+  },
+  "test_zero": {
+   "bytes": 131,
+   "sha256": "48d0621611b7c0e5ab73e73e7a55dae3cf2d990c345a0f8f7a598271e36bbc6a"
+  },
+  "x25519": {
+   "bytes": 91311,
+   "sha256": "bad3ec4312eaa9e86937eb92c20f217ed9ab3505459a683510cd4dfda7d9384c"
+  },
+  "xwing_decaps": {
+   "bytes": 313652,
+   "sha256": "dbfcf01fd7204ba575fb9752a6c197cb20d2bfb354997b9ff1212c3f17ea14a7"
+  },
+  "xwing_encaps": {
+   "bytes": 252897,
+   "sha256": "b10f7c51fb54abafa7f5a6356076eec696fe7f5aa74044cad8e02f6c2256fe6a"
+  },
+  "xwing_keygen": {
+   "bytes": 147084,
+   "sha256": "f0d4d5f9ff6860ee00762f614a3aa93b23812876f72f04cafcf5f6a2929240e5"
+  }
+ },
+ "manifest_second_emitter": [
+  {
+   "name": "test_ops",
+   "instructions": "5388",
+   "bytes": "13633",
+   "max_stack": "4",
+   "slots": "366",
+   "block_bytes": "2928",
+   "pages": "1",
+   "div": "56",
+   "div_mod": "56",
+   "unreachable": "0",
+   "stores": "0",
+   "mulhi": "28",
+   "status": "emitted",
+   "interp_ms": "0",
+   "error": "-"
+  },
+  {
+   "name": "test_consts",
+   "instructions": "216",
+   "bytes": "665",
+   "max_stack": "2",
+   "slots": "27",
+   "block_bytes": "216",
+   "pages": "1",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "0",
+   "stores": "0",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "0",
+   "error": "-"
+  },
+  {
+   "name": "test_flow",
+   "instructions": "809",
+   "bytes": "1642",
+   "max_stack": "5",
+   "slots": "29",
+   "block_bytes": "504",
+   "pages": "1",
+   "div": "7",
+   "div_mod": "7",
+   "unreachable": "1",
+   "stores": "1",
+   "mulhi": "1",
+   "status": "emitted",
+   "interp_ms": "0",
+   "error": "-"
+  },
+  {
+   "name": "test_far",
+   "instructions": "423",
+   "bytes": "919",
+   "max_stack": "5",
+   "slots": "12",
+   "block_bytes": "80296",
+   "pages": "2",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "7",
+   "stores": "7",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "0",
+   "error": "-"
+  },
+  {
+   "name": "test_zero",
+   "instructions": "45",
+   "bytes": "131",
+   "max_stack": "4",
+   "slots": "0",
+   "block_bytes": "24",
+   "pages": "1",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "3",
+   "stores": "3",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "0",
+   "error": "-"
+  },
+  {
+   "name": "test_deep",
+   "instructions": "414",
+   "bytes": "685",
+   "max_stack": "200",
+   "slots": "2",
+   "block_bytes": "16",
+   "pages": "1",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "0",
+   "stores": "0",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "0",
+   "error": "-"
+  },
+  {
+   "name": "test_trap",
+   "instructions": "45",
+   "bytes": "131",
+   "max_stack": "4",
+   "slots": "0",
+   "block_bytes": "16",
+   "pages": "1",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "3",
+   "stores": "3",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "0",
+   "error": "-"
+  },
+  {
+   "name": "test_fuel64",
+   "instructions": "0",
+   "bytes": "0",
+   "max_stack": "0",
+   "slots": "0",
+   "block_bytes": "0",
+   "pages": "0",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "0",
+   "stores": "0",
+   "mulhi": "0",
+   "status": "refused, as it should be",
+   "interp_ms": "0",
+   "error": "-"
+  },
+  {
+   "name": "test_huge",
+   "instructions": "0",
+   "bytes": "0",
+   "max_stack": "0",
+   "slots": "0",
+   "block_bytes": "0",
+   "pages": "0",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "0",
+   "stores": "0",
+   "mulhi": "0",
+   "status": "refused, as it should be",
+   "interp_ms": "0",
+   "error": "-"
+  },
+  {
+   "name": "shake256_100_200",
+   "instructions": "6620",
+   "bytes": "12528",
+   "max_stack": "5",
+   "slots": "74",
+   "block_bytes": "3384",
+   "pages": "1",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "154",
+   "stores": "154",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "1",
+   "error": "-"
+  },
+  {
+   "name": "sha3_512_200",
+   "instructions": "6620",
+   "bytes": "12524",
+   "max_stack": "5",
+   "slots": "74",
+   "block_bytes": "3096",
+   "pages": "1",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "154",
+   "stores": "154",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "0",
+   "error": "-"
+  },
+  {
+   "name": "shake128_34_840",
+   "instructions": "4658",
+   "bytes": "8910",
+   "max_stack": "5",
+   "slots": "74",
+   "block_bytes": "7976",
+   "pages": "1",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "104",
+   "stores": "104",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "1",
+   "error": "-"
+  },
+  {
+   "name": "neg_secret_index",
+   "instructions": "122",
+   "bytes": "278",
+   "max_stack": "5",
+   "slots": "6",
+   "block_bytes": "192",
+   "pages": "1",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "2",
+   "stores": "2",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "0",
+   "error": "-"
+  },
+  {
+   "name": "neg_secret_branch",
+   "instructions": "169",
+   "bytes": "369",
+   "max_stack": "5",
+   "slots": "7",
+   "block_bytes": "584",
+   "pages": "1",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "3",
+   "stores": "3",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "0",
+   "error": "-"
+  },
+  {
+   "name": "mlkem512_keygen",
+   "instructions": "19747",
+   "bytes": "39308",
+   "max_stack": "8",
+   "slots": "161",
+   "block_bytes": "53480",
+   "pages": "1",
+   "div": "8",
+   "div_mod": "8",
+   "unreachable": "562",
+   "stores": "562",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "29",
+   "error": "-"
+  },
+  {
+   "name": "mlkem512_encaps",
+   "instructions": "24677",
+   "bytes": "49250",
+   "max_stack": "8",
+   "slots": "183",
+   "block_bytes": "58520",
+   "pages": "1",
+   "div": "8",
+   "div_mod": "8",
+   "unreachable": "640",
+   "stores": "640",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "30",
+   "error": "-"
+  },
+  {
+   "name": "mlkem512_decaps",
+   "instructions": "28440",
+   "bytes": "57463",
+   "max_stack": "8",
+   "slots": "240",
+   "block_bytes": "96864",
+   "pages": "2",
+   "div": "8",
+   "div_mod": "8",
+   "unreachable": "679",
+   "stores": "679",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "28",
+   "error": "-"
+  },
+  {
+   "name": "mlkem768_keygen",
+   "instructions": "19663",
+   "bytes": "39160",
+   "max_stack": "8",
+   "slots": "160",
+   "block_bytes": "78560",
+   "pages": "2",
+   "div": "8",
+   "div_mod": "8",
+   "unreachable": "562",
+   "stores": "562",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "46",
+   "error": "-"
+  },
+  {
+   "name": "mlkem768_encaps",
+   "instructions": "24593",
+   "bytes": "49101",
+   "max_stack": "8",
+   "slots": "182",
+   "block_bytes": "82064",
+   "pages": "2",
+   "div": "8",
+   "div_mod": "8",
+   "unreachable": "640",
+   "stores": "640",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "53",
+   "error": "-"
+  },
+  {
+   "name": "mlkem768_decaps",
+   "instructions": "28356",
+   "bytes": "57318",
+   "max_stack": "8",
+   "slots": "239",
+   "block_bytes": "135768",
+   "pages": "3",
+   "div": "8",
+   "div_mod": "8",
+   "unreachable": "679",
+   "stores": "679",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "58",
+   "error": "-"
+  },
+  {
+   "name": "mlkem1024_keygen",
+   "instructions": "19663",
+   "bytes": "39160",
+   "max_stack": "8",
+   "slots": "160",
+   "block_bytes": "108256",
+   "pages": "2",
+   "div": "8",
+   "div_mod": "8",
+   "unreachable": "562",
+   "stores": "562",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "75",
+   "error": "-"
+  },
+  {
+   "name": "mlkem1024_encaps",
+   "instructions": "24669",
+   "bytes": "49240",
+   "max_stack": "8",
+   "slots": "182",
+   "block_bytes": "111504",
+   "pages": "2",
+   "div": "8",
+   "div_mod": "8",
+   "unreachable": "642",
+   "stores": "642",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "78",
+   "error": "-"
+  },
+  {
+   "name": "mlkem1024_decaps",
+   "instructions": "28518",
+   "bytes": "57610",
+   "max_stack": "8",
+   "slots": "239",
+   "block_bytes": "183128",
+   "pages": "3",
+   "div": "8",
+   "div_mod": "8",
+   "unreachable": "681",
+   "stores": "681",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "76",
+   "error": "-"
+  },
+  {
+   "name": "x25519",
+   "instructions": "46085",
+   "bytes": "91311",
+   "max_stack": "5",
+   "slots": "365",
+   "block_bytes": "3944",
+   "pages": "1",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "35",
+   "stores": "35",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "63",
+   "error": "-"
+  },
+  {
+   "name": "xwing_keygen",
+   "instructions": "68889",
+   "bytes": "147084",
+   "max_stack": "8",
+   "slots": "592",
+   "block_bytes": "93672",
+   "pages": "2",
+   "div": "8",
+   "div_mod": "8",
+   "unreachable": "658",
+   "stores": "658",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "143",
+   "error": "-"
+  },
+  {
+   "name": "xwing_encaps",
+   "instructions": "120272",
+   "bytes": "252897",
+   "max_stack": "8",
+   "slots": "978",
+   "block_bytes": "92712",
+   "pages": "2",
+   "div": "8",
+   "div_mod": "8",
+   "unreachable": "781",
+   "stores": "781",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "184",
+   "error": "-"
+  },
+  {
+   "name": "xwing_decaps",
+   "instructions": "146158",
+   "bytes": "313652",
+   "max_stack": "8",
+   "slots": "1177",
+   "block_bytes": "204864",
+   "pages": "4",
+   "div": "16",
+   "div_mod": "16",
+   "unreachable": "1438",
+   "stores": "1438",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "267",
+   "error": "-"
+  },
+  {
+   "name": "ntru_hps2048509_keygen",
+   "instructions": "7389",
+   "bytes": "14294",
+   "max_stack": "5",
+   "slots": "77",
+   "block_bytes": "132528",
+   "pages": "3",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "93",
+   "stores": "93",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "2619",
+   "error": "-"
+  },
+  {
+   "name": "ntru_hps2048509_encaps",
+   "instructions": "9813",
+   "bytes": "18892",
+   "max_stack": "5",
+   "slots": "116",
+   "block_bytes": "71904",
+   "pages": "2",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "183",
+   "stores": "183",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "57",
+   "error": "-"
+  },
+  {
+   "name": "ntru_hps2048509_decaps",
+   "instructions": "17264",
+   "bytes": "32937",
+   "max_stack": "5",
+   "slots": "120",
+   "block_bytes": "71272",
+   "pages": "2",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "358",
+   "stores": "358",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "140",
+   "error": "-"
+  },
+  {
+   "name": "sntrup761_keygen",
+   "instructions": "9797",
+   "bytes": "19815",
+   "max_stack": "6",
+   "slots": "100",
+   "block_bytes": "590544",
+   "pages": "10",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "222",
+   "stores": "222",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "6671",
+   "error": "-"
+  },
+  {
+   "name": "sntrup761_encaps",
+   "instructions": "22562",
+   "bytes": "47326",
+   "max_stack": "6",
+   "slots": "124",
+   "block_bytes": "142216",
+   "pages": "3",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "696",
+   "stores": "696",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "131",
+   "error": "-"
+  },
+  {
+   "name": "sntrup761_decaps",
+   "instructions": "23742",
+   "bytes": "48702",
+   "max_stack": "6",
+   "slots": "121",
+   "block_bytes": "138216",
+   "pages": "3",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "624",
+   "stores": "624",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "330",
+   "error": "-"
+  },
+  {
+   "name": "kopis768_keygen",
+   "instructions": "17266",
+   "bytes": "32498",
+   "max_stack": "5",
+   "slots": "123",
+   "block_bytes": "59520",
+   "pages": "1",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "350",
+   "stores": "350",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "110",
+   "error": "-"
+  },
+  {
+   "name": "kopis768_encaps",
+   "instructions": "23839",
+   "bytes": "44722",
+   "max_stack": "5",
+   "slots": "126",
+   "block_bytes": "80784",
+   "pages": "2",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "475",
+   "stores": "475",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "141",
+   "error": "-"
+  },
+  {
+   "name": "kopis768_decaps",
+   "instructions": "40703",
+   "bytes": "76710",
+   "max_stack": "5",
+   "slots": "132",
+   "block_bytes": "128456",
+   "pages": "2",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "819",
+   "stores": "819",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "331",
+   "error": "-"
+  },
+  {
+   "name": "csidh512_keygen",
+   "instructions": "175694",
+   "bytes": "316311",
+   "max_stack": "7",
+   "slots": "73",
+   "block_bytes": "14872",
+   "pages": "1",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "1845",
+   "stores": "1845",
+   "mulhi": "405",
+   "status": "emitted",
+   "interp_ms": "196777",
+   "error": "-"
+  },
+  {
+   "name": "frodo640shake_keygen",
+   "instructions": "27801",
+   "bytes": "52629",
+   "max_stack": "5",
+   "slots": "109",
+   "block_bytes": "540552",
+   "pages": "9",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "653",
+   "stores": "653",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "1205",
+   "error": "-"
+  },
+  {
+   "name": "frodo640shake_encaps",
+   "instructions": "36708",
+   "bytes": "69419",
+   "max_stack": "5",
+   "slots": "124",
+   "block_bytes": "540928",
+   "pages": "9",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "846",
+   "stores": "846",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "1317",
+   "error": "-"
+  },
+  {
+   "name": "frodo640shake_decaps",
+   "instructions": "32220",
+   "bytes": "60981",
+   "max_stack": "5",
+   "slots": "125",
+   "block_bytes": "705928",
+   "pages": "11",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "692",
+   "stores": "692",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "1340",
+   "error": "-"
+  },
+  {
+   "name": "hqc1_keygen",
+   "instructions": "28079",
+   "bytes": "53094",
+   "max_stack": "9",
+   "slots": "105",
+   "block_bytes": "74432",
+   "pages": "2",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "622",
+   "stores": "622",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "60",
+   "error": "-"
+  },
+  {
+   "name": "hqc1_encaps",
+   "instructions": "35648",
+   "bytes": "67274",
+   "max_stack": "9",
+   "slots": "114",
+   "block_bytes": "121136",
+   "pages": "2",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "750",
+   "stores": "750",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "124",
+   "error": "-"
+  },
+  {
+   "name": "hqc1_decaps",
+   "instructions": "58347",
+   "bytes": "112256",
+   "max_stack": "10",
+   "slots": "192",
+   "block_bytes": "183464",
+   "pages": "3",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "1086",
+   "stores": "1086",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "228",
+   "error": "-"
+  },
+  {
+   "name": "mceliece348864_keygen",
+   "instructions": "32555",
+   "bytes": "64937",
+   "max_stack": "7",
+   "slots": "160",
+   "block_bytes": "3495184",
+   "pages": "54",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "336",
+   "stores": "336",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "57456",
+   "error": "-"
+  },
+  {
+   "name": "mceliece348864_encaps",
+   "instructions": "7690",
+   "bytes": "15101",
+   "max_stack": "10",
+   "slots": "92",
+   "block_bytes": "2623664",
+   "pages": "41",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "163",
+   "stores": "163",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "46",
+   "error": "-"
+  },
+  {
+   "name": "mceliece348864_decaps",
+   "instructions": "11541",
+   "bytes": "21272",
+   "max_stack": "6",
+   "slots": "105",
+   "block_bytes": "156704",
+   "pages": "3",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "181",
+   "stores": "181",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "770",
+   "error": "-"
+  },
+  {
+   "name": "bike_l1_keygen",
+   "instructions": "16110",
+   "bytes": "33646",
+   "max_stack": "8",
+   "slots": "202",
+   "block_bytes": "170656",
+   "pages": "3",
+   "div": "4",
+   "div_mod": "4",
+   "unreachable": "274",
+   "stores": "274",
+   "mulhi": "25",
+   "status": "emitted",
+   "interp_ms": "1320",
+   "error": "-"
+  },
+  {
+   "name": "bike_l1_encaps",
+   "instructions": "23080",
+   "bytes": "47971",
+   "max_stack": "8",
+   "slots": "276",
+   "block_bytes": "84768",
+   "pages": "2",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "494",
+   "stores": "494",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "75",
+   "error": "-"
+  },
+  {
+   "name": "bike_l1_decaps",
+   "instructions": "27546",
+   "bytes": "57759",
+   "max_stack": "8",
+   "slots": "342",
+   "block_bytes": "144696",
+   "pages": "3",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "534",
+   "stores": "534",
+   "mulhi": "1",
+   "status": "emitted",
+   "interp_ms": "1042",
+   "error": "-"
+  }
+ ],
+ "manifest": [
+  {
+   "name": "test_ops",
+   "instructions": "3948",
+   "bytes": "9697",
+   "max_stack": "5",
+   "slots": "366",
+   "block_bytes": "2928",
+   "pages": "1",
+   "div": "56",
+   "div_mod": "56",
+   "unreachable": "0",
+   "stores": "0",
+   "mulhi": "28",
+   "status": "emitted",
+   "interp_ms": "0",
+   "error": "-"
+  },
+  {
+   "name": "test_consts",
+   "instructions": "81",
+   "bytes": "357",
+   "max_stack": "2",
+   "slots": "27",
+   "block_bytes": "216",
+   "pages": "1",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "0",
+   "stores": "0",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "0",
+   "error": "-"
+  },
+  {
+   "name": "test_flow",
+   "instructions": "877",
+   "bytes": "2061",
+   "max_stack": "6",
+   "slots": "29",
+   "block_bytes": "504",
+   "pages": "1",
+   "div": "7",
+   "div_mod": "7",
+   "unreachable": "1",
+   "stores": "1",
+   "mulhi": "1",
+   "status": "emitted",
+   "interp_ms": "0",
+   "error": "-"
+  },
+  {
+   "name": "test_far",
+   "instructions": "368",
+   "bytes": "802",
+   "max_stack": "6",
+   "slots": "12",
+   "block_bytes": "80296",
+   "pages": "2",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "7",
+   "stores": "7",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "0",
+   "error": "-"
+  },
+  {
+   "name": "test_zero",
+   "instructions": "45",
+   "bytes": "131",
+   "max_stack": "4",
+   "slots": "0",
+   "block_bytes": "24",
+   "pages": "1",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "3",
+   "stores": "3",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "0",
+   "error": "-"
+  },
+  {
+   "name": "test_deep",
+   "instructions": "604",
+   "bytes": "1263",
+   "max_stack": "201",
+   "slots": "2",
+   "block_bytes": "16",
+   "pages": "1",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "0",
+   "stores": "0",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "0",
+   "error": "-"
+  },
+  {
+   "name": "test_trap",
+   "instructions": "45",
+   "bytes": "131",
+   "max_stack": "4",
+   "slots": "0",
+   "block_bytes": "16",
+   "pages": "1",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "3",
+   "stores": "3",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "0",
+   "error": "-"
+  },
+  {
+   "name": "test_fuel64",
+   "instructions": "0",
+   "bytes": "0",
+   "max_stack": "0",
+   "slots": "0",
+   "block_bytes": "0",
+   "pages": "0",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "0",
+   "stores": "0",
+   "mulhi": "0",
+   "status": "refused, as it should be",
+   "interp_ms": "0",
+   "error": "-"
+  },
+  {
+   "name": "test_huge",
+   "instructions": "0",
+   "bytes": "0",
+   "max_stack": "0",
+   "slots": "0",
+   "block_bytes": "0",
+   "pages": "0",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "0",
+   "stores": "0",
+   "mulhi": "0",
+   "status": "refused, as it should be",
+   "interp_ms": "0",
+   "error": "-"
+  },
+  {
+   "name": "shake256_100_200",
+   "instructions": "7457",
+   "bytes": "16147",
+   "max_stack": "6",
+   "slots": "74",
+   "block_bytes": "3384",
+   "pages": "1",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "154",
+   "stores": "154",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "1",
+   "error": "-"
+  },
+  {
+   "name": "sha3_512_200",
+   "instructions": "7457",
+   "bytes": "16143",
+   "max_stack": "6",
+   "slots": "74",
+   "block_bytes": "3096",
+   "pages": "1",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "154",
+   "stores": "154",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "0",
+   "error": "-"
+  },
+  {
+   "name": "shake128_34_840",
+   "instructions": "5106",
+   "bytes": "11068",
+   "max_stack": "6",
+   "slots": "74",
+   "block_bytes": "7976",
+   "pages": "1",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "104",
+   "stores": "104",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "2",
+   "error": "-"
+  },
+  {
+   "name": "neg_secret_index",
+   "instructions": "125",
+   "bytes": "299",
+   "max_stack": "6",
+   "slots": "6",
+   "block_bytes": "192",
+   "pages": "1",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "2",
+   "stores": "2",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "0",
+   "error": "-"
+  },
+  {
+   "name": "neg_secret_branch",
+   "instructions": "168",
+   "bytes": "382",
+   "max_stack": "6",
+   "slots": "7",
+   "block_bytes": "584",
+   "pages": "1",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "3",
+   "stores": "3",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "0",
+   "error": "-"
+  },
+  {
+   "name": "mlkem512_keygen",
+   "instructions": "21729",
+   "bytes": "46966",
+   "max_stack": "8",
+   "slots": "161",
+   "block_bytes": "53480",
+   "pages": "1",
+   "div": "8",
+   "div_mod": "8",
+   "unreachable": "562",
+   "stores": "562",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "25",
+   "error": "-"
+  },
+  {
+   "name": "mlkem512_encaps",
+   "instructions": "27593",
+   "bytes": "60021",
+   "max_stack": "8",
+   "slots": "183",
+   "block_bytes": "58520",
+   "pages": "1",
+   "div": "8",
+   "div_mod": "8",
+   "unreachable": "640",
+   "stores": "640",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "27",
+   "error": "-"
+  },
+  {
+   "name": "mlkem512_decaps",
+   "instructions": "31751",
+   "bytes": "69583",
+   "max_stack": "8",
+   "slots": "240",
+   "block_bytes": "96864",
+   "pages": "2",
+   "div": "8",
+   "div_mod": "8",
+   "unreachable": "679",
+   "stores": "679",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "31",
+   "error": "-"
+  },
+  {
+   "name": "mlkem768_keygen",
+   "instructions": "21640",
+   "bytes": "46797",
+   "max_stack": "8",
+   "slots": "160",
+   "block_bytes": "78560",
+   "pages": "2",
+   "div": "8",
+   "div_mod": "8",
+   "unreachable": "562",
+   "stores": "562",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "44",
+   "error": "-"
+  },
+  {
+   "name": "mlkem768_encaps",
+   "instructions": "27504",
+   "bytes": "59858",
+   "max_stack": "8",
+   "slots": "182",
+   "block_bytes": "82064",
+   "pages": "2",
+   "div": "8",
+   "div_mod": "8",
+   "unreachable": "640",
+   "stores": "640",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "46",
+   "error": "-"
+  },
+  {
+   "name": "mlkem768_decaps",
+   "instructions": "31662",
+   "bytes": "69423",
+   "max_stack": "8",
+   "slots": "239",
+   "block_bytes": "135768",
+   "pages": "3",
+   "div": "8",
+   "div_mod": "8",
+   "unreachable": "679",
+   "stores": "679",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "57",
+   "error": "-"
+  },
+  {
+   "name": "mlkem1024_keygen",
+   "instructions": "21640",
+   "bytes": "46797",
+   "max_stack": "8",
+   "slots": "160",
+   "block_bytes": "108256",
+   "pages": "2",
+   "div": "8",
+   "div_mod": "8",
+   "unreachable": "562",
+   "stores": "562",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "86",
+   "error": "-"
+  },
+  {
+   "name": "mlkem1024_encaps",
+   "instructions": "27589",
+   "bytes": "60025",
+   "max_stack": "8",
+   "slots": "182",
+   "block_bytes": "111504",
+   "pages": "2",
+   "div": "8",
+   "div_mod": "8",
+   "unreachable": "642",
+   "stores": "642",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "81",
+   "error": "-"
+  },
+  {
+   "name": "mlkem1024_decaps",
+   "instructions": "31844",
+   "bytes": "69776",
+   "max_stack": "8",
+   "slots": "239",
+   "block_bytes": "183128",
+   "pages": "3",
+   "div": "8",
+   "div_mod": "8",
+   "unreachable": "681",
+   "stores": "681",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "97",
+   "error": "-"
+  },
+  {
+   "name": "x25519",
+   "instructions": "65741",
+   "bytes": "159466",
+   "max_stack": "6",
+   "slots": "365",
+   "block_bytes": "3944",
+   "pages": "1",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "35",
+   "stores": "35",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "71",
+   "error": "-"
+  },
+  {
+   "name": "xwing_keygen",
+   "instructions": "90674",
+   "bytes": "214055",
+   "max_stack": "8",
+   "slots": "592",
+   "block_bytes": "93672",
+   "pages": "2",
+   "div": "8",
+   "div_mod": "8",
+   "unreachable": "658",
+   "stores": "658",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "114",
+   "error": "-"
+  },
+  {
+   "name": "xwing_encaps",
+   "instructions": "162711",
+   "bytes": "388265",
+   "max_stack": "8",
+   "slots": "978",
+   "block_bytes": "92712",
+   "pages": "2",
+   "div": "8",
+   "div_mod": "8",
+   "unreachable": "781",
+   "stores": "781",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "201",
+   "error": "-"
+  },
+  {
+   "name": "xwing_decaps",
+   "instructions": "191468",
+   "bytes": "451464",
+   "max_stack": "8",
+   "slots": "1177",
+   "block_bytes": "204864",
+   "pages": "4",
+   "div": "16",
+   "div_mod": "16",
+   "unreachable": "1438",
+   "stores": "1438",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "244",
+   "error": "-"
+  },
+  {
+   "name": "ntru_hps2048509_keygen",
+   "instructions": "8668",
+   "bytes": "19779",
+   "max_stack": "6",
+   "slots": "77",
+   "block_bytes": "132528",
+   "pages": "3",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "93",
+   "stores": "93",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "2749",
+   "error": "-"
+  },
+  {
+   "name": "ntru_hps2048509_encaps",
+   "instructions": "11103",
+   "bytes": "24701",
+   "max_stack": "6",
+   "slots": "116",
+   "block_bytes": "71904",
+   "pages": "2",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "183",
+   "stores": "183",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "69",
+   "error": "-"
+  },
+  {
+   "name": "ntru_hps2048509_decaps",
+   "instructions": "20157",
+   "bytes": "45071",
+   "max_stack": "6",
+   "slots": "120",
+   "block_bytes": "71272",
+   "pages": "2",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "358",
+   "stores": "358",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "155",
+   "error": "-"
+  },
+  {
+   "name": "sntrup761_keygen",
+   "instructions": "10866",
+   "bytes": "24718",
+   "max_stack": "6",
+   "slots": "100",
+   "block_bytes": "590544",
+   "pages": "10",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "222",
+   "stores": "222",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "6636",
+   "error": "-"
+  },
+  {
+   "name": "sntrup761_encaps",
+   "instructions": "24853",
+   "bytes": "57302",
+   "max_stack": "6",
+   "slots": "124",
+   "block_bytes": "142216",
+   "pages": "3",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "696",
+   "stores": "696",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "136",
+   "error": "-"
+  },
+  {
+   "name": "sntrup761_decaps",
+   "instructions": "26843",
+   "bytes": "61327",
+   "max_stack": "6",
+   "slots": "121",
+   "block_bytes": "138216",
+   "pages": "3",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "624",
+   "stores": "624",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "334",
+   "error": "-"
+  },
+  {
+   "name": "kopis768_keygen",
+   "instructions": "19801",
+   "bytes": "43001",
+   "max_stack": "6",
+   "slots": "123",
+   "block_bytes": "59520",
+   "pages": "1",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "350",
+   "stores": "350",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "112",
+   "error": "-"
+  },
+  {
+   "name": "kopis768_encaps",
+   "instructions": "27551",
+   "bytes": "59707",
+   "max_stack": "6",
+   "slots": "126",
+   "block_bytes": "80784",
+   "pages": "2",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "475",
+   "stores": "475",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "144",
+   "error": "-"
+  },
+  {
+   "name": "kopis768_decaps",
+   "instructions": "47670",
+   "bytes": "103492",
+   "max_stack": "6",
+   "slots": "132",
+   "block_bytes": "128456",
+   "pages": "2",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "819",
+   "stores": "819",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "305",
+   "error": "-"
+  },
+  {
+   "name": "csidh512_keygen",
+   "instructions": "219318",
+   "bytes": "486692",
+   "max_stack": "8",
+   "slots": "73",
+   "block_bytes": "14872",
+   "pages": "1",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "1845",
+   "stores": "1845",
+   "mulhi": "405",
+   "status": "emitted",
+   "interp_ms": "199225",
+   "error": "-"
+  },
+  {
+   "name": "frodo640shake_keygen",
+   "instructions": "32626",
+   "bytes": "71541",
+   "max_stack": "6",
+   "slots": "109",
+   "block_bytes": "540552",
+   "pages": "9",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "653",
+   "stores": "653",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "1212",
+   "error": "-"
+  },
+  {
+   "name": "frodo640shake_encaps",
+   "instructions": "43071",
+   "bytes": "94277",
+   "max_stack": "6",
+   "slots": "124",
+   "block_bytes": "540928",
+   "pages": "9",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "846",
+   "stores": "846",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "1340",
+   "error": "-"
+  },
+  {
+   "name": "frodo640shake_decaps",
+   "instructions": "37744",
+   "bytes": "83487",
+   "max_stack": "6",
+   "slots": "125",
+   "block_bytes": "705928",
+   "pages": "11",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "692",
+   "stores": "692",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "1334",
+   "error": "-"
+  },
+  {
+   "name": "hqc1_keygen",
+   "instructions": "33300",
+   "bytes": "73742",
+   "max_stack": "9",
+   "slots": "105",
+   "block_bytes": "74432",
+   "pages": "2",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "622",
+   "stores": "622",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "59",
+   "error": "-"
+  },
+  {
+   "name": "hqc1_encaps",
+   "instructions": "42364",
+   "bytes": "93877",
+   "max_stack": "9",
+   "slots": "114",
+   "block_bytes": "121136",
+   "pages": "2",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "750",
+   "stores": "750",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "123",
+   "error": "-"
+  },
+  {
+   "name": "hqc1_decaps",
+   "instructions": "69775",
+   "bytes": "154048",
+   "max_stack": "11",
+   "slots": "192",
+   "block_bytes": "183464",
+   "pages": "3",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "1086",
+   "stores": "1086",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "229",
+   "error": "-"
+  },
+  {
+   "name": "mceliece348864_keygen",
+   "instructions": "39914",
+   "bytes": "91456",
+   "max_stack": "8",
+   "slots": "160",
+   "block_bytes": "3495184",
+   "pages": "54",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "336",
+   "stores": "336",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "58250",
+   "error": "-"
+  },
+  {
+   "name": "mceliece348864_encaps",
+   "instructions": "8743",
+   "bytes": "19889",
+   "max_stack": "10",
+   "slots": "92",
+   "block_bytes": "2623664",
+   "pages": "41",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "163",
+   "stores": "163",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "44",
+   "error": "-"
+  },
+  {
+   "name": "mceliece348864_decaps",
+   "instructions": "13301",
+   "bytes": "28695",
+   "max_stack": "7",
+   "slots": "105",
+   "block_bytes": "156704",
+   "pages": "3",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "181",
+   "stores": "181",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "825",
+   "error": "-"
+  },
+  {
+   "name": "bike_l1_keygen",
+   "instructions": "17988",
+   "bytes": "40569",
+   "max_stack": "9",
+   "slots": "202",
+   "block_bytes": "170656",
+   "pages": "3",
+   "div": "4",
+   "div_mod": "4",
+   "unreachable": "274",
+   "stores": "274",
+   "mulhi": "25",
+   "status": "emitted",
+   "interp_ms": "1313",
+   "error": "-"
+  },
+  {
+   "name": "bike_l1_encaps",
+   "instructions": "25904",
+   "bytes": "57822",
+   "max_stack": "9",
+   "slots": "276",
+   "block_bytes": "84768",
+   "pages": "2",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "494",
+   "stores": "494",
+   "mulhi": "0",
+   "status": "emitted",
+   "interp_ms": "71",
+   "error": "-"
+  },
+  {
+   "name": "bike_l1_decaps",
+   "instructions": "31121",
+   "bytes": "70034",
+   "max_stack": "9",
+   "slots": "342",
+   "block_bytes": "144696",
+   "pages": "3",
+   "div": "0",
+   "div_mod": "0",
+   "unreachable": "534",
+   "stores": "534",
+   "mulhi": "1",
+   "status": "emitted",
+   "interp_ms": "1118",
+   "error": "-"
+  }
+ ],
+ "spec_tests_per_file": {
+  "i32": {
+   "commands": 460,
+   "passed": 427,
+   "failed": 0,
+   "skipped": 33,
+   "skipped_by_reason": {
+    "module outside the subset: floating-point instruction": 25,
+    "module outside the subset: tables": 3,
+    "module outside the subset: globals": 3,
+    "text-format module": 2
+   }
+  },
+  "i64": {
+   "commands": 416,
+   "passed": 389,
+   "failed": 0,
+   "skipped": 27,
+   "skipped_by_reason": {
+    "module outside the subset: floating-point instruction": 25,
+    "text-format module": 2
+   }
+  },
+  "int_exprs": {
+   "commands": 108,
+   "passed": 108,
+   "failed": 0,
+   "skipped": 0,
+   "skipped_by_reason": {}
+  },
+  "int_literals": {
+   "commands": 51,
+   "passed": 31,
+   "failed": 0,
+   "skipped": 20,
+   "skipped_by_reason": {
+    "text-format module": 20
+   }
+  },
+  "address": {
+   "commands": 260,
+   "passed": 222,
+   "failed": 0,
+   "skipped": 38,
+   "skipped_by_reason": {
+    "floating-point or reference result": 28,
+    "function outside the subset: function type outside the subset": 6,
+    "function outside the subset: floating-point instruction": 4
+   }
+  },
+  "align": {
+   "commands": 165,
+   "passed": 104,
+   "failed": 0,
+   "skipped": 61,
+   "skipped_by_reason": {
+    "text-format module": 46,
+    "floating-point or reference result": 9,
+    "module outside the subset: floating-point instruction": 6
+   }
+  },
+  "load": {
+   "commands": 97,
+   "passed": 61,
+   "failed": 0,
+   "skipped": 36,
+   "skipped_by_reason": {
+    "module outside the subset: floating-point instruction": 14,
+    "text-format module": 13,
+    "function outside the subset: indirect call": 4,
+    "module outside the subset: type outside the subset": 2,
+    "function outside the subset: global variable": 1,
+    "module outside the subset: tables": 1,
+    "module outside the subset: globals": 1
+   }
+  },
+  "store": {
+   "commands": 68,
+   "passed": 39,
+   "failed": 0,
+   "skipped": 29,
+   "skipped_by_reason": {
+    "module outside the subset: floating-point instruction": 18,
+    "text-format module": 7,
+    "module outside the subset: type outside the subset": 2,
+    "module outside the subset: tables": 2
+   }
+  },
+  "memory": {
+   "commands": 90,
+   "passed": 77,
+   "failed": 0,
+   "skipped": 13,
+   "skipped_by_reason": {
+    "module outside the subset: data segments": 3,
+    "module outside the subset: imports": 3,
+    "text-format module": 3,
+    "module outside the subset: floating-point instruction": 2,
+    "memory larger than this harness allocates": 1,
+    "floating-point or reference result": 1
+   }
+  },
+  "memory_size": {
+   "commands": 42,
+   "passed": 41,
+   "failed": 0,
+   "skipped": 1,
+   "skipped_by_reason": {
+    "module outside the subset: type outside the subset": 1
+   }
+  },
+  "endianness": {
+   "commands": 69,
+   "passed": 53,
+   "failed": 0,
+   "skipped": 16,
+   "skipped_by_reason": {
+    "floating-point or reference result": 16
+   }
+  },
+  "block": {
+   "commands": 223,
+   "passed": 83,
+   "failed": 0,
+   "skipped": 140,
+   "skipped_by_reason": {
+    "module outside the subset: type outside the subset": 62,
+    "module outside the subset: floating-point instruction": 24,
+    "module outside the subset: block type with parameters or several results": 16,
+    "text-format module": 15,
+    "function outside the subset: block type with parameters or several results": 11,
+    "module outside the subset: block type outside the subset": 6,
+    "function outside the subset: indirect call": 3,
+    "function outside the subset: global variable": 1,
+    "function outside the subset: block type outside the subset": 1,
+    "function outside the subset: block type with a type index outside the subset": 1
+   }
+  },
+  "loop": {
+   "commands": 121,
+   "passed": 57,
+   "failed": 0,
+   "skipped": 64,
+   "skipped_by_reason": {
+    "floating-point or reference result": 16,
+    "text-format module": 15,
+    "function outside the subset: block type with parameters or several results": 12,
+    "module outside the subset: type outside the subset": 6,
+    "module outside the subset: block type with parameters or several results": 6,
+    "function outside the subset: indirect call": 3,
+    "module outside the subset: floating-point instruction": 3,
+    "function outside the subset: global variable": 1,
+    "function outside the subset: block type outside the subset": 1,
+    "function outside the subset: block type with a type index outside the subset": 1
+   }
+  },
+  "if": {
+   "commands": 245,
+   "passed": 135,
+   "failed": 0,
+   "skipped": 110,
+   "skipped_by_reason": {
+    "function outside the subset: block type with parameters or several results": 29,
+    "text-format module": 28,
+    "module outside the subset: block type with parameters or several results": 26,
+    "module outside the subset: type outside the subset": 8,
+    "function outside the subset: indirect call": 6,
+    "function outside the subset: block type outside the subset": 4,
+    "module outside the subset: floating-point instruction": 3,
+    "function outside the subset: global variable": 2,
+    "function outside the subset: block type with a type index outside the subset": 2,
+    "module outside the subset: tables": 1,
+    "module outside the subset: globals": 1
+   }
+  },
+  "br": {
+   "commands": 98,
+   "passed": 75,
+   "failed": 0,
+   "skipped": 23,
+   "skipped_by_reason": {
+    "function outside the subset: floating-point instruction": 8,
+    "floating-point or reference result": 5,
+    "function outside the subset: indirect call": 5,
+    "function outside the subset: local of a type outside the subset": 1,
+    "function outside the subset: global variable": 1,
+    "module outside the subset: tables": 1,
+    "module outside the subset: globals": 1,
+    "text-format module": 1
+   }
+  },
+  "br_if": {
+   "commands": 119,
+   "passed": 103,
+   "failed": 0,
+   "skipped": 16,
+   "skipped_by_reason": {
+    "function outside the subset: indirect call": 4,
+    "module outside the subset: floating-point instruction": 4,
+    "floating-point or reference result": 3,
+    "function outside the subset: floating-point instruction": 2,
+    "function outside the subset: global variable": 2,
+    "module outside the subset: type outside the subset": 1
+   }
+  },
+  "return": {
+   "commands": 84,
+   "passed": 64,
+   "failed": 0,
+   "skipped": 20,
+   "skipped_by_reason": {
+    "function outside the subset: floating-point instruction": 5,
+    "floating-point or reference result": 5,
+    "function outside the subset: indirect call": 4,
+    "module outside the subset: type outside the subset": 2,
+    "function outside the subset: local of a type outside the subset": 1,
+    "function outside the subset: global variable": 1,
+    "module outside the subset: tables": 1,
+    "module outside the subset: globals": 1
+   }
+  },
+  "call": {
+   "commands": 94,
+   "passed": 72,
+   "failed": 0,
+   "skipped": 22,
+   "skipped_by_reason": {
+    "floating-point or reference result": 10,
+    "function outside the subset: indirect call": 3,
+    "module outside the subset: type outside the subset": 3,
+    "function outside the subset: floating-point instruction": 2,
+    "text-format module": 2,
+    "function outside the subset: global variable": 1,
+    "module outside the subset: floating-point instruction": 1
+   }
+  },
+  "local_get": {
+   "commands": 36,
+   "passed": 24,
+   "failed": 0,
+   "skipped": 12,
+   "skipped_by_reason": {
+    "floating-point or reference result": 5,
+    "module outside the subset: local of a type outside the subset": 3,
+    "module outside the subset: type outside the subset": 3,
+    "floating-point or reference argument": 1
+   }
+  },
+  "local_set": {
+   "commands": 53,
+   "passed": 35,
+   "failed": 0,
+   "skipped": 18,
+   "skipped_by_reason": {
+    "module outside the subset: type outside the subset": 5,
+    "floating-point or reference argument": 4,
+    "module outside the subset: local of a type outside the subset": 4,
+    "function outside the subset: local of a type outside the subset": 2,
+    "module outside the subset: floating-point instruction": 2,
+    "module outside the subset: tables": 1
+   }
+  },
+  "local_tee": {
+   "commands": 98,
+   "passed": 69,
+   "failed": 0,
+   "skipped": 29,
+   "skipped_by_reason": {
+    "floating-point or reference result": 6,
+    "module outside the subset: local of a type outside the subset": 6,
+    "module outside the subset: type outside the subset": 6,
+    "function outside the subset: indirect call": 4,
+    "floating-point or reference argument": 2,
+    "module outside the subset: floating-point instruction": 2,
+    "function outside the subset: global variable": 1,
+    "module outside the subset: tables": 1,
+    "module outside the subset: globals": 1
+   }
+  },
+  "select": {
+   "commands": 157,
+   "passed": 97,
+   "failed": 0,
+   "skipped": 60,
+   "skipped_by_reason": {
+    "floating-point or reference result": 42,
+    "module outside the subset: floating-point instruction": 7,
+    "function outside the subset: indirect call": 6,
+    "module outside the subset: type outside the subset": 3,
+    "function outside the subset: global variable": 2
+   }
+  },
+  "nop": {
+   "commands": 88,
+   "passed": 78,
+   "failed": 0,
+   "skipped": 10,
+   "skipped_by_reason": {
+    "function outside the subset: indirect call": 5,
+    "function outside the subset: global variable": 3,
+    "module outside the subset: type outside the subset": 2
+   }
+  },
+  "unreachable": {
+   "commands": 64,
+   "passed": 50,
+   "failed": 0,
+   "skipped": 14,
+   "skipped_by_reason": {
+    "function outside the subset: function type outside the subset": 6,
+    "function outside the subset: indirect call": 4,
+    "function outside the subset: floating-point instruction": 3,
+    "function outside the subset: local of a type outside the subset": 1
+   }
+  },
+  "labels": {
+   "commands": 29,
+   "passed": 26,
+   "failed": 0,
+   "skipped": 3,
+   "skipped_by_reason": {
+    "module outside the subset: floating-point instruction": 3
+   }
+  },
+  "stack": {
+   "commands": 7,
+   "passed": 5,
+   "failed": 0,
+   "skipped": 2,
+   "skipped_by_reason": {
+    "function outside the subset: calls a function outside the subset": 2
+   }
+  },
+  "fac": {
+   "commands": 8,
+   "passed": 7,
+   "failed": 0,
+   "skipped": 1,
+   "skipped_by_reason": {
+    "function outside the subset: block type with parameters or several results": 1
+   }
+  },
+  "forward": {
+   "commands": 5,
+   "passed": 5,
+   "failed": 0,
+   "skipped": 0,
+   "skipped_by_reason": {}
+  },
+  "traps": {
+   "commands": 36,
+   "passed": 26,
+   "failed": 0,
+   "skipped": 10,
+   "skipped_by_reason": {
+    "floating-point or reference argument": 8,
+    "function outside the subset: floating-point instruction": 2
+   }
+  },
+  "binary": {
+   "commands": 129,
+   "passed": 127,
+   "failed": 0,
+   "skipped": 2,
+   "skipped_by_reason": {
+    "module outside the subset: start function": 1,
+    "module outside the subset: type outside the subset": 1
+   }
+  },
+  "binary-leb128": {
+   "commands": 91,
+   "passed": 88,
+   "failed": 0,
+   "skipped": 3,
+   "skipped_by_reason": {
+    "module outside the subset: imports": 3
+   }
+  },
+  "custom": {
+   "commands": 11,
+   "passed": 11,
+   "failed": 0,
+   "skipped": 0,
+   "skipped_by_reason": {}
+  }
+ },
+ "review": {
+  "read": {
+   "spec/kem/KemSpec/MLKEM.lean": 371,
+   "spec/kem/KemSpec/Keccak.lean": 117,
+   "spec/kem/KemSpec/Refine.lean": 172,
+   "spec/wasm/Wasm/Syntax.lean": 168,
+   "spec/wasm/Wasm/Num.lean": 605,
+   "spec/wasm/Wasm/Exec.lean": 795,
+   "spec/wasm/Wasm/Binary.lean": 715,
+   "spec/wasm/WasmProof/Defs.lean": 180,
+   "spec/wasm/WasmProof/MLKEM.lean": 906,
+   "spec/wasm/run.mjs": 71
+  },
+  "read_total": 4100,
+  "read_more": {
+   "X-Wing": {
+    "files": {
+     "spec/kem/KemSpec/XWing.lean": 64,
+     "spec/kem/KemSpec/XWing/Instance.lean": 22,
+     "spec/kem/KemSpec/X25519.lean": 137,
+     "spec/wasm/WasmProof/XWing.lean": 307
+    },
+    "total": 530
+   },
+   "FrodoKEM-640-SHAKE": {
+    "files": {
+     "spec/kem/KemSpec/Frodo.lean": 347,
+     "spec/kem/KemSpec/Frodo/AES.lean": 129,
+     "spec/kem/KemSpec/FrodoRefine.lean": 29,
+     "spec/wasm/WasmProof/Frodo.lean": 354
+    },
+    "total": 859
+   },
+   "ML-KEM, second emitter": {
+    "files": {
+     "spec/wasm/WasmProof/L/Defs.lean": 260,
+     "spec/wasm/WasmProof/L/MLKEM.lean": 763
+    },
+    "total": 1023
+   }
+  },
+  "kernel_checked": {
+   "spec/wasm/WasmProof": {
+    "spec/wasm/WasmProof/BIKE.lean": 116,
+    "spec/wasm/WasmProof/Block.lean": 193,
+    "spec/wasm/WasmProof/Bound.lean": 1339,
+    "spec/wasm/WasmProof/BoundSplit.lean": 116,
+    "spec/wasm/WasmProof/Bytes.lean": 407,
+    "spec/wasm/WasmProof/CSIDH.lean": 53,
+    "spec/wasm/WasmProof/Compile.lean": 171,
+    "spec/wasm/WasmProof/Decode.lean": 414,
+    "spec/wasm/WasmProof/DecodeInstr.lean": 635,
+    "spec/wasm/WasmProof/Defs.lean": 180,
+    "spec/wasm/WasmProof/Expr.lean": 178,
+    "spec/wasm/WasmProof/Fits/BIKEL1Decaps.lean": 33,
+    "spec/wasm/WasmProof/Fits/BIKEL1Encaps.lean": 32,
+    "spec/wasm/WasmProof/Fits/BIKEL1KeyGen.lean": 35,
+    "spec/wasm/WasmProof/Fits/Frodo640ShakeDecaps.lean": 33,
+    "spec/wasm/WasmProof/Fits/Frodo640ShakeEncaps.lean": 32,
+    "spec/wasm/WasmProof/Fits/Frodo640ShakeKeyGen.lean": 31,
+    "spec/wasm/WasmProof/Fits/HQC1Decaps.lean": 33,
+    "spec/wasm/WasmProof/Fits/HQC1Encaps.lean": 32,
+    "spec/wasm/WasmProof/Fits/HQC1KeyGen.lean": 31,
+    "spec/wasm/WasmProof/Fits/MLKEM1024Decaps.lean": 34,
+    "spec/wasm/WasmProof/Fits/MLKEM1024Encaps.lean": 33,
+    "spec/wasm/WasmProof/Fits/MLKEM1024KeyGen.lean": 32,
+    "spec/wasm/WasmProof/Fits/MLKEM512Decaps.lean": 34,
+    "spec/wasm/WasmProof/Fits/MLKEM512Encaps.lean": 33,
+    "spec/wasm/WasmProof/Fits/MLKEM512KeyGen.lean": 32,
+    "spec/wasm/WasmProof/Fits/MLKEM768Decaps.lean": 34,
+    "spec/wasm/WasmProof/Fits/MLKEM768Encaps.lean": 33,
+    "spec/wasm/WasmProof/Fits/MLKEM768KeyGen.lean": 32,
+    "spec/wasm/WasmProof/Fits/McEliece348864Encaps.lean": 30,
+    "spec/wasm/WasmProof/Fits/NTRUHps2048509Decaps.lean": 31,
+    "spec/wasm/WasmProof/Fits/Sntrup761Decaps.lean": 33,
+    "spec/wasm/WasmProof/Fits/X25519.lean": 29,
+    "spec/wasm/WasmProof/Fits/XWingDecaps.lean": 296,
+    "spec/wasm/WasmProof/Fits/XWingEncaps.lean": 150,
+    "spec/wasm/WasmProof/Fits/XWingKeyGen.lean": 140,
+    "spec/wasm/WasmProof/Frodo.lean": 354,
+    "spec/wasm/WasmProof/HQC.lean": 124,
+    "spec/wasm/WasmProof/IR.lean": 243,
+    "spec/wasm/WasmProof/Instr.lean": 231,
+    "spec/wasm/WasmProof/Kem.lean": 79,
+    "spec/wasm/WasmProof/Kopis.lean": 90,
+    "spec/wasm/WasmProof/L/Decode.lean": 239,
+    "spec/wasm/WasmProof/L/Defs.lean": 260,
+    "spec/wasm/WasmProof/L/Frame.lean": 324,
+    "spec/wasm/WasmProof/L/Frodo.lean": 320,
+    "spec/wasm/WasmProof/L/Kem.lean": 80,
+    "spec/wasm/WasmProof/L/Loop.lean": 385,
+    "spec/wasm/WasmProof/L/MLKEM.lean": 763,
+    "spec/wasm/WasmProof/L/Main.lean": 347,
+    "spec/wasm/WasmProof/L/Roundtrip.lean": 283,
+    "spec/wasm/WasmProof/L/Sim.lean": 431,
+    "spec/wasm/WasmProof/L/Trace.lean": 129,
+    "spec/wasm/WasmProof/L/XWing.lean": 274,
+    "spec/wasm/WasmProof/Layout.lean": 130,
+    "spec/wasm/WasmProof/Loop.lean": 434,
+    "spec/wasm/WasmProof/MLKEM.lean": 906,
+    "spec/wasm/WasmProof/Main.lean": 318,
+    "spec/wasm/WasmProof/McEliece.lean": 116,
+    "spec/wasm/WasmProof/Mulhi.lean": 148,
+    "spec/wasm/WasmProof/NTRU.lean": 111,
+    "spec/wasm/WasmProof/NTRUPrime.lean": 109,
+    "spec/wasm/WasmProof/Pieces.lean": 112,
+    "spec/wasm/WasmProof/Roundtrip.lean": 452,
+    "spec/wasm/WasmProof/Run.lean": 58,
+    "spec/wasm/WasmProof/Stmt.lean": 216,
+    "spec/wasm/WasmProof/Trace.lean": 125,
+    "spec/wasm/WasmProof/X25519.lean": 60,
+    "spec/wasm/WasmProof/XWing.lean": 307
+   },
+   "spec/wasm/WasmEmit": {
+    "spec/wasm/WasmEmit/Emit.lean": 340,
+    "spec/wasm/WasmEmit/EmitL.lean": 144,
+    "spec/wasm/WasmEmit/Encode.lean": 197,
+    "spec/wasm/WasmEmit/Entries.lean": 169,
+    "spec/wasm/WasmEmit/Harness.lean": 148,
+    "spec/wasm/WasmEmit/Layout.lean": 67,
+    "spec/wasm/WasmEmit/Tests.lean": 144,
+    "spec/wasm/WasmEmit/Wat.lean": 159
+   },
+   "spec/wasm/Wasm/Valid.lean": {
+    "spec/wasm/Wasm/Valid.lean": 263
+   },
+   "spec/kem/CT": {
+    "spec/kem/CT/Check.lean": 539,
+    "spec/kem/CT/EmitC.lean": 158,
+    "spec/kem/CT/EmitRust.lean": 148,
+    "spec/kem/CT/Infer.lean": 50,
+    "spec/kem/CT/Lang.lean": 345,
+    "spec/kem/CT/Lib.lean": 109,
+    "spec/kem/CT/Logic.lean": 471
+   },
+   "spec/kem/KemImpl": {
+    "spec/kem/KemImpl/BIKE/Decode.lean": 174,
+    "spec/kem/KemImpl/BIKE/Proofs.lean": 149,
+    "spec/kem/KemImpl/BIKE/Ring.lean": 432,
+    "spec/kem/KemImpl/BIKE.lean": 191,
+    "spec/kem/KemImpl/Correct/Codec.lean": 1780,
+    "spec/kem/KemImpl/Correct/FrodoBits.lean": 362,
+    "spec/kem/KemImpl/Correct/FrodoCodec.lean": 933,
+    "spec/kem/KemImpl/Correct/FrodoKem.lean": 1423,
+    "spec/kem/KemImpl/Correct/FrodoMatrix.lean": 1383,
+    "spec/kem/KemImpl/Correct/FrodoSample.lean": 298,
+    "spec/kem/KemImpl/Correct/FrodoSponge.lean": 428,
+    "spec/kem/KemImpl/Correct/GenMatrix.lean": 2283,
+    "spec/kem/KemImpl/Correct/Keccak.lean": 367,
+    "spec/kem/KemImpl/Correct/KpkeCommon.lean": 185,
+    "spec/kem/KemImpl/Correct/KpkeDecrypt.lean": 318,
+    "spec/kem/KemImpl/Correct/KpkeEncrypt.lean": 386,
+    "spec/kem/KemImpl/Correct/KpkeEncryptLoops.lean": 228,
+    "spec/kem/KemImpl/Correct/KpkeEncryptSpec.lean": 70,
+    "spec/kem/KemImpl/Correct/KpkeKeyGen.lean": 370,
+    "spec/kem/KemImpl/Correct/KpkeLoops.lean": 159,
+    "spec/kem/KemImpl/Correct/KpkePrf.lean": 344,
+    "spec/kem/KemImpl/Correct/KpkeSpec.lean": 56,
+    "spec/kem/KemImpl/Correct/MLKEMChecks.lean": 289,
+    "spec/kem/KemImpl/Correct/MLKEMDecaps.lean": 323,
+    "spec/kem/KemImpl/Correct/MLKEMEncaps.lean": 173,
+    "spec/kem/KemImpl/Correct/MLKEMKeyGen.lean": 283,
+    "spec/kem/KemImpl/Correct/MLKEMRefine.lean": 204,
+    "spec/kem/KemImpl/Correct/Main.lean": 105,
+    "spec/kem/KemImpl/Correct/PolyCalls.lean": 106,
+    "spec/kem/KemImpl/Correct/PolyCommon.lean": 201,
+    "spec/kem/KemImpl/Correct/PolyDot.lean": 655,
+    "spec/kem/KemImpl/Correct/PolyInvNtt.lean": 565,
+    "spec/kem/KemImpl/Correct/PolyMap.lean": 415,
+    "spec/kem/KemImpl/Correct/PolyNtt.lean": 481,
+    "spec/kem/KemImpl/Correct/Refine.lean": 167,
+    "spec/kem/KemImpl/Correct/Sponge.lean": 762,
+    "spec/kem/KemImpl/Correct/SpongeBytes.lean": 282,
+    "spec/kem/KemImpl/Correct/SpongeSpec.lean": 419,
+    "spec/kem/KemImpl/Correct/Views.lean": 99,
+    "spec/kem/KemImpl/Correct/X25519Base.lean": 567,
+    "spec/kem/KemImpl/Correct/X25519Bytes.lean": 148,
+    "spec/kem/KemImpl/Correct/X25519Canon.lean": 472,
+    "spec/kem/KemImpl/Correct/X25519Codec.lean": 388,
+    "spec/kem/KemImpl/Correct/X25519Finv.lean": 313,
+    "spec/kem/KemImpl/Correct/X25519Ladder.lean": 523,
+    "spec/kem/KemImpl/Correct/X25519Main.lean": 234,
+    "spec/kem/KemImpl/Correct/XWingGlue.lean": 277,
+    "spec/kem/KemImpl/Correct/XWingLayout.lean": 81,
+    "spec/kem/KemImpl/Correct/XWingRun.lean": 431,
+    "spec/kem/KemImpl/Correct/Xof.lean": 1001,
+    "spec/kem/KemImpl/Frodo/AES.lean": 136,
+    "spec/kem/KemImpl/Frodo/ConstantTime.lean": 151,
+    "spec/kem/KemImpl/Frodo/Proofs.lean": 190,
+    "spec/kem/KemImpl/Frodo.lean": 399,
+    "spec/kem/KemImpl/HQC/Basic.lean": 273,
+    "spec/kem/KemImpl/HQC/Code.lean": 203,
+    "spec/kem/KemImpl/HQC/Theorems.lean": 305,
+    "spec/kem/KemImpl/HQC.lean": 186,
+    "spec/kem/KemImpl/Isogeny/Curve.lean": 156,
+    "spec/kem/KemImpl/Isogeny/Fp.lean": 277,
+    "spec/kem/KemImpl/Isogeny.lean": 334,
+    "spec/kem/KemImpl/Keccak.lean": 132,
+    "spec/kem/KemImpl/Kopis/Poly.lean": 103,
+    "spec/kem/KemImpl/Kopis/Proofs.lean": 135,
+    "spec/kem/KemImpl/Kopis/TurboShake.lean": 70,
+    "spec/kem/KemImpl/Kopis/Xiphos.lean": 155,
+    "spec/kem/KemImpl/Kopis.lean": 193,
+    "spec/kem/KemImpl/MLKEM/Arith.lean": 174,
+    "spec/kem/KemImpl/MLKEM/Hash.lean": 144,
+    "spec/kem/KemImpl/MLKEM/KPKE.lean": 95,
+    "spec/kem/KemImpl/MLKEM/Poly.lean": 234,
+    "spec/kem/KemImpl/MLKEM/Sample.lean": 151,
+    "spec/kem/KemImpl/MLKEM.lean": 225,
+    "spec/kem/KemImpl/McEliece/ControlBits.lean": 144,
+    "spec/kem/KemImpl/McEliece/Decap.lean": 187,
+    "spec/kem/KemImpl/McEliece/Encap.lean": 108,
+    "spec/kem/KemImpl/McEliece/GF.lean": 170,
+    "spec/kem/KemImpl/McEliece/KeyGen.lean": 358,
+    "spec/kem/KemImpl/McEliece.lean": 57,
+    "spec/kem/KemImpl/NTRU/Common.lean": 118,
+    "spec/kem/KemImpl/NTRU/Lemmas.lean": 311,
+    "spec/kem/KemImpl/NTRU.lean": 467,
+    "spec/kem/KemImpl/NTRUPrime.lean": 430,
+    "spec/kem/KemImpl/RecipientKey.lean": 438,
+    "spec/kem/KemImpl/SHA512.lean": 103,
+    "spec/kem/KemImpl/X25519/Field.lean": 155,
+    "spec/kem/KemImpl/X25519/MulProof.lean": 374,
+    "spec/kem/KemImpl/X25519/Proofs.lean": 516,
+    "spec/kem/KemImpl/X25519/SqProof.lean": 287,
+    "spec/kem/KemImpl/X25519.lean": 145,
+    "spec/kem/KemImpl/XWing.lean": 125
+   }
+  },
+  "kernel_checked_totals": {
+   "spec/wasm/WasmProof": 13658,
+   "spec/wasm/WasmEmit": 1368,
+   "spec/wasm/Wasm/Valid.lean": 263,
+   "spec/kem/CT": 1820,
+   "spec/kem/KemImpl": 31197
+  },
+  "agent_wall_minutes": {
+   "note": "from the agents' task reports in this session, not measured by this script; 14.1's covers its second run, after a machine restart cut the first short",
+   "14.1": 39,
+   "14.2": 23,
+   "14.3": 74,
+   "14.5": 58,
+   "14.6": 48,
+   "14.7": 92,
+   "14.8": 45,
+   "note_14.8": "its second run only; an API limit stopped the first, whose length is not counted"
+  }
+ },
+ "checks": [
+  {
+   "check": "lake build (Wasm, WasmEmit and WasmProof, cold; spec/kem reused after its hashes), lake build emit-wasm and lake build wasm-spectest",
+   "pass": true,
+   "detail": {
+    "lake build": {
+     "pass": true,
+     "wall_seconds": 169.9,
+     "jobs": 403,
+     "tail": [
+      "Build completed successfully (403 jobs)."
+     ]
+    },
+    "lake build emit-wasm": {
+     "pass": true,
+     "wall_seconds": 20.0,
+     "jobs": 207,
+     "tail": [
+      "Build completed successfully (207 jobs)."
+     ]
+    },
+    "lake build wasm-spectest": {
+     "pass": true,
+     "wall_seconds": 15.3,
+     "jobs": 23,
+     "tail": [
+      "Build completed successfully (23 jobs)."
+     ]
+    }
+   }
+  },
+  {
+   "check": "every public theorem in Wasm/, WasmEmit/ and WasmProof/ uses only propext, Classical.choice, Quot.sound (private theorems are checked through the public ones that use them)",
+   "pass": true,
+   "detail": {
+    "public": 751,
+    "private": 4,
+    "theorems": [
+     {
+      "theorem": "Wasm.Mem.size_setByte",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "Wasm.Mem.byte_setByte",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "Wasm.Mem.size_write",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "Wasm.Mem.byte_write_of_lt",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "Wasm.Mem.byte_write_of_ge",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "Wasm.Mem.read_congr",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "Wasm.Mem.read_write_of_disjoint",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "Wasm.Mem.toNat_read_lt",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "Wasm.Mem.toNat_read_write",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "Wasm.Mem.read_write_eight",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "Wasm.Mem.size_grow",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "Wasm.exec_nil",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "Wasm.exec_zero",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "Wasm.exec_fuel_mono",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "Wasm.stepData_stop_ne_normal",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "Wasm.exec_append_normal",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "Wasm.exec_append_abrupt",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "Wasm.store_size",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "Wasm.stepData_size",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.signedInv_of_nonneg",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.signedInv_of_neg",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.signedInv_lt",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.signed_toNat64",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.signed_toNat32",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.signedInv_eq_ofInt",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.I64.binop_add",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.I64.binop_sub",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.I64.binop_mul",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.I64.binop_and",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.I64.binop_or",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.I64.binop_xor",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.I64.binop_shl",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.I64.binop_shr_u",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.I64.binop_shr_s",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.I64.binop_div_u",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.I64.binop_rem_u",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.I64.relop_eq",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.I64.relop_ne",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.I64.relop_lt_u",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.I64.relop_gt_u",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.I64.relop_le_u",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.I64.relop_ge_u",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.I64.eqz_eq",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.I64.wrap_eq",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.I64.binop_eq_binopFast",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.I64.relop_eq_relopFast",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.I64.eqz_eq_eqzFast",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.I64.wrap_eq_wrapFast",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.I32.binop_add",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.I32.binop_sub",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.I32.binop_mul",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.I32.binop_and",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.I32.binop_or",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.I32.binop_xor",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.I32.binop_shl",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.I32.binop_shr_u",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.I32.binop_shr_s",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.I32.binop_div_u",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.I32.binop_rem_u",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.I32.relop_eq",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.I32.relop_ne",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.I32.relop_lt_u",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.I32.relop_gt_u",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.I32.relop_le_u",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.I32.relop_ge_u",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.I32.eqz_eq",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.I32.extendU_eq",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.I32.binop_eq_binopFast",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.I32.relop_eq_relopFast",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.I32.eqz_eq_eqzFast",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "Wasm.Num.I32.extendU_eq_extendUFast",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.BIKE.bike_l1_keygen_wasm_ct",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.BIKE.bike_l1_encaps_wasm_ct",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.BIKE.bike_l1_decaps_wasm_ct",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.BIKE.bike_l1_keygen_fits",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.BIKE.bike_l1_encaps_fits",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.BIKE.bike_l1_decaps_fits",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.size_setGrow",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.getD_setGrow",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.LayoutWF.slot_lt_n",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.read_write_apart",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Enc.set",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Enc.hidden",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Enc.store",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Enc.load",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Keep.refl",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Keep.trans",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Keep.mono",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Keep.write",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Keep.write_var",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Keep.write_hidden",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Keep.write_elem",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Bound.Itv.mem_top",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Bound.Itv.mem_join_left",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Bound.Itv.mem_join_right",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Bound.Itv.mem_of_le",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Bound.Env.get_set",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Bound.Env.get_joinLeaf",
+      "axioms": []
+     },
+     {
+      "theorem": "WasmProof.Bound.Env.get_join",
+      "axioms": []
+     },
+     {
+      "theorem": "WasmProof.Bound.Env.leLeaf_get",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Bound.Env.le_get",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Bound.posOf_inj",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Bound.encB_inj",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Bound.key_inj",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Bound.Ctx.holds_top",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Bound.Ctx.holds_join_left",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Bound.Ctx.holds_join_right",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Bound.Ctx.holds_of_le",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Bound.Ctx.holds_congr",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Bound.Ctx.look_mem",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Bound.Ctx.holds_setV",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Bound.Ctx.holds_havoc",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Bound.le_onesAbove",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Bound.binI_mem",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Bound.unI_mem",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Bound.Ctx.aeval_mem",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Bound.Ctx.narrow_sound",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Bound.word_ne_zero",
+      "axioms": []
+     },
+     {
+      "theorem": "WasmProof.Bound.ltPat_spec",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Bound.isOne_spec",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Bound.Ctx.refine_sound",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Bound.runLoop_get",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Bound.runWhile_get",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Bound.run_get",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Bound.loop_inv",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Bound.while_inv",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Bound.Ctx.unroll_sound",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Bound.Ctx.kleene_mono",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Bound.Ctx.kleene_loop",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Bound.Ctx.kleene_while",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Bound.toNat_add_idx",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Bound.Ctx.loopStep_sound",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Bound.Ctx.whlStep_sound",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Bound.Ctx.step_sound",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Bound.capInv",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Bound.layout_cap",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Bound.fits_of_storesFit",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Bound.Ctx.foldl_chainStep",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Bound.Ctx.chain_append'",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Bound.Ctx.step_eq_chain",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Bound.Ctx.chain_append",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Bound.Ctx.chain_part",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Bound.Ctx.chain_full",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Bound.fits_of_chain",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.lst_push",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "WasmProof.lst_append",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.lst_empty",
+      "axioms": []
+     },
+     {
+      "theorem": "WasmProof.lst_length",
+      "axioms": []
+     },
+     {
+      "theorem": "WasmProof.At.get",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "WasmProof.At.left",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "WasmProof.At.right",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "WasmProof.At.extract",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Reads.bind",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Reads.pure",
+      "axioms": []
+     },
+     {
+      "theorem": "WasmProof.Reads.cast",
+      "axioms": []
+     },
+     {
+      "theorem": "WasmProof.Reads.byte",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Reads.peek",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.reads_bytes",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.lst_uleb",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.ulebL_ne_nil",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.toNat_toUInt8",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "WasmProof.reads_lebU",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.reads_u32",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.reads_u64",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.lst_slebAux",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "WasmProof.reads_lebS",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.signed_range",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.reads_s64",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.reads_s32",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.i64_roundtrip",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.i32_roundtrip",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.byteArray_toList",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.reads_name",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.reads_forIn",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.reads_vec",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.CSIDH.csidh512_keygen_wasm_ct",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.bind_ok",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.pure_ok",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "WasmProof.varOff_ok",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.varOff_ok'",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.arrInfo_ok",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.arrInfo_ok'",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.compileE_const",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.compileE_var",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.compileE_bin",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.compileE_not",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.compileE_neg",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.compileS_skip",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.compileS_assign",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.compileS_declassify",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.compileS_load",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.compileS_store",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.compileS_seq",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.compileS_ite",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.compileS_loop",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.compileS_whl",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.ulebL_lt",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.lst_sect",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.lst_magic",
+      "axioms": []
+     },
+     {
+      "theorem": "WasmProof.lst_types",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.lst_funcs",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.lst_mems",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.lst_exports",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.size_encInstrs",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.lst_codes",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.lst_encode",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Reads.runs",
+      "axioms": []
+     },
+     {
+      "theorem": "WasmProof.reads_decls",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.reads_code",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.sections_end",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.sections_step",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.body_of_reads",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.reads_funcType",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.reads_recType",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.type_section",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.reads_funcs",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.reads_limits",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.reads_mems",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.reads_export_run",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.reads_export_memory",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.reads_exports",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.reads_codes",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.secL_length",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.At.sec",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.sections_run",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.decodeModule_run",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.toModule_run",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "WasmProof.decode_encode_run",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.lst_foldl",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "WasmProof.lst_blockType",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "WasmProof.lst_memArg",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.lst_sleb",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "WasmProof.lst_encInstr",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.lst_encInstrs",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.eI_length_pos",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Reads.byte_bind",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.reads_memArg",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.reads_valType",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.reads_blockType",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.step_br",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.step_br_if",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.step_call",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.step_local_get",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.step_local_set",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.step_local_tee",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.step_i32_load",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.step_i64_load",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.step_i64_load8_u",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.step_i64_load32_u",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.step_i32_store",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.step_i64_store",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.step_i64_store8",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.step_i64_store32",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.step_i32_load8_s",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.step_i32_load8_u",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.step_i32_load16_s",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.step_i32_load16_u",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.step_i64_load8_s",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.step_i64_load16_s",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.step_i64_load16_u",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.step_i64_load32_s",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.step_i32_store8",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.step_i32_store16",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.step_i64_store16",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.step_unreachable",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.step_nop",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.step_drop",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.step_select",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.step_return_",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.step_i32_wrap_i64",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.step_i64_extend_i32_s",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.step_i64_extend_i32_u",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.step_i32_extend8_s",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.step_i32_extend16_s",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.step_i64_extend8_s",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.step_i64_extend16_s",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.step_i64_extend32_s",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.step_memory_size",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.step_memory_grow",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.step_i32_const",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.step_i64_const",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.step_iun",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.step_ibin",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.step_irel",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.step_ieqz",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.reads_instrs",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.xor_ones",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.run_binOp",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.simE",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.elem_addr",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.run_elemAddr",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.toUInt64_lt",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "WasmProof.run_inCap",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.run_loadAt",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.BIKE.bike_l1_decaps_storesFit",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.BIKE.bike_l1_encaps_storesFit",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.BIKE.bike_l1_keygen_storesFit",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Frodo.decaps_storesFit",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Frodo.encaps_storesFit",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Frodo.keyGen_storesFit",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.HQC.hqc1_decaps_storesFit",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.HQC.hqc1_encaps_storesFit",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.HQC.hqc1_keygen_storesFit",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM1024.decaps_storesFit",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM1024.encaps_storesFit",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM1024.keyGen_storesFit",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM512.decaps_storesFit",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM512.encaps_storesFit",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM512.keyGen_storesFit",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM768.decaps_storesFit",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM768.encaps_storesFit",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM768.keyGen_storesFit",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.McEliece.mceliece348864_encaps_storesFit",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.NTRU.ntru_hps2048509_decaps_storesFit",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.NTRUPrime.sntrup761_decaps_storesFit",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.X25519.x25519_storesFit",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.XWing.envDpiece0",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.XWing.envDpiece287",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.XWing.envDpiece288",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.XWing.envDpiece1300",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.XWing.envDpiece2495",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.XWing.envDpiece2496",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.XWing.envDpiece3000",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.XWing.decaps_chain",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.XWing.tvD_depth",
+      "axioms": []
+     },
+     {
+      "theorem": "WasmProof.XWing.envEpiece0",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.XWing.envEpiece1000",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.XWing.envEpiece2400",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.XWing.envEpiece4077",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.XWing.envEpiece4078",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.XWing.encaps_chain",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.XWing.tvE_depth",
+      "axioms": []
+     },
+     {
+      "theorem": "WasmProof.XWing.envKpiece0",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.XWing.envKpiece287",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.XWing.envKpiece288",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.XWing.envKpiece1000",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.XWing.keyGen_chain",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.XWing.tvK_depth",
+      "axioms": []
+     },
+     {
+      "theorem": "WasmProof.Frodo.keyGen_size",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Frodo.encaps_size",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Frodo.decaps_size",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Frodo.refines",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Frodo.keyGen_wasm",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Frodo.encaps_wasm",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Frodo.decaps_wasm",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Frodo.keyGen_fits",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Frodo.encaps_fits",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Frodo.decaps_fits",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Frodo.keyGen_wasm_total",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Frodo.encaps_wasm_total",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Frodo.decaps_wasm_total",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Frodo.keyGen_wasm_ct",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Frodo.encaps_wasm_ct",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Frodo.decaps_wasm_ct",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.HQC.hqc1_keygen_wasm_ct",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.HQC.hqc1_encaps_wasm_ct",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.HQC.hqc1_decaps_wasm_ct",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.HQC.hqc1_keygen_fits",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.HQC.hqc1_encaps_fits",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.HQC.hqc1_decaps_fits",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.evalE_obs_length",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.execLoop_prefix",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.execWhile_prefix",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.exec_prefix_free",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.exec_prefix",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.evalE_obs_bin",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.exec_obs_seq",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.exec_obs_ite",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.exec_obs_assign",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.exec_obs_declassify",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.exec_obs_load",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.exec_obs_store",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.exec_obs_loop",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.execLoop_obs_succ",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.execWhile_obs_succ",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Runs.local_get",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Runs.local_set",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Runs.i64_const",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Runs.i32_const",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Runs.i64_load",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Runs.i64_store",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Runs.ibin64",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Runs.divrem64",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Runs.ibin32",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Runs.irel64",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Runs.ieqz64",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Runs.wrap",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Runs.select",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Runs.select'",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Runs.unreachable",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Runs.br",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Runs.br_if_taken",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Runs.br_if_not",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Runs.br_if_not'",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Runs.if_",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Runs.if_true",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Runs.if_false",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Runs.block",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Runs.block_trap",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Runs.block_br",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Runs.loop_again",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Runs.loop_br",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Runs.loop_trap",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.wasm_run",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.wasm_run_total",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.wasm_ct_related",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Kopis.kopis768_keygen_wasm_ct",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Kopis.kopis768_encaps_wasm_ct",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Kopis.kopis768_decaps_wasm_ct",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.groupLocals_replicate",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.lst_funcsN",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.lst_codesN",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.lst_encodeN",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.reads_declsN",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.reads_codeN",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.reads_codesN",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.sections_runN",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.decodeModule_runN",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.toModule_runN",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "WasmProof.decode_encode_runN",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.arrsOnly_wf",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.varLocal_ok",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.compileEL_const",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.compileEL_var",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.compileEL_bin",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.compileEL_not",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.compileEL_neg",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.compileSL_skip",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.compileSL_assign",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.compileSL_declassify",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.compileSL_load",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.compileSL_store",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.compileSL_seq",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.compileSL_ite",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.compileSL_loop",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.compileSL_whl",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.compileL_ok",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.locL_append",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "WasmProof.stepData_ext",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.locI_data",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "WasmProof.stepData_stop_clean",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.locI_block",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "WasmProof.exec_ext",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Runs.ext",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.L.Frodo.keyGen_wasm",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.L.Frodo.encaps_wasm",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.L.Frodo.decaps_wasm",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.L.Frodo.keyGen_wasm_total",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.L.Frodo.encaps_wasm_total",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.L.Frodo.decaps_wasm_total",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.L.Frodo.keyGen_wasm_ct",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.L.Frodo.encaps_wasm_ct",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.L.Frodo.decaps_wasm_ct",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.wasmL_run",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.wasmL_run_total",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.wasmL_ct_related",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.hidK_lt",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.slot_ne_hidK",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.initLv_def",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.loop_iterL",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.simSL_loop",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.whl_iterL",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.simSL_whl",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.simSL_skip",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.simSL",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.L.MLKEM.keyGen_wasm",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.L.MLKEM.encaps_wasm",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.L.MLKEM.decaps_wasm",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.L.MLKEM.keyGen_wasm_of_fits",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.L.MLKEM.encaps_wasm_of_fits",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.L.MLKEM.decaps_wasm_of_fits",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.L.MLKEM.encaps_wasm_ct",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.L.MLKEM.decaps_wasm_ct",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.L.MLKEM.keyGen_wasm_ct",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.L.MLKEM512.keyGen_wasm_total",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.L.MLKEM512.encaps_wasm_total",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.L.MLKEM512.decaps_wasm_total",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.L.MLKEM768.keyGen_wasm_total",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.L.MLKEM768.encaps_wasm_total",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.L.MLKEM768.decaps_wasm_total",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.L.MLKEM1024.keyGen_wasm",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.L.MLKEM1024.encaps_wasm",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.L.MLKEM1024.decaps_wasm",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.L.MLKEM1024.keyGen_wasm_total",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.L.MLKEM1024.encaps_wasm_total",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.L.MLKEM1024.decaps_wasm_total",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.L.MLKEM1024.encaps_wasm_ct",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.L.MLKEM1024.decaps_wasm_ct",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.L.MLKEM1024.keyGen_wasm_ct",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.loadAll_size",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "WasmProof.loadAll_get",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.slotsE_succ",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "WasmProof.run_prologue",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.size_storeAll",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "WasmProof.read_storeAll_in",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.read_storeAll_out",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.byte_storeAll_out",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.run_epilogue",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.lw_of",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "WasmProof.enc_storeAll",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.locals_modOfL",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.invokeL_normal",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.invokeL_trap",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.varsL_prologue",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.emitL_correct",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.emitL_trace",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.emitL_ct",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.emitL_correct_layout",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.emitL_trace_layout",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.emitL_ct_layout",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.modOfL_eq",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.okL_flatMap_range",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.countL_flatMap_range",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "WasmProof.slotLocal_lt",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.varLocal_lt",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.hiddenLocal_lt",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.okEL",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.okSL",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.okL_prologue",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.okL_epilogue",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.decode_encodeL",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.decode_encodeL_layout",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.encode_size_leN",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.countEL",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.countSL",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.encodeL_size_lt",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.decode_encodeL_size",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.decode_encodeL_size_layout",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.get_lv",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.set_lv",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.set_ls",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.get_ls",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.locL_binOp",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "WasmProof.locL_loadAt",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "WasmProof.locL_elemAddr_idx",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Runs.get_lv",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Runs.set_lv",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Runs.set_ls",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Runs.lift",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.VarsL.set_var",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.VarsL.set_hid",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.VarsL.store",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.VarsL.lt",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.HidKeep.refl",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.HidKeep.trans",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.HidKeep.mono",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.HidKeep.set_var",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.HidKeep.set_hid",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Enc.arrs",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Enc.set_var",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.simEL",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.run_loadAt'",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.simSL_assign",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.simSL_declassify",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.simSL_load",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.simSL_store",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.simSL_seq",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.simSL_ite",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.ETL_congr",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.loopL_congr",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.whlL_congr",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.STb_congr",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.STL_congr",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.L.XWing.keyGen_wasm",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.L.XWing.encaps_wasm",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.L.XWing.decaps_wasm",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.L.XWing.keyGen_wasm_total",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.L.XWing.encaps_wasm_total",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.L.XWing.decaps_wasm_total",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.L.XWing.encaps_wasm_ct",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.L.XWing.keyGen_wasm_ct",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.L.XWing.decaps_wasm_ct",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.foldl_insert_getElem?",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.mem_zip_range",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.pairwise_or",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "WasmProof.arrInv_foldl",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.wf_of",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.layout_wf",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.layout_nslots",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.succ_toUInt64",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "WasmProof.pred_toUInt64",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "WasmProof.toNat_toUInt64",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "WasmProof.count_toNat",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.run_getSlot'",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Keep.hid",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.hidden_in",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.read_hidden_var",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.read_hidden_hidden",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.enc_hidden",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.keep_hidden",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.loop_iter",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.simS_loop",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.whl_iter",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.simS_whl",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.simS_skip",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.simS",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM.genOK_K",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM.genOK_E",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM.keyGen_size",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM.encaps_size",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM.decaps_size",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM.keyGen_ir_ct",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM.encaps_ir_ct",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM.decaps_ir_ct",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM.keyGen_wasm",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM.encaps_wasm",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM.decaps_wasm",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM.keyGen_wasm_of_fits",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM.encaps_wasm_of_fits",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM.decaps_wasm_of_fits",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM.encaps_wasm_ct",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM.decaps_wasm_ct",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM.keyGen_wasm_ct",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM512.keyGen_fits",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM512.encaps_fits",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM512.decaps_fits",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM512.keyGen_wasm_total",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM512.encaps_wasm_total",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM512.decaps_wasm_total",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM768.keyGen_fits",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM768.encaps_fits",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM768.decaps_fits",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM768.keyGen_wasm_total",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM768.encaps_wasm_total",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM768.decaps_wasm_total",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM1024.genOK_K",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM1024.genOK_E",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM1024.wasm_run",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM1024.keyGen_wasm",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM1024.encaps_wasm",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM1024.decaps_wasm",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM1024.keyGen_fits",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM1024.encaps_fits",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM1024.decaps_fits",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM1024.keyGen_wasm_total",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM1024.encaps_wasm_total",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM1024.decaps_wasm_total",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM1024.encaps_wasm_ct",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM1024.decaps_wasm_ct",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.MLKEM1024.keyGen_wasm_ct",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.compile_ok",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.locOK_run",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "WasmProof.invoke_normal",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.invoke_trap",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.emit_correct",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.emit_trace",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.emit_ct",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.size_le_runLoop",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.size_le_runWhile",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.size_le_run",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Within.mono",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.loopFits_of",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.whileFits_of",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.fits_of_within",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.within_of_enc",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.layout_hd",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.emit_correct_layout",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.emit_trace_layout",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.emit_ct_layout",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.McEliece.mceliece348864_keygen_wasm_ct",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.McEliece.mceliece348864_encaps_wasm_ct",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.McEliece.mceliece348864_decaps_wasm_ct",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.McEliece.mceliece348864_encaps_fits",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.expand4",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.mulhi_nat",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.and_mask",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.mulhi_word",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.run_mulhi",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.NTRU.ntru_hps2048509_keygen_wasm_ct",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.NTRU.ntru_hps2048509_encaps_wasm_ct",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.NTRU.ntru_hps2048509_decaps_wasm_ct",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.NTRU.ntru_hps2048509_decaps_fits",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.NTRUPrime.sntrup761_keygen_wasm_ct",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.NTRUPrime.sntrup761_encaps_wasm_ct",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.NTRUPrime.sntrup761_decaps_wasm_ct",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.NTRUPrime.sntrup761_decaps_fits",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.LocOK.get0",
+      "axioms": []
+     },
+     {
+      "theorem": "WasmProof.LocOK.lt",
+      "axioms": []
+     },
+     {
+      "theorem": "WasmProof.LocOK.set",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.getElem?_set!_ne",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "WasmProof.getElem?_set!_self",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Runs.trace_eq",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.run_getSlot",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.run_setSlot",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.bne_eqz",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.run_divGuard",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.okL_append",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "WasmProof.okL_getSlot",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "WasmProof.okL_setSlot",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "WasmProof.okL_binOp",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "WasmProof.okL_loadAt",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "WasmProof.varOff_lt",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.arrOff_lt",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.hiddenOff_lt",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.okE",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.okS",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.pagesFor_lt",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.decode_encode",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.decode_encode_layout",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.ulebL_length_le",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.ulebL_length_le_self",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.slebL_length",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.memL_length",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.eI_length",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.eL_length",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.encode_size_le",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.countL_append",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "WasmProof.countL_binOp",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "WasmProof.countL_getSlot",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "WasmProof.countL_setSlot",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.countE",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.countS",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.pagesFor_le",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.encode_size_lt",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.decode_encode_size",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.decode_encode_size_layout",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Runs.fuel",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Runs.nil",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Runs.append",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Runs.append_abrupt",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.Runs.step",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.relop_ne_zero",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.relop_ge_u_cap",
+      "axioms": [
+       "propext"
+      ]
+     },
+     {
+      "theorem": "WasmProof.slot_in",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.simS_assign",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.simS_declassify",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.simS_load",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.simS_store",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.simS_seq",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.simS_ite",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.ET_congr",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.loop_congr",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.whl_congr",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.ST_congr",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.X25519.x25519_wasm_ct",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.X25519.x25519_fits",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.XWing.keyGen_size",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.XWing.encaps_size",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.XWing.decaps_size",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.XWing.keyGen_wasm",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.XWing.encaps_wasm",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.XWing.decaps_wasm",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.XWing.keyGen_fits",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.XWing.encaps_fits",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.XWing.decaps_fits",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.XWing.keyGen_wasm_total",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.XWing.encaps_wasm_total",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.XWing.decaps_wasm_total",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.XWing.encaps_wasm_ct",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.XWing.keyGen_wasm_ct",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     },
+     {
+      "theorem": "WasmProof.XWing.decaps_wasm_ct",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ]
+     }
+    ],
+    "errors": []
+   }
+  },
+  {
+   "check": "no sorry, admit, native_decide or bv_decide in spec/wasm",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "check": "emit-wasm: every program compiles and encodes; the tests run under the interpreter; the programs that must not compile do not",
+   "pass": true,
+   "detail": {
+    "wall_seconds": 277.8,
+    "tail": [
+     "49 of 49 ok"
+    ]
+   }
+  },
+  {
+   "check": "check.py ran",
+   "pass": true,
+   "detail": [
+    "ok   xwing_keygen",
+    "ok   wasm-tools validates every module, also with WebAssembly 1.0's features only",
+    "ok   wasm-tools parse of every NAME.wat gives NAME.wasm's bytes",
+    "ok   wasm-tools print of every module parses back to the same bytes",
+    "ok   every emitted program has a module, and every module an emitted program",
+    "ok   the emitter's checks: a div_u or rem_u for each / and %, an unreachable for each store; the programs that must not compile do not",
+    "ok   the capacities in WasmProof/Fits/*.lean are the ones emit-wasm wrote to each NAME.layout.json",
+    "ok   the KEM programs are the ones spec/kem/KemCheck/EmitC.lean emits as C, and ML-KEM-512 and ML-KEM-1024"
+   ]
+  },
+  {
+   "check": "wasm-tools validates every module, also with WebAssembly 1.0's features only",
+   "pass": true,
+   "detail": {
+    "modules": 47,
+    "bytes": 3606204,
+    "invalid": {}
+   }
+  },
+  {
+   "check": "wasm-tools parse of every NAME.wat gives NAME.wasm's bytes",
+   "pass": true,
+   "detail": {}
+  },
+  {
+   "check": "wasm-tools print of every module parses back to the same bytes",
+   "pass": true,
+   "detail": {}
+  },
+  {
+   "check": "every emitted program has a module, and every module an emitted program",
+   "pass": true,
+   "detail": {
+    "no module": [],
+    "no program": []
+   }
+  },
+  {
+   "check": "the emitter's checks: a div_u or rem_u for each / and %, an unreachable for each store; the programs that must not compile do not",
+   "pass": true,
+   "detail": {
+    "refused": [
+     "test_fuel64",
+     "test_huge"
+    ],
+    "div": {
+     "test_ops": 56,
+     "test_flow": 7,
+     "mlkem512_keygen": 8,
+     "mlkem512_encaps": 8,
+     "mlkem512_decaps": 8,
+     "mlkem768_keygen": 8,
+     "mlkem768_encaps": 8,
+     "mlkem768_decaps": 8,
+     "mlkem1024_keygen": 8,
+     "mlkem1024_encaps": 8,
+     "mlkem1024_decaps": 8,
+     "xwing_keygen": 8,
+     "xwing_encaps": 8,
+     "xwing_decaps": 16,
+     "bike_l1_keygen": 4
+    },
+    "mulhi": {
+     "test_ops": 28,
+     "test_flow": 1,
+     "csidh512_keygen": 405,
+     "bike_l1_keygen": 25,
+     "bike_l1_decaps": 1
+    },
+    "other": {}
+   }
+  },
+  {
+   "check": "the capacities in WasmProof/Fits/*.lean are the ones emit-wasm wrote to each NAME.layout.json",
+   "pass": true,
+   "detail": {
+    "files": 25,
+    "different": []
+   }
+  },
+  {
+   "check": "the KEM programs are the ones spec/kem/KemCheck/EmitC.lean emits as C, and ML-KEM-512 and ML-KEM-1024",
+   "pass": true,
+   "detail": {
+    "emit_c": 34,
+    "emit_wasm": 40,
+    "missing": [],
+    "extra": []
+   }
+  },
+  {
+   "check": "second emitter (compileL): emit-wasm --locals: every program compiles and encodes; the tests run under the interpreter; the programs that must not compile do not",
+   "pass": true,
+   "detail": {
+    "wall_seconds": 274.1,
+    "tail": [
+     "49 of 49 ok"
+    ]
+   }
+  },
+  {
+   "check": "second emitter (compileL): check.py ran",
+   "pass": true,
+   "detail": [
+    "ok   xwing_keygen",
+    "ok   wasm-tools validates every module, also with WebAssembly 1.0's features only",
+    "ok   wasm-tools parse of every NAME.wat gives NAME.wasm's bytes",
+    "ok   wasm-tools print of every module parses back to the same bytes",
+    "ok   every emitted program has a module, and every module an emitted program",
+    "ok   the emitter's checks: a div_u or rem_u for each / and %, an unreachable for each store; the programs that must not compile do not",
+    "ok   the capacities in WasmProof/Fits/*.lean are the ones emit-wasm wrote to each NAME.layout.json",
+    "ok   the KEM programs are the ones spec/kem/KemCheck/EmitC.lean emits as C, and ML-KEM-512 and ML-KEM-1024"
+   ]
+  },
+  {
+   "check": "second emitter (compileL): wasm-tools validates every module, also with WebAssembly 1.0's features only",
+   "pass": true,
+   "detail": {
+    "modules": 47,
+    "bytes": 2603515,
+    "invalid": {}
+   }
+  },
+  {
+   "check": "second emitter (compileL): wasm-tools parse of every NAME.wat gives NAME.wasm's bytes",
+   "pass": true,
+   "detail": {}
+  },
+  {
+   "check": "second emitter (compileL): wasm-tools print of every module parses back to the same bytes",
+   "pass": true,
+   "detail": {}
+  },
+  {
+   "check": "second emitter (compileL): every emitted program has a module, and every module an emitted program",
+   "pass": true,
+   "detail": {
+    "no module": [],
+    "no program": []
+   }
+  },
+  {
+   "check": "second emitter (compileL): the emitter's checks: a div_u or rem_u for each / and %, an unreachable for each store; the programs that must not compile do not",
+   "pass": true,
+   "detail": {
+    "refused": [
+     "test_fuel64",
+     "test_huge"
+    ],
+    "div": {
+     "test_ops": 56,
+     "test_flow": 7,
+     "mlkem512_keygen": 8,
+     "mlkem512_encaps": 8,
+     "mlkem512_decaps": 8,
+     "mlkem768_keygen": 8,
+     "mlkem768_encaps": 8,
+     "mlkem768_decaps": 8,
+     "mlkem1024_keygen": 8,
+     "mlkem1024_encaps": 8,
+     "mlkem1024_decaps": 8,
+     "xwing_keygen": 8,
+     "xwing_encaps": 8,
+     "xwing_decaps": 16,
+     "bike_l1_keygen": 4
+    },
+    "mulhi": {
+     "test_ops": 28,
+     "test_flow": 1,
+     "csidh512_keygen": 405,
+     "bike_l1_keygen": 25,
+     "bike_l1_decaps": 1
+    },
+    "other": {}
+   }
+  },
+  {
+   "check": "second emitter (compileL): the capacities in WasmProof/Fits/*.lean are the ones emit-wasm wrote to each NAME.layout.json",
+   "pass": true,
+   "detail": {
+    "files": 25,
+    "different": []
+   }
+  },
+  {
+   "check": "second emitter (compileL): the KEM programs are the ones spec/kem/KemCheck/EmitC.lean emits as C, and ML-KEM-512 and ML-KEM-1024",
+   "pass": true,
+   "detail": {
+    "emit_c": 34,
+    "emit_wasm": 40,
+    "missing": [],
+    "extra": []
+   }
+  },
+  {
+   "check": "spectest.py: every assertion of the specification's tests whose module is in the subset holds under the semantics",
+   "pass": true,
+   "detail": {
+    "spec_repository": "https://github.com/WebAssembly/spec",
+    "spec_commit": "281d7a72812a99624ab144b791c8349833ec2bb8",
+    "total": {
+     "commands": 3622,
+     "passed": 2789,
+     "failed": 0,
+     "skipped": 833
+    },
+    "failures": []
+   }
+  }
+ ],
+ "pass": true
+}
