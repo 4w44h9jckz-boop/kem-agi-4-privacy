@@ -48,8 +48,10 @@ RECORDS = {
     # PLAN 14: the Wasm back end imports spec/kem's correctness proofs; v8.py runs emit-wasm's modules
     "2026-12-21-wasm.json": ["spec/wasm", ":(exclude)*.md", "spec/kem/CT", "spec/kem/KemImpl",
                            "spec/kem/KemSpec", "spec/kem/KemCheck/EmitC.lean", "spec/kem/lakefile.lean"],
-    "2026-12-19-wasm-v8-2.json": ["spec/wasm", ":(exclude)*.md", "spec/kem/CT", "spec/kem/KemImpl",
-                                "spec/kem/KemSpec", "spec/kem/KemCheck/EmitC.lean"],
+    "2026-12-21-wasm-v8.json": ["spec/wasm", ":(exclude)*.md", "spec/kem/CT", "spec/kem/KemImpl",
+                              "spec/kem/KemSpec", "spec/kem/KemCheck/EmitC.lean"],
+    "2026-12-21-wasm-locals-v8.json": ["spec/wasm", ":(exclude)*.md", "spec/kem/CT", "spec/kem/KemImpl",
+                                     "spec/kem/KemSpec", "spec/kem/KemCheck/EmitC.lean"],
     "2026-12-19-wasm-diff.json": ["spec/wasm/Wasm", "spec/wasm/Wasm.lean", "spec/wasm/WasmDiff.lean",
                                   "spec/wasm/diff.py", "spec/wasm/diff.mjs", "spec/wasm/spectest.py",
                                   "spec/wasm/lakefile.toml"],
