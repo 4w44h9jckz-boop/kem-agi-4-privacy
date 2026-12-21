@@ -61,10 +61,13 @@ function word(x, what) {
  *   railgun.json: `memo` alone is the envelope, suite_id || kem_ct || the engine's own memo bytes.
  *     The other fields go alongside as extra keys: the blinded viewing keys are the ciphertext of
  *     the hybrid's ECDH component, the ciphertext words are the note sealed under the hybrid's
- *     key, and annotationData, which the profile does not name, is kept as the event has it.
+ *     key, and annotationData, which the profile names as outside the delivery, is kept as the
+ *     event has it.
  *   railgun-v1.json: kem_ct is blindedSenderViewingKey || blindedReceiverViewingKey (64 bytes),
  *     then sealed_note is ciphertext[0] || ciphertext[1] || ciphertext[2] || ciphertext[3] ||
- *     memo || annotationData, the event fields in the order the profile names them.
+ *     memo, the event fields in the order the profile names them. annotationData, which the
+ *     profile names as the engine's annotation data under the sender's viewing key and not part
+ *     of the delivery, goes alongside as an extra key.
  */
 function envelope(profile, cc) {
   const words = cc.ciphertext.map((w, i) => word(w, `ciphertext[${i}]`));
@@ -78,7 +81,10 @@ function envelope(profile, cc) {
     };
   }
   if (profile === TODAY) {
-    return { bytes: hex(Buffer.concat([bsvk, brvk, ...words, toBytes(cc.memo), toBytes(cc.annotationData)])) };
+    return {
+      bytes: hex(Buffer.concat([bsvk, brvk, ...words, toBytes(cc.memo)])),
+      annotationData: hex(toBytes(cc.annotationData)),
+    };
   }
   throw new Error(`no envelope layout for ${profile}`);
 }

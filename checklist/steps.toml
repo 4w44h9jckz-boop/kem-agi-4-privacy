@@ -9,9 +9,10 @@
 # Every step is declared. check.py fails a declaration that says "met" for a tested or
 # descriptor step whose checks did not all pass in the record the declaration names.
 #
-# The [[agility]] tables at the end map each member of a profile's agility part (Section 4 of
-# erc/erc-delivery-descriptor.md) to the checks that test it, the rules that read it from the
-# profile, or the step a protocol declares it under. agility.py reads them.
+# The [[agility]] tables at the end map each member of a profile's agility part (Section 12 of
+# erc/erc-agile-kem-suites.md, an extension of erc/erc-delivery-descriptor.md) to the checks that
+# test it, the rules that read it from the profile, or the step a protocol declares it under.
+# agility.py reads them.
 
 [[step]]
 n = 1

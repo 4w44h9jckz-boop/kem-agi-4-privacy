@@ -180,7 +180,7 @@ fn state(w: &Wallet) -> Value {
 }
 
 /// What D's crafted announcements are under the profile.
-const CRAFTED: &str = "crafted by the attacker: a ciphertext of X-Wing's length that no one encapsulated, and a 2-byte sealed_note, shorter than ChaCha20-Poly1305's 16-byte tag; the profile's reading and the wallet's parser both split it into its fields (the profile does not say that a sealed_note is empty or at least 16 bytes), and the wallet's scan skips it on the view tag or the address";
+const CRAFTED: &str = "crafted by the attacker: a ciphertext of X-Wing's length that no one encapsulated, and a 2-byte sealed_note, shorter than ChaCha20-Poly1305's 16-byte tag; the profile's sealed_note is empty or at least 16 bytes, so its reading gives invalid, while the wallet's parser splits the bytes into their fields and its scan skips the announcement on the view tag or the address";
 
 /// D. A flagged implementation: no decapsulation, announcements kept, scanned once fixed.
 fn leaking_implementation(seed: &[u8; 32], out: &mut Produced) -> Value {
@@ -201,7 +201,7 @@ fn leaking_implementation(seed: &[u8; 32], out: &mut Produced) -> Value {
         let eph: Vec<u8> = [vec![XWING], (0..ct_len).map(|j| (j as u8).wrapping_mul(31).wrapping_add(i)).collect()].concat();
         let m = announce_raw(&w.rpc, &w.c, &attacker, &[i; 20], eph, vec![i, 0, 0]);
         r.tx(&format!("crafted X-Wing ciphertext {}", i + 1), &m);
-        out.mark(&m.hash, "valid", Some(CRAFTED.into()));
+        out.mark(&m.hash, "invalid", Some(CRAFTED.into()));
     }
     recv.flag_implementation(XWING); // a notice that the X-Wing implementation leaks
     let anns = announcements(&w.rpc, &w.c, 0);

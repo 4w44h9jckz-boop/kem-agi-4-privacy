@@ -1,7 +1,7 @@
 ---
 eip: TBD
 title: Agile KEM suites for privacy protocols
-description: Ordered KEM suites with proved IND-CCA and anonymity, one envelope and deny lists, so a privacy protocol can swap its KEM without a new contract, with a profile for ERC-5564 stealth addresses
+description: Ordered KEM suites with proved IND-CCA and anonymity, one envelope and deny lists, so a privacy protocol can swap its KEM without a new contract; the agility part of a delivery profile, with a profile for ERC-5564 stealth addresses
 author: TBD
 discussions-to: TBD
 status: Draft
@@ -12,6 +12,7 @@ requires: 5564, 6538
 ---
 
 <!-- Draft, not filed. The number, authors, discussion link and copyright waiver are set at filing.
+This draft extends the delivery descriptor draft (erc-delivery-descriptor.md): at filing, `requires` gains that ERC's number. Section 12 defines its agility part.
 Section numbers changed on 2026-12-03, when the draft split into a core and profiles. The core keeps Sections 1, 2, 2.1, 2.2, 4.1, 5, 7, 7.1, 8 and 9. Old Sections 2.3, 2.4, 3 (stealth keys), 4 (meta-address versions and registration; the suite list stays Section 4), 6 (announcement), 7 (match and recipient) and 9's secp256k1 row are now 10.2, 10.3, 10.4, 10.5, 10.6, 10.7 and 10.8. -->
 
 ## Abstract
@@ -27,6 +28,7 @@ Adding a suite changes the suite table and wallet code, and no contract, circuit
 
 A profile binds the core to one protocol.
 This ERC gives the profile for ERC-5564 stealth addresses, with [ERC-6538](./eip-6538.md) entries, and says what any other profile states.
+It extends the [delivery descriptor ERC](./erc-delivery-descriptor.md), which it requires: it defines that ERC's agility part, so a profile with suites is a delivery profile whose delivery choice is `agility`, with an id, a schema and test vectors.
 
 | | core |
 |---|---|
@@ -57,7 +59,8 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "S
 "RECOMMENDED", "NOT RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as
 described in RFC 2119 and RFC 8174.
 
-Sections 1 to 9 are the core. Section 10 is the profile for ERC-5564 stealth addresses, and Section 11 says what any other profile states.
+Sections 1 to 9 are the core. Section 10 is the profile for ERC-5564 stealth addresses, Section 11 says what any other profile states, and Section 12 defines the agility part of a delivery profile of the delivery descriptor ERC.
+The requirements fix what the bytes of a list, an envelope and an entry mean, and what a sender may choose; how a wallet operates around them (when it reads canaries, how it rolls out a suite, how it handles a forgery) is guidance, in Security Considerations.
 
 ### 1. Definitions
 
@@ -78,11 +81,11 @@ Sections 1 to 9 are the core. Section 10 is the profile for ERC-5564 stealth add
 X-Wing's draft-06 is the version IANA's HPKE KEM registry cites for `0x647A`, and draft-11 has the same test vectors; once X-Wing is published as an RFC, this row is to cite it.
 `0x00` and `0xff` are reserved.
 `0x02` is held for the candidate of Section 2.1: it is not assigned, and a decoder that does not implement it skips it as an unknown suite (Section 4).
-`0xf0` to `0xfe` are for experiments and MUST NOT appear in a receiver's list on a public network.
+`0xf0` to `0xfe` are for experiments: they MUST NOT appear in a receiver's list on a public network, and a sender MUST NOT pay under one there.
 The table is the registry of suite ids.
 Outside the experimental range, an id is assigned only by an ERC that meets Section 2.2, and is never reassigned; a suite that breaks keeps its row, since wallets go on scanning it (Section 9).
 The HPKE KEM id is the KEM's value in IANA's HPKE KEM Identifiers registry, where one is assigned: it names the KEM, with the same key and ciphertext sizes, while `suite_id` names its use under this ERC.
-Each profile names its mandatory suites, which every wallet of the profile implements (Section 11); a wallet keeps implementing a mandatory suite that it denies, to scan it.
+Each profile names its mandatory suites (Section 11): every wallet of the profile encapsulates to and decapsulates from each of them, and keeps implementing a mandatory suite that it denies, to scan it.
 
 Every ML-KEM encapsulation key MUST pass FIPS 203's encapsulation key check (Section 7.2) before its first use.
 Decapsulation of every suite rejects implicitly: a well-formed ciphertext not made for the key gives a pseudorandom value, not an error.
@@ -141,10 +144,10 @@ suites = count(1) || entry_1 || ... || entry_count
 entry  = suite_id(1) || u16be(len(view_pk)) || view_pk
 ```
 
-- `count` MUST be at least 1, and the `suite_id`s MUST be distinct and not reserved.
 - The entries are in the receiver's order of preference, first preferred.
+- A decoder MUST reject a list whose `count` is 0, a list with a `suite_id` twice, and a list with a reserved `suite_id`.
 - For a `suite_id` the decoder knows, `len(view_pk)` MUST equal the table's length, and the decoder MUST reject the list otherwise.
-- A decoder skips an entry whose `suite_id` it does not know, without an error, so that a receiver can list a suite before every sender supports it.
+- A decoder keeps an entry whose `suite_id` is not reserved and that it does not know, without an error, and a sender skips it, so that a receiver can list a suite before every sender supports it.
 - A decoder MUST reject trailing bytes.
 
 The profile says where `suites` is published, inside which encoding, and what authorizes a change to it.
@@ -152,8 +155,7 @@ To change its suites or their order, the receiver publishes a new list.
 
 Every viewing key MUST be generated independently, from a cryptographically secure random number generator or from a master secret by a pseudorandom function with independent outputs, and independently of any key the profile defines.
 Each component key of a hybrid suite counts as a viewing key, so it MUST NOT be listed on its own or under another suite, or be a key already used outside this ERC.
-A receiver SHOULD list suites whose security rests on different hard problems, so that a break of one family leaves a listed suite standing.
-Of this ERC's suites, X-Wing hedges a break of ML-KEM alone, since its X25519 half still holds against classical adversaries; both rest on module LWE, so neither hedges a quantum break of it.
+Which suites to list is the receiver's choice (Security Considerations, Choosing suites to list).
 
 #### 4.1 A commitment instead of the keys
 
@@ -161,12 +163,12 @@ A receiver MAY publish a commitment to its list, and to whatever keys its profil
 The profile gives the commitment's encoding; Section 10.5 gives the ERC-5564 one, 31 bytes.
 A sender MUST compute the commitment of what it received and MUST NOT use it unless the result equals the published value.
 When the published commitment changes, a sender MUST NOT pay from keys that match the old one; it obtains the new keys, or does not pay.
-The keys stay out of public storage only if the channel keeps them private: a receiver SHOULD NOT publish them where anyone can read them, such as a public website or content-addressed storage.
+The keys stay out of public storage only if the channel keeps them private (Security Considerations, Keys off chain).
 
 ### 5. Sender
 
 1. The sender reads the receiver's list where the profile publishes it, at the latest state it can verify, directly or through a node it trusts. It MUST NOT use a copy older than its last read of that list.
-2. It decodes the list (Section 4), after checking it against the commitment if the receiver published one (Section 4.1), and walks the entries in order. It picks the first entry whose suite it implements, which is not on its deny list (Section 8), and whose `view_pk` passes the suite's key checks.
+2. It decodes the list (Section 4), after checking it against the commitment if the receiver published one (Section 4.1), and walks the entries in order. It picks the first entry whose suite the profile lists as `default` or `backup` (Section 12), which it implements, which is not on its deny list (Section 8), and whose `view_pk` passes the suite's key checks.
 3. If no entry qualifies, the sender MUST NOT pay under this ERC. Whether to pay another way is the sender's policy, subject to its deny list.
 4. It draws fresh randomness from a cryptographically secure random number generator for every payment, encapsulates to the chosen `view_pk`, and derives `ss`, `view_tag` and `note_key` (Section 3).
 5. It builds the envelope (Section 6) and pays and announces as the profile says.
@@ -179,6 +181,7 @@ After the sender learns that the scheme authorizing a receiver's list is broken 
 A sender that held no trusted list for a receiver before forgery became possible MUST NOT pay that receiver under this ERC until it can authenticate one.
 A forged removal can move one receiver onto a suite others do not use and single them out, or remove a preferred suite before senders deny the remaining one.
 With the pause, a forged list can at worst stop payments, provided the trusted list predates any forgery; a forgery made before a public notice breaks that assumption.
+When a sender starts to consider forgery possible, and how it resumes, is guidance (Security Considerations, Pausing after a forgery).
 
 ### 6. Envelope
 
@@ -218,7 +221,7 @@ A receiver MUST keep scanning with the keys of every suite it has ever listed, s
 | the profile's match rule fails | skip |
 | match, `sealed_note` fails to open | report the payment, mark the note invalid |
 | match, no `sealed_note` | report the payment, with no note |
-| list with trailing bytes, duplicate or reserved `suite_id`, or a known suite's key of the wrong length | error, at decoding |
+| list with `count` 0, trailing bytes, a duplicate or reserved `suite_id`, or a known suite's key of the wrong length | error, at decoding |
 | commitment published, and no delivered list that matches it | list not used by the sender |
 | ML-KEM encapsulation key fails FIPS 203's check | entry not used by the sender |
 
@@ -229,7 +232,7 @@ The profile adds its own rows (Section 10.7).
 A wallet keeps a local deny list of `suite_id`s, and of whatever else its profile lets a receiver list, such as spending schemes.
 It MUST let its user add to it.
 A sender MUST NOT encapsulate to a denied suite, whatever the receiver lists.
-A wallet SHOULD add a suite when it receives a notice it trusts (for example, one signed by a hash-based key committed in advance), or when the canary rule below fires.
+When a wallet adds a suite, from a notice or from canaries, is guidance (Security Considerations, Acting on notices and canaries).
 
 A canary is posted to a contract with this interface:
 
@@ -245,34 +248,21 @@ interface ISuiteCanary {
 }
 ```
 
-To post a canary, a poster generates a key pair for the suite, encapsulates to it, and posts the public key, the ciphertext and `keccak256(ss_kem)`.
-The poster MUST then erase the decapsulation key, the encapsulation randomness and `ss_kem`.
-The encapsulator knows `ss_kem`, so erasing the decapsulation key alone does not suffice.
-
-A wallet configures, per suite, a set of `N` posters it trusts not to have all kept their secrets.
-It SHOULD add the suite to its deny list once the canaries of all `N` posters for that suite have been claimed.
-All `N` claims show that the suite is broken, or that every poster kept its secret or used a broken random number generator.
-A claim SHOULD trigger only steps that can be undone, such as denying the suite, and nothing that moves funds or changes accounts.
+A canary for a suite is a public key of the suite, a ciphertext to it and `keccak256(ss_kem)`, posted with `post`; it is claimed when `claim` reveals `ss_kem`.
 Canaries are per suite, so one canary contract serves every profile.
 
 ### 9. When a suite breaks
 
-| what broke | wallets |
-|---|---|
-| the KEM's mathematics, implementations still sound | deny the suite; keep scanning it, and treat payments under it as public |
-| an implementation, through chosen ciphertexts, timing or malformed input | deny the suite; stop decapsulating it with that implementation, keep the envelopes, and scan them once a fixed implementation ships |
-| unknown | as for an implementation, until the cause is known |
-
-A receiver whose list holds no surviving suite publishes a new list, everywhere it receives, with an authorization that survives the break, since senders following Section 5 refuse any other change.
+A wallet that denies a broken suite stops encapsulating to it (Section 8), and its receivers keep scanning it (Section 7).
 A receiver with a surviving suite listed needs no transaction, provided the sender implements that suite and trusts the list.
-Breaks of what a profile adds, such as a spending scheme, are the profile's (Section 10.8).
+What else a wallet does depends on what broke, and is guidance (Security Considerations, Responding to a break), as are breaks of what a profile adds, such as a spending scheme (Section 10.8).
 
 ### 10. Profile: ERC-5564 stealth addresses
 
 #### 10.1 Scheme and definitions
 
 - `SCHEME_ID` is the ERC-5564 `schemeId` of this profile, assigned at filing.
-- The mandatory suites are `0x01` and `0x03`: every wallet of this profile MUST implement both, to encapsulate and to decapsulate, so that a receiver who lists either can be paid and can scan. A receiver SHOULD list at least one of them while it trusts it.
+- The mandatory suites are `0x01` and `0x03`: every wallet of this profile MUST implement both, to encapsulate and to decapsulate, so that a receiver who lists either can be paid and can scan.
 - `n` is the order of the secp256k1 group and `G` its generator. A valid scalar is an integer `k` with `0 < k < n`, encoded as 32 big-endian bytes.
 - Points use the 33-byte compressed SEC1 encoding with tag `0x02` or `0x03`, and `uncompressed(P)` is `0x04 || x || y`.
 - A spending scheme says which one-time address a sender pays and how the receiver spends from it, identified by a one-byte `spend_id` from the table in Section 10.2.
@@ -354,9 +344,7 @@ To leave the scheme, it registers an empty value, and a sender MUST treat an emp
 
 The spending key MUST be generated independently of every viewing key, and a wallet MUST NOT use the spending key as a viewing key.
 
-A receiver whose entry has to stay authentic after a break of ECDSA SHOULD register from a contract account whose own validation survives that break, through `registerKeys` or through ERC-6538's EIP-1271 path.
-The account's recovery and upgrade authorities have to survive it too, and an account whose EIP-1271 check is itself ECDSA is as forgeable as an externally owned account.
-A quantum computer that breaks ECDSA also forges the signatures that `registerKeysOnBehalf` accepts (EIP-712), which is the break the pause rule of Section 5 is for.
+A quantum computer that breaks ECDSA also forges the signatures that `registerKeysOnBehalf` accepts (EIP-712), which is the break the pause rule of Section 5 is for; how a receiver keeps its entry authentic after it is guidance (Security Considerations, Pausing after a forgery).
 
 A sender, besides Section 5, picks the first spending entry whose scheme it implements and does not deny, and MUST NOT pay under `SCHEME_ID` if none qualifies.
 
@@ -382,7 +370,7 @@ The address comparison is the match rule.
 A scanner SHOULD deduplicate matches by stealth address, since `announce` is permissionless and announcements can be replayed, and MUST keep scanning with the keys of every spending scheme it has ever listed.
 
 The recipient computes `stealth_sk = (spending_sk + H(ss)) mod n` and SHOULD check that the matched address follows from `address(stealth_sk*G)` under the matched spending scheme.
-Under `0x02`, the recipient SHOULD rotate the account's validator to one that survives the breaks it plans for in the account's first transaction, so that the secp256k1 key signs once.
+Under `0x02`, when to rotate the account's validator is guidance (Security Considerations, Spending schemes of the ERC-5564 profile).
 As in ERC-8441, a one-time key and its `ss` together give the spending key, so an implementation MUST NOT disclose both for the same payment.
 
 Rows this profile adds to Section 7.1:
@@ -396,26 +384,75 @@ Rows this profile adds to Section 7.1:
 
 #### 10.8 When secp256k1 breaks
 
-Spending schemes `0x01` and `0x02` both start from a secp256k1 key.
-Wallets deny `0x01` for new payments, and pay under `0x02` only to receivers whose wallets rotate on first use, with that first transaction sent privately, since it shows the secp256k1 key once.
-Funds behind an exposed key need a path outside this ERC.
+Spending schemes `0x01` and `0x02` both start from a secp256k1 key, and a wallet's deny list covers them (Section 8).
 A receiver whose entry is version 1, which lists `0x01` alone, needs a version 2 entry listing `0x02`, written with an authorization that survives the break.
+What wallets do then is guidance (Security Considerations, When secp256k1 breaks).
 
 ### 11. Other profiles
 
-A profile for another protocol MUST state:
+A profile for another protocol is a delivery profile of the delivery descriptor ERC whose delivery choice is the agility part (Section 12).
+Its members MUST state:
 
-1. where a receiver's list (Section 4) is published, in what encoding, what authorizes a change to it, and the encoding of a commitment to it if it allows one (Section 4.1);
-2. `bind` (Section 6), a public value that ties the note to the payment;
-3. its match rule (Section 7), a check against public data that a decapsulation alone cannot pass;
-4. what the sender pays, and what the receiver needs to spend it, with the claims of Section 10.3 for its spending keys where it defines them;
-5. where the envelope travels, and that any contract or circuit commits to its hash rather than its layout;
-6. its mandatory suites (Section 2), at least one.
+1. in `address`: where a receiver's list (Section 4) is published, in what encoding, what authorizes a change to it, and the encoding of a commitment to it if it allows one (Section 4.1);
+2. in `note_encryption.bind`: `bind` (Section 6), a public value that ties the note to the payment;
+3. in `match`: its match rule (Section 7), a check against public data that a decapsulation alone cannot pass;
+4. in `one_time_address`: what the sender pays, and what the receiver needs to spend it, with the claims of Section 10.3 for its spending keys where it defines them;
+5. in `notification` and `envelope`: where the envelope travels, and that any contract or circuit commits to its hash rather than its layout;
+6. in `agility.mandatory_suites`: its mandatory suites (Section 2), at least one.
 
 A profile SHOULD let the envelope be carried apart from the paying transaction, or off the public channel altogether.
 
 As an informative example, a shielded pool whose transfers already take a variable memo that the proof binds by hash can carry the envelope in that memo: `bind` is the output note's commitment, the match rule recomputes that commitment from the opened note, and the receiver's list travels with the pool's receiving address.
 The companion repository's Railgun demonstration does this with suite ids `0xf1` and `0xf2` from the experimental range, with no circuit or contract change.
+
+### 12. The agility part
+
+This section defines the extension `agility` of the delivery descriptor ERC (its Section 5).
+Its JSON Schema is in [`assets/agile-kem-suites/agility.schema.json`](./assets/agile-kem-suites/agility.schema.json).
+Sections 1 to 9 are one choice of its members: one-byte suite ids, reserved `0x00` and `0xff`, experimental `0xf0` to `0xfe`, the binding of Section 3, the order of Section 5 and the deny list of Section 8.
+The companion repository's descriptor of the ERC-5564 profile of Section 10 is one such delivery profile.
+
+The members of `agility`:
+
+| member | value |
+|---|---|
+| `suite_id_bytes` | the suite id's length, 1 to 4 bytes |
+| `reserved_ids` | ids no suite takes |
+| `experimental_ids` | OPTIONAL. `first` and `last`, the range of ids for experiments |
+| `binding` | `where` the suite id is bound into the secret, and the `construction` |
+| `unknown_suite` | what a receiver and a sender do with a suite id they do not know |
+| `order` | whose order a sender follows, and how it picks |
+| `max_active_suites` | the most suites the profile has in the roles `default` and `backup` at one time |
+| `deny` | the rule for a denied suite |
+| `canary`, `pause` | OPTIONAL. The profile's canaries (Section 8), and its rule for registry changes after a break of the signature scheme (Section 5) |
+| `mandatory_suites` | OPTIONAL. The suites every implementation of the profile encapsulates to and decapsulates from |
+| `suites` | each suite's `id`, `name`, `kem` (a KEM descriptor's id), `role` (`default`, `backup` or `retired`), and OPTIONAL `listed_component` and `address_components` |
+
+A hybrid suite whose receivers keep one component's key in the address, such as a protocol's existing elliptic curve key, names the component whose key the list carries in `listed_component`, and maps each other component to the address field that carries its key in `address_components`.
+
+A profile with the agility part is valid only if:
+
+1. The envelope's first field is `suite_id`, `suite_id_bytes` long, and its ciphertext fields take the length of the chosen suite's KEM.
+2. Suite ids are distinct, `suite_id_bytes` long, and none is reserved.
+3. `experimental_ids`, if present, has `first` and `last` of `suite_id_bytes` each, `first` not above `last`, and no reserved id between them.
+4. Each suite's `kem` is a valid KEM descriptor's id, and its `name` is that descriptor's name.
+5. A `listed_component` is a component of the suite's KEM; an address component's field exists in a form and has that component's `pk` length.
+6. The suites in the roles `default` and `backup` number at most `max_active_suites`, and one of them, and only one, is `default`.
+7. `mandatory_suites` are listed suites; `binding` and `unknown_suite` are stated; a form carries `suites`, a list of ids `suite_id_bytes` wide (delivery descriptor ERC, Section 3.3), with the profile's `reserved_ids` as its reserved ids.
+
+The roles:
+
+- a sender picks the first suite in the receiver's order that the profile lists as `default` or `backup`, that it implements and has not denied, and whose key passes the suite's input checks; it skips an id the profile does not list;
+- a sender MUST NOT encapsulate to a `retired` suite; a receiver keeps scanning for payments under it (Section 7) and SHOULD NOT list it.
+
+The agility part adds `suites` to the receiver's part: the receiver's suites in its order, each `id` and `pk`.
+In it:
+
+1. a reserved id makes the part invalid;
+2. an id the profile does not list is allowed, with its key as opaque bytes, and a sender skips it;
+3. each key of a suite the profile lists has the `pk` length of the KEM the receiver lists for it: the suite's KEM, or its `listed_component`.
+
+The vectors of the agility part are in [`assets/agile-kem-suites/vectors.json`](./assets/agile-kem-suites/vectors.json): 23 lists decoded with one-byte and two-byte ids, including reserved, repeated, unknown and empty cases; 5 envelopes; 9 suite choices under the roles and deny lists; and 9 valid and 24 invalid profiles and receiver's parts, each naming its rule by a label the file's header defines (`B1` the experimental range, `B2` the list, `B3` the roles, `B4` the active suites, `B5` the mandatory suites, `B6` the receiver's part, `agility` the other rules above).
 
 ## Rationale
 
@@ -532,7 +569,9 @@ A protocol that adopts another profile changes where it carries its ciphertext o
 Conformance vectors are in the companion repository's `erc/assets/vectors/`: the derivations, the range check, the meta-address encoding, the sender's choice and the errors and skips of Sections 7.1 and 10.7, with the command, the commit and each file's SHA3-256 in its README. The reference implementation recomputes them in its tests.
 The range check's failure cannot be reached from an announcement without a SHA3-256 preimage, so its vectors test the function directly.
 
-Behavior tests, each with the outcome a conforming wallet MUST reach:
+The vectors of the agility part (Section 12) are in `erc/assets/agile-kem-suites/vectors.json`, next to the delivery descriptor ERC's in `erc/assets/delivery-descriptor/vectors.json`; one generator writes both, and an independent JavaScript check recomputes them.
+
+Behavior tests of the requirements, each with the outcome a conforming wallet MUST reach:
 
 | test | outcome |
 |---|---|
@@ -540,15 +579,21 @@ Behavior tests, each with the outcome a conforming wallet MUST reach:
 | a new suite is added | only the suite's implementation and the suite table change |
 | an envelope is relabeled with another suite's id | not found |
 | a receiver's list is changed after a notice that its authorization broke, by a removal or a new key, without surviving authentication | the sender pauses payments to that receiver |
+| under the ERC-5564 profile, a receiver lists spending scheme `0x02` | the sender pays the account address, and the receiver finds it, deploys the account and rotates its validator in one transaction |
+| a receiver publishes a commitment and delivers its keys off chain | the sender pays only from keys that match the published commitment, and not from keys that match a superseded one |
+
+Behavior tests of the guidance, informative:
+
+| test | outcome under the guidance |
+|---|---|
 | one of `N` canaries is claimed by its poster | the suite is not denied |
 | all `N` canaries are claimed | the suite is denied, and nothing else changes |
 | crafted ciphertexts arrive under a suite with a leaking implementation | the scanner does not decapsulate them until a fixed implementation ships |
-| under the ERC-5564 profile, a receiver lists spending scheme `0x02` | the sender pays the account address, and the receiver finds it, deploys the account and rotates its validator in one transaction |
-| a receiver publishes a commitment and delivers its keys off chain | the sender pays only from keys that match the published commitment, and not from keys that match a superseded one |
 
 ## Reference Implementation
 
 The `wallet/` crate of the [companion repository](https://github.com/4w44h9jckz-boop/kem-agi-4-privacy) implements the ERC-5564 profile: both suites, both spending schemes, the meta-address in versions 1 and 2, the sender's choice with deny lists and the pause rule, scanning, the sealed note and the canary contract with the `N`-poster rule, and runs all nine behavior tests above on a local chain, with `N` = 3 posters.
+The companion repository's checklist kit runs these steps against a wallet and its delivery profile; it is a test aid, and passing it is not a condition of this ERC.
 It also derives `0x02` account addresses and runs the account's first transaction (deploy, verify, rotate, re-register) on a local chain with EIP-8141 frame transactions, with its devnode's factory at `0x00000000000000000000000000000000008141f0`.
 Its X-Wing is draft-connolly-cfrg-xwing-kem-06, the version Section 2 pins, and it passes draft-11's three test vectors too, which equal draft-06's byte for byte.
 It implements the candidate of Section 2.1 only behind a build feature, for local experiments; a default build skips `0x02` as an unknown suite, and the conformance vectors do not include the candidate.
@@ -573,6 +618,7 @@ Spending is the profile's: under the ERC-5564 profile's `0x01`, spending stays s
 ### Spending schemes of the ERC-5564 profile
 
 `0x02` protects spending only if the account rotates before a quantum adversary learns its secp256k1 key.
+As guidance, the recipient rotates the account's validator, in the account's first transaction, to one that survives the breaks it plans for, so that the secp256k1 key signs once.
 That key is hidden until the first transaction while the KEM holds, and that transaction shows it once, so after a quantum computer is feared it goes through a private route.
 The validator it rotates to, and whatever can recover or upgrade the account, has to survive the break.
 The account's factory and code are fixed per chain, and their audit is part of the scheme's security.
@@ -595,7 +641,7 @@ A hybrid that sends its ciphertexts side by side keeps the content secret while 
 Both suites rest on Module-LWE over the power-of-two cyclotomic ring of degree 256.
 On 2026-11-30 the Cryptography Incident Review Group assessed a quantum, quasi-polynomial-time algorithm "for attacking certain module-lattice problems, including some versions of Ring- and Module-LWE", over power-of-two cyclotomic rings, as "galactic" at ML-KEM's sizes: even 2^1000 quantum operations would be "far below its cost" for ML-KEM-512 (cirg.org/statements/1).
 Its speedup grows with the ring degree, which ML-KEM keeps at 256 at every level, rather than with the rank, although the review group still recommends the highest level an application can support.
-It is not a break under Section 9, and no wallet needs to deny a suite for it.
+It is not a break in the sense of Section 9, and no wallet needs to deny a suite for it.
 It argues for adding a suite from another foundation first, such as the candidate of Section 2.1 once its anonymity is shown; the review group recommends hybrids of different foundations, and agile systems.
 
 ### The suite id is visible
@@ -604,6 +650,64 @@ It argues for adding a suite from another foundation first, such as the candidat
 The ciphertext length shows the suite as well.
 Hiding the suite would need trial decapsulation under every suite and padding to the largest, which this ERC does not specify.
 A rushed move to a new suite briefly leaves few receivers in it.
+
+### Choosing suites to list
+
+Guidance.
+A receiver that lists suites whose security rests on different hard problems keeps a listed suite standing when one family breaks.
+Of this ERC's suites, X-Wing hedges a break of ML-KEM alone, since its X25519 half still holds against classical adversaries; both rest on module LWE, so neither hedges a quantum break of it.
+Under the ERC-5564 profile, a receiver that lists at least one mandatory suite while it trusts it can be paid by every wallet of the profile.
+
+### Rolling out a suite
+
+Guidance.
+A suite listed and implemented before it is needed turns a break into a deny-list change; a suite added after a break needs a new list from every receiver and a release of every wallet first.
+Receivers who move to a new suite in a rush are few in it for a while, and stand out (The suite id is visible).
+A wallet that ships a suite before receivers list it, and a receiver that lists a backup suite early, shorten both.
+
+### Acting on notices and canaries
+
+Guidance.
+A wallet adds a suite to its deny list when it receives a notice it trusts, for example one signed by a hash-based key committed in advance.
+For canaries, it configures, per suite, a set of `N` posters it trusts not to have all kept their secrets, and denies the suite once the canaries of all `N` posters for that suite have been claimed.
+All `N` claims show that the suite is broken, or that every poster kept its secret or used a broken random number generator.
+A poster erases the decapsulation key, the encapsulation randomness and `ss_kem` after posting; the encapsulator knows `ss_kem`, so erasing the decapsulation key alone does not suffice.
+A claim triggers only steps that can be undone, such as denying the suite, and nothing that moves funds or changes accounts.
+A wallet that reads the canary contract only now and then keeps paying under a broken suite until its next read; reading the claim events with every block it scans, or before each payment, closes that gap.
+
+### Responding to a break
+
+Guidance.
+
+| what broke | wallets |
+|---|---|
+| the KEM's mathematics, implementations still sound | deny the suite; keep scanning it, and treat payments under it as public |
+| an implementation, through chosen ciphertexts, timing or malformed input | deny the suite; stop decapsulating it with that implementation, keep the envelopes, and scan them once a fixed implementation ships |
+| unknown | as for an implementation, until the cause is known |
+
+A receiver whose list holds no surviving suite publishes a new list, everywhere it receives, with an authorization that survives the break, since senders following Section 5 refuse any other change.
+
+### Pausing after a forgery
+
+Guidance.
+Section 5's pause rule applies once a sender considers forgery possible.
+A public notice that the signature scheme behind lists is broken is one such point; a sender that pauses earlier, for example when a quantum computer of the needed size is announced, is exposed to fewer forgeries made before any notice.
+While paused, the sender tells its user why, and pays that receiver again once it can authenticate a list.
+A receiver whose entry has to stay authentic after a break of ECDSA registers from a contract account whose own validation survives that break, through `registerKeys` or through ERC-6538's EIP-1271 path.
+The account's recovery and upgrade authorities have to survive it too, and an account whose EIP-1271 check is itself ECDSA is as forgeable as an externally owned account.
+
+### When secp256k1 breaks
+
+Guidance.
+Wallets deny `0x01` for new payments, and pay under `0x02` only to receivers whose wallets rotate on first use, with that first transaction sent privately, since it shows the secp256k1 key once.
+Funds behind an exposed key need a path outside this ERC.
+
+### An envelope whose rest follows the ciphertext
+
+A profile that carries the whole envelope in one field, with a `rest` field after the ciphertext, as the companion repository's Railgun profile does in Railgun's `memo`, lets the suite id alone fix where the ciphertext ends.
+An envelope relabeled with a suite whose ciphertext is shorter then parses, with the rest of the original ciphertext read as the rest field.
+The binding of Section 3 and the profile's match rule still reject it, so it is not found.
+A profile that puts the ciphertext and what follows it in separate channel fields, as the ERC-5564 profile does with `ephemeralPubKey` and `metadata`, rejects it already at parsing.
 
 ### Downgrade and freshness
 
@@ -624,7 +728,7 @@ An attacker who can break a suite may stay quiet rather than claim.
 
 IND-CCA and anonymity are properties of the KEM, and say nothing of an implementation.
 A scanner decapsulates attacker-chosen ciphertexts by design, so a timing or decryption-failure leak in an implementation can expose the viewing key through scanning.
-Section 9 therefore stops decapsulation, not only encapsulation, when an implementation is in doubt.
+The guidance on responding to a break therefore stops decapsulation, not only encapsulation, when an implementation is in doubt.
 
 A sender's encapsulation uses the receiver's public key, and so does a scanner's decapsulation when the KEM re-encrypts, as ML-KEM, X-Wing, FrodoKEM and HQC do.
 Where the running time depends on that key, someone who can time a sender can compare it with the registered keys, or with keys learned otherwise, and learn whom the sender pays; someone who can time a scanner learns which key it holds.
@@ -658,6 +762,7 @@ Formal verification proves reductions to assumptions and cannot show that an ass
 
 ### Keys off chain
 
+As guidance, a receiver does not publish delivered keys where anyone can read them, such as a public website or content-addressed storage.
 A commitment keeps the list authentic and the same for every sender, so whoever delivers the keys cannot give senders different keys without breaking the commitment.
 Whoever never obtains the keys cannot recover a decapsulation key from a public key, cannot test envelopes against a public list of keys, and, for X25519, holds only `r*G` from each envelope.
 It does not protect against anyone who holds the keys: every sender who has paid the receiver may keep or disclose them, and so may whoever serves them.
