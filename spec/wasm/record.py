@@ -1,22 +1,23 @@
 """Build spec/wasm cold, check the axioms of every theorem, emit and check every module, run the
-specification's tests, and write a record (PLAN 14.1 to 14.5 and 14.7).
+specification's tests, and write a record (PLAN 14.1 to 14.5, 14.7 and 14.8).
 
 Usage (from the repository root, on an idle machine, with spec/wasm and spec/kem committed):
-    python3 -I spec/wasm/record.py LAKE WASM_TOOLS EMIT_DIR OUT.json
+    python3 -I spec/wasm/record.py LAKE WASM_TOOLS EMIT_DIR EMIT_DIR_LOCALS OUT.json
 
 It deletes spec/wasm's own build output so that Wasm, WasmEmit and WasmProof build cold (spec/kem's
 build is reused after Lake checks its hashes), runs `lake build`, `lake build emit-wasm` and
 `lake build wasm-spectest`, prints the axioms of every theorem in Wasm/, WasmEmit/ and
-WasmProof/, runs emit-wasm into EMIT_DIR (kept, for v8.py), check.py on it, and spectest.py, and
-writes OUT.json with the commit, the command, the inputs, the wall times, every check, the
+WasmProof/, runs emit-wasm into EMIT_DIR and `emit-wasm --locals` (the second emitter, PLAN 14.8)
+into EMIT_DIR_LOCALS (both kept, for v8.py), check.py on each, and spectest.py, and writes OUT.json with the commit, the command, the inputs, the wall times, every check, the
 sha256 and size of every module, and the review lists: the files a reader reads to trust the
-ML-KEM results, and the files X-Wing's and FrodoKEM-640's add, and the files the kernel checks,
-with their line counts.
+ML-KEM results, and the files X-Wing's, FrodoKEM-640's and the second emitter's ML-KEM results
+add, and the files the kernel checks, with their line counts.
 """
 import hashlib, json, os, pathlib, platform, re, shutil, subprocess, sys, tempfile, time
 
 lake, wasm_tools = sys.argv[1], sys.argv[2]
-emit_dir, out = pathlib.Path(sys.argv[3]).resolve(), pathlib.Path(sys.argv[4]).resolve()
+emit_dir, emit_dir_l = pathlib.Path(sys.argv[3]).resolve(), pathlib.Path(sys.argv[4]).resolve()
+out = pathlib.Path(sys.argv[5]).resolve()
 root = pathlib.Path(subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True,
                                    text=True, check=True).stdout.strip())
 pkg = root / "spec" / "wasm"
@@ -87,29 +88,40 @@ banned = subprocess.run(["git", "grep", "-n", "-E", r"\b(sorry|admit|native_deci
 checks.append({"check": "no sorry, admit, native_decide or bv_decide in spec/wasm",
                "pass": banned.strip() == "", "detail": banned.strip().splitlines()[:5]})
 
-shutil.rmtree(emit_dir, ignore_errors=True)
-emit_dir.mkdir(parents=True)
-t0 = time.monotonic()
-r = subprocess.run([str(pkg / ".lake/build/bin/emit-wasm"), str(emit_dir)], cwd=pkg,
-                   capture_output=True, text=True)
-checks.append({"check": "emit-wasm: every program compiles and encodes; the tests run under the "
-                        "interpreter; the programs that must not compile do not",
-               "pass": r.returncode == 0,
-               "detail": {"wall_seconds": round(time.monotonic() - t0, 1),
-                          "tail": r.stdout.strip().splitlines()[-1:] + r.stderr.strip().splitlines()[-5:]}})
-with tempfile.TemporaryDirectory(prefix="wasm-check-") as tmp:
-    cj = pathlib.Path(tmp) / "check.json"
-    r = subprocess.run([sys.executable, "-I", str(pkg / "check.py"), str(emit_dir),
-                        f"--wasm-tools={wasm_tools}", "--json", str(cj)], capture_output=True, text=True)
-    check = json.loads(cj.read_text()) if cj.exists() else {"checks": []}
-checks.append({"check": "check.py ran", "pass": r.returncode == 0 and bool(check.get("checks")),
-               "detail": r.stdout.strip().splitlines()[-8:]})
-checks += check.get("checks", [])
 
-modules = {}
-for f in sorted(emit_dir.glob("*.wasm")):
-    b = f.read_bytes()
-    modules[f.stem] = {"bytes": len(b), "sha256": hashlib.sha256(b).hexdigest()}
+
+def emit_and_check(d, flags, who):
+    """Run emit-wasm (with `flags`) into `d` and check.py on it; returns check.py's JSON and the
+    modules' sizes and hashes. `who` prefixes the checks of the second emitter."""
+    global checks
+    shutil.rmtree(d, ignore_errors=True)
+    d.mkdir(parents=True)
+    t0 = time.monotonic()
+    r = subprocess.run([str(pkg / ".lake/build/bin/emit-wasm"), str(d), *flags], cwd=pkg,
+                       capture_output=True, text=True)
+    checks.append({"check": who + "emit-wasm" + "".join(" " + f for f in flags) + ": every program "
+                            "compiles and encodes; the tests run under the interpreter; the programs "
+                            "that must not compile do not",
+                   "pass": r.returncode == 0,
+                   "detail": {"wall_seconds": round(time.monotonic() - t0, 1),
+                              "tail": r.stdout.strip().splitlines()[-1:] + r.stderr.strip().splitlines()[-5:]}})
+    with tempfile.TemporaryDirectory(prefix="wasm-check-") as tmp:
+        cj = pathlib.Path(tmp) / "check.json"
+        r = subprocess.run([sys.executable, "-I", str(pkg / "check.py"), str(d),
+                            f"--wasm-tools={wasm_tools}", "--json", str(cj)], capture_output=True, text=True)
+        check = json.loads(cj.read_text()) if cj.exists() else {"checks": []}
+    checks.append({"check": who + "check.py ran", "pass": r.returncode == 0 and bool(check.get("checks")),
+                   "detail": r.stdout.strip().splitlines()[-8:]})
+    checks += [{**c, "check": who + c["check"]} for c in check.get("checks", [])]
+    mods = {}
+    for f in sorted(d.glob("*.wasm")):
+        b = f.read_bytes()
+        mods[f.stem] = {"bytes": len(b), "sha256": hashlib.sha256(b).hexdigest()}
+    return check, mods
+
+
+check, modules = emit_and_check(emit_dir, [], "")
+check_l, modules_l = emit_and_check(emit_dir_l, ["--locals"], "second emitter (compileL): ")
 
 with tempfile.TemporaryDirectory(prefix="wasm-spectest-") as tmp:
     sj = pathlib.Path(tmp) / "spectest.json"
@@ -136,6 +148,7 @@ read_more = {
                      kem / "KemSpec" / "X25519.lean", pkg / "WasmProof" / "XWing.lean"]),
     "FrodoKEM-640-SHAKE": lines([kem / "KemSpec" / "Frodo.lean", kem / "KemSpec" / "Frodo" / "AES.lean",
                                  kem / "KemSpec" / "FrodoRefine.lean", pkg / "WasmProof" / "Frodo.lean"]),
+    "ML-KEM, second emitter": lines([pkg / "WasmProof" / "L" / "Defs.lean", pkg / "WasmProof" / "L" / "MLKEM.lean"]),
 }
 checked = {
     "spec/wasm/WasmProof": lines(sorted((pkg / "WasmProof").rglob("*.lean"))),
@@ -145,17 +158,19 @@ checked = {
     "spec/kem/KemImpl": lines(sorted((kem / "KemImpl").rglob("*.lean"))),
 }
 mlkem = {k: v for k, v in modules.items() if k.startswith("mlkem1024_")}
+mlkem_l = {k: v for k, v in modules_l.items() if k.startswith("mlkem1024_")}
 record = {
-    "what": "PLAN 14.1 to 14.5 and 14.7: WebAssembly for spec/kem's programs from a Lean emitter, "
-            "proved against a Lean semantics of the Wasm subset that runs the specification's "
-            "tests; every module checked by wasm-tools; the emitter's correctness, trace, "
-            "constant-time and decode-encode theorems, the theorems over the modules' bytes for "
-            "ML-KEM-512, -768 and -1024, X-Wing and FrodoKEM-640 (outputs, return on every input, "
-            "constant time) and the constant-time theorems for the other families' modules "
-            "(WasmProof), checked by #print axioms; the review lists",
+    "what": "PLAN 14.1 to 14.5, 14.7 and 14.8: WebAssembly for spec/kem's programs from two Lean "
+            "emitters (the second keeps the variables in Wasm locals), proved against a Lean "
+            "semantics of the Wasm subset that runs the specification's tests; every module of "
+            "both checked by wasm-tools; each emitter's correctness, trace, constant-time and "
+            "decode-encode theorems, the theorems over the modules' bytes for ML-KEM-512, -768 and "
+            "-1024, X-Wing and FrodoKEM-640 (outputs, return on every input, constant time) for "
+            "both emitters, and the constant-time theorems for the first emitter's modules of the "
+            "other families (WasmProof), checked by #print axioms; the review lists",
     "retrieved": time.strftime("%Y-%m-%d"),
     "commit": commit,
-    "command": f"python3 -I spec/wasm/record.py LAKE WASM_TOOLS EMIT_DIR {os.path.relpath(out, root)}",
+    "command": f"python3 -I spec/wasm/record.py LAKE WASM_TOOLS EMIT_DIR EMIT_DIR_LOCALS {os.path.relpath(out, root)}",
     "inputs": {
         "lean_toolchain": (pkg / "lean-toolchain").read_text().strip(),
         "lake_manifest_packages": [p["name"] + " (" + p["type"] + ", " + p.get("dir", p.get("url", "")) + ")"
@@ -170,6 +185,10 @@ record = {
     "mlkem1024_modules": mlkem,
     "mlkem1024_total_bytes": sum(v["bytes"] for v in mlkem.values()),
     "modules": modules,
+    "mlkem1024_modules_second_emitter": mlkem_l,
+    "mlkem1024_total_bytes_second_emitter": sum(v["bytes"] for v in mlkem_l.values()),
+    "modules_second_emitter": modules_l,
+    "manifest_second_emitter": check_l.get("manifest"),
     "manifest": check.get("manifest"),
     "spec_tests_per_file": spec.get("files"),
     "review": {
@@ -180,7 +199,8 @@ record = {
         "agent_wall_minutes": {
             "note": "from the agents' task reports in this session, not measured by this script; "
                     "14.1's covers its second run, after a machine restart cut the first short",
-            "14.1": 39, "14.2": 23, "14.3": 74, "14.5": 58, "14.6": 48, "14.7": 92},
+            "14.1": 39, "14.2": 23, "14.3": 74, "14.5": 58, "14.6": 48, "14.7": 92, "14.8": 45,
+            "note_14.8": "its second run only; an API limit stopped the first, whose length is not counted"},
     },
     "checks": checks,
     "pass": all(c["pass"] for c in checks),

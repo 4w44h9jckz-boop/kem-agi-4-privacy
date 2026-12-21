@@ -3,9 +3,12 @@ time it, and write a record (PLAN 14.2).
 
 Usage, from the repository root, on a committed tree and an otherwise idle machine:
     python3 -I spec/wasm/v8.py EMIT_OUT VECTORS [--node=PATH] [--iters=N] [--warmup=N] [--dry]
+        [--locals]
 
 EMIT_OUT is the directory `emit-wasm` wrote: NAME.wasm, NAME.layout.json, NAME.init.bin and
-NAME.expect.bin for each program. VECTORS is spec/kem's vector root (see spec/kem/record.py):
+NAME.expect.bin for each program; with `--locals`, the directory `emit-wasm --locals` wrote
+(the second emitter's modules, PLAN 14.8), which only changes the record's name and text.
+VECTORS is spec/kem's vector root (see spec/kem/record.py):
 `out/ML-KEM-512.json`, `out/ML-KEM-768.json` and `out/ML-KEM-1024.json` from vectors/gen_kem.sh
 (liboqs 0.16.0), `acvp/keyGen.internalProjection.json` and
 `acvp/encapDecap.internalProjection.json` (NIST ACVP-Server, ML-KEM-keyGen-FIPS203 and
@@ -52,6 +55,7 @@ WARMUP = int(opts.get("warmup", "10"))
 REPS = 5
 OTHER_BASE = 65536 + 8
 DRY = "dry" in opts
+LOCALS = "locals" in opts
 
 if not DRY:
     dirty = subprocess.run(["git", "status", "--porcelain", "--", "spec/wasm", "spec/kem"], cwd=ROOT,
@@ -274,10 +278,13 @@ vec_files = sorted(p for p in [VEC / "out" / "ML-KEM-512.json", VEC / "out" / "M
 cpu = next((l.split(":", 1)[1].strip() for l in pathlib.Path("/proc/cpuinfo").read_text().splitlines()
             if l.startswith("model name")), platform.processor() or platform.machine())
 os.chdir(ROOT)
-path = write_snapshot("wasm-v8", {
-    "what": "the WebAssembly spec/wasm emits for ML-KEM-1024, ML-KEM-768, ML-KEM-512 and X-Wing, run in "
+path = write_snapshot("wasm-locals-v8" if LOCALS else "wasm-v8", {
+    "what": ("the WebAssembly spec/wasm's second emitter (compileL, emit-wasm --locals, PLAN 14.8) emits"
+             if LOCALS else "the WebAssembly spec/wasm emits") +
+            " for ML-KEM-1024, ML-KEM-768, ML-KEM-512 and X-Wing, run in "
             "Node's V8 on liboqs 0.16.0's, NIST ACVP's and X-Wing draft-06's vectors, every "
             "emitted program against the interpreter's final state, and time per call",
+    "emitter": "compileL" if LOCALS else "compile",
     "pass": ok, "checks": checks,
     "vectors_sha3_256": {str(p.relative_to(VEC)): sha3(p) for p in vec_files},
     "modules_sha3_256": {p.stem: sha3(p) for p in sorted(EMIT.glob("*.wasm"))},
@@ -291,8 +298,11 @@ path = write_snapshot("wasm-v8", {
     "not_shown": ["constant time: a run in V8 says nothing about timing leaks; the module keeps "
                   "secret-dependent values out of branches and addresses, but V8's compiled code is "
                   "not checked here",
-                  "the module is not tuned: every variable lives in the block in linear memory, and "
-                  "each expression is evaluated from memory on the operand stack"],
+                  ("the module keeps the variables in Wasm locals and the arrays in the block in "
+                   "linear memory, one 64-bit word per element, with a bounds check on every load "
+                   "and store" if LOCALS else
+                   "the module is not tuned: every variable lives in the block in linear memory, and "
+                   "each expression is evaluated from memory on the operand stack")],
 })
 print(path)
 sys.exit(0 if ok else 1)
