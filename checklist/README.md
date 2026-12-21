@@ -102,9 +102,10 @@ without a key allowed 10 requests and then asked to wait about 23 minutes; a run
 
 ## Results
 
-Record `bench/results/2026-12-17-checklist-2.json`, at `b69026e`, 886 seconds on one machine, of
-which 779 are the mutation tests. The run before it (`2026-12-17-checklist.json`, at `53b0d63`,
-777 seconds) has the same results:
+Record `bench/results/2026-12-21-checklist.json`, at `31fd9a8`, 735 seconds on one machine, of
+which 647 are the mutation tests. The adapters' results are those of the runs of 2026-12-17
+(`2026-12-17-checklist-2.json`, at `b69026e`, and `2026-12-17-checklist.json`, at `53b0d63`), which
+read the descriptors in the draft's earlier format:
 
 | Adapter | Checks passed | Gaps |
 |---|---|---|
@@ -125,7 +126,10 @@ checks), and the wallet's and the reference's X-Wing pass the 3 vectors of draft
 draft-11. Railgun's ML-KEM-768, which takes kemtool's 32-byte seeds instead of FIPS 203's inputs,
 encapsulates to the reference's keys and decapsulates the reference's ciphertexts.
 
-All 8 KEM descriptors and all 3 profiles meet the draft's schemas and validity rules. On the
+All 11 KEM descriptors and all 8 profiles meet the draft's schemas and validity rules. Four
+profiles have one KEM (`railgun-v1.json` and the three ERC-8441 profiles) and two the `channel`
+delivery choice (`schemeid5-channel.json`, `wallet-scenario8.json`); for these the record says
+that the agility checks do not apply, and for a channel which profiles its key comes from. On the
 checklist's rules, the wallet's profile passes all 13. The Railgun drill's fails 5 of its 13, all
 under step 11: IND-CCA and ANO-CCA are open for both hybrids, and FrodoKEM-640 has no seeded
 inputs. In step 6, every test receiver's part (a `receiver/v1` descriptor built from `describe`)
@@ -139,7 +143,8 @@ The first run found that Railgun's `pq.js` threw a TypeError when kemtool refuse
 FIPS 203's modulus check, where it should refuse the key; it now raises a clear error (`cfb3fc0`).
 
 On mainnet (`bench/results/2026-12-17-mainnet-monitor.json`, read on 2026-12-17 with the head at
-block 26,648,813), ERC-5564's announcer holds 329 announcements between blocks 21,140,089 and
+block 26,648,813; on 2026-12-21 Blockscout answered the monitor with a bot check, HTTP 403, so it
+was not re-run), ERC-5564's announcer holds 329 announcements between blocks 21,140,089 and
 26,644,197, which is 769 days and 0.43 announcements a day, with 27,753 bytes of ephemeral keys and
 metadata: 326 under scheme id 1, 1 under scheme id 3 and 2 under one 32-byte scheme id. ERC-6538's
 registry holds 16 current entries, 15 under scheme id 1 and 1 under scheme id 3. None of either is
@@ -247,11 +252,11 @@ profile and its KEM descriptors.
 A profile with `kem` in place of `agility` has no suite id, suite list, order, deny, canary or
 pause rule, so the agility checks do not apply to it; for an adapter of such a profile the kit runs
 step 11's checks of the KEM and marks the rest not applicable. The record's
-`agility.one_kem_profiles` says, from the profile, what the agility part would change. For
-`railgun-v1.json`:
+`agility.one_kem_profiles` says, from the profile, what the agility part would change; it lists
+`railgun-v1.json` and the three ERC-8441 profiles. For `railgun-v1.json`:
 
-- the envelope `kem_ct, sealed_note` gains `suite_id` in front, `suite_id_bytes` long (1 under the
-  suites draft's core);
+- the envelope `kem_ct, sealed_note` gains `suite_id` in front, `suite_id_bytes` long (1 in the
+  suites ERC's core, Section 2);
 - `address-v1` (`version 0x01, master_pk 32, network_id 8, kem_pk 32`) carries the suite list in
   place of `kem_pk`, under a new version: 4 bytes more for one suite, and for each further suite
   3 bytes and its listed key;
@@ -363,12 +368,13 @@ file, absent from a record that a new run would not change, or resting on anothe
 claim, and so does a proved-here claim that names no Lean declaration. `check.py` and the kit
 (expectation `lean_claims_hold`) both run it.
 
-The 23 claims of the 8 KEM descriptors name 61 declarations, and the records
+The 30 claims of ten KEM descriptors and two profiles name 64 declarations, and the records
 `2026-12-17-lean-spec-check-2.json` (at `654aeb8`, for `spec/lean` and `spec/vcvio`) and
-`2026-12-17-kem-ct-families.json` (at `6e82634`, for `spec/kem`) show all 61 on Lean's standard
+`2026-12-17-kem-ct-families.json` (at `6e82634`, for `spec/kem`) show all 64 on Lean's standard
 axioms, including the three `spec/kem` declarations (`mlkem_refines`, `xwing_refines`,
-`mlkem_inputChecks`). The kit's own record (`2026-12-17-checklist-2.json`) reports all 61
-recorded; the run before it, against the 2026-12-16 records, reported 39 as not in the record yet.
+`mlkem_inputChecks`). The kit's own record (`2026-12-21-checklist.json`) reports all 64
+recorded. The SAP unlinkability claims sit on `wallet.json`, since they are about the protocol
+and not one KEM.
 
 The claims now cover X-Wing's and ML-KEM-1024's suites on the specification and on the programs
 (`Privacy/SpecSuites.lean`), their unlinkability for one payment, for `n` payments and with a
@@ -377,8 +383,8 @@ FrodoKEM's IND-CCA and ANO-CCA from LWE in the classical random oracle model
 (`Privacy/FrodoLWE.lean`; the claims were open), the link from `spec/kem`'s programs to the
 specification suites (`Privacy/LinkXWing.lean`, `Privacy/LinkMLKEM.lean`), and the programs'
 refinement theorems in `spec/kem`. Unlinkability on a pairwise channel
-(`UnlinkChannel.chan_unlinkability` in `Privacy/UnlinkabilityChannel.lean`) has no KEM term and is
-in no descriptor, since the draft has no part for a channel.
+(`UnlinkChannel.chan_unlinkability` in `Privacy/UnlinkabilityChannel.lean`) has no KEM term; it is
+a claim of `schemeid5-channel.json`, the profile with the `channel` delivery choice.
 
 ## Experiments under profile ids
 
@@ -399,21 +405,23 @@ against the profile file at the commit, reads each item under its profile (the f
 envelope, the split between the event's fields, the address forms and the commitment), and passes
 when every verdict equals its expectation.
 
-Record `bench/results/2026-12-17-experiments-under-profiles.json`, at `402936e`, over these records
-(each from a clean worktree at `b69026e`, or at the fork's `f681525` for the drill):
+Record `bench/results/2026-12-21-experiments-under-profiles.json`, at `bc41048`, over these records
+(each from a clean worktree at `4a307a8`, or at the fork's `937ed24` for the drill):
 
 | Experiment | Record | Profiles | Items |
 |---|---|---|---|
-| the wallet's scenarios 1 to 8 | `2026-12-17-wallet-scenarios.json` | `wallet.json` | 10 announcements (one invalid, one skipped, both posted by scenario 4's attacker), 9 registry entries, 4 gaps (scenario 8) |
-| the suites draft's behavior tests | `2026-12-17-erc-behaviour-tests.json` | `wallet.json` | 14 announcements, 13 registry entries, 4 meta-addresses delivered off chain (two invalid, from test F) |
-| the end-to-end run | `2026-12-17-e2e.json` | `wallet.json`, `railgun.json`, `railgun-v1.json` | 3 announcements and 2 registry entries; from the Railgun legs, 6 envelopes and 6 addresses |
-| the Railgun drill, on the devnode and on Hardhat | `2026-12-17-railgun-scenarios-{devnode,hardhat}.json` | `railgun.json`, `railgun-v1.json` | on each chain 21 envelopes (two invalid, from scenario 4's relayer) and 11 addresses (seven invalid, scenario 7's refused cases) |
-| Railgun's transfer as today | `2026-12-17-railgun-baseline-{devnode,hardhat}.json` | `railgun-v1.json` | on each chain 6 envelopes and 2 addresses |
-| the kohaku-rs drill | `2026-12-17-kem-swap-drill.json` | `experiments/profiles/kohaku-drill.json` | 200 announcements and 110 registry entries; the fixed-scheme baseline's 100 entries read as outside |
+| the wallet's scenarios 1 to 8 | `2026-12-21-wallet-scenarios.json` | `wallet.json` | 10 announcements (one invalid, one skipped, both posted by scenario 4's attacker), 9 registry entries, 4 gaps (scenario 8) |
+| the suites draft's behavior tests | `2026-12-21-erc-behaviour-tests.json` | `wallet.json` | 14 announcements (five invalid, test D's crafted ones), 13 registry entries, 4 meta-addresses delivered off chain (two invalid, from test F) |
+| the end-to-end run | `2026-12-21-e2e.json` | `wallet.json`, `railgun.json`, `railgun-v1.json` | 3 announcements and 2 registry entries; from the Railgun legs, 6 envelopes and 6 addresses |
+| the Railgun drill, on the devnode and on Hardhat | `2026-12-21-railgun-scenarios-{devnode,hardhat}.json` | `railgun.json`, `railgun-v1.json` | on each chain 21 envelopes (two invalid, from scenario 4's relayer) and 11 addresses (seven invalid, scenario 7's refused cases) |
+| Railgun's transfer as today | `2026-12-21-railgun-baseline-{devnode,hardhat}.json` | `railgun-v1.json` | on each chain 6 envelopes and 2 addresses |
+| the kohaku-rs drill | `2026-12-21-kem-swap-drill.json` | `experiments/profiles/kohaku-drill.json` | 200 announcements and 110 registry entries; the fixed-scheme baseline's 100 entries read as outside |
 
-All 561 verdicts equal their expectations, and every id matches. Where two experiments differ,
-the record lists the members of their profiles that differ (`profile_differences`). The wallet's
-profile and the drill's differ only in the suite table, the mandatory suites, the name, the
+All 561 verdicts equal their expectations, and every id matches. Test D's crafted announcements
+carry a 2-byte sealed note; the profile's sealed note is empty or at least 16 bytes,
+ChaCha20-Poly1305's tag, so it reads them as invalid, as the test now expects. Where two experiments
+differ, the record lists the members of their profiles that differ (`profile_differences`). The
+wallet's profile and the drill's differ only in the suite table, the mandatory suites, the name, the
 specification, and the text that says where the address and the notification live.
 
 The kohaku-rs drill runs under a profile of its own, `experiments/profiles/kohaku-drill.json`: the
@@ -423,14 +431,16 @@ wallet's profile with suite `0xf3` (a secp256k1 Diffie-Hellman KEM, described in
 chains only. The registry entries of the drill's fixed-scheme baseline, under the stand-in scheme
 id `0x50514632`, read as outside the profile.
 
-Three deliveries have no profile, and the record lists them as gaps: wallet scenario 8 (no KEM per
-payment), the public scheme 5 drafts' memos (a pairwise channel from a key the parties already
-share), and the Railgun drill's shield to another user (Railgun's ShieldCiphertext has no room for
-a KEM ciphertext). The first two wait for a channel part in the draft
-(`notes/descriptor-gaps.md`, item 2).
+One delivery has no profile, and the record lists it as a gap: the Railgun drill's shield to
+another user (Railgun's ShieldCiphertext has no room for a KEM ciphertext). Two more have a profile
+with the `channel` delivery choice that no experiment names yet, and the record lists them apart:
+wallet scenario 8 (`wallet-scenario8.json`), whose code still records its payments as gaps, and
+the public scheme 5 drafts' memos (`schemeid5-channel.json`), which no experiment here sends
+(`notes/descriptor-gaps.md`).
 
 Where an experiment and its profile read the same bytes differently, the item carries a `note`.
-`notes/descriptor-gaps.md` (item 6) lists what these notes found in the profiles' text.
+`notes/descriptor-gaps.md` lists what these notes found in the profiles' text, and how the
+profiles now read those bytes.
 
 The script reads lengths, decodings and commitments. It does not decapsulate, so a valid envelope
 is one that decodes, not one its receiver can open. Three items decode and the Railgun drill
