@@ -63,6 +63,10 @@ import WasmProof.L.Trace
 import WasmProof.L.Main
 import WasmProof.L.Decode
 import WasmProof.L.Roundtrip
+import WasmProof.L.Kem
+import WasmProof.L.MLKEM
+import WasmProof.L.XWing
+import WasmProof.L.Frodo
 
 /-!
 # The Wasm emitter proved (PLAN 14.3)
@@ -91,5 +95,8 @@ import WasmProof.L.Roundtrip
   those the analysis passes on (X25519, NTRU-HPS-2048-509's and sntrup761's decapsulation, HQC-1,
   Classic-McEliece-348864's encapsulation and BIKE-L1), no trap on any input.
 - `L/`: the same theorems for the second emitter, `WasmEmit.compileL`, which keeps the
-  variables in Wasm locals (PLAN 14.8): `emitL_correct`, `emitL_trace`, `emitL_ct` (`L/Main.lean`).
+  variables in Wasm locals (PLAN 14.8): `emitL_correct`, `emitL_trace`, `emitL_ct`
+  (`L/Main.lean`), `decode_encodeL` (`L/Roundtrip.lean`), and the KEM theorems for its modules
+  in `L/MLKEM.lean`, `L/XWing.lean` and `L/Frodo.lean` (namespaces `WasmProof.L.MLKEM`,
+  `WasmProof.L.MLKEM1024`, `WasmProof.L.XWing`, `WasmProof.L.Frodo` and the others).
 -/
