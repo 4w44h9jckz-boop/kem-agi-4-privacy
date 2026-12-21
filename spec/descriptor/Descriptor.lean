@@ -4,6 +4,8 @@ Descriptor.lean -- a Lean specification of the delivery descriptor draft
 -/
 import Descriptor.Bytes
 import Descriptor.Types
+import Descriptor.Secp256k1
+import Descriptor.Sha256
 import Descriptor.Forms
 import Descriptor.Schema
 import Descriptor.Rules

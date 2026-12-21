@@ -2,13 +2,18 @@
 Descriptor/Json.lean -- reading descriptors from JSON (core's `Lean.Data.Json`).
 
 `section1` checks what Section 1 asks of every descriptor and a schema cannot state for every
-member: no floating point number, every integer in `[0, 2^53)`, every member name ASCII. The
-readers check each member's JSON type, the required members, the enumerations and the byte
-strings' form (`0x` and lowercase hex, two digits per byte), and reject a member the format does
-not define. Core's parser already rejects a duplicate member name, as I-JSON requires.
+member: no number written with a fraction or an exponent, even when its value is an integer
+(`32.0`, `3.2e1`), every integer in `[0, 2^53)`, every member name ASCII. Core's parser reads
+`3.2e1` as the integer 32 and forgets how it was written, so `parse` is core's parser with
+another number reader (`numToken`): a number written with a fraction or an exponent keeps its
+value and gets a nonzero exponent, which `section1` rejects. A negative zero is the integer 0,
+as in Python's `json`.
 
-What the parser cannot see: it reads `1e2` as the integer 100, so a float written with an
-exponent and no fraction passes `section1`.
+The readers check each member's JSON type, the required members, the enumerations and the byte
+strings' form (`0x` and lowercase hex, two digits per byte), and reject a member the format does
+not define. A profile's member that the base draft does not define is read as an extension
+member if it is an object (`agility`, which this reader implements, or another, which rule 3.0
+rejects). The parser rejects a duplicate member name, as I-JSON requires.
 
 This module is the executable's input side; no theorem depends on it.
 -/
@@ -21,6 +26,126 @@ open Lean
 
 abbrev R := Except String
 
+/-! ## Parsing, with numbers as written -/
+
+section Parser
+
+open Std.Internal.Parsec Std.Internal.Parsec.String
+
+/-- A number. One written with a fraction or an exponent keeps its value, with an exponent of
+at least 1 (`32.0` and `3.2e1` are both `320 * 10^-1`). -/
+def numToken : Parser JsonNumber := do
+  let sign ← Lean.Json.Parser.numSign
+  let whole ← Lean.Json.Parser.nat
+  let mut res : JsonNumber := JsonNumber.fromInt (sign * whole)
+  let mut written := false
+  if !(← isEof) then
+    let c ← peek!
+    if c == '.' then
+      skip
+      let (n, d) ← Lean.Json.Parser.natNumDigits
+      if d > USize.size then fail "too many decimals"
+      res := JsonNumber.mk (sign * (whole * (10 ^ d : Nat) + n)) d
+      written := true
+  if !(← isEof) then
+    let c ← peek!
+    if c == 'e' || c == 'E' then
+      skip
+      written := true
+      let c ← peek!
+      if c == '-' then
+        skip
+        let n ← Lean.Json.Parser.natMaybeZero
+        res := res.shiftr n
+      else
+        if c == '+' then skip
+        let n ← Lean.Json.Parser.natMaybeZero
+        if n > 100000 then fail "exponent too large"
+        res := res.shiftl n
+  if written && res.exponent == 0 then res := JsonNumber.mk (res.mantissa * 10) 1
+  return res
+
+mutual
+
+  partial def arrayCore (acc : Array Json) : Parser (Array Json) := do
+    let hd ← anyCore
+    let acc' := acc.push hd
+    let c ← any
+    if c == ']' then
+      ws
+      return acc'
+    else if c == ',' then
+      ws
+      arrayCore acc'
+    else
+      fail "unexpected character in array"
+
+  partial def objectCore (kvs : Std.TreeMap.Raw String Json) :
+      Parser (Std.TreeMap.Raw String Json) := do
+    Lean.Json.Parser.lookahead (fun c => c == '"') "\""; skip
+    let k ← Lean.Json.Parser.str; ws
+    if kvs.contains k then fail s!"duplicate object key {k.quote}"
+    Lean.Json.Parser.lookahead (fun c => c == ':') ":"; skip; ws
+    let v ← anyCore
+    let c ← any
+    if c == '}' then
+      ws
+      return kvs.insert k v
+    else if c == ',' then
+      ws
+      objectCore (kvs.insert k v)
+    else
+      fail "unexpected character in object"
+
+  partial def anyCore : Parser Json := do
+    let c ← peek!
+    if c == '[' then
+      skip; ws
+      let c ← peek!
+      if c == ']' then
+        skip; ws
+        return Json.arr (Array.mkEmpty 0)
+      else
+        let a ← arrayCore (Array.mkEmpty 4)
+        return Json.arr a
+    else if c == '{' then
+      skip; ws
+      let c ← peek!
+      if c == '}' then
+        skip; ws
+        return Json.obj ∅
+      else
+        let kvs ← objectCore ∅
+        return Json.obj kvs
+    else if c == '\"' then
+      skip
+      let s ← Lean.Json.Parser.str
+      ws
+      return Json.str s
+    else if c == 'f' then
+      skipString "false"; ws
+      return Json.bool false
+    else if c == 't' then
+      skipString "true"; ws
+      return Json.bool true
+    else if c == 'n' then
+      skipString "null"; ws
+      return Json.null
+    else if c == '-' || ('0' <= c && c <= '9') then
+      let n ← numToken
+      ws
+      return Json.num n
+    else
+      fail "unexpected input"
+
+end
+
+/-- A JSON text, surrounded by optional whitespace. -/
+def parse (s : String) : Except String Json :=
+  Parser.run (do ws; let res ← anyCore; eof; return res) s
+
+end Parser
+
 /-! ## Section 1 -/
 
 def maxInt : Int := 9007199254740992
@@ -29,7 +154,7 @@ def maxInt : Int := 9007199254740992
 partial def section1 (path : String) (j : Json) : List String :=
   match j with
   | .num n =>
-    if n.exponent != 0 then [s!"{path}: a floating point number"]
+    if n.exponent != 0 then [s!"{path}: a number written with a fraction or an exponent"]
     else if n.mantissa < 0 || n.mantissa >= maxInt then [s!"{path}: an integer outside [0, 2^53)"]
     else []
   | .arr a => (a.toList.foldl (fun (acc : Prod Nat (List String)) x =>
@@ -155,19 +280,22 @@ def status (ctx : String) (j : Json) : R Status := do
   | "open" => pure .open
   | s => throw s!"{ctx}: status {s} is not proved-here, cited, assumed or open"
 
-def claim (ctx : String) (j : Json) : R Claim := do
-  let j ← obj ctx ["property", "model", "status", "source", "where"] j
+/-- A claim; a profile's claims may also name the suites they cover. -/
+def claimWith (withSuites : Bool) (ctx : String) (j : Json) : R Claim := do
+  let j ← obj ctx (["property", "model", "status", "source", "where"] ++
+    (if withSuites then ["suites"] else [])) j
   pure { property := ← opt j "property" (str s!"{ctx}/property")
          model := ← opt j "model" (str s!"{ctx}/model")
          status := ← opt j "status" (status s!"{ctx}/status")
          source := ← opt j "source" (str s!"{ctx}/source")
-         «where» := ← opt j "where" (arr s!"{ctx}/where" str) }
+         «where» := ← opt j "where" (arr s!"{ctx}/where" str)
+         suites := ← opt j "suites" (arr s!"{ctx}/suites" bytes) }
 
 def kemDoc (j : Json) : R KemDoc := do
   let j ← obj "(root)" ["descriptor", "kem", "claims", "notes"] j
   format "(root)" j "kem/v1"
   pure { kem := ← kem "kem" (← req "(root)" j "kem")
-         claims := ← opt j "claims" (arr "claims" claim)
+         claims := ← opt j "claims" (arr "claims" (claimWith false))
          notes := ← opt j "notes" (arr "notes" str) }
 
 /-! ## delivery-profile/v1 -/
@@ -178,27 +306,47 @@ def channel (ctx : String) (j : Json) : R Channel := do
   | "protocol-event" => pure .protocolEvent
   | "data-availability" => pure .dataAvailability
   | "off-ledger" => pure .offLedger
+  | "transaction-calldata" => pure .transactionCalldata
   | s => throw s!"{ctx}: channel {s} is not a kind the draft defines"
 
+def notePart (ctx : String) (j : Json) : R NotePart := do
+  let j ← obj ctx ["part", "channel", "where", "fields", "retention"] j
+  pure { part := ← str s!"{ctx}/part" (← req ctx j "part")
+         channel := ← channel s!"{ctx}/channel" (← req ctx j "channel")
+         «where» := ← str s!"{ctx}/where" (← req ctx j "where")
+         fields := ← strMap s!"{ctx}/fields" (← req ctx j "fields")
+         retention := ← opt j "retention" (str s!"{ctx}/retention") }
+
 def envField (ctx : String) (j : Json) : R EnvField := do
-  let j ← obj ctx ["name", "bytes"] j
+  let j ← obj ctx ["name", "bytes", "part", "component", "points_to", "min", "allow_empty"] j
   let b ← req ctx j "bytes"
   pure { name := ← str s!"{ctx}/name" (← req ctx j "name")
          len := ← (match b with
            | .str "ct" => pure .ct
            | .str "rest" => pure .rest
-           | v => Len.fixed <$> nat s!"{ctx}/bytes" v) }
+           | v => Len.fixed <$> nat s!"{ctx}/bytes" v)
+         part := ← opt j "part" (str s!"{ctx}/part")
+         component := ← opt j "component" (str s!"{ctx}/component")
+         pointsTo := ← opt j "points_to" (str s!"{ctx}/points_to")
+         min := ← opt j "min" (nat s!"{ctx}/min")
+         allowEmpty := ← opt j "allow_empty" (bool s!"{ctx}/allow_empty") }
+
+def encoding (ctx : String) (j : Json) : R Encoding := do
+  match ← str ctx j with
+  | "sec1-compressed-secp256k1" => pure .sec1CompressedSecp256k1
+  | s => throw s!"{ctx}: encoding {s} is not one the draft defines"
 
 def addrField (ctx : String) (j : Json) : R AddrField := do
-  let j ← obj ctx ["name", "value", "bytes", "list"] j
+  let j ← obj ctx ["name", "value", "bytes", "list", "encoding"] j
   let name ← str s!"{ctx}/name" (← req ctx j "name")
   let v ← opt j "value" (bytes s!"{ctx}/value")
   let b ← opt j "bytes" (nat s!"{ctx}/bytes")
   let l ← opt j "list" (bool s!"{ctx}/list")
+  let e ← opt j "encoding" (encoding s!"{ctx}/encoding")
   match v, b, l with
-  | some v, none, none => pure { name := name, shape := .value v }
-  | none, some n, none => pure { name := name, shape := .bytes n }
-  | none, none, some true => pure { name := name, shape := .list }
+  | some v, none, none => pure { name := name, shape := .value v, encoding := e }
+  | none, some n, none => pure { name := name, shape := .bytes n, encoding := e }
+  | none, none, some true => pure { name := name, shape := .list, encoding := e }
   | none, none, some false => throw s!"{ctx}: list is false"
   | _, _, _ => throw s!"{ctx}: a field has one of value, bytes and list"
 
@@ -238,13 +386,55 @@ def suite (ctx : String) (j : Json) : R Suite := do
          listedComponent := ← opt j "listed_component" (str s!"{ctx}/listed_component")
          addressComponents := (← opt j "address_components" (strMap s!"{ctx}/address_components")).getD [] }
 
+def optionBit (ctx : String) (j : Json) : R OptionBit := do
+  let j ← obj ctx ["where", "authorization", "bytes", "bit", "meaning"] j
+  pure { «where» := ← str s!"{ctx}/where" (← req ctx j "where")
+         authorization := ← str s!"{ctx}/authorization" (← req ctx j "authorization")
+         bytes := ← nat s!"{ctx}/bytes" (← req ctx j "bytes")
+         bit := ← nat s!"{ctx}/bit" (← req ctx j "bit")
+         meaning := ← str s!"{ctx}/meaning" (← req ctx j "meaning") }
+
+def keySource (ctx : String) (j : Json) : R KeySource := do
+  match j.getObjVal? "profiles" with
+  | .ok ps =>
+    let j ← obj ctx ["profiles", "derivation"] j
+    pure (.profiles (← arr s!"{ctx}/profiles" bytes ps)
+      (← str s!"{ctx}/derivation" (← req ctx j "derivation")))
+  | .error _ =>
+    let j ← obj ctx ["text"] j
+    pure (.text (← str s!"{ctx}/text" (← req ctx j "text")))
+
+def channelPart (ctx : String) (j : Json) : R ChannelPart := do
+  let j ← obj ctx ["key_source", "payment_secret", "first_counter", "counter_rule", "window",
+    "requirements", "consent_option", "ratchet"] j
+  let rq ← obj s!"{ctx}/requirements" ["same_inputs", "secrecy", "independence", "consent", "recovery"]
+    (← req ctx j "requirements")
+  pure {
+    keySource := ← keySource s!"{ctx}/key_source" (← req ctx j "key_source")
+    paymentSecret := ← str s!"{ctx}/payment_secret" (← req ctx j "payment_secret")
+    firstCounter := ← nat s!"{ctx}/first_counter" (← req ctx j "first_counter")
+    counterRule := ← str s!"{ctx}/counter_rule" (← req ctx j "counter_rule")
+    window := ← nat s!"{ctx}/window" (← req ctx j "window")
+    requirements := {
+      sameInputs := ← str s!"{ctx}/requirements/same_inputs" (← req ctx rq "same_inputs")
+      secrecy := ← str s!"{ctx}/requirements/secrecy" (← req ctx rq "secrecy")
+      independence := ← str s!"{ctx}/requirements/independence" (← req ctx rq "independence")
+      consent := ← str s!"{ctx}/requirements/consent" (← req ctx rq "consent")
+      recovery := ← str s!"{ctx}/requirements/recovery" (← req ctx rq "recovery") }
+    consentOption := ← opt j "consent_option" (optionBit s!"{ctx}/consent_option")
+    ratchet := ← opt j "ratchet" (str s!"{ctx}/ratchet")
+  }
+
 def agility (ctx : String) (j : Json) : R Agility := do
   let j ← obj ctx ["suite_id_bytes", "reserved_ids", "experimental_ids", "binding", "unknown_suite",
     "order", "max_active_suites", "deny", "canary", "pause", "mandatory_suites", "suites"] j
   pure {
     suiteIdBytes := ← nat s!"{ctx}/suite_id_bytes" (← req ctx j "suite_id_bytes")
     reservedIds := ← arr s!"{ctx}/reserved_ids" bytes (← req ctx j "reserved_ids")
-    experimentalIds := ← opt j "experimental_ids" (arr s!"{ctx}/experimental_ids" bytes)
+    experimentalIds := ← opt j "experimental_ids" (fun v => do
+      let v ← obj s!"{ctx}/experimental_ids" ["first", "last"] v
+      pure { first := ← bytes s!"{ctx}/experimental_ids/first" (← req ctx v "first"),
+             last := ← bytes s!"{ctx}/experimental_ids/last" (← req ctx v "last") })
     binding := ← opt j "binding" (fun v => do
       let v ← obj s!"{ctx}/binding" ["where", "construction"] v
       pure { «where» := ← str s!"{ctx}/binding/where" (← req ctx v "where"),
@@ -259,43 +449,69 @@ def agility (ctx : String) (j : Json) : R Agility := do
     suites := ← arr s!"{ctx}/suites" suite (← req ctx j "suites")
   }
 
+def keySpec (ctx : String) (j : Json) : R KeySpec := do
+  let j ← obj ctx ["bytes", "encoding"] j
+  pure { bytes := ← nat s!"{ctx}/bytes" (← req ctx j "bytes")
+         encoding := ← opt j "encoding" (encoding s!"{ctx}/encoding") }
+
+def spendScheme (ctx : String) (j : Json) : R SpendScheme := do
+  let j ← obj ctx ["construction", "key"] j
+  pure { construction := ← str s!"{ctx}/construction" (← req ctx j "construction")
+         key := ← keySpec s!"{ctx}/key" (← req ctx j "key") }
+
+def address (ctx : String) (j : Json) : R Address := do
+  let ad ← obj ctx ["where", "authorization", "forms", "commitment", "option"] j
+  pure {
+    «where» := ← str s!"{ctx}/where" (← req ctx ad "where")
+    authorization := ← str s!"{ctx}/authorization" (← req ctx ad "authorization")
+    forms := ← arr s!"{ctx}/forms" form (← req ctx ad "forms")
+    commitment := ← opt ad "commitment" (commitment s!"{ctx}/commitment")
+    option := ← opt ad "option" (optionBit s!"{ctx}/option") }
+
+/-- The members the base draft defines in `profile`. -/
+def baseMembers : List String :=
+  ["name", "specification", "notification", "envelope", "derivation", "note_encryption",
+   "one_time_address", "match", "address", "kem", "channel"]
+
 def profile (ctx : String) (j : Json) : R Profile := do
-  let j ← obj ctx ["name", "specification", "notification", "envelope", "derivation",
-    "note_encryption", "one_time_address", "match", "address", "kem", "agility"] j
-  let n ← obj s!"{ctx}/notification" ["channel", "where", "fields", "retention"] (← req ctx j "notification")
+  -- A member the base draft does not define is an extension member, an object.
+  let others ← match j with
+    | .obj kvs => kvs.toList.filterMapM (fun kv => do
+        if baseMembers.contains kv.1 then pure none
+        else match kv.2 with
+          | .obj _ => pure (some kv.1)
+          | _ => throw s!"{ctx}: member {kv.1} is not defined by the format")
+    | _ => throw s!"{ctx}: not an object"
   let e ← obj s!"{ctx}/envelope" ["fields"] (← req ctx j "envelope")
-  let ne ← obj s!"{ctx}/note_encryption" ["aead", "nonce", "associated_data", "bind"] (← req ctx j "note_encryption")
   let ota ← obj s!"{ctx}/one_time_address" ["form", "spending_schemes", "reserved_spending_schemes"]
     (← req ctx j "one_time_address")
-  let ad ← obj s!"{ctx}/address" ["where", "authorization", "forms", "commitment"] (← req ctx j "address")
   pure {
     name := ← str s!"{ctx}/name" (← req ctx j "name")
     specification := ← str s!"{ctx}/specification" (← req ctx j "specification")
-    notification := {
-      channel := ← channel s!"{ctx}/notification/channel" (← req ctx n "channel")
-      «where» := ← str s!"{ctx}/notification/where" (← req ctx n "where")
-      fields := ← strMap s!"{ctx}/notification/fields" (← req ctx n "fields")
-      retention := ← opt n "retention" (str s!"{ctx}/notification/retention") }
+    notification := ← arr s!"{ctx}/notification" notePart (← req ctx j "notification")
     envelope := ← arr s!"{ctx}/envelope/fields" envField (← req ctx e "fields")
     derivation := ← strMap s!"{ctx}/derivation" (← req ctx j "derivation")
-    noteEncryption := {
-      aead := ← str s!"{ctx}/note_encryption/aead" (← req ctx ne "aead")
-      nonce := ← str s!"{ctx}/note_encryption/nonce" (← req ctx ne "nonce")
-      associatedData := ← str s!"{ctx}/note_encryption/associated_data" (← req ctx ne "associated_data")
-      bind := ← str s!"{ctx}/note_encryption/bind" (← req ctx ne "bind") }
+    noteEncryption := ← opt j "note_encryption" (fun v => do
+      let ne ← obj s!"{ctx}/note_encryption" ["aead", "nonce", "associated_data", "bind"] v
+      pure {
+        aead := ← str s!"{ctx}/note_encryption/aead" (← req ctx ne "aead")
+        nonce := ← str s!"{ctx}/note_encryption/nonce" (← req ctx ne "nonce")
+        associatedData := ← str s!"{ctx}/note_encryption/associated_data" (← req ctx ne "associated_data")
+        bind := ← str s!"{ctx}/note_encryption/bind" (← req ctx ne "bind") })
     oneTimeAddress := {
       form := ← str s!"{ctx}/one_time_address/form" (← req ctx ota "form")
-      spendingSchemes := ← opt ota "spending_schemes" (strMap s!"{ctx}/one_time_address/spending_schemes")
+      spendingSchemes := ← opt ota "spending_schemes" (fun v => match v with
+        | .obj kvs => kvs.toList.mapM (fun kv => do
+            pure (kv.1, ← spendScheme s!"{ctx}/one_time_address/spending_schemes/{kv.1}" kv.2))
+        | _ => throw s!"{ctx}/one_time_address/spending_schemes: not an object")
       reservedSpendingSchemes := ← opt ota "reserved_spending_schemes"
         (arr s!"{ctx}/one_time_address/reserved_spending_schemes" bytes) }
     «match» := ← str s!"{ctx}/match" (← req ctx j "match")
-    address := {
-      «where» := ← str s!"{ctx}/address/where" (← req ctx ad "where")
-      authorization := ← str s!"{ctx}/address/authorization" (← req ctx ad "authorization")
-      forms := ← arr s!"{ctx}/address/forms" form (← req ctx ad "forms")
-      commitment := ← opt ad "commitment" (commitment s!"{ctx}/address/commitment") }
+    address := ← opt j "address" (address s!"{ctx}/address")
     kem := ← opt j "kem" (bytes s!"{ctx}/kem")
+    channel := ← opt j "channel" (channelPart s!"{ctx}/channel")
     agility := ← opt j "agility" (agility s!"{ctx}/agility")
+    otherMembers := others.filter (· != "agility")
   }
 
 def implementation (ctx : String) (j : Json) : R Implementation := do
@@ -306,10 +522,11 @@ def implementation (ctx : String) (j : Json) : R Implementation := do
          evidence := ← opt j "evidence" (arr s!"{ctx}/evidence" str) }
 
 def profileDoc (j : Json) : R ProfileDoc := do
-  let j ← obj "(root)" ["descriptor", "profile", "implementations", "notes"] j
+  let j ← obj "(root)" ["descriptor", "profile", "implementations", "claims", "notes"] j
   format "(root)" j "delivery-profile/v1"
   pure { profile := ← profile "profile" (← req "(root)" j "profile")
          implementations := ← opt j "implementations" (arr "implementations" implementation)
+         claims := ← opt j "claims" (arr "claims" (claimWith true))
          notes := ← opt j "notes" (arr "notes" str) }
 
 /-! ## receiver/v1 -/

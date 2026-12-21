@@ -13,8 +13,11 @@ It computes the id and the canonical text of every KEM descriptor and profile it
 and compares them with the vectors'. The registry of KEM descriptors and the profiles' ids are
 the computed ids. It prints the sizes of `Descriptor/Sizes.lean` next to the files', and the
 keccak256 digests and canonical texts of the inputs that `extra.json` gives. The commitment's
-hash is not computed here: `extra.json` (written by differential.py) gives the digests the
-commitments need, and the receiver and descriptor cases differential.py adds.
+hash is computed here (`hashOf`: SHA3-256, SHA-256 and keccak256); `extra.json` (written by
+differential.py) gives Python's digests of the same inputs, which the output sets next to
+Lean's, and the receiver, descriptor, list and point cases differential.py adds.
+
+Every JSON text is read with `Read.parse`, which keeps how a number was written (Section 1).
 -/
 import Lean.Data.Json
 import Descriptor
@@ -81,7 +84,7 @@ def hashNameStr : HashName -> String
 def readJson (path : System.FilePath) : IO (Except String Json) := do
   try
     let s ← IO.FS.readFile path
-    pure (Json.parse s)
+    pure (Read.parse s)
   catch e => pure (.error s!"{e}")
 
 def jsonFiles (dir : System.FilePath) : IO (List String) := do
@@ -138,16 +141,14 @@ def checkKemJson (reg : Registry) (fileExists : String -> Bool) (j : Json) : Out
   | .ok d => { section1 := s1, readError := none, schema := some (schemaKemDoc d),
                rules := kemChecks reg fileExists d, advice := [] }
 
-def checkProfileJson (reg : Registry) (j : Json) : Outcome :=
+def checkProfileJson (reg : Registry) (fileExists : String -> Bool) (j : Json) : Outcome :=
   let s1 := Read.section1 "(root)" j
   match Read.profileDoc j with
   | .error e => { section1 := s1, readError := some e, schema := none, rules := [], advice := [] }
   | .ok d => { section1 := s1, readError := none, schema := some (schemaProfileDoc d),
-               rules := profileChecks reg d.profile,
-               advice := [("3.2-advice: forms start with incomparable fixed values",
-                           separatedB d.profile.address.forms)] }
+               rules := profileDocChecks reg fileExists d, advice := [] }
 
-/-- The `where` paths of every claim of a KEM descriptor in JSON, read leniently. -/
+/-- The `where` paths of every claim of a descriptor in JSON, read leniently. -/
 def claimPaths (j : Json) : List String :=
   (getArr j "claims").flatMap (fun c => (getArr c "where").filterMap (fun w =>
     match w with
@@ -156,8 +157,7 @@ def claimPaths (j : Json) : List String :=
 
 /-! ## Receivers -/
 
-def checkReceiver (reg : Registry) (profiles : List (Prod Bytes Profile)) (H : HashFn)
-    (c : Json) : Json :=
+def checkReceiver (reg : Registry) (profiles : List (Prod Bytes Profile)) (c : Json) : Json :=
   let name := getStr c "case"
   let doc := getObj c "receiver"
   let s1 := Read.section1 "(root)" doc
@@ -175,11 +175,14 @@ def checkReceiver (reg : Registry) (profiles : List (Prod Bytes Profile)) (H : H
         ("format_ok", Json.bool (s1.isEmpty && schema)), ("section1", strsJ s1),
         ("schema", Json.bool schema), ("error", Json.str "the part names no profile the vectors give")]
     | some (pid, p) =>
-      let decoded := match decodeAddress p.address.forms addr with
+      let ctx := ctxOf reg p
+      let decoded := match decodeAddress ctx p.forms addr with
         | none => Json.null
         | some (f, vs) => keysJ f.name (keysOf kitAlias vs)
-      let rules := receiverChecks reg kitAlias H pid p addr part
-      let used := (usePart H kitAlias p pid addr delivered part).isSome
+      let rules := receiverChecks reg kitAlias hashOf pid p addr part
+      let used := match p.address with
+        | some ad => (usePart hashOf kitAlias ctx ad pid addr delivered part).isSome
+        | none => false
       let valid := s1.isEmpty && schema && rules.all (·.2)
       Json.mkObj [("case", Json.str name), ("valid", Json.bool valid),
         ("format_ok", Json.bool (s1.isEmpty && schema)), ("section1", strsJ s1),
@@ -198,13 +201,24 @@ def main (args : List String) : IO UInt32 := do
     | some path => match ← readJson (System.FilePath.mk path) with
       | .ok v => pure v
       | .error e => do IO.eprintln s!"{path}: {e}"; return 2
-  -- Digests for the commitments, from extra.json.
-  let digests : List (Prod (Prod String Bytes) Bytes) := (getArr extra "digests").filterMap (fun d =>
-    match unhex (getStr d "input"), unhex (getStr d "digest") with
-    | some i, some o => some ((getStr d "hash", i), o)
-    | _, _ => none)
-  let H : HashFn := fun h input =>
-    ((digests.find? (fun d => d.1.1 == hashNameStr h && d.1.2 == input)).map (·.2)).getD []
+  -- Python's digests of the commitments' inputs, from extra.json, next to Lean's.
+  let digestOut := (getArr extra "digests").map (fun d =>
+    let input := (unhex (getStr d "input")).getD []
+    let h? : Option HashName := match getStr d "hash" with
+      | "SHA3-256" => some .sha3_256
+      | "SHA-256" => some .sha256
+      | "keccak256" => some .keccak256
+      | _ => none
+    let lean := h?.map (fun h => hashOf h input)
+    let sponge := match h? with
+      | some .sha3_256 => some (sha3_256Sponge input)
+      | some .keccak256 => some (keccak256Sponge input)
+      | _ => none
+    Json.mkObj [("hash", Json.str (getStr d "hash")), ("input", Json.str (getStr d "input")),
+      ("python", Json.str (getStr d "digest")), ("lean", optJ hexJ lean),
+      ("lean_spec_kem", optJ hexJ sponge),
+      ("agree", Json.bool (lean.isSome && lean == unhex (getStr d "digest") &&
+        sponge.all (some · == lean)))])
   -- The registry: each KEM file of vectors.json under the id computed here, which is compared
   -- with the id and canonical text vectors.json gives.
   let mut reg : Registry := []
@@ -254,14 +268,16 @@ def main (args : List String) : IO UInt32 := do
   let mut kemJsons : List (Prod String (Except String Json)) := []
   for f in kemFiles do
     kemJsons := kemJsons ++ [("checklist/descriptors/kems/" ++ f, ← readJson (kemDir / f))]
+  let mut profJsons : List (Prod String (Except String Json)) := []
+  for f in profFiles do
+    profJsons := profJsons ++ [("checklist/descriptors/profiles/" ++ f, ← readJson (profDir / f))]
   let invalid := getArr vec "invalid"
   let extraDocs := getArr extra "descriptors"
-  let allKemJsons : List Json := (kemJsons.filterMap (fun e => match e.2 with
+  let allJsons : List Json := ((kemJsons ++ profJsons).filterMap (fun e => match e.2 with
       | .ok j => some j
-      | .error _ => none)) ++
-    ((invalid ++ extraDocs).filter (fun c => getStr c "kind" == "kem")).map (getObj · "document")
+      | .error _ => none)) ++ (invalid ++ extraDocs).map (getObj · "document")
   let mut existing : List String := []
-  for path in allKemJsons.flatMap claimPaths do
+  for path in allJsons.flatMap claimPaths do
     if ← System.FilePath.pathExists (root / path) then existing := existing ++ [path]
   let fileExists : String -> Bool := fun p => existing.contains p
   -- Every KEM descriptor and profile in checklist/descriptors.
@@ -269,32 +285,35 @@ def main (args : List String) : IO UInt32 := do
     | .error err => Json.mkObj [("file", Json.str e.1), ("valid", Json.bool false), ("read_error", Json.str err)]
     | .ok j => (checkKemJson reg fileExists j).json ([("file", Json.str e.1)] ++ idFields j ++ sizeFields e.1 j))
   let mut profileOut : List Json := []
-  for f in profFiles do
-    let file := "checklist/descriptors/profiles/" ++ f
-    match ← readJson (profDir / f) with
+  for (file, pj) in profJsons do
+    match pj with
     | .error err => profileOut := profileOut ++ [Json.mkObj [("file", Json.str file), ("valid", Json.bool false),
         ("read_error", Json.str err)]]
     | .ok j =>
-      -- Descriptor/Examples.lean writes two profiles' forms as Lean values; they must be the files'.
-      let example? : Option (List Form) :=
-        if f == "wallet.json" then some walletForms
-        else if f == "railgun.json" then some railgunForms else none
-      let same : Json := match example?, Read.profileDoc j with
-        | some fs, .ok d => Json.bool (fs == d.profile.address.forms)
-        | some _, .error _ => Json.bool false
-        | none, _ => Json.null
-      profileOut := profileOut ++ [(checkProfileJson reg j).json
+      -- Descriptor/Examples.lean writes two profiles' forms, and the wallet's decoding checks, as
+      -- Lean values; they must be the files'.
+      let same : Json := match Read.profileDoc j with
+        | .ok d =>
+          if file.endsWith "/wallet.json" then
+            Json.bool (walletForms == d.profile.forms && walletCtx == ctxOf reg d.profile)
+          else if file.endsWith "/railgun.json" then Json.bool (railgunForms == d.profile.forms)
+          else Json.null
+        | .error _ =>
+          if file.endsWith "/wallet.json" || file.endsWith "/railgun.json" then Json.bool false
+          else Json.null
+      profileOut := profileOut ++ [(checkProfileJson reg fileExists j).json
         ([("file", Json.str file), ("forms_equal_lean_example", same)] ++ idFields j)]
   -- The invalid descriptors of vectors.json, and the descriptor cases of extra.json.
   let caseOut := fun (c : Json) =>
     let d := getObj c "document"
-    let o := if getStr c "kind" == "kem" then checkKemJson reg fileExists d else checkProfileJson reg d
+    let o := if getStr c "kind" == "kem" then checkKemJson reg fileExists d
+      else checkProfileJson reg fileExists d
     o.json [("case", Json.str (getStr c "case")), ("kind", Json.str (getStr c "kind")),
             ("group", Json.str (getStr c "group"))]
   -- Receivers: the vectors', and extra.json's.
-  let recOut := (getArr vec "receivers").map (checkReceiver reg profiles H)
+  let recOut := (getArr vec "receivers").map (checkReceiver reg profiles)
   let extraRecOut := (getArr extra "receivers").map (fun c =>
-    match checkReceiver reg profiles H c with
+    match checkReceiver reg profiles c with
     | .obj kvs => Json.obj (kvs.insert "group" (Json.str (getStr c "group")))
     | j => j)
   -- The same_id texts of vectors.json: identified parts written another way, with their id.
@@ -323,6 +342,31 @@ def main (args : List String) : IO UInt32 := do
     match r with
     | .ok c => Json.mkObj [("lean_canonical", Json.str c)]
     | .error e => Json.mkObj [("lean_canonical", Json.null), ("error", Json.str e)])
+  -- List decoding: the bytes of a list under a rule (width, reserved ids, known ids' keys).
+  let listOut := (getArr extra "lists").map (fun c =>
+    let rule : ListRule :=
+      { width := match (getObj c "width").getNat? with
+          | .ok n => n
+          | .error _ => 1
+        reserved := (getArr c "reserved").filterMap (fun x => match x with
+          | .str s => unhex s
+          | _ => none)
+        known := (getArr c "known").filterMap (fun k =>
+          (unhex (getStr k "id")).map (fun i =>
+            (i, { bytes := match (getObj k "bytes").getNat? with
+                    | .ok n => n
+                    | .error _ => 0
+                  encoding := if getStr k "encoding" == "sec1-compressed-secp256k1"
+                    then some .sec1CompressedSecp256k1 else none }))) }
+    let b := (unhex (getStr c "bytes")).getD []
+    Json.mkObj [("case", Json.str (getStr c "case")),
+      ("entries", optJ entriesJ (decodeListExact rule b))])
+  -- The secp256k1 point check on the byte strings extra.json gives.
+  let pointOut := (getArr extra "points").map (fun x =>
+    let b := match x with
+      | .str s => (unhex s).getD []
+      | _ => []
+    Json.mkObj [("bytes", x), ("lean", Json.bool (Secp256k1.pointOk b))])
   let out := Json.mkObj [
     ("registry", Json.arr regOut), ("profile_ids", Json.arr profOut),
     ("kems", Json.arr kemOut.toArray), ("profiles", Json.arr profileOut.toArray),
@@ -331,6 +375,7 @@ def main (args : List String) : IO UInt32 := do
     ("extra_descriptors", Json.arr (extraDocs.map caseOut).toArray),
     ("extra_receivers", Json.arr extraRecOut.toArray),
     ("same_id", Json.arr sameOut.toArray), ("keccak", Json.arr keccakOut.toArray),
-    ("jcs", Json.arr jcsOut.toArray)]
+    ("jcs", Json.arr jcsOut.toArray), ("digests", Json.arr digestOut.toArray),
+    ("lists", Json.arr listOut.toArray), ("points", Json.arr pointOut.toArray)]
   IO.println out.pretty
   return 0
