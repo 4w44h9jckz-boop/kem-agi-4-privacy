@@ -41,7 +41,7 @@ const concat = (...a) => {
 // ------------------------------------------------------------------------------- the number rule
 
 // A1: every number token of a JSON text is an integer without a sign, a fraction or an exponent,
-// below 2^53. The tokenizer skips strings (with their escapes) and reads each number token by the
+// below 2^53, and the text then meets `section1`. The tokenizer skips strings (with their escapes) and reads each number token by the
 // JSON grammar; JSON.parse then checks the rest of the text.
 const numberRule = (text) => {
   for (let i = 0; i < text.length;) {
@@ -61,7 +61,27 @@ const numberRule = (text) => {
       i += tok.length;
     } else i += 1;
   }
-  try { JSON.parse(text); } catch (e) { return `not JSON: ${e.message}`; }
+  let doc;
+  try { doc = JSON.parse(text); } catch (e) { return `not JSON: ${e.message}`; }
+  return section1(doc);
+};
+
+// The rest of Section 1's reading rules: member names are ASCII, and no string holds a lone
+// surrogate, which I-JSON (RFC 7493) excludes. JSON.parse keeps an escaped lone surrogate as one
+// UTF-16 code unit, so a string with one is not well formed.
+const section1 = (x, path = '(root)') => {
+  if (typeof x === 'string') return x.isWellFormed() ? null : `${path}: a lone surrogate`;
+  if (Array.isArray(x)) {
+    for (let i = 0; i < x.length; i += 1) { const e = section1(x[i], `${path}/${i}`); if (e) return e; }
+    return null;
+  }
+  if (x !== null && typeof x === 'object') {
+    for (const [k, v] of Object.entries(x)) {
+      if (!/^[\x00-\x7f]*$/.test(k)) return `${path}: a member name outside ASCII`;
+      const e = section1(v, `${path}/${k}`);
+      if (e) return e;
+    }
+  }
   return null;
 };
 

@@ -89,7 +89,7 @@ assert keccak256(b"").hex() == "c5d2460186f7233c927e7db2dcc703c0e500b653ca82273b
 # ------------------------------------------------------------------------------------ rules
 
 RULES = {
-    "A1": "an integer is written without a fraction or an exponent, without a sign, and is below 2^53",
+    "A1": "Section 1's reading rules: an integer is written without a fraction or an exponent, without a sign, and is below 2^53; the text is I-JSON and its member names are ASCII",
     "A2": "one delivery choice (kem, channel or an extension member), and no member that neither the base nor an extension defines",
     "A3": "the notification is a non-empty list of parts with distinct names and known channel kinds",
     "A4": "the envelope's fields: parts, the KEM ciphertext, the rest of each part, pointers, min and allow_empty",
@@ -188,11 +188,36 @@ def _members(pairs):
     return dict(pairs)
 
 
+def section1_errors(x, path="(root)"):
+    """What Section 1 asks of every value in a descriptor that a schema does not state for every
+    member: member names are ASCII, and no string holds a lone surrogate, which I-JSON (RFC 7493,
+    Section 2.1) excludes. Python's json reads an escaped lone surrogate such as \\ud800 into a
+    string that UTF-8 cannot encode; an escaped pair is read as one character."""
+    out = []
+    if isinstance(x, str):
+        if any(0xD800 <= ord(c) < 0xE000 for c in x):
+            out.append(f"{path}: a string with a lone surrogate (I-JSON)")
+    elif isinstance(x, dict):
+        for k, v in x.items():
+            if not k.isascii():  # a lone surrogate in a name is outside ASCII too
+                out.append(f"{path}: member name {k!r} is not ASCII")
+            out += section1_errors(v, f"{path}/{k}")
+    elif isinstance(x, list):
+        for i, v in enumerate(x):
+            out += section1_errors(v, f"{path}/{i}")
+    return out
+
+
 def loads(text):
-    """A descriptor from its text, under the number rule (A1): an integer has no fraction, no
-    exponent and no sign and is below 2^53, and no other number is accepted. A member name twice in
-    one object is refused too (RFC 8785 takes I-JSON input)."""
-    return json.loads(text, parse_int=_int, parse_float=_float, parse_constant=_constant, object_pairs_hook=_members)
+    """A descriptor from its text, under Section 1's reading rules (A1): an integer has no fraction,
+    no exponent and no sign and is below 2^53, and no other number is accepted; a member name twice
+    in one object, a member name outside ASCII and an escaped lone surrogate are refused too (the
+    draft asks for I-JSON, and RFC 8785 takes I-JSON input)."""
+    doc = json.loads(text, parse_int=_int, parse_float=_float, parse_constant=_constant, object_pairs_hook=_members)
+    errs = section1_errors(doc)
+    if errs:
+        raise ValueError(errs[0])
+    return doc
 
 
 def load_json(path):
@@ -309,7 +334,7 @@ def schema_errors(doc):
     if name is None:
         return [f"unknown descriptor format {doc.get('descriptor')!r}"]
     clean = {k: v for k, v in doc.items() if not k.startswith("_")}
-    errs = _errors(name, clean)
+    errs = section1_errors(clean) + _errors(name, clean)
     p = clean.get("profile")
     if name == SCHEMAS["delivery-profile/v1"] and isinstance(p, dict) and "agility" in p:
         errs += _errors("agility:agility", p["agility"], "profile/agility")

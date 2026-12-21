@@ -10,7 +10,8 @@ erc/assets/delivery-descriptor/vectors.json (the base draft) holds:
   checklist/descriptors/
 - reformatted copies (members in reverse order, indented, with escaped characters) that must have
   the same id
-- numbers: descriptor texts a reader accepts or rejects under the number rule (A1)
+- numbers: descriptor texts a reader accepts or rejects under Section 1's reading rules (A1):
+  the number rule, I-JSON's lone surrogates, and ASCII member names
 - receiver's parts under the ERC-5564 profile (wallet.json) for every case of
   erc/assets/vectors/meta_address.json that the wallet decodes, with the commitment the profile's
   construction gives, which must equal the case's
@@ -139,6 +140,14 @@ def number_cases(w):
     out.append({"case": "a channel profile as written", "rule": "A1", "text": ch, "reader": "accepts"})
     out.append({"case": "first_counter written as 1.0", "rule": "A1", "text": ch.replace('"first_counter": 1,', '"first_counter": 1.0,'), "reader": "rejects"})
     out.append({"case": "first_counter written as 1E0", "rule": "A1", "text": ch.replace('"first_counter": 1,', '"first_counter": 1E0,'), "reader": "rejects"})
+    # I-JSON and ASCII member names: an escaped surrogate pair is one character, a lone one is not
+    # I-JSON, and a member name outside ASCII breaks Section 1 before any schema sees it.
+    assert text.count('"name": "X25519"') == 1
+    for case, old, new, ok in [
+            ("the name with an escaped surrogate pair", '"name": "X25519"', '"name": "X25519 \\ud83d\\ude00"', True),
+            ("the name with an escaped lone surrogate", '"name": "X25519"', '"name": "X25519 \\ud800"', False),
+            ("a member name outside ASCII", '"pk": 32', '"pk": 32, "p\\u00e9": 32', False)]:
+        out.append({"case": case, "rule": "A1", "text": text.replace(old, new), "reader": "accepts" if ok else "rejects"})
     return out
 
 

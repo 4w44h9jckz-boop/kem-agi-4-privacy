@@ -51,10 +51,10 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "S
 
 A descriptor is a JSON object (RFC 8259) whose member `descriptor` names its format: `kem/v1`, `delivery-profile/v1` or `receiver/v1`.
 
-- A descriptor MUST be I-JSON (RFC 7493).
+- A descriptor MUST be I-JSON (RFC 7493). A reader MUST reject a text that is not, such as one with a member name twice in one object or with a `\u` escape of a lone surrogate.
 - Every number in a descriptor is an integer in `[0, 2^53)`, written as decimal digits. A reader MUST reject a descriptor with a number written with a fraction or an exponent, such as `32.0` or `3.2e1`, even when its value is an integer, and MUST do so before schema validation, since a JSON Schema `integer` accepts `32.0`.
 - Byte strings are written as `0x` followed by lowercase hexadecimal, two digits per byte.
-- Member names are ASCII.
+- Member names are ASCII. A reader MUST reject a descriptor with a member name outside ASCII, in any member, including those whose names its schema leaves free.
 - A reader MUST reject a descriptor with a member that neither its format nor an extension the reader implements (Section 5) defines. A new member of this ERC's formats needs a new format name.
 
 The identified part of a KEM descriptor is its member `kem`, and of a profile its member `profile`.
@@ -323,6 +323,7 @@ The rules above that fix what bytes mean, gathered, with the outcome each requir
 | condition | outcome |
 |---|---|
 | a number written with a fraction or an exponent | descriptor rejected, before schema validation |
+| a text that is not I-JSON, or a member name outside ASCII | descriptor rejected |
 | a member that neither the format nor an implemented extension defines | descriptor rejected |
 | a profile with no delivery choice, or with two | descriptor rejected |
 | two forms of a profile whose leading values are not prefix-free | descriptor rejected |
@@ -417,7 +418,7 @@ A profile of ERC-5564's scheme 1 has to state the hash and the point encodings, 
 
 - the canonical encoding and id of 11 KEM descriptors and 8 profiles: the ERC-5564 profile of the suites draft, Railgun with hybrid suites and Railgun's delivery to a version 1 address, ERC-8441 at both parameter sets, ERC-BBBB's blob form, ERC-WWWW's memos, and a channel on a shared seed;
 - 3 descriptors written with their members in another order, indented, and with escaped characters, whose ids equal the originals';
-- 11 numbers, written as integers or with a fraction, an exponent or a sign, each with whether a reader accepts it;
+- 14 descriptor texts under Section 1's reading rules, with numbers written as integers or with a fraction, an exponent or a sign, an escaped surrogate pair, a lone one, and a member name outside ASCII, each with whether a reader accepts it;
 - the receiver's parts of 10 of the suites draft's meta-address vectors, with the commitment, which equals the vectors' own;
 - 47 addresses and 19 envelopes decoded under a profile, or rejected with the reason, and 3 commitments, one per hash;
 - 25 valid and 65 invalid descriptors, each naming the rule it tests.

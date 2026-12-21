@@ -334,29 +334,30 @@ In the current run every case agrees:
 | agility valid | 9 | 9 | 0 |
 | agility invalid | 24 | 24 | 0 |
 | receivers | 10 | 10 | 0 |
-| numbers | 11 | 11 | 0 |
+| numbers | 14 | 14 | 0 |
 | addresses | 47 | 47 | 0 |
 | envelopes | 24 | 24 | 0 |
 | commitments | 3 | 3 | 0 |
 | lists | 23 | 23 | 0 |
 | choices | 9 | 9 | 0 |
 | extra receivers | 134 | 134 | 0 |
-| extra numbers | 14 | 14 | 0 |
+| section 1 | 1 | 1 | 0 |
+| extra numbers | 15 | 15 | 0 |
 | extra addresses | 36 | 36 | 0 |
 | extra envelopes | 12 | 12 | 0 |
 | points | 13 | 13 | 0 |
 | digests | 72 | 72 | 0 |
 | keccak256 | 3 | 3 | 0 |
 | canonical texts | 4 | 4 | 0 |
-| total | 557 | 557 | 0 |
+| total | 562 | 562 | 0 |
 
-The verdicts agree on all 286 descriptors and parts, the format verdicts on all 286, and the rule
-sets on all 257 compared. The decoded keys agree on all 133 parts with bytes. All 462 cases with
+The verdicts agree on all 287 descriptors and parts, the format verdicts on all 287, and the rule
+sets on all 257 compared. The decoded keys agree on all 133 parts with bytes. All 467 cases with
 an expected verdict meet it on both sides. The 19 file ids equal both vectors files' and
 kitlib's, the 19 canonical texts equal the vectors' and kitlib's byte for byte, the 3 `same_id`
 texts have their ids, Lean's keccak256 equals `spec/kem`'s sponge on the 19 canonical texts, and
-the 5 KEM sizes equal the files'. The group `disagreement` holds the two cases of the section
-below, which the pass leaves out. We have not recorded this run; `--record PATH` writes a
+the 5 KEM sizes equal the files'. The group `disagreement` is empty (see the section on what
+the first run found). We have not recorded this run; `--record PATH` writes a
 record. The last record, `bench/results/2026-12-17-descriptor-lean-3.json` (at commit `6d09267`),
 is of the former format.
 
@@ -408,18 +409,24 @@ vectors, as kitlib.py implements them, and left the list:
 - the key source's profiles are distinct (schema `uniqueItems`, and rule A6)
 - `-0` is rejected as a number with a sign, and a duplicate member name is rejected by both
 
-## Where the draft and kitlib.py disagree
+## What the first run found in kitlib.py
 
-We leave `checklist/` as it is and list the differences here. `differential.py` reports them in
-the group `disagreement`:
-- member names: Section 1 says that member names are ASCII. kitlib.py does not check it. The
+`differential.py` puts a case where kitlib.py reads a descriptor differently from the draft in the
+group `disagreement`, which the pass leaves out. The first run had two such cases, both in
+Section 1's reading rules, and both are fixed in `checklist/kitlib.py`:
+- member names: Section 1 says that member names are ASCII, and kitlib.py did not check it. The
   wallet profile with a `derivation` member named `not\u00e9` (whose names the schema leaves free)
-  is valid for kitlib.py and fails Section 1 in Lean
+  was valid for kitlib.py and fails Section 1 in Lean. `kitlib.section1_errors` now rejects it,
+  in `loads` and as a format error in `schema_errors`; the case is in the group `section 1`
 - a lone surrogate: Section 1 asks for I-JSON (RFC 7493), which excludes a `\u` escape of a lone
-  surrogate. `kitlib.loads` accepts the X25519 descriptor's text with the name `X25519 \ud800`,
-  and kitlib.py then fails when it encodes the canonical text in UTF-8 for the id. Lean's reader
+  surrogate. `kitlib.loads` accepted the X25519 descriptor's text with the name `X25519 \ud800`,
+  and kitlib.py then failed when it encoded the canonical text in UTF-8 for the id. Lean's reader
   rejects the text. Without the check, core's parser would read the escape as U+FFFD and the id
-  would be of another text
+  would be of another text. `kitlib.loads` now rejects it
+
+The draft's Section 1 now says that a reader MUST reject both, and the base vectors' numbers hold
+an escaped surrogate pair (accepted), a lone surrogate and a member name outside ASCII (both
+rejected), which `crosscheck.mjs` checks too.
 
 ## Not done here
 

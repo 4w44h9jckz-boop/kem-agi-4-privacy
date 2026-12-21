@@ -25,8 +25,10 @@ rule among those that fail, or both reject its format. For the other sections it
 results with the vectors' and kitlib's.
 
 A case where kitlib.py reads a descriptor differently from the draft goes in the group
-"disagreement": it is listed and left out of the pass. There are two: a member name outside ASCII
-(`disagreement_cases`), and a text with a lone surrogate escape (`extra_numbers`).
+"disagreement": it is listed and left out of the pass. There is none now. The first run found two,
+a member name outside ASCII and a text with a lone surrogate escape, which kitlib.py accepted and
+Section 1 rejects; kitlib.py now rejects both, and they are counted (`section1_cases`, and the
+numbers of vectors.json).
 """
 import argparse, copy, datetime, hashlib, json, os, pathlib, platform, shutil, subprocess, sys, tempfile
 import importlib.metadata
@@ -349,15 +351,13 @@ def extra_receivers(w):
     return cases, addresses
 
 
-def disagreement_cases(w):
-    """Cases where kitlib.py reads a descriptor differently from the draft's text. Section 1 says
-    that member names are ASCII; kitlib.py does not check it, so a name outside ASCII in a member
-    whose names the schema leaves free (here `derivation`) passes kitlib.py and fails Section 1 in
-    Lean."""
+def section1_cases(w):
+    """Section 1 says that member names are ASCII. A name outside ASCII in a member whose names the
+    schema leaves free (here `derivation`) passes the schema, so only Section 1 rejects it."""
     d = clean(copy.deepcopy(w.profiles["wallet"]))
     d["profile"]["derivation"]["not\u00e9"] = "an input whose member name is not ASCII"
     return [{"case": "the wallet profile with a derivation member named not\u00e9 (Section 1: member names are ASCII)",
-             "kind": "profile", "rule": None, "expect": None, "document": d, "group": "disagreement"}]
+             "kind": "profile", "rule": None, "expect": False, "document": d, "group": "section 1"}]
 
 
 def extra_numbers(w):
@@ -375,15 +375,17 @@ def extra_numbers(w):
             ("first_counter written as -0", '"first_counter": 1,', '"first_counter": -0,', ch),
             ("first_counter written as 0", '"first_counter": 1,', '"first_counter": 0,', ch),
             ("window written as 20.5", '"window": 20,', '"window": 20.5,', ch),
-            ("the name with an escaped surrogate pair", '"name": "X25519"', '"name": "X25519 \\ud83d\\ude00"', x),
             ("the name with an escaped backslash before u", '"name": "X25519"', '"name": "X25519 \\\\ud800"', x)]:
         assert text.count(old) == 1, case
         t = text.replace(old, new)
         out.append({"case": case, "text": t, "reader": kit_reads(t)})
-    # I-JSON (RFC 7493) excludes a lone surrogate; kitlib.loads accepts it, and kitlib's id fails on
-    # it later (UTF-8 cannot encode it). Listed apart, with I-JSON's verdict as the expectation.
-    t = x.replace('"name": "X25519"', '"name": "X25519 \\ud800"')
-    out.append({"case": "the name with an escaped lone surrogate (I-JSON)", "text": t, "reader": "rejects", "group": "disagreement"})
+    # vectors.json's numbers have an escaped surrogate pair, a lone one, and a member name outside
+    # ASCII in `kem`; here a lone low surrogate, and a name outside ASCII written as UTF-8.
+    for case, old, new, reader in [
+            ("the name with an escaped lone low surrogate", '"name": "X25519"', '"name": "X25519 \\udc00"', "rejects"),
+            ("a member name outside ASCII written as UTF-8", '"pk": 32', '"pk": 32, "p\u00e9": 32', "rejects")]:
+        t = x.replace(old, new)
+        out.append({"case": case, "text": t, "reader": reader})
     return out
 
 
@@ -627,7 +629,7 @@ def main():
     agility = json.loads(AGILITY_VECTORS.read_text())
     w = World()
     rec_cases, rec_addresses = extra_receivers(w)
-    extra = {"cases": rec_cases + disagreement_cases(w), "numbers": extra_numbers(w), "addresses": rec_addresses, "envelopes": extra_envelopes(w),
+    extra = {"cases": rec_cases + section1_cases(w), "numbers": extra_numbers(w), "addresses": rec_addresses, "envelopes": extra_envelopes(w),
              "keccak": [{"input": hx(m), "digest": hx(K.keccak256(m))} for m in KECCAK_INPUTS],
              "jcs": JCS_TEXTS, "points": [hx(x) for x in POINTS]}
     extra["digests"] = digest_inputs(w, base, rec_addresses)
