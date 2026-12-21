@@ -53,6 +53,11 @@ def takeN (n : Nat) (b : Bytes) : Option (Prod Bytes Bytes) :=
 theorem takeN_append (x t : Bytes) : takeN x.length (x ++ t) = some (x, t) := by
   simp [takeN, List.take_left', List.drop_left']
 
+theorem takeN_append_of_length (x t : Bytes) (n : Nat) (h : x.length = n) :
+    takeN n (x ++ t) = some (x, t) := by
+  subst h
+  exact takeN_append x t
+
 theorem takeN_sound (n : Nat) (b x r : Bytes) (h : takeN n b = some (x, r)) :
     x.length = n /\ x ++ r = b := by
   unfold takeN at h
@@ -63,6 +68,24 @@ theorem takeN_sound (n : Nat) (b x r : Bytes) (h : takeN n b = some (x, r)) :
     simp only [List.length_take]
     omega
   · cases h
+
+/-- Two prefixes of one byte string: the shorter is a prefix of the longer. -/
+theorem take_prefixes (b u v : Bytes) (hu : b.take u.length = u) (hv : b.take v.length = v)
+    (h : u.length <= v.length) : v.take u.length = u := by
+  rw [← hv, List.take_take, Nat.min_eq_left h, hu]
+
+/-- A prefix of `x` stays a prefix of `x ++ r`. -/
+theorem take_append_prefix (x r u : Bytes) (h : x.take u.length = u) : (x ++ r).take u.length = u := by
+  have hl : u.length <= x.length := by
+    have := congrArg List.length h
+    rw [List.length_take] at this
+    omega
+  rw [List.take_append_of_le_length hl, h]
+
+/-! ## Big-endian numbers -/
+
+/-- A byte string as a big-endian number. -/
+def beNat (b : Bytes) : Nat := b.foldl (fun acc x => acc * 256 + x.toNat) 0
 
 /-! ## Hex (Section 1) -/
 

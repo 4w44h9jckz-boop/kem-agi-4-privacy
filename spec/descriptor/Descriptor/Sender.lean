@@ -2,13 +2,23 @@
 Descriptor/Sender.lean -- what a sender does (draft Section 6), and spec/lean's sender.
 
 Under the agility part a sender picks, in the receiver's order, the first entry of the
-receiver's list whose suite the profile lists (an id it does not know is skipped, the
-`unknown_suite` rule), that it implements, that it does not deny, and whose key passes the
-suite's checks (`pick`). Under one KEM it takes `kem_pk`.
+receiver's list whose suite the profile lists with the role `default` or `backup` (an id it does
+not know is skipped, the `unknown_suite` rule, and a `retired` suite is never encapsulated to),
+that it implements, that it does not deny, and whose key passes the suite's checks (`pick`).
+Under one KEM it takes `kem_pk`.
+
+A profile's option (`address.option`, or a channel's `consent_option`) is a bit of an options
+entry. A sender uses the profile for a receiver only if the receiver's current entry sets the
+bit; once the sender considers a forgery of the entry's authorization possible, only if an entry
+it read before that point also set it, or it authenticated the change by other means
+(`optionAllows`).
 
 Proved here:
   * `pick` returns the first qualifying entry (`pick_first`), none if and only if no entry
-    qualifies (`pick_none_iff`), and never a denied suite (`pick_not_denied`);
+    qualifies (`pick_none_iff`), never a denied suite (`pick_not_denied`), and, with distinct
+    suite ids (`rule42`), never a retired suite (`pick_not_retired`);
+  * a sender that uses an option has read the bit set, and after a possible forgery had read it
+    set before or authenticated the change (`optionAllows_sound`);
   * on the same inputs it equals `chooseSuite` of spec/lean's Lists.lean (`pick_eq_chooseSuite`).
     The translation: suites are their id bytes; each suite's KEM is any KEM whose public keys
     are byte strings (`ByteKEM`, `byteAgile`); a list entry `(id, pk)` is the dependent pair
@@ -36,10 +46,13 @@ structure Policy where
 /-- The profile lists this suite id. -/
 def Agility.lists (a : Agility) (id : Bytes) : Bool := a.suites.any (·.id == id)
 
-/-- A list entry qualifies: its suite is the profile's and the sender implements it, the sender
-does not deny it, and the key passes the suite's checks. -/
+/-- The profile lists this suite id with the role `default` or `backup`. -/
+def Agility.activeId (a : Agility) (id : Bytes) : Bool := a.suites.any (fun s => s.id == id && s.active)
+
+/-- A list entry qualifies: its suite is the profile's, in the role `default` or `backup`, and
+the sender implements it; the sender does not deny it; and the key passes the suite's checks. -/
 def qualifies (a : Agility) (w : Policy) (e : Prod Bytes Bytes) : Bool :=
-  (a.lists e.1 && w.implements e.1) && !decide (e.1 ∈ w.deny) && w.keyOk e.1 e.2
+  (a.activeId e.1 && w.implements e.1) && !decide (e.1 ∈ w.deny) && w.keyOk e.1 e.2
 
 /-- Section 6, step 3 under the agility part: the first qualifying entry, in the receiver's
 order. -/
@@ -62,7 +75,7 @@ theorem pick_none_iff (a : Agility) (w : Policy) (l : List (Prod Bytes Bytes)) :
 
 theorem pick_qualifies (a : Agility) (w : Policy) (l : List (Prod Bytes Bytes)) (e : Prod Bytes Bytes)
     (h : pick a w l = some e) :
-    e ∈ l /\ a.lists e.1 = true /\ w.implements e.1 = true /\ Not (e.1 ∈ w.deny) /\
+    e ∈ l /\ a.activeId e.1 = true /\ w.implements e.1 = true /\ Not (e.1 ∈ w.deny) /\
       w.keyOk e.1 e.2 = true := by
   have hq := List.find?_some h
   simp only [qualifies, Bool.and_eq_true, Bool.not_eq_eq_eq_not, Bool.not_true,
@@ -72,6 +85,60 @@ theorem pick_qualifies (a : Agility) (w : Policy) (l : List (Prod Bytes Bytes)) 
 theorem pick_not_denied (a : Agility) (w : Policy) (l : List (Prod Bytes Bytes)) (e : Prod Bytes Bytes)
     (h : pick a w l = some e) : Not (e.1 ∈ w.deny) :=
   (pick_qualifies a w l e h).2.2.2.1
+
+/-- With distinct ids, two suites with one id are one suite. -/
+theorem suite_eq_of_id (l : List Suite) (hnd : (l.map (·.id)).Nodup) (s t : Suite) (hs : s ∈ l)
+    (ht : t ∈ l) (h : s.id = t.id) : s = t := by
+  induction l with
+  | nil => cases hs
+  | cons u us ih =>
+    simp only [List.map_cons, List.nodup_cons, List.mem_map] at hnd
+    simp only [List.mem_cons] at hs ht
+    rcases hs with rfl | hs <;> rcases ht with rfl | ht
+    · rfl
+    · exact absurd ⟨t, ht, h.symm⟩ hnd.1
+    · exact absurd ⟨s, hs, h⟩ hnd.1
+    · exact ih hnd.2 hs ht
+
+/-- With distinct suite ids (`rule42`), the suite picked is not `retired`. -/
+theorem pick_not_retired (a : Agility) (hnd : (a.suites.map (·.id)).Nodup) (w : Policy)
+    (l : List (Prod Bytes Bytes)) (e : Prod Bytes Bytes) (h : pick a w l = some e) (s : Suite)
+    (hs : s ∈ a.suites) (hid : s.id = e.1) : s.role ≠ .retired := by
+  have hact := (pick_qualifies a w l e h).2.1
+  simp only [Agility.activeId, List.any_eq_true, Bool.and_eq_true, beq_iff_eq] at hact
+  obtain ⟨t, ht, htid, htact⟩ := hact
+  have hts : t = s := suite_eq_of_id a.suites hnd t s ht hs (htid.trans hid.symm)
+  subst hts
+  simpa [Suite.active] using htact
+
+/-! ## Options -/
+
+/-- The entry sets the option's bit: it has the option's length, and, read as a big-endian
+number, its bit `bit` is 1. -/
+def bitSet (o : OptionBit) (entry : Bytes) : Bool :=
+  entry.length == o.bytes && (beNat entry).testBit o.bit
+
+/-- A sender may use the profile for a receiver: the current entry sets the bit, and, once the
+sender considers a forgery of the entry's authorization possible, an entry read before that
+point also set it, or the sender authenticated the change by other means. -/
+def optionAllows (o : OptionBit) (current : Bytes) (forgeryPossible : Bool) (before : List Bytes)
+    (authenticated : Bool) : Bool :=
+  bitSet o current && (!forgeryPossible || before.any (bitSet o) || authenticated)
+
+theorem optionAllows_sound (o : OptionBit) (current : Bytes) (forgeryPossible : Bool)
+    (before : List Bytes) (authenticated : Bool)
+    (h : optionAllows o current forgeryPossible before authenticated = true) :
+    bitSet o current = true /\
+      (forgeryPossible = true -> (exists e, e ∈ before /\ bitSet o e = true) \/ authenticated = true) := by
+  simp only [optionAllows, Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_eq_eq_not, Bool.not_true,
+    List.any_eq_true] at h
+  obtain ⟨hb, hr⟩ := h
+  refine ⟨hb, fun hf => ?_⟩
+  rcases hr with (hr | hr) | hr
+  · rw [hf] at hr
+    cases hr
+  · exact Or.inl hr
+  · exact Or.inr hr
 
 /-! ## The translation to spec/lean -/
 
@@ -106,7 +173,7 @@ def toEntry (e : Prod Bytes Bytes) : Sigma (fun s => ((byteAgile K D).kem s).PK)
 /-- A profile's sender as spec/lean's sender, with any spending policy. -/
 def toSender (a : Agility) (w : Policy) (supportsSpend : P.Id -> Bool) (denySpend : List P.Id) :
     PQSAP.Sender (byteAgile K D) P :=
-  { supports := fun s => a.lists s && w.implements s
+  { supports := fun s => a.activeId s && w.implements s
     deny := w.deny
     keyOk := fun s pk => w.keyOk s pk
     supportsSpend := supportsSpend
@@ -148,14 +215,14 @@ theorem profile_pay_suite (a : Agility) (w : Policy) (supportsSpend : P.Id -> Bo
   rfl
 
 /-- spec/lean's `pay_not_denied` for a profile's sender: the payment's suite is listed by the
-profile, implemented, and not denied. -/
+profile in the role `default` or `backup`, implemented, and not denied. -/
 theorem profile_pay_not_denied (a : Agility) (w : Policy) (supportsSpend : P.Id -> Bool)
     (denySpend : List P.Id) (m : PQSAP.Meta (byteAgile K D) P)
     (coins : (s : Bytes) -> ((byteAgile K D).kem s).Coins) (note : N.PT)
     (p : PQSAP.Payment (byteAgile K D) P N)
     (h : PQSAP.pay (byteAgile K D) P N noteKey (toSender K D P a w supportsSpend denySpend) m
       coins note = some p) :
-    a.lists p.suite = true /\ w.implements p.suite = true /\ Not (p.suite ∈ w.deny) := by
+    a.activeId p.suite = true /\ w.implements p.suite = true /\ Not (p.suite ∈ w.deny) := by
   obtain ⟨hs, hd, _⟩ := PQSAP.pay_not_denied (byteAgile K D) P N noteKey _ m coins note p h
   simp only [toSender, Bool.and_eq_true] at hs
   exact ⟨hs.1, hs.2, hd⟩
@@ -197,28 +264,28 @@ end Translation
 
 /-- Steps 1 to 3 under the agility part: the keys `usePart` accepts, then `pick` on their
 suite list. -/
-def senderChoice (H : HashFn) (al : Alias) (p : Profile) (pid published : Bytes)
+def senderChoice (H : HashFn) (al : Alias) (c : Ctx) (ad : Address) (pid published : Bytes)
     (delivered : Option Bytes) (part : Part) (a : Agility) (w : Policy) :
     Option (Prod Bytes Bytes) :=
-  (usePart H al p pid published delivered part).bind (fun k => k.suites.bind (pick a w))
+  (usePart H al c ad pid published delivered part).bind (fun k => k.suites.bind (pick a w))
 
 /-- Step 3 under one KEM: the receiver's `kem_pk`, from keys `usePart` accepts. -/
-def senderKey (H : HashFn) (al : Alias) (p : Profile) (pid published : Bytes)
+def senderKey (H : HashFn) (al : Alias) (c : Ctx) (ad : Address) (pid published : Bytes)
     (delivered : Option Bytes) (part : Part) : Option Bytes :=
-  (usePart H al p pid published delivered part).bind (·.kemPk)
+  (usePart H al c ad pid published delivered part).bind (·.kemPk)
 
-theorem senderChoice_sound (H : HashFn) (al : Alias) (p : Profile) (pid published : Bytes)
+theorem senderChoice_sound (H : HashFn) (al : Alias) (c : Ctx) (ad : Address) (pid published : Bytes)
     (delivered : Option Bytes) (part : Part) (a : Agility) (w : Policy) (e : Prod Bytes Bytes)
-    (h : senderChoice H al p pid published delivered part a w = some e) :
-    exists k l, usePart H al p pid published delivered part = some k /\ k.suites = some l /\
-      part.suites = some l /\ pick a w l = some e := by
+    (h : senderChoice H al c ad pid published delivered part a w = some e) :
+    exists k l, usePart H al c ad pid published delivered part = some k /\ k.suites = some l /\
+      part.suites.getD [] = l /\ pick a w l = some e := by
   unfold senderChoice at h
   rw [Option.bind_eq_some_iff] at h
   obtain ⟨k, hk, hl⟩ := h
   rw [Option.bind_eq_some_iff] at hl
   obtain ⟨l, hkl, hp⟩ := hl
-  obtain ⟨_, hag, _⟩ := usePart_sound H al p pid published delivered part k hk
+  obtain ⟨_, hag, _⟩ := usePart_sound H al c ad pid published delivered part k hk
   have := ((agrees_iff part k).mp hag).1
-  exact ⟨k, l, hk, hkl, by rw [this, hkl], hp⟩
+  exact ⟨k, l, hk, hkl, this l hkl, hp⟩
 
 end Descriptor
