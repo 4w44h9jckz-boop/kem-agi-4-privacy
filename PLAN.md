@@ -1395,6 +1395,26 @@ up to twice over a day, see 14.5).
 
 Would show it wrong: a vector that fails, or no speed gain over 14.4.
 
+Result (2026-12-21, 25a2bf0; `bench/results/2026-12-21-wasm.json` at d9fac84): done.
+`WasmEmit/EmitL.lean` (`compileL`, `emit-wasm --locals`) keeps slot `k` of the block in local
+`5 + k`, loads the variables' slots in a prologue and stores them back in an epilogue; the
+arrays, their checks and the division guard are the first emitter's. `WasmProof/L/` proves it as
+the first (`emitL_correct`, `emitL_trace`, `emitL_ct`, `decode_encodeL`) and states the theorems
+of ML-KEM-512, -768 and -1024, X-Wing and FrodoKEM-640 for its modules, with the same
+hypotheses. The record: 751 public theorems on the three standard axioms, a cold build in 170 s
+(403 jobs), every check passing on both emitters' modules; the second emitter's modules of these
+five KEMs are 16 to 35% smaller. In V8 every vector passes for both (`2026-12-21-wasm-v8.json`,
+`2026-12-21-wasm-locals-v8.json`, 94036ba). Timed one after the other on an idle machine, with
+`2026-12-21-kem-ct-wasm.json` right after: the second emitter's modules take 0.71 to 0.73 times
+the first's time for ML-KEM-1024 (664.5, 740.5 and 818.0 µs per call), 0.75 to 0.86 for
+ML-KEM-512 and -768, and 0.49 to 0.54 for X-Wing; for ML-KEM-1024 that is 0.90 to 1.02 times the
+time of rustc's build of the crate and 7.6 to 10.2 times libcrux's.
+
+Next, each keeping the theorems: drop a store's branch to `unreachable` where `Fits/` proves
+every store of that program in range; pad each array so that the load's clamp is not needed;
+an analysis like `storesFit` for load indices, to drop the load's two `select`s; and arrays of
+narrower elements where the programs' values fit. None of these is measured in a record yet.
+
 ### 14.9 The semantics against V8
 
 The semantics is tested on the specification's tests only. Generate modules in the subset with
