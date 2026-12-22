@@ -5,8 +5,9 @@ Usage, from the repository root, on an idle machine:
 
     python3 spec/kem/rust/scripts/scan_record.py [--batch B] [--rounds R] [--threads T] [--record PATH]
 
-The example decapsulates B ciphertexts made for one receiver of ML-KEM-768, ML-KEM-1024 and X-Wing,
-split across 1 to T threads, and checks every result. The record gives, per KEM and thread count,
+The example decapsulates B ciphertexts made for one receiver of ML-KEM-768, ML-KEM-1024 and X-Wing
+on 1 to T threads, each taking the next ciphertext from a shared counter, with the decapsulation key
+and with a prepared key (PLAN 16.1), and checks every result. The record gives, per KEM and thread count,
 the median time of R scans of the batch and the decapsulations per second, and the speedup over one
 thread.
 """
@@ -55,12 +56,13 @@ def main():
         "machine": {"cpu": cpu, "nproc": os.cpu_count(), "load_before_timing": load_before, "load_after_timing": load_after},
         "versions": {"rustc": rustc},
         "method": {"batch": args.batch, "rounds": args.rounds, "max_threads": args.threads,
-                   "split": "contiguous chunks, std::thread::scope, threads started for each scan",
-                   "api": "the crate's decaps (input checks included), every result checked"},
+                   "split": "a shared counter, one ciphertext at a time; std::thread::scope, threads started for each scan",
+                   "api": "the crate's decaps (input checks included), and decaps_prepared on a key prepared once "
+                          "before the scans (its preparation not timed); every result checked"},
         "rows": rows,
         "stderr_tail": r.stderr[-1000:] if not ok else "",
-        "not_shown": ["prepared keys (PLAN 16.1), which change the time per decapsulation",
-                      "a thread pool kept across scans", "machines with more cores"],
+        "not_shown": ["the time to prepare the key", "a thread pool kept across scans",
+                      "machines with more cores", "how the machine's vCPUs map to physical cores"],
     }
     text = json.dumps(rec, indent=1)
     if args.record:

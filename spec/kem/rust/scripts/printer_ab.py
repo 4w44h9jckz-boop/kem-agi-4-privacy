@@ -5,12 +5,14 @@ Usage, from the repository root, on an idle machine:
 
     python3 spec/kem/rust/scripts/printer_ab.py BASE [--runs N] [--record PATH]
 
-It builds `examples/speed.rs` (feature `plain`) twice: once on the working tree, and once on a copy
-of the crate whose `src/gen/` is taken from commit BASE, everything else as in the working tree.
-The two builds share `target/`, so only the crate itself is compiled twice. It then runs the two
-binaries one after the other, N times each (default 5), and gives per operation the median over
-the runs of each binary's median, and the ratio of the working tree's to BASE's. libcrux runs in
-both binaries unchanged, so its ratio shows how much the machine moved between runs.
+It builds `examples/speed.rs` (feature `plain`) twice, from two copies of the crate: one with the
+working tree's `src/gen/`, one with BASE's, everything else as in the working tree. Each copy is a
+package of its own name, so that cargo keeps their builds apart while they share `target/` and the
+dependencies are compiled once; both are compiled again on every run, and the script stops if the
+two binaries are equal. It then runs the two one after the other, N times each (default 11), and
+gives per operation the median over the runs of each binary's median, and the ratio of the working
+tree's to BASE's. libcrux runs in both binaries unchanged, so its ratio shows how much the machine
+moved between runs.
 
 Use it for a change to the printer: BASE's `src/gen/` must define what the working tree's `lib.rs`
 calls. The copy is made under `target/printer-ab/` and removed at the end.
@@ -33,6 +35,27 @@ def git(*a):
     if r.returncode != 0:
         sys.exit(f"git {' '.join(a)} failed:\n{r.stderr}")
     return r.stdout
+
+
+def make_copy(name, gen):
+    """A copy of the crate as package `name` (library still `kem_ct`), with `gen` as src/gen/{file: bytes}.
+    Files are written afresh, so cargo sees them as newer than any earlier build."""
+    copy = WORK / name
+    copy.mkdir(parents=True)
+    toml = (CRATE / "Cargo.toml").read_text()
+    for a, b in [('name = "kem-ct"', f'name = "{name}"'), ('[lib]\n', '[lib]\nname = "kem_ct"\n')]:
+        if toml.count(a) != 1:
+            sys.exit(f"Cargo.toml: expected one {a!r}")
+        toml = toml.replace(a, b)
+    (copy / "Cargo.toml").write_text(toml)
+    # The lock file keeps every dependency at the working tree's version; cargo renames its root.
+    for f in ["build.rs", "Cargo.lock"]:
+        (copy / f).write_bytes((CRATE / f).read_bytes())
+    for d in ["src", "examples"]:
+        shutil.copytree(CRATE / d, copy / d, copy_function=shutil.copyfile)
+    for f, data in gen.items():
+        (copy / "src/gen" / f).write_bytes(data)
+    return copy
 
 
 def build(crate, out):
@@ -61,7 +84,7 @@ def gen_hashes(d):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("base")
-    ap.add_argument("--runs", type=int, default=5)
+    ap.add_argument("--runs", type=int, default=11)
     ap.add_argument("--record", default=None)
     args = ap.parse_args()
 
@@ -75,19 +98,17 @@ def main():
 
     if WORK.exists():
         shutil.rmtree(WORK)
-    copy = WORK / "crate"
-    copy.mkdir(parents=True)
-    for name in ["Cargo.toml", "Cargo.lock", "build.rs"]:
-        shutil.copy2(CRATE / name, copy / name)
-    for name in ["src", "examples"]:
-        shutil.copytree(CRATE / name, copy / name)
-    for f in base_files:
-        (copy / "src/gen" / pathlib.Path(f).name).write_bytes(
-            subprocess.run(["git", "show", f"{base}:{f}"], cwd=ROOT, capture_output=True, check=True).stdout)
-
-    bins = {"base": WORK / "speed-base", "head": WORK / "speed-head"}
-    sha = {"base": build(copy, bins["base"]), "head": build(CRATE, bins["head"])}
-    hashes = {"base": gen_hashes(copy / "src/gen"), "head": gen_hashes(CRATE / "src/gen")}
+    WORK.mkdir(parents=True)
+    gens = {"base": {pathlib.Path(f).name: subprocess.run(["git", "show", f"{base}:{f}"], cwd=ROOT,
+                                                          capture_output=True, check=True).stdout
+                     for f in base_files},
+            "head": {pathlib.Path(f).name: (ROOT / f).read_bytes() for f in head_files}}
+    copies = {k: make_copy(f"kem-ct-ab-{k}", gens[k]) for k in gens}
+    bins = {k: WORK / f"speed-{k}" for k in gens}
+    sha = {k: build(copies[k], bins[k]) for k in gens}
+    if sha["base"] == sha["head"]:
+        sys.exit("the two binaries are equal: the builds did not take the two src/gen/")
+    hashes = {k: gen_hashes(copies[k] / "src/gen") for k in gens}
 
     load_before = list(os.getloadavg())
     runs = {"base": [], "head": []}
@@ -112,9 +133,9 @@ def main():
         "base": base,
         "working_tree_changes_in_spec_kem_rust": dirty or None,
         "command": "python3 " + " ".join(sys.argv),
-        "what": "examples/speed.rs built on the working tree's src/gen and on BASE's src/gen (all else "
-                "as in the working tree), run alternately; per operation the median over the runs of "
-                "each run's median of 21 batches of 50 calls, in microseconds",
+        "what": "examples/speed.rs built from two copies of the crate, one with the working tree's src/gen "
+                "and one with BASE's (all else as in the working tree), run alternately; per operation the "
+                "median over the runs of each run's median of 21 batches of 50 calls, in microseconds",
         "runs": args.runs,
         "median_us": med,
         "head_over_base": ratio,

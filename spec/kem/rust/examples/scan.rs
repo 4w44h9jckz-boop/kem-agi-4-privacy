@@ -1,7 +1,10 @@
 //! A scan on several cores (PLAN 16.9): decapsulate a batch of ciphertexts with one receiver's
-//! key, split across T threads (`std::thread::scope`, contiguous chunks), for T from 1 to the
-//! number given, and report the throughput. Each announcement decapsulates on its own, so the
-//! threads share nothing but the read-only key and ciphertexts. Usage:
+//! key on T threads (`std::thread::scope`), for T from 1 to the number given, and report the
+//! throughput. Each thread takes the next ciphertext from a shared counter, so a slower core
+//! takes fewer. Each announcement decapsulates on its own, so the threads share nothing but the
+//! counter and the read-only key and ciphertexts. Each KEM runs twice: with `decaps` on the
+//! decapsulation key, and with `decaps_prepared` on a key prepared once before the scans
+//! (PLAN 16.1), whose preparation is not timed. Usage:
 //!
 //!     cargo run --release --example scan -- BATCH ROUNDS MAX_THREADS
 //!
@@ -10,6 +13,7 @@
 //! encapsulation returned. Prints one JSON line per KEM and thread count.
 
 use kem_ct::{mlkem1024, mlkem768, xwing};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Instant;
 
 fn scan<C: Sync, S: PartialEq + Sync + Send + Copy>(
@@ -20,12 +24,19 @@ fn scan<C: Sync, S: PartialEq + Sync + Send + Copy>(
     decaps: impl Fn(&C) -> S + Sync,
 ) {
     for threads in 1..=max_threads {
-        let chunk = cts.len().div_ceil(threads);
         let run = || {
+            let next = AtomicUsize::new(0);
             std::thread::scope(|sc| {
-                let hs: Vec<_> = cts
-                    .chunks(chunk)
-                    .map(|part| sc.spawn(|| part.iter().all(|(c, s)| decaps(c) == *s)))
+                let hs: Vec<_> = (0..threads)
+                    .map(|_| {
+                        sc.spawn(|| loop {
+                            let i = next.fetch_add(1, Ordering::Relaxed);
+                            let Some((c, s)) = cts.get(i) else { break true };
+                            if decaps(c) != *s {
+                                break false;
+                            }
+                        })
+                    })
                     .collect();
                 assert!(hs.into_iter().all(|h| h.join().unwrap()), "{name}: a decapsulation differs");
             })
@@ -73,6 +84,9 @@ fn main() {
                 })
                 .collect();
             scan(stringify!($m), &cts, rounds, max_threads, |c| $m::decaps(&dk, c).unwrap());
+            let key = $m::prepare(&dk).unwrap();
+            let name = concat!(stringify!($m), " prepared");
+            scan(name, &cts, rounds, max_threads, |c| $m::decaps_prepared(&key, c).unwrap());
         }};
     }
     mlkem!(mlkem768);
@@ -81,4 +95,6 @@ fn main() {
     let pk = xwing::public_key(&sk);
     let cts: Vec<_> = (0..batch).map(|i| xwing::encaps_derand(&pk, &seed(i, 5)).unwrap()).collect();
     scan("xwing", &cts, rounds, max_threads, |c| xwing::decaps(&sk, c).unwrap());
+    let key = xwing::prepare(&sk);
+    scan("xwing prepared", &cts, rounds, max_threads, |c| xwing::decaps_prepared(&key, c).unwrap());
 }
