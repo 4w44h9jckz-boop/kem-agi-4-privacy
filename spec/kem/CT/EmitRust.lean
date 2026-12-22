@@ -24,8 +24,10 @@ can fold it into addresses and drop bounds checks. `KemCheck/EmitRust.lean` prin
 this way only if `check` passes with that policy; otherwise nothing is printed. Values that a
 `declassify` publishes stay public, as in `check`.
 
-Arrays are `[u64]` slices, indexed with Rust's bounds checks: an index outside an array stops
-the program with a panic instead of reading or writing other memory. The checker has proved
+Parameter arrays are `[u64]` slices of a checked length, and temporary arrays are fixed-size
+`[u64; n]` arrays on the stack, so their lengths are constants the compiler can compare an index
+with. Both are indexed with Rust's bounds checks: an index outside an array stops the program
+with a panic instead of reading or writing other memory. The checker has proved
 every index public, so the check's branch depends only on public data. Indices are converted
 with `ix`, which maps a value too large for `usize` to `usize::MAX`, so on 32-bit targets an
 index cannot wrap into range.
@@ -127,9 +129,9 @@ def prelude : String :=
 
 /-- A Rust function `pub(crate) fn name(io₁: &mut [u64], ...)`, returning the final value of
 `ret` if given. `io` arrays are parameters and must have the sizes given (checked on entry);
-`tmp` arrays are allocated zeroed on entry (the interpreter starts from an empty state) and
-overwritten with zeros before return. Barriers go on what `p` leaves secret; the default, no
-variable or array public, puts one on every variable read and every operation. -/
+`tmp` arrays are fixed-size arrays on the stack, zeroed on entry (the interpreter starts from an
+empty state) and overwritten with zeros before return. Barriers go on what `p` leaves secret; the
+default, no variable or array public, puts one on every variable read and every operation. -/
 def function (name : String) (s : Stmt) (io tmp : List (Arr × Nat)) (ret : Option Var := none)
     (p : Policy := ⟨[], []⟩) : String :=
   let params := ", ".intercalate (io.map fun (a, _) => s!"{rArr a}: &mut [u64]")
@@ -137,7 +139,7 @@ def function (name : String) (s : Stmt) (io tmp : List (Arr × Nat)) (ret : Opti
     acc ++ s!"  assert_eq!({rArr a}.len(), {max n 1});\n") ""
   let decls := (dedup (vars s)).foldl (fun acc x => acc ++ s!"  let mut {rVar x}: u64 = 0;\n") ""
   let tmps := tmp.foldl (fun acc (a, n) =>
-    acc ++ s!"  let mut {rArr a}: Vec<u64> = vec![0u64; {max n 1}];\n") ""
+    acc ++ s!"  let mut {rArr a}: [u64; {max n 1}] = [0u64; {max n 1}];\n") ""
   let wipes := tmp.foldl (fun acc (a, _) => acc ++ s!"  wipe(&mut {rArr a});\n") ""
   let (sig, tail) := match ret with
     | some x => (" -> u64", s!"  {rVar x}\n")
