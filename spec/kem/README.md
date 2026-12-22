@@ -174,6 +174,26 @@ them hold for any prefix and any places with constant offsets, so X-Wing applies
 array names (`keyGenC`, `encapsC`, `decapsC`). Not covered: the C and Rust printers, FrodoKEM
 with AES (its matrix `A` comes from AES-128, which has no proof here), and the other families.
 
+Prepared keys. A receiver that decapsulates many ciphertexts with one key can sample `Â` once
+per key, and for X-Wing expand the seed once. `MLKEM.prepareProg p` samples `Â` in NTT form from
+the `ρ` of the encapsulation key, and `MLKEM.decapsPreparedProg p` runs decapsulation's steps
+with `Â` read from its input (`KemImpl/MLKEMPrepared.lean`). `XWing.prepareProg` runs X-Wing's
+seed expansion and samples `Â`, and `XWing.decapsPreparedProg` skips both
+(`KemImpl/XWingPrepared.lean`). `progMLKEMPrepared p` and `progXWingPrepared` are the `DetKEM`s
+whose decapsulation runs the prepare program and then the prepared one on the arrays it wrote
+(`carryArrs`). `KemImpl.Correct.mlkem_prepared_refines` (ML-KEM-512, -768, -1024) and
+`KemImpl.Correct.xwing_prepared_refines` (`KemImpl/Correct/Prepared.lean`) say that they refine
+`MLKEM.det p` and `XWing.det` on the domains of `mlkem_refines` and `xwing_refines`, with no other
+condition, through `RefinesOn.trans` with those two theorems; they rest on Lean's three standard
+axioms. Each new program has its constant-time theorem (`mlkem768_prepare_ct`,
+`mlkem768_decaps_prepared_ct`, `xwing_prepare_ct`, `xwing_decaps_prepared_ct` and the others for
+ML-KEM-512 and -1024), and `Checks/Statements.lean` pins all of these statements. In the Rust
+crate the programs are `prepare` and `decaps_prepared`, and FIPS 203's hash check on the
+decapsulation key runs once per key, in `prepare`, as Section 7.3 allows. ML-KEM-768's
+`decaps_prepared` runs 0.84 million instructions per call against 3.07 million for `decaps`, and
+X-Wing's 3.40 million against 10.77 million (`bench/results/2026-12-22-kem-ct-profile.json`,
+`rust/README.md`, "Prepared keys").
+
 Of the input checks, `ekCheckProg p` reads an encapsulation key of `384k + 32` bytes and
 `dkCheckProg p` a decapsulation key of `768k + 96` bytes; each sets the variable `Mok`. A
 program's lengths are fixed when it is built, so the type checks on the lengths are the
@@ -354,8 +374,9 @@ The barrier printing must pass: the record's check fails on any memcheck report 
 
 ### Rust
 
-`emit-rust` prints ML-KEM-768, ML-KEM-1024 and X-Wing (key generation, the key checks,
-encapsulation and decapsulation) and the sampler as Rust in `rust/src/gen/`, with a value
+`emit-rust` prints ML-KEM-512, ML-KEM-768, ML-KEM-1024 and X-Wing (key generation, the key
+checks, encapsulation, decapsulation, and decapsulation on a prepared key) and the sampler as Rust
+in `rust/src/gen/`, with a value
 barrier on every operation on a value computed from a secret input, the receiver's key and the
 ciphertext included, and `check.py` fails if those files are stale. `rust/` is the crate around
 them, which the wallet's suites `0x01` and `0x03` run. `rust/record.py` runs its tests: against the

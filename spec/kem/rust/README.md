@@ -1,7 +1,7 @@
 # kem-ct: ML-KEM and X-Wing printed from the Lean programs
 
-ML-KEM-768 and ML-KEM-1024 (FIPS 203) and X-Wing (draft-connolly-cfrg-xwing-kem-06), as Rust
-that `lake exe emit-rust` (`CT/EmitRust.lean`) prints from the constant-time programs in
+ML-KEM-512, ML-KEM-768 and ML-KEM-1024 (FIPS 203) and X-Wing (draft-connolly-cfrg-xwing-kem-06),
+as Rust that `lake exe emit-rust` (`CT/EmitRust.lean`) prints from the constant-time programs in
 `spec/kem/KemImpl`. The wallet's suites `0x01` and `0x03` run it (`wallet/src/suites/`).
 
 Lean proves that the programs' traces depend only on their public inputs and on the values they
@@ -9,7 +9,11 @@ publish on purpose, and that the programs return what the Lean specifications re
 input where each matrix entry samples within 1,029 SHAKE128 blocks ("What is proved, and of
 what"). The Rust itself is tested: `python3 spec/kem/rust/record.py <vector root>` runs the
 tests ("Tests") and writes a record; the latest is `bench/results/2026-12-15-kem-ct-rust.json`,
-at `c722a44`, and the generated files have not changed since.
+at `c722a44`. Since then `0b1a27d` added ML-KEM-512 and the prepared keys ("Prepared keys") to
+the generated files, after the functions that were there, whose text did not change. That record
+has not been run again. On the new files, `cargo test --release` with the vectors, the test of the
+build without barriers and memcheck with its two controls passed when run by hand ("Prepared
+keys"); the WebAssembly tests, memcheck on the build without barriers and the timings were not run.
 
 Nobody outside this repository has reviewed it. Do not use it with real keys before someone has.
 
@@ -62,15 +66,91 @@ internal buffers are overwritten with volatile writes before each function retur
 
 ## API
 
-`mlkem768` and `mlkem1024`: `keygen_derand(d, z)`, `check_encapsulation_key`,
+`mlkem512`, `mlkem768` and `mlkem1024`: `keygen_derand(d, z)`, `check_encapsulation_key`,
 `check_decapsulation_key`, `encaps_derand(ek, m)` (checks `ek` first), `decaps(dk, c)` (checks the
 lengths and `dk`'s hash first; a ciphertext that does not re-encrypt gives the implicit-rejection
-key). `xwing`: `public_key(seed)`, `check_encapsulation_key` (FIPS 203's modulus check on the
-ML-KEM part, which draft-06 section 4 requires), `encaps_derand(pk, eseed)` (checks `pk` first),
-`decaps(seed, ct)`. X-Wing's checks stop there, as draft-06's do: a low-order X25519 key or
-ciphertext is not refused, and the wallet's suite refuses both around the crate.
+key), `prepare(dk)` and `decaps_prepared(&key, c)` ("Prepared keys"). `xwing`:
+`public_key(seed)`, `check_encapsulation_key` (FIPS 203's modulus check on the ML-KEM part, which
+draft-06 section 4 requires), `encaps_derand(pk, eseed)` (checks `pk` first), `decaps(seed, ct)`,
+`prepare(seed)` and `decaps_prepared(&key, ct)`. X-Wing's checks stop there, as draft-06's do: a
+low-order X25519 key or ciphertext is not refused, and the wallet's suite refuses both around the
+crate.
 
 The randomness is an argument; the caller draws it from a cryptographic generator.
+
+## Prepared keys
+
+A receiver that decapsulates many ciphertexts with one key, such as a wallet scanning for its
+payments, can do part of the work once per key. `prepare` returns a `PreparedKey`, and
+`decaps_prepared(&key, ct)` returns what `decaps` returns for that key and ciphertext.
+
+- ML-KEM (`mlkem512`, `mlkem768`, `mlkem1024`): `prepare(dk)` runs `check_decapsulation_key`,
+  then samples the matrix `Â` in NTT form from the `ρ` of the encapsulation key that `dk` holds.
+  The prepared key holds `dk`, that encapsulation key and `Â`. `decaps_prepared` runs
+  decapsulation's steps with `Â` read from the key.
+- X-Wing: `prepare(seed)` expands the seed as `decaps` does and samples ML-KEM-768's `Â`. The
+  prepared key holds the ML-KEM-768 encapsulation and decapsulation keys, the X25519 secret and
+  public keys, and `Â`. `decaps_prepared` skips the expansion and the sampling.
+
+A `PreparedKey` has no encoding and is not `Clone`, and its buffers are overwritten when it is
+dropped. `decaps_prepared` takes the key by shared reference, so one key can serve several
+threads. The printed function takes every array mutably, though it writes only the shared
+secret, so each call copies the key's buffers and overwrites the copies before it returns.
+
+FIPS 203's hash check on the decapsulation key runs once per key, in `prepare`;
+`decaps_prepared` does not repeat it. Section 7.3 allows this: "checking of the decapsulation key
+need not be performed by the decapsulating party, nor with every execution of ML-KEM.Decaps.
+Instead, assurance that this check has been performed can be acquired through other means". The
+same section keeps the ciphertext check on every call ("Ciphertext checking shall be performed with
+every execution of ML-KEM.Decaps"), so `decaps_prepared` refuses a ciphertext of the wrong length
+as `decaps` does. An ML-KEM `PreparedKey` exists only if its key passed the check.
+
+The Lean programs are `KemImpl.MLKEM.prepareProg` and `decapsPreparedProg`
+(`KemImpl/MLKEMPrepared.lean`) and `KemImpl.XWing.prepareProg` and `decapsPreparedProg`
+(`KemImpl/XWingPrepared.lean`). Lean proves of them:
+- `mlkem512_prepare_ct`, `mlkem768_prepare_ct`, `mlkem1024_prepare_ct`,
+  `mlkem512_decaps_prepared_ct`, `mlkem768_decaps_prepared_ct`, `mlkem1024_decaps_prepared_ct`,
+  `xwing_prepare_ct` and `xwing_decaps_prepared_ct`: each is constant time. For ML-KEM, `ek`,
+  the ciphertext and `Â` are public, as `ek` and the ciphertext are for `decaps`. For X-Wing only
+  the ciphertext is public; `prepare` publishes, per entry of `Â`, whether five SHAKE128 blocks
+  were too few, as key generation does, so its theorem has the `Related` form of
+  `xwing_keygen_ct`.
+- `KemImpl.Correct.mlkem_prepared_refines` (ML-KEM-512, -768, -1024) and
+  `KemImpl.Correct.xwing_prepared_refines` (`KemImpl/Correct/Prepared.lean`): the KEM whose
+  decapsulation runs the prepare program and then the prepared decapsulation on its outputs
+  (`progMLKEMPrepared p`, `progXWingPrepared`) refines `MLKEM.det p` and `XWing.det` on the
+  domains of `mlkem_refines` and `xwing_refines`, with no other condition. Each is
+  `RefinesOn.trans` of `mlkem_prepared_refines_prog` or `xwing_prepared_refines_prog` (it
+  refines `progMLKEM p` or `progXWing`) and `mlkem_refines` or `xwing_refines`. They rest on
+  Lean's three standard axioms.
+
+The theorems are about one call. The crate runs `prepare` once and gives each call a copy of
+the same buffers, which is the computation of the theorem on every call. The printer and the
+Rust are tested, as for the other functions. The interpreter cases include `prepare` and
+`decaps_prepared` for each KEM, every decapsulation of the vector tests and of the
+rounds against libcrux also runs on a prepared key (random and changed ciphertexts and wrong
+lengths included; for X-Wing against the crate's `decaps`, which the round compares with
+libcrux-kem), and memcheck runs `prepare` on an undefined key and `decaps_prepared` with every
+byte of the prepared key undefined, `ek` and `Â` included.
+
+Instructions per call, in millions (`bench/results/2026-12-22-kem-ct-profile.json`, commit
+`0b1a27d`, callgrind as in "Where the time goes"):
+
+| | `decaps` | `prepare` | `decaps_prepared` | `decaps_prepared` / `decaps` | without barriers | libcrux `decaps` |
+|---|---:|---:|---:|---:|---:|---:|
+| ML-KEM-512 | 1.70 | 1.10 | 0.61 | 0.36 | 0.32 | 0.16 |
+| ML-KEM-768 | 3.07 | 2.40 | 0.84 | 0.27 | 0.24 | 0.22 |
+| ML-KEM-1024 | 5.30 | 4.19 | 1.10 | 0.21 | 0.19 | 0.33 |
+| X-Wing | 10.77 | 7.53 | 3.40 | 0.32 | 0.32 | 1.50 |
+
+The "without barriers" column is the same ratio for the build without barriers. For one
+ciphertext, `prepare` and `decaps_prepared` together take 0.998 to 1.054 times the instructions
+of `decaps`, so a prepared key saves from the second ciphertext on. What is left of ML-KEM-768's
+decapsulation is mostly the NTTs (0.30 million) and G, H and J (0.20 million). X-Wing's is mostly
+its X25519 call (2.52 million). The copies of the key show in the C library (copies and
+allocation), which runs 125,534 instructions of ML-KEM-768's `decaps_prepared` against 107,465 of
+`decaps`. `decaps_prepared` still takes 3.8 times the instructions of libcrux's `decaps` for
+ML-KEM-768, and 2.3 times for X-Wing.
 
 ## Tests
 
@@ -80,15 +160,15 @@ The randomness is an argument; the caller draws it from a cryptographic generato
 python3 spec/kem/rust/record.py <vector root>
 ```
 
-- `cargo test --release`: the printed functions against the Lean interpreter's outputs on 22
+- `cargo test --release`: the printed functions against the Lean interpreter's outputs on 42
   cases (`tests/data/interpreter.txt`), the sampler's rare branch, and with `KEM_VECTORS` set,
   liboqs 0.16.0's vectors, NIST's ACVP keyGen and encapDecap sets (key checks included) and
-  draft-06's X-Wing vectors (`tests/vectors.rs`). `tests/differential.rs` runs `KEM_DIFF_N`
-  random rounds per KEM against libcrux-ml-kem 0.0.12 and libcrux-kem 0.0.11, tampered
-  ciphertexts and bad keys included
-- `examples/memcheck.rs` under valgrind's memcheck, with the secret inputs and the receiver's
-  public key marked undefined: memcheck must report nothing, and must report each of two
-  controls, a secret index and a secret branch
+  draft-06's X-Wing vectors (`tests/vectors.rs`), each decapsulation also on a prepared key.
+  `tests/differential.rs` runs `KEM_DIFF_N` random rounds per KEM against libcrux-ml-kem 0.0.12
+  and libcrux-kem 0.0.11, tampered ciphertexts and bad keys included
+- `examples/memcheck.rs` under valgrind's memcheck, with the secret inputs, the receiver's
+  public key and the prepared keys marked undefined: memcheck must report nothing, and must
+  report each of two controls, a secret index and a secret branch
 - the same tests built for wasm32-wasip1 and run in Node's WASI (`scripts/wasi-run.mjs`)
 - `examples/speed.rs`, against libcrux
 - with `--features plain`, the same programs without value barriers: the same bytes, memcheck's
