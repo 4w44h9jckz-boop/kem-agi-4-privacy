@@ -31,6 +31,7 @@ import KemImpl.Correct.MLKEMChecks
 import KemImpl.Correct.MLKEMDecaps
 import KemImpl.Correct.MLKEMEncaps
 import KemImpl.Correct.MLKEMKeyGen
+import KemImpl.Correct.MLKEMPrepared
 import KemImpl.Correct.MLKEMRefine
 import KemImpl.Correct.Main
 import KemImpl.Correct.PolyCalls
@@ -39,6 +40,7 @@ import KemImpl.Correct.PolyDot
 import KemImpl.Correct.PolyInvNtt
 import KemImpl.Correct.PolyMap
 import KemImpl.Correct.PolyNtt
+import KemImpl.Correct.Prepared
 import KemImpl.Correct.Refine
 import KemImpl.Correct.Sponge
 import KemImpl.Correct.SpongeBytes
@@ -78,6 +80,7 @@ import KemImpl.MLKEM.Hash
 import KemImpl.MLKEM.KPKE
 import KemImpl.MLKEM.Poly
 import KemImpl.MLKEM.Sample
+import KemImpl.MLKEMPrepared
 import KemImpl.McEliece
 import KemImpl.McEliece.ControlBits
 import KemImpl.McEliece.Decap
@@ -96,6 +99,7 @@ import KemImpl.X25519.MulProof
 import KemImpl.X25519.Proofs
 import KemImpl.X25519.SqProof
 import KemImpl.XWing
+import KemImpl.XWingPrepared
 import KemSpec.BIKE
 import KemSpec.Bytes
 import KemSpec.Frodo
