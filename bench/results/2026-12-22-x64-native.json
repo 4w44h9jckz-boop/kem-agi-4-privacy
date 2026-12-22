@@ -1,0 +1,575 @@
+{
+  "retrieved": "2026-12-22T10:13:39.229852+00:00",
+  "commit": "24934bc18f1469d7240ad49190204409999fadb2",
+  "command": "python3 spec/x86/native.py /tmp/claude-0/-home-user-kem-agi-4-privacy/58897219-6f24-5d93-b3da-d72f63eeeb22/scratchpad/x64-rec-2 /tmp/claude-0/-home-user-kem-agi-4-privacy/58897219-6f24-5d93-b3da-d72f63eeeb22/scratchpad/vectors --rust",
+  "what": "the x86-64 code spec/x86 emits for ML-KEM-768, ML-KEM-1024 and X-Wing, linked with a start-up stub and run natively on liboqs 0.16.0's, NIST ACVP's and X-Wing draft-06's vectors; time per call, and the Rust crate's on the same machine",
+  "pass": true,
+  "checks": [
+    {
+      "check": "mlkem1024_decaps: every vector gives the expected outputs natively",
+      "pass": true,
+      "detail": "16 of 16"
+    },
+    {
+      "check": "mlkem1024_encaps: every vector gives the expected outputs natively",
+      "pass": true,
+      "detail": "28 of 28"
+    },
+    {
+      "check": "mlkem1024_keygen: every vector gives the expected outputs natively",
+      "pass": true,
+      "detail": "28 of 28"
+    },
+    {
+      "check": "mlkem768_decaps: every vector gives the expected outputs natively",
+      "pass": true,
+      "detail": "16 of 16"
+    },
+    {
+      "check": "mlkem768_encaps: every vector gives the expected outputs natively",
+      "pass": true,
+      "detail": "28 of 28"
+    },
+    {
+      "check": "mlkem768_keygen: every vector gives the expected outputs natively",
+      "pass": true,
+      "detail": "28 of 28"
+    },
+    {
+      "check": "xwing_decaps: every vector gives the expected outputs natively",
+      "pass": true,
+      "detail": "3 of 3"
+    },
+    {
+      "check": "xwing_encaps: every vector gives the expected outputs natively",
+      "pass": true,
+      "detail": "3 of 3"
+    },
+    {
+      "check": "xwing_keygen: every vector gives the expected outputs natively",
+      "pass": true,
+      "detail": "3 of 3"
+    },
+    {
+      "check": "every program emit-x64 ran under the interpreter ends natively with the interpreter's variables and arrays",
+      "pass": true,
+      "detail": "43 of 43"
+    },
+    {
+      "check": "a store past an array's capacity stops the process at ud2 (SIGILL)",
+      "pass": true,
+      "detail": "exit -4"
+    },
+    {
+      "check": "spec/kem/rust's speed example builds for this machine",
+      "pass": true
+    },
+    {
+      "check": "the speed example runs",
+      "pass": true
+    }
+  ],
+  "vectors_sha3_256": {
+    "acvp/encapDecap.internalProjection.json": "858ee96d0ae6ae320995ad776bd8f3f9bdaceaa84fbbc4558cdbe199460569f4",
+    "acvp/keyGen.internalProjection.json": "17590953e438c7c6c029b1469d76b92cdb30081a7d5deaed8d90e6bb828db387",
+    "out/ML-KEM-1024.json": "970f6c9b403ef556efd235d4f5c4052014483746290d5268e427a23dafaf3e55",
+    "out/ML-KEM-768.json": "3725bd8255b60ce572dc06a76d76aa6b25febccb40a6da966c62c4ec4a3a0399",
+    "xwing-draft06.json": "7b118aaa6d36ef3599665286ca8c49db5fe1c0c967349abeca19e78999bc5c48"
+  },
+  "code_sha3_256": {
+    "mlkem1024_decaps": "682ffc1282c07cc36447583f93f9115c43b9a4c43aecf4b65146ae27b6bb0ed1",
+    "mlkem1024_encaps": "34258b67129224bb9eb43f16eade033eff2a0429f9e94f07a79dd51251657bfc",
+    "mlkem1024_keygen": "54b6c97157d2de33e826e09cf24f8593deacc4a835e8e4d222027fb08de6793f",
+    "mlkem768_decaps": "52f6ba9df2c91ad5fa0f5db22134bf69ddde2ee07d2b5a64955548bcd0a48aa7",
+    "mlkem768_encaps": "9aa2485e695c1cae9641ba4127f0fba9a2bb704292629a776089269b76e1c819",
+    "mlkem768_keygen": "27f150bcdeeca16f7b967a13208142fbd25f55bd0135153e62b6c5b414a8bb96",
+    "xwing_decaps": "03f1993042f6839d0e3a40a4e28fb7484890228bf708a6d1e063392e7c55738f",
+    "xwing_encaps": "6fdbbd1cae7bd6880a5b5495740cea1554778d560eb86e4b6253ff3783991617",
+    "xwing_keygen": "95e6f90d75193906a843ffd323c01e0d1c7b4c85a53af9a0991ac2b9cb55a0b6"
+  },
+  "stub_sha3_256": "41eddf002216139452eb28fafc40d6674d0674927775314e52aa538bfeaef896",
+  "versions": {
+    "llvm-mc": "Ubuntu LLVM version 18.1.3",
+    "ld.lld": "Ubuntu LLD 18.1.3 (compatible with GNU linkers)",
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)"
+  },
+  "machine": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "nproc": 4,
+    "load_before_timing": [
+      1.0732421875,
+      1.01611328125,
+      1.0048828125
+    ]
+  },
+  "vectors_per_program": {
+    "mlkem1024_decaps": 16,
+    "mlkem1024_encaps": 28,
+    "mlkem1024_keygen": 28,
+    "mlkem768_decaps": 16,
+    "mlkem768_encaps": 28,
+    "mlkem768_keygen": 28,
+    "xwing_decaps": 3,
+    "xwing_encaps": 3,
+    "xwing_keygen": 3
+  },
+  "programs_against_interpreter": {
+    "same": [
+      "bike_l1_decaps",
+      "bike_l1_encaps",
+      "bike_l1_keygen",
+      "csidh512_keygen",
+      "frodo640shake_decaps",
+      "frodo640shake_encaps",
+      "frodo640shake_keygen",
+      "hqc1_decaps",
+      "hqc1_encaps",
+      "hqc1_keygen",
+      "kopis768_decaps",
+      "kopis768_encaps",
+      "kopis768_keygen",
+      "mceliece348864_decaps",
+      "mceliece348864_encaps",
+      "mceliece348864_keygen",
+      "mlkem1024_decaps",
+      "mlkem1024_encaps",
+      "mlkem1024_keygen",
+      "mlkem768_decaps",
+      "mlkem768_encaps",
+      "mlkem768_keygen",
+      "neg_secret_branch",
+      "neg_secret_index",
+      "ntru_hps2048509_decaps",
+      "ntru_hps2048509_encaps",
+      "ntru_hps2048509_keygen",
+      "sha3_512_200",
+      "shake128_34_840",
+      "shake256_100_200",
+      "sntrup761_decaps",
+      "sntrup761_encaps",
+      "sntrup761_keygen",
+      "test_consts",
+      "test_deep11",
+      "test_far",
+      "test_flow",
+      "test_ops",
+      "test_zero",
+      "x25519",
+      "xwing_decaps",
+      "xwing_encaps",
+      "xwing_keygen"
+    ],
+    "different": {}
+  },
+  "us_per_call": {
+    "mlkem1024_decaps": 1143.7,
+    "mlkem1024_encaps": 1084.9,
+    "mlkem1024_keygen": 1069.0,
+    "mlkem768_decaps": 681.4,
+    "mlkem768_encaps": 640.7,
+    "mlkem768_keygen": 621.5,
+    "xwing_decaps": 2419.2,
+    "xwing_encaps": 1575.6,
+    "xwing_keygen": 1087.3
+  },
+  "iterations": 100,
+  "repetitions": 5,
+  "rust_speed_us": {
+    "mlkem768 keygen, this crate": 129.6,
+    "mlkem768 keygen, libcrux": 24.8,
+    "mlkem768 encaps, this crate": 135.3,
+    "mlkem768 encaps, libcrux": 22.7,
+    "mlkem768 decaps, this crate": 159.5,
+    "mlkem768 decaps, libcrux": 23.3,
+    "mlkem1024 keygen, this crate": 216.6,
+    "mlkem1024 keygen, libcrux": 32.7,
+    "mlkem1024 encaps, this crate": 236.6,
+    "mlkem1024 encaps, libcrux": 30.8,
+    "mlkem1024 decaps, this crate": 254.4,
+    "mlkem1024 decaps, libcrux": 33.0,
+    "xwing keygen, this crate": 359.0,
+    "xwing keygen, libcrux": 61.1,
+    "xwing encaps, this crate": 576.1,
+    "xwing encaps, libcrux": 99.6,
+    "xwing decaps, this crate": 712.5,
+    "xwing decaps, libcrux": 123.4
+  },
+  "emitted_over_rust": {
+    "mlkem1024_decaps": 4.5,
+    "mlkem1024_encaps": 4.59,
+    "mlkem1024_keygen": 4.94,
+    "mlkem768_decaps": 4.27,
+    "mlkem768_encaps": 4.74,
+    "mlkem768_keygen": 4.8,
+    "xwing_decaps": 3.4,
+    "xwing_encaps": 2.73,
+    "xwing_keygen": 3.03
+  },
+  "worktree_dirty": false,
+  "commands": [
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /tmp/x64-native-22yi9f38/mlkem1024_decaps.s -o /tmp/x64-native-22yi9f38/mlkem1024_decaps.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/x64-native-22yi9f38/mlkem1024_decaps.o -o /tmp/x64-native-22yi9f38/mlkem1024_decaps",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /tmp/x64-native-22yi9f38/mlkem1024_encaps.s -o /tmp/x64-native-22yi9f38/mlkem1024_encaps.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/x64-native-22yi9f38/mlkem1024_encaps.o -o /tmp/x64-native-22yi9f38/mlkem1024_encaps",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /tmp/x64-native-22yi9f38/mlkem1024_keygen.s -o /tmp/x64-native-22yi9f38/mlkem1024_keygen.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/x64-native-22yi9f38/mlkem1024_keygen.o -o /tmp/x64-native-22yi9f38/mlkem1024_keygen",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /tmp/x64-native-22yi9f38/mlkem768_decaps.s -o /tmp/x64-native-22yi9f38/mlkem768_decaps.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/x64-native-22yi9f38/mlkem768_decaps.o -o /tmp/x64-native-22yi9f38/mlkem768_decaps",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /tmp/x64-native-22yi9f38/mlkem768_encaps.s -o /tmp/x64-native-22yi9f38/mlkem768_encaps.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/x64-native-22yi9f38/mlkem768_encaps.o -o /tmp/x64-native-22yi9f38/mlkem768_encaps",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /tmp/x64-native-22yi9f38/mlkem768_keygen.s -o /tmp/x64-native-22yi9f38/mlkem768_keygen.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/x64-native-22yi9f38/mlkem768_keygen.o -o /tmp/x64-native-22yi9f38/mlkem768_keygen",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /tmp/x64-native-22yi9f38/xwing_decaps.s -o /tmp/x64-native-22yi9f38/xwing_decaps.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/x64-native-22yi9f38/xwing_decaps.o -o /tmp/x64-native-22yi9f38/xwing_decaps",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /tmp/x64-native-22yi9f38/xwing_encaps.s -o /tmp/x64-native-22yi9f38/xwing_encaps.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/x64-native-22yi9f38/xwing_encaps.o -o /tmp/x64-native-22yi9f38/xwing_encaps",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /tmp/x64-native-22yi9f38/xwing_keygen.s -o /tmp/x64-native-22yi9f38/xwing_keygen.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/x64-native-22yi9f38/xwing_keygen.o -o /tmp/x64-native-22yi9f38/xwing_keygen",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /tmp/x64-native-22yi9f38/bike_l1_decaps.s -o /tmp/x64-native-22yi9f38/bike_l1_decaps.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/x64-native-22yi9f38/bike_l1_decaps.o -o /tmp/x64-native-22yi9f38/bike_l1_decaps",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /tmp/x64-native-22yi9f38/bike_l1_encaps.s -o /tmp/x64-native-22yi9f38/bike_l1_encaps.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/x64-native-22yi9f38/bike_l1_encaps.o -o /tmp/x64-native-22yi9f38/bike_l1_encaps",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /tmp/x64-native-22yi9f38/bike_l1_keygen.s -o /tmp/x64-native-22yi9f38/bike_l1_keygen.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/x64-native-22yi9f38/bike_l1_keygen.o -o /tmp/x64-native-22yi9f38/bike_l1_keygen",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /tmp/x64-native-22yi9f38/csidh512_keygen.s -o /tmp/x64-native-22yi9f38/csidh512_keygen.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/x64-native-22yi9f38/csidh512_keygen.o -o /tmp/x64-native-22yi9f38/csidh512_keygen",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /tmp/x64-native-22yi9f38/frodo640shake_decaps.s -o /tmp/x64-native-22yi9f38/frodo640shake_decaps.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/x64-native-22yi9f38/frodo640shake_decaps.o -o /tmp/x64-native-22yi9f38/frodo640shake_decaps",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /tmp/x64-native-22yi9f38/frodo640shake_encaps.s -o /tmp/x64-native-22yi9f38/frodo640shake_encaps.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/x64-native-22yi9f38/frodo640shake_encaps.o -o /tmp/x64-native-22yi9f38/frodo640shake_encaps",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /tmp/x64-native-22yi9f38/frodo640shake_keygen.s -o /tmp/x64-native-22yi9f38/frodo640shake_keygen.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/x64-native-22yi9f38/frodo640shake_keygen.o -o /tmp/x64-native-22yi9f38/frodo640shake_keygen",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /tmp/x64-native-22yi9f38/hqc1_decaps.s -o /tmp/x64-native-22yi9f38/hqc1_decaps.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/x64-native-22yi9f38/hqc1_decaps.o -o /tmp/x64-native-22yi9f38/hqc1_decaps",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /tmp/x64-native-22yi9f38/hqc1_encaps.s -o /tmp/x64-native-22yi9f38/hqc1_encaps.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/x64-native-22yi9f38/hqc1_encaps.o -o /tmp/x64-native-22yi9f38/hqc1_encaps",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /tmp/x64-native-22yi9f38/hqc1_keygen.s -o /tmp/x64-native-22yi9f38/hqc1_keygen.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/x64-native-22yi9f38/hqc1_keygen.o -o /tmp/x64-native-22yi9f38/hqc1_keygen",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /tmp/x64-native-22yi9f38/kopis768_decaps.s -o /tmp/x64-native-22yi9f38/kopis768_decaps.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/x64-native-22yi9f38/kopis768_decaps.o -o /tmp/x64-native-22yi9f38/kopis768_decaps",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /tmp/x64-native-22yi9f38/kopis768_encaps.s -o /tmp/x64-native-22yi9f38/kopis768_encaps.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/x64-native-22yi9f38/kopis768_encaps.o -o /tmp/x64-native-22yi9f38/kopis768_encaps",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /tmp/x64-native-22yi9f38/kopis768_keygen.s -o /tmp/x64-native-22yi9f38/kopis768_keygen.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/x64-native-22yi9f38/kopis768_keygen.o -o /tmp/x64-native-22yi9f38/kopis768_keygen",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /tmp/x64-native-22yi9f38/mceliece348864_decaps.s -o /tmp/x64-native-22yi9f38/mceliece348864_decaps.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/x64-native-22yi9f38/mceliece348864_decaps.o -o /tmp/x64-native-22yi9f38/mceliece348864_decaps",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /tmp/x64-native-22yi9f38/mceliece348864_encaps.s -o /tmp/x64-native-22yi9f38/mceliece348864_encaps.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/x64-native-22yi9f38/mceliece348864_encaps.o -o /tmp/x64-native-22yi9f38/mceliece348864_encaps",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /tmp/x64-native-22yi9f38/mceliece348864_keygen.s -o /tmp/x64-native-22yi9f38/mceliece348864_keygen.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/x64-native-22yi9f38/mceliece348864_keygen.o -o /tmp/x64-native-22yi9f38/mceliece348864_keygen",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /tmp/x64-native-22yi9f38/neg_secret_branch.s -o /tmp/x64-native-22yi9f38/neg_secret_branch.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/x64-native-22yi9f38/neg_secret_branch.o -o /tmp/x64-native-22yi9f38/neg_secret_branch",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /tmp/x64-native-22yi9f38/neg_secret_index.s -o /tmp/x64-native-22yi9f38/neg_secret_index.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/x64-native-22yi9f38/neg_secret_index.o -o /tmp/x64-native-22yi9f38/neg_secret_index",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /tmp/x64-native-22yi9f38/ntru_hps2048509_decaps.s -o /tmp/x64-native-22yi9f38/ntru_hps2048509_decaps.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/x64-native-22yi9f38/ntru_hps2048509_decaps.o -o /tmp/x64-native-22yi9f38/ntru_hps2048509_decaps",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /tmp/x64-native-22yi9f38/ntru_hps2048509_encaps.s -o /tmp/x64-native-22yi9f38/ntru_hps2048509_encaps.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/x64-native-22yi9f38/ntru_hps2048509_encaps.o -o /tmp/x64-native-22yi9f38/ntru_hps2048509_encaps",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /tmp/x64-native-22yi9f38/ntru_hps2048509_keygen.s -o /tmp/x64-native-22yi9f38/ntru_hps2048509_keygen.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/x64-native-22yi9f38/ntru_hps2048509_keygen.o -o /tmp/x64-native-22yi9f38/ntru_hps2048509_keygen",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /tmp/x64-native-22yi9f38/sha3_512_200.s -o /tmp/x64-native-22yi9f38/sha3_512_200.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/x64-native-22yi9f38/sha3_512_200.o -o /tmp/x64-native-22yi9f38/sha3_512_200",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /tmp/x64-native-22yi9f38/shake128_34_840.s -o /tmp/x64-native-22yi9f38/shake128_34_840.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/x64-native-22yi9f38/shake128_34_840.o -o /tmp/x64-native-22yi9f38/shake128_34_840",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /tmp/x64-native-22yi9f38/shake256_100_200.s -o /tmp/x64-native-22yi9f38/shake256_100_200.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/x64-native-22yi9f38/shake256_100_200.o -o /tmp/x64-native-22yi9f38/shake256_100_200",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /tmp/x64-native-22yi9f38/sntrup761_decaps.s -o /tmp/x64-native-22yi9f38/sntrup761_decaps.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/x64-native-22yi9f38/sntrup761_decaps.o -o /tmp/x64-native-22yi9f38/sntrup761_decaps",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /tmp/x64-native-22yi9f38/sntrup761_encaps.s -o /tmp/x64-native-22yi9f38/sntrup761_encaps.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/x64-native-22yi9f38/sntrup761_encaps.o -o /tmp/x64-native-22yi9f38/sntrup761_encaps",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /tmp/x64-native-22yi9f38/sntrup761_keygen.s -o /tmp/x64-native-22yi9f38/sntrup761_keygen.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/x64-native-22yi9f38/sntrup761_keygen.o -o /tmp/x64-native-22yi9f38/sntrup761_keygen",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /tmp/x64-native-22yi9f38/test_consts.s -o /tmp/x64-native-22yi9f38/test_consts.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/x64-native-22yi9f38/test_consts.o -o /tmp/x64-native-22yi9f38/test_consts",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /tmp/x64-native-22yi9f38/test_deep11.s -o /tmp/x64-native-22yi9f38/test_deep11.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/x64-native-22yi9f38/test_deep11.o -o /tmp/x64-native-22yi9f38/test_deep11",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /tmp/x64-native-22yi9f38/test_far.s -o /tmp/x64-native-22yi9f38/test_far.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/x64-native-22yi9f38/test_far.o -o /tmp/x64-native-22yi9f38/test_far",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /tmp/x64-native-22yi9f38/test_flow.s -o /tmp/x64-native-22yi9f38/test_flow.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/x64-native-22yi9f38/test_flow.o -o /tmp/x64-native-22yi9f38/test_flow",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /tmp/x64-native-22yi9f38/test_ops.s -o /tmp/x64-native-22yi9f38/test_ops.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/x64-native-22yi9f38/test_ops.o -o /tmp/x64-native-22yi9f38/test_ops",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /tmp/x64-native-22yi9f38/test_zero.s -o /tmp/x64-native-22yi9f38/test_zero.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/x64-native-22yi9f38/test_zero.o -o /tmp/x64-native-22yi9f38/test_zero",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /tmp/x64-native-22yi9f38/x25519.s -o /tmp/x64-native-22yi9f38/x25519.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/x64-native-22yi9f38/x25519.o -o /tmp/x64-native-22yi9f38/x25519",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /tmp/x64-native-22yi9f38/test_trap.s -o /tmp/x64-native-22yi9f38/test_trap.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /tmp/x64-native-22yi9f38/test_trap.o -o /tmp/x64-native-22yi9f38/test_trap",
+      "returncode": 0
+    },
+    {
+      "command": "cargo build --release --example speed",
+      "returncode": 0
+    },
+    {
+      "command": "/home/user/kem-agi-4-privacy/spec/kem/rust/target/release/examples/speed",
+      "returncode": 0
+    }
+  ],
+  "not_shown": [
+    "constant time: a native run says nothing about timing leaks; the emitted code keeps to Intel's DOIT list on secret data, which is an assumption about the core (and needs DOITM set on cores that have it), not something measured here",
+    "the emitted code is not tuned: every variable lives in the block, and each expression is evaluated from memory"
+  ]
+}

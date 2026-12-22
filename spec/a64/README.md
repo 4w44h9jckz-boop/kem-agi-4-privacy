@@ -86,7 +86,8 @@ instructions, where a conditional branch reaches 262,143. Every instruction is i
 `FEAT_DIT` list but 60 `udiv`s, in the ML-KEM and X-Wing programs and BIKE's key generation, one
 for each of their `/` and `%`, and the `brk #1`s of the store checks. The record at 11e1c32
 (`bench/results/2026-12-18-a64-emit-2.json`) adds ML-KEM-1024's three programs, for 13.4: 35
-programs, 846,976 instructions and 84 `udiv`s, with the same checks passing.
+programs, 846,976 instructions and 84 `udiv`s, with the same checks passing. The record at 24934bc
+(`bench/results/2026-12-22-a64-emit.json`) gives the same counts for every program.
 
 The tests and the two negative controls run under the model and end with the interpreter's
 final state: every operation on edge-case operands, loops with no iterations or with bounds near
@@ -103,21 +104,25 @@ keep memory flat, and 13.3 needs them anyway. Whole programs run under `qemu-aar
 runs it under `qemu-aarch64` 8.2.2 on liboqs 0.16.0's, NIST ACVP's and X-Wing draft-06's vectors
 (PLAN 13.4). Every vector gives the expected outputs: 28, 28 and 16 for each ML-KEM parameter
 set's key generation, encapsulation and decapsulation, and 3 for each of X-Wing's
-(`bench/results/2026-12-18-a64-qemu.json`, at ac24590). Times per call under qemu, median of 5
+(`bench/results/2026-12-22-a64-qemu.json`, at 24934bc). Times per call under qemu, median of 5
 runs of 100 calls, next to `spec/kem/rust`'s crate built for `aarch64-unknown-linux-musl` under
 the same qemu:
 
 | program | emitted (µs) | Rust crate (µs) | ratio |
 |---|---|---|---|
-| ML-KEM-768 keygen | 2,796.5 | 678.9 | 4.12 |
-| ML-KEM-768 encaps | 2,768.1 | 697.3 | 3.97 |
-| ML-KEM-768 decaps | 3,081.4 | 793.5 | 3.88 |
-| ML-KEM-1024 keygen | 4,437.5 | 1,047.6 | 4.24 |
-| ML-KEM-1024 encaps | 4,634.1 | 1,293.1 | 3.58 |
-| ML-KEM-1024 decaps | 5,707.9 | 1,300.0 | 4.39 |
-| X-Wing keygen | 5,150.2 | 1,517.4 | 3.39 |
-| X-Wing encaps | 7,585.1 | 2,497.0 | 3.04 |
-| X-Wing decaps | 10,619.0 | 3,295.7 | 3.22 |
+| ML-KEM-768 keygen | 2,657.0 | 452.9 | 5.87 |
+| ML-KEM-768 encaps | 2,699.1 | 483.5 | 5.58 |
+| ML-KEM-768 decaps | 2,971.7 | 541.5 | 5.49 |
+| ML-KEM-1024 keygen | 4,456.8 | 757.7 | 5.88 |
+| ML-KEM-1024 encaps | 4,576.6 | 784.6 | 5.83 |
+| ML-KEM-1024 decaps | 5,601.9 | 878.9 | 6.37 |
+| X-Wing keygen | 4,910.9 | 1,274.5 | 3.85 |
+| X-Wing encaps | 6,984.0 | 2,233.7 | 3.13 |
+| X-Wing decaps | 10,031.0 | 2,736.3 | 3.67 |
+
+The emitted code, the stub and the vectors are the ones `2026-12-18-a64-qemu.json` ran (at
+ac24590, 3.0 to 4.4 times the crate's time); since then the crate got faster with PLAN 16.2, and
+the emitted code did not change.
 
 Note that qemu-user translates the code to x86-64, so these times compare the two under the same
 emulator only; they say nothing about ARM64 hardware, nor about timing in the constant-time
@@ -153,7 +158,7 @@ Each step of the run is the only step the model allows from its state, so the re
 every run of the model that stops (`Run.unique`). `decode_enc` (`Decode.lean`) proves that the
 model's decoder gives back each instruction the encoder writes. Every theorem rests on
 `propext`, `Classical.choice` and `Quot.sound` only; no `sorry`, `native_decide` or
-`bv_decide`. The record at 11e1c32 (`bench/results/2026-12-18-a64-emit-2.json`) prints the axioms
+`bv_decide`. The record at 24934bc (`bench/results/2026-12-22-a64-emit.json`) prints the axioms
 of all 324 theorems in `A64/`, those of 13.6 included, after a cold build of `A64` in 41 s.
 
 ## A function compiled by clang
@@ -230,6 +235,6 @@ the clang function's words.
   is wrong
 - `PSTATE.DIT`. The code does not set it; the caller sets it before the call, on a core that has
   `FEAT_DIT`
-- speed. The code keeps every variable in memory and is not tuned: about 3 to 4.4 times the
+- speed. The code keeps every variable in memory and is not tuned: about 3.1 to 6.4 times the
   Rust crate's time under qemu. No time on ARM64 hardware
 - speculation, caches and power, as in `spec/kem`

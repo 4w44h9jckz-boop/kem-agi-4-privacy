@@ -1,0 +1,443 @@
+{
+  "retrieved": "2026-12-22T11:01:38.508457+00:00",
+  "commit": "24934bc18f1469d7240ad49190204409999fadb2",
+  "command": "python3 spec/wasm/v8.py /tmp/claude-0/-home-user-kem-agi-4-privacy/58897219-6f24-5d93-b3da-d72f63eeeb22/scratchpad/wasmrec3 /tmp/claude-0/-home-user-kem-agi-4-privacy/58897219-6f24-5d93-b3da-d72f63eeeb22/scratchpad/kemvec --node=/opt/node22/bin/node",
+  "what": "the WebAssembly spec/wasm emits for ML-KEM-1024, ML-KEM-768, ML-KEM-512 and X-Wing, run in Node's V8 on liboqs 0.16.0's, NIST ACVP's and X-Wing draft-06's vectors, every emitted program against the interpreter's final state, and time per call",
+  "emitter": "compile",
+  "pass": true,
+  "checks": [
+    {
+      "check": "mlkem1024_keygen: every vector gives the expected outputs in V8",
+      "pass": true,
+      "detail": "28 of 28"
+    },
+    {
+      "check": "mlkem1024_encaps: every vector gives the expected outputs in V8",
+      "pass": true,
+      "detail": "28 of 28"
+    },
+    {
+      "check": "mlkem1024_decaps: every vector gives the expected outputs in V8",
+      "pass": true,
+      "detail": "16 of 16"
+    },
+    {
+      "check": "mlkem768_keygen: every vector gives the expected outputs in V8",
+      "pass": true,
+      "detail": "28 of 28"
+    },
+    {
+      "check": "mlkem768_encaps: every vector gives the expected outputs in V8",
+      "pass": true,
+      "detail": "28 of 28"
+    },
+    {
+      "check": "mlkem768_decaps: every vector gives the expected outputs in V8",
+      "pass": true,
+      "detail": "16 of 16"
+    },
+    {
+      "check": "mlkem512_keygen: every vector gives the expected outputs in V8",
+      "pass": true,
+      "detail": "28 of 28"
+    },
+    {
+      "check": "mlkem512_encaps: every vector gives the expected outputs in V8",
+      "pass": true,
+      "detail": "28 of 28"
+    },
+    {
+      "check": "mlkem512_decaps: every vector gives the expected outputs in V8",
+      "pass": true,
+      "detail": "16 of 16"
+    },
+    {
+      "check": "xwing_keygen: every vector gives the expected outputs in V8",
+      "pass": true,
+      "detail": "3 of 3"
+    },
+    {
+      "check": "xwing_encaps: every vector gives the expected outputs in V8",
+      "pass": true,
+      "detail": "3 of 3"
+    },
+    {
+      "check": "xwing_decaps: every vector gives the expected outputs in V8",
+      "pass": true,
+      "detail": "3 of 3"
+    },
+    {
+      "check": "every program emit-wasm ran under the interpreter ends in V8 with the interpreter's variables and arrays, block at 0",
+      "pass": true,
+      "detail": "46 of 46"
+    },
+    {
+      "check": "every program emit-wasm ran under the interpreter ends in V8 with the interpreter's variables and arrays, block at 65544",
+      "pass": true,
+      "detail": "46 of 46"
+    },
+    {
+      "check": "a store past an array's capacity traps at unreachable in V8",
+      "pass": true,
+      "detail": "exit 3, 0 bytes, trap: RuntimeError: unreachable"
+    }
+  ],
+  "vectors_sha3_256": {
+    "acvp/encapDecap.internalProjection.json": "858ee96d0ae6ae320995ad776bd8f3f9bdaceaa84fbbc4558cdbe199460569f4",
+    "acvp/keyGen.internalProjection.json": "17590953e438c7c6c029b1469d76b92cdb30081a7d5deaed8d90e6bb828db387",
+    "out/ML-KEM-1024.json": "970f6c9b403ef556efd235d4f5c4052014483746290d5268e427a23dafaf3e55",
+    "out/ML-KEM-512.json": "1060e072cb5933cc18a70479c9ee9cd222f27e38039a7abc52fd21859bb06775",
+    "out/ML-KEM-768.json": "3725bd8255b60ce572dc06a76d76aa6b25febccb40a6da966c62c4ec4a3a0399",
+    "xwing-draft06.json": "7b118aaa6d36ef3599665286ca8c49db5fe1c0c967349abeca19e78999bc5c48"
+  },
+  "modules_sha3_256": {
+    "bike_l1_decaps": "001c4843fb994f80d1cd49f715f37bdc5fc0594b6cb675f927881785803a6e67",
+    "bike_l1_encaps": "f4f79a8115bfbc34b12bdf141ef5d1e5a9cb02ff9bb45208c3d7c805c9a9e322",
+    "bike_l1_keygen": "a4a100bebf5b9e6bd5369bfc1f41ab57b887afc159cce07edc148b289eefa30b",
+    "csidh512_keygen": "90f29bd0e99f4cab710dad1c4d220210642f895398b6c12602353b151cbf12d0",
+    "frodo640shake_decaps": "7b23af0911ff71cd76811f57a4ccfce39ef2d26ea0bbe3eabd67bb8218d57ef6",
+    "frodo640shake_encaps": "d93288608a38948d084a9c86dc0f0df1c2c2502a207efa9a9555262a4d95cb12",
+    "frodo640shake_keygen": "60db3f64f5fb398289f3fe26574726ae47ae32eb47903f3547ab736c3f1dff88",
+    "hqc1_decaps": "bb6cd7eb33e383f1552f46095b3e2850776a40e208f51b9ae38321b5678017c7",
+    "hqc1_encaps": "dd11e8f513e097988dc1d15eb823f52aa7351a49900ac882af5a12de527034fb",
+    "hqc1_keygen": "c3e68a71536ae7119c4ecc736dbb3c9638bfc3f77f3393e358dda60c7acb20b9",
+    "kopis768_decaps": "c94e8e59687b93910f89004ccf7cbe8358bab1c9b47ec049c6e061e96c1ef549",
+    "kopis768_encaps": "2ade6c1e848718e0a0ab5cd16d12142976b1c9c19fc4ea09bc70cbd10791d3c3",
+    "kopis768_keygen": "155126a669568651bf185e745f538e8dcec6b1651396961805fac3397d39b266",
+    "mceliece348864_decaps": "f702ed7bf19c6856650da7b544fb851ccefe7928a9a2ee5f122c040d338ffc97",
+    "mceliece348864_encaps": "5ceb3fb6ce6c634cc64793f6f01df87ecc126ee450efd6321f6e43d20301a326",
+    "mceliece348864_keygen": "f74b46d1968c7c3106cfdafc766df975fa3d5ac247815b306b79730dad476943",
+    "mlkem1024_decaps": "5fde6c21a7ed6066844539c1bb9e9a10e61ab462db64cd15c18a212a8672cfc2",
+    "mlkem1024_encaps": "02b714304a568c047f7eed680b0cf99e0fe8ab42f5feb7e206c264af713830d9",
+    "mlkem1024_keygen": "56f9710abd68f9b808d0ec8c1d332b89430946d005721afb8236505006c14666",
+    "mlkem512_decaps": "b9aca72a68b0e89cc7d74cc886693e74e37fd500bf0ea11eed3599ab0b0c4ae2",
+    "mlkem512_encaps": "9c43209efcdb201bdff23da73aa0ba78e6c81a853960eb94d202c9eabcd065de",
+    "mlkem512_keygen": "afc57752cb880d8220b9f932edab207ccd8c9bb6eae9fde16e6c18be9cb5d640",
+    "mlkem768_decaps": "20212b4164c0c4352aa803bfe1e9db65d26261ea5d3892aa2eaf6bf89eca53e3",
+    "mlkem768_encaps": "68f6e15a841299a4c22343fbaecb7c48d4c624d1f116d9eb163c8f381b8e54e3",
+    "mlkem768_keygen": "8cdebc5a4b401b61d3edca32fba77bcf7a07c502335f44aa1ce5c1e24e84ccfa",
+    "neg_secret_branch": "b7f693b11af65805e8977e4d355a4f8bef76c75661925b769c2b07eed9a2938d",
+    "neg_secret_index": "6e139ba804616996bd78f409ae76c2c8b547fc79445488d0fb2a6e3dcfa19bd4",
+    "ntru_hps2048509_decaps": "4a916fbf71d88be36b581c660b311c341d57a65f23d8c1d271138171c5f57fde",
+    "ntru_hps2048509_encaps": "e2ea875f17196698c56044b58ab376fa600cc9ccdefdfcbbbbdcb1d5937774c7",
+    "ntru_hps2048509_keygen": "86f40205c43dfd50c0c4da55febc3e8b9366dd0d3ba41d14f011326c7627be3d",
+    "sha3_512_200": "b0ab578cb6936a8af8d8d8f442ceabc1e861002ae3fdb8285fca83c1fd0008d2",
+    "shake128_34_840": "7fcc3c0e9fc0c7abc93dac1fee798283962b4d256a99df89d3c68ae671ab3d85",
+    "shake256_100_200": "397b593e4cfae467a530f912bf3453df4252ecf7e734008b0b5a0feac0179660",
+    "sntrup761_decaps": "ddf13a24dfde956c44bb39b275cb6df2923eadcbc6f42297e95019ac5ff717d2",
+    "sntrup761_encaps": "3f90d53892b34f96bd374911e9dc1014fae84c0e3c5fdddc44a9b32032d994b9",
+    "sntrup761_keygen": "0211987291b1e26592ed7fb097477b593a5cc7de22022946a34150de51661f55",
+    "test_consts": "bdfaa225125863e52f35d1c50fdfaf7d6e0decb4558c6f6e83ab2fe5ad4fe38f",
+    "test_deep": "9cc069968a0fb03964f28b04aa141f1364b8e221ce0c4302c2926c3c1704dbde",
+    "test_far": "3b20b9743957a317b13293643005781ecb971b18a951bc713f88a143461a88d1",
+    "test_flow": "47d3f1450b35d0c506b86231c7ce24193addbfd34354f9ad88dcb0b04d71be4c",
+    "test_ops": "aa770d09591e098aee9c3503b0443c69bd6dda9b774223828c4c4a82d49f5f41",
+    "test_trap": "4177273596100ad27e51f7c2fc43c9ac27df6cf8f44b221958545106f83810b1",
+    "test_zero": "6a29673d1bb461c6e3cb07a1d30a40de9a6dbb90dea56908ec9df51794bd1a35",
+    "x25519": "bc0e695c78ba5de70232b3319c50541dab02378d4be5fd873c178e4078a60b09",
+    "xwing_decaps": "6eaeb428c16f2ead24eeafcdd23d8f21e10209c3b757a70a75db11c962908d53",
+    "xwing_encaps": "651d16ea7c59d14ac2619cb667d941d90a2e92eac07fdf0785be1e62bc6b967b",
+    "xwing_keygen": "2b698c71d9c9526d85519e2525642d1f0a967588e36b99b79b5b8f041bd43084"
+  },
+  "run_mjs_sha3_256": "745c7d1b9edf91fd7cd7665d15188cb4ed864e5196bd7589f41e5c6398c0a18c",
+  "versions": {
+    "node": "v22.23.5"
+  },
+  "machine": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "nproc": 4,
+    "load_before_timing": [
+      1.58544921875,
+      1.45361328125,
+      1.3076171875
+    ]
+  },
+  "vectors_per_program": {
+    "mlkem1024_keygen": 28,
+    "mlkem1024_encaps": 28,
+    "mlkem1024_decaps": 16,
+    "mlkem768_keygen": 28,
+    "mlkem768_encaps": 28,
+    "mlkem768_decaps": 16,
+    "mlkem512_keygen": 28,
+    "mlkem512_encaps": 28,
+    "mlkem512_decaps": 16,
+    "xwing_keygen": 3,
+    "xwing_encaps": 3,
+    "xwing_decaps": 3
+  },
+  "programs_against_interpreter": [
+    "bike_l1_decaps",
+    "bike_l1_encaps",
+    "bike_l1_keygen",
+    "csidh512_keygen",
+    "frodo640shake_decaps",
+    "frodo640shake_encaps",
+    "frodo640shake_keygen",
+    "hqc1_decaps",
+    "hqc1_encaps",
+    "hqc1_keygen",
+    "kopis768_decaps",
+    "kopis768_encaps",
+    "kopis768_keygen",
+    "mceliece348864_decaps",
+    "mceliece348864_encaps",
+    "mceliece348864_keygen",
+    "mlkem1024_decaps",
+    "mlkem1024_encaps",
+    "mlkem1024_keygen",
+    "mlkem512_decaps",
+    "mlkem512_encaps",
+    "mlkem512_keygen",
+    "mlkem768_decaps",
+    "mlkem768_encaps",
+    "mlkem768_keygen",
+    "neg_secret_branch",
+    "neg_secret_index",
+    "ntru_hps2048509_decaps",
+    "ntru_hps2048509_encaps",
+    "ntru_hps2048509_keygen",
+    "sha3_512_200",
+    "shake128_34_840",
+    "shake256_100_200",
+    "sntrup761_decaps",
+    "sntrup761_encaps",
+    "sntrup761_keygen",
+    "test_consts",
+    "test_deep",
+    "test_far",
+    "test_flow",
+    "test_ops",
+    "test_zero",
+    "x25519",
+    "xwing_decaps",
+    "xwing_encaps",
+    "xwing_keygen"
+  ],
+  "us_per_call": {
+    "mlkem1024_keygen": 1120.9,
+    "mlkem1024_encaps": 1168.6,
+    "mlkem1024_decaps": 1253.5,
+    "mlkem768_keygen": 747.6,
+    "mlkem768_encaps": 842.0,
+    "mlkem768_decaps": 923.6,
+    "mlkem512_keygen": 520.1,
+    "mlkem512_encaps": 533.0,
+    "mlkem512_decaps": 608.3,
+    "xwing_keygen": 2244.7,
+    "xwing_encaps": 3012.4,
+    "xwing_decaps": 9535.8
+  },
+  "iterations": 100,
+  "warmup_iterations": 10,
+  "repetitions": 5,
+  "commands": [
+    {
+      "command": "/opt/node22/bin/node run.mjs mlkem1024_keygen.wasm 108256 0",
+      "returncode": 0
+    },
+    {
+      "command": "/opt/node22/bin/node run.mjs mlkem1024_encaps.wasm 111504 0",
+      "returncode": 0
+    },
+    {
+      "command": "/opt/node22/bin/node run.mjs mlkem1024_decaps.wasm 183128 0",
+      "returncode": 0
+    },
+    {
+      "command": "/opt/node22/bin/node run.mjs mlkem768_keygen.wasm 78560 0",
+      "returncode": 0
+    },
+    {
+      "command": "/opt/node22/bin/node run.mjs mlkem768_encaps.wasm 82064 0",
+      "returncode": 0
+    },
+    {
+      "command": "/opt/node22/bin/node run.mjs mlkem768_decaps.wasm 135768 0",
+      "returncode": 0
+    },
+    {
+      "command": "/opt/node22/bin/node run.mjs mlkem512_keygen.wasm 53480 0",
+      "returncode": 0
+    },
+    {
+      "command": "/opt/node22/bin/node run.mjs mlkem512_encaps.wasm 58520 0",
+      "returncode": 0
+    },
+    {
+      "command": "/opt/node22/bin/node run.mjs mlkem512_decaps.wasm 96864 0",
+      "returncode": 0
+    },
+    {
+      "command": "/opt/node22/bin/node run.mjs xwing_keygen.wasm 93672 0",
+      "returncode": 0
+    },
+    {
+      "command": "/opt/node22/bin/node run.mjs xwing_encaps.wasm 92712 0",
+      "returncode": 0
+    },
+    {
+      "command": "/opt/node22/bin/node run.mjs xwing_decaps.wasm 204864 0",
+      "returncode": 0
+    },
+    {
+      "command": "/opt/node22/bin/node run.mjs bike_l1_decaps.wasm 144696 0",
+      "returncode": 0
+    },
+    {
+      "command": "/opt/node22/bin/node run.mjs bike_l1_encaps.wasm 84768 0",
+      "returncode": 0
+    },
+    {
+      "command": "/opt/node22/bin/node run.mjs bike_l1_keygen.wasm 170656 0",
+      "returncode": 0
+    },
+    {
+      "command": "/opt/node22/bin/node run.mjs csidh512_keygen.wasm 14872 0",
+      "returncode": 0
+    },
+    {
+      "command": "/opt/node22/bin/node run.mjs frodo640shake_decaps.wasm 705928 0",
+      "returncode": 0
+    },
+    {
+      "command": "/opt/node22/bin/node run.mjs frodo640shake_encaps.wasm 540928 0",
+      "returncode": 0
+    },
+    {
+      "command": "/opt/node22/bin/node run.mjs frodo640shake_keygen.wasm 540552 0",
+      "returncode": 0
+    },
+    {
+      "command": "/opt/node22/bin/node run.mjs hqc1_decaps.wasm 183464 0",
+      "returncode": 0
+    },
+    {
+      "command": "/opt/node22/bin/node run.mjs hqc1_encaps.wasm 121136 0",
+      "returncode": 0
+    },
+    {
+      "command": "/opt/node22/bin/node run.mjs hqc1_keygen.wasm 74432 0",
+      "returncode": 0
+    },
+    {
+      "command": "/opt/node22/bin/node run.mjs kopis768_decaps.wasm 128456 0",
+      "returncode": 0
+    },
+    {
+      "command": "/opt/node22/bin/node run.mjs kopis768_encaps.wasm 80784 0",
+      "returncode": 0
+    },
+    {
+      "command": "/opt/node22/bin/node run.mjs kopis768_keygen.wasm 59520 0",
+      "returncode": 0
+    },
+    {
+      "command": "/opt/node22/bin/node run.mjs mceliece348864_decaps.wasm 156704 0",
+      "returncode": 0
+    },
+    {
+      "command": "/opt/node22/bin/node run.mjs mceliece348864_encaps.wasm 2623664 0",
+      "returncode": 0
+    },
+    {
+      "command": "/opt/node22/bin/node run.mjs mceliece348864_keygen.wasm 3495184 0",
+      "returncode": 0
+    },
+    {
+      "command": "/opt/node22/bin/node run.mjs mlkem1024_decaps.wasm 183128 0",
+      "returncode": 0
+    },
+    {
+      "command": "/opt/node22/bin/node run.mjs mlkem1024_encaps.wasm 111504 0",
+      "returncode": 0
+    },
+    {
+      "command": "/opt/node22/bin/node run.mjs mlkem1024_keygen.wasm 108256 0",
+      "returncode": 0
+    },
+    {
+      "command": "/opt/node22/bin/node run.mjs mlkem512_decaps.wasm 96864 0",
+      "returncode": 0
+    },
+    {
+      "command": "/opt/node22/bin/node run.mjs mlkem512_encaps.wasm 58520 0",
+      "returncode": 0
+    },
+    {
+      "command": "/opt/node22/bin/node run.mjs mlkem512_keygen.wasm 53480 0",
+      "returncode": 0
+    },
+    {
+      "command": "/opt/node22/bin/node run.mjs mlkem768_decaps.wasm 135768 0",
+      "returncode": 0
+    },
+    {
+      "command": "/opt/node22/bin/node run.mjs mlkem768_encaps.wasm 82064 0",
+      "returncode": 0
+    },
+    {
+      "command": "/opt/node22/bin/node run.mjs mlkem768_keygen.wasm 78560 0",
+      "returncode": 0
+    },
+    {
+      "command": "/opt/node22/bin/node run.mjs neg_secret_branch.wasm 584 0",
+      "returncode": 0
+    },
+    {
+      "command": "/opt/node22/bin/node run.mjs neg_secret_index.wasm 192 0",
+      "returncode": 0
+    },
+    {
+      "command": "/opt/node22/bin/node run.mjs ntru_hps2048509_decaps.wasm 71272 0",
+      "returncode": 0
+    },
+    {
+      "command": "/opt/node22/bin/node run.mjs ntru_hps2048509_encaps.wasm 71904 0",
+      "returncode": 0
+    },
+    {
+      "command": "/opt/node22/bin/node run.mjs ntru_hps2048509_keygen.wasm 132528 0",
+      "returncode": 0
+    },
+    {
+      "command": "/opt/node22/bin/node run.mjs sha3_512_200.wasm 3096 0",
+      "returncode": 0
+    },
+    {
+      "command": "/opt/node22/bin/node run.mjs shake128_34_840.wasm 7976 0",
+      "returncode": 0
+    },
+    {
+      "command": "/opt/node22/bin/node run.mjs shake256_100_200.wasm 3384 0",
+      "returncode": 0
+    },
+    {
+      "command": "/opt/node22/bin/node run.mjs sntrup761_decaps.wasm 138216 0",
+      "returncode": 0
+    },
+    {
+      "command": "/opt/node22/bin/node run.mjs sntrup761_encaps.wasm 142216 0",
+      "returncode": 0
+    },
+    {
+      "command": "/opt/node22/bin/node run.mjs sntrup761_keygen.wasm 590544 0",
+      "returncode": 0
+    },
+    {
+      "command": "/opt/node22/bin/node run.mjs test_consts.wasm 216 0",
+      "returncode": 0
+    },
+    {
+      "command": "/opt/node22/bin/node run.mjs test_deep.wasm 16 0",
+      "returncode": 0
+    },
+    {
+      "command": "... 115 more"
+    }
+  ],
+  "not_shown": [
+    "constant time: a run in V8 says nothing about timing leaks; the module keeps secret-dependent values out of branches and addresses, but V8's compiled code is not checked here",
+    "the module is not tuned: every variable lives in the block in linear memory, and each expression is evaluated from memory on the operand stack"
+  ]
+}

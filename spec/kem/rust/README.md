@@ -294,8 +294,11 @@ takes 3.43 times without them and 13.81 times with them. There the barrier is
 again, so we claim nothing about constant time on WebAssembly. X-Wing's WebAssembly times move a
 lot from one record to the next: its key generation took 2,782.6 us in
 `bench/results/2026-12-17-kem-ct-wasm.json` and 6,600.2 us here, and libcrux's ratio went from
-5.62 to 13.25, so its rows give the order of magnitude and little more. Not shown: engines other
-than Node's, a browser build (wasm32-unknown-unknown), and more than one run.
+5.62 to 13.25, so its rows give the order of magnitude and little more. A second run at `24934bc`,
+back to back with `spec/wasm`'s V8 records (`bench/results/2026-12-22-kem-ct-wasm-2.json`), passes
+the same checks; its ML-KEM times are within 3% of the crate's times here, and X-Wing's key
+generation, encapsulation and decapsulation took 3,328.9, 10,758.5 and 7,103.3 us. Not shown:
+engines other than Node's and a browser build (wasm32-unknown-unknown).
 
 ## Where the time goes
 

@@ -10,7 +10,7 @@ theorem or a file a person reads, and no vendor library and no C or Rust compile
 between (Lean's own compiler builds the emitter). ML-KEM-512 and ML-KEM-768, X-Wing and
 FrodoKEM-640 now have the same theorems, and the other families' modules have their programs'
 constant-time theorems. A second emitter keeps the variables in Wasm locals and has the same
-theorems for these five KEMs; in V8 its ML-KEM-1024 modules take 0.71 to 0.73 times the first
+theorems for these five KEMs; in V8 its ML-KEM-1024 modules take 0.66 to 0.75 times the first
 emitter's time. AI agents wrote the semantics, both emitters and the proofs; the kernel checked
 them.
 
@@ -32,8 +32,8 @@ We TL;DR:
   families' constant-time theorems to their modules
 - write a second emitter that keeps the variables in Wasm locals (`WasmEmit/EmitL.lean`), prove
   it as the first (`WasmProof/L/`) and join it with the same five KEMs: timed in one session in
-  V8, its ML-KEM-1024 modules take 0.71 to 0.73 times the first emitter's time, 0.90 to 1.02
-  times that of the same programs compiled by rustc, and 7.6 to 10.2 times libcrux's
+  V8, its ML-KEM-1024 modules take 0.66 to 0.75 times the first emitter's time, 0.96 to 1.11
+  times that of the same programs compiled by rustc, and 7.6 to 9.6 times libcrux's
 - test `KemSpec.MLKEM` against a second Lean reading of FIPS 203, Axiom's (`spec/xcheck`): no
   difference on 168,669 comparisons
 
@@ -177,14 +177,15 @@ only.
 
 ## What we found
 
-`bench/results/2026-12-21-wasm.json` (d9fac84) builds `Wasm`, `WasmEmit` and `WasmProof` cold
-in 170 s (403 jobs, `spec/kem` reused), prints the axioms of all 751 public theorems, emits the
+`bench/results/2026-12-22-wasm.json` (24934bc) builds `Wasm`, `WasmEmit` and `WasmProof` cold
+in 186 s (403 jobs, `spec/kem` reused), prints the axioms of all 751 public theorems, emits the
 49 programs with each emitter and passes every check on both sets of modules: `wasm-tools
 validate` (also with Wasm 1.0's features only), the text format parses to the same bytes, print
 and parse give the bytes back, a `div_u` or `rem_u` per division and an `unreachable` per store,
 the capacities in `WasmProof/Fits/` are the ones `emit-wasm` wrote, and the specification's
 tests. The earlier records are `2026-12-19-wasm.json` (the pilot, a43af1a: 393 theorems, built in
-36 s) and `2026-12-19-wasm-2.json` (PLAN 14.5 and 14.7, fe10418: 588 theorems).
+36 s), `2026-12-19-wasm-2.json` (PLAN 14.5 and 14.7, fe10418: 588 theorems) and
+`2026-12-21-wasm.json` (d9fac84: the same 751 theorems and the same modules, byte for byte).
 
 The first emitter's modules of the KEMs whose outputs are proved, in bytes (each one's sha256 is
 in the record; ML-KEM-1024's are the pilot's, byte for byte):
@@ -207,30 +208,34 @@ The second emitter's are 16 to 35% smaller:
 | X-Wing | 147,084 | 252,897 | 313,652 |
 | FrodoKEM-640-SHAKE | 52,629 | 69,419 | 60,981 |
 
-In V8 (Node 22, `bench/results/2026-12-21-wasm-v8.json` for the first emitter and
-`2026-12-21-wasm-locals-v8.json` for the second, both at 94036ba), every vector passes for both
+In V8 (Node 22, `bench/results/2026-12-22-wasm-v8-2.json` for the first emitter and
+`2026-12-22-wasm-locals-v8-2.json` for the second, both at 24934bc), every vector passes for both
 sets of modules: 28 key generations, 28 encapsulations and 16 decapsulations for each of
 ML-KEM-512, ML-KEM-768 and ML-KEM-1024, and 3 per function for X-Wing. Each of the 46 programs
 with an interpreter run ends in V8 with the interpreter's variables and arrays, with the block
 at address 0 and at 65,544, and a store past a capacity traps. The two records and
-`2026-12-21-kem-ct-wasm.json` (11.5's rustc build of the generated crate, and libcrux's Wasm)
+`2026-12-22-kem-ct-wasm-2.json` (11.5's rustc build of the generated crate, and libcrux's Wasm)
 ran one after the other on an idle machine. Time per call in µs:
 
 | ML-KEM-1024 | first emitter | second emitter | rustc, the crate | rustc, no barriers | libcrux |
 |---|---|---|---|---|---|
-| key generation | 933.2 | 664.5 | 737.2 | 287.8 | 65.0 |
-| encapsulation | 1,031.5 | 740.5 | 734.4 | 292.3 | 83.8 |
-| decapsulation | 1,115.6 | 818.0 | 805.4 | 350.8 | 107.7 |
+| key generation | 1,120.9 | 735.4 | 768.6 | 231.9 | 76.4 |
+| encapsulation | 1,168.6 | 842.6 | 806.7 | 240.3 | 99.4 |
+| decapsulation | 1,253.5 | 940.9 | 844.1 | 257.8 | 124.1 |
 
-The second emitter's modules take 0.71 to 0.73 times the first's time for ML-KEM-1024, 0.76 to
-0.82 for ML-KEM-768, 0.75 to 0.86 for ML-KEM-512, and 0.49 to 0.54 for X-Wing, whose programs
-have the most variables. For ML-KEM-1024 that is 0.90 to 1.02 times the crate's time, 2.3 to 2.5
-times the crate's without barriers and 7.6 to 10.2 times libcrux's. For X-Wing it is 0.17 to
-0.37 times the crate's time and 1.05 to 1.68 times the crate's without barriers. The two
-harnesses differ: `run.mjs` for the emitters' modules, the crate built for `wasm32-wasip1` and
-run through Node's WASI for the rest, both under the same Node. Times on this machine move over
-a day (the 14.5 record's, on byte-identical ML-KEM-1024 modules, were 3 to 23% above 14.4's, and
-X-Wing's up to twice), so these compare only within this session.
+The second emitter's modules take 0.66 to 0.75 times the first's time for ML-KEM-1024, 0.69 to 0.75
+for ML-KEM-768 and 0.78 to 0.85 for ML-KEM-512. For ML-KEM-1024 that is 0.96 to 1.11 times the
+crate's time, 3.2 to 3.6 times the crate's without barriers and 7.6 to 9.6 times libcrux's. The
+crate without barriers got faster with PLAN 16.2: 231.9 to 257.8 us here against 287.8 to 350.8 us
+in `2026-12-21-kem-ct-wasm.json`. X-Wing's times moved too much between runs to give a ratio: at
+24934bc the first emitter's encapsulation took 5,568.3 us at 10:29 UTC (`2026-12-22-wasm-v8.json`)
+and 3,012.4 us at 11:01, and the crate's key generation 6,600.2 us at 09:37
+(`2026-12-22-kem-ct-wasm.json`) and 3,328.9 us at 11:00. The two harnesses differ: `run.mjs` for the
+emitters' modules, the crate built for `wasm32-wasip1` and run through Node's WASI for the rest,
+both under the same Node. Times on this machine move over a day (the 14.5 record's, on
+byte-identical ML-KEM-1024 modules, were 3 to 23% above 14.4's, and the first emitter's ML-KEM-1024
+modules took 1,120.9 to 1,253.5 us here against 933.2 to 1,115.6 us on 2026-12-21), so these compare
+only within this session.
 
 The review list in the record: for the ML-KEM results a reader reads 4,100 lines
 (`KemSpec/MLKEM.lean`, `KemSpec/Keccak.lean` and `KemSpec/Refine.lean`, `Wasm/Syntax`, `Num`,
@@ -240,7 +245,7 @@ instance, `KemSpec/X25519.lean`, `WasmProof/XWing.lean`) and FrodoKEM's 859 (`Ke
 with its AES file, `KemSpec/FrodoRefine.lean`, `WasmProof/Frodo.lean`); the ML-KEM results for
 the second emitter's modules add 1,023 (`WasmProof/L/Defs.lean` and `L/MLKEM.lean`). The kernel
 checks 13,658 lines of `WasmProof`, 1,368 of `WasmEmit`, and `spec/kem`'s programs and proofs
-(`2026-12-21-wasm.json`). The pilot's list
+(`2026-12-22-wasm.json`). The pilot's list
 (3,247 lines) left out `KemSpec/Refine.lean`, which defines `MLKEM.det` and `MatrixWithin`.
 
 `bench/results/2026-12-19-wasm-diff.json` (034a2ce, PLAN 14.9) runs the semantics against V8 on
@@ -301,6 +306,6 @@ above, with each emitter's modules in its own directory.
   when the IR's run leaves each array within its capacity
 - the outputs of the other families' modules, which `spec/kem` does not prove for their programs
   (X25519's excepted)
-- speed. The second emitter's ML-KEM-1024 modules take 7.6 to 10.2 times libcrux's time. Each
+- speed. The second emitter's ML-KEM-1024 modules take 7.6 to 9.6 times libcrux's time. Each
   array element is still a 64-bit word, each array load is clamped by two `select`s and each
   store checked by a branch to `unreachable`; PLAN 14.8 lists the next steps

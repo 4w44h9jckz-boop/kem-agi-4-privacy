@@ -774,7 +774,8 @@ while two control functions are reported (record `2026-12-22-kem-ct-rust-2.json`
 a differential test of 1,000 cases per KEM it gave the same bytes as BoringSSL, Go (ML-KEM only)
 and noble-post-quantum, and in process as SymCrypt (ML-KEM-1024 only) and libcrux for ML-KEM and as
 Jazzline's code and libcrux for X-Wing (record `2026-12-16-kem-differential.json`, at `c3eeb13`,
-and again at `a2b30ea`, record `2026-12-16-kem-differential-2.json`). Each operation takes 5.2 to
+again at `a2b30ea`, record `2026-12-16-kem-differential-2.json`, and at `24934bc`, record
+`2026-12-22-kem-differential.json`). Each operation takes 5.2 to
 7.4 times libcrux's time, by medians on a 4-core 2.10 GHz Xeon (record
 `2026-12-22-kem-ct-rust-2.json`). A receiver that scans can prepare its key once: X-Wing's
 decapsulation then takes 3.35 million instructions instead of 10.08 million (record
@@ -1245,6 +1246,7 @@ it ran at, the command and its inputs, and none is overwritten by a later run.
 | `2026-12-22-delivery-descriptor.json`, `2026-12-22-descriptor-lean.json`, `2026-12-22-experiments-under-profiles.json` | `372a2ab` | the same three, after the channel profile's claim named the opening theorems and its id changed; the same results |
 | `2026-12-22-checklist.json` | `7438d0e` | the checklist kit again; the same adapter results, with the claims naming 66 Lean declarations |
 | `2026-12-21-wallet-cargo-test.json` | `9144a57` | the wallet's 50 crate tests again |
+| `2026-12-22-kem-differential.json`, `2026-12-22-wallet-suites.json`, `2026-12-22-wallet-cargo-test.json`, `2026-12-22-vectors-regenerated.json`, `2026-12-22-hidden-suite.json` | `24934bc` | the differential test, the suites' costs, the crate tests, the vectors and the hidden-suite measurement again, after PLAN 16.1 and 16.2 changed `kem-ct`: no mismatch, no failure, the same 50 tests, only the vectors' `commit` field changed, and every hidden-suite payment found by its receiver alone |
 
 The draft standard is `erc/erc-agile-kem-suites.md` in the same repository, the delivery descriptor
 draft is `erc/erc-delivery-descriptor.md`, and copies of ERC-5564, ERC-6538 and ERC-8441 (CC0) are

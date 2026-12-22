@@ -1,0 +1,20 @@
+{
+ "retrieved": "2026-12-22T10:39:44Z",
+ "commit": "24934bc18f1469d7240ad49190204409999fadb2",
+ "command": "cd wallet && ./target/release/vectors",
+ "what": "regenerate the ERC's conformance vectors in erc/assets/vectors from the wallet at this commit and compare them with the committed files",
+ "inputs": {
+  "wallet": "wallet/src at the commit, built with cargo build --release",
+  "vectors": "erc/assets/vectors as generated at 1f12ffc"
+ },
+ "machine": {
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "nproc": 4,
+  "os": "Linux 6.18.44-fc-v4990",
+  "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)"
+ },
+ "worktree_dirty": false,
+ "result": "rewrote the six files commitment.json, derivations.json, meta_address.json, range_check.json, scan_rows.json and sender_choice.json; git diff showed one changed line in each, its commit field (1f12ffc to 24934bc), and nothing else",
+ "kept": "the change was reverted with git checkout, so the files stay as generated at 1f12ffc",
+ "pass": true
+}

@@ -1,0 +1,309 @@
+{
+  "retrieved": "2026-12-22T11:00:33.568212+00:00",
+  "commit": "24934bc18f1469d7240ad49190204409999fadb2",
+  "command": "python3 spec/kem/rust/wasm_record.py",
+  "what": "spec/kem/rust as WebAssembly (wasm32-wasip1 in Node's WASI): 10,000 random rounds per suite against libcrux, each decapsulation also on a prepared key, WebAssembly and native with the same seed, and time per operation in both, for this crate, the same programs without value barriers, and libcrux",
+  "pass": true,
+  "checks": [
+    {
+      "check": "differential test builds for wasm32-wasip1",
+      "pass": true
+    },
+    {
+      "check": "10,000 rounds per suite in Node's WASI",
+      "pass": true
+    },
+    {
+      "check": "10,000 rounds per suite natively",
+      "pass": true
+    },
+    {
+      "check": "the two print the same lines",
+      "pass": true
+    },
+    {
+      "check": "speed example builds for x86_64",
+      "pass": true
+    },
+    {
+      "check": "speed example ran for x86_64",
+      "pass": true
+    },
+    {
+      "check": "speed example builds for wasm32-wasip1",
+      "pass": true
+    },
+    {
+      "check": "speed example ran for wasm32-wasip1",
+      "pass": true
+    },
+    {
+      "check": "ratio for each of the 27 lines",
+      "pass": true
+    },
+    {
+      "check": "tracked files unchanged during the run",
+      "pass": true
+    }
+  ],
+  "versions": {
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+    "cargo": "cargo 1.97.0 (c980f4866 2026-06-30)",
+    "node": "v22.23.5"
+  },
+  "inputs_sha3_256": {
+    "spec/kem/rust/Cargo.lock": "3fe6b15a85dcf258b2833f07850d6146f4655bb8dba85248816f5db7dab80bdb",
+    "spec/kem/rust/Cargo.toml": "7eddb5509da8a48b8b92971baf14020832d595ae290ad7b052766599a50f50c7",
+    "spec/kem/rust/build.rs": "9e75e5f1254018fd7b23bf6e226c021a3f42c89058d941d0a8123e171bf3dbba",
+    "spec/kem/rust/examples/speed.rs": "d036e292e9613f7d8879f59f9ae9acf76ca07da931e37567464000257e38dd20",
+    "spec/kem/rust/scripts/wasi-run.mjs": "5f2f7e97257a41ff45b98a7f3d8fc6efd816a393740d8878ac20d030cde161c4",
+    "spec/kem/rust/src/ct.rs": "8321054f017483bdbb5585f6f79412dbc1f9e45ed8c0d2fb0d67c85cd77679ff",
+    "spec/kem/rust/src/gen/mlkem1024.rs": "967e80f718e8066ed73e0dca9af29319b35619b2c58b021becfebe7fb1f051bc",
+    "spec/kem/rust/src/gen/mlkem512.rs": "55814c84b025a5278380a80abfbf760d416c4e5832b0df73a0957a925ce57402",
+    "spec/kem/rust/src/gen/mlkem768.rs": "8b21e6ec9501260034c2311410547d92ed63ce30beb621a74b751afbd1210402",
+    "spec/kem/rust/src/gen/mod.rs": "f36d3b07e4a96e06c928b94839d774f5ed1c135308a2594a75a09e12352c8575",
+    "spec/kem/rust/src/gen/sample.rs": "9bbcd8d182218b020dd67b982f215fc35ae0e0e10641403886d60609df8c2c83",
+    "spec/kem/rust/src/gen/xwing.rs": "9b43f279e1ca5501d505e30a19e3b8cadb515ea8079a117337391f8fdcd5dec2",
+    "spec/kem/rust/src/lib.rs": "5364ba35bf9c019fedb0de5bc04b281d2a627a791154826e04bdb3e357764875",
+    "spec/kem/rust/src/plain_gen.rs": "fd6e900164ebbfe0434f4d26a017de680c0d84ed9937c4225fcf1926d5e695b1",
+    "spec/kem/rust/src/tests.rs": "8ee7391494e6d5d07df339b12e35c374005043f1ea5c6dc22ba1109c9380e130",
+    "spec/kem/rust/tests/differential.rs": "e645fcd7b14a1e9e815cfa7b88ab8739abf0d05aab134efa5fff00490a6532bd"
+  },
+  "differential": {
+    "KEM_DIFF_N": "10000",
+    "KEM_DIFF_SEED": "20261217"
+  },
+  "differential_pass_lines": {
+    "wasm32-wasip1": [
+      "PASS mlkem1024 against libcrux-ml-kem: 10000 rounds",
+      "PASS mlkem1024 decaps_prepared against decaps and libcrux-ml-kem: 10000 rounds",
+      "PASS mlkem512 against libcrux-ml-kem: 10000 rounds",
+      "PASS mlkem512 decaps_prepared against decaps and libcrux-ml-kem: 10000 rounds",
+      "PASS mlkem768 against libcrux-ml-kem: 10000 rounds",
+      "PASS mlkem768 decaps_prepared against decaps and libcrux-ml-kem: 10000 rounds",
+      "PASS xwing against libcrux-kem: 10000 rounds (0 changed ciphertexts refused by libcrux)",
+      "PASS xwing decaps_prepared against decaps: 10000 rounds"
+    ],
+    "x86_64": [
+      "PASS mlkem1024 against libcrux-ml-kem: 10000 rounds",
+      "PASS mlkem1024 decaps_prepared against decaps and libcrux-ml-kem: 10000 rounds",
+      "PASS mlkem512 against libcrux-ml-kem: 10000 rounds",
+      "PASS mlkem512 decaps_prepared against decaps and libcrux-ml-kem: 10000 rounds",
+      "PASS mlkem768 against libcrux-ml-kem: 10000 rounds",
+      "PASS mlkem768 decaps_prepared against decaps and libcrux-ml-kem: 10000 rounds",
+      "PASS xwing against libcrux-kem: 10000 rounds (0 changed ciphertexts refused by libcrux)",
+      "PASS xwing decaps_prepared against decaps: 10000 rounds"
+    ]
+  },
+  "speed_us_median": {
+    "x86_64": {
+      "mlkem768 keygen, this crate": 133.2,
+      "mlkem768 keygen, no barriers": 131.9,
+      "mlkem768 keygen, libcrux": 29.3,
+      "mlkem768 encaps, this crate": 142.9,
+      "mlkem768 encaps, no barriers": 131.5,
+      "mlkem768 encaps, libcrux": 23.0,
+      "mlkem768 decaps, this crate": 157.1,
+      "mlkem768 decaps, no barriers": 145.3,
+      "mlkem768 decaps, libcrux": 23.7,
+      "mlkem1024 keygen, this crate": 247.0,
+      "mlkem1024 keygen, no barriers": 225.8,
+      "mlkem1024 keygen, libcrux": 34.8,
+      "mlkem1024 encaps, this crate": 223.3,
+      "mlkem1024 encaps, no barriers": 230.5,
+      "mlkem1024 encaps, libcrux": 30.4,
+      "mlkem1024 decaps, this crate": 258.8,
+      "mlkem1024 decaps, no barriers": 283.3,
+      "mlkem1024 decaps, libcrux": 33.2,
+      "xwing keygen, this crate": 342.5,
+      "xwing keygen, no barriers": 358.6,
+      "xwing keygen, libcrux": 62.0,
+      "xwing encaps, this crate": 562.9,
+      "xwing encaps, no barriers": 607.2,
+      "xwing encaps, libcrux": 99.7,
+      "xwing decaps, this crate": 707.4,
+      "xwing decaps, no barriers": 707.5,
+      "xwing decaps, libcrux": 122.6
+    },
+    "wasm32-wasip1": {
+      "mlkem768 keygen, this crate": 474.0,
+      "mlkem768 keygen, no barriers": 137.5,
+      "mlkem768 keygen, libcrux": 56.2,
+      "mlkem768 encaps, this crate": 481.6,
+      "mlkem768 encaps, no barriers": 151.9,
+      "mlkem768 encaps, libcrux": 74.9,
+      "mlkem768 decaps, this crate": 548.6,
+      "mlkem768 decaps, no barriers": 165.9,
+      "mlkem768 decaps, libcrux": 90.8,
+      "mlkem1024 keygen, this crate": 768.6,
+      "mlkem1024 keygen, no barriers": 231.9,
+      "mlkem1024 keygen, libcrux": 76.4,
+      "mlkem1024 encaps, this crate": 806.7,
+      "mlkem1024 encaps, no barriers": 240.3,
+      "mlkem1024 encaps, libcrux": 99.4,
+      "mlkem1024 decaps, this crate": 844.1,
+      "mlkem1024 decaps, no barriers": 257.8,
+      "mlkem1024 decaps, libcrux": 124.1,
+      "xwing keygen, this crate": 3328.9,
+      "xwing keygen, no barriers": 361.5,
+      "xwing keygen, libcrux": 258.2,
+      "xwing encaps, this crate": 10758.5,
+      "xwing encaps, no barriers": 1864.4,
+      "xwing encaps, libcrux": 1505.9,
+      "xwing decaps, this crate": 7103.3,
+      "xwing decaps, no barriers": 1006.3,
+      "xwing decaps, libcrux": 547.1
+    }
+  },
+  "wasm_over_native": {
+    "mlkem768 keygen, this crate": 3.56,
+    "mlkem768 keygen, no barriers": 1.04,
+    "mlkem768 keygen, libcrux": 1.92,
+    "mlkem768 encaps, this crate": 3.37,
+    "mlkem768 encaps, no barriers": 1.16,
+    "mlkem768 encaps, libcrux": 3.26,
+    "mlkem768 decaps, this crate": 3.49,
+    "mlkem768 decaps, no barriers": 1.14,
+    "mlkem768 decaps, libcrux": 3.83,
+    "mlkem1024 keygen, this crate": 3.11,
+    "mlkem1024 keygen, no barriers": 1.03,
+    "mlkem1024 keygen, libcrux": 2.2,
+    "mlkem1024 encaps, this crate": 3.61,
+    "mlkem1024 encaps, no barriers": 1.04,
+    "mlkem1024 encaps, libcrux": 3.27,
+    "mlkem1024 decaps, this crate": 3.26,
+    "mlkem1024 decaps, no barriers": 0.91,
+    "mlkem1024 decaps, libcrux": 3.74,
+    "xwing keygen, this crate": 9.72,
+    "xwing keygen, no barriers": 1.01,
+    "xwing keygen, libcrux": 4.16,
+    "xwing encaps, this crate": 19.11,
+    "xwing encaps, no barriers": 3.07,
+    "xwing encaps, libcrux": 15.1,
+    "xwing decaps, this crate": 10.04,
+    "xwing decaps, no barriers": 1.42,
+    "xwing decaps, libcrux": 4.46
+  },
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "nproc": 4,
+  "worktree_dirty": false,
+  "commands": [
+    {
+      "command": "cargo test --release --target wasm32-wasip1 --test differential --no-run",
+      "returncode": 0,
+      "output": []
+    },
+    {
+      "command": "node --no-warnings scripts/wasi-run.mjs target/wasm32-wasip1/release/deps/differential-9d990c6b5810406b.wasm --include-ignored --nocapture --test-threads=1",
+      "returncode": 0,
+      "output": [
+        "PASS mlkem1024 against libcrux-ml-kem: 10000 rounds",
+        "PASS mlkem1024 decaps_prepared against decaps and libcrux-ml-kem: 10000 rounds",
+        "PASS mlkem512 against libcrux-ml-kem: 10000 rounds",
+        "PASS mlkem512 decaps_prepared against decaps and libcrux-ml-kem: 10000 rounds",
+        "PASS mlkem768 against libcrux-ml-kem: 10000 rounds",
+        "PASS mlkem768 decaps_prepared against decaps and libcrux-ml-kem: 10000 rounds",
+        "PASS xwing against libcrux-kem: 10000 rounds (0 changed ciphertexts refused by libcrux)",
+        "PASS xwing decaps_prepared against decaps: 10000 rounds",
+        "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 349.83s"
+      ]
+    },
+    {
+      "command": "cargo test --release --test differential -- --include-ignored --nocapture --test-threads=1",
+      "returncode": 0,
+      "output": [
+        "PASS mlkem1024 against libcrux-ml-kem: 10000 rounds",
+        "PASS mlkem1024 decaps_prepared against decaps and libcrux-ml-kem: 10000 rounds",
+        "PASS mlkem512 against libcrux-ml-kem: 10000 rounds",
+        "PASS mlkem512 decaps_prepared against decaps and libcrux-ml-kem: 10000 rounds",
+        "PASS mlkem768 against libcrux-ml-kem: 10000 rounds",
+        "PASS mlkem768 decaps_prepared against decaps and libcrux-ml-kem: 10000 rounds",
+        "PASS xwing against libcrux-kem: 10000 rounds (0 changed ciphertexts refused by libcrux)",
+        "PASS xwing decaps_prepared against decaps: 10000 rounds",
+        "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 85.09s"
+      ]
+    },
+    {
+      "command": "cargo build --release --features plain --example speed",
+      "returncode": 0,
+      "output": []
+    },
+    {
+      "command": "target/release/examples/speed",
+      "returncode": 0,
+      "output": [
+        "mlkem768 keygen, this crate                   133.2 us",
+        "mlkem768 keygen, no barriers                  131.9 us",
+        "mlkem768 keygen, libcrux                       29.3 us",
+        "mlkem768 encaps, this crate                   142.9 us",
+        "mlkem768 encaps, no barriers                  131.5 us",
+        "mlkem768 encaps, libcrux                       23.0 us",
+        "mlkem768 decaps, this crate                   157.1 us",
+        "mlkem768 decaps, no barriers                  145.3 us",
+        "mlkem768 decaps, libcrux                       23.7 us",
+        "mlkem1024 keygen, this crate                  247.0 us",
+        "mlkem1024 keygen, no barriers                 225.8 us",
+        "mlkem1024 keygen, libcrux                      34.8 us",
+        "mlkem1024 encaps, this crate                  223.3 us",
+        "mlkem1024 encaps, no barriers                 230.5 us",
+        "mlkem1024 encaps, libcrux                      30.4 us",
+        "mlkem1024 decaps, this crate                  258.8 us",
+        "mlkem1024 decaps, no barriers                 283.3 us",
+        "mlkem1024 decaps, libcrux                      33.2 us",
+        "xwing keygen, this crate                      342.5 us",
+        "xwing keygen, no barriers                     358.6 us",
+        "xwing keygen, libcrux                          62.0 us",
+        "xwing encaps, this crate                      562.9 us",
+        "xwing encaps, no barriers                     607.2 us",
+        "xwing encaps, libcrux                          99.7 us",
+        "xwing decaps, this crate                      707.4 us",
+        "xwing decaps, no barriers                     707.5 us",
+        "xwing decaps, libcrux                         122.6 us"
+      ]
+    },
+    {
+      "command": "cargo build --release --features plain --example speed --target wasm32-wasip1",
+      "returncode": 0,
+      "output": []
+    },
+    {
+      "command": "node --no-warnings scripts/wasi-run.mjs target/wasm32-wasip1/release/examples/speed.wasm",
+      "returncode": 0,
+      "output": [
+        "mlkem768 keygen, this crate                   474.0 us",
+        "mlkem768 keygen, no barriers                  137.5 us",
+        "mlkem768 keygen, libcrux                       56.2 us",
+        "mlkem768 encaps, this crate                   481.6 us",
+        "mlkem768 encaps, no barriers                  151.9 us",
+        "mlkem768 encaps, libcrux                       74.9 us",
+        "mlkem768 decaps, this crate                   548.6 us",
+        "mlkem768 decaps, no barriers                  165.9 us",
+        "mlkem768 decaps, libcrux                       90.8 us",
+        "mlkem1024 keygen, this crate                  768.6 us",
+        "mlkem1024 keygen, no barriers                 231.9 us",
+        "mlkem1024 keygen, libcrux                      76.4 us",
+        "mlkem1024 encaps, this crate                  806.7 us",
+        "mlkem1024 encaps, no barriers                 240.3 us",
+        "mlkem1024 encaps, libcrux                      99.4 us",
+        "mlkem1024 decaps, this crate                  844.1 us",
+        "mlkem1024 decaps, no barriers                 257.8 us",
+        "mlkem1024 decaps, libcrux                     124.1 us",
+        "xwing keygen, this crate                     3328.9 us",
+        "xwing keygen, no barriers                     361.5 us",
+        "xwing keygen, libcrux                         258.2 us",
+        "xwing encaps, this crate                    10758.5 us",
+        "xwing encaps, no barriers                    1864.4 us",
+        "xwing encaps, libcrux                        1505.9 us",
+        "xwing decaps, this crate                     7103.3 us",
+        "xwing decaps, no barriers                    1006.3 us",
+        "xwing decaps, libcrux                         547.1 us"
+      ]
+    }
+  ],
+  "not_shown": [
+    "constant time on WebAssembly: the value barrier there is core::hint::black_box, which Rust documents as best effort, and the engine compiles the code again",
+    "engines other than Node's (V8) and other WASI runtimes",
+    "a browser build (wasm32-unknown-unknown with JavaScript bindings)",
+    "that the printer and the Rust compiler keep the programs' meaning; the tests show agreement on these inputs only"
+  ]
+}

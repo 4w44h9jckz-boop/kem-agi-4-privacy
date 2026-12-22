@@ -92,6 +92,10 @@ payments (10,170 under X-Wing, 9,830 under ML-KEM-1024) each was found by its re
 suite with its note, none was missed or misread, and no wrong-suite or wrong-receiver trial opened
 a note.
 
+A third run at `24934bc`, on the current `kem-ct` (`2026-12-22-hidden-suite.json`), gave 422, 189 and 558 us
+today against 785, 320 and 1,099 us in the hidden form. Its 20,000 payments (9,899 under X-Wing, 10,101 under
+ML-KEM-1024) passed the same checks.
+
 Checks on 20,000 payments, 9,948 under X-Wing and 10,052 under ML-KEM-1024: in both forms each
 payment was found by its receiver, under its suite, with its note. None was missed, found under
 another suite, or found by another receiver. With no padding the sender gave the wallet's

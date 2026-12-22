@@ -23,7 +23,8 @@ inputs, and never overwrites one. The commands to re-run them are below the list
   scanned by trying each listed suite, against today's: bytes, scan time, checks on 20,000
   payments, and two tests that tell the suites apart from the padded bytes:
   `2026-12-16-hidden-suite.json` (commit `0afc608`), and again on an otherwise idle machine in
-  `2026-12-16-hidden-suite-2.json` (commit `13ffd48`). Its README gives the results and the
+  `2026-12-16-hidden-suite-2.json` (commit `13ffd48`), and on the current `kem-ct` in
+  `2026-12-22-hidden-suite.json` (commit `24934bc`). Its README gives the results and the
   command
 
 The four records of 2026-11-26 were collected by the same scripts before this repository existed,

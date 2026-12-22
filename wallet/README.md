@@ -113,9 +113,9 @@ vectors, and the suite, libcrux and Jazzline's code each pass both (`tests/xwing
 vectors extracted by `scripts/xwing_draft_vectors.py`).
 
 The conformance vectors in `erc/assets/vectors/` come from `cargo run --release --bin vectors` at
-`1f12ffc`, and `tests/vectors.rs` recomputes them. Regenerated at `2d0b411`, they changed only in
-their `commit` field (`2026-12-16-vectors-regenerated.json`), so they stay as generated at
-`1f12ffc`.
+`1f12ffc`, and `tests/vectors.rs` recomputes them. Regenerated at `2d0b411` and at `24934bc`, they changed only
+in their `commit` field (`2026-12-16-vectors-regenerated.json`, `2026-12-22-vectors-regenerated.json`), so
+they stay as generated at `1f12ffc`.
 
 ## Run
 
@@ -164,6 +164,7 @@ for the `2026-12-11-*` records, `2026-12-15-kem-ct-rust.json` and
 
 | Record | Commit | What |
 |---|---|---|
+| `2026-12-22-kem-differential.json`, `2026-12-22-wallet-suites.json`, `2026-12-22-wallet-cargo-test.json`, `2026-12-22-vectors-regenerated.json` | `24934bc` | the differential test, the suites' costs, `cargo test --release` and the vectors again, after PLAN 16.1 and 16.2 changed `kem-ct`: no mismatch, no failure in 10,000 correctness cases per suite, the same 50 tests pass, and the vectors change only in their `commit` field |
 | `2026-12-21-wallet-scenarios.json`, `2026-12-21-erc-behaviour-tests.json`, `2026-12-21-e2e.json` | `4a307a8` | scenarios 1 to 8, the behavior tests and the end-to-end run again, after the delivery descriptor drafts' follow-up; the same checks pass, and test D's crafted announcements, whose 2-byte sealed note is shorter than the AEAD's tag, read as invalid under the profile, as the test now expects |
 | `2026-12-21-wallet-cargo-test.json` | `9144a57` | `cargo test --release`: the same 50 tests pass |
 | `2026-12-17-wallet-scenarios.json`, `2026-12-17-erc-behaviour-tests.json`, `2026-12-17-e2e.json`, `2026-12-17-wallet-cargo-test.json` | `b69026e` | scenarios 1 to 8, the behavior tests, the end-to-end run and `cargo test` again, each run listing the bytes it sends under its delivery profile; the same checks and the same 50 tests pass, with gas within 0.11% of the runs before |
@@ -226,7 +227,7 @@ The differential trace runs the specification's toy suites through the crate's g
 pool code on 364 fixed inputs, and prints what Lean's `#eval` prints for the same inputs
 (`tests/differential.rs`, and live in `scripts/differential.py`).
 
-The KEM differential test (`src/bin/kemdiff.rs`, `2026-12-16-kem-differential-2.json`) checks the
+The KEM differential test (`src/bin/kemdiff.rs`, `2026-12-22-kem-differential.json`) checks the
 wallet's KEMs, `kem-ct`'s X-Wing with the suite's checks, libcrux's ML-KEM-768 and `kem-ct`'s
 ML-KEM-1024, against three other implementations, on 1,000 labeled cases per KEM and the two
 receivers of the conformance vectors: Go 1.26.11's `crypto/mlkem` (`diff/go/`), BoringSSL at
@@ -409,15 +410,17 @@ match derive the stealth address and open the note):
 
 | Suite | Entry not the receiver's | Entry the receiver's |
 |---|---|---|
-| X-Wing, `kem-ct` | 738 us | 843 us |
-| ML-KEM-1024, `kem-ct` | 318 us | 357 us |
+| X-Wing, `kem-ct` | 712 us | 808 us |
+| ML-KEM-1024, `kem-ct` | 266 us | 366 us |
 | X-Wing, Jazzline (`2026-12-03-wallet-suites-3.json`) | 102 us | 203 us |
 | ML-KEM-1024, SymCrypt (`2026-12-03-wallet-suites-3.json`) | 113 us | 221 us |
 | the candidate, salted FrodoKEM (`2026-11-30-wallet-suites-5.json`) | 453 us | 561 us |
 | the candidate, round-3 FrodoKEM (`2026-11-30-wallet-suites-3.json`) | 480 us | 584 us |
 
-The `kem-ct` rows are from `2026-12-16-wallet-suites-2.json`, at `13ffd48`. At `c3eeb13` they were
-727 and 851 us for X-Wing and 308 and 397 us for ML-KEM-1024 (`2026-12-16-wallet-suites.json`). At
+The `kem-ct` rows are from `2026-12-22-wallet-suites.json`, at `24934bc`, after PLAN 16.2. At `13ffd48`
+they were 738 and 843 us for X-Wing and 318 and 357 us for ML-KEM-1024
+(`2026-12-16-wallet-suites-2.json`), and at `c3eeb13` 727 and 851 us and 308 and 397 us
+(`2026-12-16-wallet-suites.json`). At
 `c233c93`, before
 `2f5b88c` and `c722a44` put `kem-ct`'s barriers on secret values only, they were 1,338 us and
 1,451 us for X-Wing, and 619 us and 732 us for ML-KEM-1024 (`2026-12-11-wallet-suites.json`, on a
@@ -425,7 +428,7 @@ The `kem-ct` rows are from `2026-12-16-wallet-suites-2.json`, at `13ffd48`. At `
 
 X-Wing's decapsulation key is the 32-byte seed, so every decapsulation derives the ML-KEM-768 key
 pair and the X25519 public key again. On the same seed and ciphertexts, `kem-ct` decapsulates in
-716 us, Jazzline's code in 92.1 us and libcrux-kem's in 118.7 us
+708 us, Jazzline's code in 104.6 us and libcrux-kem's in 120.5 us
 (`xwing_decaps_by_implementation`). Before `9b82cf2` the suite kept libcrux's expanded 2,432-byte
 key, which spares the ML-KEM-768 key generation, and the scan took 102 us and 211 us
 (`2026-12-03-wallet-suites.json`). Keeping the expanded key would save `kem-ct` its key generation
@@ -435,9 +438,9 @@ with `prepare` and `decaps_prepared` X-Wing's decapsulation takes 3.35 million i
 instead of 10.08 million (`2026-12-22-kem-ct-profile-3.json`, `spec/kem/rust/README.md`,
 "Prepared keys"). The wallet does not use them yet.
 
-On ML-KEM-1024, `kem-ct` decapsulates in 278 us, SymCrypt in 66.1 us and libcrux in 32.2 us
+On ML-KEM-1024, `kem-ct` decapsulates in 256 us, SymCrypt in 66.3 us and libcrux in 31.6 us
 (`mlkem1024_decaps_by_implementation`; the SymCrypt call imports the key each time, and the libcrux
-call does not check it). `kem-ct` checks the viewing key's hash when the scan parses it (9.2 us,
+call does not check it). `kem-ct` checks the viewing key's hash when the scan parses it (7.8 us,
 `view_sk_parse`) and again in `decaps`, as FIPS 203 asks of decapsulation.
 
 On SymCrypt, ML-KEM-1024 imported the viewing key twice per entry: once when the scan parsed it
