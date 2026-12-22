@@ -1140,7 +1140,8 @@ its adapter's checks; its declaration leaves step 11 open, since the drill's com
 of IND-CCA or anonymity and FrodoKEM-640 has no seeded inputs or second implementation there, and
 its adapter has no registry or canary operations, so step 7 is declared not applicable and step 12
 open (records `2026-12-17-checklist.json`, at `53b0d63`, `2026-12-17-checklist-2.json`, at
-`b69026e`, and `2026-12-21-checklist.json`, at `31fd9a8`, with the same adapter results).
+`b69026e`, `2026-12-21-checklist.json`, at `31fd9a8`, and `2026-12-22-checklist.json`, at
+`7438d0e`, with the same adapter results).
 
 The kit's descriptors follow a second draft in our companion repository,
 `erc/erc-delivery-descriptor.md`, which puts what a sender needs to deliver a ciphertext to a
@@ -1149,16 +1150,16 @@ a member that another ERC defines. The suites draft is such an extension: its Se
 agility part, and the two are meant to be filed as two ERCs, with the descriptor as the base. The
 kit's 11 KEM descriptors and 8 delivery profiles meet both drafts, each receiver's part matches the
 receiver's address, and all 34 valid and 89 invalid cases of the two drafts' vectors read as they
-should (record `2026-12-21-delivery-descriptor.json`). A Lean specification of the two drafts' rules
+should (record `2026-12-22-delivery-descriptor.json`). A Lean specification of the two drafts' rules
 (`spec/descriptor/`) gives the kit's verdicts on all 562 cases of a differential test, and
-recomputes the 19 files' ids (record `2026-12-21-descriptor-lean.json`).
+recomputes the 19 files' ids (record `2026-12-22-descriptor-lean.json`).
 
 Every experiment in our companion repository that sends a ciphertext names the delivery profile it
 runs under and lists the bytes it sent, and `checklist/experiments/check.py` reads them under that
 profile. The wallet's scenarios, the suites draft's behavior tests, dry run 1, dry run 2 on two
 chains with today's Railgun transfer beside it, and dry run 3 under a profile of its own produce 561
 items, and each reads as its experiment expects, with every profile id matching (record
-`2026-12-21-experiments-under-profiles.json`). One delivery has no profile, a Railgun shield to
+`2026-12-22-experiments-under-profiles.json`). One delivery has no profile, a Railgun shield to
 another user, since a shield has no room for a KEM ciphertext. Wallet scenario 8 and the memos of
 the public scheme 5 drafts have channel profiles that no experiment names yet. The reading also
 found where the profiles and the code parted: the wallet refused meta-addresses that its profile
@@ -1236,6 +1237,8 @@ it ran at, the command and its inputs, and none is overwritten by a later run.
 | `2026-12-21-experiments-under-profiles.json` | `bc41048` | every experiment's bytes read under its profile again, from the records above |
 | `2026-12-21-descriptor-lean.json` | `3069a52` | the Lean specification of the two drafts against the kit's library: 562 cases, no disagreement |
 | `2026-12-21-checklist.json` | `31fd9a8` | the checklist kit again, on 11 KEM descriptors and 8 profiles, with the same adapter results |
+| `2026-12-22-delivery-descriptor.json`, `2026-12-22-descriptor-lean.json`, `2026-12-22-experiments-under-profiles.json` | `372a2ab` | the same three, after the channel profile's claim named the opening theorems and its id changed; the same results |
+| `2026-12-22-checklist.json` | `7438d0e` | the checklist kit again; the same adapter results, with the claims naming 66 Lean declarations |
 | `2026-12-21-wallet-cargo-test.json` | `9144a57` | the wallet's 50 crate tests again |
 
 The draft standard is `erc/erc-agile-kem-suites.md` in the same repository, the delivery descriptor

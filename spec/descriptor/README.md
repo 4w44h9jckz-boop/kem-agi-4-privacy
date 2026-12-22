@@ -357,8 +357,9 @@ expected verdict meet it on both sides. The 19 file ids equal both vectors files
 19 canonical texts equal the vectors' and kitlib's byte for byte, the 3 `same_id` texts have their
 ids, Lean's keccak256 equals `spec/kem`'s sponge on the 19 canonical texts, and the 5 KEM sizes
 equal the files'. The group `disagreement` is empty (see the section on what the first run found).
-The run is recorded in `bench/results/2026-12-21-descriptor-lean.json`, at commit `3069a52` with a
-clean worktree. The records before it, up to `bench/results/2026-12-17-descriptor-lean-3.json` (at
+The run is recorded in `bench/results/2026-12-22-descriptor-lean.json`, at commit `372a2ab` with a
+clean worktree, after the channel profile's claim was extended; `2026-12-21-descriptor-lean.json`
+(at `3069a52`) gave the same verdicts. The records before it, up to `bench/results/2026-12-17-descriptor-lean-3.json` (at
 `6d09267`), are of the former format.
 
 ## Readings chosen
