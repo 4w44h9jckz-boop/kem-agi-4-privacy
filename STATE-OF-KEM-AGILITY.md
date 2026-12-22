@@ -542,10 +542,10 @@ both halves stay anonymous.
 
 What is machine-checked. In our companion repository we check parts of this in Lean 4 (version
 4.36.0), on the cryptography library VCVio (at `0ac1b41`), in the standard model or the classical
-random oracle model as each item says. The record lists 61 named terms of these proofs, of which
-50 are proved, 9 assumed and 2 defined, and none of their 1,070 declarations rests on an axiom
-beyond Lean's three standard ones, so none uses `sorry` (record `2026-12-17-lean-spec-check-2.json`,
-at `654aeb8`):
+random oracle model as each item says. The record lists 62 named terms of these proofs, of which
+51 are proved, 9 assumed and 2 defined, and none of their 1,128 declarations rests on an axiom
+beyond Lean's three standard ones, so none uses `sorry` (record `2026-12-22-lean-spec-check.json`,
+at `aabf96e`):
 - X-Wing's IND-CCA from either half: from ML-KEM-768's IND-CCA alone, or from X25519's strong
   Diffie-Hellman and ML-KEM-768's C2PRI, with the combiner a random oracle
 - key-revealing ANO-CCA from IND-CCA and anonymity from the ciphertext alone, for any KEM
@@ -604,6 +604,14 @@ at `654aeb8`):
   channel plus `(2 n Q + n (n - 1))/|SS|` for `Q` derivation queries, with no KEM term.
   Separately, with SHA-256 a random oracle, SHA-256 keyed by a uniform key is a PRF with advantage
   at most `qH/|K|` against a distinguisher that makes `qH` queries to it
+- the same channel with its key derived from an opening payment: the opening is a payment under a
+  suite whose KEM is taken in the standard model, and one random oracle on its shared secret gives
+  the opening's tweak and view tag and the channel key. The adversary sees the opening, then the
+  `n` payments on the channel. Its advantage is at most the KEM's IND-CCA for each receiver and
+  its ANO-CCA once, `2 q_O/|SS_kem|` for `q_O` queries to the opening's oracle, and the channel's
+  two PRF advantages and `(2 n Q + n (n - 1))/|SS|`; the KEM terms appear once, whatever `n` is.
+  The model keeps the opening's and the channel's derivations as two random oracles, where the
+  drafts use one hash under the same labels
 - on a list of suites, every payment under any deny list is found under the spending scheme
   chosen, and its key and note open
 - salted FrodoKEM's IND-CCA in the classical random oracle model, from its encryption's IND-CPA,
@@ -646,8 +654,9 @@ What is assumed or open:
   hybrid of ML-KEM-768's programs takes independent coins for its halves
 - unlinkability against an adversary who sees the scans is proved for one payment; over `n`
   payments it is open
-- for the pairwise channel, the game in which the adversary also queries the hash, a key derived
-  from an opening payment, and the deployed tweak range `[1, N - 1]`, which would add at most
+- for the pairwise channel, the game in which the adversary also queries the hash, the opening's
+  KEM with its combiner as a random oracle (X-Wing's case), the opening's and the channel's
+  derivations as one oracle, and the deployed tweak range `[1, N - 1]`, which would add at most
   `n/(N - 1)`, are not proved
 - for salted FrodoKEM, decision LWE and the correctness error `delta` are assumed; its
   specification reports decryption failure probabilities of 2^-138.7, 2^-199.6 and 2^-252.5 for
@@ -1191,6 +1200,7 @@ it ran at, the command and its inputs, and none is overwritten by a later run.
 | `2026-12-16-lean-spec-check-5.json` | `8e42584` | the same, with salted FrodoKEM's anonymity |
 | `2026-12-17-lean-spec-check.json` | `fad854e` | the same, with the specification's ML-KEM-1024 and X-Wing as suites with a correctness error, the programs' bounds, unlinkability with a scan oracle and on a pairwise channel, and salted FrodoKEM's encryption from decision LWE |
 | `2026-12-17-lean-spec-check-2.json` | `654aeb8` | the same terms and declarations, with one term's text updated |
+| `2026-12-22-lean-spec-check.json` | `aabf96e` | the same, with the channel key derived from an opening payment |
 | `2026-12-15-kem-ct-families-2.json` | `75113cf` | the KEM programs' proofs and vector checks |
 | `2026-12-16-kem-ct-families.json` | `88ae0fc` | the same, with ML-KEM's input checks proved |
 | `2026-12-17-kem-ct-families.json` | `6e82634` | the same, with the FrodoKEM programs with SHAKE proved to compute their specification |

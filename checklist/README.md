@@ -369,7 +369,7 @@ claim, and so does a proved-here claim that names no Lean declaration. `check.py
 (expectation `lean_claims_hold`) both run it.
 
 The 30 claims of ten KEM descriptors and two profiles name 64 declarations, and the records
-`2026-12-17-lean-spec-check-2.json` (at `654aeb8`, for `spec/lean` and `spec/vcvio`) and
+`2026-12-22-lean-spec-check.json` (at `aabf96e`, for `spec/lean` and `spec/vcvio`) and
 `2026-12-17-kem-ct-families.json` (at `6e82634`, for `spec/kem`) show all 64 on Lean's standard
 axioms, including the three `spec/kem` declarations (`mlkem_refines`, `xwing_refines`,
 `mlkem_inputChecks`). The kit's own record (`2026-12-21-checklist.json`) reports all 64

@@ -18,10 +18,10 @@ failing.
   is used by the ML-KEM or X-Wing programs
 - no `sorry`: the axiom checks would fail on `sorryAx`
 - `spec/vcvio` depends on VCVio at `0ac1b41` and, through VCVio's pins, Mathlib at `fc4f59e`
-  (`spec/vcvio/lake-manifest.json`; the record `2026-12-17-lean-spec-check-2.json` lists every pin).
+  (`spec/vcvio/lake-manifest.json`; the record `2026-12-22-lean-spec-check.json` lists every pin).
   It imports `spec/lean` and `spec/kem` by path, so the theorems of `Link.lean`,
   `LinkMLKEM.lean` and `LinkXWing.lean` rest on `mlkem_refines` and `xwing_refines`, which use none
-  of the `bv_decide` lemmas. In that record each of the privacy layer's 1,070 declarations rests
+  of the `bv_decide` lemmas. In that record each of the privacy layer's 1,128 declarations rests
   only on the three standard axioms.
   VCVio's definitions of the games, of the random-oracle runtime and its lemmas (the programming
   lemma, the hidden-seed lemma, identical-until-bad), its collision-resistance game

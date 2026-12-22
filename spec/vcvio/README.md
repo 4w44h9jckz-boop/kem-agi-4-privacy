@@ -18,7 +18,8 @@ We TL;DR:
   also against an adversary that queries the receivers' scans, and, by a hybrid over the
   payments, for `n` payments
 - prove unlinkability for `n` payments on a pairwise channel whose key is established, from a PRF
-  and with no KEM term
+  and with no KEM term, and for an opening payment with the `n` payments on the channel whose key
+  it derives, the KEM's terms added once
 - carry IND-CCA, ANO-CCA and correctness-error bounds from `spec/kem`'s specifications of ML-KEM
   and X-Wing to its programs, within a term `eps_dom` cited from FIPS 203, and show that X-Wing's
   specification is the hybrid over ML-KEM-768, X25519 on byte strings and SHA3-256
@@ -44,9 +45,9 @@ python3 spec/check_spec.py "$(command -v lake)" --privacy
 `lake update` fetches VCVio and Mathlib's prebuilt cache. `check_spec.py --privacy` builds the
 package (`PrivacyChecks/Axioms.lean` fails the build if any declaration under `Privacy/` rests on
 an axiom other than Lean's standard three), runs `Axioms.lean` and records the table of terms
-below in `bench/results/`. The latest record is `bench/results/2026-12-17-lean-spec-check-2.json`,
-at `654aeb8`, where every check passes. It lists 61 terms (50 proved, 9 assumed, 2 defined), and
-each of the layer's 1,070 declarations rests only on Lean's standard axioms.
+below in `bench/results/`. The latest record is `bench/results/2026-12-22-lean-spec-check.json`,
+at `aabf96e`, where every check passes. It lists 62 terms (51 proved, 9 assumed, 2 defined), and
+each of the layer's 1,128 declarations rests only on Lean's standard axioms.
 Note that no assumption is an `axiom` or a `sorry`.
 
 ## Files

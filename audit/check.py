@@ -56,7 +56,7 @@ RECORDS = {
                                   "spec/wasm/diff.py", "spec/wasm/diff.mjs", "spec/wasm/spectest.py",
                                   "spec/wasm/lakefile.toml"],
     "2026-12-19-fips203-xcheck.json": ["spec/xcheck", ":(exclude)*.md", "spec/kem/KemSpec", "spec/kem/lakefile.lean"],
-    "2026-12-17-lean-spec-check-2.json": ["spec/lean", "spec/vcvio", ":(exclude)*.md"],
+    "2026-12-22-lean-spec-check.json": ["spec/lean", "spec/vcvio", ":(exclude)*.md"],
     "2026-12-17-kem-ct-families.json": ["spec/kem", ":(exclude)*.md", ":(exclude)spec/kem/analysis",
                                         ":(exclude)spec/kem/check.py", ":(exclude)spec/kem/rust"],
     "2026-12-15-kem-ct-rust.json": ["spec/kem/rust", ":(exclude)spec/kem/rust/*.md", ":(exclude)spec/kem/rust/anneal",
