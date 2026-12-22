@@ -1,0 +1,999 @@
+{
+ "what": "C against Rust on the same programs (PLAN 16.8): the six ML-KEM-768 and X-Wing programs that emit-c prints, compiled by gcc and clang at -O2 and -O3, beside the Rust that emit-rust prints for them, on the same inputs; median microseconds per call",
+ "retrieved": "2026-12-22",
+ "commit": "69b6cd1edd25eba8c1cc658d84254644148baa6e",
+ "worktree_dirty_in_spec_kem": false,
+ "command": "python3 spec/kem/ctc/time.py /root/.elan/bin/lake --record bench/results/2026-12-22-kem-ct-c-vs-rust.json",
+ "pass": true,
+ "machine": {
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "nproc": 4,
+  "load_before_timing": [
+   1.00341796875,
+   1.0849609375,
+   1.12841796875
+  ],
+  "load_after_timing": [
+   1.0,
+   1.064453125,
+   1.11474609375
+  ]
+ },
+ "versions": {
+  "gcc": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+  "clang": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+  "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+  "cargo": "cargo 1.97.0 (c980f4866 2026-06-30)"
+ },
+ "method": {
+  "calls_per_run": 1001,
+  "warmup_calls": 50,
+  "passes": 3,
+  "time": "each call timed alone (CLOCK_MONOTONIC), every array restored from the inputs before it, outside the timed region; a build's time is the median of its per-pass medians",
+  "c_flags": [
+   "gcc -O2",
+   "gcc -O3",
+   "clang -O2",
+   "clang -O3"
+  ],
+  "rust_profile": "release (opt-level 3, debug 1)"
+ },
+ "inputs_sha3_256": {
+  "mlkem768_keygen": "c9ab9b8e73bf3f738937646b145dcbe0c934df1919902f4b8c90b38ed8432d90",
+  "mlkem768_encaps": "3a30d4ca776c28ef8cdccd1738c404b1103207d36abffc65663d680692f888f7",
+  "mlkem768_decaps": "47ad76c0e7f5d1eb9c76c1518a3ee853f15728af67f575ad486650456e226af2",
+  "xwing_keygen": "97397322da8b7b47b3aac3b16c13143a0ee2f7aec4e2bd5a8efc7bc2ad99153f",
+  "xwing_encaps": "9b781ea083f37f471f83bcf8faf9444b9896c7c6c0ec0122ba2ebdddc0a0bad9",
+  "xwing_decaps": "34ac0b4fca5248d0e6ef9e7075c489e2ddcc012055f0447b9798e165e5566f3c"
+ },
+ "c_sources_sha3_256": {
+  "barrier/mlkem768_keygen.c": "394d42ac3d8ee5d3ccfced6ab9bb9765ef95d959b861f883bb4167095bb4f6a7",
+  "barrier/mlkem768_encaps.c": "a59fcb07a88d4dd44696dcc098f377816a6d519fee79b70c4bed3dc2eec90ded",
+  "barrier/mlkem768_decaps.c": "d459c90affda0bbeb21e60b83ffc05ad69e47d6d2d44642a2fac27a5f4d1db9b",
+  "barrier/xwing_keygen.c": "0e874ee3838014fce17f49d70c514aef879e0b372796195525eb7b22aacbf1d6",
+  "barrier/xwing_encaps.c": "fec03d9978ce7d51c1f5a87bda4d24826752360cfee9cfda5597b82cad9f965e",
+  "barrier/xwing_decaps.c": "dbfc5dab56ae82f33fd9941a17e9233163401d8ce4af23e1f338e37f92fb4cb8",
+  "plain/mlkem768_keygen.c": "b3601b8c4b530454df35a1da091beb2027a19e1e46a07d870a073d4379976891",
+  "plain/mlkem768_encaps.c": "a42157f8d764703bd205e95a05c8f82d8c400d1799ee38173cd61a4bc9b389a7",
+  "plain/mlkem768_decaps.c": "ee2e1b212dc725da6e52923b7bb1684200d672f34a620b9e0fcebc7093399b7d",
+  "plain/xwing_keygen.c": "51d2d10a0b9e6ca57e53e99524bae9f4c81e49a65169d896d0bcdce3219d7f8b",
+  "plain/xwing_encaps.c": "4917c21b52e46c0839e307d47179df95b3d71673dd26f53f11e34f2ee45c5cd1",
+  "plain/xwing_decaps.c": "dbd76776cab4624719238c1b71547199217024e2fd61ecc3601c2fde562f3efa"
+ },
+ "median_us": {
+  "mlkem768_keygen": {
+   "c barrier, gcc -O2": 204.7,
+   "c barrier, gcc -O3": 172.1,
+   "c barrier, clang -O2": 194.6,
+   "c barrier, clang -O3": 200.2,
+   "c plain, gcc -O2": 151.9,
+   "c plain, gcc -O3": 90.0,
+   "c plain, clang -O2": 136.7,
+   "c plain, clang -O3": 117.1,
+   "rust": 122.6,
+   "rust, no barriers": 115.5
+  },
+  "mlkem768_encaps": {
+   "c barrier, gcc -O2": 213.6,
+   "c barrier, gcc -O3": 178.2,
+   "c barrier, clang -O2": 200.5,
+   "c barrier, clang -O3": 198.9,
+   "c plain, gcc -O2": 156.9,
+   "c plain, gcc -O3": 95.1,
+   "c plain, clang -O2": 142.1,
+   "c plain, clang -O3": 124.0,
+   "rust": 128.3,
+   "rust, no barriers": 126.7
+  },
+  "mlkem768_decaps": {
+   "c barrier, gcc -O2": 239.2,
+   "c barrier, gcc -O3": 212.4,
+   "c barrier, clang -O2": 214.5,
+   "c barrier, clang -O3": 213.9,
+   "c plain, gcc -O2": 167.1,
+   "c plain, gcc -O3": 104.5,
+   "c plain, clang -O2": 151.4,
+   "c plain, clang -O3": 131.1,
+   "rust": 140.5,
+   "rust, no barriers": 134.2
+  },
+  "xwing_keygen": {
+   "c barrier, gcc -O2": 428.7,
+   "c barrier, gcc -O3": 394.6,
+   "c barrier, clang -O2": 417.1,
+   "c barrier, clang -O3": 413.6,
+   "c plain, gcc -O2": 352.1,
+   "c plain, gcc -O3": 281.9,
+   "c plain, clang -O2": 344.1,
+   "c plain, clang -O3": 316.1,
+   "rust": 342.9,
+   "rust, no barriers": 323.6
+  },
+  "xwing_encaps": {
+   "c barrier, gcc -O2": 647.4,
+   "c barrier, gcc -O3": 706.0,
+   "c barrier, clang -O2": 634.6,
+   "c barrier, clang -O3": 631.9,
+   "c plain, gcc -O2": 562.9,
+   "c plain, gcc -O3": 496.8,
+   "c plain, clang -O2": 566.1,
+   "c plain, clang -O3": 547.4,
+   "rust": 557.2,
+   "rust, no barriers": 555.6
+  },
+  "xwing_decaps": {
+   "c barrier, gcc -O2": 891.5,
+   "c barrier, gcc -O3": 968.7,
+   "c barrier, clang -O2": 842.4,
+   "c barrier, clang -O3": 848.6,
+   "c plain, gcc -O2": 724.8,
+   "c plain, gcc -O3": 602.2,
+   "c plain, clang -O2": 726.0,
+   "c plain, clang -O3": 688.6,
+   "rust": 702.4,
+   "rust, no barriers": 688.2
+  }
+ },
+ "ratios": {
+  "mlkem768_keygen": {
+   "c barrier, gcc -O2 / rust": 1.67,
+   "c plain, gcc -O2 / rust, no barriers": 1.315,
+   "c barrier, gcc -O3 / rust": 1.404,
+   "c plain, gcc -O3 / rust, no barriers": 0.779,
+   "c barrier, clang -O2 / rust": 1.587,
+   "c plain, clang -O2 / rust, no barriers": 1.184,
+   "c barrier, clang -O3 / rust": 1.633,
+   "c plain, clang -O3 / rust, no barriers": 1.014
+  },
+  "mlkem768_encaps": {
+   "c barrier, gcc -O2 / rust": 1.665,
+   "c plain, gcc -O2 / rust, no barriers": 1.238,
+   "c barrier, gcc -O3 / rust": 1.389,
+   "c plain, gcc -O3 / rust, no barriers": 0.751,
+   "c barrier, clang -O2 / rust": 1.563,
+   "c plain, clang -O2 / rust, no barriers": 1.122,
+   "c barrier, clang -O3 / rust": 1.55,
+   "c plain, clang -O3 / rust, no barriers": 0.979
+  },
+  "mlkem768_decaps": {
+   "c barrier, gcc -O2 / rust": 1.702,
+   "c plain, gcc -O2 / rust, no barriers": 1.245,
+   "c barrier, gcc -O3 / rust": 1.512,
+   "c plain, gcc -O3 / rust, no barriers": 0.779,
+   "c barrier, clang -O2 / rust": 1.527,
+   "c plain, clang -O2 / rust, no barriers": 1.128,
+   "c barrier, clang -O3 / rust": 1.522,
+   "c plain, clang -O3 / rust, no barriers": 0.977
+  },
+  "xwing_keygen": {
+   "c barrier, gcc -O2 / rust": 1.25,
+   "c plain, gcc -O2 / rust, no barriers": 1.088,
+   "c barrier, gcc -O3 / rust": 1.151,
+   "c plain, gcc -O3 / rust, no barriers": 0.871,
+   "c barrier, clang -O2 / rust": 1.216,
+   "c plain, clang -O2 / rust, no barriers": 1.063,
+   "c barrier, clang -O3 / rust": 1.206,
+   "c plain, clang -O3 / rust, no barriers": 0.977
+  },
+  "xwing_encaps": {
+   "c barrier, gcc -O2 / rust": 1.162,
+   "c plain, gcc -O2 / rust, no barriers": 1.013,
+   "c barrier, gcc -O3 / rust": 1.267,
+   "c plain, gcc -O3 / rust, no barriers": 0.894,
+   "c barrier, clang -O2 / rust": 1.139,
+   "c plain, clang -O2 / rust, no barriers": 1.019,
+   "c barrier, clang -O3 / rust": 1.134,
+   "c plain, clang -O3 / rust, no barriers": 0.985
+  },
+  "xwing_decaps": {
+   "c barrier, gcc -O2 / rust": 1.269,
+   "c plain, gcc -O2 / rust, no barriers": 1.053,
+   "c barrier, gcc -O3 / rust": 1.379,
+   "c plain, gcc -O3 / rust, no barriers": 0.875,
+   "c barrier, clang -O2 / rust": 1.199,
+   "c plain, clang -O2 / rust, no barriers": 1.055,
+   "c barrier, clang -O3 / rust": 1.208,
+   "c plain, clang -O3 / rust, no barriers": 1.001
+  }
+ },
+ "runs": {
+  "mlkem768_keygen": {
+   "c barrier, gcc -O2": {
+    "medians_us": [
+     206.575,
+     204.303,
+     204.659
+    ],
+    "mins_us": [
+     199.151,
+     199.144,
+     199.168
+    ],
+    "outputs_match": true
+   },
+   "c barrier, gcc -O3": {
+    "medians_us": [
+     173.138,
+     167.744,
+     172.053
+    ],
+    "mins_us": [
+     167.455,
+     166.386,
+     166.521
+    ],
+    "outputs_match": true
+   },
+   "c barrier, clang -O2": {
+    "medians_us": [
+     195.126,
+     194.613,
+     190.903
+    ],
+    "mins_us": [
+     189.986,
+     189.924,
+     190.123
+    ],
+    "outputs_match": true
+   },
+   "c barrier, clang -O3": {
+    "medians_us": [
+     198.45,
+     200.247,
+     200.568
+    ],
+    "mins_us": [
+     193.475,
+     193.455,
+     193.914
+    ],
+    "outputs_match": true
+   },
+   "c plain, gcc -O2": {
+    "medians_us": [
+     151.95,
+     152.244,
+     151.696
+    ],
+    "mins_us": [
+     149.142,
+     149.009,
+     149.023
+    ],
+    "outputs_match": true
+   },
+   "c plain, gcc -O3": {
+    "medians_us": [
+     89.996,
+     89.956,
+     89.866
+    ],
+    "mins_us": [
+     88.828,
+     89.045,
+     88.717
+    ],
+    "outputs_match": true
+   },
+   "c plain, clang -O2": {
+    "medians_us": [
+     137.637,
+     136.342,
+     136.73
+    ],
+    "mins_us": [
+     134.55,
+     134.999,
+     134.792
+    ],
+    "outputs_match": true
+   },
+   "c plain, clang -O3": {
+    "medians_us": [
+     117.435,
+     116.792,
+     117.145
+    ],
+    "mins_us": [
+     114.756,
+     114.907,
+     114.848
+    ],
+    "outputs_match": true
+   },
+   "rust": {
+    "medians_us": [
+     122.61999999999999,
+     122.12,
+     123.24199999999999
+    ],
+    "mins_us": [
+     121.095,
+     121.144,
+     121.132
+    ],
+    "outputs_match": true
+   },
+   "rust, no barriers": {
+    "medians_us": [
+     115.515,
+     115.043,
+     116.34299999999999
+    ],
+    "mins_us": [
+     113.40899999999999,
+     113.462,
+     113.503
+    ],
+    "outputs_match": true
+   }
+  },
+  "mlkem768_encaps": {
+   "c barrier, gcc -O2": {
+    "medians_us": [
+     213.625,
+     212.682,
+     215.813
+    ],
+    "mins_us": [
+     208.581,
+     208.784,
+     208.672
+    ],
+    "outputs_match": true
+   },
+   "c barrier, gcc -O3": {
+    "medians_us": [
+     178.362,
+     176.136,
+     178.22
+    ],
+    "mins_us": [
+     174.734,
+     174.71,
+     174.683
+    ],
+    "outputs_match": true
+   },
+   "c barrier, clang -O2": {
+    "medians_us": [
+     200.524,
+     198.288,
+     200.478
+    ],
+    "mins_us": [
+     195.531,
+     195.542,
+     195.575
+    ],
+    "outputs_match": true
+   },
+   "c barrier, clang -O3": {
+    "medians_us": [
+     199.57,
+     196.828,
+     198.883
+    ],
+    "mins_us": [
+     194.727,
+     194.837,
+     194.708
+    ],
+    "outputs_match": true
+   },
+   "c plain, gcc -O2": {
+    "medians_us": [
+     156.913,
+     157.74,
+     155.839
+    ],
+    "mins_us": [
+     153.75,
+     153.458,
+     153.316
+    ],
+    "outputs_match": true
+   },
+   "c plain, gcc -O3": {
+    "medians_us": [
+     96.649,
+     95.07,
+     94.803
+    ],
+    "mins_us": [
+     93.989,
+     93.961,
+     93.844
+    ],
+    "outputs_match": true
+   },
+   "c plain, clang -O2": {
+    "medians_us": [
+     145.222,
+     142.026,
+     142.141
+    ],
+    "mins_us": [
+     139.318,
+     140.164,
+     139.813
+    ],
+    "outputs_match": true
+   },
+   "c plain, clang -O3": {
+    "medians_us": [
+     123.958,
+     124.159,
+     122.72
+    ],
+    "mins_us": [
+     120.7,
+     120.675,
+     120.468
+    ],
+    "outputs_match": true
+   },
+   "rust": {
+    "medians_us": [
+     128.309,
+     127.92,
+     128.487
+    ],
+    "mins_us": [
+     126.282,
+     126.164,
+     126.222
+    ],
+    "outputs_match": true
+   },
+   "rust, no barriers": {
+    "medians_us": [
+     125.456,
+     126.70499999999998,
+     127.99099999999999
+    ],
+    "mins_us": [
+     122.647,
+     122.668,
+     122.85400000000001
+    ],
+    "outputs_match": true
+   }
+  },
+  "mlkem768_decaps": {
+   "c barrier, gcc -O2": {
+    "medians_us": [
+     241.262,
+     237.827,
+     239.167
+    ],
+    "mins_us": [
+     222.216,
+     221.825,
+     221.848
+    ],
+    "outputs_match": true
+   },
+   "c barrier, gcc -O3": {
+    "medians_us": [
+     212.404,
+     211.694,
+     212.498
+    ],
+    "mins_us": [
+     206.01,
+     205.662,
+     205.798
+    ],
+    "outputs_match": true
+   },
+   "c barrier, clang -O2": {
+    "medians_us": [
+     214.538,
+     214.527,
+     214.476
+    ],
+    "mins_us": [
+     209.795,
+     209.621,
+     209.815
+    ],
+    "outputs_match": true
+   },
+   "c barrier, clang -O3": {
+    "medians_us": [
+     213.922,
+     215.615,
+     211.18
+    ],
+    "mins_us": [
+     209.514,
+     209.567,
+     208.947
+    ],
+    "outputs_match": true
+   },
+   "c plain, gcc -O2": {
+    "medians_us": [
+     166.984,
+     169.789,
+     167.069
+    ],
+    "mins_us": [
+     162.097,
+     162.663,
+     162.329
+    ],
+    "outputs_match": true
+   },
+   "c plain, gcc -O3": {
+    "medians_us": [
+     104.447,
+     105.858,
+     104.465
+    ],
+    "mins_us": [
+     102.287,
+     102.111,
+     102.079
+    ],
+    "outputs_match": true
+   },
+   "c plain, clang -O2": {
+    "medians_us": [
+     151.362,
+     150.792,
+     152.527
+    ],
+    "mins_us": [
+     149.082,
+     148.716,
+     149.593
+    ],
+    "outputs_match": true
+   },
+   "c plain, clang -O3": {
+    "medians_us": [
+     131.093,
+     131.1,
+     131.339
+    ],
+    "mins_us": [
+     129.197,
+     128.941,
+     128.792
+    ],
+    "outputs_match": true
+   },
+   "rust": {
+    "medians_us": [
+     139.882,
+     140.518,
+     140.66
+    ],
+    "mins_us": [
+     138.44899999999998,
+     138.1,
+     138.364
+    ],
+    "outputs_match": true
+   },
+   "rust, no barriers": {
+    "medians_us": [
+     132.629,
+     134.266,
+     134.18800000000002
+    ],
+    "mins_us": [
+     130.27,
+     131.11599999999999,
+     130.881
+    ],
+    "outputs_match": true
+   }
+  },
+  "xwing_keygen": {
+   "c barrier, gcc -O2": {
+    "medians_us": [
+     428.714,
+     428.264,
+     429.395
+    ],
+    "mins_us": [
+     414.797,
+     414.394,
+     414.65
+    ],
+    "outputs_match": true
+   },
+   "c barrier, gcc -O3": {
+    "medians_us": [
+     398.667,
+     394.624,
+     394.497
+    ],
+    "mins_us": [
+     381.533,
+     381.277,
+     381.585
+    ],
+    "outputs_match": true
+   },
+   "c barrier, clang -O2": {
+    "medians_us": [
+     417.077,
+     415.086,
+     418.262
+    ],
+    "mins_us": [
+     401.975,
+     402.349,
+     400.447
+    ],
+    "outputs_match": true
+   },
+   "c barrier, clang -O3": {
+    "medians_us": [
+     418.891,
+     413.588,
+     413.368
+    ],
+    "mins_us": [
+     400.036,
+     399.39,
+     399.786
+    ],
+    "outputs_match": true
+   },
+   "c plain, gcc -O2": {
+    "medians_us": [
+     360.116,
+     352.098,
+     350.868
+    ],
+    "mins_us": [
+     336.014,
+     335.519,
+     335.321
+    ],
+    "outputs_match": true
+   },
+   "c plain, gcc -O3": {
+    "medians_us": [
+     285.078,
+     281.862,
+     280.256
+    ],
+    "mins_us": [
+     274.726,
+     274.379,
+     273.891
+    ],
+    "outputs_match": true
+   },
+   "c plain, clang -O2": {
+    "medians_us": [
+     347.998,
+     344.076,
+     342.173
+    ],
+    "mins_us": [
+     334.119,
+     333.407,
+     333.585
+    ],
+    "outputs_match": true
+   },
+   "c plain, clang -O3": {
+    "medians_us": [
+     316.095,
+     315.296,
+     316.513
+    ],
+    "mins_us": [
+     307.663,
+     307.629,
+     306.954
+    ],
+    "outputs_match": true
+   },
+   "rust": {
+    "medians_us": [
+     342.894,
+     343.221,
+     338.37
+    ],
+    "mins_us": [
+     329.625,
+     329.889,
+     330.249
+    ],
+    "outputs_match": true
+   },
+   "rust, no barriers": {
+    "medians_us": [
+     324.495,
+     323.56699999999995,
+     319.97299999999996
+    ],
+    "mins_us": [
+     310.782,
+     311.653,
+     310.758
+    ],
+    "outputs_match": true
+   }
+  },
+  "xwing_encaps": {
+   "c barrier, gcc -O2": {
+    "medians_us": [
+     649.124,
+     647.356,
+     642.169
+    ],
+    "mins_us": [
+     624.665,
+     623.55,
+     623.9
+    ],
+    "outputs_match": true
+   },
+   "c barrier, gcc -O3": {
+    "medians_us": [
+     715.39,
+     705.957,
+     705.793
+    ],
+    "mins_us": [
+     679.971,
+     675.298,
+     680.069
+    ],
+    "outputs_match": true
+   },
+   "c barrier, clang -O2": {
+    "medians_us": [
+     634.603,
+     640.155,
+     629.651
+    ],
+    "mins_us": [
+     612.599,
+     612.451,
+     611.15
+    ],
+    "outputs_match": true
+   },
+   "c barrier, clang -O3": {
+    "medians_us": [
+     633.239,
+     630.488,
+     631.935
+    ],
+    "mins_us": [
+     610.226,
+     610.3,
+     611.287
+    ],
+    "outputs_match": true
+   },
+   "c plain, gcc -O2": {
+    "medians_us": [
+     566.46,
+     562.929,
+     559.123
+    ],
+    "mins_us": [
+     543.361,
+     542.79,
+     542.27
+    ],
+    "outputs_match": true
+   },
+   "c plain, gcc -O3": {
+    "medians_us": [
+     496.802,
+     497.308,
+     494.616
+    ],
+    "mins_us": [
+     480.969,
+     480.189,
+     467.13
+    ],
+    "outputs_match": true
+   },
+   "c plain, clang -O2": {
+    "medians_us": [
+     566.089,
+     566.752,
+     565.142
+    ],
+    "mins_us": [
+     548.573,
+     548.547,
+     549.638
+    ],
+    "outputs_match": true
+   },
+   "c plain, clang -O3": {
+    "medians_us": [
+     547.186,
+     547.634,
+     547.393
+    ],
+    "mins_us": [
+     528.558,
+     528.72,
+     529.182
+    ],
+    "outputs_match": true
+   },
+   "rust": {
+    "medians_us": [
+     557.081,
+     557.206,
+     566.8389999999999
+    ],
+    "mins_us": [
+     538.808,
+     538.542,
+     538.873
+    ],
+    "outputs_match": true
+   },
+   "rust, no barriers": {
+    "medians_us": [
+     555.574,
+     555.803,
+     552.208
+    ],
+    "mins_us": [
+     533.884,
+     535.137,
+     534.0790000000001
+    ],
+    "outputs_match": true
+   }
+  },
+  "xwing_decaps": {
+   "c barrier, gcc -O2": {
+    "medians_us": [
+     890.293,
+     895.873,
+     891.545
+    ],
+    "mins_us": [
+     861.444,
+     860.246,
+     861.924
+    ],
+    "outputs_match": true
+   },
+   "c barrier, gcc -O3": {
+    "medians_us": [
+     968.672,
+     971.481,
+     968.164
+    ],
+    "mins_us": [
+     945.399,
+     938.489,
+     939.727
+    ],
+    "outputs_match": true
+   },
+   "c barrier, clang -O2": {
+    "medians_us": [
+     842.403,
+     841.697,
+     845.432
+    ],
+    "mins_us": [
+     820.703,
+     821.938,
+     823.116
+    ],
+    "outputs_match": true
+   },
+   "c barrier, clang -O3": {
+    "medians_us": [
+     848.608,
+     848.897,
+     848.642
+    ],
+    "mins_us": [
+     828.729,
+     828.725,
+     829.393
+    ],
+    "outputs_match": true
+   },
+   "c plain, gcc -O2": {
+    "medians_us": [
+     727.766,
+     724.849,
+     723.491
+    ],
+    "mins_us": [
+     703.283,
+     703.041,
+     702.653
+    ],
+    "outputs_match": true
+   },
+   "c plain, gcc -O3": {
+    "medians_us": [
+     602.32,
+     599.743,
+     602.214
+    ],
+    "mins_us": [
+     582.45,
+     581.718,
+     581.737
+    ],
+    "outputs_match": true
+   },
+   "c plain, clang -O2": {
+    "medians_us": [
+     728.396,
+     725.956,
+     725.909
+    ],
+    "mins_us": [
+     702.18,
+     699.527,
+     702.257
+    ],
+    "outputs_match": true
+   },
+   "c plain, clang -O3": {
+    "medians_us": [
+     688.451,
+     688.643,
+     694.262
+    ],
+    "mins_us": [
+     668.101,
+     664.725,
+     669.142
+    ],
+    "outputs_match": true
+   },
+   "rust": {
+    "medians_us": [
+     704.924,
+     700.38,
+     702.357
+    ],
+    "mins_us": [
+     678.691,
+     677.5120000000001,
+     678.534
+    ],
+    "outputs_match": true
+   },
+   "rust, no barriers": {
+    "medians_us": [
+     691.439,
+     688.1600000000001,
+     685.513
+    ],
+    "mins_us": [
+     664.4459999999999,
+     663.435,
+     664.563
+    ],
+    "outputs_match": true
+   }
+  }
+ },
+ "not_shown": [
+  "ML-KEM-1024, which emit-c does not print",
+  "other CPUs, compilers and flags (-march)",
+  "the crate's API (input checks, byte conversions), which examples/speed.rs times",
+  "that the plain C is safe: memcheck reports on it (spec/kem/README.md)"
+ ]
+}

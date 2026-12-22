@@ -1,0 +1,148 @@
+{
+ "what": "a scan on several cores (PLAN 16.9): one receiver decapsulates a batch of ciphertexts split across threads; median scan time and decapsulations per second by thread count",
+ "retrieved": "2026-12-22",
+ "commit": "69b6cd1edd25eba8c1cc658d84254644148baa6e",
+ "worktree_dirty_in_spec_kem_rust": false,
+ "command": "python3 spec/kem/rust/scripts/scan_record.py --record bench/results/2026-12-22-kem-ct-scan.json",
+ "pass": true,
+ "machine": {
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "nproc": 4,
+  "load_before_timing": [
+   1.14404296875,
+   1.08203125,
+   1.10498046875
+  ],
+  "load_after_timing": [
+   1.17041015625,
+   1.09228515625,
+   1.10693359375
+  ]
+ },
+ "versions": {
+  "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)"
+ },
+ "method": {
+  "batch": 512,
+  "rounds": 11,
+  "max_threads": 4,
+  "split": "contiguous chunks, std::thread::scope, threads started for each scan",
+  "api": "the crate's decaps (input checks included), every result checked"
+ },
+ "rows": [
+  {
+   "batch": 512,
+   "decaps_per_s": 6232.5,
+   "kem": "mlkem768",
+   "median_scan_s": 0.08215034,
+   "rounds": 11,
+   "threads": 1,
+   "speedup_over_one_thread": 1.0
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 11927.4,
+   "kem": "mlkem768",
+   "median_scan_s": 0.042926493,
+   "rounds": 11,
+   "threads": 2,
+   "speedup_over_one_thread": 1.914
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 10648.8,
+   "kem": "mlkem768",
+   "median_scan_s": 0.048080441,
+   "rounds": 11,
+   "threads": 3,
+   "speedup_over_one_thread": 1.709
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 13815.2,
+   "kem": "mlkem768",
+   "median_scan_s": 0.037060718,
+   "rounds": 11,
+   "threads": 4,
+   "speedup_over_one_thread": 2.217
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 3990.3,
+   "kem": "mlkem1024",
+   "median_scan_s": 0.128312402,
+   "rounds": 11,
+   "threads": 1,
+   "speedup_over_one_thread": 1.0
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 7662.3,
+   "kem": "mlkem1024",
+   "median_scan_s": 0.066820403,
+   "rounds": 11,
+   "threads": 2,
+   "speedup_over_one_thread": 1.92
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 6500.3,
+   "kem": "mlkem1024",
+   "median_scan_s": 0.078765804,
+   "rounds": 11,
+   "threads": 3,
+   "speedup_over_one_thread": 1.629
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 8630.2,
+   "kem": "mlkem1024",
+   "median_scan_s": 0.059326361,
+   "rounds": 11,
+   "threads": 4,
+   "speedup_over_one_thread": 2.163
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 1396.3,
+   "kem": "xwing",
+   "median_scan_s": 0.366675431,
+   "rounds": 11,
+   "threads": 1,
+   "speedup_over_one_thread": 1.0
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 2635.8,
+   "kem": "xwing",
+   "median_scan_s": 0.194251476,
+   "rounds": 11,
+   "threads": 2,
+   "speedup_over_one_thread": 1.888
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 2358.6,
+   "kem": "xwing",
+   "median_scan_s": 0.21708054,
+   "rounds": 11,
+   "threads": 3,
+   "speedup_over_one_thread": 1.689
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 3137.0,
+   "kem": "xwing",
+   "median_scan_s": 0.163214036,
+   "rounds": 11,
+   "threads": 4,
+   "speedup_over_one_thread": 2.247
+  }
+ ],
+ "stderr_tail": "",
+ "not_shown": [
+  "prepared keys (PLAN 16.1), which change the time per decapsulation",
+  "a thread pool kept across scans",
+  "machines with more cores"
+ ]
+}
