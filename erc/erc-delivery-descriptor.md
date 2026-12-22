@@ -481,7 +481,8 @@ Either opens for whoever later obtains the receiver's key, or breaks the KEM, so
 A memo on a channel carries no ciphertext.
 Whoever later breaks the KEM of the channel's opening, from a copy of the opening kept while it was readable, derives the channel's key, links every memo on the channel and derives their secrets.
 A channel's retention is therefore its key source's.
-A ratchet limits this to the memos sent under the key the attacker recovers, if both parties erase the keys it replaces.
+A ratchet that derives each key from the one before does not limit this, since the opening's key gives every later key; it limits what a theft of a party's current state exposes to the memos sent from then on, if both parties erase the keys it replaces.
+Exposure after a break of the opening's KEM ends only when a new secret enters the channel, such as a new opening under a suite the sender does not deny (Section 4).
 
 ### Pointers
 
