@@ -1527,3 +1527,119 @@ Order: 14.1 and 14.2 in parallel, 14.3 after both, 14.4 on an idle machine, then
 14.6 once 14.1 and 14.2 are merged (the owner asked for it on 2026-12-19). Then (the owner,
 2026-12-19, "go ahead and all the way"): 14.7 and 14.9 in parallel, 14.5 after 14.7, 14.8 last,
 with its timing on an idle machine.
+
+## 15. A wallet SDK and a default profile
+
+The owner asked (2026-12-22) how every wallet would take up the descriptor and KEM agility, and
+whether the work should ship as a kit, as code in each wallet, or as an app the user controls.
+The descriptor draft's Section 7 settles part of it. A sender implements a profile by its id and
+never generates code from a profile at run time, so whatever a user installs can choose among
+profiles and suites that its code already has, and cannot add one. Senders decide when a
+migration lands, since a receiver's new suite is used only once the paying wallets have it.
+Receivers and senders under a rare profile stand out, so each wallet picking its own profile
+splits the anonymity set.
+
+The answer we gave: one default profile, one library that wallets embed for sending, receiving
+and channels, and the user's control kept to policy (which suites the user lists and denies,
+consent to a channel, which canary posters and claim sources the user trusts). The receiver's
+side (the KEM keys, scanning, channel state) can run in the wallet or in a separate app the user
+runs, on the same library. Every wallet that sends needs the sender's side in its own code,
+since a payment is built where it is signed.
+
+What exists today:
+- `wallet/`, research code that does the sender's and the receiver's steps of the suites draft
+  (meta-address, commitment, suite choice, scan, canary and pause rules), mixed with test-only
+  modules (`toy`, `oqs`, `demo`, `frame`, `wots`, `chain`) and bins; channel payments live only
+  in the bins `scenarios` and `erc_behaviours`
+- `kem-ct` (`spec/kem/rust`), the Rust printed from `spec/kem`'s constant-time programs, which
+  suites 0x01 and 0x03 run
+- `spec/wasm`'s modules for ML-KEM-512, -768 and -1024, X-Wing and FrodoKEM-640, with the
+  emitter's proof
+- `checklist/kitlib.py`, the profile's id, the vectors and the checks, and the kit with its
+  adapters (`wallet`, `noble.mjs`, `railgun.js`)
+- the Kohaku drill (`background/kohaku-drill.md`), on the fork's experimental branch, where
+  senders moved to X-Wing for 90 prepared receivers with no transaction from them
+
+What does not: a stable interface, channel state kept by a library, a TypeScript or Wasm
+binding, a guide for writing an adapter, and a decision on the default.
+
+### 15.1 The default profile
+
+A decision note (`notes/default-profile.md`) for the owner. The candidate is the agility part of
+`checklist/descriptors/profiles/wallet.json` as it stands: X-Wing (0x01) as the default suite,
+ML-KEM-1024 (0x03) as the backup, at most two active suites, the binding of the suite id, the
+view key and the ciphertext into `ss`, the deny list, the canary rule with N posters and the
+pause rule. The note puts each open choice with its cost in anonymity set and bytes:
+- the X-Wing version to pin when the ERC is filed (already in section 11's list)
+- ERC-8441's ML-KEM-768 profile (schemeId 3): the default beside the suites profile, or one
+  profile only, and what a receiver listed under both reveals
+- a receiver with an ERC-5564 schemeId 1 meta-address and no list: whether the default falls
+  back to the classical scheme, and how a wallet marks that payment to its user
+- spending scheme 0x01 or 0x02 as the default
+- the blob form (`erc-8441-blob.json`) and the channel (`schemeid5-channel.json`) as optional
+  parts of the default, or left out
+
+Would show it wrong: a property the default needs that the candidate lacks, found by a kit check
+or a scenario.
+
+### 15.2 The SDK interface
+
+A Rust crate (`sdk/`) built by moving code out of `wallet/`, which then depends on it, with
+`wallet/`'s tests and bins passing unchanged. Bytes in and bytes out: no chain access, no key
+storage, no network.
+- receiver: keys from a seed, the list entry, the meta-address and its commitment, scanning an
+  announcement with the view tag first, the spend information (the tweak), and a channel's
+  counters and window, with state the caller stores and hands back
+- sender: resolving a receiver (decode, commitment check, pause rule), choosing the suite,
+  building the announcement's bytes, and channel payments, with the counter returned for the
+  caller to store before it sends
+- a `Policy` the user sets: suites listed and denied, channel consent, trusted canary posters and
+  claim sources
+- KEM back ends chosen at build time: `kem-ct` by default, libcrux and SymCrypt's `symcrust` as
+  second implementations for tests
+
+Would show it wrong: a kit check the interface cannot express, a Section 7 step the interface
+lets a caller skip, or any output that differs from `wallet/`'s on the vectors or under the kit.
+
+### 15.3 Wasm and TypeScript bindings
+
+A TypeScript package over the SDK, with the KEMs taken from `spec/wasm`'s proved modules and the
+rest of the SDK built to Wasm. Tests in Node and in a headless browser on the descriptor's
+vectors and the KEM vectors, and the package size and the time per scan measured on an idle
+machine, with the record in `bench/results`.
+
+Would show it wrong: a vector the package fails, or a KEM call that reaches code other than the
+proved modules.
+
+### 15.4 The kit as the default test
+
+An adapter over the SDK, in Rust and in TypeScript, and a guide (`checklist/ADAPTERS.md`) for a
+wallet team writing its own: the commands an adapter answers, the bytes in and out, and how to
+read a failure. The guide is checked by writing one adapter from it alone.
+
+Would show it wrong: a team needs to read `kit.py` or `kitlib.py` to write an adapter.
+
+### 15.5 A companion scanner
+
+A small app on the SDK that holds the KEM keys, scans the local chain of `chain/`, keeps channel
+state, and hands the wallet what it needs to spend (the stealth address and the tweak). The
+wallet keeps the spending key and the sender's side. The experiments check (12.3) reads what it
+produces under the same profiles.
+
+Would show it wrong: the app needs the spending key, or its bytes or profile ids differ from the
+wallet's.
+
+### 15.6 The Kohaku drill on the SDK
+
+The drill of `background/kohaku-drill.md` again, on the fork's experimental branch, with the SDK
+in place of the drill's own code, and its switch for the 90 prepared receivers re-run.
+
+Would show it wrong: the drill needs code the SDK does not have.
+
+### Owner's acts
+
+Choosing the default profile, an audit of the SDK, publishing the crate and the package (crates.io
+and npm), pushing to the `kohaku-rs` fork, any pull request upstream, and contacting wallet teams
+and the Kohaku maintainers.
+
+Order: 15.1 and 15.2 in parallel; 15.3, 15.4 and 15.5 once 15.2 is merged; 15.6 last.
