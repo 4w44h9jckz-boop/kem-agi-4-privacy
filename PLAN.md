@@ -840,6 +840,47 @@ random oracle against a distinguisher that also queries it. Not done: the channe
 adversary given the hash, the key derived from an opening payment, and the range-checked tweak
 on `[1, N - 1]`, which would add at most `n / (N - 1)`.
 
+### 11.7 The channel key from an opening payment
+
+11.6 takes the channel key as uniform and independent. In the drafts it is a second output of the
+opening payment's hybrid combiner, `k = hybrid_combine("pq-stealth/pairwise/v1", ...)` over the
+same six inputs as the opening's payment secret, so its secrecy rests on the opening's KEM. The
+owner asked (2026-12-22) for the proof with the key derived from the opening.
+
+The model. The opening is a payment under an `ERCSuite` `s` in the standard model, as in
+`Unlinkability.lean`. One random oracle on the KEM's shared secret gives the opening's tweak,
+its view tag and the channel key (`s.kem.SS →ₒ ((Tweak × Tag) × K)`); it stands for the
+combiner's outputs under their labels. The channel's derivations are a second random oracle on
+the stream secrets, and the stream secret of input `x` is `F k x` for a PRF `F`, as in 11.6. The
+adversary queries both oracles in every phase. The drafts derive the opening's tweak and the
+memos' tweaks with the same hash and label; the model keeps the two oracles apart, and the
+documentation says so.
+
+The game. The adversary sees both receivers' meta-addresses, then the opening (ciphertext, view
+tag, stealth key) to the receiver a hidden bit picks, then `n` payments on the channel that
+opening keys, at distinct inputs of its choice, and guesses the bit.
+
+Claim: with `TweakHides`, the advantage is at most
+
+  sum over b of [ IND-CCA(red_b) + q_O / |SS_kem| + PRF(redPRF_b) + (n Q + n (n - 1) / 2) / |SS| ]
+  + ANO-CCA(red_ano)
+
+for `q_O` queries to the opening's oracle, `Q` queries to the channel's derivations, `SS_kem`
+the KEM's shared secrets and `SS` the stream secrets. The reductions make no decapsulation
+query. For each receiver the route is: the encapsulated secret replaced by a uniform one
+(IND-CCA); the opening's tweak, view tag and channel key made fresh (VCVio's hidden-seed lemma,
+`hs_leR`); the result is 11.6's channel game for an adversary that runs the opening itself
+(`chan_real_or_fresh`); `TweakHides` moves every stealth key to receiver 0's spending key; and
+only the ciphertext depends on the bit (ANO-CCA). The KEM terms appear once, whatever `n` is.
+
+Would show it wrong: a term that grows with `n` other than the guessing term; a KEM term per
+payment; a reduction that needs a decapsulation query or the channel key; a game in which the
+adversary does not see the opening's view tag and stealth key, or cannot query the opening's
+oracle after the channel starts.
+
+Not in scope: the KEM with the combiner as a random oracle (`UnlinkabilityROM.lean`'s form), the
+two derivations as one oracle, the range-checked tweak, and an adversary given the hash `F`.
+
 ### Not worked on here
 
 - the quantum random oracle model, which VCVio does not have
