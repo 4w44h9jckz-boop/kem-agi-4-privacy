@@ -11,7 +11,12 @@
 //!   is tested: against the Lean interpreter (`src/tests.rs`), against the standards' vectors
 //!   and other implementations (`tests/`), and under valgrind's memcheck with the secret inputs
 //!   marked undefined.
-//! - That the programs compute ML-KEM and X-Wing is tested on vectors, not proved.
+//! - In Lean, the programs return what FIPS 203's and X-Wing's specifications (`KemSpec`) return,
+//!   on every input where each matrix entry samples within 1,029 SHAKE128 blocks (`mlkem_refines`
+//!   and `xwing_refines`, `KemImpl/Correct/Main.lean`), and preparing a key then decapsulating
+//!   returns the same (`mlkem_prepared_refines`, `xwing_prepared_refines`,
+//!   `KemImpl/Correct/Prepared.lean`). That this Rust returns the same rests on the printer and
+//!   the compiler, so it is tested.
 //!
 //! The functions take their randomness as arguments (`*_derand`); the caller draws it from a
 //! cryptographic generator. Key and shared-secret outputs are plain arrays: the caller owns them
@@ -214,7 +219,7 @@ macro_rules! mlkem {
 
             /// Checks `dk` as `check_decapsulation_key` does (the length, and FIPS 203's hash
             /// check, §7.3), then samples Â from the ρ of the encapsulation key that `dk` holds.
-            /// The hash check runs here, once per key, and not in `decaps_prepared`: FIPS 203
+            /// The hash check runs here, once per key; `decaps_prepared` skips it. FIPS 203
             /// §7.3 says "checking of the decapsulation key need not be performed by the
             /// decapsulating party, nor with every execution of ML-KEM.Decaps", while
             /// "Ciphertext checking shall be performed with every execution of ML-KEM.Decaps".

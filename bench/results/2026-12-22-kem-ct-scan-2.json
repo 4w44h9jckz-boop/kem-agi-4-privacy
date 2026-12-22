@@ -1,0 +1,257 @@
+{
+ "what": "a scan on several cores (PLAN 16.9): one receiver decapsulates a batch of ciphertexts split across threads; median scan time and decapsulations per second by thread count",
+ "retrieved": "2026-12-22",
+ "commit": "3e68e9e73df6204fdba1e65c132bb98e727b1dcc",
+ "worktree_dirty_in_spec_kem_rust": false,
+ "command": "python3 spec/kem/rust/scripts/scan_record.py --record bench/results/2026-12-22-kem-ct-scan-2.json",
+ "pass": true,
+ "machine": {
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "nproc": 4,
+  "load_before_timing": [
+   1.07373046875,
+   1.26123046875,
+   1.1748046875
+  ],
+  "load_after_timing": [
+   1.18408203125,
+   1.2724609375,
+   1.18115234375
+  ]
+ },
+ "versions": {
+  "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)"
+ },
+ "method": {
+  "batch": 512,
+  "rounds": 11,
+  "max_threads": 4,
+  "split": "a shared counter, one ciphertext at a time; std::thread::scope, threads started for each scan",
+  "api": "the crate's decaps (input checks included), and decaps_prepared on a key prepared once before the scans (its preparation not timed); every result checked"
+ },
+ "rows": [
+  {
+   "batch": 512,
+   "decaps_per_s": 6300.4,
+   "kem": "mlkem768",
+   "median_scan_s": 0.081265059,
+   "rounds": 11,
+   "threads": 1,
+   "speedup_over_one_thread": 1.0
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 12506.9,
+   "kem": "mlkem768",
+   "median_scan_s": 0.040937378,
+   "rounds": 11,
+   "threads": 2,
+   "speedup_over_one_thread": 1.985
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 13226.1,
+   "kem": "mlkem768",
+   "median_scan_s": 0.038711308,
+   "rounds": 11,
+   "threads": 3,
+   "speedup_over_one_thread": 2.099
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 13890.1,
+   "kem": "mlkem768",
+   "median_scan_s": 0.036860714,
+   "rounds": 11,
+   "threads": 4,
+   "speedup_over_one_thread": 2.205
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 19210.8,
+   "kem": "mlkem768 prepared",
+   "median_scan_s": 0.02665168,
+   "rounds": 11,
+   "threads": 1,
+   "speedup_over_one_thread": 1.0
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 34373.3,
+   "kem": "mlkem768 prepared",
+   "median_scan_s": 0.014895261,
+   "rounds": 11,
+   "threads": 2,
+   "speedup_over_one_thread": 1.789
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 50804.0,
+   "kem": "mlkem768 prepared",
+   "median_scan_s": 0.010077944,
+   "rounds": 11,
+   "threads": 3,
+   "speedup_over_one_thread": 2.645
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 61832.2,
+   "kem": "mlkem768 prepared",
+   "median_scan_s": 0.008280471,
+   "rounds": 11,
+   "threads": 4,
+   "speedup_over_one_thread": 3.219
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 3897.9,
+   "kem": "mlkem1024",
+   "median_scan_s": 0.131354149,
+   "rounds": 11,
+   "threads": 1,
+   "speedup_over_one_thread": 1.0
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 7737.0,
+   "kem": "mlkem1024",
+   "median_scan_s": 0.066175385,
+   "rounds": 11,
+   "threads": 2,
+   "speedup_over_one_thread": 1.985
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 8143.7,
+   "kem": "mlkem1024",
+   "median_scan_s": 0.062870878,
+   "rounds": 11,
+   "threads": 3,
+   "speedup_over_one_thread": 2.089
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 9067.3,
+   "kem": "mlkem1024",
+   "median_scan_s": 0.056466681,
+   "rounds": 11,
+   "threads": 4,
+   "speedup_over_one_thread": 2.326
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 15339.1,
+   "kem": "mlkem1024 prepared",
+   "median_scan_s": 0.033378721,
+   "rounds": 11,
+   "threads": 1,
+   "speedup_over_one_thread": 1.0
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 28140.5,
+   "kem": "mlkem1024 prepared",
+   "median_scan_s": 0.018194393,
+   "rounds": 11,
+   "threads": 2,
+   "speedup_over_one_thread": 1.835
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 34001.3,
+   "kem": "mlkem1024 prepared",
+   "median_scan_s": 0.015058263,
+   "rounds": 11,
+   "threads": 3,
+   "speedup_over_one_thread": 2.217
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 49429.7,
+   "kem": "mlkem1024 prepared",
+   "median_scan_s": 0.010358144,
+   "rounds": 11,
+   "threads": 4,
+   "speedup_over_one_thread": 3.222
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 1377.7,
+   "kem": "xwing",
+   "median_scan_s": 0.37164316,
+   "rounds": 11,
+   "threads": 1,
+   "speedup_over_one_thread": 1.0
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 2384.0,
+   "kem": "xwing",
+   "median_scan_s": 0.214762501,
+   "rounds": 11,
+   "threads": 2,
+   "speedup_over_one_thread": 1.73
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 2843.4,
+   "kem": "xwing",
+   "median_scan_s": 0.18006412,
+   "rounds": 11,
+   "threads": 3,
+   "speedup_over_one_thread": 2.064
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 4286.0,
+   "kem": "xwing",
+   "median_scan_s": 0.11945871,
+   "rounds": 11,
+   "threads": 4,
+   "speedup_over_one_thread": 3.111
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 3677.3,
+   "kem": "xwing prepared",
+   "median_scan_s": 0.139232627,
+   "rounds": 11,
+   "threads": 1,
+   "speedup_over_one_thread": 1.0
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 7133.9,
+   "kem": "xwing prepared",
+   "median_scan_s": 0.071770104,
+   "rounds": 11,
+   "threads": 2,
+   "speedup_over_one_thread": 1.94
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 10857.8,
+   "kem": "xwing prepared",
+   "median_scan_s": 0.047155216,
+   "rounds": 11,
+   "threads": 3,
+   "speedup_over_one_thread": 2.953
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 14584.2,
+   "kem": "xwing prepared",
+   "median_scan_s": 0.03510642,
+   "rounds": 11,
+   "threads": 4,
+   "speedup_over_one_thread": 3.966
+  }
+ ],
+ "stderr_tail": "",
+ "not_shown": [
+  "the time to prepare the key",
+  "a thread pool kept across scans",
+  "machines with more cores",
+  "how the machine's vCPUs map to physical cores"
+ ]
+}
