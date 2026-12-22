@@ -81,9 +81,11 @@ NOT PROVED: the channel game in the random oracle model, with the adversary give
 the derivation oracle. There the reduction `redPRF` would pass the adversary's hash queries
 through and `romPrf_le` would bound each PRF term by `qH / |K|`, but hops 2 and 3 are proved here
 for an adversary without the hash, and moving the hash into the adversary's state is not done.
-Also not proved: the channel key derived from the opening payment by the suite's KEM, with the
-opening's one-payment unlinkability terms added; the deployed tweak range; an adversary with a
-scanning oracle; and the quantum random oracle model.
+The channel key derived from the opening payment by the suite's KEM, with the opening's
+one-payment unlinkability terms added, is proved in `UnlinkabilityChannelOpen.lean`
+(`UnlinkChannelOpen.open_chan_unlinkability`), with the opening's and the channel's derivations
+as two separate oracles. Also not proved: the deployed tweak range; an adversary with a scanning
+oracle; and the quantum random oracle model.
 -/
 import Privacy.UnlinkabilityMulti
 
