@@ -102,9 +102,9 @@ The suites draft's Cost section and `POST.md`'s keys-off-chain paragraph quote t
   defines its agility part (Section 12). `notes/descriptor-gaps.md` lists what the follow-up
   changed and what stays open
 - the draft's ids hash RFC 8785 canonical JSON with keccak256. The vectors check two
-  canonicalizers and two JSON Schema validators (`bench/results/2026-12-21-delivery-descriptor.json`),
+  canonicalizers and two JSON Schema validators (`bench/results/2026-12-22-delivery-descriptor.json`),
   and the Lean specification computes the ids a third time
-  (`bench/results/2026-12-21-descriptor-lean.json`). A canonicalizer that disagrees on numbers is
+  (`bench/results/2026-12-22-descriptor-lean.json`). A canonicalizer that disagrees on numbers is
   the known risk, so the draft allows only integers below 2^53 written as decimal digits, and a
   reader rejects any other number before schema validation
 

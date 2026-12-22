@@ -102,10 +102,10 @@ without a key allowed 10 requests and then asked to wait about 23 minutes; a run
 
 ## Results
 
-Record `bench/results/2026-12-21-checklist.json`, at `31fd9a8`, 735 seconds on one machine, of
-which 647 are the mutation tests. The adapters' results are those of the runs of 2026-12-17
-(`2026-12-17-checklist-2.json`, at `b69026e`, and `2026-12-17-checklist.json`, at `53b0d63`), which
-read the descriptors in the draft's earlier format:
+Record `bench/results/2026-12-22-checklist.json`, at `7438d0e`, 999 seconds on one machine that
+was not idle, of which 863 are the mutation tests. The adapters' results are those of the runs of
+2026-12-17 (`2026-12-17-checklist-2.json`, at `b69026e`, and `2026-12-17-checklist.json`, at
+`53b0d63`), which read the descriptors in the draft's earlier format:
 
 | Adapter | Checks passed | Gaps |
 |---|---|---|
@@ -368,11 +368,11 @@ file, absent from a record that a new run would not change, or resting on anothe
 claim, and so does a proved-here claim that names no Lean declaration. `check.py` and the kit
 (expectation `lean_claims_hold`) both run it.
 
-The 30 claims of ten KEM descriptors and two profiles name 64 declarations, and the records
+The 30 claims of ten KEM descriptors and two profiles name 66 declarations, and the records
 `2026-12-22-lean-spec-check.json` (at `aabf96e`, for `spec/lean` and `spec/vcvio`) and
-`2026-12-17-kem-ct-families.json` (at `6e82634`, for `spec/kem`) show all 64 on Lean's standard
+`2026-12-17-kem-ct-families.json` (at `6e82634`, for `spec/kem`) show all 66 on Lean's standard
 axioms, including the three `spec/kem` declarations (`mlkem_refines`, `xwing_refines`,
-`mlkem_inputChecks`). The kit's own record (`2026-12-21-checklist.json`) reports all 64
+`mlkem_inputChecks`). The kit's own record (`2026-12-22-checklist.json`) reports all 66
 recorded. The SAP unlinkability claims sit on `wallet.json`, since they are about the protocol
 and not one KEM.
 
@@ -405,7 +405,7 @@ against the profile file at the commit, reads each item under its profile (the f
 envelope, the split between the event's fields, the address forms and the commitment), and passes
 when every verdict equals its expectation.
 
-Record `bench/results/2026-12-21-experiments-under-profiles.json`, at `bc41048`, over these records
+Record `bench/results/2026-12-22-experiments-under-profiles.json`, at `372a2ab`, over these records
 (each from a clean worktree at `4a307a8`, or at the fork's `937ed24` for the drill):
 
 | Experiment | Record | Profiles | Items |
