@@ -1692,6 +1692,34 @@ Would show it wrong: a vector or round on which the prepared decapsulation diffe
 `decaps`, a proof that needs a domain condition the current one lacks, or an instruction count
 that does not fall.
 
+Result (2026-12-22, 9618b79 to 8baa3e0, merged at f1eb48f): done for ML-KEM-512, -768 and -1024
+and X-Wing.
+- Lean: `prepareProg` and `decapsPreparedProg` (`KemImpl/MLKEMPrepared.lean`,
+  `KemImpl/XWingPrepared.lean`), eight constant-time theorems (`mlkem{512,768,1024}_prepare_ct`,
+  `mlkem{512,768,1024}_decaps_prepared_ct`, `xwing_prepare_ct`, `xwing_decaps_prepared_ct`), and
+  `mlkem_prepared_refines` and `xwing_prepared_refines` (`KemImpl/Correct/Prepared.lean`), which
+  refine `MLKEM.det` and `XWing.det` on the domain `mlkem_refines` and `xwing_refines` use, through
+  `RefinesOn.trans`, with no new condition. All on `propext`, `Classical.choice` and `Quot.sound`.
+  ML-KEM's prepared decapsulation has `ek`, the ciphertext and `Â` public, as the current policy
+  has everything computed from `ρ`; X-Wing's has only the ciphertext public.
+- The hash check of FIPS 203 Section 7.3 runs once, in `prepare`, since the section says
+  "checking of the decapsulation key need not be performed by the decapsulating party, nor with
+  every execution of ML-KEM.Decaps"; the ciphertext check stays on every call.
+- Rust: `prepare`, `decaps_prepared` and a `PreparedKey` with no encoding, wiped on drop, and an
+  ML-KEM-512 module. `bench/results/2026-12-22-kem-ct-rust.json` (at f1eb48f) passed with the
+  prepared decapsulation on NIST's ACVP vectors, X-Wing's vectors, 1,000 rounds per KEM against
+  `decaps` and libcrux, and memcheck with the prepared keys undefined.
+- Instructions (`2026-12-22-kem-ct-profile-2.json`, f1eb48f): the prepared decapsulation is 0.39
+  (ML-KEM-512), 0.29 (-768), 0.24 (-1024) and 0.33 (X-Wing) of `decaps`, and `prepare` plus one
+  prepared decapsulation is 1.005 to 1.019 of one `decaps`. In X-Wing's prepared decapsulation,
+  X25519 is 2.52 of 3.35 million.
+- On one thread, a scan of 512 ciphertexts on a prepared key decapsulates 3,677 X-Wing, 19,211
+  ML-KEM-768 and 15,339 ML-KEM-1024 ciphertexts per second, against 1,378, 6,300 and 3,898 with
+  `decaps` (`2026-12-22-kem-ct-scan-2.json`).
+
+No vector or round differed. Not done: a Lean theorem that the prepared decapsulation leaves the
+prepared arrays unwritten; the Rust copies them on every call instead.
+
 ### 16.2 The printer, through the driver
 
 Fixed-size arrays and constant loop bounds in the printed Rust, so that rustc can drop the bounds
@@ -1701,6 +1729,17 @@ change through `scripts/optimize.py`, which keeps it only if every check passes 
 fall.
 
 Would show it wrong: a change the driver keeps that a later record shows slower in time.
+
+Result (2026-12-22, 9795456, merged at f1eb48f): the printer declares each temporary array as a
+fixed-size stack array (`[u64; N]`) in place of a `Vec<u64>`. The parameters stay slices. From
+`2026-12-22-kem-ct-profile.json` (0b1a27d) to `-profile-2.json` (f1eb48f), whose earlier functions
+differ only by this change, the instructions fall to 0.84 to 0.90 for ML-KEM's nine operations
+and 0.93 to 0.95 for X-Wing's, and to 0.79 to 0.94 without barriers. In time,
+`spec/kem/rust/scripts/printer_ab.py` builds both and runs them alternately, 11 times each
+(`2026-12-22-kem-ct-printer-ab.json`): ML-KEM takes 0.82 to 0.94 of the time and X-Wing 0.94 to
+0.96, while libcrux, the same code in both binaries, takes 0.99 to 1.01. The driver set aside
+`usize` loop counters, which left the counts unchanged. An earlier version of that script built
+one binary twice, since cargo gave the two copies one build; its record was dropped.
 
 ### 16.3 X25519 with fewer limbs
 
@@ -1740,6 +1779,20 @@ bounds checks, and nothing else.
 Would show it wrong: we expect C within the gap that 16.2 closes; a C build much faster than the
 Rust after 16.2 would show the gap elsewhere.
 
+Result (2026-12-22, `spec/kem/ctc/time.py`, `bench/results/2026-12-22-kem-ct-c-vs-rust.json` at
+69b6cd1): every C build and the Rust returned the expected arrays on every call. The C form with a
+barrier on every value takes 1.13 to 1.70 times the Rust's time, whose barriers sit only where
+2f5b88c and c722a44 placed them, so that pair compares two barrier placements. Without barriers,
+on ML-KEM-768's and X-Wing's six operations:
+- clang -O3 takes 0.98 to 1.01 of the Rust's time. Both go through LLVM, and the C has no bounds
+  checks, so after 16.2 Rust's bounds checks cost nothing this run can see.
+- clang -O2 and gcc -O2 take 1.01 to 1.32.
+- gcc -O3 takes 0.75 to 0.89. That is gcc's optimizer against LLVM's on the same program; which
+  of its transformations accounts for it has not been examined.
+
+So C as such is not faster here, and the gap to libcrux is in the programs (SampleNTT's
+compaction, 16 limbs in X25519, scalar Keccak), which 16.3, 16.6 and 16.7 address.
+
 ### 16.9 Scanning on several cores
 
 A scan decapsulates each announcement on its own, so it splits across threads with no change to
@@ -1747,6 +1800,20 @@ the programs. In the SDK (15.2) and the wallet: the scan over a batch of announc
 number of threads (`std::thread::scope`), and its throughput by thread count, on an idle machine.
 
 Would show it wrong: throughput that does not grow with the threads up to the cores.
+
+Result (2026-12-22, in `kem-ct`; the SDK and the wallet wait for 15.2 and 16.4):
+`examples/scan.rs` and `scripts/scan_record.py`, a batch of 512 ciphertexts, the median of 11
+scans, on a machine that reports 4 cores (how its vCPUs map to physical cores is not known here).
+- Contiguous chunks (`2026-12-22-kem-ct-scan.json`, 69b6cd1): 1.89 to 1.92 times one thread on 2
+  threads, 1.63 to 1.71 on 3 and 2.16 to 2.25 on 4. The fall at 3 threads hit the falsifier: the
+  slowest chunk sets the time.
+- A shared counter, each thread taking the next ciphertext (`2026-12-22-kem-ct-scan-2.json`,
+  3e68e9e): throughput grows with every thread in all six rows. On 4 threads, `decaps` gives 2.21
+  to 3.11 times one thread and the prepared decapsulation 3.22 to 3.97.
+
+With prepared keys and 4 threads, a scan decapsulates 14,584 X-Wing ciphertexts per second against
+1,378 with `decaps` on one thread, 10.6 times as many; for ML-KEM-768 61,832 against 6,300, and for
+ML-KEM-1024 49,430 against 3,898.
 
 ### 16.10 X-Wing's two halves in parallel
 
@@ -1764,3 +1831,7 @@ Order (the owner, 2026-12-22, "start the prepared keys", then "try to optimize m
 parallelize"): 16.1 now, and 16.2 beside it through the driver, its generated files printed again
 when it is merged after 16.1; 16.8 on an idle machine once 16.1 is merged; 16.3, 16.4, 16.5, 16.9
 and 16.10 after 16.1; 16.6 and 16.7 last.
+
+Status (2026-12-22): 16.1, 16.2 and 16.8 done, and 16.9 in `kem-ct`. Next by expected gain: 16.3,
+since X25519 is 2.52 of 3.35 million instructions in X-Wing's prepared decapsulation; then 16.4,
+16.5 and 16.10; 16.6 and 16.7 last.
