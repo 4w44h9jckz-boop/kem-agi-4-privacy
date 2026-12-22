@@ -69,13 +69,15 @@
   "claims": [
     {
       "property": "SAP receiver unlinkability",
-      "model": "standard model, for an abstract PRF F whose output F k x at an input x (label and counter) is the payment secret; taking ERC-WWWW's SHA-256 under its separator as that PRF is an assumption",
+      "model": "standard model, for an abstract PRF F whose output F k x at an input x (label and counter) is the payment secret, and for the opening, the KEM of an ERCSuite with one random oracle on its shared secret giving the opening's tweak, view tag and the channel key k; taking ERC-WWWW's SHA-256 under its separator as that PRF, and the opening's and the memos' derivations as two oracles where the drafts use one hash, are assumptions",
       "status": "proved-here",
-      "source": "for n payments on a pairwise channel whose key k is established, uniform and independent, at distinct inputs, when the tweak hides the spending key (TweakHides): the advantage is at most PRF(redPRF true) + PRF(redPRF false) + (2 n Q + n (n - 1)) / |SS| for an adversary making Q derivation queries, with no KEM term, and at most PRF + PRF + 2 n q / |SS| with q = Q + n. With SHA-256 a random oracle, H(k, .) for a uniform k is a PRF with advantage at most qH / |K| against a distinguisher making qH hash queries. Not proved: the channel game with the adversary given the hash, the key derived from the opening payment, and the deployed tweak range [1, N - 1], which would add at most n / (N - 1) (spec/vcvio/README.md)",
+      "source": "for n payments on a pairwise channel whose key k is established, uniform and independent, at distinct inputs, when the tweak hides the spending key (TweakHides): the advantage is at most PRF(redPRF true) + PRF(redPRF false) + (2 n Q + n (n - 1)) / |SS| for an adversary making Q derivation queries, with no KEM term, and at most PRF + PRF + 2 n q / |SS| with q = Q + n. With SHA-256 a random oracle, H(k, .) for a uniform k is a PRF with advantage at most qH / |K| against a distinguisher making qH hash queries. With k derived from an opening payment under the suite's KEM, the opening seen by the adversary, the advantage is at most IND-CCA(redIndO true) + IND-CCA(redIndO false) + 2 q_O / |SS_kem| + PRF(redPRF (chanOf A true true)) + PRF(redPRF (chanOf A false false)) + (2 n Q + n (n - 1)) / |SS| + ANO-CCA(redAnoO) for q_O queries to the opening's oracle, the KEM terms once whatever n is. Not proved: the channel game with the adversary given the hash, the opening's KEM with its combiner as a random oracle, the opening's and the memos' derivations as one oracle, and the deployed tweak range [1, N - 1], which would add at most n / (N - 1) (spec/vcvio/README.md)",
       "where": [
         "spec/vcvio/Privacy/UnlinkabilityChannel.lean#PQSAP.UnlinkChannel.chan_unlinkability",
         "spec/vcvio/Privacy/UnlinkabilityChannel.lean#PQSAP.UnlinkChannel.chan_unlinkability_le",
         "spec/vcvio/Privacy/UnlinkabilityChannel.lean#PQSAP.UnlinkChannel.romPrf_le",
+        "spec/vcvio/Privacy/UnlinkabilityChannelOpen.lean#PQSAP.UnlinkChannelOpen.open_chan_unlinkability",
+        "spec/vcvio/Privacy/UnlinkabilityChannelOpen.lean#PQSAP.UnlinkChannelOpen.open_real_or_fresh",
         "spec/vcvio/README.md",
         "audit/claims.md#c4"
       ]
