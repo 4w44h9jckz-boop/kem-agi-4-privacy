@@ -1695,7 +1695,7 @@ that does not fall.
 ### 16.2 The printer, through the driver
 
 Fixed-size arrays and constant loop bounds in the printed Rust, so that rustc can drop the bounds
-checks it proves unneeded (bounds checks and loop counters are 20 to 27 percent of ML-KEM's
+checks it proves unneeded (array accesses and loop counters are 20 to 27 percent of ML-KEM's
 instructions without barriers). Only `CT/EmitRust.lean` and `KemCheck/EmitRust.lean` change, each
 change through `scripts/optimize.py`, which keeps it only if every check passes and the counts
 fall.
