@@ -894,8 +894,10 @@ view tags. The proof reuses 11.6's `chan_real_or_fresh` for an adversary `chanOf
 opening itself, with the opening's oracle on a cache in its state. Record
 `bench/results/2026-12-22-lean-spec-check.json` at aabf96e: every check passed, 62 terms (51
 proved, 9 assumed, 2 defined), none of the 1,128 declarations on an axiom beyond Lean's three
-standard ones. Not done: the items above under "Not in scope", and the claim on
-`schemeid5-channel.json`, which still names `chan_unlinkability` only.
+standard ones. Not done: the items above under "Not in scope". The claim on
+`schemeid5-channel.json` names `open_chan_unlinkability` and `open_real_or_fresh` since
+372a2ab (the owner approved it on 2026-12-22), with the descriptor's vectors regenerated and its
+records re-run at that commit.
 
 ### Not worked on here
 
