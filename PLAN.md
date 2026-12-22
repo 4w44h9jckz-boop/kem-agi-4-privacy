@@ -881,6 +881,22 @@ oracle after the channel starts.
 Not in scope: the KEM with the combiner as a random oracle (`UnlinkabilityROM.lean`'s form), the
 two derivations as one oracle, the range-checked tweak, and an adversary given the hash `F`.
 
+Result: proved as claimed; merged at aabf96e. `UnlinkChannelOpen.open_chan_unlinkability` in
+`spec/vcvio/Privacy/UnlinkabilityChannelOpen.lean` bounds the advantage by
+`IND-CCA(redIndO true) + IND-CCA(redIndO false) + 2 q_O / |SS_kem| + PRF(redPRF (chanOf A true true))
++ PRF(redPRF (chanOf A false false)) + (2 n Q + n (n - 1)) / |SS| + ANO-CCA(redAnoO)`, under
+`TweakHides`, for `q_O` queries to the opening's oracle and `Q` channel derivation queries over the
+adversary's four phases. The KEM terms appear once, and `redIndO` and `redAnoO` make no
+decapsulation query; `redAnoO` needs neither `F` nor the channel key. For each receiver,
+`open_real_or_fresh` puts the opening and the `n` payments within
+`IND-CCA + q_O / |SS_kem| + PRF + (n Q + n (n - 1) / 2) / |SS|` of the same with fresh tweaks and
+view tags. The proof reuses 11.6's `chan_real_or_fresh` for an adversary `chanOf A b b` that runs the
+opening itself, with the opening's oracle on a cache in its state. Record
+`bench/results/2026-12-22-lean-spec-check.json` at aabf96e: every check passed, 62 terms (51
+proved, 9 assumed, 2 defined), none of the 1,128 declarations on an axiom beyond Lean's three
+standard ones. Not done: the items above under "Not in scope", and the claim on
+`schemeid5-channel.json`, which still names `chan_unlinkability` only.
+
 ### Not worked on here
 
 - the quantum random oracle model, which VCVio does not have
