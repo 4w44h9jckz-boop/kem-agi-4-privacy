@@ -1741,14 +1741,36 @@ and 0.93 to 0.95 for X-Wing's, and to 0.79 to 0.94 without barriers. In time,
 `usize` loop counters, which left the counts unchanged. An earlier version of that script built
 one binary twice, since cargo gave the two copies one build; its record was dropped.
 
+Records after the merge (2026-12-22, at 8ac068f unless named): `2026-12-22-kem-ct-families.json`
+(every check, 1,824 theorems, none on `sorryAx`, 28 on `bv_decide`'s axioms and the rest on Lean's
+three), `2026-12-22-kem-loop-bounds.json` (the same results as `2026-12-11-kem-loop-bounds-2.json`),
+`2026-12-22-kem-ct-rust-2.json` (every check; 5.2 to 7.4 times libcrux's time, barriers 0.97 to
+1.07), `2026-12-22-kem-ct-profile-3.json` (profile-2's counts within a few instructions) and
+`2026-12-22-kem-ct-wasm.json` at 60572e1 (10,000 rounds per suite, prepared keys included, in
+Node's WASI and natively). `wasm_record.py` expected three PASS lines and now checks the eight;
+its first run at 8ac068f passed every round, failed that check and was not kept. The first runs of
+the crate record, the profile and the Wasm record after the merge compiled the build without
+barriers from a stale build-script output (the gen files were older than the last build script
+run), so their no-barrier rows were the old code; they were dropped and run again after touching
+the gen files. Only the Anneal record is out of date: its toolchain is gone, and setting it up
+again needs more disk than is free.
+
+Memcheck on the build without barriers (`2026-12-22-kem-ct-rust.json` and `-rust-2.json`) reports
+264 contexts: 38 conditional jumps in SampleNTT's compaction, as before, and 226 loads at
+decapsulation's final select, where rustc picks the shared secret or the rejection key with a
+`cmove` on a pointer and loads from it, so the address depends on whether the ciphertext
+re-encrypts. The record at c722a44 had the 28 jumps only; which later change made rustc compile
+the select this way has not been looked into. The default build reports nothing, which is what
+the barriers are for.
+
 ### 16.3 X25519 with fewer limbs
 
 Five limbs of 51 bits (25 products per multiplication, against 256 now), with the high word of
 each product from `mulhi`, which the language already has (BIKE and CSIDH use it) and which the C
 and Rust printers and the ARM64, x86-64 and Wasm emitters already handle (Wasm from 32-bit halves,
 `mulhiCode`). So it needs new field arithmetic and its proofs (`KemImpl/X25519/MulProof.lean`,
-`SqProof.lean`, `run_x25519`) and no new operation. `spec/kem/rust/README.md` says such a product
-would need a new operation; that sentence is wrong and is corrected with this step. Like `mul`,
+`SqProof.lean`, `run_x25519`) and no new operation. `spec/kem/rust/README.md` said such a product
+would need a new operation; that sentence was wrong and is corrected at 24934bc. Like `mul`,
 `mulhi` is on `check-mulvar`'s list for cores whose multiplier exits early.
 
 Would show it wrong: X-Wing's counts not falling by most of X25519's share.
@@ -1808,7 +1830,7 @@ scans, on a machine that reports 4 cores (how its vCPUs map to physical cores is
   threads, 1.63 to 1.71 on 3 and 2.16 to 2.25 on 4. The fall at 3 threads hit the falsifier: the
   slowest chunk sets the time.
 - A shared counter, each thread taking the next ciphertext (`2026-12-22-kem-ct-scan-2.json`,
-  3e68e9e): throughput grows with every thread in all six rows. On 4 threads, `decaps` gives 2.21
+  3e68e9e): throughput grows with every thread in all six rows. On 4 threads, `decaps` gives 2.20
   to 3.11 times one thread and the prepared decapsulation 3.22 to 3.97.
 
 With prepared keys and 4 threads, a scan decapsulates 14,584 X-Wing ciphertexts per second against
@@ -1832,6 +1854,7 @@ parallelize"): 16.1 now, and 16.2 beside it through the driver, its generated fi
 when it is merged after 16.1; 16.8 on an idle machine once 16.1 is merged; 16.3, 16.4, 16.5, 16.9
 and 16.10 after 16.1; 16.6 and 16.7 last.
 
-Status (2026-12-22): 16.1, 16.2 and 16.8 done, and 16.9 in `kem-ct`. Next by expected gain: 16.3,
+Status (2026-12-22): 16.1, 16.2 and 16.8 done, and 16.9 in `kem-ct`, merged at 24934bc with the
+records and docs. Next by expected gain: 16.3,
 since X25519 is 2.52 of 3.35 million instructions in X-Wing's prepared decapsulation; then 16.4,
 16.5 and 16.10; 16.6 and 16.7 last.
