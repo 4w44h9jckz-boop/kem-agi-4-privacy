@@ -767,16 +767,18 @@ on an axiom that `bv_decide` adds for its compiled proof checker; none of the re
 (record `2026-12-17-kem-ct-families.json`, at `6e82634`). Not proved: the correctness of the other
 families and of FrodoKEM with AES, and the printers to C and Rust.
 
-Thus the Rust is tested: against the Lean interpreter on 22 cases, NIST's ACVP vectors (80 per
+Thus the Rust is tested: against the Lean interpreter on 42 cases, NIST's ACVP vectors (80 per
 parameter set), the X-Wing draft's three vectors, 1,000 random rounds per KEM against libcrux, and
 valgrind's memcheck with the secrets and the receiver's key marked undefined, which reports nothing
-while two control functions are reported (record `2026-12-15-kem-ct-rust.json`, at `c722a44`). In
+while two control functions are reported (record `2026-12-22-kem-ct-rust-2.json`, at `8ac068f`). In
 a differential test of 1,000 cases per KEM it gave the same bytes as BoringSSL, Go (ML-KEM only)
 and noble-post-quantum, and in process as SymCrypt (ML-KEM-1024 only) and libcrux for ML-KEM and as
 Jazzline's code and libcrux for X-Wing (record `2026-12-16-kem-differential.json`, at `c3eeb13`,
-and again at `a2b30ea`, record `2026-12-16-kem-differential-2.json`). Each operation takes 5.9 to
-8.8 times libcrux's time, by medians on a 4-core 2.30 GHz Xeon (record
-`2026-12-15-kem-ct-rust.json`).
+and again at `a2b30ea`, record `2026-12-16-kem-differential-2.json`). Each operation takes 5.2 to
+7.4 times libcrux's time, by medians on a 4-core 2.10 GHz Xeon (record
+`2026-12-22-kem-ct-rust-2.json`). A receiver that scans can prepare its key once: X-Wing's
+decapsulation then takes 3.35 million instructions instead of 10.08 million (record
+`2026-12-22-kem-ct-profile-3.json`).
 
 Thus ML-KEM nearly meets the bar: SymCrypt's proved code has the interface a wallet needs but is
 not in a release. X-Wing does not: its one verified implementation runs on one platform, carries no
@@ -1206,6 +1208,9 @@ it ran at, the command and its inputs, and none is overwritten by a later run.
 | `2026-12-16-kem-ct-families.json` | `88ae0fc` | the same, with ML-KEM's input checks proved |
 | `2026-12-17-kem-ct-families.json` | `6e82634` | the same, with the FrodoKEM programs with SHAKE proved to compute their specification |
 | `2026-12-15-kem-ct-rust.json` | `c722a44` | `kem-ct`'s tests and speed |
+| `2026-12-22-kem-ct-families.json` | `8ac068f` | the KEM programs' proofs and vector checks, with the prepared-key programs |
+| `2026-12-22-kem-ct-rust-2.json` | `8ac068f` | `kem-ct`'s tests and speed, with ML-KEM-512, prepared keys and stack arrays |
+| `2026-12-22-kem-ct-profile-3.json` | `8ac068f` | `kem-ct`'s instruction counts, prepared keys included |
 | `2026-12-16-e2e.json` | `c3eeb13` | dry run 1 again, with the wallet on `kem-ct` |
 | `2026-12-16-erc-behaviour-tests.json` | `c3eeb13` | registry gas for a full entry and a commitment |
 | `2026-12-16-erc-behaviour-tests-2.json` | `96aa4ea` | the same, with test E also run on a WOTS+ validator |

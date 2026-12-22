@@ -18,7 +18,7 @@ Status: proved for the model, over any KEM that is correct; tested for the code.
 
 - Lean: `spec/lean/PQSAP.lean` `scan_correct` `spend_correct` `hybrid_correct` `agile_scan_correct`; `spec/lean/Lists.lean` `pay_found` `pay_found_under_chosen`; `spec/vcvio/Privacy/Suite.lean` `erc_pay_found` `erc_pay_found_under_chosen` `ERCSuite.perfectlyCorrect`; `spec/vcvio/Privacy/XWing.lean` `hybridFn_correct` `dhKEM_correct`
 - code: `wallet/src/sap.rs` `wallet/src/wallet.rs` `wallet/src/kem.rs`
-- records: `2026-12-16-wallet-suites-2.json` `2026-12-15-kem-ct-rust.json` `2026-12-22-lean-spec-check.json`
+- records: `2026-12-16-wallet-suites-2.json` `2026-12-22-kem-ct-rust-2.json` `2026-12-22-lean-spec-check.json`
 - missing: ML-KEM's correctness, i.e. that decapsulation returns the encapsulated secret, is a
   hypothesis (C11 is about the programs computing FIPS 203). The theorems above take it as
   perfect, so ML-KEM's rare decryption failures are outside them. X-Wing is correct if ML-KEM-768
@@ -223,7 +223,7 @@ Status: proved for the programs in the constant-time language, under the leakage
 
 - Lean: `spec/kem/CT/Check.lean` `ct_sound` `ct_sound_noDeclass` `ct_sound_declassPub` `ConstantTime.of_checkPub`; `spec/kem/KemImpl/MLKEM.lean` `mlkem768_keygen_ct` `mlkem768_encaps_ct` `mlkem768_decaps_ct` `mlkem1024_keygen_ct` `mlkem1024_encaps_ct` `mlkem1024_decaps_ct` `mlkem1024_dkcheck_ct`; `spec/kem/KemImpl/XWing.lean` `xwing_keygen_ct` `xwing_encaps_ct` `xwing_decaps_ct`
 - code: `spec/kem/rust/src/gen/mlkem768.rs` `spec/kem/rust/src/gen/mlkem1024.rs` `spec/kem/rust/src/gen/xwing.rs` `spec/kem/rust/src/ct.rs` `spec/kem/CT/EmitRust.lean`
-- records: `2026-12-17-kem-ct-families.json` `2026-12-15-kem-ct-rust.json` `2026-12-11-kem-loop-bounds-2.json`
+- records: `2026-12-22-kem-ct-families.json` `2026-12-22-kem-ct-rust-2.json` `2026-12-22-kem-loop-bounds.json`
 - missing: the printer is not verified (`seams.md`, S5); rustc and the value barriers are tested
   with memcheck on one input per operation, not proved (S6); WebAssembly gets `black_box`, which
   Rust documents as best effort. ML-KEM's sampler publishes one bit per matrix entry, set with
@@ -239,7 +239,7 @@ covered for the wallet's own check on the X25519 part.
 
 - Lean: `spec/kem/KemImpl/RecipientKey.lean` `mlkem768_encaps_keySecret_check` `mlkem768_encaps_trace` `mlkem1024_encaps_keySecret_check` `mlkem1024_encaps_trace` `xwing_encaps_keySecret_check` `xwing_encaps_trace` `mlkem768_ekcheck_keySecret` `mlkem768_ekcheck_trace` `mlkem1024_ekcheck_keySecret` `mlkem1024_ekcheck_trace`
 - code: `spec/kem/rust/src/lib.rs` `wallet/src/suites/xwing.rs:71` `wallet/src/suites/xwing.rs:115`
-- records: `2026-12-17-kem-ct-families.json`
+- records: `2026-12-22-kem-ct-families.json`
 - missing: the wallet's suite `0x01` refuses a key whose X25519 part is one of seven low-order
   points with `LOW_ORDER.contains`, a byte comparison that stops at the first difference, so its
   time depends on the receiver's key (`focus.md`). The trace theorems hold up to the sampler's
@@ -255,9 +255,9 @@ for the Rust.
 
 - Lean: `spec/kem/KemImpl/Correct/Main.lean` `mlkem_refines` `xwing_refines`; `spec/kem/KemSpec/Refine.lean` `RefinesOn` `MatrixWithin` `domain` `det`
 - code: `spec/kem/KemSpec/MLKEM.lean` `spec/kem/KemSpec/XWing.lean` `spec/kem/KemImpl/MLKEM.lean` `spec/kem/KemImpl/XWing.lean` `spec/kem/rust/tests` `wallet/src/bin/kemdiff.rs`
-- records: `2026-12-17-kem-ct-families.json` `2026-12-15-kem-ct-rust.json` `2026-12-16-kem-differential-2.json`
+- records: `2026-12-22-kem-ct-families.json` `2026-12-22-kem-ct-rust-2.json` `2026-12-16-kem-differential-2.json`
 - evidence: the Lean specifications and programs reproduce the vectors (liboqs, NIST ACVP, X-Wing
-  draft-06 Appendix C). The Rust agrees with the Lean interpreter on 22 cases, with the same
+  draft-06 Appendix C). The Rust agrees with the Lean interpreter on 42 cases, with the same
   vectors, and with libcrux on 1,000 random rounds per KEM. The wallet's suites agree with Go's
   crypto/mlkem, BoringSSL and noble-post-quantum, and in process with SymCrypt, Jazzline and
   libcrux, on 1,000 or 1,001 cases per KEM, tampered ciphertexts and bad keys included
@@ -268,8 +268,8 @@ for the Rust.
   blocks, since the programs squeeze 5 blocks and then up to 1,024 more, one at a time
   (`spec/kem/KemImpl/MLKEM/Sample.lean`). With SHAKE128's output taken as uniform, an entry needs
   more than 5 blocks with probability 2^-261.24 and more than 1,029 with probability 2^-275,393.57
-  (`2026-12-11-kem-loop-bounds-2.json`). Both theorems rest only on Lean's three standard axioms
-  (`2026-12-17-kem-ct-families.json`). The proof runs through Keccak-f, the sponge, the codecs,
+  (`2026-12-22-kem-loop-bounds.json`). Both theorems rest only on Lean's three standard axioms
+  (`2026-12-22-kem-ct-families.json`). The proof runs through Keccak-f, the sponge, the codecs,
   the polynomial and NTT builders, SampleNTT, K-PKE and ML-KEM's internal algorithms, and X25519
   (`spec/kem/README.md`, "Functional correctness"). `spec/vcvio/Privacy/LinkMLKEM.lean` and
   `spec/vcvio/Privacy/LinkXWing.lean` use both theorems to carry the privacy bounds from the
@@ -288,7 +288,7 @@ tested for the Rust and the wallet.
 
 - Lean: `spec/kem/KemImpl/Correct/MLKEMChecks.lean` `mlkem_inputChecks` `mlkem_ekCheck` `mlkem_dkCheck` `progCheckEk` `progCheckDk`; `spec/kem/KemSpec/MLKEM.lean` `checkEncapsKey` `checkDecapsInput`; `spec/kem/KemImpl/MLKEM.lean` `mlkem1024_ekcheck_ct` `mlkem1024_dkcheck_ct`
 - code: `spec/kem/rust/src/lib.rs` `wallet/src/suites/xwing.rs:130` `wallet/src/suites/xwing.rs:157` `wallet/src/suites/mlkem1024.rs`
-- records: `2026-12-17-kem-ct-families.json` `2026-12-16-kem-differential-2.json` `2026-12-15-kem-ct-rust.json`
+- records: `2026-12-22-kem-ct-families.json` `2026-12-16-kem-differential-2.json` `2026-12-22-kem-ct-rust-2.json`
 - proof: `mlkem_inputChecks` says that the type checks on the lengths followed by `ekCheckProg` or
   `dkCheckProg` (`progCheckEk`, `progCheckDk`) return what the specification's `checkEncapsKey`
   (Section 7.2: the length and the modulus check) and `checkDecapsInput` (Section 7.3: the
@@ -296,7 +296,7 @@ tested for the Rust and the wallet.
   `mlkem_ekCheck` and `mlkem_dkCheck` give the programs' result on keys of the right length, i.e.
   1 if the check passes and 0 if not. The proofs run ByteDecode_12, ByteEncode_12 and SHA3-256
   through the lemmas under C11, and the three theorems rest only on Lean's three standard axioms
-  (`2026-12-17-kem-ct-families.json`). Implicit rejection is part of `Decaps_internal` and of
+  (`2026-12-22-kem-ct-families.json`). Implicit rejection is part of `Decaps_internal` and of
   X-Wing's `Decapsulate`, which C11 proves the programs compute on its domain
 - missing: the type checks on the lengths are the caller's, written by hand in Lean
   (`progCheckEk`, `progCheckDk`) and in `spec/kem/rust/src/lib.rs`, and the Rust printed from the
@@ -312,7 +312,7 @@ Draft: Section 2.2 (SHOULD name an implementation verified for memory safety).
 Status: by construction and tested for kem-ct; not addressed for the wallet.
 
 - code: `spec/kem/rust/src/ct.rs` `spec/kem/rust/src/lib.rs` `wallet/src/suites/xwing.rs` `wallet/src/suites/mlkem1024.rs` `wallet/src/demo.rs`
-- records: `2026-12-15-kem-ct-rust.json` `2026-12-17-kem-ct-families.json`
+- records: `2026-12-22-kem-ct-rust-2.json` `2026-12-22-kem-ct-families.json`
 - evidence: the generated code has no `unsafe`. Every index is bounds-checked, and the theorems
   make every index public, so a panic can come only from public data. `ct.rs` has three `unsafe`
   uses (the barrier and the volatile writes). Internal buffers are overwritten before each

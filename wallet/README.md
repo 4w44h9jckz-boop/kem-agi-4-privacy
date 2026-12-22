@@ -288,8 +288,8 @@ tested, by the conformance vectors and the differential test, and are not verifi
 Suites `0x01` and `0x03` take X-Wing and ML-KEM-1024 from `kem-ct` (`spec/kem/rust`), since
 `c233c93`: Rust that `lake exe emit-rust` prints from spec/kem's constant-time programs, the same
 programs spec/kem prints as C. The same code runs on every target, WebAssembly included. Lean
-proves, of the programs and not of the Rust (`bench/results/2026-12-17-kem-ct-families.json`, at
-`6e82634`, where none of spec/kem's 1,798 theorems depends on `sorry`, and the theorems below rest
+proves, of the programs and not of the Rust (`bench/results/2026-12-22-kem-ct-families.json`, at
+`8ac068f`, where none of spec/kem's 1,824 theorems depends on `sorry`, and the theorems below rest
 on Lean's three standard axioms only):
 - each program's trace (its branches, the addresses it reads and writes, its loop counts) is the
   same for any two values of its secret inputs, given its public inputs and the values it
@@ -307,7 +307,7 @@ on Lean's three standard axioms only):
 
 It does not prove that the printer and rustc keep the programs' meaning and trace. That the Rust
 computes ML-KEM and X-Wing, and keeps the trace, is tested
-(`bench/results/2026-12-15-kem-ct-rust.json`, and `spec/kem/rust/README.md`): NIST's ACVP vectors
+(`bench/results/2026-12-22-kem-ct-rust-2.json`, and `spec/kem/rust/README.md`): NIST's ACVP vectors
 and liboqs's, draft-06's X-Wing vectors, 1,000 random rounds per KEM against libcrux, valgrind's
 memcheck with the secret inputs marked undefined, and the same tests built for wasm32-wasip1. Here,
 the tests compare it with SymCrypt's ML-KEM-1024 and with Jazzline's and libcrux-kem's X-Wing, and
@@ -430,7 +430,10 @@ pair and the X25519 public key again. On the same seed and ciphertexts, `kem-ct`
 key, which spares the ML-KEM-768 key generation, and the scan took 102 us and 211 us
 (`2026-12-03-wallet-suites.json`). Keeping the expanded key would save `kem-ct` its key generation
 too, about a fifth of the time (ML-KEM-768's key generation takes 127.5 us in
-`2026-12-15-kem-ct-rust.json`, on a 2.3 GHz machine); the crate does not offer that yet.
+`2026-12-15-kem-ct-rust.json`, on a 2.3 GHz machine). The crate offers that since `0b1a27d`:
+with `prepare` and `decaps_prepared` X-Wing's decapsulation takes 3.35 million instructions
+instead of 10.08 million (`2026-12-22-kem-ct-profile-3.json`, `spec/kem/rust/README.md`,
+"Prepared keys"). The wallet does not use them yet.
 
 On ML-KEM-1024, `kem-ct` decapsulates in 278 us, SymCrypt in 66.1 us and libcrux in 32.2 us
 (`mlkem1024_decaps_by_implementation`; the SymCrypt call imports the key each time, and the libcrux

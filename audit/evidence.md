@@ -10,9 +10,9 @@ since.
 | Record | Commit | What it shows | Claims |
 |---|---|---|---|
 | `2026-12-22-lean-spec-check.json` | `aabf96e` | `spec/lean` and `spec/vcvio` build; every listed theorem and its axioms; the pins of VCVio and Mathlib; the privacy layer's 62 terms (51 proved, 9 assumed, 2 defined) and its 1,128 declarations, each resting only on Lean's standard axioms | C1 to C7 |
-| `2026-12-17-kem-ct-families.json` | `6e82634` | `spec/kem` builds with its checks; every vector check; the theorem inventory and axioms (1,798 theorems, none on `sorryAx`, 28 on `bv_decide`'s axioms), the correctness theorems and the input checks among them, with FrodoKEM's SHAKE parameter sets (`frodo_refines`) added; the C printed from the programs under memcheck and the sanitizers | C9 to C12 |
-| `2026-12-15-kem-ct-rust.json` | `c722a44` | kem-ct against the Lean interpreter, the vectors and libcrux; memcheck with and without the barriers; WebAssembly; speed | C9, C11, C13 |
-| `2026-12-11-kem-loop-bounds-2.json` | `e478505` | the probability that SampleNTT's five blocks fall short, and the other loop bounds | C9 |
+| `2026-12-22-kem-ct-families.json` | `8ac068f` | `spec/kem` builds with its checks; every vector check; the theorem inventory and axioms (1,824 theorems, none on `sorryAx`, 28 on `bv_decide`'s axioms), the correctness theorems and the input checks among them, with FrodoKEM's SHAKE parameter sets (`frodo_refines`) added; the C printed from the programs under memcheck and the sanitizers | C9 to C12 |
+| `2026-12-22-kem-ct-rust-2.json` | `8ac068f` | kem-ct against the Lean interpreter, the vectors and libcrux, prepared keys included; memcheck with and without the barriers; WebAssembly; speed | C9, C11, C13 |
+| `2026-12-22-kem-loop-bounds.json` | `8ac068f` | the probability that SampleNTT's five blocks fall short, and the other loop bounds | C9 |
 | `2026-12-10-kem-constants.json` | `b538f3b` | the constants of the specifications recomputed from their definitions | C11 (S3) |
 | `2026-12-16-kem-differential-2.json` | `a2b30ea` | the wallet's KEMs against Go, BoringSSL and noble-post-quantum, and in process against SymCrypt, Jazzline and libcrux | C11, C12 |
 | `2026-12-16-wallet-suites-2.json` | `13ffd48` | suites `0x01` and `0x03` on kem-ct: correctness on 10,000 cases, sizes, timings | C1 |

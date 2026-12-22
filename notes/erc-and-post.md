@@ -68,7 +68,9 @@ The suites draft's Cost section and `POST.md`'s keys-off-chain paragraph quote t
   are the authors' decisions. Since `88ae0fc` (PLAN 10.2), the input checks are proved for the Lean
   programs too (`mlkem_inputChecks`, `bench/results/2026-12-16-kem-ct-families.json`), so the
   row's "FIPS 203's input checks and" and its citation of `2026-12-15-kem-ct-families-2.json` are
-  out of date. That edit waits for the authors
+  out of date. So is its citation of `2026-12-15-kem-ct-rust.json`: the latest crate record is
+  `2026-12-22-kem-ct-rust-2.json` (at `8ac068f`, with ML-KEM-512 and prepared keys). That edit
+  waits for the authors
 - the suites draft's Security Considerations say the validator a `0x02` account rotates to "has to
   survive the break" (`erc/erc-agile-kem-suites.md`, near line 577). Since `96aa4ea` (PLAN 10.4)
   `wallet/` has one, WOTS+ over keccak256, and behavior test E rotates to it in the transaction

@@ -8,12 +8,8 @@ Lean proves that the programs' traces depend only on their public inputs and on 
 publish on purpose, and that the programs return what the Lean specifications return on every
 input where each matrix entry samples within 1,029 SHAKE128 blocks ("What is proved, and of
 what"). The Rust itself is tested: `python3 spec/kem/rust/record.py <vector root>` runs the
-tests ("Tests") and writes a record; the latest is `bench/results/2026-12-15-kem-ct-rust.json`,
-at `c722a44`. Since then `0b1a27d` added ML-KEM-512 and the prepared keys ("Prepared keys") to
-the generated files, after the functions that were there, whose text did not change. That record
-has not been run again. On the new files, `cargo test --release` with the vectors, the test of the
-build without barriers and memcheck with its two controls passed when run by hand ("Prepared
-keys"); the WebAssembly tests, memcheck on the build without barriers and the timings were not run.
+tests ("Tests") and writes a record; the latest is `bench/results/2026-12-22-kem-ct-rust-2.json`,
+at `8ac068f`, and it covers ML-KEM-512 and the prepared keys ("Prepared keys").
 
 Nobody outside this repository has reviewed it. Do not use it with real keys before someone has.
 
@@ -133,24 +129,25 @@ lengths included; for X-Wing against the crate's `decaps`, which the round compa
 libcrux-kem), and memcheck runs `prepare` on an undefined key and `decaps_prepared` with every
 byte of the prepared key undefined, `ek` and `Â` included.
 
-Instructions per call, in millions (`bench/results/2026-12-22-kem-ct-profile.json`, commit
-`0b1a27d`, callgrind as in "Where the time goes"):
+Instructions per call, in millions (`bench/results/2026-12-22-kem-ct-profile-3.json`, commit
+`8ac068f`, callgrind as in "Where the time goes"):
 
 | | `decaps` | `prepare` | `decaps_prepared` | `decaps_prepared` / `decaps` | without barriers | libcrux `decaps` |
 |---|---:|---:|---:|---:|---:|---:|
-| ML-KEM-512 | 1.70 | 1.10 | 0.61 | 0.36 | 0.32 | 0.16 |
-| ML-KEM-768 | 3.07 | 2.40 | 0.84 | 0.27 | 0.24 | 0.22 |
-| ML-KEM-1024 | 5.30 | 4.19 | 1.10 | 0.21 | 0.19 | 0.33 |
-| X-Wing | 10.77 | 7.53 | 3.40 | 0.32 | 0.32 | 1.50 |
+| ML-KEM-512 | 1.48 | 0.92 | 0.58 | 0.39 | 0.37 | 0.16 |
+| ML-KEM-768 | 2.75 | 2.00 | 0.80 | 0.29 | 0.28 | 0.22 |
+| ML-KEM-1024 | 4.47 | 3.49 | 1.06 | 0.24 | 0.23 | 0.33 |
+| X-Wing | 10.08 | 6.77 | 3.35 | 0.33 | 0.36 | 1.50 |
 
 The "without barriers" column is the same ratio for the build without barriers. For one
-ciphertext, `prepare` and `decaps_prepared` together take 0.998 to 1.054 times the instructions
+ciphertext, `prepare` and `decaps_prepared` together take 1.005 to 1.019 times the instructions
 of `decaps`, so a prepared key saves from the second ciphertext on. What is left of ML-KEM-768's
 decapsulation is mostly the NTTs (0.30 million) and G, H and J (0.20 million). X-Wing's is mostly
 its X25519 call (2.52 million). The copies of the key show in the C library (copies and
-allocation), which runs 125,534 instructions of ML-KEM-768's `decaps_prepared` against 107,465 of
-`decaps`. `decaps_prepared` still takes 3.8 times the instructions of libcrux's `decaps` for
-ML-KEM-768, and 2.3 times for X-Wing.
+allocation), which runs 107,186 instructions of ML-KEM-768's `decaps_prepared` against 83,136 of
+`decaps`. `decaps_prepared` still takes 3.6 times the instructions of libcrux's `decaps` for
+ML-KEM-768, and 2.2 times for X-Wing. A scan can also use several cores ("A scan on several
+cores").
 
 ## Tests
 
@@ -174,7 +171,7 @@ python3 spec/kem/rust/record.py <vector root>
 - with `--features plain`, the same programs without value barriers: the same bytes, memcheck's
   reports, and the speed (next section)
 
-It takes 5.9 to 8.8 times libcrux's time (`bench/results/2026-12-15-kem-ct-rust.json`). The
+It takes 5.2 to 7.4 times libcrux's time (`bench/results/2026-12-22-kem-ct-rust-2.json`). The
 wallet's tests compare it with SymCrypt's ML-KEM-1024 and with Jazzline's and libcrux-kem's
 X-Wing, and `wallet/src/bin/kemdiff.rs` with Go, BoringSSL and noble-post-quantum
 (`bench/results/2026-12-16-wallet-cargo-test.json` and `2026-12-16-kem-differential.json`, at
@@ -207,7 +204,7 @@ if rustc then branched on that value or used it as an address, on the path memch
 
 Until `2f5b88c` every read and every computed value had a barrier. That cost 2.02 to 2.12 times
 the time of the build without barriers for ML-KEM and 1.23 to 1.42 for X-Wing
-(`bench/results/2026-12-11-kem-ct-rust-5.json`); now it is 0.98 to 1.07 for all nine operations
+(`bench/results/2026-12-11-kem-ct-rust-5.json`); now it is 0.97 to 1.07 for all nine operations
 (the table below).
 
 ## Without the barriers
@@ -218,72 +215,87 @@ the import of the barrier and the three inner attributes, which it blanks (`src/
 puts them on the module), so a line in a report is a line of `src/gen/`. It is there to compare
 with. Do not use it with keys.
 
-`record.py` checks it three ways (`bench/results/2026-12-15-kem-ct-rust.json`, rustc 1.97.0,
+`record.py` checks it three ways (`bench/results/2026-12-22-kem-ct-rust-2.json`, rustc 1.97.0,
 x86-64):
 
 - Output. `tests/plain.rs` runs 1,000 random rounds per KEM and gets the same bytes from both
   builds: key generation, encapsulation, decapsulation of the ciphertext and of a changed one,
   an encapsulation key with a coefficient out of range and a decapsulation key with a wrong hash.
-- Memcheck. The default build gives no report. Without the barriers there are 28 contexts,
-  all at one statement: the compaction step of SampleNTT (`KemImpl/MLKEM/Sample.lean`), where
-  slot `s` takes the candidate at `s + 2^r` if it moves and otherwise keeps its own. The
-  statement is a select written with masks. rustc compiles each half of it into a `je` around a
-  move: 20 jumps, at the 10 places where inlining leaves a copy of the statement, in key
-  generation, encapsulation and decapsulation of all three KEMs. Whether a candidate was
-  accepted and how far it moves depend on ρ. So in encapsulation the jumps follow the receiver's
-  key, and timing the sender's machine would tell someone whom the sender pays. That is what
-  `KemImpl/RecipientKey.lean` rules out for the programs. Memcheck saw no other branch on a
-  secret: none in the noise sampler, the NTT, decapsulation's comparison and select, or X25519.
-  That holds for this compiler, target and profile only. Another rustc or other flags can branch
-  elsewhere, and that is why the default build keeps the barrier on every operation on a secret
-  value, not only at this statement.
+- Memcheck. The default build gives no report. Without the barriers there are 264 contexts at
+  26 statements, of two kinds.
+  - 38 are conditional jumps at the compaction step of SampleNTT
+    (`KemImpl/MLKEM/Sample.lean`), where slot `s` takes the candidate at `s + 2^r` if it moves
+    and otherwise keeps its own. The statement is a select written with masks, and rustc compiles
+    each half of it into a `je` around a move, at the 18 places where inlining leaves a copy of
+    the statement: key generation, encapsulation, decapsulation and `prepare`, for the three
+    ML-KEM sets and for X-Wing. Whether a candidate was accepted and how far it moves depend on
+    ρ. So in encapsulation the jumps follow the receiver's key, and timing the sender's machine
+    would tell someone whom the sender pays. That is what `KemImpl/RecipientKey.lean` rules out
+    for the programs.
+  - 226 are loads from an address that depends on a secret, at the last step of `decaps` and
+    `decaps_prepared` for all four KEMs (8 statements). That step keeps the shared secret or puts
+    the implicit-rejection key in its place, with a select written with masks
+    (`a_ss[i] = x ^ (m & (y ^ x))`, `src/gen/mlkem768.rs:6934`). rustc picks one of the two
+    arrays with a `cmove` on the comparison's result and then loads from the array it picked.
+    Which array that is depends on whether the ciphertext re-encrypts, and implicit rejection is
+    there to keep that from whoever sent the ciphertext.
+
+  The record at `c722a44` (`bench/results/2026-12-15-kem-ct-rust.json`) had the compaction's
+  jumps only (28 contexts). Why rustc compiles the select this way since then has not been looked
+  into. Memcheck saw no other branch or address on a secret: none in the noise sampler, the NTT,
+  decapsulation's comparison, or X25519. That holds for this compiler, target and profile only.
+  Another rustc or other flags can branch elsewhere, and that is why the default build keeps the
+  barrier on every operation on a secret value, not only at these statements.
 - Speed. Medians in µs on the inputs of `examples/speed.rs`:
 
   | | default | no barriers | libcrux | default / no barriers | no barriers / libcrux |
   |---|---:|---:|---:|---:|---:|
-  | ML-KEM-768 keygen | 127.5 | 120.2 | 20.6 | 1.06 | 5.8 |
-  | ML-KEM-768 encaps | 123.3 | 119.4 | 17.8 | 1.03 | 6.7 |
-  | ML-KEM-768 decaps | 136.0 | 136.9 | 19.0 | 0.99 | 7.2 |
-  | ML-KEM-1024 keygen | 203.7 | 194.9 | 26.1 | 1.05 | 7.5 |
-  | ML-KEM-1024 encaps | 211.7 | 197.1 | 24.0 | 1.07 | 8.2 |
-  | ML-KEM-1024 decaps | 226.2 | 222.7 | 25.9 | 1.02 | 8.6 |
-  | X-Wing keygen | 286.6 | 273.6 | 48.8 | 1.05 | 5.6 |
-  | X-Wing encaps | 464.5 | 476.4 | 79.1 | 0.98 | 6.0 |
-  | X-Wing decaps | 605.6 | 584.7 | 97.6 | 1.04 | 6.0 |
+  | ML-KEM-768 keygen | 129.1 | 125.0 | 24.7 | 1.03 | 5.1 |
+  | ML-KEM-768 encaps | 135.2 | 130.7 | 22.3 | 1.03 | 5.9 |
+  | ML-KEM-768 decaps | 156.9 | 148.0 | 23.8 | 1.06 | 6.2 |
+  | ML-KEM-1024 keygen | 214.4 | 220.5 | 33.1 | 0.97 | 6.7 |
+  | ML-KEM-1024 encaps | 228.6 | 235.5 | 31.0 | 0.97 | 7.6 |
+  | ML-KEM-1024 decaps | 244.7 | 241.1 | 33.8 | 1.01 | 7.1 |
+  | X-Wing keygen | 342.3 | 319.8 | 60.8 | 1.07 | 5.3 |
+  | X-Wing encaps | 559.1 | 554.1 | 95.1 | 1.01 | 5.8 |
+  | X-Wing decaps | 705.7 | 695.7 | 121.8 | 1.01 | 5.7 |
 
   The barriers cost at most 7 percent of the time; the ratios below 1 are within the timing's
-  noise. Without them the crate is 5.6 to 8.6 times slower than libcrux, so the gap to libcrux
-  is not the barriers. libcrux itself ran faster here than in the previous record on the same
-  CPU model (17.8 against 23.9 µs for ML-KEM-768's encapsulation), so compare ratios within one
-  record, not times across records.
+  noise. Without them the crate is 5.1 to 7.6 times slower than libcrux, so the gap to libcrux
+  is not the barriers. This record ran on a 2.10 GHz Xeon and the one at `c722a44` on a 2.30 GHz
+  one, so compare ratios within one record, not times across records.
 
 ## On WebAssembly
 
 `python3 spec/kem/rust/wasm_record.py` builds `tests/differential.rs` for wasm32-wasip1 and runs it
-in Node's WASI and natively with the same seed. In `bench/results/2026-12-17-kem-ct-wasm.json` (at
-`b468a32`, on an idle 4-core Intel Xeon at 2.30 GHz, rustc 1.97.0, Node v22.23.5), 10,000 random
-rounds per suite against libcrux-ml-kem and libcrux-kem pass on both targets, and the two print
-the same lines. The script then times `examples/speed.rs` on both, one run each; the table gives
-medians in microseconds and the ratio of WebAssembly's time to native time:
+in Node's WASI and natively with the same seed. In `bench/results/2026-12-22-kem-ct-wasm.json` (at
+`60572e1`, on an idle 4-core Intel Xeon at 2.10 GHz, rustc 1.97.0, Node v22.23.5), 10,000 random
+rounds per suite against libcrux-ml-kem and libcrux-kem, each decapsulation also on a prepared key,
+pass on both targets, and the two print the same lines. The script then times `examples/speed.rs`
+on both, one run each; the table gives medians in microseconds and the ratio of WebAssembly's time
+to native time:
 
 | operation | native, us | WebAssembly, us | ratio | ratio without barriers | ratio for libcrux |
 |---|---:|---:|---:|---:|---:|
-| ML-KEM-768 key generation | 134.8 | 427.2 | 3.17 | 1.38 | 2.24 |
-| ML-KEM-768 encapsulation | 128.0 | 448.0 | 3.5 | 1.59 | 2.89 |
-| ML-KEM-768 decapsulation | 144.7 | 487.4 | 3.37 | 1.33 | 3.53 |
-| ML-KEM-1024 key generation | 213.9 | 795.0 | 3.72 | 1.37 | 2.57 |
-| ML-KEM-1024 encapsulation | 223.4 | 756.0 | 3.38 | 1.41 | 3.3 |
-| ML-KEM-1024 decapsulation | 241.1 | 845.3 | 3.51 | 1.35 | 3.83 |
-| X-Wing key generation | 302.9 | 2,782.6 | 9.19 | 4.33 | 5.62 |
-| X-Wing encapsulation | 489.9 | 8,722.2 | 17.8 | 1.57 | 4.74 |
-| X-Wing decapsulation | 635.1 | 9,694.0 | 15.26 | 4.05 | 4.34 |
+| ML-KEM-768 key generation | 128.0 | 480.6 | 3.75 | 1.16 | 2.3 |
+| ML-KEM-768 encapsulation | 135.0 | 474.2 | 3.51 | 1.11 | 2.99 |
+| ML-KEM-768 decapsulation | 155.9 | 534.8 | 3.43 | 1.11 | 3.87 |
+| ML-KEM-1024 key generation | 214.4 | 777.7 | 3.63 | 1.1 | 2.43 |
+| ML-KEM-1024 encapsulation | 230.3 | 814.1 | 3.53 | 1.02 | 3.25 |
+| ML-KEM-1024 decapsulation | 248.0 | 865.9 | 3.49 | 1.08 | 4.13 |
+| X-Wing key generation | 353.3 | 6,600.2 | 18.68 | 3.39 | 13.25 |
+| X-Wing encapsulation | 563.0 | 7,777.4 | 13.81 | 3.43 | 6.39 |
+| X-Wing decapsulation | 696.8 | 13,916.9 | 19.97 | 3.37 | 13.73 |
 
 Note that the barriers cost much more on WebAssembly than natively. Without them the crate takes
-1.33 to 1.59 times its native time for ML-KEM, and with them 3.17 to 3.72; X-Wing's encapsulation
-takes 1.57 times without them and 17.8 times with them. There the barrier is
+1.02 to 1.16 times its native time for ML-KEM, and with them 3.43 to 3.75; X-Wing's encapsulation
+takes 3.43 times without them and 13.81 times with them. There the barrier is
 `core::hint::black_box`, which Rust documents as best effort, and the engine compiles the code
-again, so we claim nothing about constant time on WebAssembly. Not shown: engines other than
-Node's, a browser build (wasm32-unknown-unknown), and more than one run.
+again, so we claim nothing about constant time on WebAssembly. X-Wing's WebAssembly times move a
+lot from one record to the next: its key generation took 2,782.6 us in
+`bench/results/2026-12-17-kem-ct-wasm.json` and 6,600.2 us here, and libcrux's ratio went from
+5.62 to 13.25, so its rows give the order of magnitude and little more. Not shown: engines other
+than Node's, a browser build (wasm32-unknown-unknown), and more than one run.
 
 ## Where the time goes
 
@@ -291,7 +303,7 @@ Node's, a browser build (wasm32-unknown-unknown), and more than one run.
 instructions of each operation, on the inputs of `examples/speed.rs`, for the default build,
 the build without barriers and libcrux. For kem-ct it also splits the count by section of the
 Lean program, from the generated line each instruction was inlined into
-(`bench/results/2026-12-15-kem-ct-profile.json`, commit `c722a44`):
+(`bench/results/2026-12-22-kem-ct-profile-3.json`, commit `8ac068f`):
 
 ```bash
 python3 spec/kem/rust/scripts/profile.py
@@ -302,23 +314,24 @@ instructions per call:
 
 | | default | no barriers | libcrux | default / no barriers | no barriers / libcrux |
 |---|---:|---:|---:|---:|---:|
-| ML-KEM-768 keygen | 2.81 | 2.51 | 0.21 | 1.12 | 12.1 |
-| ML-KEM-768 encaps | 2.87 | 2.59 | 0.21 | 1.11 | 12.3 |
-| ML-KEM-768 decaps | 3.07 | 2.82 | 0.22 | 1.09 | 12.6 |
-| ML-KEM-1024 keygen | 4.76 | 4.20 | 0.29 | 1.13 | 14.6 |
-| ML-KEM-1024 encaps | 4.88 | 4.35 | 0.31 | 1.12 | 14.2 |
-| ML-KEM-1024 decaps | 5.31 | 4.67 | 0.33 | 1.14 | 14.1 |
-| X-Wing keygen | 5.28 | 4.89 | 0.74 | 1.08 | 6.6 |
-| X-Wing encaps | 7.93 | 7.55 | 1.27 | 1.05 | 5.9 |
-| X-Wing decaps | 10.77 | 10.25 | 1.50 | 1.05 | 6.8 |
+| ML-KEM-768 keygen | 2.38 | 1.98 | 0.21 | 1.20 | 9.5 |
+| ML-KEM-768 encaps | 2.48 | 2.09 | 0.21 | 1.19 | 9.9 |
+| ML-KEM-768 decaps | 2.75 | 2.30 | 0.22 | 1.19 | 10.3 |
+| ML-KEM-1024 keygen | 4.00 | 3.36 | 0.29 | 1.19 | 11.6 |
+| ML-KEM-1024 encaps | 4.12 | 3.49 | 0.31 | 1.18 | 11.4 |
+| ML-KEM-1024 decaps | 4.47 | 3.76 | 0.33 | 1.19 | 11.4 |
+| X-Wing keygen | 4.92 | 4.36 | 0.74 | 1.13 | 5.9 |
+| X-Wing encaps | 7.53 | 7.06 | 1.27 | 1.07 | 5.5 |
+| X-Wing decaps | 10.08 | 9.16 | 1.50 | 1.10 | 6.1 |
 
-The barriers cost 1.09 to 1.14 times the instructions for ML-KEM and 1.05 to 1.08 for X-Wing.
+The barriers cost 1.18 to 1.20 times the instructions for ML-KEM and 1.07 to 1.13 for X-Wing.
 Before `2f5b88c` they cost 2.16 to 2.23 and 1.58 to 1.73, with 5.74 million instructions for
 ML-KEM-768's encapsulation and 11.87 million for X-Wing's
 (`bench/results/2026-12-11-kem-ct-profile.json`). Against libcrux, ML-KEM's instruction ratio
-is 1.6 to 2.1 times its time ratio: libcrux ran its AVX2 code (`generate_keypair_avx2` is
-among the functions callgrind saw), which works on vectors of 16 coefficients and computes four
-Keccak states at once. For X-Wing the two ratios are close (5.9 to 6.8, against 5.6 to 6.0).
+is 1.5 to 1.9 times its time ratio in `2026-12-22-kem-ct-rust-2.json`: libcrux ran its AVX2 code
+(`generate_keypair_avx2` is among the functions callgrind saw), which works on vectors of 16
+coefficients and computes four Keccak states at once. For X-Wing the two ratios are close
+(5.5 to 6.1, against 5.3 to 5.8).
 X-Wing's decapsulation key is the 32-byte seed, so its decapsulation includes a key generation,
 in both crates (libcrux-kem 0.0.11 calls `expand_decap_key` in `decapsulate`).
 
@@ -326,41 +339,42 @@ By section, in millions of instructions per encapsulation:
 
 | | ML-KEM-768 default | no barriers | X-Wing default | no barriers |
 |---|---:|---:|---:|---:|
-| X25519 (two calls) | | | 5.05 | 4.93 |
-| `Â`: SHAKE128 | 0.65 | 0.38 | 0.70 | 0.38 |
-| `Â`: compaction of the accepted candidates | 1.36 | 1.31 | 1.32 | 1.35 |
-| `Â`: candidates from the SHAKE128 output | 0.10 | 0.10 | 0.10 | 0.10 |
-| NTT and inverse NTT | 0.20 | 0.17 | 0.20 | 0.17 |
+| X25519 (two calls) | | | 5.03 | 4.94 |
+| `Â`: SHAKE128 | 0.63 | 0.37 | 0.63 | 0.37 |
+| `Â`: compaction of the accepted candidates | 1.12 | 1.01 | 1.12 | 1.01 |
+| `Â`: candidates from the SHAKE128 output | 0.09 | 0.10 | 0.09 | 0.10 |
+| NTT and inverse NTT | 0.19 | 0.17 | 0.19 | 0.17 |
 | G, H and J (SHA3-512, SHA3-256, SHAKE256) | 0.20 | 0.13 | 0.20 | 0.13 |
-| generated code with no line number | 0.10 | 0.27 | 0.10 | 0.24 |
-| the rest: products, noise, encoding, the key check, the C library | 0.26 | 0.22 | 0.28 | 0.24 |
-| total | 2.87 | 2.59 | 7.93 | 7.55 |
+| generated code with no line number | 0.01 | 0.11 | 0.01 | 0.12 |
+| the rest: products, noise, encoding, the key check, the C library | 0.24 | 0.20 | 0.26 | 0.21 |
+| total | 2.48 | 2.09 | 7.53 | 7.06 |
 
 Four things account for most of it.
 
-- SampleNTT's compaction. Without barriers it is half of ML-KEM's instructions (48 to 55
-  percent across the six operations). It is there so that the work and the memory accesses of
+- SampleNTT's compaction. Without barriers it is about half of ML-KEM's instructions (44 to 53 percent
+  across the six operations). It is there so that the work and the memory accesses of
   sampling `Â` do not depend on `ρ`, which is part of the receiver's key
   (`KemImpl/MLKEM/Sample.lean`, `KemImpl/RecipientKey.lean`). Each entry of `Â` squeezes 5
   SHAKE128 blocks (560 candidates) and runs 10 rounds over all 560 slots: 50,400 slot updates
-  for the 9 entries of ML-KEM-768, about 26 instructions each without barriers. libcrux-ml-kem
+  for the 9 entries of ML-KEM-768, about 20 instructions each without barriers. libcrux-ml-kem
   0.0.12 follows FIPS 203's loop instead (`src/sampling.rs`): it squeezes 3 blocks, then one
   more at a time while an entry has fewer than 256 coefficients, and writes each batch of
   accepted values at the count so far. Its work and its memory accesses depend on `ρ`, which is
   harmless when the encapsulation key is public.
-- The barriers that are left. SHAKE128 takes 1.7 to 1.8 times the instructions it takes
-  without barriers, against 1.0 to 1.1 for the compaction and X25519. Before `2f5b88c`, when
-  every value had a barrier, SHAKE128 took 5.9 to 6.2 times and the array accesses with their
-  bounds checks in ML-KEM-768's encapsulation 0.98 million instructions; now they take 0.26
-  million, against 0.28 without barriers. The machine code has not been examined to see what
-  the remaining barriers in SHAKE128 block.
+- The barriers that are left. SHAKE128 takes 1.65 to 1.70 times the instructions it takes
+  without barriers, against 1.11 for the compaction and 1.02 to 1.07 for X25519. Before
+  `2f5b88c`, when every value had a barrier, SHAKE128 took 5.9 to 6.2 times. The machine code has
+  not been examined to see what the remaining barriers in SHAKE128 block.
 - X25519. A field element is 16 limbs of 16 bits (TweetNaCl's representation,
   `KemImpl/X25519/Field.lean`), so a multiplication is 256 word products. One X25519 call is
-  2.4 to 2.6 million instructions without barriers. libcrux-kem's whole X-Wing encapsulation,
+  2.35 to 2.47 million instructions without barriers. libcrux-kem's whole X-Wing encapsulation,
   two X25519 calls and ML-KEM-768 included, is 1.27 million.
-- Scalar code on heap arrays. Every array is a `Vec<u64>`, every access is bounds-checked
-  and every loop steps a `u64` range. Without barriers the loop counters (`core::iter::range`)
-  are 10 to 13 percent of ML-KEM's instructions and the array accesses 10 to 14 percent.
+- Scalar code. Every value is a `u64`, every access is bounds-checked unless rustc can prove the
+  index in range, and every loop steps a `u64` range. Since `f1eb48f` the temporary arrays are
+  fixed-size arrays on the stack (item 2 below), so their accesses are counted with the
+  generated code (`core::slice` is down to 5,085 instructions of ML-KEM-768's encapsulation
+  without barriers). The loop counters (`core::iter::range`) are 8 to 9 percent of ML-KEM's
+  instructions without barriers.
 
 A faster Lean program is proved correct against `RefinesOn` (`KemSpec/Refine.lean`): a proof
 that it refines the current one (`progMLKEM p`, `progXWing`) on the same domain gives, with
@@ -370,11 +384,18 @@ cheapest change to the most expensive:
 
 1. Barriers only on values that can be secret. Done in `2f5b88c` and `c722a44` ("Where
    the barriers go"), each through `scripts/optimize.py`: ML-KEM-768's encapsulation went from
-   5.74 to 2.87 million instructions and X-Wing's from 11.87 to 7.93 million (the two profile
-   records).
-2. Fixed-size arrays and constant loop bounds in the printed Rust, so that rustc can drop
-   the bounds checks it can prove unnecessary. Only the printer changes. The Lean programs and
-   their theorems stay as they are, and rustc keeps every check it cannot remove.
+   5.74 to 2.87 million instructions and X-Wing's from 11.87 to 7.93 million
+   (`bench/results/2026-12-11-kem-ct-profile.json`, `2026-12-15-kem-ct-profile.json`).
+2. Fixed-size arrays in the printed Rust, so that rustc can drop the bounds checks it can prove
+   unnecessary. Done in `f1eb48f` (PLAN 16.2): the printer puts each temporary array on the
+   stack as a `[u64; n]` instead of a `Vec<u64>`, and nothing else changed. ML-KEM-768's
+   encapsulation went from 2.87 to 2.48 million instructions and X-Wing's from 7.93 to
+   7.53 million (`2026-12-22-kem-ct-profile.json` at `0b1a27d`, `2026-12-22-kem-ct-profile-3.json`).
+   `scripts/printer_ab.py` timed the two printers' files in turn, 11 runs each: the new files take
+   0.82 to 0.94 of the time for ML-KEM and 0.94 to 0.96 for X-Wing, while libcrux, the same
+   code in both binaries, gives 0.99 to 1.01 (`bench/results/2026-12-22-kem-ct-printer-ab.json`).
+   The temporaries now take stack space, which a caller's thread must have; the frame sizes are
+   not in a record.
 3. Keccak on 25 scalar variables instead of an array, as X25519 keeps its limbs. This
    targets SHAKE128 and G, H and J. Most families share `KemImpl/Keccak.lean`, so this means
    a new program, new constant-time theorems for every program that uses it, new proofs that
@@ -386,14 +407,66 @@ cheapest change to the most expensive:
    change is a change to SampleNTT, its correctness checks and proof (`genMatrixOK`), and its
    constant-time and recipient-key theorems.
 5. X25519 with fewer limbs. Ten limbs in radix 2^25.5 (ref10's representation) fit 64-bit
-   words and need 100 products per multiplication. A 64 × 64 → 128-bit product in the
-   language would allow 5 limbs of 51 bits and 25 products. Either needs new field arithmetic
-   and its proofs (`KemImpl/X25519/MulProof.lean`, `SqProof.lean`, and `run_x25519` in
-   `KemImpl/Correct/`). The wide product would also need a new operation, with its semantics,
-   its leakage, both printers and its case in `ct_sound`.
+   words and need 100 products per multiplication. The language already has the high half of a
+   64 × 64-bit product (`mulhi`, `CT/Lang.lean`, which BIKE's programs use), so 5 limbs of 51
+   bits and 25 products need no new operation. Either needs new field arithmetic and its proofs
+   (`KemImpl/X25519/MulProof.lean`, `SqProof.lean`, and `run_x25519` in `KemImpl/Correct/`).
 6. Vector instructions. The language has 64-bit scalar words only, so this needs vector
    types in the language, the checker, the printers and the soundness proof. It is most of the
    gap to libcrux that the first five would leave.
+7. Prepared keys, for a receiver that decapsulates many ciphertexts with one key. Done in
+   `0b1a27d` (PLAN 16.1, "Prepared keys").
+
+## The same programs as C
+
+`spec/kem` also prints the programs as C (`emit-c`), in a form with a barrier on every value and a
+plain form. `python3 spec/kem/ctc/time.py <lake>` builds both with gcc and clang at -O2 and -O3,
+and the printed Rust functions with and without barriers (`examples/printed_time.rs`, feature
+`printed`), on the same inputs, and times each call alone with every array restored before it. In
+`bench/results/2026-12-22-kem-ct-c-vs-rust.json` (at `69b6cd1`, ML-KEM-768 and X-Wing, 1,001
+calls in 3 passes per build), every build returned the expected arrays on every call, and:
+
+- The C with a barrier on every value takes 1.13 to 1.70 times the Rust's time. The Rust has
+  barriers only where "Where the barriers go" puts them, so this compares two placements.
+- Without barriers, clang -O3 takes 0.98 to 1.01 of the Rust's time. Both go through LLVM and the
+  C has no bounds checks, so the bounds checks that are left in the Rust cost nothing this run
+  can see.
+- clang -O2 and gcc -O2 take 1.01 to 1.32 of it, and gcc -O3 0.75 to 0.89. Which of gcc's
+  transformations gives the difference has not been examined.
+
+So printing C would not close the gap to libcrux; the gap is in the programs ("Where the time
+goes").
+
+## A scan on several cores
+
+A receiver decapsulates each announcement on its own, so a scan splits across threads with no
+change to the programs. `examples/scan.rs` decapsulates a batch of ciphertexts made for one
+receiver on 1 to T threads (`std::thread::scope`), each thread taking the next ciphertext from a
+shared counter, with `decaps` and with `decaps_prepared` on a key prepared before the scans, and
+checks every result:
+
+```bash
+python3 spec/kem/rust/scripts/scan_record.py --record bench/results/<date>-kem-ct-scan.json
+```
+
+Decapsulations per second, a batch of 512, the median of 11 scans
+(`bench/results/2026-12-22-kem-ct-scan-2.json`, at `3e68e9e`, on a machine that reports 4 cores):
+
+| | 1 thread | 2 | 3 | 4 | 4 threads / 1 |
+|---|---:|---:|---:|---:|---:|
+| ML-KEM-768, `decaps` | 6,300 | 12,507 | 13,226 | 13,890 | 2.20 |
+| ML-KEM-768, prepared | 19,211 | 34,373 | 50,804 | 61,832 | 3.22 |
+| ML-KEM-1024, `decaps` | 3,898 | 7,737 | 8,144 | 9,067 | 2.33 |
+| ML-KEM-1024, prepared | 15,339 | 28,141 | 34,001 | 49,430 | 3.22 |
+| X-Wing, `decaps` | 1,378 | 2,384 | 2,843 | 4,286 | 3.11 |
+| X-Wing, prepared | 3,677 | 7,134 | 10,858 | 14,584 | 3.97 |
+
+With a prepared key and 4 threads a scan does 10.6 times as many X-Wing decapsulations per second
+as `decaps` on one thread. An earlier version split the batch into contiguous chunks
+(`bench/results/2026-12-22-kem-ct-scan.json`, at `69b6cd1`): on 3 threads it reached only 1.63 to
+1.71 times one thread, below the 1.89 to 1.92 of 2 threads, since the slowest chunk sets the time.
+Not shown: how this machine's vCPUs map to physical cores, a thread pool kept across scans, and
+machines with more cores.
 
 ## Trying a change
 
@@ -415,6 +488,13 @@ change if every step passes and the geometric mean of the nine counts falls by 0
 more with none rising by more than 2 percent. Otherwise it stashes it (`git stash list`). Each
 run adds a line to `target/optimize/log.jsonl`. It does not commit and does not re-run the
 records: both are the operator's steps.
+
+To time a change to the printer, run `scripts/printer_ab.py BASE` on an idle machine. It builds
+`examples/speed.rs` from the working tree's `src/gen/` and from BASE's, as two copies of the crate
+under different package names so that cargo keeps the builds apart, stops if the two binaries
+are the same, runs them in turn (11 times by default), and gives each operation's ratio of the
+working tree's median to BASE's. libcrux runs unchanged in both binaries, so its ratio shows how
+much the machine moved between runs.
 
 The Lean programs stay frozen for now. A change there could also make a parameter array public
 in a policy, or add a `declassify`, and the pinned statements show neither, so the driver needs a

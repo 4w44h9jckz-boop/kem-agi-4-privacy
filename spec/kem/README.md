@@ -12,8 +12,8 @@ on every input. For FrodoKEM-640, -976 and -1344 with SHAKE, salted and ephemera
 that the implementation computes the specification on every input of the right lengths. The
 other families' correctness, and that of FrodoKEM with AES, is tested on vectors, and the printed
 C and Rust against the interpreter and under memcheck. The last full run is
-`bench/results/2026-12-17-kem-ct-families.json`, at `6e82634`: every check passed, and of its
-1,798 theorems none rests on an axiom beyond Lean's three standard ones except 28 that also rest
+`bench/results/2026-12-22-kem-ct-families.json`, at `8ac068f`: every check passed, and of its
+1,824 theorems none rests on an axiom beyond Lean's three standard ones except 28 that also rest
 on `bv_decide`'s ("What the build enforces").
 
 Nobody outside this repository has reviewed it. Do not use the programs, or the C and Rust
@@ -95,9 +95,10 @@ axiom, which `#print axioms` lists.
   computation. It runs no self-test, so that profiling route needs a wallet to add one. X-Wing
   decapsulation from the 32-byte seed runs ML-KEM-768 key generation again on every call (2.50M of
   10.77M instructions, `bench/results/2026-12-15-kem-ct-profile.json`), so a device that scans
-  announcements computes the NTT of the same secret once per announcement. That last point is our
-  reading; the paper does not discuss X-Wing. A hardware wallet that scans needs a masked
-  implementation.
+  announcements computes the NTT of the same secret once per announcement, unless it decapsulates
+  with a prepared key, which runs that key generation once, in `prepare` (`rust/README.md`,
+  "Prepared keys"). That last point is our reading; the paper does not discuss X-Wing. A hardware
+  wallet that scans needs a masked implementation.
 - Policies. A policy that marks a secret as public makes the theorem say less. Each family's
   policy is listed next to its theorem; review those lists.
 
@@ -190,8 +191,8 @@ axioms. Each new program has its constant-time theorem (`mlkem768_prepare_ct`,
 ML-KEM-512 and -1024), and `Checks/Statements.lean` pins all of these statements. In the Rust
 crate the programs are `prepare` and `decaps_prepared`, and FIPS 203's hash check on the
 decapsulation key runs once per key, in `prepare`, as Section 7.3 allows. ML-KEM-768's
-`decaps_prepared` runs 0.84 million instructions per call against 3.07 million for `decaps`, and
-X-Wing's 3.40 million against 10.77 million (`bench/results/2026-12-22-kem-ct-profile.json`,
+`decaps_prepared` runs 0.80 million instructions per call against 2.75 million for `decaps`, and
+X-Wing's 3.35 million against 10.08 million (`bench/results/2026-12-22-kem-ct-profile-3.json`,
 `rust/README.md`, "Prepared keys").
 
 Of the input checks, `ekCheckProg p` reads an encapsulation key of `384k + 32` bytes and
@@ -280,7 +281,7 @@ Ten families (X25519 counts with X-Wing, and Xiphos with Kopis), each with a spe
 constant-time implementation, a vector check and constant-time theorems for every parameter set
 listed. `check-<family>` runs the specification and the constant-time program on the vectors, so
 a PASS line means both reproduce them. The record,
-`bench/results/2026-12-17-kem-ct-families.json`, has the counts, the commit, the inputs and the
+`bench/results/2026-12-22-kem-ct-families.json`, has the counts, the commit, the inputs and the
 hash of every vector file.
 
 | Family | Written from | Parameter sets | Vectors |
@@ -382,9 +383,10 @@ ciphertext included, and `check.py` fails if those files are stale. `rust/` is t
 them, which the wallet's suites `0x01` and `0x03` run. `rust/record.py` runs its tests: against the
 interpreter, the vectors and libcrux, under memcheck with two controls, and built for
 WebAssembly (`rust/README.md`). `--features plain` compiles a copy without the barriers, to
-compare: memcheck then reports conditional jumps on ρ in SampleNTT's compaction step, and the
-barriers cost at most 7 percent of the time (`bench/results/2026-12-15-kem-ct-rust.json`, at
-`c722a44`).
+compare: memcheck then reports conditional jumps on ρ in SampleNTT's compaction step and, in
+decapsulation, loads from an address that depends on whether the ciphertext re-encrypts, and the
+barriers cost at most 7 percent of the time (`bench/results/2026-12-22-kem-ct-rust-2.json`, at
+`8ac068f`).
 
 ### Gaps
 
