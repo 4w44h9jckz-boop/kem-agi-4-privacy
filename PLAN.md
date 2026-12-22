@@ -1729,5 +1729,38 @@ return on every input (14.7) and their vectors in V8.
 Both as `spec/kem/rust/README.md` describes them. 16.7 starts with a design note: vector types in
 the language, the checker, the printers, the emitters and the soundness proof.
 
-Order (the owner, 2026-12-22, "start the prepared keys"): 16.1 now; 16.2 and 16.3 once 16.1 is
-merged, since they touch the same generated files; 16.4 and 16.5 after 16.1; 16.6 and 16.7 last.
+### 16.8 C against Rust, timed
+
+`spec/kem` prints the same programs as C (`emit-c`, ML-KEM-768 and X-Wing among them), in a plain
+form and a form with a barrier on every value. Time the barrier form built by clang and by gcc at
+-O2 beside `kem-ct` on the same inputs, on an idle machine, with the record in `bench/results`.
+Both printers store each array cell as a 64-bit word, so this compares the compilers and Rust's
+bounds checks, and nothing else.
+
+Would show it wrong: we expect C within the gap that 16.2 closes; a C build much faster than the
+Rust after 16.2 would show the gap elsewhere.
+
+### 16.9 Scanning on several cores
+
+A scan decapsulates each announcement on its own, so it splits across threads with no change to
+the programs. In the SDK (15.2) and the wallet: the scan over a batch of announcements on a fixed
+number of threads (`std::thread::scope`), and its throughput by thread count, on an idle machine.
+
+Would show it wrong: throughput that does not grow with the threads up to the cores.
+
+### 16.10 X-Wing's two halves in parallel
+
+Within one X-Wing operation, the ML-KEM-768 part and the X25519 part read and write disjoint
+arrays until the combiner. Print them as separate programs, prove in Lean that running them one
+after the other, in either order, then the combiner, gives what the current program gives, and
+run the two on two threads in the crate. Each part keeps its constant-time theorem; the threads
+rest on Rust's guarantee that they share no mutable data, which no theorem here covers. The
+same holds for the `k^2` entries of `Â` in the prepare program. This is for latency (one payment,
+one decapsulation); for a scan, 16.9 uses the cores better.
+
+Would show it wrong: a latency gain smaller than the cost of starting the threads.
+
+Order (the owner, 2026-12-22, "start the prepared keys", then "try to optimize may be also
+parallelize"): 16.1 now, and 16.2 beside it through the driver, its generated files printed again
+when it is merged after 16.1; 16.8 on an idle machine once 16.1 is merged; 16.3, 16.4, 16.5, 16.9
+and 16.10 after 16.1; 16.6 and 16.7 last.
