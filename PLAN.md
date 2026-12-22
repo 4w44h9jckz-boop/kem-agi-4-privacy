@@ -1645,3 +1645,87 @@ and npm), pushing to the `kohaku-rs` fork, any pull request upstream, and contac
 and the Kohaku maintainers.
 
 Order: 15.1 and 15.2 in parallel; 15.3, 15.4 and 15.5 once 15.2 is merged; 15.6 last.
+
+## 16. Speed of the KEM code
+
+The owner asked (2026-12-22) what we can do about the speed of our KEM code. From the records:
+`kem-ct` takes 5.6 to 8.6 times libcrux's time natively, the barriers at most 7 percent of it
+(`2026-12-15-kem-ct-rust.json`); in the wallet's scan, `kem-ct` decapsulates X-Wing in 716 us
+against libcrux-kem's 118.7 us and Jazzline's 92.1 us, and ML-KEM-1024 in 278 us against
+SymCrypt's 66.1 us and libcrux's 32.2 us (`wallet/README.md`); the proved Wasm modules for
+ML-KEM-1024 take 7.6 to 10.2 times libcrux's Wasm (`spec/wasm/README.md`); the x86-64 emitter's
+code takes 2.8 to 4.3 times `kem-ct`'s Rust (`2026-12-18-x64-native.json`).
+
+Sending is one encapsulation per payment. Scanning is one decapsulation per announcement and per
+listed suite, since the view tag comes from `ss`, so the receiver pays for the speed. Where the
+instructions go (`2026-12-15-kem-ct-profile.json`): in ML-KEM-768's encapsulation, sampling `Â`
+from `ρ` is 0.65 + 1.36 + 0.10 of 2.87 million (SHAKE128, the compaction, the candidates); in
+X-Wing's, the two X25519 calls are 5.05 of 7.93 million; X-Wing's decapsulation key is the
+32-byte seed, so every decapsulation runs key generation again (5.28 million of 10.77). Both the
+sampling and the key generation depend on the receiver's key alone, so a receiver can do them once
+per key. The ways to a faster `kem-ct` that `spec/kem/rust/README.md` lists ("Where the time
+goes") are 16.2, 16.3, 16.6 and 16.7.
+
+### 16.1 Prepared receiver keys
+
+In `spec/kem`, for ML-KEM-512, -768 and -1024: a program that prepares a decapsulation key (the
+parts of `dk` and `Â` in NTT form, sampled as decapsulation samples it now), and a decapsulation
+that reads `Â` from the prepared key and skips SampleNTT. For X-Wing: a program that prepares the
+seed (the expanded ML-KEM-768 key, prepared as above, `sk_X` and `pk_X`) and a decapsulation that
+skips the expansion. The prepared key is an in-memory form that a receiver derives when it loads
+its key, with no wire format.
+
+Claims, each a Lean theorem on the standard axioms:
+- preparing then decapsulating returns what the current decapsulation program returns, on the
+  current domain, so with `mlkem_refines` and `xwing_refines` it returns what FIPS 203's and
+  X-Wing draft-06's decapsulation return
+- the new programs have constant-time theorems under policies that keep the decapsulation key,
+  the prepared key and X-Wing's expanded key secret where the current policies do
+
+FIPS 203's hash check (Section 7.3) stays on every decapsulation unless the standard's text lets
+it run once per key; the note says which. In `spec/kem/rust`: the printed functions, an API
+(`prepare`, `decaps_prepared`), tests that the prepared decapsulation equals `decaps` on NIST's
+ACVP vectors, X-Wing's vectors and 1,000 random rounds per KEM, memcheck with the prepared key
+marked undefined, and callgrind counts and times on an idle machine, in `bench/results`.
+
+Would show it wrong: a vector or round on which the prepared decapsulation differs from
+`decaps`, a proof that needs a domain condition the current one lacks, or an instruction count
+that does not fall.
+
+### 16.2 The printer, through the driver
+
+Fixed-size arrays and constant loop bounds in the printed Rust, so that rustc can drop the bounds
+checks it proves unneeded (bounds checks and loop counters are 20 to 27 percent of ML-KEM's
+instructions without barriers). Only `CT/EmitRust.lean` and `KemCheck/EmitRust.lean` change, each
+change through `scripts/optimize.py`, which keeps it only if every check passes and the counts
+fall.
+
+Would show it wrong: a change the driver keeps that a later record shows slower in time.
+
+### 16.3 X25519 with fewer limbs
+
+First ten limbs in radix 2^25.5 (100 products per multiplication, against 256 now), which needs
+no new operation: new field arithmetic and its proofs (`KemImpl/X25519/MulProof.lean`,
+`SqProof.lean`, `run_x25519`). Then, as a separate decision, five limbs of 51 bits, which needs a
+64 x 64 -> 128 product in the language, with its semantics, leakage, printers, `ct_sound` case and
+the cases of the ARM64, x86-64 and Wasm emitters and their proofs.
+
+Would show it wrong: X-Wing's counts not falling by most of X25519's share.
+
+### 16.4 The wallet and the SDK on prepared keys
+
+The wallet's receiver keeps prepared keys for every suite it scans, and the SDK of 15.2 offers
+the scan on them. The wallet's suite records re-run on an idle machine.
+
+### 16.5 Prepared keys in Wasm
+
+The new programs emitted by both Wasm emitters, with the emitter's theorems (14.3, 14.8), their
+return on every input (14.7) and their vectors in V8.
+
+### 16.6 Keccak on 25 scalar variables, and 16.7 vector instructions
+
+Both as `spec/kem/rust/README.md` describes them. 16.7 starts with a design note: vector types in
+the language, the checker, the printers, the emitters and the soundness proof.
+
+Order (the owner, 2026-12-22, "start the prepared keys"): 16.1 now; 16.2 and 16.3 once 16.1 is
+merged, since they touch the same generated files; 16.4 and 16.5 after 16.1; 16.6 and 16.7 last.
