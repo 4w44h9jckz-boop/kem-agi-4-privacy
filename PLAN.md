@@ -1704,11 +1704,13 @@ Would show it wrong: a change the driver keeps that a later record shows slower 
 
 ### 16.3 X25519 with fewer limbs
 
-First ten limbs in radix 2^25.5 (100 products per multiplication, against 256 now), which needs
-no new operation: new field arithmetic and its proofs (`KemImpl/X25519/MulProof.lean`,
-`SqProof.lean`, `run_x25519`). Then, as a separate decision, five limbs of 51 bits, which needs a
-64 x 64 -> 128 product in the language, with its semantics, leakage, printers, `ct_sound` case and
-the cases of the ARM64, x86-64 and Wasm emitters and their proofs.
+Five limbs of 51 bits (25 products per multiplication, against 256 now), with the high word of
+each product from `mulhi`, which the language already has (BIKE and CSIDH use it) and which the C
+and Rust printers and the ARM64, x86-64 and Wasm emitters already handle (Wasm from 32-bit halves,
+`mulhiCode`). So it needs new field arithmetic and its proofs (`KemImpl/X25519/MulProof.lean`,
+`SqProof.lean`, `run_x25519`) and no new operation. `spec/kem/rust/README.md` says such a product
+would need a new operation; that sentence is wrong and is corrected with this step. Like `mul`,
+`mulhi` is on `check-mulvar`'s list for cores whose multiplier exits early.
 
 Would show it wrong: X-Wing's counts not falling by most of X25519's share.
 
