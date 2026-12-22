@@ -6,7 +6,9 @@ Usage, from the repository root: python3 spec/kem/rust/wasm_record.py
 `record.py` already builds the tests for wasm32-wasip1 and runs them in Node (vectors, the Lean
 interpreter's outputs, and 1,000 random rounds per suite against libcrux). This script adds:
 - the differential test with 10,000 random rounds per suite, built for wasm32-wasip1 and run in
-  Node, and built natively, with the same seed; both must pass and print the same lines
+  Node, and built natively, with the same seed; both must pass, print the eight lines below
+  (EXPECTED: each ML-KEM set and X-Wing against libcrux, and on a prepared key), and print the
+  same lines
 - the speed example (`examples/speed.rs`, with the build without barriers) built for
   wasm32-wasip1 and natively, run one after the other on this machine, and the ratio of the two
   medians for each operation
@@ -23,6 +25,16 @@ sys.path.insert(0, str(ROOT / "bench" / "data"))
 from _snapshot import write_snapshot  # noqa: E402
 
 DIFF = {"KEM_DIFF_N": "10000", "KEM_DIFF_SEED": "20261217"}
+MLKEM = ("mlkem512", "mlkem768", "mlkem1024")
+EXPECTED = ([f"PASS {k} against libcrux-ml-kem: 10000 rounds" for k in MLKEM]
+            + [f"PASS {k} decaps_prepared against decaps and libcrux-ml-kem: 10000 rounds" for k in MLKEM]
+            + ["PASS xwing against libcrux-kem: 10000 rounds", "PASS xwing decaps_prepared against decaps: 10000 rounds"])
+
+
+def all_expected(lines):
+    """Each EXPECTED line printed once (X-Wing's first line adds a count), and nothing else."""
+    return len(lines) == len(EXPECTED) and all(
+        sum(1 for l in lines if l == e or l.startswith(e + " (")) == 1 for e in EXPECTED)
 env = dict(os.environ, **DIFF)
 commands, checks = [], []
 
@@ -60,12 +72,12 @@ if wasm:
                    "--nocapture", "--test-threads=1"])
     pass_lines["wasm32-wasip1"] = sorted(l for l in out.splitlines() if l.startswith("PASS"))
     check("10,000 rounds per suite in Node's WASI", rc == 0 and "test result: ok" in out
-          and len(pass_lines["wasm32-wasip1"]) == 3)
+          and all_expected(pass_lines["wasm32-wasip1"]))
 rc, out = run(["cargo", "test", "--release", "--test", "differential", "--", "--include-ignored",
                "--nocapture", "--test-threads=1"])
 pass_lines["x86_64"] = sorted(l for l in out.splitlines() if l.startswith("PASS"))
 check("10,000 rounds per suite natively", rc == 0 and "test result: ok" in out
-      and len(pass_lines["x86_64"]) == 3)
+      and all_expected(pass_lines["x86_64"]))
 check("the two print the same lines", pass_lines.get("wasm32-wasip1") == pass_lines["x86_64"])
 
 # time per operation
@@ -94,7 +106,8 @@ check("tracked files unchanged during the run", dirty == "", dirty or None)
 ok = all(c["pass"] for c in checks)
 path = write_snapshot("kem-ct-wasm", {
     "what": "spec/kem/rust as WebAssembly (wasm32-wasip1 in Node's WASI): 10,000 random rounds per "
-            "suite against libcrux, WebAssembly and native with the same seed, and time per "
+            "suite against libcrux, each decapsulation also on a prepared key, WebAssembly and "
+            "native with the same seed, and time per "
             "operation in both, for this crate, the same programs without value barriers, and libcrux",
     "pass": ok, "checks": checks, "versions": versions, "inputs_sha3_256": inputs,
     "differential": DIFF, "differential_pass_lines": pass_lines,

@@ -1,0 +1,3415 @@
+{
+  "retrieved": "2026-12-22T09:12:58.858646+00:00",
+  "commit": "8ac068f2a5bbd1b4d94e4e6215bd6c2f7eb46427",
+  "command": "python3 spec/kem/rust/record.py /tmp/claude-0/-home-user-kem-agi-4-privacy/58897219-6f24-5d93-b3da-d72f63eeeb22/scratchpad/kemvec",
+  "what": "spec/kem/rust: ML-KEM-512, ML-KEM-768, ML-KEM-1024 and X-Wing, with decapsulation on prepared keys, printed as Rust from the constant-time programs (lake exe emit-rust), tested against the Lean interpreter, vectors, libcrux, under memcheck and as WebAssembly; and the same programs without value barriers (feature plain), compared for bytes, memcheck reports and speed",
+  "pass": true,
+  "checks": [
+    {
+      "check": "cargo test: every test passes",
+      "pass": true
+    },
+    {
+      "check": "interpreter agreement: 42 cases",
+      "pass": true
+    },
+    {
+      "check": "liboqs ML-KEM-512: 3 vectors",
+      "pass": true
+    },
+    {
+      "check": "liboqs ML-KEM-768: 3 vectors",
+      "pass": true
+    },
+    {
+      "check": "liboqs ML-KEM-1024: 3 vectors",
+      "pass": true
+    },
+    {
+      "check": "liboqs ML-KEM-512 decaps_prepared: 3 vectors",
+      "pass": true
+    },
+    {
+      "check": "liboqs ML-KEM-768 decaps_prepared: 3 vectors",
+      "pass": true
+    },
+    {
+      "check": "liboqs ML-KEM-1024 decaps_prepared: 3 vectors",
+      "pass": true
+    },
+    {
+      "check": "ACVP ML-KEM-512: 80 tests",
+      "pass": true
+    },
+    {
+      "check": "ACVP ML-KEM-768: 80 tests",
+      "pass": true
+    },
+    {
+      "check": "ACVP ML-KEM-1024: 80 tests",
+      "pass": true
+    },
+    {
+      "check": "ACVP ML-KEM-512 prepare and decaps_prepared: 20 tests",
+      "pass": true
+    },
+    {
+      "check": "ACVP ML-KEM-768 prepare and decaps_prepared: 20 tests",
+      "pass": true
+    },
+    {
+      "check": "ACVP ML-KEM-1024 prepare and decaps_prepared: 20 tests",
+      "pass": true
+    },
+    {
+      "check": "X-Wing draft-06 Appendix C: 3 vectors",
+      "pass": true
+    },
+    {
+      "check": "X-Wing draft-06 Appendix C decaps_prepared: 3 vectors",
+      "pass": true
+    },
+    {
+      "check": "mlkem512 against libcrux-ml-kem: 1000 rounds",
+      "pass": true
+    },
+    {
+      "check": "mlkem768 against libcrux-ml-kem: 1000 rounds",
+      "pass": true
+    },
+    {
+      "check": "mlkem1024 against libcrux-ml-kem: 1000 rounds",
+      "pass": true
+    },
+    {
+      "check": "mlkem512 decaps_prepared against decaps and libcrux-ml-kem: 1000 rounds",
+      "pass": true
+    },
+    {
+      "check": "mlkem768 decaps_prepared against decaps and libcrux-ml-kem: 1000 rounds",
+      "pass": true
+    },
+    {
+      "check": "mlkem1024 decaps_prepared against decaps and libcrux-ml-kem: 1000 rounds",
+      "pass": true
+    },
+    {
+      "check": "xwing decaps_prepared against decaps: 1000 rounds",
+      "pass": true
+    },
+    {
+      "check": "xwing against libcrux-kem: 1000 rounds",
+      "pass": true
+    },
+    {
+      "check": "memcheck harness builds",
+      "pass": true
+    },
+    {
+      "check": "memcheck: no report with the secrets, the receiver's key and the prepared keys undefined",
+      "pass": true
+    },
+    {
+      "check": "memcheck: the control-branch is reported in the harness",
+      "pass": true,
+      "detail": "memcheck.rs:153"
+    },
+    {
+      "check": "memcheck: the control-index is reported in the harness",
+      "pass": true,
+      "detail": "memcheck.rs:163"
+    },
+    {
+      "check": "mlkem512 without barriers equals the default build: 1000 rounds",
+      "pass": true
+    },
+    {
+      "check": "mlkem768 without barriers equals the default build: 1000 rounds",
+      "pass": true
+    },
+    {
+      "check": "mlkem1024 without barriers equals the default build: 1000 rounds",
+      "pass": true
+    },
+    {
+      "check": "xwing without barriers equals the default build: 1000 rounds",
+      "pass": true
+    },
+    {
+      "check": "memcheck harness builds with the programs without barriers",
+      "pass": true
+    },
+    {
+      "check": "memcheck without barriers ran to the end",
+      "pass": true
+    },
+    {
+      "check": "memcheck without barriers: each report's address is in the function valgrind names",
+      "pass": true
+    },
+    {
+      "check": "tests build for wasm32-wasip1",
+      "pass": true
+    },
+    {
+      "check": "four wasm test binaries",
+      "pass": true,
+      "detail": "target/wasm32-wasip1/release/deps/differential-9d990c6b5810406b.wasm, target/wasm32-wasip1/release/deps/kem_ct-284e84372ed802ce.wasm, target/wasm32-wasip1/release/deps/plain-98192d083ece09d0.wasm, target/wasm32-wasip1/release/deps/vectors-dc91b524f3c13e9a.wasm"
+    },
+    {
+      "check": "wasm32-wasip1 in Node: differential",
+      "pass": true
+    },
+    {
+      "check": "wasm32-wasip1 in Node: kem_ct",
+      "pass": true
+    },
+    {
+      "check": "wasm32-wasip1 in Node: plain",
+      "pass": true
+    },
+    {
+      "check": "wasm32-wasip1 in Node: vectors",
+      "pass": true
+    },
+    {
+      "check": "speed comparison ran",
+      "pass": true
+    },
+    {
+      "check": "barrier cost for each of the nine operations",
+      "pass": true
+    }
+  ],
+  "versions": {
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+    "cargo": "cargo 1.97.0 (c980f4866 2026-06-30)",
+    "valgrind": "valgrind-3.22.0",
+    "node": "v22.23.5"
+  },
+  "vector_root_files_sha3_256": {
+    "out/ML-KEM-512.json": "1060e072cb5933cc18a70479c9ee9cd222f27e38039a7abc52fd21859bb06775",
+    "out/ML-KEM-768.json": "3725bd8255b60ce572dc06a76d76aa6b25febccb40a6da966c62c4ec4a3a0399",
+    "out/ML-KEM-1024.json": "970f6c9b403ef556efd235d4f5c4052014483746290d5268e427a23dafaf3e55",
+    "acvp/keyGen.internalProjection.json": "17590953e438c7c6c029b1469d76b92cdb30081a7d5deaed8d90e6bb828db387",
+    "acvp/encapDecap.internalProjection.json": "858ee96d0ae6ae320995ad776bd8f3f9bdaceaa84fbbc4558cdbe199460569f4",
+    "xwing-draft06.json": "7b118aaa6d36ef3599665286ca8c49db5fe1c0c967349abeca19e78999bc5c48"
+  },
+  "generated_files_sha3_256": {
+    "src/gen/mlkem1024.rs": "967e80f718e8066ed73e0dca9af29319b35619b2c58b021becfebe7fb1f051bc",
+    "src/gen/mlkem512.rs": "55814c84b025a5278380a80abfbf760d416c4e5832b0df73a0957a925ce57402",
+    "src/gen/mlkem768.rs": "8b21e6ec9501260034c2311410547d92ed63ce30beb621a74b751afbd1210402",
+    "src/gen/mod.rs": "f36d3b07e4a96e06c928b94839d774f5ed1c135308a2594a75a09e12352c8575",
+    "src/gen/sample.rs": "9bbcd8d182218b020dd67b982f215fc35ae0e0e10641403886d60609df8c2c83",
+    "src/gen/xwing.rs": "9b43f279e1ca5501d505e30a19e3b8cadb515ea8079a117337391f8fdcd5dec2",
+    "tests/data/interpreter.txt": "943e214c9ed8c608602f5e0b74293dc2cdead38e2a095dc3fb58304abe542b07"
+  },
+  "differential": {
+    "KEM_DIFF_N": "1000",
+    "KEM_DIFF_SEED": "20261211"
+  },
+  "commands": [
+    {
+      "command": "cargo test --release -- --include-ignored --nocapture --test-threads=1",
+      "returncode": 0,
+      "output": [
+        "test tests::interpreter_agreement ... PASS ML-KEM-768 keygen",
+        "PASS ML-KEM-768 encaps",
+        "PASS ML-KEM-768 decaps",
+        "PASS ML-KEM-768 decaps",
+        "PASS ML-KEM-768 ek_check",
+        "PASS ML-KEM-768 ek_check",
+        "PASS ML-KEM-768 dk_check",
+        "PASS ML-KEM-768 dk_check",
+        "PASS ML-KEM-768 prepare",
+        "PASS ML-KEM-768 decaps_prepared",
+        "PASS ML-KEM-768 decaps_prepared",
+        "PASS ML-KEM-1024 keygen",
+        "PASS ML-KEM-1024 encaps",
+        "PASS ML-KEM-1024 decaps",
+        "PASS ML-KEM-1024 decaps",
+        "PASS ML-KEM-1024 ek_check",
+        "PASS ML-KEM-1024 ek_check",
+        "PASS ML-KEM-1024 dk_check",
+        "PASS ML-KEM-1024 dk_check",
+        "PASS ML-KEM-1024 prepare",
+        "PASS ML-KEM-1024 decaps_prepared",
+        "PASS ML-KEM-1024 decaps_prepared",
+        "PASS X-Wing keygen",
+        "PASS X-Wing encaps",
+        "PASS X-Wing decaps",
+        "PASS X-Wing decaps",
+        "PASS X-Wing prepare",
+        "PASS X-Wing decaps_prepared",
+        "PASS X-Wing decaps_prepared",
+        "PASS SampleNTT gen_matrix_5",
+        "PASS SampleNTT gen_matrix_1",
+        "PASS ML-KEM-512 keygen",
+        "PASS ML-KEM-512 encaps",
+        "PASS ML-KEM-512 decaps",
+        "PASS ML-KEM-512 decaps",
+        "PASS ML-KEM-512 ek_check",
+        "PASS ML-KEM-512 ek_check",
+        "PASS ML-KEM-512 dk_check",
+        "PASS ML-KEM-512 dk_check",
+        "PASS ML-KEM-512 prepare",
+        "PASS ML-KEM-512 decaps_prepared",
+        "PASS ML-KEM-512 decaps_prepared",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+        "PASS mlkem1024 against libcrux-ml-kem: 1000 rounds",
+        "PASS mlkem1024 decaps_prepared against decaps and libcrux-ml-kem: 1000 rounds",
+        "PASS mlkem512 against libcrux-ml-kem: 1000 rounds",
+        "PASS mlkem512 decaps_prepared against decaps and libcrux-ml-kem: 1000 rounds",
+        "PASS mlkem768 against libcrux-ml-kem: 1000 rounds",
+        "PASS mlkem768 decaps_prepared against decaps and libcrux-ml-kem: 1000 rounds",
+        "PASS xwing against libcrux-kem: 1000 rounds (0 changed ciphertexts refused by libcrux)",
+        "PASS xwing decaps_prepared against decaps: 1000 rounds",
+        "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.73s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test acvp ... PASS ACVP ML-KEM-512: 80 tests",
+        "PASS ACVP ML-KEM-512 prepare and decaps_prepared: 20 tests",
+        "PASS ACVP ML-KEM-768: 80 tests",
+        "PASS ACVP ML-KEM-768 prepare and decaps_prepared: 20 tests",
+        "PASS ACVP ML-KEM-1024: 80 tests",
+        "PASS ACVP ML-KEM-1024 prepare and decaps_prepared: 20 tests",
+        "test liboqs ... PASS liboqs ML-KEM-512: 3 vectors",
+        "PASS liboqs ML-KEM-512 decaps_prepared: 3 vectors",
+        "PASS liboqs ML-KEM-768: 3 vectors",
+        "PASS liboqs ML-KEM-768 decaps_prepared: 3 vectors",
+        "PASS liboqs ML-KEM-1024: 3 vectors",
+        "PASS liboqs ML-KEM-1024 decaps_prepared: 3 vectors",
+        "test xwing_draft06 ... PASS X-Wing draft-06 Appendix C: 3 vectors",
+        "PASS X-Wing draft-06 Appendix C decaps_prepared: 3 vectors",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+      ]
+    },
+    {
+      "command": "cargo build --release --features memcheck --example memcheck",
+      "returncode": 0,
+      "output": []
+    },
+    {
+      "command": "valgrind --error-exitcode=9 target/release/examples/memcheck all",
+      "returncode": 0,
+      "output": [
+        "mlkem512: no report expected",
+        "mlkem768: no report expected",
+        "mlkem1024: no report expected",
+        "xwing: no report expected",
+        "==24413== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)"
+      ]
+    },
+    {
+      "command": "valgrind --error-exitcode=9 target/release/examples/memcheck control-branch",
+      "returncode": 9,
+      "output": [
+        "==24414== Conditional jump or move depends on uninitialised value(s)",
+        "control-branch: a report expected (even)",
+        "==24414== Use --track-origins=yes to see where uninitialised values come from",
+        "==24414== ERROR SUMMARY: 1 errors from 1 contexts (suppressed: 0 from 0)"
+      ]
+    },
+    {
+      "command": "valgrind --error-exitcode=9 target/release/examples/memcheck control-index",
+      "returncode": 9,
+      "output": [
+        "control-index: a report expected (201)",
+        "==24415== Use of uninitialised value of size 8",
+        "==24415== Use --track-origins=yes to see where uninitialised values come from",
+        "==24415== ERROR SUMMARY: 1 errors from 1 contexts (suppressed: 0 from 0)"
+      ]
+    },
+    {
+      "command": "cargo test --release --features plain --test plain -- --nocapture --test-threads=1",
+      "returncode": 0,
+      "output": [
+        "test mlkem1024_plain ... PASS mlkem1024 without barriers equals the default build: 1000 rounds",
+        "test mlkem512_plain ... PASS mlkem512 without barriers equals the default build: 1000 rounds",
+        "test mlkem768_plain ... PASS mlkem768 without barriers equals the default build: 1000 rounds",
+        "test xwing_plain ... PASS xwing without barriers equals the default build: 1000 rounds",
+        "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.67s"
+      ]
+    },
+    {
+      "command": "cargo build --release --features memcheck,plain --example memcheck",
+      "returncode": 0,
+      "output": []
+    },
+    {
+      "command": "valgrind --error-limit=no target/release/examples/memcheck plain",
+      "returncode": 0,
+      "output": [
+        "==24574== Conditional jump or move depends on uninitialised value(s)",
+        "==24574== Conditional jump or move depends on uninitialised value(s)",
+        "==24574== Conditional jump or move depends on uninitialised value(s)",
+        "==24574== Conditional jump or move depends on uninitialised value(s)",
+        "==24574== Conditional jump or move depends on uninitialised value(s)",
+        "==24574== Conditional jump or move depends on uninitialised value(s)",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Conditional jump or move depends on uninitialised value(s)",
+        "==24574== Conditional jump or move depends on uninitialised value(s)",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Conditional jump or move depends on uninitialised value(s)",
+        "==24574== Conditional jump or move depends on uninitialised value(s)",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Conditional jump or move depends on uninitialised value(s)",
+        "==24574== Conditional jump or move depends on uninitialised value(s)",
+        "==24574== Conditional jump or move depends on uninitialised value(s)",
+        "==24574== Conditional jump or move depends on uninitialised value(s)",
+        "==24574== Conditional jump or move depends on uninitialised value(s)",
+        "==24574== Conditional jump or move depends on uninitialised value(s)",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Conditional jump or move depends on uninitialised value(s)",
+        "==24574== Conditional jump or move depends on uninitialised value(s)",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Conditional jump or move depends on uninitialised value(s)",
+        "==24574== Conditional jump or move depends on uninitialised value(s)",
+        "==24574== Conditional jump or move depends on uninitialised value(s)",
+        "==24574== Conditional jump or move depends on uninitialised value(s)",
+        "==24574== Conditional jump or move depends on uninitialised value(s)",
+        "==24574== Conditional jump or move depends on uninitialised value(s)",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Conditional jump or move depends on uninitialised value(s)",
+        "==24574== Conditional jump or move depends on uninitialised value(s)",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Conditional jump or move depends on uninitialised value(s)",
+        "==24574== Conditional jump or move depends on uninitialised value(s)",
+        "==24574== Conditional jump or move depends on uninitialised value(s)",
+        "==24574== Conditional jump or move depends on uninitialised value(s)",
+        "==24574== Conditional jump or move depends on uninitialised value(s)",
+        "==24574== Conditional jump or move depends on uninitialised value(s)",
+        "==24574== Conditional jump or move depends on uninitialised value(s)",
+        "==24574== Conditional jump or move depends on uninitialised value(s)",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Conditional jump or move depends on uninitialised value(s)",
+        "==24574== Conditional jump or move depends on uninitialised value(s)",
+        "==24574== Conditional jump or move depends on uninitialised value(s)",
+        "==24574== Conditional jump or move depends on uninitialised value(s)",
+        "==24574== Use of uninitialised value of size 8",
+        "==24574== Use --track-origins=yes to see where uninitialised values come from",
+        "==24574== ERROR SUMMARY: 1689029 errors from 264 contexts (suppressed: 0 from 0)"
+      ]
+    },
+    {
+      "command": "cargo test --release --target wasm32-wasip1 --no-run",
+      "returncode": 0,
+      "output": []
+    },
+    {
+      "command": "node --no-warnings scripts/wasi-run.mjs target/wasm32-wasip1/release/deps/differential-9d990c6b5810406b.wasm --include-ignored --nocapture --test-threads=1",
+      "returncode": 0,
+      "output": [
+        "PASS mlkem1024 against libcrux-ml-kem: 1000 rounds",
+        "PASS mlkem1024 decaps_prepared against decaps and libcrux-ml-kem: 1000 rounds",
+        "PASS mlkem512 against libcrux-ml-kem: 1000 rounds",
+        "PASS mlkem512 decaps_prepared against decaps and libcrux-ml-kem: 1000 rounds",
+        "PASS mlkem768 against libcrux-ml-kem: 1000 rounds",
+        "PASS mlkem768 decaps_prepared against decaps and libcrux-ml-kem: 1000 rounds",
+        "PASS xwing against libcrux-kem: 1000 rounds (0 changed ciphertexts refused by libcrux)",
+        "PASS xwing decaps_prepared against decaps: 1000 rounds",
+        "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 51.53s"
+      ]
+    },
+    {
+      "command": "node --no-warnings scripts/wasi-run.mjs target/wasm32-wasip1/release/deps/kem_ct-284e84372ed802ce.wasm --include-ignored --nocapture --test-threads=1",
+      "returncode": 0,
+      "output": [
+        "test tests::interpreter_agreement ... PASS ML-KEM-768 keygen",
+        "PASS ML-KEM-768 encaps",
+        "PASS ML-KEM-768 decaps",
+        "PASS ML-KEM-768 decaps",
+        "PASS ML-KEM-768 ek_check",
+        "PASS ML-KEM-768 ek_check",
+        "PASS ML-KEM-768 dk_check",
+        "PASS ML-KEM-768 dk_check",
+        "PASS ML-KEM-768 prepare",
+        "PASS ML-KEM-768 decaps_prepared",
+        "PASS ML-KEM-768 decaps_prepared",
+        "PASS ML-KEM-1024 keygen",
+        "PASS ML-KEM-1024 encaps",
+        "PASS ML-KEM-1024 decaps",
+        "PASS ML-KEM-1024 decaps",
+        "PASS ML-KEM-1024 ek_check",
+        "PASS ML-KEM-1024 ek_check",
+        "PASS ML-KEM-1024 dk_check",
+        "PASS ML-KEM-1024 dk_check",
+        "PASS ML-KEM-1024 prepare",
+        "PASS ML-KEM-1024 decaps_prepared",
+        "PASS ML-KEM-1024 decaps_prepared",
+        "PASS X-Wing keygen",
+        "PASS X-Wing encaps",
+        "PASS X-Wing decaps",
+        "PASS X-Wing decaps",
+        "PASS X-Wing prepare",
+        "PASS X-Wing decaps_prepared",
+        "PASS X-Wing decaps_prepared",
+        "PASS SampleNTT gen_matrix_5",
+        "PASS SampleNTT gen_matrix_1",
+        "PASS ML-KEM-512 keygen",
+        "PASS ML-KEM-512 encaps",
+        "PASS ML-KEM-512 decaps",
+        "PASS ML-KEM-512 decaps",
+        "PASS ML-KEM-512 ek_check",
+        "PASS ML-KEM-512 ek_check",
+        "PASS ML-KEM-512 dk_check",
+        "PASS ML-KEM-512 dk_check",
+        "PASS ML-KEM-512 prepare",
+        "PASS ML-KEM-512 decaps_prepared",
+        "PASS ML-KEM-512 decaps_prepared",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s"
+      ]
+    },
+    {
+      "command": "node --no-warnings scripts/wasi-run.mjs target/wasm32-wasip1/release/deps/plain-98192d083ece09d0.wasm --include-ignored --nocapture --test-threads=1",
+      "returncode": 0,
+      "output": [
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+      ]
+    },
+    {
+      "command": "node --no-warnings scripts/wasi-run.mjs target/wasm32-wasip1/release/deps/vectors-dc91b524f3c13e9a.wasm --include-ignored --nocapture --test-threads=1",
+      "returncode": 0,
+      "output": [
+        "test acvp ... PASS ACVP ML-KEM-512: 80 tests",
+        "PASS ACVP ML-KEM-512 prepare and decaps_prepared: 20 tests",
+        "PASS ACVP ML-KEM-768: 80 tests",
+        "PASS ACVP ML-KEM-768 prepare and decaps_prepared: 20 tests",
+        "PASS ACVP ML-KEM-1024: 80 tests",
+        "PASS ACVP ML-KEM-1024 prepare and decaps_prepared: 20 tests",
+        "test liboqs ... PASS liboqs ML-KEM-512: 3 vectors",
+        "PASS liboqs ML-KEM-512 decaps_prepared: 3 vectors",
+        "PASS liboqs ML-KEM-768: 3 vectors",
+        "PASS liboqs ML-KEM-768 decaps_prepared: 3 vectors",
+        "PASS liboqs ML-KEM-1024: 3 vectors",
+        "PASS liboqs ML-KEM-1024 decaps_prepared: 3 vectors",
+        "test xwing_draft06 ... PASS X-Wing draft-06 Appendix C: 3 vectors",
+        "PASS X-Wing draft-06 Appendix C decaps_prepared: 3 vectors",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.64s"
+      ]
+    },
+    {
+      "command": "cargo build --release --features plain --example speed",
+      "returncode": 0,
+      "output": []
+    },
+    {
+      "command": "target/release/examples/speed",
+      "returncode": 0,
+      "output": [
+        "ROUNDS=21 BATCH=50; median microseconds per call",
+        "mlkem768 keygen, this crate                   129.1 us",
+        "mlkem768 keygen, no barriers                  125.0 us",
+        "mlkem768 keygen, libcrux                       24.7 us",
+        "mlkem768 encaps, this crate                   135.2 us",
+        "mlkem768 encaps, no barriers                  130.7 us",
+        "mlkem768 encaps, libcrux                       22.3 us",
+        "mlkem768 decaps, this crate                   156.9 us",
+        "mlkem768 decaps, no barriers                  148.0 us",
+        "mlkem768 decaps, libcrux                       23.8 us",
+        "mlkem1024 keygen, this crate                  214.4 us",
+        "mlkem1024 keygen, no barriers                 220.5 us",
+        "mlkem1024 keygen, libcrux                      33.1 us",
+        "mlkem1024 encaps, this crate                  228.6 us",
+        "mlkem1024 encaps, no barriers                 235.5 us",
+        "mlkem1024 encaps, libcrux                      31.0 us",
+        "mlkem1024 decaps, this crate                  244.7 us",
+        "mlkem1024 decaps, no barriers                 241.1 us",
+        "mlkem1024 decaps, libcrux                      33.8 us",
+        "xwing keygen, this crate                      342.3 us",
+        "xwing keygen, no barriers                     319.8 us",
+        "xwing keygen, libcrux                          60.8 us",
+        "xwing encaps, this crate                      559.1 us",
+        "xwing encaps, no barriers                     554.1 us",
+        "xwing encaps, libcrux                          95.1 us",
+        "xwing decaps, this crate                      705.7 us",
+        "xwing decaps, no barriers                     695.7 us",
+        "xwing decaps, libcrux                         121.8 us"
+      ]
+    }
+  ],
+  "speed_us_median": {
+    "mlkem768 keygen, this crate": 129.1,
+    "mlkem768 keygen, no barriers": 125.0,
+    "mlkem768 keygen, libcrux": 24.7,
+    "mlkem768 encaps, this crate": 135.2,
+    "mlkem768 encaps, no barriers": 130.7,
+    "mlkem768 encaps, libcrux": 22.3,
+    "mlkem768 decaps, this crate": 156.9,
+    "mlkem768 decaps, no barriers": 148.0,
+    "mlkem768 decaps, libcrux": 23.8,
+    "mlkem1024 keygen, this crate": 214.4,
+    "mlkem1024 keygen, no barriers": 220.5,
+    "mlkem1024 keygen, libcrux": 33.1,
+    "mlkem1024 encaps, this crate": 228.6,
+    "mlkem1024 encaps, no barriers": 235.5,
+    "mlkem1024 encaps, libcrux": 31.0,
+    "mlkem1024 decaps, this crate": 244.7,
+    "mlkem1024 decaps, no barriers": 241.1,
+    "mlkem1024 decaps, libcrux": 33.8,
+    "xwing keygen, this crate": 342.3,
+    "xwing keygen, no barriers": 319.8,
+    "xwing keygen, libcrux": 60.8,
+    "xwing encaps, this crate": 559.1,
+    "xwing encaps, no barriers": 554.1,
+    "xwing encaps, libcrux": 95.1,
+    "xwing decaps, this crate": 705.7,
+    "xwing decaps, no barriers": 695.7,
+    "xwing decaps, libcrux": 121.8
+  },
+  "barrier_cost_ratio": {
+    "mlkem768 keygen": 1.03,
+    "mlkem768 encaps": 1.03,
+    "mlkem768 decaps": 1.06,
+    "mlkem1024 keygen": 0.97,
+    "mlkem1024 encaps": 0.97,
+    "mlkem1024 decaps": 1.01,
+    "xwing keygen": 1.07,
+    "xwing encaps": 1.01,
+    "xwing decaps": 1.01
+  },
+  "memcheck_without_barriers": {
+    "listed, not failed": "the default build has no report; these show what the barriers prevent",
+    "error_summary": "ERROR SUMMARY: 1689029 errors from 264 contexts",
+    "contexts": [
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x44CD5E",
+        "function": "kem_ct::plain_gen::mlkem512::keygen",
+        "line": "mlkem512.rs:930",
+        "called_from": "kem_ct::plain::mlkem512::keygen_derand",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x44CD7F",
+        "function": "kem_ct::plain_gen::mlkem512::keygen",
+        "line": "mlkem512.rs:930",
+        "called_from": "kem_ct::plain::mlkem512::keygen_derand",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x44324E",
+        "function": "kem_ct::plain_gen::mlkem512::encaps",
+        "line": "mlkem512.rs:3088",
+        "called_from": "kem_ct::plain::mlkem512::encaps_derand",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x44326F",
+        "function": "kem_ct::plain_gen::mlkem512::encaps",
+        "line": "mlkem512.rs:3088",
+        "called_from": "kem_ct::plain::mlkem512::encaps_derand",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x4380AE",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:5813",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x4380CF",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:5813",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43D9BB",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43D9D1",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43D9E8",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43D9FF",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DA16",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DA2D",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DA44",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DA5B",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DA72",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DA89",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DAA0",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DAB7",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DACE",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DAE5",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DAFC",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DB16",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DB30",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DB4D",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DB6A",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DB87",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DBA4",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DBC1",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DBDE",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DBFB",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DC18",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DC35",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DC52",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DC6F",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DC8C",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DCA9",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DCC6",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DCDC",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x4380AE",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:5813",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x4380CF",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:5813",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43D9BB",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43D9D1",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43D9E8",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43D9FF",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DA16",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DA2D",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DA44",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DA5B",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DA72",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DA89",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DAA0",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DAB7",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DACE",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DAE5",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DAFC",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DB16",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DB30",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DB4D",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DB6A",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DB87",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DBA4",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DBC1",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DBDE",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DBFB",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DC18",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DC35",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DC52",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DC6F",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DC8C",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DCA9",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DCC6",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43DCDC",
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "called_from": "kem_ct::plain::mlkem512::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x4551DE",
+        "function": "kem_ct::plain_gen::mlkem512::prepare",
+        "line": "mlkem512.rs:7739",
+        "called_from": "kem_ct::plain::mlkem512::prepare",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x4551FF",
+        "function": "kem_ct::plain_gen::mlkem512::prepare",
+        "line": "mlkem512.rs:7739",
+        "called_from": "kem_ct::plain::mlkem512::prepare",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43051F",
+        "function": "kem_ct::plain_gen::mlkem512::decaps_prepared",
+        "line": "mlkem512.rs:10186",
+        "called_from": "kem_ct::plain::mlkem512::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x430535",
+        "function": "kem_ct::plain_gen::mlkem512::decaps_prepared",
+        "line": "mlkem512.rs:10186",
+        "called_from": "kem_ct::plain::mlkem512::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43054C",
+        "function": "kem_ct::plain_gen::mlkem512::decaps_prepared",
+        "line": "mlkem512.rs:10186",
+        "called_from": "kem_ct::plain::mlkem512::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x430563",
+        "function": "kem_ct::plain_gen::mlkem512::decaps_prepared",
+        "line": "mlkem512.rs:10186",
+        "called_from": "kem_ct::plain::mlkem512::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43057A",
+        "function": "kem_ct::plain_gen::mlkem512::decaps_prepared",
+        "line": "mlkem512.rs:10186",
+        "called_from": "kem_ct::plain::mlkem512::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x430591",
+        "function": "kem_ct::plain_gen::mlkem512::decaps_prepared",
+        "line": "mlkem512.rs:10186",
+        "called_from": "kem_ct::plain::mlkem512::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4305A8",
+        "function": "kem_ct::plain_gen::mlkem512::decaps_prepared",
+        "line": "mlkem512.rs:10186",
+        "called_from": "kem_ct::plain::mlkem512::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4305BF",
+        "function": "kem_ct::plain_gen::mlkem512::decaps_prepared",
+        "line": "mlkem512.rs:10186",
+        "called_from": "kem_ct::plain::mlkem512::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4305D6",
+        "function": "kem_ct::plain_gen::mlkem512::decaps_prepared",
+        "line": "mlkem512.rs:10186",
+        "called_from": "kem_ct::plain::mlkem512::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4305ED",
+        "function": "kem_ct::plain_gen::mlkem512::decaps_prepared",
+        "line": "mlkem512.rs:10186",
+        "called_from": "kem_ct::plain::mlkem512::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x430604",
+        "function": "kem_ct::plain_gen::mlkem512::decaps_prepared",
+        "line": "mlkem512.rs:10186",
+        "called_from": "kem_ct::plain::mlkem512::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43061B",
+        "function": "kem_ct::plain_gen::mlkem512::decaps_prepared",
+        "line": "mlkem512.rs:10186",
+        "called_from": "kem_ct::plain::mlkem512::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x430632",
+        "function": "kem_ct::plain_gen::mlkem512::decaps_prepared",
+        "line": "mlkem512.rs:10186",
+        "called_from": "kem_ct::plain::mlkem512::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x430649",
+        "function": "kem_ct::plain_gen::mlkem512::decaps_prepared",
+        "line": "mlkem512.rs:10186",
+        "called_from": "kem_ct::plain::mlkem512::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x430663",
+        "function": "kem_ct::plain_gen::mlkem512::decaps_prepared",
+        "line": "mlkem512.rs:10186",
+        "called_from": "kem_ct::plain::mlkem512::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43067D",
+        "function": "kem_ct::plain_gen::mlkem512::decaps_prepared",
+        "line": "mlkem512.rs:10186",
+        "called_from": "kem_ct::plain::mlkem512::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x430697",
+        "function": "kem_ct::plain_gen::mlkem512::decaps_prepared",
+        "line": "mlkem512.rs:10186",
+        "called_from": "kem_ct::plain::mlkem512::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4306B4",
+        "function": "kem_ct::plain_gen::mlkem512::decaps_prepared",
+        "line": "mlkem512.rs:10186",
+        "called_from": "kem_ct::plain::mlkem512::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4306D1",
+        "function": "kem_ct::plain_gen::mlkem512::decaps_prepared",
+        "line": "mlkem512.rs:10186",
+        "called_from": "kem_ct::plain::mlkem512::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4306EE",
+        "function": "kem_ct::plain_gen::mlkem512::decaps_prepared",
+        "line": "mlkem512.rs:10186",
+        "called_from": "kem_ct::plain::mlkem512::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43070B",
+        "function": "kem_ct::plain_gen::mlkem512::decaps_prepared",
+        "line": "mlkem512.rs:10186",
+        "called_from": "kem_ct::plain::mlkem512::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x430728",
+        "function": "kem_ct::plain_gen::mlkem512::decaps_prepared",
+        "line": "mlkem512.rs:10186",
+        "called_from": "kem_ct::plain::mlkem512::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x430745",
+        "function": "kem_ct::plain_gen::mlkem512::decaps_prepared",
+        "line": "mlkem512.rs:10186",
+        "called_from": "kem_ct::plain::mlkem512::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x430762",
+        "function": "kem_ct::plain_gen::mlkem512::decaps_prepared",
+        "line": "mlkem512.rs:10186",
+        "called_from": "kem_ct::plain::mlkem512::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43077F",
+        "function": "kem_ct::plain_gen::mlkem512::decaps_prepared",
+        "line": "mlkem512.rs:10186",
+        "called_from": "kem_ct::plain::mlkem512::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43079C",
+        "function": "kem_ct::plain_gen::mlkem512::decaps_prepared",
+        "line": "mlkem512.rs:10186",
+        "called_from": "kem_ct::plain::mlkem512::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4307B9",
+        "function": "kem_ct::plain_gen::mlkem512::decaps_prepared",
+        "line": "mlkem512.rs:10186",
+        "called_from": "kem_ct::plain::mlkem512::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4307D6",
+        "function": "kem_ct::plain_gen::mlkem512::decaps_prepared",
+        "line": "mlkem512.rs:10186",
+        "called_from": "kem_ct::plain::mlkem512::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4307F3",
+        "function": "kem_ct::plain_gen::mlkem512::decaps_prepared",
+        "line": "mlkem512.rs:10186",
+        "called_from": "kem_ct::plain::mlkem512::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x430810",
+        "function": "kem_ct::plain_gen::mlkem512::decaps_prepared",
+        "line": "mlkem512.rs:10186",
+        "called_from": "kem_ct::plain::mlkem512::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x430832",
+        "function": "kem_ct::plain_gen::mlkem512::decaps_prepared",
+        "line": "mlkem512.rs:10186",
+        "called_from": "kem_ct::plain::mlkem512::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x43083C",
+        "function": "kem_ct::plain_gen::mlkem512::decaps_prepared",
+        "line": "mlkem512.rs:10186",
+        "called_from": "kem_ct::plain::mlkem512::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x48221E",
+        "function": "kem_ct::plain_gen::mlkem768::keygen",
+        "line": "mlkem768.rs:929",
+        "called_from": "kem_ct::plain::mlkem768::keygen_derand",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x48223F",
+        "function": "kem_ct::plain_gen::mlkem768::keygen",
+        "line": "mlkem768.rs:929",
+        "called_from": "kem_ct::plain::mlkem768::keygen_derand",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x477FFE",
+        "function": "kem_ct::plain_gen::mlkem768::encaps",
+        "line": "mlkem768.rs:3085",
+        "called_from": "kem_ct::plain::mlkem768::encaps_derand",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x47801F",
+        "function": "kem_ct::plain_gen::mlkem768::encaps",
+        "line": "mlkem768.rs:3085",
+        "called_from": "kem_ct::plain::mlkem768::encaps_derand",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x46C52E",
+        "function": "kem_ct::plain_gen::mlkem768::decaps",
+        "line": "mlkem768.rs:5808",
+        "called_from": "kem_ct::plain::mlkem768::decaps",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x46C54F",
+        "function": "kem_ct::plain_gen::mlkem768::decaps",
+        "line": "mlkem768.rs:5808",
+        "called_from": "kem_ct::plain::mlkem768::decaps",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4725A5",
+        "function": "kem_ct::plain_gen::mlkem768::decaps",
+        "line": "mlkem768.rs:6934",
+        "called_from": "kem_ct::plain::mlkem768::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4725BB",
+        "function": "kem_ct::plain_gen::mlkem768::decaps",
+        "line": "mlkem768.rs:6934",
+        "called_from": "kem_ct::plain::mlkem768::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4725D2",
+        "function": "kem_ct::plain_gen::mlkem768::decaps",
+        "line": "mlkem768.rs:6934",
+        "called_from": "kem_ct::plain::mlkem768::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4725E9",
+        "function": "kem_ct::plain_gen::mlkem768::decaps",
+        "line": "mlkem768.rs:6934",
+        "called_from": "kem_ct::plain::mlkem768::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x472600",
+        "function": "kem_ct::plain_gen::mlkem768::decaps",
+        "line": "mlkem768.rs:6934",
+        "called_from": "kem_ct::plain::mlkem768::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x472617",
+        "function": "kem_ct::plain_gen::mlkem768::decaps",
+        "line": "mlkem768.rs:6934",
+        "called_from": "kem_ct::plain::mlkem768::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x47262E",
+        "function": "kem_ct::plain_gen::mlkem768::decaps",
+        "line": "mlkem768.rs:6934",
+        "called_from": "kem_ct::plain::mlkem768::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x472645",
+        "function": "kem_ct::plain_gen::mlkem768::decaps",
+        "line": "mlkem768.rs:6934",
+        "called_from": "kem_ct::plain::mlkem768::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x47265C",
+        "function": "kem_ct::plain_gen::mlkem768::decaps",
+        "line": "mlkem768.rs:6934",
+        "called_from": "kem_ct::plain::mlkem768::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x472673",
+        "function": "kem_ct::plain_gen::mlkem768::decaps",
+        "line": "mlkem768.rs:6934",
+        "called_from": "kem_ct::plain::mlkem768::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x47268A",
+        "function": "kem_ct::plain_gen::mlkem768::decaps",
+        "line": "mlkem768.rs:6934",
+        "called_from": "kem_ct::plain::mlkem768::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4726A1",
+        "function": "kem_ct::plain_gen::mlkem768::decaps",
+        "line": "mlkem768.rs:6934",
+        "called_from": "kem_ct::plain::mlkem768::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4726B8",
+        "function": "kem_ct::plain_gen::mlkem768::decaps",
+        "line": "mlkem768.rs:6934",
+        "called_from": "kem_ct::plain::mlkem768::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4726CF",
+        "function": "kem_ct::plain_gen::mlkem768::decaps",
+        "line": "mlkem768.rs:6934",
+        "called_from": "kem_ct::plain::mlkem768::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4726E6",
+        "function": "kem_ct::plain_gen::mlkem768::decaps",
+        "line": "mlkem768.rs:6934",
+        "called_from": "kem_ct::plain::mlkem768::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x472700",
+        "function": "kem_ct::plain_gen::mlkem768::decaps",
+        "line": "mlkem768.rs:6934",
+        "called_from": "kem_ct::plain::mlkem768::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x47271A",
+        "function": "kem_ct::plain_gen::mlkem768::decaps",
+        "line": "mlkem768.rs:6934",
+        "called_from": "kem_ct::plain::mlkem768::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x472737",
+        "function": "kem_ct::plain_gen::mlkem768::decaps",
+        "line": "mlkem768.rs:6934",
+        "called_from": "kem_ct::plain::mlkem768::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x472754",
+        "function": "kem_ct::plain_gen::mlkem768::decaps",
+        "line": "mlkem768.rs:6934",
+        "called_from": "kem_ct::plain::mlkem768::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x472771",
+        "function": "kem_ct::plain_gen::mlkem768::decaps",
+        "line": "mlkem768.rs:6934",
+        "called_from": "kem_ct::plain::mlkem768::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x47278E",
+        "function": "kem_ct::plain_gen::mlkem768::decaps",
+        "line": "mlkem768.rs:6934",
+        "called_from": "kem_ct::plain::mlkem768::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4727AB",
+        "function": "kem_ct::plain_gen::mlkem768::decaps",
+        "line": "mlkem768.rs:6934",
+        "called_from": "kem_ct::plain::mlkem768::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4727C8",
+        "function": "kem_ct::plain_gen::mlkem768::decaps",
+        "line": "mlkem768.rs:6934",
+        "called_from": "kem_ct::plain::mlkem768::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4727E5",
+        "function": "kem_ct::plain_gen::mlkem768::decaps",
+        "line": "mlkem768.rs:6934",
+        "called_from": "kem_ct::plain::mlkem768::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x472802",
+        "function": "kem_ct::plain_gen::mlkem768::decaps",
+        "line": "mlkem768.rs:6934",
+        "called_from": "kem_ct::plain::mlkem768::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x47281F",
+        "function": "kem_ct::plain_gen::mlkem768::decaps",
+        "line": "mlkem768.rs:6934",
+        "called_from": "kem_ct::plain::mlkem768::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x47283C",
+        "function": "kem_ct::plain_gen::mlkem768::decaps",
+        "line": "mlkem768.rs:6934",
+        "called_from": "kem_ct::plain::mlkem768::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x472859",
+        "function": "kem_ct::plain_gen::mlkem768::decaps",
+        "line": "mlkem768.rs:6934",
+        "called_from": "kem_ct::plain::mlkem768::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x472876",
+        "function": "kem_ct::plain_gen::mlkem768::decaps",
+        "line": "mlkem768.rs:6934",
+        "called_from": "kem_ct::plain::mlkem768::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x472893",
+        "function": "kem_ct::plain_gen::mlkem768::decaps",
+        "line": "mlkem768.rs:6934",
+        "called_from": "kem_ct::plain::mlkem768::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4728B0",
+        "function": "kem_ct::plain_gen::mlkem768::decaps",
+        "line": "mlkem768.rs:6934",
+        "called_from": "kem_ct::plain::mlkem768::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4728C6",
+        "function": "kem_ct::plain_gen::mlkem768::decaps",
+        "line": "mlkem768.rs:6934",
+        "called_from": "kem_ct::plain::mlkem768::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x487FCE",
+        "function": "kem_ct::plain_gen::mlkem768::prepare",
+        "line": "mlkem768.rs:7733",
+        "called_from": "kem_ct::plain::mlkem768::prepare",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x487FEF",
+        "function": "kem_ct::plain_gen::mlkem768::prepare",
+        "line": "mlkem768.rs:7733",
+        "called_from": "kem_ct::plain::mlkem768::prepare",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x46390F",
+        "function": "kem_ct::plain_gen::mlkem768::decaps_prepared",
+        "line": "mlkem768.rs:10178",
+        "called_from": "kem_ct::plain::mlkem768::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x463925",
+        "function": "kem_ct::plain_gen::mlkem768::decaps_prepared",
+        "line": "mlkem768.rs:10178",
+        "called_from": "kem_ct::plain::mlkem768::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x46393C",
+        "function": "kem_ct::plain_gen::mlkem768::decaps_prepared",
+        "line": "mlkem768.rs:10178",
+        "called_from": "kem_ct::plain::mlkem768::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x463953",
+        "function": "kem_ct::plain_gen::mlkem768::decaps_prepared",
+        "line": "mlkem768.rs:10178",
+        "called_from": "kem_ct::plain::mlkem768::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x46396A",
+        "function": "kem_ct::plain_gen::mlkem768::decaps_prepared",
+        "line": "mlkem768.rs:10178",
+        "called_from": "kem_ct::plain::mlkem768::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x463981",
+        "function": "kem_ct::plain_gen::mlkem768::decaps_prepared",
+        "line": "mlkem768.rs:10178",
+        "called_from": "kem_ct::plain::mlkem768::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x463998",
+        "function": "kem_ct::plain_gen::mlkem768::decaps_prepared",
+        "line": "mlkem768.rs:10178",
+        "called_from": "kem_ct::plain::mlkem768::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4639AF",
+        "function": "kem_ct::plain_gen::mlkem768::decaps_prepared",
+        "line": "mlkem768.rs:10178",
+        "called_from": "kem_ct::plain::mlkem768::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4639C6",
+        "function": "kem_ct::plain_gen::mlkem768::decaps_prepared",
+        "line": "mlkem768.rs:10178",
+        "called_from": "kem_ct::plain::mlkem768::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4639DD",
+        "function": "kem_ct::plain_gen::mlkem768::decaps_prepared",
+        "line": "mlkem768.rs:10178",
+        "called_from": "kem_ct::plain::mlkem768::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4639F4",
+        "function": "kem_ct::plain_gen::mlkem768::decaps_prepared",
+        "line": "mlkem768.rs:10178",
+        "called_from": "kem_ct::plain::mlkem768::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x463A0B",
+        "function": "kem_ct::plain_gen::mlkem768::decaps_prepared",
+        "line": "mlkem768.rs:10178",
+        "called_from": "kem_ct::plain::mlkem768::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x463A22",
+        "function": "kem_ct::plain_gen::mlkem768::decaps_prepared",
+        "line": "mlkem768.rs:10178",
+        "called_from": "kem_ct::plain::mlkem768::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x463A39",
+        "function": "kem_ct::plain_gen::mlkem768::decaps_prepared",
+        "line": "mlkem768.rs:10178",
+        "called_from": "kem_ct::plain::mlkem768::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x463A53",
+        "function": "kem_ct::plain_gen::mlkem768::decaps_prepared",
+        "line": "mlkem768.rs:10178",
+        "called_from": "kem_ct::plain::mlkem768::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x463A6D",
+        "function": "kem_ct::plain_gen::mlkem768::decaps_prepared",
+        "line": "mlkem768.rs:10178",
+        "called_from": "kem_ct::plain::mlkem768::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x463A87",
+        "function": "kem_ct::plain_gen::mlkem768::decaps_prepared",
+        "line": "mlkem768.rs:10178",
+        "called_from": "kem_ct::plain::mlkem768::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x463AA4",
+        "function": "kem_ct::plain_gen::mlkem768::decaps_prepared",
+        "line": "mlkem768.rs:10178",
+        "called_from": "kem_ct::plain::mlkem768::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x463AC1",
+        "function": "kem_ct::plain_gen::mlkem768::decaps_prepared",
+        "line": "mlkem768.rs:10178",
+        "called_from": "kem_ct::plain::mlkem768::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x463ADE",
+        "function": "kem_ct::plain_gen::mlkem768::decaps_prepared",
+        "line": "mlkem768.rs:10178",
+        "called_from": "kem_ct::plain::mlkem768::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x463AFB",
+        "function": "kem_ct::plain_gen::mlkem768::decaps_prepared",
+        "line": "mlkem768.rs:10178",
+        "called_from": "kem_ct::plain::mlkem768::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x463B18",
+        "function": "kem_ct::plain_gen::mlkem768::decaps_prepared",
+        "line": "mlkem768.rs:10178",
+        "called_from": "kem_ct::plain::mlkem768::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x463B35",
+        "function": "kem_ct::plain_gen::mlkem768::decaps_prepared",
+        "line": "mlkem768.rs:10178",
+        "called_from": "kem_ct::plain::mlkem768::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x463B52",
+        "function": "kem_ct::plain_gen::mlkem768::decaps_prepared",
+        "line": "mlkem768.rs:10178",
+        "called_from": "kem_ct::plain::mlkem768::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x463B6F",
+        "function": "kem_ct::plain_gen::mlkem768::decaps_prepared",
+        "line": "mlkem768.rs:10178",
+        "called_from": "kem_ct::plain::mlkem768::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x463B8C",
+        "function": "kem_ct::plain_gen::mlkem768::decaps_prepared",
+        "line": "mlkem768.rs:10178",
+        "called_from": "kem_ct::plain::mlkem768::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x463BA9",
+        "function": "kem_ct::plain_gen::mlkem768::decaps_prepared",
+        "line": "mlkem768.rs:10178",
+        "called_from": "kem_ct::plain::mlkem768::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x463BC6",
+        "function": "kem_ct::plain_gen::mlkem768::decaps_prepared",
+        "line": "mlkem768.rs:10178",
+        "called_from": "kem_ct::plain::mlkem768::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x463BE3",
+        "function": "kem_ct::plain_gen::mlkem768::decaps_prepared",
+        "line": "mlkem768.rs:10178",
+        "called_from": "kem_ct::plain::mlkem768::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x463C00",
+        "function": "kem_ct::plain_gen::mlkem768::decaps_prepared",
+        "line": "mlkem768.rs:10178",
+        "called_from": "kem_ct::plain::mlkem768::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x463C22",
+        "function": "kem_ct::plain_gen::mlkem768::decaps_prepared",
+        "line": "mlkem768.rs:10178",
+        "called_from": "kem_ct::plain::mlkem768::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x463C2C",
+        "function": "kem_ct::plain_gen::mlkem768::decaps_prepared",
+        "line": "mlkem768.rs:10178",
+        "called_from": "kem_ct::plain::mlkem768::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x4B758E",
+        "function": "kem_ct::plain_gen::mlkem1024::keygen",
+        "line": "mlkem1024.rs:929",
+        "called_from": "kem_ct::plain::mlkem1024::keygen_derand",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x4B75AF",
+        "function": "kem_ct::plain_gen::mlkem1024::keygen",
+        "line": "mlkem1024.rs:929",
+        "called_from": "kem_ct::plain::mlkem1024::keygen_derand",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x4AC89E",
+        "function": "kem_ct::plain_gen::mlkem1024::encaps",
+        "line": "mlkem1024.rs:3085",
+        "called_from": "kem_ct::plain::mlkem1024::encaps_derand",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x4AC8BF",
+        "function": "kem_ct::plain_gen::mlkem1024::encaps",
+        "line": "mlkem1024.rs:3085",
+        "called_from": "kem_ct::plain::mlkem1024::encaps_derand",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x4A05FE",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps",
+        "line": "mlkem1024.rs:5812",
+        "called_from": "kem_ct::plain::mlkem1024::decaps",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x4A061F",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps",
+        "line": "mlkem1024.rs:5812",
+        "called_from": "kem_ct::plain::mlkem1024::decaps",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4A7171",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps",
+        "line": "mlkem1024.rs:6940",
+        "called_from": "kem_ct::plain::mlkem1024::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4A7187",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps",
+        "line": "mlkem1024.rs:6940",
+        "called_from": "kem_ct::plain::mlkem1024::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4A719E",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps",
+        "line": "mlkem1024.rs:6940",
+        "called_from": "kem_ct::plain::mlkem1024::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4A71B5",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps",
+        "line": "mlkem1024.rs:6940",
+        "called_from": "kem_ct::plain::mlkem1024::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4A71CC",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps",
+        "line": "mlkem1024.rs:6940",
+        "called_from": "kem_ct::plain::mlkem1024::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4A71E3",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps",
+        "line": "mlkem1024.rs:6940",
+        "called_from": "kem_ct::plain::mlkem1024::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4A71FA",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps",
+        "line": "mlkem1024.rs:6940",
+        "called_from": "kem_ct::plain::mlkem1024::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4A7211",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps",
+        "line": "mlkem1024.rs:6940",
+        "called_from": "kem_ct::plain::mlkem1024::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4A7228",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps",
+        "line": "mlkem1024.rs:6940",
+        "called_from": "kem_ct::plain::mlkem1024::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4A723F",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps",
+        "line": "mlkem1024.rs:6940",
+        "called_from": "kem_ct::plain::mlkem1024::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4A7256",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps",
+        "line": "mlkem1024.rs:6940",
+        "called_from": "kem_ct::plain::mlkem1024::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4A726D",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps",
+        "line": "mlkem1024.rs:6940",
+        "called_from": "kem_ct::plain::mlkem1024::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4A7284",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps",
+        "line": "mlkem1024.rs:6940",
+        "called_from": "kem_ct::plain::mlkem1024::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4A729B",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps",
+        "line": "mlkem1024.rs:6940",
+        "called_from": "kem_ct::plain::mlkem1024::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4A72B2",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps",
+        "line": "mlkem1024.rs:6940",
+        "called_from": "kem_ct::plain::mlkem1024::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4A72CC",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps",
+        "line": "mlkem1024.rs:6940",
+        "called_from": "kem_ct::plain::mlkem1024::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4A72E6",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps",
+        "line": "mlkem1024.rs:6940",
+        "called_from": "kem_ct::plain::mlkem1024::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4A7303",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps",
+        "line": "mlkem1024.rs:6940",
+        "called_from": "kem_ct::plain::mlkem1024::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4A7320",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps",
+        "line": "mlkem1024.rs:6940",
+        "called_from": "kem_ct::plain::mlkem1024::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4A733D",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps",
+        "line": "mlkem1024.rs:6940",
+        "called_from": "kem_ct::plain::mlkem1024::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4A735A",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps",
+        "line": "mlkem1024.rs:6940",
+        "called_from": "kem_ct::plain::mlkem1024::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4A7377",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps",
+        "line": "mlkem1024.rs:6940",
+        "called_from": "kem_ct::plain::mlkem1024::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4A7394",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps",
+        "line": "mlkem1024.rs:6940",
+        "called_from": "kem_ct::plain::mlkem1024::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4A73B1",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps",
+        "line": "mlkem1024.rs:6940",
+        "called_from": "kem_ct::plain::mlkem1024::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4A73CE",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps",
+        "line": "mlkem1024.rs:6940",
+        "called_from": "kem_ct::plain::mlkem1024::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4A73EB",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps",
+        "line": "mlkem1024.rs:6940",
+        "called_from": "kem_ct::plain::mlkem1024::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4A7408",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps",
+        "line": "mlkem1024.rs:6940",
+        "called_from": "kem_ct::plain::mlkem1024::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4A7425",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps",
+        "line": "mlkem1024.rs:6940",
+        "called_from": "kem_ct::plain::mlkem1024::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4A7442",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps",
+        "line": "mlkem1024.rs:6940",
+        "called_from": "kem_ct::plain::mlkem1024::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4A745F",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps",
+        "line": "mlkem1024.rs:6940",
+        "called_from": "kem_ct::plain::mlkem1024::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4A747C",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps",
+        "line": "mlkem1024.rs:6940",
+        "called_from": "kem_ct::plain::mlkem1024::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4A7492",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps",
+        "line": "mlkem1024.rs:6940",
+        "called_from": "kem_ct::plain::mlkem1024::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x4BD34E",
+        "function": "kem_ct::plain_gen::mlkem1024::prepare",
+        "line": "mlkem1024.rs:7739",
+        "called_from": "kem_ct::plain::mlkem1024::prepare",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x4BD36F",
+        "function": "kem_ct::plain_gen::mlkem1024::prepare",
+        "line": "mlkem1024.rs:7739",
+        "called_from": "kem_ct::plain::mlkem1024::prepare",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x49748B",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps_prepared",
+        "line": "mlkem1024.rs:10188",
+        "called_from": "kem_ct::plain::mlkem1024::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4974A1",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps_prepared",
+        "line": "mlkem1024.rs:10188",
+        "called_from": "kem_ct::plain::mlkem1024::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4974B8",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps_prepared",
+        "line": "mlkem1024.rs:10188",
+        "called_from": "kem_ct::plain::mlkem1024::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4974CF",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps_prepared",
+        "line": "mlkem1024.rs:10188",
+        "called_from": "kem_ct::plain::mlkem1024::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4974E6",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps_prepared",
+        "line": "mlkem1024.rs:10188",
+        "called_from": "kem_ct::plain::mlkem1024::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4974FD",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps_prepared",
+        "line": "mlkem1024.rs:10188",
+        "called_from": "kem_ct::plain::mlkem1024::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x497514",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps_prepared",
+        "line": "mlkem1024.rs:10188",
+        "called_from": "kem_ct::plain::mlkem1024::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x49752B",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps_prepared",
+        "line": "mlkem1024.rs:10188",
+        "called_from": "kem_ct::plain::mlkem1024::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x497542",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps_prepared",
+        "line": "mlkem1024.rs:10188",
+        "called_from": "kem_ct::plain::mlkem1024::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x497559",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps_prepared",
+        "line": "mlkem1024.rs:10188",
+        "called_from": "kem_ct::plain::mlkem1024::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x497570",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps_prepared",
+        "line": "mlkem1024.rs:10188",
+        "called_from": "kem_ct::plain::mlkem1024::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x497587",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps_prepared",
+        "line": "mlkem1024.rs:10188",
+        "called_from": "kem_ct::plain::mlkem1024::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x49759E",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps_prepared",
+        "line": "mlkem1024.rs:10188",
+        "called_from": "kem_ct::plain::mlkem1024::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4975B5",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps_prepared",
+        "line": "mlkem1024.rs:10188",
+        "called_from": "kem_ct::plain::mlkem1024::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4975CF",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps_prepared",
+        "line": "mlkem1024.rs:10188",
+        "called_from": "kem_ct::plain::mlkem1024::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4975E9",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps_prepared",
+        "line": "mlkem1024.rs:10188",
+        "called_from": "kem_ct::plain::mlkem1024::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x497603",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps_prepared",
+        "line": "mlkem1024.rs:10188",
+        "called_from": "kem_ct::plain::mlkem1024::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x497620",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps_prepared",
+        "line": "mlkem1024.rs:10188",
+        "called_from": "kem_ct::plain::mlkem1024::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x49763D",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps_prepared",
+        "line": "mlkem1024.rs:10188",
+        "called_from": "kem_ct::plain::mlkem1024::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x49765A",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps_prepared",
+        "line": "mlkem1024.rs:10188",
+        "called_from": "kem_ct::plain::mlkem1024::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x497677",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps_prepared",
+        "line": "mlkem1024.rs:10188",
+        "called_from": "kem_ct::plain::mlkem1024::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x497694",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps_prepared",
+        "line": "mlkem1024.rs:10188",
+        "called_from": "kem_ct::plain::mlkem1024::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4976B1",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps_prepared",
+        "line": "mlkem1024.rs:10188",
+        "called_from": "kem_ct::plain::mlkem1024::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4976CE",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps_prepared",
+        "line": "mlkem1024.rs:10188",
+        "called_from": "kem_ct::plain::mlkem1024::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4976EB",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps_prepared",
+        "line": "mlkem1024.rs:10188",
+        "called_from": "kem_ct::plain::mlkem1024::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x497708",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps_prepared",
+        "line": "mlkem1024.rs:10188",
+        "called_from": "kem_ct::plain::mlkem1024::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x497725",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps_prepared",
+        "line": "mlkem1024.rs:10188",
+        "called_from": "kem_ct::plain::mlkem1024::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x497742",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps_prepared",
+        "line": "mlkem1024.rs:10188",
+        "called_from": "kem_ct::plain::mlkem1024::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x49775F",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps_prepared",
+        "line": "mlkem1024.rs:10188",
+        "called_from": "kem_ct::plain::mlkem1024::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x49777C",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps_prepared",
+        "line": "mlkem1024.rs:10188",
+        "called_from": "kem_ct::plain::mlkem1024::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x49779E",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps_prepared",
+        "line": "mlkem1024.rs:10188",
+        "called_from": "kem_ct::plain::mlkem1024::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x4977A8",
+        "function": "kem_ct::plain_gen::mlkem1024::decaps_prepared",
+        "line": "mlkem1024.rs:10188",
+        "called_from": "kem_ct::plain::mlkem1024::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x3CF58E",
+        "function": "kem_ct::plain_gen::xwing::keygen",
+        "line": "xwing.rs:1612",
+        "called_from": "kem_ct::plain::xwing::public_key",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x3CF5AF",
+        "function": "kem_ct::plain_gen::xwing::keygen",
+        "line": "xwing.rs:1612",
+        "called_from": "kem_ct::plain::xwing::public_key",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x3C1C7E",
+        "function": "kem_ct::plain_gen::xwing::encaps",
+        "line": "xwing.rs:16732",
+        "called_from": "kem_ct::plain::xwing::encaps_derand",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x3C1C9F",
+        "function": "kem_ct::plain_gen::xwing::encaps",
+        "line": "xwing.rs:16732",
+        "called_from": "kem_ct::plain::xwing::encaps_derand",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x318DDE",
+        "function": "kem_ct::plain_gen::xwing::decaps",
+        "line": "xwing.rs:20400",
+        "called_from": "kem_ct::plain::xwing::decaps",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x318DFF",
+        "function": "kem_ct::plain_gen::xwing::decaps",
+        "line": "xwing.rs:20400",
+        "called_from": "kem_ct::plain::xwing::decaps",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x34692E",
+        "function": "kem_ct::plain_gen::xwing::decaps",
+        "line": "xwing.rs:26702",
+        "called_from": "kem_ct::plain::xwing::decaps",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x34694F",
+        "function": "kem_ct::plain_gen::xwing::decaps",
+        "line": "xwing.rs:26702",
+        "called_from": "kem_ct::plain::xwing::decaps",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x34CC22",
+        "function": "kem_ct::plain_gen::xwing::decaps",
+        "line": "xwing.rs:27828",
+        "called_from": "kem_ct::plain::xwing::decaps",
+        "instruction": "mov",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x3FBB2E",
+        "function": "kem_ct::plain_gen::xwing::prepare",
+        "line": "xwing.rs:33855",
+        "called_from": "kem_ct::plain::xwing::prepare",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x3FBB4F",
+        "function": "kem_ct::plain_gen::xwing::prepare",
+        "line": "xwing.rs:33855",
+        "called_from": "kem_ct::plain::xwing::prepare",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x4238EE",
+        "function": "kem_ct::plain_gen::xwing::prepare",
+        "line": "xwing.rs:39046",
+        "called_from": "kem_ct::plain::xwing::prepare",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Conditional jump or move depends on uninitialised value(s)",
+        "address": "0x42390F",
+        "function": "kem_ct::plain_gen::xwing::prepare",
+        "line": "xwing.rs:39046",
+        "called_from": "kem_ct::plain::xwing::prepare",
+        "instruction": "je",
+        "address_in_function": true
+      },
+      {
+        "kind": "Use of uninitialised value of size 8",
+        "address": "0x2ECDAA",
+        "function": "kem_ct::plain_gen::xwing::decaps_prepared",
+        "line": "xwing.rs:41977",
+        "called_from": "kem_ct::plain::xwing::decaps_prepared",
+        "instruction": "mov",
+        "address_in_function": true
+      }
+    ],
+    "sites": [
+      {
+        "function": "kem_ct::plain_gen::mlkem512::keygen",
+        "line": "mlkem512.rs:930",
+        "src_gen_text": "a_MKaW[ix(v_MKas)] = vb(vb(v_MKay & vb(0u64.wrapping_sub(vb(vb(vb(v_MKay ...",
+        "contexts": 2,
+        "instructions": [
+          "je"
+        ]
+      },
+      {
+        "function": "kem_ct::plain_gen::mlkem512::encaps",
+        "line": "mlkem512.rs:3088",
+        "src_gen_text": "a_MEaW[ix(v_MEas)] = vb(vb(v_MEay & vb(0u64.wrapping_sub(vb(vb(vb(v_MEay ...",
+        "contexts": 2,
+        "instructions": [
+          "je"
+        ]
+      },
+      {
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:5813",
+        "src_gen_text": "a_MEaW[ix(v_MEas)] = vb(vb(v_MEay & vb(0u64.wrapping_sub(vb(vb(vb(v_MEay ...",
+        "contexts": 4,
+        "instructions": [
+          "je"
+        ]
+      },
+      {
+        "function": "kem_ct::plain_gen::mlkem512::decaps",
+        "line": "mlkem512.rs:6940",
+        "src_gen_text": "a_ss[ix(v_Mvi)] = vb(v_Mvx ^ vb(v_Mvm & vb(v_Mvy ^ v_Mvx))); ...",
+        "contexts": 64,
+        "instructions": [
+          "mov"
+        ]
+      },
+      {
+        "function": "kem_ct::plain_gen::mlkem512::prepare",
+        "line": "mlkem512.rs:7739",
+        "src_gen_text": "a_MEaW[ix(v_MEas)] = vb(vb(v_MEay & vb(0u64.wrapping_sub(vb(vb(vb(v_MEay ...",
+        "contexts": 2,
+        "instructions": [
+          "je"
+        ]
+      },
+      {
+        "function": "kem_ct::plain_gen::mlkem512::decaps_prepared",
+        "line": "mlkem512.rs:10186",
+        "src_gen_text": "a_ss[ix(v_Mvi)] = vb(v_Mvx ^ vb(v_Mvm & vb(v_Mvy ^ v_Mvx))); ...",
+        "contexts": 32,
+        "instructions": [
+          "mov"
+        ]
+      },
+      {
+        "function": "kem_ct::plain_gen::mlkem768::keygen",
+        "line": "mlkem768.rs:929",
+        "src_gen_text": "a_MKaW[ix(v_MKas)] = vb(vb(v_MKay & vb(0u64.wrapping_sub(vb(vb(vb(v_MKay ...",
+        "contexts": 2,
+        "instructions": [
+          "je"
+        ]
+      },
+      {
+        "function": "kem_ct::plain_gen::mlkem768::encaps",
+        "line": "mlkem768.rs:3085",
+        "src_gen_text": "a_MEaW[ix(v_MEas)] = vb(vb(v_MEay & vb(0u64.wrapping_sub(vb(vb(vb(v_MEay ...",
+        "contexts": 2,
+        "instructions": [
+          "je"
+        ]
+      },
+      {
+        "function": "kem_ct::plain_gen::mlkem768::decaps",
+        "line": "mlkem768.rs:5808",
+        "src_gen_text": "a_MEaW[ix(v_MEas)] = vb(vb(v_MEay & vb(0u64.wrapping_sub(vb(vb(vb(v_MEay ...",
+        "contexts": 2,
+        "instructions": [
+          "je"
+        ]
+      },
+      {
+        "function": "kem_ct::plain_gen::mlkem768::decaps",
+        "line": "mlkem768.rs:6934",
+        "src_gen_text": "a_ss[ix(v_Mvi)] = vb(v_Mvx ^ vb(v_Mvm & vb(v_Mvy ^ v_Mvx))); ...",
+        "contexts": 32,
+        "instructions": [
+          "mov"
+        ]
+      },
+      {
+        "function": "kem_ct::plain_gen::mlkem768::prepare",
+        "line": "mlkem768.rs:7733",
+        "src_gen_text": "a_MEaW[ix(v_MEas)] = vb(vb(v_MEay & vb(0u64.wrapping_sub(vb(vb(vb(v_MEay ...",
+        "contexts": 2,
+        "instructions": [
+          "je"
+        ]
+      },
+      {
+        "function": "kem_ct::plain_gen::mlkem768::decaps_prepared",
+        "line": "mlkem768.rs:10178",
+        "src_gen_text": "a_ss[ix(v_Mvi)] = vb(v_Mvx ^ vb(v_Mvm & vb(v_Mvy ^ v_Mvx))); ...",
+        "contexts": 32,
+        "instructions": [
+          "mov"
+        ]
+      },
+      {
+        "function": "kem_ct::plain_gen::mlkem1024::keygen",
+        "line": "mlkem1024.rs:929",
+        "src_gen_text": "a_MKaW[ix(v_MKas)] = vb(vb(v_MKay & vb(0u64.wrapping_sub(vb(vb(vb(v_MKay ...",
+        "contexts": 2,
+        "instructions": [
+          "je"
+        ]
+      },
+      {
+        "function": "kem_ct::plain_gen::mlkem1024::encaps",
+        "line": "mlkem1024.rs:3085",
+        "src_gen_text": "a_MEaW[ix(v_MEas)] = vb(vb(v_MEay & vb(0u64.wrapping_sub(vb(vb(vb(v_MEay ...",
+        "contexts": 2,
+        "instructions": [
+          "je"
+        ]
+      },
+      {
+        "function": "kem_ct::plain_gen::mlkem1024::decaps",
+        "line": "mlkem1024.rs:5812",
+        "src_gen_text": "a_MEaW[ix(v_MEas)] = vb(vb(v_MEay & vb(0u64.wrapping_sub(vb(vb(vb(v_MEay ...",
+        "contexts": 2,
+        "instructions": [
+          "je"
+        ]
+      },
+      {
+        "function": "kem_ct::plain_gen::mlkem1024::decaps",
+        "line": "mlkem1024.rs:6940",
+        "src_gen_text": "a_ss[ix(v_Mvi)] = vb(v_Mvx ^ vb(v_Mvm & vb(v_Mvy ^ v_Mvx))); ...",
+        "contexts": 32,
+        "instructions": [
+          "mov"
+        ]
+      },
+      {
+        "function": "kem_ct::plain_gen::mlkem1024::prepare",
+        "line": "mlkem1024.rs:7739",
+        "src_gen_text": "a_MEaW[ix(v_MEas)] = vb(vb(v_MEay & vb(0u64.wrapping_sub(vb(vb(vb(v_MEay ...",
+        "contexts": 2,
+        "instructions": [
+          "je"
+        ]
+      },
+      {
+        "function": "kem_ct::plain_gen::mlkem1024::decaps_prepared",
+        "line": "mlkem1024.rs:10188",
+        "src_gen_text": "a_ss[ix(v_Mvi)] = vb(v_Mvx ^ vb(v_Mvm & vb(v_Mvy ^ v_Mvx))); ...",
+        "contexts": 32,
+        "instructions": [
+          "mov"
+        ]
+      },
+      {
+        "function": "kem_ct::plain_gen::xwing::keygen",
+        "line": "xwing.rs:1612",
+        "src_gen_text": "a_MkKaW[ix(v_MkKas)] = vb(vb(v_MkKay & vb(0u64.wrapping_sub(vb(vb(vb(v_M ...",
+        "contexts": 2,
+        "instructions": [
+          "je"
+        ]
+      },
+      {
+        "function": "kem_ct::plain_gen::xwing::encaps",
+        "line": "xwing.rs:16732",
+        "src_gen_text": "a_MeEaW[ix(v_MeEas)] = vb(vb(v_MeEay & vb(0u64.wrapping_sub(vb(vb(vb(v_M ...",
+        "contexts": 2,
+        "instructions": [
+          "je"
+        ]
+      },
+      {
+        "function": "kem_ct::plain_gen::xwing::decaps",
+        "line": "xwing.rs:20400",
+        "src_gen_text": "a_MkKaW[ix(v_MkKas)] = vb(vb(v_MkKay & vb(0u64.wrapping_sub(vb(vb(vb(v_M ...",
+        "contexts": 2,
+        "instructions": [
+          "je"
+        ]
+      },
+      {
+        "function": "kem_ct::plain_gen::xwing::decaps",
+        "line": "xwing.rs:26702",
+        "src_gen_text": "a_MdEaW[ix(v_MdEas)] = vb(vb(v_MdEay & vb(0u64.wrapping_sub(vb(vb(vb(v_M ...",
+        "contexts": 2,
+        "instructions": [
+          "je"
+        ]
+      },
+      {
+        "function": "kem_ct::plain_gen::xwing::decaps",
+        "line": "xwing.rs:27828",
+        "src_gen_text": "a_WssM[ix(v_Mdvi)] = vb(v_Mdvx ^ vb(v_Mdvm & vb(v_Mdvy ^ v_Mdvx))); ...",
+        "contexts": 1,
+        "instructions": [
+          "mov"
+        ]
+      },
+      {
+        "function": "kem_ct::plain_gen::xwing::prepare",
+        "line": "xwing.rs:33855",
+        "src_gen_text": "a_MkKaW[ix(v_MkKas)] = vb(vb(v_MkKay & vb(0u64.wrapping_sub(vb(vb(vb(v_M ...",
+        "contexts": 2,
+        "instructions": [
+          "je"
+        ]
+      },
+      {
+        "function": "kem_ct::plain_gen::xwing::prepare",
+        "line": "xwing.rs:39046",
+        "src_gen_text": "a_MdEaW[ix(v_MdEas)] = vb(vb(v_MdEay & vb(0u64.wrapping_sub(vb(vb(vb(v_M ...",
+        "contexts": 2,
+        "instructions": [
+          "je"
+        ]
+      },
+      {
+        "function": "kem_ct::plain_gen::xwing::decaps_prepared",
+        "line": "xwing.rs:41977",
+        "src_gen_text": "a_WssM[ix(v_Mdvi)] = vb(v_Mdvx ^ vb(v_Mdvm & vb(v_Mdvy ^ v_Mdvx))); ...",
+        "contexts": 1,
+        "instructions": [
+          "mov"
+        ]
+      }
+    ]
+  },
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "nproc": 4,
+  "not_shown": [
+    "the printer CT/EmitRust.lean and the Rust compiler are not verified",
+    "memcheck covers one input per function on one machine, and does not see variable-time instructions such as division",
+    "the value barrier is an empty asm on x86-64 and AArch64, core::hint::black_box elsewhere (WebAssembly among them), which Rust documents as best effort",
+    "that the programs compute ML-KEM and X-Wing is tested, not proved",
+    "the reports without barriers are for this rustc, target and profile; another compiler can branch elsewhere, which is why the default build keeps the barriers"
+  ]
+}
