@@ -1,11 +1,13 @@
 //! The crate against published vectors, read from the vector root that `spec/kem/record.py`
 //! takes (its docstring lists what it holds): liboqs 0.16.0's ML-KEM vectors (`out/`), NIST's
 //! ACVP-Server ML-KEM sets (`acvp/`) and X-Wing draft-06's Appendix C (`xwing-draft06.json`).
+//! Every decapsulation is also run on a prepared key (`prepare`, then `decaps_prepared`), which
+//! must give the same shared secret, and `prepare` must refuse the keys the key check refuses.
 //!
 //! The tests are ignored unless asked for, because the vectors are not in the repository:
 //! `KEM_VECTORS=<vector root> cargo test --release -- --include-ignored`.
 
-use kem_ct::{mlkem1024, mlkem768, xwing, Error};
+use kem_ct::{mlkem1024, mlkem512, mlkem768, xwing, Error};
 use serde_json::Value;
 
 fn root() -> std::path::PathBuf {
@@ -29,7 +31,7 @@ fn arr<const N: usize>(v: &Value) -> [u8; N] {
     hex(v).try_into().unwrap()
 }
 
-/// The functions of one parameter set, so the tests can loop over both.
+/// The functions of one parameter set, so the tests can loop over the three.
 struct Set {
     name: &'static str,
     keygen: fn(&[u8; 32], &[u8; 32]) -> (Vec<u8>, Vec<u8>),
@@ -37,6 +39,8 @@ struct Set {
     decaps: fn(&[u8], &[u8]) -> Result<[u8; 32], Error>,
     ek_check: fn(&[u8]) -> Result<(), Error>,
     dk_check: fn(&[u8]) -> Result<(), Error>,
+    /// `prepare(dk)`, then `decaps_prepared` on each ciphertext with the one prepared key.
+    prepared: fn(&[u8], &[&[u8]]) -> Result<Vec<[u8; 32]>, Error>,
 }
 
 macro_rules! set {
@@ -51,12 +55,16 @@ macro_rules! set {
             decaps: $m::decaps,
             ek_check: $m::check_encapsulation_key,
             dk_check: $m::check_decapsulation_key,
+            prepared: |dk, cs| {
+                let key = $m::prepare(dk)?;
+                cs.iter().map(|c| $m::decaps_prepared(&key, c)).collect()
+            },
         }
     };
 }
 
-fn sets() -> [Set; 2] {
-    [set!(mlkem768, "ML-KEM-768"), set!(mlkem1024, "ML-KEM-1024")]
+fn sets() -> [Set; 3] {
+    [set!(mlkem512, "ML-KEM-512"), set!(mlkem768, "ML-KEM-768"), set!(mlkem1024, "ML-KEM-1024")]
 }
 
 #[test]
@@ -77,8 +85,11 @@ fn liboqs() {
             assert_eq!((s.decaps)(&dk, &ct).unwrap(), ss, "{} decaps", s.name);
             let bad = (s.decaps)(&dk, &hex(&v["ct_bad"])).unwrap();
             assert_eq!(bad.to_vec(), hex(&v["ss_bad"]), "{} decaps of a changed ciphertext", s.name);
+            let p = (s.prepared)(&dk, &[&ct, &hex(&v["ct_bad"])]).unwrap();
+            assert_eq!(p, [ss, bad], "{} decaps_prepared", s.name);
         }
         println!("PASS liboqs {}: {} vectors", s.name, vs.len());
+        println!("PASS liboqs {} decaps_prepared: {} vectors", s.name, vs.len());
     }
 }
 
@@ -88,7 +99,7 @@ fn acvp() {
     let kg = json("acvp/keyGen.internalProjection.json");
     let ed = json("acvp/encapDecap.internalProjection.json");
     for s in sets() {
-        let mut n = 0;
+        let (mut n, mut np) = (0, 0);
         for g in kg["testGroups"].as_array().unwrap() {
             if g["parameterSet"] != s.name {
                 continue;
@@ -118,6 +129,9 @@ fn acvp() {
                     "decapsulation" => {
                         let k = (s.decaps)(&hex(&t["dk"]), &hex(&t["c"])).unwrap();
                         assert_eq!(k.to_vec(), hex(&t["k"]), "{} {f} {id}", s.name);
+                        let p = (s.prepared)(&hex(&t["dk"]), &[&hex(&t["c"])]).unwrap();
+                        assert_eq!(p, [k], "{} {f} {id} decaps_prepared", s.name);
+                        np += 1;
                     }
                     "encapsulationKeyCheck" => {
                         let ok = (s.ek_check)(&hex(&t["ek"])).is_ok();
@@ -128,8 +142,11 @@ fn acvp() {
                         }
                     }
                     "decapsulationKeyCheck" => {
-                        let ok = (s.dk_check)(&hex(&t["dk"])).is_ok();
-                        assert_eq!(ok, t["testPassed"].as_bool().unwrap(), "{} {f} {id}", s.name);
+                        let r = (s.dk_check)(&hex(&t["dk"]));
+                        assert_eq!(r.is_ok(), t["testPassed"].as_bool().unwrap(), "{} {f} {id}", s.name);
+                        // prepare refuses the keys the check refuses, with the same error
+                        assert_eq!((s.prepared)(&hex(&t["dk"]), &[]).map(|_| ()), r, "{} {f} {id} prepare", s.name);
+                        np += 1;
                     }
                     _ => panic!("unknown function {f}"),
                 }
@@ -137,6 +154,7 @@ fn acvp() {
             }
         }
         println!("PASS ACVP {}: {n} tests", s.name);
+        println!("PASS ACVP {} prepare and decaps_prepared: {np} tests", s.name);
     }
 }
 
@@ -153,6 +171,8 @@ fn xwing_draft06() {
         assert_eq!(ct.to_vec(), hex(&v["ct"]));
         assert_eq!(ss.to_vec(), hex(&v["ss"]));
         assert_eq!(xwing::decaps(&sk, &ct).unwrap(), ss);
+        assert_eq!(xwing::decaps_prepared(&xwing::prepare(&sk), &ct).unwrap(), ss);
     }
     println!("PASS X-Wing draft-06 Appendix C: {} vectors", vs.len());
+    println!("PASS X-Wing draft-06 Appendix C decaps_prepared: {} vectors", vs.len());
 }

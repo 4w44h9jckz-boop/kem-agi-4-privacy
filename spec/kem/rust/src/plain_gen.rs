@@ -24,6 +24,7 @@ macro_rules! plain {
     };
 }
 
+plain!(mlkem512);
 plain!(mlkem768);
 plain!(mlkem1024);
 plain!(xwing);

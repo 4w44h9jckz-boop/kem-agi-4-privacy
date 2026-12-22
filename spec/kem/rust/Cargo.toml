@@ -3,7 +3,7 @@ name = "kem-ct"
 version = "0.1.0"
 edition = "2021"
 license = "Apache-2.0"
-description = "ML-KEM-768, ML-KEM-1024 and X-Wing printed from the constant-time programs of spec/kem"
+description = "ML-KEM-512, ML-KEM-768, ML-KEM-1024 and X-Wing printed from the constant-time programs of spec/kem"
 publish = false
 
 [lib]
@@ -31,7 +31,7 @@ debug = 1
 # versions the wallet uses).
 serde_json = "1"
 rand = "0.8"
-libcrux-ml-kem = { version = "0.0.12", default-features = false, features = ["mlkem768", "mlkem1024", "std"] }
+libcrux-ml-kem = { version = "0.0.12", default-features = false, features = ["mlkem512", "mlkem768", "mlkem1024", "std"] }
 libcrux-kem = "0.0.11"
 libcrux-traits = "0.0.10"
 

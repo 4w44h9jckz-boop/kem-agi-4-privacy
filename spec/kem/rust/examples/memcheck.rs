@@ -1,7 +1,8 @@
 //! Runs each function under valgrind's memcheck with its secret inputs marked undefined, and
 //! the receiver's public key too, so that memcheck reports any branch, conditional move or
 //! memory address computed from them. Each function runs first on defined inputs; the outputs
-//! of the second run are then marked defined and must be equal.
+//! of the second run are then marked defined and must be equal. `prepare` runs on an undefined
+//! decapsulation key, and `decaps_prepared` on a prepared key with every byte marked undefined.
 //!
 //! `cargo build --release --features memcheck --example memcheck`, then
 //! `valgrind --error-exitcode=1 target/release/examples/memcheck [all|control-branch|control-index]`.
@@ -59,12 +60,24 @@ macro_rules! mlkem {
             def(&k);
             assert!(k == want);
         }
+
+        // prepare: dk secret; then decapsulation with the prepared key, all of it secret
+        let dk5 = dk;
+        undef(&dk5);
+        let p5 = $m::prepare(&dk5).unwrap();
+        p5.make_undefined();
+        for (c, want) in [(ct, ss), (bad, ss_bad)] {
+            let k = $m::decaps_prepared(&p5, &c).unwrap();
+            def(&k);
+            assert!(k == want);
+        }
         println!("{}{}", stringify!($m), $done);
     }};
 }
 
 macro_rules! all {
     ($r:ident, $done:literal) => {{
+        mlkem!($r, mlkem512, $done);
         mlkem!($r, mlkem768, $done);
         mlkem!($r, mlkem1024, $done);
 
@@ -94,6 +107,16 @@ macro_rules! all {
             let sk4 = sk;
             undef(&sk4);
             let k = xwing::decaps(&sk4, &c).unwrap();
+            def(&k);
+            assert!(k == want);
+        }
+
+        let sk5 = sk;
+        undef(&sk5);
+        let p5 = xwing::prepare(&sk5);
+        p5.make_undefined();
+        for (c, want) in [(ct, ss), (bad, ss_bad)] {
+            let k = xwing::decaps_prepared(&p5, &c).unwrap();
             def(&k);
             assert!(k == want);
         }

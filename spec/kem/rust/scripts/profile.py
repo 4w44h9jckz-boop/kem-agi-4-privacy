@@ -3,11 +3,13 @@ and against libcrux, and record the counts.
 
 Usage, from the repository root: python3 spec/kem/rust/scripts/profile.py
 
-It builds `examples/profile.rs` (feature `plain`) and, for each of the nine operations
-(ML-KEM-768, ML-KEM-1024 and X-Wing; key generation, encapsulation, decapsulation) and each build
-(`barriers`, this crate; `plain`, the same programs without value barriers; `libcrux`), runs it
-under valgrind's callgrind with n = 1 and n = 11 calls. The difference, divided by 10, is the
-count for one call, with the set-up before the loop cancelled out.
+It builds `examples/profile.rs` (feature `plain`) and, for each of the twelve operations
+(ML-KEM-512, ML-KEM-768, ML-KEM-1024 and X-Wing; key generation, encapsulation, decapsulation) and
+each build (`barriers`, this crate; `plain`, the same programs without value barriers; `libcrux`),
+and for the eight operations on prepared keys (`prepare` and `decaps_prepared` of each KEM) with
+`barriers` and `plain`, runs it under valgrind's callgrind with n = 1 and n = 11 calls. The
+difference, divided by 10, is the count for one call, with the set-up before the loop cancelled
+out.
 
 For `barriers` and `plain` it also splits each call's instructions in the example binary:
 - by source: the file of the innermost inlined frame of each instruction (`addr2line -i`): the
@@ -37,11 +39,13 @@ CRATE = ROOT / "spec" / "kem" / "rust"
 sys.path.insert(0, str(ROOT / "bench" / "data"))
 from _snapshot import write_snapshot  # noqa: E402
 
-KEMS, OPS, BUILDS = ["mlkem768", "mlkem1024", "xwing"], ["keygen", "encaps", "decaps"], ["barriers", "plain", "libcrux"]
+KEMS, OPS, BUILDS = ["mlkem512", "mlkem768", "mlkem1024", "xwing"], ["keygen", "encaps", "decaps"], ["barriers", "plain", "libcrux"]
+# operations on prepared keys: libcrux has none
+PREP_OPS, PREP_BUILDS = ["prepare", "decaps_prepared"], ["barriers", "plain"]
 N_LO, N_HI = 1, 11
 BIN = CRATE / "target" / "release" / "examples" / "profile"
 BIN_REAL = os.path.realpath(BIN)
-GEN = re.compile(r"(?:src/gen|out/plain)/(mlkem768|mlkem1024|xwing)\.rs$")
+GEN = re.compile(r"(?:src/gen|out/plain)/(mlkem512|mlkem768|mlkem1024|xwing)\.rs$")
 
 
 def first(cmd):
@@ -137,10 +141,12 @@ def section(kem, ident):
     return "other"
 
 
-def part(kem, ident):
+def part(kem, op, ident):
     """For X-Wing, which component a variable belongs to."""
     if kem != "xwing":
         return None
+    if op == "prepare" and ident.startswith("Md"):
+        return "ML-KEM-768's matrix for decapsulation"
     return {"Mk": "ML-KEM-768 key generation", "Me": "ML-KEM-768 encapsulation",
             "Md": "ML-KEM-768 decapsulation", "Xk": "X25519 (public key)", "Xd": "X25519 (shared secret)",
             "Xe": "X25519 (ephemeral key)", "Xs": "X25519 (shared secret)"}.get(ident[:2], "X-Wing's own steps")
@@ -184,16 +190,17 @@ def source_kind(frame_file):
     return "other: src/lib.rs, wiping, allocation"
 
 
-GEN_FN = re.compile(r"kem_ct::(?:plain_)?gen::(mlkem768|mlkem1024|xwing)::(\w+)")
+GEN_FN = re.compile(r"kem_ct::(?:plain_)?gen::(mlkem512|mlkem768|mlkem1024|xwing)::(\w+)")
 
 
-MAIN_FN = {"keygen": "keygen", "encaps": "encaps", "decaps": "decaps"}
+MAIN_FN = {"keygen": "keygen", "encaps": "encaps", "decaps": "decaps", "prepare": "prepare",
+           "decaps_prepared": "decaps_prepared"}
 
 runs, all_addrs, deltas = {}, set(), {}
 with tempfile.TemporaryDirectory() as tmp:
     for kem in KEMS:
-        for op in OPS:
-            for build in BUILDS:
+        for op in OPS + PREP_OPS:
+            for build in (BUILDS if op in OPS else PREP_BUILDS):
                 res = []
                 for n in (N_LO, N_HI):
                     out = os.path.join(tmp, f"cg.{build}.{kem}.{op}.{n}")
@@ -255,7 +262,7 @@ for (kem, op, build), run in runs.items():
                 by_section[f"{stem}::{fn}"] += ir
                 continue
             by_section[section(kem, ident)] += ir
-            pt = part(kem, ident)
+            pt = part(kem, op, ident)
             if pt:
                 by_part[pt] += ir
         entry["in_the_binary_by_source"] = {k: round(v) for k, v in by_source.most_common()}
@@ -269,15 +276,21 @@ ratios = {f"{kem} {op}": {"barriers_over_plain": round(results[kem][op]["barrier
                           "barriers_over_libcrux": round(results[kem][op]["barriers"]["instructions_per_call"]
                                                          / results[kem][op]["libcrux"]["instructions_per_call"], 1)}
           for kem in KEMS for op in OPS}
+# what decapsulation on a prepared key costs, against decapsulation
+prepared_ratios = {kem: {f"decaps_prepared_over_decaps_{b}": round(results[kem]["decaps_prepared"][b]["instructions_per_call"]
+                                                                  / results[kem]["decaps"][b]["instructions_per_call"], 3)
+                         for b in PREP_BUILDS} for kem in KEMS}
 
 cpu = next((l.split(":", 1)[1].strip() for l in open("/proc/cpuinfo") if l.startswith("model name")), "")
 flags = next((l.split(":", 1)[1].split() for l in open("/proc/cpuinfo") if l.startswith("flags")), [])
 gen = {f: hashlib.sha3_256((CRATE / "src" / "gen" / f).read_bytes()).hexdigest()
-       for f in ("mlkem768.rs", "mlkem1024.rs", "xwing.rs")}
+       for f in ("mlkem512.rs", "mlkem768.rs", "mlkem1024.rs", "xwing.rs")}
 path = write_snapshot("kem-ct-profile", {
     "what": "instructions per call of kem-ct (default build, value barriers), the same programs without "
             "barriers (feature plain) and libcrux, counted with callgrind as the difference between 11 "
-            "calls and 1; for kem-ct, where they go, by source and by section of the generated programs",
+            "calls and 1; for kem-ct, where they go, by source and by section of the generated programs; "
+            "and kem-ct's prepare and decaps_prepared (decapsulation on a prepared key), which libcrux "
+            "does not have",
     "versions": {"rustc": first(["rustc", "--version"]), "valgrind": first(["valgrind", "--version"]),
                  "libcrux-ml-kem": "0.0.12", "libcrux-kem": "0.0.11"},
     "cpu": cpu, "cpu_flags": {f: f in flags for f in ("avx2", "bmi2", "adx", "avx512f")},
@@ -288,7 +301,7 @@ path = write_snapshot("kem-ct-profile", {
               "(addr2line -i), each line to the variable it assigns or the last one above it, and the "
               "variable's prefix to a section (see scripts/profile.py). An instruction can take more or "
               "less than a cycle, so these are not times",
-    "results": results, "ratios": ratios,
+    "results": results, "ratios": ratios, "prepared_ratios": prepared_ratios,
     "not_shown": ["time: see the kem-ct-rust record for timings",
                   "libcrux's own breakdown",
                   "lines that assign no scalar go to the scalar assigned last above them, so array "

@@ -1,12 +1,14 @@
 import CT.EmitRust
-import KemImpl.MLKEM
-import KemImpl.XWing
+import KemImpl.MLKEMPrepared
+import KemImpl.XWingPrepared
 
 /-!
 Write the generated files of the Rust crate in `spec/kem/rust`: one module per scheme with the
-programs of `KemImpl.MLKEM` (ML-KEM-768 and ML-KEM-1024) and `KemImpl.XWing` printed by
+programs of `KemImpl.MLKEM` (ML-KEM-512, ML-KEM-768 and ML-KEM-1024) and `KemImpl.XWing`, and
+their prepared-key programs (`KemImpl.MLKEMPrepared`, `KemImpl.XWingPrepared`), printed by
 `CT.EmitRust`, a test-only module with SampleNTT on its own, and the inputs and outputs of the
-Lean interpreter on fixed inputs, which the crate's tests compare against.
+Lean interpreter on fixed inputs, which the crate's tests compare against. The prepared-key
+functions come after the others in each module, so adding them left the others as they were.
 
 Each program is run in the interpreter first: the sizes of its temporary arrays are the sizes
 that run reached (for these programs indices depend only on public lengths, and Rust's bounds
@@ -63,7 +65,7 @@ def gen (fn : String) (prog : Stmt) (ins : List (Arr × Array Word)) (outs : Lis
   (← IO.getStdout).flush
   return (EmitRust.function fn prog io tmp ret pol, line, res.toArray)
 
-/-- The module for one ML-KEM parameter set, and its test lines. The decapsulation case is run
+/-- The module for one ML-KEM parameter set, and its test lines. The decapsulation cases are run
 on the ciphertext encapsulation produced and on one with a byte changed. -/
 def mlkem (p : KemSpec.MLKEM.Params) (seed : Nat) : IO (String × List String) := do
   let (kg, l1, o) ← gen "keygen" (KemImpl.MLKEM.keyGenProg p) [("d", bytes seed 32), ("z", bytes (seed + 1) 32)]
@@ -85,8 +87,16 @@ def mlkem (p : KemSpec.MLKEM.Params) (seed : Nat) : IO (String × List String) :
   let (dc, l7, _) ← gen "dk_check" (KemImpl.MLKEM.dkCheckProg p) [("dk", dk)] [] (some "Mok")
   let dkBad := dk.set! (768 * p.k + 40) (dk[768 * p.k + 40]! ^^^ 1)
   let (_, l8, _) ← gen "dk_check" (KemImpl.MLKEM.dkCheckProg p) [("dk", dkBad)] [] (some "Mok")
-  return (EmitRust.prelude ++ "\n" ++ kg ++ "\n" ++ en ++ "\n" ++ de ++ "\n" ++ ec ++ "\n" ++ dc,
-    [l1, l2, l3, l4, l5, l6, l7, l8].map (s!"{p.name} " ++ ·))
+  let (pr, l9, o) ← gen "prepare" (KemImpl.MLKEM.prepareProg p) [("ek", ekc)]
+    [("MEA", 256 * p.k * p.k)]
+  let a := o[0]!
+  let (dp, l10, _) ← gen "decaps_prepared" (KemImpl.MLKEM.decapsPreparedProg p)
+    [("dk", dk), ("ek", ekc), ("MEA", a), ("ct", ct)] [("ss", 32)]
+  let (_, l11, _) ← gen "decaps_prepared" (KemImpl.MLKEM.decapsPreparedProg p)
+    [("dk", dk), ("ek", ekc), ("MEA", a), ("ct", bad)] [("ss", 32)]
+  return (EmitRust.prelude ++ "\n" ++ kg ++ "\n" ++ en ++ "\n" ++ de ++ "\n" ++ ec ++ "\n" ++ dc ++
+      "\n" ++ pr ++ "\n" ++ dp,
+    [l1, l2, l3, l4, l5, l6, l7, l8, l9, l10, l11].map (s!"{p.name} " ++ ·))
 
 def xwing (seed : Nat) : IO (String × List String) := do
   let sk := bytes seed 32
@@ -97,8 +107,15 @@ def xwing (seed : Nat) : IO (String × List String) := do
   let (de, l3, _) ← gen "decaps" KemImpl.XWing.decapsProg [("sk", sk), ("ct", ct)] [("ss", 32)]
   let bad := ct.set! 5 (ct[5]! ^^^ 1)
   let (_, l4, _) ← gen "decaps" KemImpl.XWing.decapsProg [("sk", sk), ("ct", bad)] [("ss", 32)]
-  return (EmitRust.prelude ++ "\n" ++ kg ++ "\n" ++ en ++ "\n" ++ de,
-    [l1, l2, l3, l4].map ("X-Wing " ++ ·))
+  let (pr, l5, o) ← gen "prepare" KemImpl.XWing.prepareProg [("sk", sk)]
+    [("WekM", 1184), ("WdkM", 2400), ("WskX", 32), ("WpkXs", 32), ("MdEA", 2304)]
+  let key := [("WekM", o[0]!), ("WdkM", o[1]!), ("WskX", o[2]!), ("WpkXs", o[3]!), ("MdEA", o[4]!)]
+  let (dp, l6, _) ← gen "decaps_prepared" KemImpl.XWing.decapsPreparedProg (key ++ [("ct", ct)])
+    [("ss", 32)]
+  let (_, l7, _) ← gen "decaps_prepared" KemImpl.XWing.decapsPreparedProg (key ++ [("ct", bad)])
+    [("ss", 32)]
+  return (EmitRust.prelude ++ "\n" ++ kg ++ "\n" ++ en ++ "\n" ++ de ++ "\n" ++ pr ++ "\n" ++ dp,
+    [l1, l2, l3, l4, l5, l6, l7].map ("X-Wing " ++ ·))
 
 /-- SampleNTT on its own, for ML-KEM-768's `k = 3`, with the usual 5 blocks and with 1 block,
 which takes the rare branch on every entry (`KemImpl/MLKEM/Sample.lean`). -/
@@ -114,22 +131,25 @@ def main (args : List String) : IO UInt32 := do
   let dir : System.FilePath := args.headD "rust"
   IO.FS.createDirAll (dir / "src" / "gen")
   IO.FS.createDirAll (dir / "tests" / "data")
+  let (m512, t0) ← mlkem KemSpec.MLKEM.mlkem512 50
   let (m768, t1) ← mlkem KemSpec.MLKEM.mlkem768 10
   let (m1024, t2) ← mlkem KemSpec.MLKEM.mlkem1024 20
   let (xw, t3) ← xwing 30
   let (sm, t4) ← sample 40
+  IO.FS.writeFile (dir / "src" / "gen" / "mlkem512.rs") m512
   IO.FS.writeFile (dir / "src" / "gen" / "mlkem768.rs") m768
   IO.FS.writeFile (dir / "src" / "gen" / "mlkem1024.rs") m1024
   IO.FS.writeFile (dir / "src" / "gen" / "xwing.rs") xw
   IO.FS.writeFile (dir / "src" / "gen" / "sample.rs") sm
   IO.FS.writeFile (dir / "src" / "gen" / "mod.rs") <|
     "// Generated by `lake exe emit-rust` from the programs in spec/kem. Do not edit.\n" ++
-    "pub(crate) mod mlkem768;\npub(crate) mod mlkem1024;\npub(crate) mod xwing;\n" ++
+    "pub(crate) mod mlkem512;\npub(crate) mod mlkem768;\npub(crate) mod mlkem1024;\n" ++
+    "pub(crate) mod xwing;\n" ++
     "#[cfg(test)]\npub(crate) mod sample;\n"
   IO.FS.writeFile (dir / "tests" / "data" / "interpreter.txt") <|
     "# Generated by `lake exe emit-rust`: each line is a function, its inputs and the outputs the\n" ++
     "# Lean interpreter computes, arrays as hex bytes.\n" ++
-    "\n".intercalate (t1 ++ t2 ++ t3 ++ t4) ++ "\n"
+    "\n".intercalate (t1 ++ t2 ++ t3 ++ t4 ++ t0) ++ "\n"
   return 0
 
 end KemCheck.EmitRust

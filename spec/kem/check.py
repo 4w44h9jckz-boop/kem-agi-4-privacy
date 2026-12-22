@@ -122,7 +122,7 @@ ct = [t for t in theorems if t["kind"] in ("constant_time", "relaxed") and t["th
 recip = [t for t in theorems if t["module"] == "KemImpl.RecipientKey"
          and re.search(r"(_encaps_trace|_ekcheck_trace|^.*\.trace_of_\w+)$", t["theorem"])]
 # What a correct ML-KEM, X-Wing or FrodoKEM implementation computes, how a program is read as one,
-# and the three refinement theorems.
+# the three refinement theorems, and the two for decapsulation on a prepared key.
 CORRECT = [
     ("print", "KemSpec.DetKEM"), ("print", "KemSpec.KemSizes"), ("print", "KemSpec.Domain"),
     ("print", "KemSpec.RefinesOn"),
@@ -138,6 +138,9 @@ CORRECT = [
     ("print", "KemImpl.Correct.progFrodo"),
     ("check", "KemImpl.Correct.mlkem_refines"), ("check", "KemImpl.Correct.xwing_refines"),
     ("check", "KemImpl.Correct.frodo_refines"),
+    ("print", "KemImpl.Correct.carryArrs"), ("print", "KemImpl.Correct.progMLKEMPrepared"),
+    ("print", "KemImpl.Correct.progXWingPrepared"),
+    ("check", "KemImpl.Correct.mlkem_prepared_refines"), ("check", "KemImpl.Correct.xwing_prepared_refines"),
 ]
 # FIPS 203's input checks, how a caller runs the check programs, and the three theorems.
 CHECKS = [
@@ -221,8 +224,8 @@ report(bool(table) and shown == table and (start + len(table) == len(review)
 
 # --------------------------------------------------------------- the Rust crate's generated files
 
-GEN = ["src/gen/mlkem768.rs", "src/gen/mlkem1024.rs", "src/gen/xwing.rs", "src/gen/sample.rs",
-       "src/gen/mod.rs", "tests/data/interpreter.txt"]
+GEN = ["src/gen/mlkem512.rs", "src/gen/mlkem768.rs", "src/gen/mlkem1024.rs", "src/gen/xwing.rs",
+       "src/gen/sample.rs", "src/gen/mod.rs", "tests/data/interpreter.txt"]
 b = run([lake, "build", "emit-rust"])
 with tempfile.TemporaryDirectory() as tmp:
     e = run([str(here / ".lake/build/bin/emit-rust"), tmp]) if b.returncode == 0 else b

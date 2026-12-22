@@ -1,10 +1,11 @@
 #![cfg(feature = "plain")]
 //! The build without value barriers (`kem_ct::plain`, feature `plain`) gives the same bytes as
-//! the default build: keys, ciphertexts, shared secrets, the secrets of changed ciphertexts, and
-//! both key checks, on `KEM_DIFF_N` random rounds per KEM (default 200) from `KEM_DIFF_SEED`.
+//! the default build: keys, ciphertexts, shared secrets, the secrets of changed ciphertexts (from
+//! the key and from the prepared key), and both key checks, on `KEM_DIFF_N` random rounds per KEM
+//! (default 200) from `KEM_DIFF_SEED`.
 //! `cargo test --release --features plain --test plain -- --nocapture`.
 
-use kem_ct::{mlkem1024, mlkem768, plain, xwing};
+use kem_ct::{mlkem1024, mlkem512, mlkem768, plain, xwing};
 use rand::{rngs::StdRng, Rng, SeedableRng};
 
 fn rounds() -> (usize, u64) {
@@ -45,6 +46,9 @@ macro_rules! mlkem {
                 let mut bad = ct;
                 bad[r.gen_range(0..bad.len())] ^= 1 << r.gen_range(0..8);
                 assert_eq!(plain::$m::decaps(&dk, &bad).unwrap(), $m::decaps(&dk, &bad).unwrap());
+                let (pk, ppk) = ($m::prepare(&dk).unwrap(), plain::$m::prepare(&dk).unwrap());
+                assert_eq!(plain::$m::decaps_prepared(&ppk, &ct).unwrap(), ss);
+                assert_eq!(plain::$m::decaps_prepared(&ppk, &bad).unwrap(), $m::decaps_prepared(&pk, &bad).unwrap());
                 let mut ek2 = ek;
                 set_coeff(&mut ek2, r.gen_range(0..256), r.gen_range(3329..4096));
                 assert!($m::check_encapsulation_key(&ek2).is_err());
@@ -54,12 +58,14 @@ macro_rules! mlkem {
                 dk2[h] ^= 1;
                 assert!($m::check_decapsulation_key(&dk2).is_err());
                 assert!(plain::$m::check_decapsulation_key(&dk2).is_err());
+                assert!($m::prepare(&dk2).is_err() && plain::$m::prepare(&dk2).is_err());
             }
             println!("PASS {} without barriers equals the default build: {n} rounds", stringify!($m));
         }
     };
 }
 
+mlkem!(mlkem512_plain, mlkem512);
 mlkem!(mlkem768_plain, mlkem768);
 mlkem!(mlkem1024_plain, mlkem1024);
 
@@ -77,6 +83,9 @@ fn xwing_plain() {
         let mut bad = ct;
         bad[r.gen_range(0..bad.len())] ^= 1 << r.gen_range(0..8);
         assert_eq!(plain::xwing::decaps(&sk, &bad).unwrap(), xwing::decaps(&sk, &bad).unwrap());
+        let (psk, ppsk) = (xwing::prepare(&sk), plain::xwing::prepare(&sk));
+        assert_eq!(plain::xwing::decaps_prepared(&ppsk, &ct).unwrap(), ss);
+        assert_eq!(plain::xwing::decaps_prepared(&ppsk, &bad).unwrap(), xwing::decaps_prepared(&psk, &bad).unwrap());
         let mut pk2 = pk;
         set_coeff(&mut pk2, r.gen_range(0..256), r.gen_range(3329..4096));
         assert!(plain::xwing::check_encapsulation_key(&pk2).is_err());

@@ -6,7 +6,7 @@
 
 use std::{env, fs, path::Path};
 
-const FILES: [&str; 3] = ["mlkem768", "mlkem1024", "xwing"];
+const FILES: [&str; 4] = ["mlkem512", "mlkem768", "mlkem1024", "xwing"];
 const IMPORT: &str = "use crate::ct::{ct_div, ct_mod, declassified, ix, vb, wipe};";
 const PLAIN: &str = "use crate::plain_gen::rt::{ct_div, ct_mod, declassified, ix, vb, wipe};";
 

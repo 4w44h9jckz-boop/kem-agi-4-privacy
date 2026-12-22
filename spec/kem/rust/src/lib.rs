@@ -1,5 +1,6 @@
-//! ML-KEM-768, ML-KEM-1024 (FIPS 203) and X-Wing (draft-connolly-cfrg-xwing-kem-06), printed as
-//! Rust from the constant-time programs in `spec/kem` (`lake exe emit-rust`, files in `gen/`).
+//! ML-KEM-512, ML-KEM-768, ML-KEM-1024 (FIPS 203) and X-Wing (draft-connolly-cfrg-xwing-kem-06),
+//! printed as Rust from the constant-time programs in `spec/kem` (`lake exe emit-rust`, files in
+//! `gen/`).
 //!
 //! What is proved and what is not:
 //! - In Lean, each program passes the constant-time checker, so its trace (branches, memory
@@ -15,6 +16,12 @@
 //! The functions take their randomness as arguments (`*_derand`); the caller draws it from a
 //! cryptographic generator. Key and shared-secret outputs are plain arrays: the caller owns them
 //! and should overwrite them when done. Internal buffers are overwritten before return.
+//!
+//! A receiver that decapsulates many ciphertexts with one key can call `prepare` once and then
+//! `decaps_prepared`, which does not sample the matrix Â from ρ on each call, nor, for X-Wing,
+//! expand the seed. Lean proves that the programs give the shared secrets of the specification
+//! (`mlkem_prepared_refines`, `xwing_prepared_refines`); the Rust is tested against `decaps`. A
+//! `PreparedKey` has no encoding; its buffers are overwritten when it is dropped.
 
 mod ct;
 mod gen;
@@ -74,6 +81,15 @@ impl Secret {
     }
     fn zeros(n: usize) -> Self {
         Secret(vec![0u64; n])
+    }
+    /// A copy, for a printed function that takes the buffer mutably but does not write it.
+    fn copy(&self) -> Self {
+        Secret(self.0.clone())
+    }
+    /// For memcheck: mark the words undefined.
+    #[cfg(feature = "memcheck")]
+    fn make_undefined(&self) {
+        ct::memcheck::make_undefined(self.0.as_ptr() as *const u8, 8 * self.0.len());
     }
 }
 
@@ -175,6 +191,58 @@ macro_rules! mlkem {
                 g::decaps(&mut dkw.0, &mut ekw.0, &mut ctw, &mut ss.0);
                 Ok(to_bytes(&ss.0))
             }
+
+            /// A decapsulation key prepared by `prepare` for `decaps_prepared`: the key, the
+            /// encapsulation key it holds, and the matrix Â in NTT form, which `decaps` samples
+            /// from ρ on every call. It has no encoding and is not `Clone`; its buffers are
+            /// overwritten when it is dropped.
+            pub struct PreparedKey {
+                dk: Secret,
+                ek: Secret,
+                a: Secret,
+            }
+
+            impl PreparedKey {
+                /// For memcheck: mark every byte of the prepared key undefined.
+                #[cfg(feature = "memcheck")]
+                pub fn make_undefined(&self) {
+                    self.dk.make_undefined();
+                    self.ek.make_undefined();
+                    self.a.make_undefined();
+                }
+            }
+
+            /// Checks `dk` as `check_decapsulation_key` does (the length, and FIPS 203's hash
+            /// check, §7.3), then samples Â from the ρ of the encapsulation key that `dk` holds.
+            /// The hash check runs here, once per key, and not in `decaps_prepared`: FIPS 203
+            /// §7.3 says "checking of the decapsulation key need not be performed by the
+            /// decapsulating party, nor with every execution of ML-KEM.Decaps", while
+            /// "Ciphertext checking shall be performed with every execution of ML-KEM.Decaps".
+            pub fn prepare(dk: &[u8]) -> Result<PreparedKey, Error> {
+                check_decapsulation_key(dk)?;
+                let dkw = Secret::from_bytes(dk);
+                let mut ekw = Secret::from_bytes(&dk[384 * $k..768 * $k + 32]);
+                let mut a = Secret::zeros(256 * $k * $k);
+                g::prepare(&mut ekw.0, &mut a.0);
+                Ok(PreparedKey { dk: dkw, ek: ekw, a })
+            }
+
+            /// `decaps` on a prepared key: the same shared secret for every ciphertext, with Â
+            /// read from the key. It checks the ciphertext's length on every call; the key was
+            /// checked by `prepare`.
+            pub fn decaps_prepared(key: &PreparedKey, ct: &[u8]) -> Result<[u8; SS_LEN], Error> {
+                if ct.len() != CT_LEN {
+                    return Err(Error::Length);
+                }
+                // the printed function takes every array mutably; it writes only ss
+                let mut dkw = key.dk.copy();
+                let mut ekw = key.ek.copy();
+                let mut a = key.a.copy();
+                let mut ctw = words(ct);
+                let mut ss = Secret::zeros(SS_LEN);
+                g::decaps_prepared(&mut dkw.0, &mut ekw.0, &mut a.0, &mut ctw, &mut ss.0);
+                Ok(to_bytes(&ss.0))
+            }
         }
     };
 }
@@ -240,10 +308,62 @@ macro_rules! xwing {
                 g::decaps(&mut skw.0, &mut ctw, &mut ss.0);
                 Ok(to_bytes(&ss.0))
             }
+
+            /// A decapsulation key prepared by `prepare` for `decaps_prepared`: what `decaps`
+            /// derives from the seed on every call (the ML-KEM-768 encapsulation and
+            /// decapsulation keys, the X25519 secret and public keys) and ML-KEM-768's matrix Â
+            /// in NTT form. It has no encoding and is not `Clone`; its buffers are overwritten
+            /// when it is dropped.
+            pub struct PreparedKey {
+                ek_m: Secret,
+                dk_m: Secret,
+                sk_x: Secret,
+                pk_x: Secret,
+                a: Secret,
+            }
+
+            impl PreparedKey {
+                /// For memcheck: mark every byte of the prepared key undefined.
+                #[cfg(feature = "memcheck")]
+                pub fn make_undefined(&self) {
+                    for s in [&self.ek_m, &self.dk_m, &self.sk_x, &self.pk_x, &self.a] {
+                        s.make_undefined();
+                    }
+                }
+            }
+
+            /// Expands the seed `sk` as `decaps` does, and samples ML-KEM-768's Â.
+            pub fn prepare(sk: &[u8; SK_LEN]) -> PreparedKey {
+                let mut skw = Secret::from_bytes(sk);
+                let mut k = PreparedKey {
+                    ek_m: Secret::zeros(mlkem768::EK_LEN),
+                    dk_m: Secret::zeros(mlkem768::DK_LEN),
+                    sk_x: Secret::zeros(32),
+                    pk_x: Secret::zeros(32),
+                    a: Secret::zeros(256 * 9),
+                };
+                g::prepare(&mut skw.0, &mut k.ek_m.0, &mut k.dk_m.0, &mut k.sk_x.0, &mut k.pk_x.0, &mut k.a.0);
+                k
+            }
+
+            /// `decaps` on a prepared key: the same shared secret for every ciphertext.
+            pub fn decaps_prepared(key: &PreparedKey, ct: &[u8]) -> Result<[u8; SS_LEN], Error> {
+                if ct.len() != CT_LEN {
+                    return Err(Error::Length);
+                }
+                // the printed function takes every array mutably; it writes only ss
+                let (mut ek_m, mut dk_m, mut sk_x) = (key.ek_m.copy(), key.dk_m.copy(), key.sk_x.copy());
+                let (mut pk_x, mut a) = (key.pk_x.copy(), key.a.copy());
+                let mut ctw = words(ct);
+                let mut ss = Secret::zeros(SS_LEN);
+                g::decaps_prepared(&mut ek_m.0, &mut dk_m.0, &mut sk_x.0, &mut pk_x.0, &mut a.0, &mut ctw, &mut ss.0);
+                Ok(to_bytes(&ss.0))
+            }
         }
     };
 }
 
+mlkem!(mlkem512, gen, "ML-KEM-512 (FIPS 203, k = 2).", 2, 10, 4);
 mlkem!(mlkem768, gen, "ML-KEM-768 (FIPS 203, k = 3).", 3, 10, 4);
 mlkem!(mlkem1024, gen, "ML-KEM-1024 (FIPS 203, k = 4).", 4, 11, 5);
 xwing!(gen);
@@ -255,6 +375,7 @@ xwing!(gen);
 /// `rust/record.py` lists what memcheck reports on it.
 #[cfg(feature = "plain")]
 pub mod plain {
+    mlkem!(mlkem512, plain_gen, "ML-KEM-512 without value barriers.", 2, 10, 4);
     mlkem!(mlkem768, plain_gen, "ML-KEM-768 without value barriers.", 3, 10, 4);
     mlkem!(mlkem1024, plain_gen, "ML-KEM-1024 without value barriers.", 4, 11, 5);
     xwing!(plain_gen);

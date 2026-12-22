@@ -8,9 +8,10 @@ sets, `xwing-draft06.json`); the record lists the SHA3-256 of each file the test
 
 It runs, each with its output kept:
 - `cargo test --release` with the vector tests (the printed functions against the Lean
-  interpreter, the vectors, and random rounds against libcrux with a fixed seed)
-- the memcheck harness under valgrind: no report with the secrets and the receiver's key
-  undefined, and a report for each of the two controls
+  interpreter, the vectors, and random rounds against libcrux with a fixed seed), each
+  decapsulation also on a prepared key
+- the memcheck harness under valgrind: no report with the secrets, the receiver's key and the
+  prepared keys undefined, and a report for each of the two controls
 - the same programs without value barriers (feature `plain`): a test that they give the same
   bytes as the default build, and memcheck on them, whose reports are listed with the instruction
   at each one (valgrind loads the harness at 0x108000; the script checks that each address falls
@@ -30,7 +31,7 @@ sys.path.insert(0, str(ROOT / "bench" / "data"))
 from _snapshot import write_snapshot  # noqa: E402
 
 vec = pathlib.Path(sys.argv[1]).resolve()
-VEC_FILES = ["out/ML-KEM-768.json", "out/ML-KEM-1024.json", "acvp/keyGen.internalProjection.json",
+VEC_FILES = ["out/ML-KEM-512.json", "out/ML-KEM-768.json", "out/ML-KEM-1024.json", "acvp/keyGen.internalProjection.json",
              "acvp/encapDecap.internalProjection.json", "xwing-draft06.json"]
 DIFF = {"KEM_DIFF_N": "1000", "KEM_DIFF_SEED": "20261211"}
 env = dict(os.environ, KEM_VECTORS=str(vec), **DIFF)
@@ -70,10 +71,16 @@ rc, out = run(["cargo", "test", "--release", "--", "--include-ignored", "--nocap
 # follows it on the same line
 passes = re.findall(r"(?:^|\.\.\. )PASS (.+)$", out, re.M)
 check("cargo test: every test passes", rc == 0 and "FAILED" not in out)
-check("interpreter agreement: 22 cases", sum(1 for p in passes if re.fullmatch(r"(ML-KEM-768|ML-KEM-1024|X-Wing|SampleNTT) \w+", p)) == 22)
-for want in ["liboqs ML-KEM-768: 3 vectors", "liboqs ML-KEM-1024: 3 vectors", "ACVP ML-KEM-768: 80 tests",
-             "ACVP ML-KEM-1024: 80 tests", "X-Wing draft-06 Appendix C: 3 vectors",
-             "mlkem768 against libcrux-ml-kem: 1000 rounds", "mlkem1024 against libcrux-ml-kem: 1000 rounds"]:
+check("interpreter agreement: 42 cases", sum(1 for p in passes if re.fullmatch(r"(ML-KEM-512|ML-KEM-768|ML-KEM-1024|X-Wing|SampleNTT) \w+", p)) == 42)
+for want in [*(f"liboqs {s}: 3 vectors" for s in ("ML-KEM-512", "ML-KEM-768", "ML-KEM-1024")),
+             *(f"liboqs {s} decaps_prepared: 3 vectors" for s in ("ML-KEM-512", "ML-KEM-768", "ML-KEM-1024")),
+             *(f"ACVP {s}: 80 tests" for s in ("ML-KEM-512", "ML-KEM-768", "ML-KEM-1024")),
+             *(f"ACVP {s} prepare and decaps_prepared: 20 tests" for s in ("ML-KEM-512", "ML-KEM-768", "ML-KEM-1024")),
+             "X-Wing draft-06 Appendix C: 3 vectors", "X-Wing draft-06 Appendix C decaps_prepared: 3 vectors",
+             *(f"{m} against libcrux-ml-kem: 1000 rounds" for m in ("mlkem512", "mlkem768", "mlkem1024")),
+             *(f"{m} decaps_prepared against decaps and libcrux-ml-kem: 1000 rounds"
+               for m in ("mlkem512", "mlkem768", "mlkem1024")),
+             "xwing decaps_prepared against decaps: 1000 rounds"]:
     check(want, want in passes)
 check("xwing against libcrux-kem: 1000 rounds", any(p.startswith("xwing against libcrux-kem: 1000 rounds") for p in passes))
 
@@ -82,8 +89,8 @@ rc, _ = run(["cargo", "build", "--release", "--features", "memcheck", "--example
 check("memcheck harness builds", rc == 0)
 B = "target/release/examples/memcheck"
 rc, out = run(["valgrind", "--error-exitcode=9", B, "all"])
-check("memcheck: no report with the secrets and the receiver's key undefined",
-      rc == 0 and "ERROR SUMMARY: 0 errors" in out and out.count("no report expected") == 3)
+check("memcheck: no report with the secrets, the receiver's key and the prepared keys undefined",
+      rc == 0 and "ERROR SUMMARY: 0 errors" in out and out.count("no report expected") == 4)
 for mode in ["control-branch", "control-index"]:
     rc, out = run(["valgrind", "--error-exitcode=9", B, mode])
     m = re.search(r"at 0x[0-9A-F]+: memcheck::main \(memcheck.rs:(\d+)\)", out)
@@ -94,14 +101,14 @@ for mode in ["control-branch", "control-index"]:
 rc, out = run(["cargo", "test", "--release", "--features", "plain", "--test", "plain", "--",
                "--nocapture", "--test-threads=1"])
 passes = re.findall(r"(?:^|\.\.\. )PASS (.+)$", out, re.M)
-for m in ["mlkem768", "mlkem1024", "xwing"]:
+for m in ["mlkem512", "mlkem768", "mlkem1024", "xwing"]:
     want = f"{m} without barriers equals the default build: 1000 rounds"
     check(want, rc == 0 and want in passes)
 rc, _ = run(["cargo", "build", "--release", "--features", "memcheck,plain", "--example", "memcheck"])
 check("memcheck harness builds with the programs without barriers", rc == 0)
 rc, out = run(["valgrind", "--error-limit=no", B, "plain"])
 check("memcheck without barriers ran to the end",
-      rc == 0 and out.count("without barriers: reports listed") == 3)
+      rc == 0 and out.count("without barriers: reports listed") == 4)
 summary = re.search(r"ERROR SUMMARY: (\d+) errors from (\d+) contexts", out)
 lines, contexts = out.splitlines(), []
 for i, l in enumerate(lines):
@@ -171,7 +178,8 @@ cpu = next((l.split(":", 1)[1].strip() for l in open("/proc/cpuinfo") if l.start
 ok = all(c["pass"] for c in checks)
 os.chdir(ROOT)
 path = write_snapshot("kem-ct-rust", {
-    "what": "spec/kem/rust: ML-KEM-768, ML-KEM-1024 and X-Wing printed as Rust from the constant-time "
+    "what": "spec/kem/rust: ML-KEM-512, ML-KEM-768, ML-KEM-1024 and X-Wing, with decapsulation on "
+            "prepared keys, printed as Rust from the constant-time "
             "programs (lake exe emit-rust), tested against the Lean interpreter, vectors, libcrux, "
             "under memcheck and as WebAssembly; and the same programs without value barriers "
             "(feature plain), compared for bytes, memcheck reports and speed",

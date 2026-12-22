@@ -1,9 +1,12 @@
 //! The crate against libcrux (libcrux-ml-kem 0.0.12, libcrux-kem 0.0.11's X-Wing draft-06) on
 //! random inputs: key generation, encapsulation, decapsulation of the ciphertext and of random
 //! ciphertexts (implicit rejection), and the encapsulation-key check on keys with a coefficient
-//! of `q` or more. `KEM_DIFF_N` sets the number of rounds (default 200); the seed is printed.
+//! of `q` or more. Each round also prepares the decapsulation key (`prepare`) and decapsulates the
+//! same ciphertexts with it (`decaps_prepared`), and a ciphertext of the wrong length, which both
+//! decapsulations refuse. `KEM_DIFF_N` sets the number of rounds (default 200); the seed is
+//! printed.
 
-use kem_ct::{mlkem1024, mlkem768, xwing};
+use kem_ct::{mlkem1024, mlkem512, mlkem768, xwing, Error};
 use libcrux_traits::kem::arrayref::Kem as _;
 use rand::{rngs::StdRng, Rng, RngCore, SeedableRng};
 
@@ -61,6 +64,8 @@ macro_rules! mlkem_diff {
                 assert_eq!(&ct[..], lct.as_slice());
                 assert_eq!(ss, lss);
                 assert_eq!($ours::decaps(&dk, &ct).unwrap(), ss);
+                let pk = $ours::prepare(&dk).unwrap();
+                assert_eq!($ours::decaps_prepared(&pk, &ct).unwrap(), ss);
 
                 // a random ciphertext, and the real one with one byte changed
                 let mut bad: [u8; $ours::CT_LEN] = bytes(&mut r);
@@ -70,7 +75,15 @@ macro_rules! mlkem_diff {
                     bad
                 }] {
                     let lc = l::$ct::from(c);
-                    assert_eq!($ours::decaps(&dk, &c).unwrap(), l::decapsulate(kp.private_key(), &lc));
+                    let k = l::decapsulate(kp.private_key(), &lc);
+                    assert_eq!($ours::decaps(&dk, &c).unwrap(), k);
+                    assert_eq!($ours::decaps_prepared(&pk, &c).unwrap(), k);
+                }
+                // a ciphertext one byte short or long
+                let long = [&ct[..], &[0u8]].concat();
+                for c in [&ct[..$ours::CT_LEN - 1], &long[..]] {
+                    assert_eq!($ours::decaps(&dk, c).unwrap_err(), Error::Length);
+                    assert_eq!($ours::decaps_prepared(&pk, c).unwrap_err(), Error::Length);
                 }
 
                 // an encapsulation key with one coefficient set to a value in [q, 4096)
@@ -86,10 +99,12 @@ macro_rules! mlkem_diff {
                 assert!(l::validate_public_key(&l::$pk::from(ek3)));
             }
             println!("PASS {} against libcrux-ml-kem: {n} rounds", stringify!($ours));
+            println!("PASS {} decaps_prepared against decaps and libcrux-ml-kem: {n} rounds", stringify!($ours));
         }
     };
 }
 
+mlkem_diff!(mlkem512_libcrux, mlkem512, mlkem512, MlKem512PublicKey, MlKem512PrivateKey, MlKem512Ciphertext, 2);
 mlkem_diff!(mlkem768_libcrux, mlkem768, mlkem768, MlKem768PublicKey, MlKem768PrivateKey, MlKem768Ciphertext, 3);
 mlkem_diff!(mlkem1024_libcrux, mlkem1024, mlkem1024, MlKem1024PublicKey, MlKem1024PrivateKey, MlKem1024Ciphertext, 4);
 
@@ -112,11 +127,22 @@ fn xwing_libcrux() {
         libcrux_kem::XWing::encaps(&mut lct, &mut lss, &pk, &eseed).unwrap();
         assert_eq!((ct, ss), (lct, lss));
         assert_eq!(xwing::decaps(&sk, &ct).unwrap(), ss);
+        let psk = xwing::prepare(&sk);
+        assert_eq!(xwing::decaps_prepared(&psk, &ct).unwrap(), ss);
 
         let lsk = PrivateKey::decode(Algorithm::XWingKemDraft06, &sk).unwrap();
         let mut bad = ct;
         bad[r.gen_range(0..bad.len())] ^= 1 << r.gen_range(0..8);
         let ours = xwing::decaps(&sk, &bad).unwrap();
+        assert_eq!(xwing::decaps_prepared(&psk, &bad).unwrap(), ours);
+        // a random ciphertext, which libcrux is not asked about, and the wrong lengths
+        let rand_ct: [u8; xwing::CT_LEN] = bytes(&mut r);
+        assert_eq!(xwing::decaps_prepared(&psk, &rand_ct).unwrap(), xwing::decaps(&sk, &rand_ct).unwrap());
+        let long = [&ct[..], &[0u8]].concat();
+        for c in [&ct[..xwing::CT_LEN - 1], &long[..]] {
+            assert_eq!(xwing::decaps(&sk, c).unwrap_err(), Error::Length);
+            assert_eq!(xwing::decaps_prepared(&psk, c).unwrap_err(), Error::Length);
+        }
         // libcrux refuses a low-order X25519 ciphertext, which draft-06 does not
         match Ct::decode(Algorithm::XWingKemDraft06, &bad).and_then(|c| c.decapsulate(&lsk)) {
             Ok(k) => assert_eq!(&ours[..], &k.encode()[..]),
@@ -124,4 +150,5 @@ fn xwing_libcrux() {
         }
     }
     println!("PASS xwing against libcrux-kem: {n} rounds ({refused} changed ciphertexts refused by libcrux)");
+    println!("PASS xwing decaps_prepared against decaps: {n} rounds");
 }

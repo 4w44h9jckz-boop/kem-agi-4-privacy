@@ -21,10 +21,10 @@ LAKE is the lake of spec/kem's toolchain; VECTORS the vector root `rust/record.p
    fails `check` with every parameter secret.
 4. `check.py LAKE --no-records`, never `--write`: Kem.lean, the pinned statements, the policy
    lists of the recipient-key theorems, REVIEW.md's table, the generated files, no kernel escape.
-5. `cargo test --release`: the printed functions against the Lean interpreter (22 cases), the
-   vectors, and 1000 random rounds against libcrux for each scheme.
-6. memcheck: no report with the secrets and the receiver's key undefined; both controls
-   reported.
+5. `cargo test --release`: the printed functions against the Lean interpreter (42 cases), the
+   vectors, and 1000 random rounds against libcrux for each scheme, with prepared keys too.
+6. memcheck: no report with the secrets, the receiver's key and the prepared keys undefined;
+   both controls reported.
 7. Score: callgrind's instructions per call for the nine operations of the default build
    (`examples/score.rs`; the count for 11 calls minus the count for 1, over 10). The base is the
    same count for the crate at HEAD, built from `git archive HEAD` and kept in the log
@@ -52,7 +52,7 @@ LOG = CRATE / "target" / "optimize"
 MIN_GAIN, MAX_LOSS = 0.005, 0.02
 SURFACE = {"spec/kem/CT/EmitRust.lean", "spec/kem/KemCheck/EmitRust.lean"}
 GENERATED = {f"spec/kem/rust/src/gen/{f}" for f in
-             ("mlkem768.rs", "mlkem1024.rs", "xwing.rs", "sample.rs", "mod.rs")}
+             ("mlkem512.rs", "mlkem768.rs", "mlkem1024.rs", "xwing.rs", "sample.rs", "mod.rs")}
 TEST_DATA = "spec/kem/rust/tests/data/interpreter.txt"
 OPS = [(k, o) for k in ("mlkem768", "mlkem1024", "xwing") for o in ("keygen", "encaps", "decaps")]
 N_LO, N_HI = 1, 11
@@ -183,9 +183,10 @@ if not good:
 # 5-6. Rust
 def tests_ok(rc, out):
     passes = re.findall(r"(?:^|\.\.\. )PASS (.+)$", out, re.M)
-    interp = sum(1 for p in passes if re.fullmatch(r"(ML-KEM-768|ML-KEM-1024|X-Wing|SampleNTT) \w+", p))
-    rounds = [p for p in passes if re.search(r"against libcrux\S*: 1000 rounds", p)]
-    return rc == 0 and "FAILED" not in out and interp == 22 and len(rounds) == 3 and \
+    interp = sum(1 for p in passes if re.fullmatch(r"(ML-KEM-512|ML-KEM-768|ML-KEM-1024|X-Wing|SampleNTT) \w+", p))
+    rounds = [p for p in passes if re.fullmatch(r"\w+ against libcrux\S*: 1000 rounds.*", p)]
+    prepared = [p for p in passes if re.fullmatch(r"\w+ decaps_prepared against decaps.*: 1000 rounds", p)]
+    return rc == 0 and "FAILED" not in out and interp == 42 and len(rounds) == 4 and len(prepared) == 4 and \
         "ACVP ML-KEM-768: 80 tests" in passes and "X-Wing draft-06 Appendix C: 3 vectors" in passes
 
 
@@ -198,7 +199,7 @@ good, _ = step("memcheck build", ["cargo", "build", "--release", "--features", "
 B = str(CRATE / "target/release/examples/memcheck")
 good = good and step("memcheck: no report", ["valgrind", "--error-exitcode=9", B, "all"], CRATE,
                      ok=lambda rc, out: rc == 0 and "ERROR SUMMARY: 0 errors" in out
-                     and out.count("no report expected") == 3)[0]
+                     and out.count("no report expected") == 4)[0]
 for mode in ("control-branch", "control-index"):
     good = good and step(f"memcheck: {mode} reported", ["valgrind", "--error-exitcode=9", B, mode], CRATE,
                          ok=lambda rc, out: rc == 9)[0]
