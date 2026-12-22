@@ -253,6 +253,36 @@ xwing!(gen);
 /// without the barriers the compiler may turn a mask into a branch or a secret-dependent load,
 /// as clang does in the plain C printing (`spec/kem/README.md`, "C and memcheck").
 /// `rust/record.py` lists what memcheck reports on it.
+/// The six printed programs that `emit-c` also prints as C (ML-KEM-768 and X-Wing), called on
+/// words with no input checks, for `ctc/time.py` (PLAN 16.8), which times them beside the C.
+/// Not an API: `plain` picks the build without value barriers, which needs the feature `plain`.
+#[cfg(feature = "printed")]
+#[doc(hidden)]
+pub fn printed(plain: bool, prog: &str) -> Option<fn(&mut [Vec<u64>])> {
+    macro_rules! table {
+        ($root:ident) => {{
+            use crate::$root::{mlkem768 as m, xwing as x};
+            let f: fn(&mut [Vec<u64>]) = match prog {
+                "mlkem768_keygen" => |a| { let [d, z, ek, dk] = a else { panic!("arity") }; m::keygen(d, z, ek, dk) },
+                "mlkem768_encaps" => |a| { let [ek, mm, ct, ss] = a else { panic!("arity") }; m::encaps(ek, mm, ct, ss) },
+                "mlkem768_decaps" => |a| { let [dk, ek, ct, ss] = a else { panic!("arity") }; m::decaps(dk, ek, ct, ss) },
+                "xwing_keygen" => |a| { let [sk, pk] = a else { panic!("arity") }; x::keygen(sk, pk) },
+                "xwing_encaps" => |a| { let [pk, e, ct, ss] = a else { panic!("arity") }; x::encaps(pk, e, ct, ss) },
+                "xwing_decaps" => |a| { let [sk, ct, ss] = a else { panic!("arity") }; x::decaps(sk, ct, ss) },
+                _ => return None,
+            };
+            Some(f)
+        }};
+    }
+    if plain {
+        #[cfg(feature = "plain")]
+        return table!(plain_gen);
+        #[cfg(not(feature = "plain"))]
+        return None;
+    }
+    table!(gen)
+}
+
 #[cfg(feature = "plain")]
 pub mod plain {
     mlkem!(mlkem768, plain_gen, "ML-KEM-768 without value barriers.", 3, 10, 4);

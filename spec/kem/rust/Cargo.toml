@@ -14,6 +14,8 @@ path = "src/lib.rs"
 memcheck = []
 # `kem_ct::plain`: the same programs without value barriers, for comparison only (build.rs).
 plain = []
+# `kem_ct::printed`: the printed programs on words, for timing them beside the C (`ctc/time.py`).
+printed = []
 
 [[example]]
 name = "memcheck"
@@ -22,6 +24,13 @@ required-features = ["memcheck"]
 [[example]]
 name = "profile"
 required-features = ["plain"]
+
+[[example]]
+name = "printed_time"
+required-features = ["printed"]
+
+[[example]]
+name = "scan"
 
 [profile.release]
 debug = 1
