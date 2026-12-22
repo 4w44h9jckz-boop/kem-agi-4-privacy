@@ -1858,3 +1858,12 @@ Status (2026-12-22): 16.1, 16.2 and 16.8 done, and 16.9 in `kem-ct`, merged at 2
 records and docs. Next by expected gain: 16.3,
 since X25519 is 2.52 of 3.35 million instructions in X-Wing's prepared decapsulation; then 16.4,
 16.5 and 16.10; 16.6 and 16.7 last.
+
+Re-runs (2026-12-22, 642ed6e): the records that ran on files 16.1 and 16.2 changed were re-run at
+24934bc on an idle machine: ARM64 emit and qemu, x86-64 emit and native, the Wasm build and V8
+(two passes), `kem-ct-wasm`, the wallet's differential test, suites, cargo test and vectors, and
+the hidden-suite measurement. All pass, and the emitted code is unchanged. The emitted code's
+ratio to the crate went up (qemu 3.1 to 6.4, native 2.7 to 4.9, Wasm 0.96 to 1.11) because the
+crate got faster. X-Wing's Wasm times moved by up to 1.8 times between passes, so no X-Wing ratio
+is given. Not re-run: the mainnet monitor (Blockscout answers 403 with a bot challenge) and
+`2026-12-15-kem-ct-anneal.json` (its toolchain needs about 3.7 GB, 2.4 GB is free).
