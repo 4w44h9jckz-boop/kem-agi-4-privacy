@@ -93,6 +93,18 @@ Which are not parallel: G, H and J, each one sponge whose Keccak-f calls follow 
 255 steps of the X25519 ladder; the rare branch of SampleNTT, which declassifies and loops on its
 own data; and the byte encodings, which are small (0.04 million in ML-KEM-768's encapsulation).
 
+A serial hash can still share a multi-state call. Note 000003 of anthropics/crypto-notes (commit
+`a9d52cd`, MIT or CC0, "Scheduling Keccak") gives each serial hash one state of a call and fills
+the call's other states with the sampler's streams. For ML-KEM-768's encapsulation the 27
+permutations of the matrix fill the three spare states of the nine four-state calls H(ek) needs,
+and on x86-64 that note measures 22 to 37 percent of the encapsulation's time from this alone
+(its numbers, not re-run here). Here H(ek) is 0.20 million instructions with G and J, so the gain
+is a share of those, once stage 1's four-state call exists. The schedule depends only on the
+parameter set, so it is written into the program and its trace does not depend on data; under
+`ρ` secret, H(ek) is over the receiver's key and is as secret as the sampler's streams beside it.
+In a batch the copies differ in their inputs and in what they absorb, so this needs a call on four
+states as a unit of the program (stage 1's `keccak4S`) more than four copies of one sponge.
+
 What batching `Â` could give, by arithmetic on the record (nothing here was measured): if a batch of
 four entries costs c times one entry now, ML-KEM-768's encapsulation becomes 0.64 + 0.61c million
 instructions (nine entries in three batches, or two batches and one entry alone), i.e. 1.25
@@ -430,6 +442,8 @@ generated files contain no `unsafe`, and `batch_sound` needs no hypothesis beyon
   of `run_entry` at four prefixes; `mlkem_refines` and `xwing_refines` again; the constant-time
   theorems under both of the sampler's policies, the recipient-key theorems
   (`KemImpl/RecipientKey.lean`) and `Checks/Statements.lean`'s pins
+- schedule: H(ek) in the spare lane of the batches, as note 000003 does ("Where vectors would
+  pay"), and in decapsulation J(z || c) beside it; measured with and without
 - printers: as stage 1, with shifts by a public count (`r + 16`) and `ltBit`; wired into
   ML-KEM-512, -768, -1024 and X-Wing behind the dispatch
 
