@@ -371,4 +371,195 @@ theorem simS_loop {i : Var} {lo hi : Exp} {b : Stmt} (hb : Correct F p b) :
   rw [he] at hpre
   exact hpre
 
+/-- Iterations of a `while` loop from its head, with fuel `f` left. -/
+theorem whl_iter {depth : Nat} {c : Exp} {b : Stmt} {cc cb : Array Instr}
+    (hcc : compileE F.L 0 c = .ok cc) (hd : F.L.hidden + 3 * (depth + 1) ≤ F.L.nslots)
+    {top : BitVec 64} {m1 m2 le n1 n2 lt lc lb : Nat} {rest : List Instr}
+    (hc : CodeAt p top (
+      ⟨.mov .q (.reg .rsi) (.mem (hid F.L depth 0)), m1⟩ ::
+      ⟨.bin .test .q (.reg .rsi) (.reg .rsi), m2⟩ ::
+      ⟨.jcc .e (BitVec.ofNat 64 (n1 + n2 + lenL cc.toList + lt + lc + lenL cb.toList + lb)),
+        le⟩ ::
+      ⟨.bin .sub .q (.reg .rsi) (.imm 1), n1⟩ ::
+      ⟨.mov .q (.mem (hid F.L depth 0)) (.reg .rsi), n2⟩ :: (cc.toList ++
+      ⟨.bin .test .q (.reg .rsi) (.reg .rsi), lt⟩ ::
+      ⟨.jcc .e (BitVec.ofNat 64 (lenL cb.toList + lb)), lc⟩ :: (cb.toList ++
+      ⟨.jmp (.rel (rel (-((m1 + m2 + le + n1 + n2 + lenL cc.toList + lt + lc + lenL cb.toList +
+        lb : Nat) : Int)))), lb⟩ :: rest))))
+    (hbody : SimOK F p (depth + 1) b cb
+      (top + BitVec.ofNat 64 (m1 + m2 + le + n1 + n2 + lenL cc.toList + lt + lc))) :
+    ∀ f σ s, f < 2 ^ 64 → s.rip = top → s.ms = none → s.regs.get .rdi = F.bb →
+      Enc F σ s.mem → rd64 s.mem (F.slot (F.L.hidden + 3 * depth + 0)) = BitVec.ofNat 64 f →
+      SimR F p depth (whileAll c (Fits F.L b) (run b) f σ) (runWhile c (run b) f σ) s
+        (top + BitVec.ofNat 64 (m1 + m2 + le + n1 + n2 + lenL cc.toList + lt + lc +
+          lenL cb.toList + lb)) := by
+  have hd0 : F.L.hidden + 3 * depth ≤ F.L.nslots := by omega
+  have hc3 : CodeAt p (top + BitVec.ofNat 64 m1 + BitVec.ofNat 64 m2)
+      (⟨.jcc .e (BitVec.ofNat 64 (n1 + n2 + lenL cc.toList + lt + lc + lenL cb.toList + lb)),
+        le⟩ ::
+        ([⟨.bin .sub .q (.reg .rsi) (.imm 1), n1⟩,
+          ⟨.mov .q (.mem (hid F.L depth 0)) (.reg .rsi), n2⟩] ++ cc.toList ++
+        [⟨.bin .test .q (.reg .rsi) (.reg .rsi), lt⟩,
+          ⟨.jcc .e (BitVec.ofNat 64 (lenL cb.toList + lb)), lc⟩] ++ cb.toList ++
+        [⟨.jmp (.rel (rel (-((m1 + m2 + le + n1 + n2 + lenL cc.toList + lt + lc +
+          lenL cb.toList + lb : Nat) : Int)))), lb⟩]) ++ rest) := by
+    simpa only [List.append_assoc, List.cons_append, List.nil_append] using hc.tail.tail
+  intro f
+  induction f with
+  | zero =>
+    intro σ s hf hpc hl hdi henc hfs
+    obtain ⟨u1, s1, l1, p1, g1, e1, -⟩ := r_movRM hc hpc hl rfl
+    obtain ⟨u2, s2, l2, p2, g2, e2, f2⟩ := r_test hc.tail p1 l1
+    obtain ⟨u3, s3, l3, p3, g3, e3, -⟩ := r_jcc (by simp only [lenL_append, lenL_cons, lenL_nil]; congr 1; omega) hc3 p2 l2
+    have hcond : Cc.eval .e u2.flags = true := by
+      rw [f2, g1, Regs.get_set_same, hid_addr hdi, hfs]; rfl
+    simp only [hcond, ↓reduceIte] at p3
+    have hm3 : u3.mem = s.mem := by rw [e3, e2, e1]
+    refine ⟨u3, s1.trans (s2.trans s3), by rw [hm3]; exact Outside.refl F _,
+      Or.inl ⟨trivial, l3, by rw [p3]; addr, fun r hr => ?_, by rw [hm3]; exact henc,
+        by rw [hm3]; exact Keep.refl F depth _⟩⟩
+    have n1' : GPR.rsi ≠ r := nclob_stk hr stk0 (Nat.le_refl 0)
+    rw [g3, g2, g1, Regs.get_set_ne _ _ _ _ n1']
+  | succ f ih =>
+    intro σ s hf hpc hl hdi henc hfs
+    obtain ⟨u1, s1, l1, p1, g1, e1, -⟩ := r_movRM hc hpc hl rfl
+    obtain ⟨u2, s2, l2, p2, g2, e2, f2⟩ := r_test hc.tail p1 l1
+    obtain ⟨u3, s3, l3, p3, g3, e3, -⟩ := r_jcc (by simp only [lenL_append, lenL_cons, lenL_nil]; congr 1; omega) hc3 p2 l2
+    have hrsi1 : u1.regs.get .rsi = BitVec.ofNat 64 (f + 1) := by
+      rw [g1, Regs.get_set_same, hid_addr hdi, hfs]
+    have hcond : Cc.eval .e u2.flags = false := by
+      rw [f2, hrsi1, decide_eq_false_iff_not]
+      intro h0
+      have := congrArg BitVec.toNat h0
+      rw [toNat_ofNat_lt hf] at this
+      simp at this
+    simp only [hcond, Bool.false_eq_true, ↓reduceIte] at p3
+    have hc4 := hc.tail.tail.tail
+    obtain ⟨u4, s4, l4, p4, g4, e4⟩ := r_subI hc4 p3 l3
+    obtain ⟨u5, s5, l5, p5, g5, e5⟩ := r_movMR hc4.tail p4 l4 rfl
+    have hdi4 : u4.regs.get .rdi = F.bb := by
+      rw [g4, Regs.get_set_ne _ _ _ _ (by decide), g3, g2, g1,
+        Regs.get_set_ne _ _ _ _ (by decide), hdi]
+    have hrsi4 : u4.regs.get .rsi = BitVec.ofNat 64 f := by
+      rw [g4, Regs.get_set_same, g3, g2, hrsi1]
+      apply BitVec.eq_of_toNat_eq
+      simp [BitVec.toNat_sub]
+      omega
+    have hm5 : u5.mem = s.mem.writeSize .q (F.slot (F.L.hidden + 3 * depth + 0))
+        (BitVec.ofNat 64 f) := by
+      rw [e5, hid_addr hdi4, hrsi4, e4, e3, e2, e1]
+    have hk5 : RegsKeep 0 s u5 := by
+      intro r hr
+      have n1' : GPR.rsi ≠ r := nclob_stk hr stk0 (Nat.le_refl 0)
+      rw [g5, g4, Regs.get_set_ne _ _ _ _ n1', g3, g2, g1, Regs.get_set_ne _ _ _ _ n1']
+    have hdi5 : u5.regs.get .rdi = F.bb := (regs_rdi hk5).trans hdi
+    have henc5 : Enc F σ u5.mem := by
+      rw [hm5]; exact Enc.hidden hF henc (by omega) (by omega) _
+    have hout5 : Outside F s.mem u5.mem := by rw [hm5]; exact Outside.write_slot hF (by omega) _
+    have hkeep5 : Keep F depth s.mem u5.mem := by
+      rw [hm5]; exact Keep.write_slot hF hd0 (by omega) (Or.inr (by omega)) _
+    have hc6 := hc4.tail.tail
+    obtain ⟨r, u6, hr, s6, l6, p6, e6, v6, k6⟩ := simE c hcc hc6 p5 l5 hdi5 henc5
+    rw [stk0, Option.some.injEq] at hr
+    subst hr
+    have hc7 := CodeAt.right hc6
+    obtain ⟨u7, s7, l7, p7, g7, e7, f7⟩ := r_test hc7 p6 l6
+    have hc8 : CodeAt p (top + BitVec.ofNat 64 m1 + BitVec.ofNat 64 m2 + BitVec.ofNat 64 le +
+        BitVec.ofNat 64 n1 + BitVec.ofNat 64 n2 + BitVec.ofNat 64 (lenL cc.toList) +
+        BitVec.ofNat 64 lt)
+        (⟨.jcc .e (BitVec.ofNat 64 (lenL cb.toList + lb)), lc⟩ ::
+          (cb.toList ++ [⟨.jmp (.rel (rel (-((m1 + m2 + le + n1 + n2 + lenL cc.toList + lt +
+            lc + lenL cb.toList + lb : Nat) : Int)))), lb⟩]) ++ rest) := by
+      simpa only [List.append_assoc, List.cons_append, List.nil_append] using hc7.tail
+    obtain ⟨u8, s8, l8, p8, g8, e8, -⟩ := r_jcc (by simp) hc8 p7 l7
+    rw [f7, v6] at p8
+    have hm8 : u8.mem = u5.mem := by rw [e8, e7, e6]
+    have hk8 : RegsKeep 0 s u8 := hk5.trans (k6.zero.trans fun r _ => by rw [g8, g7])
+    by_cases hc0 : eval σ c = 0
+    · have hz : decide ((eval σ c).toBitVec = 0) = true := by simp [hc0]
+      simp only [hz, ↓reduceIte] at p8
+      refine ⟨u8, s1.trans (s2.trans (s3.trans (s4.trans (s5.trans (s6.trans (s7.trans s8)))))),
+        hm8 ▸ hout5, Or.inl ⟨fun h => absurd hc0 h, l8, by rw [p8]; addr, hk8, ?_, hm8 ▸ hkeep5⟩⟩
+      simp only [runWhile, hc0, ne_eq, not_true_eq_false, ↓reduceIte]
+      exact hm8 ▸ henc5
+    · have hz : decide ((eval σ c).toBitVec = 0) = false := by
+        rw [decide_eq_false_iff_not, word_zero]; exact hc0
+      simp only [hz, Bool.false_eq_true, ↓reduceIte] at p8
+      have hdi8 : u8.regs.get .rdi = F.bb := (regs_rdi hk8).trans hdi
+      obtain ⟨t, st, ot, hr⟩ := hbody σ u8 (by rw [p8]; addr) l8 hdi8 (hm8 ▸ henc5)
+      have hpre := s1.trans (s2.trans (s3.trans (s4.trans (s5.trans (s6.trans (s7.trans
+        (s8.trans st)))))))
+      rcases hr with ⟨fb, mt, rt, kt, ent, kpt⟩ | ⟨nf, mt⟩
+      rotate_left
+      · exact ⟨t, hpre, (hm8 ▸ hout5).trans ot, Or.inr ⟨fun h => nf (h hc0).1, mt⟩⟩
+      have hc9 := CodeAt.right hc7.tail.tail
+      obtain ⟨u9, s9, l9, p9, g9, e9⟩ := r_back (b := top) (by addr) hc.canon hc9
+        (by rw [rt]; addr) mt
+      have hk9 : RegsKeep 0 s u9 := hk8.trans (kt.trans fun r _ => by rw [g9])
+      have hih := ih (run b σ) u9 (by omega) p9 l9 ((regs_rdi hk9).trans hdi)
+        (by rw [e9]; exact ent)
+        (by rw [e9, kpt _ (by omega) (by omega), hm8, hm5, rd64_write64_same])
+      refine SimR.congr (SimR.pre (hpre.trans s9) (by rw [e9]; exact (hm8 ▸ hout5).trans ot)
+        (by rw [e9]; exact (hm8 ▸ hkeep5).trans (kpt.mono (by omega))) hk9 hih)
+        ⟨fun h _ => ⟨fb, h⟩, fun h => (h hc0).2⟩ (by simp [runWhile, hc0])
+
+theorem simS_whl {c : Exp} {fuel : Nat} {b : Stmt} (hb : Correct F p b) :
+    Correct F p (.whl c fuel b) := by
+  intro depth code a rest h hc hd σ s hpc hl hdi henc
+  obtain ⟨hfuel, cc, cb, hcc, hcb, l1, l2, m1, m2, le, n1, n2, lt, lc, lb, hlb, hcode⟩ :=
+    compileS_whl h
+  have hd1 : F.L.hidden + 3 * (depth + 1) ≤ F.L.nslots := by
+    simp only [loopDepth] at hd; omega
+  have hdb : F.L.hidden + 3 * (depth + 1 + loopDepth b) ≤ F.L.nslots := by
+    simp only [loopDepth] at hd; omega
+  have hd0 : F.L.hidden + 3 * depth ≤ F.L.nslots := by omega
+  rw [hcode] at hc ⊢
+  simp only [List.append_assoc, List.cons_append, List.nil_append] at hc
+  obtain ⟨u1, s1, l1', p1, g1, e1⟩ := r_movRI hc hpc hl
+  obtain ⟨u2, s2, l2', p2, g2, e2⟩ := r_movMR hc.tail p1 l1' rfl
+  have hdi1 : u1.regs.get .rdi = F.bb := by rw [g1, Regs.get_set_ne _ _ _ _ (by decide), hdi]
+  have hm2 : u2.mem = s.mem.writeSize .q (F.slot (F.L.hidden + 3 * depth + 0))
+      (BitVec.ofNat 64 fuel) := by
+    rw [e2, hid_addr hdi1, g1, Regs.get_set_same, e1]
+  have hk2 : RegsKeep 0 s u2 := by
+    intro r hr
+    have n1' : GPR.rsi ≠ r := nclob_stk hr stk0 (Nat.le_refl 0)
+    rw [g2, g1, Regs.get_set_ne _ _ _ _ n1']
+  have hcw := hc.tail.tail
+  have hbody : SimOK F p (depth + 1) b cb
+      (a + BitVec.ofNat 64 l1 + BitVec.ofNat 64 l2 +
+        BitVec.ofNat 64 (m1 + m2 + le + n1 + n2 + lenL cc.toList + lt + lc)) := by
+    have := hb hcb (CodeAt.right hcw.tail.tail.tail.tail.tail).tail.tail hdb
+    have he : a + BitVec.ofNat 64 l1 + BitVec.ofNat 64 l2 +
+        BitVec.ofNat 64 (m1 + m2 + le + n1 + n2 + lenL cc.toList + lt + lc) =
+      a + BitVec.ofNat 64 l1 + BitVec.ofNat 64 l2 + BitVec.ofNat 64 m1 + BitVec.ofNat 64 m2 +
+        BitVec.ofNat 64 le + BitVec.ofNat 64 n1 + BitVec.ofNat 64 n2 +
+        BitVec.ofNat 64 (lenL cc.toList) + BitVec.ofNat 64 lt + BitVec.ofNat 64 lc := by addr
+    rw [he]
+    exact this
+  have hit := whl_iter hF hcc hd1 hcw hbody fuel σ u2 hfuel p2 l2' ((regs_rdi hk2).trans hdi)
+    (by rw [hm2]; exact Enc.hidden hF henc (by omega) (by omega) _)
+    (by rw [hm2, rd64_write64_same])
+  have hpre := SimR.pre (s1.trans s2)
+    (by rw [hm2]; exact Outside.write_slot hF (by omega) _)
+    (by rw [hm2]; exact Keep.write_slot hF hd0 (by omega) (Or.inr (by omega)) _) hk2 hit
+  have he : a + BitVec.ofNat 64 l1 + BitVec.ofNat 64 l2 +
+        BitVec.ofNat 64 (m1 + m2 + le + n1 + n2 + lenL cc.toList + lt + lc + lenL cb.toList +
+          lb) =
+      a + BitVec.ofNat 64 (lenL (
+        [⟨.mov .q (.reg .rsi) (.imm (BitVec.ofNat 64 fuel)), l1⟩,
+          ⟨.mov .q (.mem (hid F.L depth 0)) (.reg .rsi), l2⟩] ++
+        [⟨.mov .q (.reg .rsi) (.mem (hid F.L depth 0)), m1⟩,
+          ⟨.bin .test .q (.reg .rsi) (.reg .rsi), m2⟩] ++
+        [⟨.jcc .e (BitVec.ofNat 64 (n1 + n2 + lenL cc.toList + lt + lc + lenL cb.toList + lb)),
+          le⟩] ++
+        [⟨.bin .sub .q (.reg .rsi) (.imm 1), n1⟩, ⟨.mov .q (.mem (hid F.L depth 0)) (.reg .rsi), n2⟩] ++
+        cc.toList ++
+        [⟨.bin .test .q (.reg .rsi) (.reg .rsi), lt⟩,
+          ⟨.jcc .e (BitVec.ofNat 64 (lenL cb.toList + lb)), lc⟩] ++ cb.toList ++
+        [⟨.jmp (.rel (rel (-((m1 + m2 + le + n1 + n2 + lenL cc.toList + lt + lc + lenL cb.toList +
+          lb : Nat) : Int)))), lb⟩])) := by addr
+  rw [he] at hpre
+  exact hpre
+
 end X64.Proof
