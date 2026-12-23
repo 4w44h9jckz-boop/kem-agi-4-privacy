@@ -428,8 +428,8 @@ python3 spec/kem/rust/record.py <vector root> [--qemu=<qemu-aarch64>]
 It takes 5.1 to 7.5 times libcrux's time for ML-KEM and 2.3 to 2.9 times for X-Wing
 (`bench/results/2026-12-23-kem-ct-rust.json`). The wallet's tests compare it with SymCrypt's
 ML-KEM-1024 and with Jazzline's and libcrux-kem's X-Wing, and `wallet/src/bin/kemdiff.rs` with
-Go, BoringSSL and noble-post-quantum (`bench/results/2026-12-16-wallet-cargo-test.json` and
-`2026-12-16-kem-differential.json`, at `c3eeb13`).
+Go, BoringSSL and noble-post-quantum (`bench/results/2026-12-23-wallet-cargo-test.json`, at
+`4e71682`, and `2026-12-23-kem-differential.json`, at `e49eff1`).
 
 ## Taint tracking and timing with crypto-notes' tools
 
