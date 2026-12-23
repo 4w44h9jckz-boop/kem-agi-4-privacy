@@ -1,4 +1,5 @@
-# The x86-64 back end of spec/kem (PLAN 13.5). The model is fetched by fetch.py into .deps/.
+# The x86-64 back end of spec/kem (PLAN 13.5). The models are fetched by fetch.py and fetch_isa.py
+# into .deps/.
 name = "x64"
 version = "0.1.0"
 defaultTargets = ["X64"]
@@ -10,6 +11,10 @@ relaxedAutoImplicit = false
 [[require]]
 name = "x86lean"
 path = ".deps/x86lean"
+
+[[require]]
+name = "isa"
+path = ".deps/crypto-notes/notes/000015-processor-model/lean"
 
 [[require]]
 name = "kem"
