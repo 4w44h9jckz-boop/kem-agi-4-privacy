@@ -113,9 +113,10 @@ vectors, and the suite, libcrux and Jazzline's code each pass both (`tests/xwing
 vectors extracted by `scripts/xwing_draft_vectors.py`).
 
 The conformance vectors in `erc/assets/vectors/` come from `cargo run --release --bin vectors` at
-`1f12ffc`, and `tests/vectors.rs` recomputes them. Regenerated at `2d0b411` and at `24934bc`, they changed only
-in their `commit` field (`2026-12-16-vectors-regenerated.json`, `2026-12-22-vectors-regenerated.json`), so
-they stay as generated at `1f12ffc`.
+`1f12ffc`, and `tests/vectors.rs` recomputes them. Regenerated at `2d0b411`, `24934bc` and
+`4e71682`, they changed only in their `commit` field (`2026-12-16-vectors-regenerated.json`,
+`2026-12-22-vectors-regenerated.json`, `2026-12-23-vectors-regenerated.json`), so they stay as
+generated at `1f12ffc`.
 
 ## Run
 
@@ -167,6 +168,7 @@ for the `2026-12-11-*` records and
 
 | Record | Commit | What |
 |---|---|---|
+| `2026-12-23-wallet-cargo-test.json`, `2026-12-23-vectors-regenerated.json`, `2026-12-23-differential-trace.json`, `2026-12-23-wallet-scenarios.json`, `2026-12-23-erc-behaviour-tests.json`, `2026-12-23-e2e.json` | `4e71682` | `cargo test --release`, the vectors, the crate against Lean's trace, scenarios 1 to 8, the behavior tests and the end-to-end run again, after PLAN 16.4 and 16.15: 61 tests pass, those of the scan on prepared viewing keys and of note 000003's library among them, the vectors change only in their `commit` field, the traces are equal, and the same checks pass |
 | `2026-12-23-kem-differential.json`, `2026-12-23-wallet-suites.json` | `e49eff1` | the differential test and the suites' costs again, at the merge of PLAN 16.6: no mismatch, also for decapsulation on prepared keys (PLAN 16.4) and for note 000003's library in process (PLAN 16.15), no failure in 10,000 correctness cases per suite, and the scan also timed on prepared viewing keys |
 | `2026-12-22-kem-differential.json`, `2026-12-22-wallet-suites.json`, `2026-12-22-wallet-cargo-test.json`, `2026-12-22-vectors-regenerated.json` | `24934bc` | the differential test, the suites' costs, `cargo test --release` and the vectors again, after PLAN 16.1 and 16.2 changed `kem-ct`: no mismatch, no failure in 10,000 correctness cases per suite, the same 50 tests pass, and the vectors change only in their `commit` field |
 | `2026-12-21-wallet-scenarios.json`, `2026-12-21-erc-behaviour-tests.json`, `2026-12-21-e2e.json` | `4a307a8` | scenarios 1 to 8, the behavior tests and the end-to-end run again, after the delivery descriptor drafts' follow-up; the same checks pass, and test D's crafted announcements, whose 2-byte sealed note is shorter than the AEAD's tag, read as invalid under the profile, as the test now expects |
@@ -621,21 +623,21 @@ keys and ciphertexts.
 
 `cargo run --release --bin e2e` takes one receiver through every step on one chain and one wallet
 state, with the Railgun legs (`railgun/e2e-leg.mjs`) on the same chain.
-`bench/results/2026-12-21-e2e.json` (`4a307a8`, clean worktree) records all 19 checks passing, in 44
-seconds (51 in `2026-12-17-e2e.json`, at `b69026e`, and 48 in `2026-12-16-e2e-2.json`, at
-`a2b30ea`). Railgun's sender pays from the suite list the receiver delivers off chain, after
-checking it against the 31-byte commitment in the receiver's address (`railgun/README.md`, scenario
-7); `2026-11-30-e2e-4.json` at `ced7eea` ran before that, and `2026-12-01-e2e.json` at `4decb07` was
-the first run with it.
+`bench/results/2026-12-23-e2e.json` (`4e71682`, clean worktree) records all 19 checks passing, in 63
+seconds (44 in `2026-12-21-e2e.json`, at `4a307a8`, 51 in `2026-12-17-e2e.json`, at `b69026e`, and
+48 in `2026-12-16-e2e-2.json`, at `a2b30ea`). Railgun's sender pays from the suite list the
+receiver delivers off chain, after checking it against the 31-byte commitment in the receiver's
+address (`railgun/README.md`, scenario 7); `2026-11-30-e2e-4.json` at `ced7eea` ran before that,
+and `2026-12-01-e2e.json` at `4decb07` was the first run with it.
 
 | Step | What happened |
 |---|---|
-| prepare | the receiver's frame account registered X-Wing then ML-KEM-1024 in one frame transaction (10,178,714 gas), and Railgun was deployed with a receiver holding its experimental `0xf1` and `0xf2` |
+| prepare | the receiver's frame account registered X-Wing then ML-KEM-1024 in one frame transaction (10,178,666 gas), and Railgun was deployed with a receiver holding its experimental `0xf1` and `0xf2` |
 | pay | payments under X-Wing in the SAP, and under Railgun ECDH + ML-KEM-768 in Railgun, were scanned and spent |
 | detect | the X-Wing canary was claimed, and all three watching wallets saw it from the chain alone |
 | decide | each wallet denied X-Wing; no transaction was sent and no admin key exists |
 | switch | the next payments used ML-KEM-1024 in the SAP and FrodoKEM-640 in Railgun, with no receiver transaction and no contract change |
-| migrate | one frame transaction (935,239 gas) rotated the account's key and replaced its entry, and a forged write signed by the old key was refused |
+| migrate | one frame transaction (935,210 gas) rotated the account's key and replaced its entry, and a forged write signed by the old key was refused |
 | retire | the old X-Wing payment is still found, marked public, and nothing new arrives under X-Wing; no code was deployed after prepare |
 
 ### The ERC's behavior tests
@@ -643,8 +645,8 @@ the first run with it.
 The ERC's Test Cases list nine behavior tests. Scenarios 2, 3 and 4 are the first three, and
 `erc_behaviours` runs the other six, A to F, on a local chain with X-Wing and ML-KEM-1024 as the
 receivers' suites. All 41 checks pass (`2026-12-16-erc-behaviour-tests-2.json`, at `96aa4ea`,
-`2026-12-17-erc-behaviour-tests.json`, at `b69026e`, and `2026-12-21-erc-behaviour-tests.json`, at
-`4a307a8`).
+`2026-12-17-erc-behaviour-tests.json`, at `b69026e`, `2026-12-21-erc-behaviour-tests.json`, at
+`4a307a8`, and `2026-12-23-erc-behaviour-tests.json`, at `4e71682`).
 The 27 checks of `2026-12-16-erc-behaviour-tests.json` (`c3eeb13`) ran before E's WOTS+ run.
 
 - A, an entry changed after an ECDSA-break notice without surviving authentication: each forged

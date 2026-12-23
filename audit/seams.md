@@ -190,7 +190,7 @@ What crosses: `spec/lean/PQSAP.lean` and `spec/lean/Lists.lean` model the protoc
 
 Bridged by: the structure mirrors the model by hand (`wallet/README.md`, "How it mirrors the
 specification"); `wallet/scripts/differential.py` runs both on the same inputs and compares their
-traces, on the toy suites only (`2026-12-16-differential-trace.json`, at `c3eeb13`).
+traces, on the toy suites only (`2026-12-23-differential-trace.json`, at `4e71682`).
 
 Check by hand: the byte encodings, which the model does not have (lengths, the meta-address, the
 envelope, the announcement), and whether the differential trace's inputs changed since its

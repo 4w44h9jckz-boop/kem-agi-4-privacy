@@ -102,8 +102,8 @@ without a key allowed 10 requests and then asked to wait about 23 minutes; a run
 
 ## Results
 
-Record `bench/results/2026-12-22-checklist.json`, at `7438d0e`, 999 seconds on one machine that
-was not idle, of which 863 are the mutation tests. The adapters' results are those of the runs of
+Record `bench/results/2026-12-23-checklist.json`, at `4e71682`, 988 seconds on one machine, of
+which 872 are the mutation tests. The adapters' results are those of the runs of
 2026-12-17 (`2026-12-17-checklist-2.json`, at `b69026e`, and `2026-12-17-checklist.json`, at
 `53b0d63`), which read the descriptors in the draft's earlier format:
 
@@ -372,7 +372,7 @@ The 30 claims of ten KEM descriptors and two profiles name 66 declarations, and 
 `2026-12-23-lean-spec-check.json` (at `e49eff1`, for `spec/lean` and `spec/vcvio`) and
 `2026-12-23-kem-ct-families.json` (at `e49eff1`, for `spec/kem`) show all 66 on Lean's standard
 axioms, including the three `spec/kem` declarations (`mlkem_refines`, `xwing_refines`,
-`mlkem_inputChecks`). The kit's own record (`2026-12-22-checklist.json`) reports all 66
+`mlkem_inputChecks`). The kit's own record (`2026-12-23-checklist.json`) reports all 66
 recorded. The SAP unlinkability claims sit on `wallet.json`, since they are about the protocol
 and not one KEM.
 

@@ -504,14 +504,16 @@ The costs of agility:
 - a visible suite id narrows the receivers a payment could be for to those who accept its suite,
   and makes a rare suite stand out. The ciphertext length shows the suite too. In our companion
   repository we measured a form with no id, the ciphertext padded to 1,568 bytes, and a scanner
-  that tries each suite it lists (record `2026-12-16-hidden-suite.json`): an entry grows from
+  that tries each suite it lists (record `2026-12-23-hidden-suite.json`): an entry grows from
   1,414 bytes on average to 1,637, and a wallet listing X-Wing and ML-KEM-1024 scans an entry that
-  is not its own in 1,147 microseconds instead of 584. Of 20,000 payments none was missed or found
-  under the wrong suite. However, the padded bytes still show the suite. X-Wing's ciphertext ends
-  with an X25519 u-coordinate, whose top bit is always 0, and ML-KEM-1024's compressed values are
-  not uniform bytes; two simple tests labeled 10,025 of 10,052 ML-KEM-1024 fields correctly and
-  179 of 9,948 X-Wing fields wrongly. Hiding the suite also needs ciphertexts that look alike as
-  bytes, which neither suite's encoding gives
+  is not its own in 773 microseconds, against 412 for today's form, both through a scanner that
+  decapsulates on the encoded keys. The wallet's own scan, on viewing keys it prepared once, reads
+  today's form in 149 microseconds. Of 20,000 payments none was missed or found under the wrong suite. However,
+  the padded bytes still show the suite. X-Wing's ciphertext ends with an X25519 u-coordinate,
+  whose top bit is always 0, and ML-KEM-1024's compressed values are not uniform bytes; two simple
+  tests labeled 9,945 of 9,984 ML-KEM-1024 fields correctly and 151 of 10,016 X-Wing fields
+  wrongly. Hiding the suite also needs ciphertexts that look alike as bytes, which neither
+  suite's encoding gives
 - a contract that commits only to the envelope's hash cannot hold a malicious payer to a usable
   note. A protocol that needs that, such as an escrow, still has to prove the encryption
 - every suite is one more constant-time decapsulation for a wallet to get right
@@ -818,10 +820,10 @@ canary is claimed.
 
 All 19 checks passed in 52 seconds (record `2026-12-01-e2e.json`, at `4decb07`), and passed again
 at `c3eeb13`, with the wallet on `kem-ct` (record `2026-12-16-e2e.json`), and at `a2b30ea`, after
-the WOTS+ validator was added (record `2026-12-16-e2e-2.json`), and at `b69026e` and `4a307a8`,
-listing the bytes it sends under its delivery profiles (records `2026-12-17-e2e.json` and
-`2026-12-21-e2e.json`). The run does not show a real break, how long any step takes in practice, or
-more than one receiver.
+the WOTS+ validator was added (record `2026-12-16-e2e-2.json`), and at `b69026e`, `4a307a8` and
+`4e71682`, listing the bytes it sends under its delivery profiles (records `2026-12-17-e2e.json`,
+`2026-12-21-e2e.json` and `2026-12-23-e2e.json`). The run does not show a real break, how long
+any step takes in practice, or more than one receiver.
 
 ### 10.2 Railgun, with the post-quantum ciphertext in the memo
 
@@ -939,9 +941,10 @@ The companion wallet also runs eight scenarios (record `2026-11-30-wallet-scenar
 
 All eight pass again at `c3eeb13`, on `kem-ct`, with the same 255,862 gas for scenario 1 (record
 `2026-12-16-wallet-scenarios.json`), at `a2b30ea` (record `2026-12-16-wallet-scenarios-2.json`),
-at `b69026e` (record `2026-12-17-wallet-scenarios.json`) and at `4a307a8` (record
-`2026-12-21-wallet-scenarios.json`). Scenario 1's payment took 255,886, 255,862 and 255,922 gas in
-those three runs, since its gas moves by a few tens with the zero bytes of the run's random keys.
+at `b69026e` (record `2026-12-17-wallet-scenarios.json`), at `4a307a8` (record
+`2026-12-21-wallet-scenarios.json`) and at `4e71682` (record `2026-12-23-wallet-scenarios.json`).
+Scenario 1's payment took 255,886, 255,862, 255,922 and 255,838 gas in those four runs, since its
+gas moves by a few tens with the zero bytes of the run's random keys.
 
 ## 11. Day 0 for a KEM
 
@@ -1103,7 +1106,8 @@ Change the format once:
    (Sections 6.2 and 11). In behavior test E the account rotates to WOTS+ one-time keys over
    keccak256 in the transaction that deploys it and writes its entry (records
    `2026-12-16-erc-behaviour-tests-2.json`, at `96aa4ea`, `2026-12-17-erc-behaviour-tests.json`,
-   at `b69026e`, and `2026-12-21-erc-behaviour-tests.json`, at `4a307a8`)
+   at `b69026e`, `2026-12-21-erc-behaviour-tests.json`, at `4a307a8`, and
+   `2026-12-23-erc-behaviour-tests.json`, at `4e71682`)
 
 Ship:
 
@@ -1145,8 +1149,8 @@ its adapter's checks; its declaration leaves step 11 open, since the drill's com
 of IND-CCA or anonymity and FrodoKEM-640 has no seeded inputs or second implementation there, and
 its adapter has no registry or canary operations, so step 7 is declared not applicable and step 12
 open (records `2026-12-17-checklist.json`, at `53b0d63`, `2026-12-17-checklist-2.json`, at
-`b69026e`, `2026-12-21-checklist.json`, at `31fd9a8`, and `2026-12-22-checklist.json`, at
-`7438d0e`, with the same adapter results).
+`b69026e`, `2026-12-21-checklist.json`, at `31fd9a8`, `2026-12-22-checklist.json`, at
+`7438d0e`, and `2026-12-23-checklist.json`, at `4e71682`, with the same adapter results).
 
 The kit's descriptors follow a second draft in our companion repository,
 `erc/erc-delivery-descriptor.md`, which puts what a sender needs to deliver a ciphertext to a
@@ -1254,6 +1258,7 @@ it ran at, the command and its inputs, and none is overwritten by a later run.
 | `2026-12-21-wallet-cargo-test.json` | `9144a57` | the wallet's 50 crate tests again |
 | `2026-12-22-kem-differential.json`, `2026-12-22-wallet-suites.json`, `2026-12-22-wallet-cargo-test.json`, `2026-12-22-vectors-regenerated.json`, `2026-12-22-hidden-suite.json` | `24934bc` | the differential test, the suites' costs, the crate tests, the vectors and the hidden-suite measurement again, after PLAN 16.1 and 16.2 changed `kem-ct`: no mismatch, no failure, the same 50 tests, only the vectors' `commit` field changed, and every hidden-suite payment found by its receiver alone |
 | `2026-12-23-kem-differential.json`, `2026-12-23-wallet-suites.json` | `e49eff1` | the differential test and the suites' costs again, at the merge of PLAN 16.6: no mismatch, also decapsulating on prepared keys, no failure in 10,000 correctness cases per suite, and the scan also timed on prepared viewing keys |
+| `2026-12-23-wallet-cargo-test.json`, `2026-12-23-vectors-regenerated.json`, `2026-12-23-differential-trace.json`, `2026-12-23-erc-behaviour-tests.json`, `2026-12-23-wallet-scenarios.json`, `2026-12-23-e2e.json`, `2026-12-23-checklist.json`, `2026-12-23-hidden-suite.json` | `4e71682` | the crate tests, the vectors, the trace against Lean, the behavior tests, the scenarios, dry run 1, the checklist kit and the hidden-suite measurement again, after PLAN 16.4 and 16.15 changed the wallet: all 61 crate tests pass, the scan on prepared viewing keys among them, only the vectors' `commit` field changed, the traces are equal, the same checks pass with the same adapter results, and every hidden-suite payment is found by its receiver alone, with the wallet's own scan now on prepared viewing keys |
 
 The draft standard is `erc/erc-agile-kem-suites.md` in the same repository, the delivery descriptor
 draft is `erc/erc-delivery-descriptor.md`, and copies of ERC-5564, ERC-6538 and ERC-8441 (CC0) are

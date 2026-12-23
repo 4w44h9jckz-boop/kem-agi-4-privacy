@@ -458,7 +458,7 @@ sap a kc=0 ec=0 ssk=11 ct=0 tag=0 stealth=11 scan=true key=11 wrong=true
 `wallet/src/toy.rs` ports the toys to Rust and runs them through the crate's generic SAP and pool
 code. `wallet/tests/differential.rs` compares the lines with Lean's recorded output
 (`wallet/tests/fixtures/lean_trace.txt`), and `wallet/scripts/differential.py` reruns both. Its
-latest record, `bench/results/2026-12-16-differential-trace.json` at `c3eeb13`, has 364 lines
+latest record, `bench/results/2026-12-23-differential-trace.json` at `4e71682`, has 364 lines
 from each and none different. Note that a match shows the crate computes what the specification
 computes on those inputs, and proves nothing about the Rust code. The `wrong=` column, a scan with a
 wrong key, is `true` on 57 lines because the toys are insecure: with `ec = 0`, the wrong key
