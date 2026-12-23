@@ -204,6 +204,12 @@ decapsulation key runs once per key, in `prepare`, as Section 7.3 allows. ML-KEM
 `decaps_prepared` runs 0.80 million instructions per call against 2.75 million for `decaps`, and
 X-Wing's 3.35 million against 10.08 million (`bench/results/2026-12-22-kem-ct-profile-3.json`,
 `rust/README.md`, "Prepared keys").
+`XWing.combineProg` (`KemImpl/XWingCombine.lean`) is X-Wing's X25519 half and combiner alone,
+for a receiver that decapsulates ML-KEM-768 with other code: it takes the key's X25519 keys, the
+ML-KEM-768 shared secret and the ciphertext. `xwing_combine_ct` proves it constant time with the
+ciphertext public, and the crate prints it as `combine_prepared`. That it returns what
+`decapsPreparedProg` returns given the ML-KEM-768 secret of the same key is not proved; the
+crate's tests compare the two.
 
 Of the input checks, `ekCheckProg p` reads an encapsulation key of `384k + 32` bytes and
 `dkCheckProg p` a decapsulation key of `768k + 96` bytes; each sets the variable `Mok`. A

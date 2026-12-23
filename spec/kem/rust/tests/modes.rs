@@ -166,6 +166,10 @@ fn xwing_keeps_modes() {
     run("prepare", &mut || drop(x::prepare(&sk)));
     run("decaps_prepared", &mut || assert_eq!(x::decaps_prepared(&key, &ct).unwrap(), ss));
     run("decaps_prepared, a short ciphertext", &mut || assert!(x::decaps_prepared(&key, &ct[1..]).is_err()));
+    let ss_m = key.with_mlkem768_dk(|dk| mlkem768::decaps(dk, &ct[..mlkem768::CT_LEN]).unwrap());
+    run("with_mlkem768_dk", &mut || assert_eq!(key.with_mlkem768_dk(|dk| dk.len()), mlkem768::DK_LEN));
+    run("combine_prepared", &mut || assert_eq!(x::combine_prepared(&key, &ct, &ss_m).unwrap(), ss));
+    run("combine_prepared, a short ciphertext", &mut || assert!(x::combine_prepared(&key, &ct[1..], &ss_m).is_err()));
     drop(run);
     println!("PASS modes: xwing keeps {}: {calls} calls, {n} checks", mode::NAME);
 }

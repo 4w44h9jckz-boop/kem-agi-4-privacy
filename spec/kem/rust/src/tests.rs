@@ -113,6 +113,7 @@ fn run(c: &Case) -> (Vec<Vec<u64>>, Option<u64>) {
         ("X-Wing", "decaps") => call!(gen::xwing::decaps, 3),
         ("X-Wing", "prepare") => call!(gen::xwing::prepare, 6),
         ("X-Wing", "decaps_prepared") => call!(gen::xwing::decaps_prepared, 7),
+        ("X-Wing", "combine") => call!(gen::xwing::combine, 5),
         ("SampleNTT", "gen_matrix_5") => call!(gen::sample::gen_matrix_5, 2),
         ("SampleNTT", "gen_matrix_1") => call!(gen::sample::gen_matrix_1, 2),
         (s, f) => panic!("no function for {s} {f}"),
@@ -123,7 +124,7 @@ fn run(c: &Case) -> (Vec<Vec<u64>>, Option<u64>) {
 #[test]
 fn interpreter_agreement() {
     let cs = cases();
-    assert_eq!(cs.len(), 42);
+    assert_eq!(cs.len(), 44);
     for c in &cs {
         let (outs, ret) = run(c);
         for ((name, want), got) in c.outs.iter().zip(&outs) {

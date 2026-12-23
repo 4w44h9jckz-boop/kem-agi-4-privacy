@@ -122,6 +122,14 @@ macro_rules! all {
             def(&k);
             assert!(k == want);
         }
+        // combine_prepared on the undefined prepared key, with ML-KEM-768's secret undefined
+        for (c, want) in [(ct, ss), (bad, ss_bad)] {
+            let ss_m = xwing::prepare(&sk).with_mlkem768_dk(|dk| $r::mlkem768::decaps(dk, &c[..1088]).unwrap());
+            undef(&ss_m);
+            let k = xwing::combine_prepared(&p5, &c, &ss_m).unwrap();
+            def(&k);
+            assert!(k == want);
+        }
         println!("xwing{}", $done);
     }};
 }

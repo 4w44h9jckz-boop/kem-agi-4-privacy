@@ -86,6 +86,9 @@ fn xwing_plain() {
         let (psk, ppsk) = (xwing::prepare(&sk), plain::xwing::prepare(&sk));
         assert_eq!(plain::xwing::decaps_prepared(&ppsk, &ct).unwrap(), ss);
         assert_eq!(plain::xwing::decaps_prepared(&ppsk, &bad).unwrap(), xwing::decaps_prepared(&psk, &bad).unwrap());
+        let ss_m = psk.with_mlkem768_dk(|dk| mlkem768::decaps(dk, &bad[..mlkem768::CT_LEN]).unwrap());
+        assert_eq!(ppsk.with_mlkem768_dk(|dk| *dk), psk.with_mlkem768_dk(|dk| *dk));
+        assert_eq!(plain::xwing::combine_prepared(&ppsk, &bad, &ss_m).unwrap(), xwing::combine_prepared(&psk, &bad, &ss_m).unwrap());
         let mut pk2 = pk;
         set_coeff(&mut pk2, r.gen_range(0..256), r.gen_range(3329..4096));
         assert!(plain::xwing::check_encapsulation_key(&pk2).is_err());

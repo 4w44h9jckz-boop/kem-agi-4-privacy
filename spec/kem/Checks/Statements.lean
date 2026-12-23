@@ -1985,6 +1985,13 @@ info: KemImpl.XWing.xwing_keygen_ct : ∀ (σ₁ σ₂ : CT.State),
 #guard_msgs (whitespace := lax) in
 #check @KemImpl.XWing.xwing_keygen_ct
 
+-- KemImpl.XWingCombine
+/--
+info: KemImpl.XWing.xwing_combine_ct : CT.ConstantTime CT.LeakModel.std KemImpl.XWing.combinePolicy KemImpl.XWing.combineProg
+-/
+#guard_msgs (whitespace := lax) in
+#check @KemImpl.XWing.xwing_combine_ct
+
 -- KemImpl.XWingPrepared
 /--
 info: KemImpl.XWing.xwing_decaps_prepared_ct : CT.ConstantTime CT.LeakModel.std KemImpl.XWing.decapsPreparedPolicy

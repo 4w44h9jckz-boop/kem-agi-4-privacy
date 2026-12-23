@@ -1,12 +1,13 @@
 import CT.EmitRust
 import KemImpl.MLKEMPrepared
 import KemImpl.XWingPrepared
+import KemImpl.XWingCombine
 
 /-!
 Write the generated files of the Rust crate in `spec/kem/rust`: one module per scheme with the
 programs of `KemImpl.MLKEM` (ML-KEM-512, ML-KEM-768 and ML-KEM-1024) and `KemImpl.XWing`, and
-their prepared-key programs (`KemImpl.MLKEMPrepared`, `KemImpl.XWingPrepared`), printed by
-`CT.EmitRust`, a test-only module with SampleNTT on its own, and the inputs and outputs of the
+their prepared-key programs (`KemImpl.MLKEMPrepared`, `KemImpl.XWingPrepared`), X-Wing's X25519
+half and combiner (`KemImpl.XWingCombine`), printed by `CT.EmitRust`, a test-only module with SampleNTT on its own, and the inputs and outputs of the
 Lean interpreter on fixed inputs, which the crate's tests compare against. The prepared-key
 functions come after the others in each module, so adding them left the others as they were.
 
@@ -98,6 +99,12 @@ def mlkem (p : KemSpec.MLKEM.Params) (seed : Nat) : IO (String × List String) :
       "\n" ++ pr ++ "\n" ++ dp,
     [l1, l2, l3, l4, l5, l6, l7, l8, l9, l10, l11].map (s!"{p.name} " ++ ·))
 
+/-- ML-KEM-768's shared secret of `ct` (1088 bytes) under `dk` and the `ek` it holds, from the
+interpreter: `combine`'s input `WssM`. -/
+def mlkem768Ss (dk ek ct : Array Word) : Array Word :=
+  (run (KemImpl.MLKEM.decapsProg KemSpec.MLKEM.mlkem768)
+    (State.ofInputs [] [("dk", dk), ("ek", ek), ("ct", ct)])).take "ss" 32
+
 def xwing (seed : Nat) : IO (String × List String) := do
   let sk := bytes seed 32
   let (kg, l1, o) ← gen "keygen" KemImpl.XWing.keyGenProg [("sk", sk)] [("pk", 1216)]
@@ -114,8 +121,15 @@ def xwing (seed : Nat) : IO (String × List String) := do
     [("ss", 32)]
   let (_, l7, _) ← gen "decaps_prepared" KemImpl.XWing.decapsPreparedProg (key ++ [("ct", bad)])
     [("ss", 32)]
-  return (EmitRust.prelude ++ "\n" ++ kg ++ "\n" ++ en ++ "\n" ++ de ++ "\n" ++ pr ++ "\n" ++ dp,
-    [l1, l2, l3, l4, l5, l6, l7].map ("X-Wing " ++ ·))
+  -- `combine` on the prepared key's X25519 arrays, with `WssM` the ML-KEM-768 shared secret of the
+  -- ciphertext's first 1088 bytes under the prepared key, so its outputs are `decaps_prepared`'s
+  let comb (c : Array Word) := [("WskX", o[2]!), ("WpkXs", o[3]!),
+    ("WssM", mlkem768Ss o[1]! o[0]! (c.extract 0 1088)), ("ct", c)]
+  let (cb, l8, _) ← gen "combine" KemImpl.XWing.combineProg (comb ct) [("ss", 32)]
+  let (_, l9, _) ← gen "combine" KemImpl.XWing.combineProg (comb bad) [("ss", 32)]
+  return (EmitRust.prelude ++ "\n" ++ kg ++ "\n" ++ en ++ "\n" ++ de ++ "\n" ++ pr ++ "\n" ++ dp ++
+      "\n" ++ cb,
+    [l1, l2, l3, l4, l5, l6, l7, l8, l9].map ("X-Wing " ++ ·))
 
 /-- SampleNTT on its own, for ML-KEM-768's `k = 3`, with the usual 5 blocks and with 1 block,
 which takes the rare branch on every entry (`KemImpl/MLKEM/Sample.lean`). -/

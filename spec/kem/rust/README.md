@@ -70,9 +70,10 @@ lengths and `dk`'s hash first; a ciphertext that does not re-encrypt gives the i
 key), `prepare(dk)` and `decaps_prepared(&key, c)` ("Prepared keys"). `xwing`:
 `public_key(seed)`, `check_encapsulation_key` (FIPS 203's modulus check on the ML-KEM part, which
 draft-06 section 4 requires), `encaps_derand(pk, eseed)` (checks `pk` first), `decaps(seed, ct)`,
-`prepare(seed)` and `decaps_prepared(&key, ct)`. X-Wing's checks stop there, as draft-06's do: a
-low-order X25519 key or ciphertext is not refused, and the wallet's suite refuses both around the
-crate.
+`prepare(seed)` and `decaps_prepared(&key, ct)`, and for a caller that decapsulates the
+ML-KEM-768 part with other code, `PreparedKey::with_mlkem768_dk` and `combine_prepared(&key, ct,
+ss_m)` ("Prepared keys"). X-Wing's checks stop there, as draft-06's do: a low-order X25519 key or
+ciphertext is not refused, and the wallet's suite refuses both around the crate.
 
 The randomness is an argument; the caller draws it from a cryptographic generator.
 
@@ -285,6 +286,20 @@ lengths included; for X-Wing against the crate's `decaps`, which the round compa
 libcrux-kem), and memcheck runs `prepare` on an undefined key and `decaps_prepared` with every
 byte of the prepared key undefined, `ek` and `Â` included.
 
+An X-Wing receiver may decapsulate the ML-KEM-768 part with other code, as the wallet's fastpq
+backend does (`wallet/README.md`). `PreparedKey::with_mlkem768_dk(f)` gives `f` the key's
+ML-KEM-768 decapsulation key, in FIPS 203's encoding, in a buffer that is overwritten when `f`
+returns; a copy that `f` makes is the caller's to overwrite. `combine_prepared(&key, ct, ss_m)`
+takes the ML-KEM-768 shared secret `ss_m` of the ciphertext's first 1,088 bytes, runs X25519 on
+the last 32 with the key's X25519 secret, and returns draft-06's combiner of the two. Its Lean
+program is `KemImpl.XWing.combineProg` (`KemImpl/XWingCombine.lean`), and `xwing_combine_ct`
+proves it constant time with the ciphertext public and `ss_m` and the key's X25519 keys secret.
+That `combine_prepared` with the right `ss_m` returns what `decaps_prepared` returns is not
+proved; the interpreter cases include it on a ciphertext and a changed one, `tests/vectors.rs`
+checks it on draft-06's vectors with the crate's ML-KEM-768, and `tests/differential.rs` on
+every round with libcrux-ml-kem's, where it also checks that `with_mlkem768_dk` gives the key
+libcrux-kem expands from the seed. memcheck runs it with the key and `ss_m` undefined.
+
 Instructions per call, in millions (`bench/results/2026-12-22-kem-ct-profile-3.json`, commit
 `8ac068f`, callgrind as in "Where the time goes"):
 
@@ -314,7 +329,7 @@ cores").
 python3 spec/kem/rust/record.py <vector root> [--qemu=<qemu-aarch64>]
 ```
 
-- `cargo test --release`: the printed functions against the Lean interpreter's outputs on 42
+- `cargo test --release`: the printed functions against the Lean interpreter's outputs on 44
   cases (`tests/data/interpreter.txt`), the sampler's rare branch, the guard of the processor
   modes (`src/tests.rs`, `tests/modes.rs`, "Processor modes"), the caller's rules on stored and
   degenerate keys (`tests/caller.rs`, "The caller's rules"), and with `KEM_VECTORS` set,
