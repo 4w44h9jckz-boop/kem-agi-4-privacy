@@ -2205,7 +2205,11 @@ hidden form and its control decapsulate from the encoded key; hidden over the co
 1.88 (`2026-12-23-hidden-suite.json`), as before (1.71 to 1.97 at 24934bc). Open: the hidden form
 on prepared keys. Under qemu the crate's ML-KEM-1024 encapsulation took 1,720.4 us against 707.4
 for its key generation (`2026-12-23-a64-qemu.json`), which sets the low end of the emitted code's
-ratio (1.84); one run, so it may be noise. Next: the docs of the eight re-run records.
+ratio (1.84); one run, so it may be noise. Their docs merged at 92a31f4 and 3b782dd: every doc
+that gave the hidden form's cost against today's form now compares it with the control on the same
+code, and says the wallet's own scan is faster still on its prepared keys. Left as they were: the
+mainnet monitor (2026-12-17, not re-run at the owner's request), and the ERC drafts' and
+`checklist/descriptors/`' record citations, which change only with the owner's approval.
 
 Status (2026-12-22): 16.1, 16.2 and 16.8 done, and 16.9 in `kem-ct`, merged at 24934bc with the
 records and docs. Next by expected gain: 16.3,
