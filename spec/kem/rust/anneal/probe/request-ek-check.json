@@ -8,6 +8,7 @@
     "source_files": [
       "ct.rs",
       "gen/mlkem1024.rs",
+      "gen/mlkem512.rs",
       "gen/mlkem768.rs",
       "gen/mod.rs",
       "gen/sample.rs",
