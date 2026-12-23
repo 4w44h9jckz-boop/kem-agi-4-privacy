@@ -86,8 +86,9 @@ Which are parallel only inside one instance, and need vector loads of neighborin
 - the butterflies of one NTT layer, 128 independent ones, which is what libcrux vectorizes
 - the slot updates of one compaction round: slot `s` reads `s` and `s + 2^r` and writes `s`, in
   ascending order, so the updates of a round read only old cells and do not depend on each other
-- the 256 limb products of an X25519 field multiplication (16 limbs of 16 bits,
-  `KemImpl/X25519/Field.lean`)
+- the limb products of an X25519 field multiplication: 256 with the 16 limbs of 16 bits this
+  note was written against, 25 with the 5 limbs of 51 bits of PLAN 16.3
+  (`KemImpl/X25519/Field.lean`), whose high halves come from `mulhi`, which has no vector form
 
 Which are not parallel: G, H and J, each one sponge whose Keccak-f calls follow each other; the
 255 steps of the X25519 ladder; the rare branch of SampleNTT, which declassifies and loops on its
@@ -519,8 +520,8 @@ AVX-512; and batching X25519, until PLAN 16.3 has chosen the field representatio
 - PLAN 16.3: X25519 is half to two thirds of X-Wing. Five limbs of 51 bits need `mulhi`, which has
   no vector form; ten limbs of 25.5 bits fit `vpmuludq` and `UMULL`. libcrux-kem 0.0.11 reaches
   X25519 through libcrux-curve25519 0.0.10 and libcrux-hacl-rs 0.0.7's `curve25519_51` module,
-  which by its name is 5 limbs of 51 bits; its code was not read (unverified). If 16.3 picks five
-  limbs, batching X25519 needs a second representation and its proofs
+  which by its name is 5 limbs of 51 bits; its code was not read (unverified). 16.3 picked five
+  limbs, so batching X25519 needs a second representation and its proofs
 - the recipient-key property rules out libcrux's sampler and any compaction whose addresses follow
   the accepted candidates; option B's compaction inside one entry must keep its addresses fixed
 - the kernel's time: n copies multiply the text `check` evaluates; stage 2 bounds it

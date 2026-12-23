@@ -149,10 +149,11 @@ Instructions per call, in millions (`bench/results/2026-12-22-kem-ct-profile-3.j
 The "without barriers" column is the same ratio for the build without barriers. For one
 ciphertext, `prepare` and `decaps_prepared` together take 1.005 to 1.019 times the instructions
 of `decaps`, so a prepared key saves from the second ciphertext on. What is left of ML-KEM-768's
-decapsulation is mostly the NTTs (0.30 million) and G, H and J (0.20 million). X-Wing's is mostly
-its X25519 call (2.52 million). At `8ac068f` each call still copied the key's buffers (PLAN 16.11
-removed the copy), and the copies show in the C library (copies and allocation), which runs 107,186 instructions of ML-KEM-768's `decaps_prepared` against 83,136 of
-`decaps`. `decaps_prepared` still takes 3.6 times the instructions of libcrux's `decaps` for
+decapsulation is mostly the NTTs (0.30 million) and G, H and J (0.20 million). X-Wing's was
+mostly its X25519 call (2.52 million, before PLAN 16.3 changed the field arithmetic). At
+`8ac068f` each call still copied the key's buffers (PLAN 16.11 removed the copy), and the copies
+show in the C library (copies and allocation), which runs 107,186 instructions of ML-KEM-768's
+`decaps_prepared` against 83,136 of `decaps`. `decaps_prepared` still takes 3.6 times the instructions of libcrux's `decaps` for
 ML-KEM-768, and 2.2 times for X-Wing. A scan can also use several cores ("A scan on several
 cores").
 
@@ -384,10 +385,12 @@ Four things account for most of it.
   without barriers, against 1.11 for the compaction and 1.02 to 1.07 for X25519. Before
   `2f5b88c`, when every value had a barrier, SHAKE128 took 5.9 to 6.2 times. The machine code has
   not been examined to see what the remaining barriers in SHAKE128 block.
-- X25519. A field element is 16 limbs of 16 bits (TweetNaCl's representation,
-  `KemImpl/X25519/Field.lean`), so a multiplication is 256 word products. One X25519 call is
-  2.35 to 2.47 million instructions without barriers. libcrux-kem's whole X-Wing encapsulation,
-  two X25519 calls and ML-KEM-768 included, is 1.27 million.
+- X25519. At `8ac068f` a field element was 16 limbs of 16 bits (TweetNaCl's representation),
+  so a multiplication was 256 word products, and one X25519 call was 2.35 to 2.47 million
+  instructions without barriers. libcrux-kem's whole X-Wing encapsulation, two X25519 calls and
+  ML-KEM-768 included, is 1.27 million. Since PLAN 16.3 a field element is 5 limbs of 51 bits
+  (`KemImpl/X25519/Field.lean`), so a multiplication is 25 products, each from `mul` and
+  `mulhi`. The profile is re-run after the other PLAN 16 changes.
 - Scalar code. Every value is a `u64`, every access is bounds-checked unless rustc can prove the
   index in range, and every loop steps a `u64` range. Since `f1eb48f` the temporary arrays are
   fixed-size arrays on the stack (item 2 below), so their accesses are counted with the
@@ -425,11 +428,13 @@ cheapest change to the most expensive:
    two slots into a word would halve the loads and stores but complicate the moves. Any such
    change is a change to SampleNTT, its correctness checks and proof (`genMatrixOK`), and its
    constant-time and recipient-key theorems.
-5. X25519 with fewer limbs. Ten limbs in radix 2^25.5 (ref10's representation) fit 64-bit
-   words and need 100 products per multiplication. The language already has the high half of a
-   64 × 64-bit product (`mulhi`, `CT/Lang.lean`, which BIKE's programs use), so 5 limbs of 51
-   bits and 25 products need no new operation. Either needs new field arithmetic and its proofs
-   (`KemImpl/X25519/MulProof.lean`, `SqProof.lean`, and `run_x25519` in `KemImpl/Correct/`).
+5. X25519 with fewer limbs. Done in `20e01f6` (PLAN 16.3): 5 limbs of 51 bits, with the high
+   half of each 64 × 64-bit product from `mulhi` (`CT/Lang.lean`, which BIKE's programs also
+   use), so a multiplication is 25 products and the language needed no new operation. The field
+   arithmetic and its proofs are new (`KemImpl/X25519/Field.lean`, `MulProof.lean`,
+   `SqProof.lean`, `Proofs.lean`, and the `X25519*.lean` files of `KemImpl/Correct/`). Ten limbs
+   in radix 2^25.5 (ref10's representation) would need 100 products, but fit vector multiplies
+   (`notes/vector-instructions.md`). Not yet in a record.
 6. Vector instructions. The language has 64-bit scalar words only, so this needs vector
    types in the language, the checker, the printers and the soundness proof. It is most of the
    gap to libcrux that the first five would leave.
