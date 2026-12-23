@@ -1827,6 +1827,16 @@ would need a new operation; that sentence was wrong and is corrected at 24934bc.
 
 Would show it wrong: X-Wing's counts not falling by most of X25519's share.
 
+Result (2026-12-23, merged at 20e01f6, docs at d3aa112): five limbs of 51 bits, with the field
+arithmetic and its proofs new (`KemImpl/X25519/Field.lean`, `MulProof.lean`, `SqProof.lean`,
+`Proofs.lean`, and the `X25519*.lean` files of `KemImpl/Correct/`) and `xwing_refines` unchanged
+in statement. Before the merge: `spec/kem`, `spec/a64`, `spec/x86` and `spec/wasm` build, with
+X-Wing's Wasm no-trap pieces recomputed for the shorter programs (1,684 and 1,999 statements; the
+variable lists and capacities are unchanged); `spec/wasm/check.py` passes on the 49 emitted
+modules; the crate's tests pass on the vectors with 300 random rounds, and the plain build's;
+memcheck's `all` reports nothing and its controls are reported. The instruction counts wait for
+the profile record, which is re-run with the others.
+
 ### 16.4 The wallet and the SDK on prepared keys
 
 The wallet's receiver keeps prepared keys for every suite it scans, and the SDK of 15.2 offers
@@ -2017,7 +2027,9 @@ Then (the owner, 2026-12-23, "go ahead", after notes 000003 and 000004 of anthro
 16.3 is merged; 16.15 after 16.14's rules are in the docs.
 
 Status (2026-12-23): merged and pushed, records not yet re-run: the wallet's part of 16.4 (8190d99),
-16.7's design note (c07738b), 16.11 (38c0603), 13.7 (849cf82) and 16.12 (6670a5f). 16.3 is running.
+16.7's design note (c07738b), 16.11 (38c0603), 13.7 (849cf82), 16.12 (6670a5f) and 16.3 (20e01f6).
+Running (the owner, 2026-12-23, "go ahead all the way"): 13.8, 14.10, 16.5, 16.13, 16.14 and
+16.16. 16.6 starts when the disk has room for its build, and 16.15 after 16.14.
 
 Status (2026-12-22): 16.1, 16.2 and 16.8 done, and 16.9 in `kem-ct`, merged at 24934bc with the
 records and docs. Next by expected gain: 16.3,
