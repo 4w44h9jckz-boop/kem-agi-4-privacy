@@ -248,8 +248,17 @@ x86-64):
     there to keep that from whoever sent the ciphertext.
 
   The record at `c722a44` (`bench/results/2026-12-15-kem-ct-rust.json`) had the compaction's
-  jumps only (28 contexts). Why rustc compiles the select this way since then has not been looked
-  into. Memcheck saw no other branch or address on a secret: none in the noise sampler, the NTT,
+  jumps only (28 contexts). PLAN 16.12 found why the loads came. At `c722a44` rustc vectorized
+  the select into selects on 128-bit values. `9795456` put the temporaries on the stack, rustc
+  then splits the rejection key's array into 32 stack slots, and each word's select has two
+  loaded words as operands, which instruction selection turns into a `cmove` on the two addresses
+  and one load. The printer now reads both operands of such a store with `vread`, a volatile read
+  (`src/ct.rs`), so rustc must load both words, and each word compiles to a load, a `cmovne` from
+  the other word's slot and a store. `vread` hides nothing about the value it reads, so this build
+  still has no barrier, and the default build's machine code does not change. Memcheck does not
+  report a conditional move, only a later branch or address that uses its result, so that the
+  `cmov` is on values is read from the machine code. The record is re-run after the other PLAN 16
+  changes. Memcheck saw no other branch or address on a secret: none in the noise sampler, the NTT,
   decapsulation's comparison, or X25519. That holds for this compiler, target and profile only.
   Another rustc or other flags can branch elsewhere, and that is why the default build keeps the
   barrier on every operation on a secret value, not only at these statements.
