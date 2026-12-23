@@ -2,7 +2,7 @@
 # .deps/ (not committed).
 name = "fips203x"
 version = "0.1.0"
-defaultTargets = ["Fips203x"]
+defaultTargets = ["Fips203x", "Checks"]
 
 [leanOptions]
 autoImplicit = false
@@ -18,3 +18,9 @@ path = ".deps/crypto-notes/notes/000014-standards/lean"
 
 [[lean_lib]]
 name = "Fips203x"
+
+# Fails the build if a declaration under Fips203x/ needs an axiom beyond Lean's three.
+[[lean_lib]]
+name = "Checks"
+globs = ["Checks.+"]
+leanOptions = {warningAsError = true}
