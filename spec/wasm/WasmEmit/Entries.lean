@@ -1,11 +1,13 @@
 import WasmEmit.Tests
 import KemImpl.Keccak
 import KemImpl.MLKEM
+import KemImpl.MLKEMPrepared
 import KemImpl.NTRU
 import KemImpl.NTRUPrime
 import KemImpl.Kopis
 import KemImpl.X25519
 import KemImpl.XWing
+import KemImpl.XWingPrepared
 import KemImpl.Isogeny
 import KemImpl.Frodo
 import KemImpl.HQC
@@ -25,6 +27,12 @@ imported here (the first defines `main`, the others need their machine models), 
 `spec/x86/X64/Entries.lean` with the namespace changed and without the model runs, and
 `check.py` compares the names with `spec/kem`'s list. ML-KEM-512's three programs come first,
 before ML-KEM-768's, so that each ML-KEM parameter set has modules for `WasmProof/MLKEM.lean`.
+
+After the decapsulation of each ML-KEM parameter set and of X-Wing come the receiver's
+prepared-key pair of PLAN 16.1 (`KemImpl/MLKEMPrepared.lean`, `KemImpl/XWingPrepared.lean`):
+`NAME_prepare` on the key that decapsulation was given, and `NAME_decaps_prepared` on that key,
+the arrays `NAME_prepare` wrote, and the same ciphertext, as `spec/kem`'s Rust test data chains
+them (`KemCheck/EmitRust.lean`). `check.py` expects these names after each family's three.
 -/
 
 namespace WasmEmit.Entries
@@ -93,15 +101,28 @@ def families (dir : System.FilePath) (acc : IO.Ref (List Result))
     let (ek, dk) := (o[0]!, o[1]!)
     let o ← e s!"{n}_encaps" (KemImpl.MLKEM.encapsProg p) [("ek", ek), ("m", b 12 32)]
       [("ct", p.ctLen), ("ss", 32)]
+    let ekc := dk.extract (384 * p.k) (768 * p.k + 32)
     let _ ← e s!"{n}_decaps" (KemImpl.MLKEM.decapsProg p)
-      [("dk", dk), ("ek", dk.extract (384 * p.k) (768 * p.k + 32)), ("ct", o[0]!)] [("ss", 32)]
+      [("dk", dk), ("ek", ekc), ("ct", o[0]!)] [("ss", 32)]
+    -- the prepared key: `Â` sampled once, then decapsulation that reads it
+    let a ← e s!"{n}_prepare" (KemImpl.MLKEM.prepareProg p) [("ek", ekc)]
+      [("MEA", 256 * p.k * p.k)]
+    let _ ← e s!"{n}_decaps_prepared" (KemImpl.MLKEM.decapsPreparedProg p)
+      [("dk", dk), ("ek", ekc), ("MEA", a[0]!), ("ct", o[0]!)] [("ss", 32)]
   -- X25519 and X-Wing (draft-06)
   let _ ← e "x25519" KemImpl.X25519.x25519Prog [("k", b 20 32), ("u", #[9] ++ Array.replicate 31 0)]
     [("out", 32)]
   let o ← e "xwing_keygen" KemImpl.XWing.keyGenProg [("sk", b 21 32)] [("pk", 1216)]
   let o ← e "xwing_encaps" KemImpl.XWing.encapsProg [("pk", o[0]!), ("eseed", b 22 64)]
     [("ct", 1120), ("ss", 32)]
-  let _ ← e "xwing_decaps" KemImpl.XWing.decapsProg [("sk", b 21 32), ("ct", o[0]!)] [("ss", 32)]
+  let ct := o[0]!
+  let _ ← e "xwing_decaps" KemImpl.XWing.decapsProg [("sk", b 21 32), ("ct", ct)] [("ss", 32)]
+  -- the prepared key: the expanded key pair and `Â`, then decapsulation that reads them
+  let o ← e "xwing_prepare" KemImpl.XWing.prepareProg [("sk", b 21 32)]
+    [("WekM", 1184), ("WdkM", 2400), ("WskX", 32), ("WpkXs", 32), ("MdEA", 2304)]
+  let _ ← e "xwing_decaps_prepared" KemImpl.XWing.decapsPreparedProg
+    [("WekM", o[0]!), ("WdkM", o[1]!), ("WskX", o[2]!), ("WpkXs", o[3]!), ("MdEA", o[4]!),
+     ("ct", ct)] [("ss", 32)]
   -- NTRU-HPS-2048-509
   let P := KemSpec.NTRU.hps2048509
   let o ← e "ntru_hps2048509_keygen" (KemImpl.NTRU.keygen P)
