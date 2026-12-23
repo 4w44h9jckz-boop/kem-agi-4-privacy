@@ -661,6 +661,11 @@ as `decaps` on one thread. An earlier version split the batch into contiguous ch
 Not shown: how this machine's vCPUs map to physical cores, a thread pool kept across scans, and
 machines with more cores.
 
+With `--fastpq` the script also runs `wallet/examples/scan_backends.rs` after the crate's example,
+on the same inputs with the same harness: the wallet's prepared decapsulation on `kem-ct` and on
+note 000003's library (`wallet/README.md`, "Scanning on note 000003's library"), which needs
+`wallet/scripts/fetch-fastpq.sh` first. No record of it exists yet.
+
 ## Trying a change
 
 `scripts/optimize.py` takes an uncommitted change to the printer, runs every check above on it,
