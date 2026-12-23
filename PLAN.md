@@ -2057,6 +2057,21 @@ gives both backends on the same machine.
 Would show it wrong: an output that differs from `kem-ct`'s, or a scan no faster than `kem-ct`'s
 prepared scan on the same machine.
 
+Result (2026-12-23, merged at a00580b): a receiver can ask for the library as its scanning
+backend (`Receiver::with_backend(Backend::FastPq)`); `kem-ct` stays the default and does all the
+sending. `wallet/scripts/fetch-fastpq.sh` fetches the library's directory at `a9d52cd` outside
+the repository, and `build.rs` checks the checkout and builds it. For suite 0x01 the library runs
+the ML-KEM-768 part, and a new `kem-ct` program runs the X25519 part and the combiner
+(`KemImpl.XWing.combineProg`, constant time with the ciphertext public by `xwing_combine_ct`);
+that it agrees with `decaps_prepared` is tested, not proved. The backend's type has no
+encapsulation, so `sap::send` cannot take it (a doc test that must fail to compile). On the
+merged tree the wallet's tests pass with the library: 300 random rounds per KEM against `kem-ct`,
+and liboqs's, ACVP's and draft-06's vectors on its prepared keys. The library's SOUNDNESS.md says
+its claims about machine code do not hold where the linker drops unused sections, which rustc
+does by default, so for the wallet's programs its proofs cover the assembly and C text only.
+Open: the scan record with `--fastpq` on an idle machine, which is the falsifier's second half;
+`kemdiff` with the backend, and any run on AArch64, not done.
+
 ### 16.16 Timing and taint tests with the receiver's key secret
 
 Notes 000003 and 000004 of anthropics/crypto-notes at `a9d52cd` (MIT or CC0) come with tools for statistical timing tests, for tracking secret
@@ -2101,8 +2116,9 @@ Then (the owner, 2026-12-23, "go ahead", after notes 000003 and 000004 of anthro
 
 Status (2026-12-23): merged and pushed, records not yet re-run: the wallet's part of 16.4 (8190d99),
 16.7's design note (c07738b), 16.11 (38c0603), 13.7 (849cf82), 16.12 (6670a5f), 16.3 (20e01f6),
-16.14 (e170e08), 16.13 (9806c08), 16.5 (5d246ee), 16.16 (7183d52) and 14.10 (0e2f41b). Running
-(the owner, 2026-12-23, "go ahead all the way", then "start 16.6"): 13.8, 16.6 and 16.15.
+16.14 (e170e08), 16.13 (9806c08), 16.5 (5d246ee), 16.16 (7183d52), 14.10 (0e2f41b) and 16.15
+(a00580b). Running (the owner, 2026-12-23, "go ahead all the way", then "start 16.6"): 13.8; 16.6
+done in its worktree, to be merged.
 
 Status (2026-12-22): 16.1, 16.2 and 16.8 done, and 16.9 in `kem-ct`, merged at 24934bc with the
 records and docs. Next by expected gain: 16.3,
