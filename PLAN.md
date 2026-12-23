@@ -2028,8 +2028,8 @@ Then (the owner, 2026-12-23, "go ahead", after notes 000003 and 000004 of anthro
 
 Status (2026-12-23): merged and pushed, records not yet re-run: the wallet's part of 16.4 (8190d99),
 16.7's design note (c07738b), 16.11 (38c0603), 13.7 (849cf82), 16.12 (6670a5f) and 16.3 (20e01f6).
-Running (the owner, 2026-12-23, "go ahead all the way"): 13.8, 14.10, 16.5, 16.13, 16.14 and
-16.16. 16.6 starts when the disk has room for its build, and 16.15 after 16.14.
+Running (the owner, 2026-12-23, "go ahead all the way", then "start 16.6"): 13.8, 14.10, 16.5,
+16.6, 16.13, 16.14 and 16.16. 16.15 starts after 16.14.
 
 Status (2026-12-22): 16.1, 16.2 and 16.8 done, and 16.9 in `kem-ct`, merged at 24934bc with the
 records and docs. Next by expected gain: 16.3,
