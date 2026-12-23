@@ -1,5 +1,6 @@
 import X64.Proof.Loop
 import X64.Proof.Layout
+import X64.Run
 
 /-!
 # The emitter is correct (PLAN 13.7)
@@ -285,5 +286,33 @@ theorem emit_correct_layout {s : Stmt} {caps : List (Arr × Nat)} (hL : F.L = la
         (¬ Fits F.L s σ ∧ s'.ms = ud2Stop)) :=
   emit_correct ⟨hL ▸ layout_wf s caps, hwrap⟩ hc
     (by rw [hL, layout_nslots]; exact Nat.le_refl _) hcode hret hretc hstack hl hpc hdi hsp hra hE
+
+/-- The addresses the runner (`X64/Run.lean`) uses: the block at `blockBase`, `rsp = stackTop`
+holding `retAddr`. The block must end 48 bytes below `stackTop`, where the pushes go. -/
+theorem emit_correct_stub {s : Stmt} {caps : List (Arr × Nat)} (hL : F.L = layout s caps)
+    (hbb : F.bb = BitVec.ofNat 64 blockBase) (hsize : blockBase + F.L.size + 48 ≤ stackTop)
+    {code : Array Instr} (hc : compile F.L s = .ok code) {a : BitVec 64}
+    (hcode : CodeAt p a code.toList) (hret : p.at? (BitVec.ofNat 64 retAddr) = none)
+    {s0 : Cpu} {σ : CT.State} (hl : s0.ms = none) (hpc : s0.rip = a)
+    (hdi : s0.regs.get .rdi = F.bb) (hsp : s0.regs.get .rsp = BitVec.ofNat 64 stackTop)
+    (hra : rd64 s0.mem (BitVec.ofNat 64 stackTop) = BitVec.ofNat 64 retAddr)
+    (hE : Enc F σ s0.mem) :
+    ∃ n s', runP p n s0 = s' ∧ s'.stopped = true ∧
+      (∀ m, (runP p m s0).stopped = true → runP p m s0 = s') ∧
+      (∀ c, ¬ F.InBlock c → 48 ≤ (c - (BitVec.ofNat 64 stackTop - 48)).toNat →
+        s'.mem.read c = s0.mem.read c) ∧
+      ((Fits F.L s σ ∧ s'.ms = some (.outsideProgram "no instruction at RIP") ∧
+          s'.rip = BitVec.ofNat 64 retAddr ∧
+          s'.regs.get .rsp = BitVec.ofNat 64 stackTop + 8 ∧ Enc F (run s σ) s'.mem) ∨
+        (¬ Fits F.L s σ ∧ s'.ms = ud2Stop)) := by
+  unfold blockBase stackTop at hsize
+  refine emit_correct_layout hL ?_ hc hcode hret (by decide) ?_ hl hpc hdi hsp hra hE
+  · rw [hbb]; unfold blockBase; simp; omega
+  · intro c hc' hin
+    unfold Frame.InBlock at hin
+    rw [hbb] at hin
+    unfold blockBase at hin
+    unfold stackTop at hc'
+    bv_omega
 
 end X64.Proof

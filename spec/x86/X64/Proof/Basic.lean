@@ -5,23 +5,40 @@ import X64.Emit
 
 The machine is `x86lean`'s state (`X86.Cpu`), and a run is `X86.runP` of a program
 (`X86.Program`: instructions at addresses). `Steps p s t` says some number of steps of `p` from
-`s` gives `t`; the model is a function, so a run that stops is the only run.
+`s` gives `t`. The model is a function and a stopped state does not move, so a run that stops
+has one final state. The model has no leakage trace, and nothing here is about time.
+
+## The simulation relation
 
 `CodeAt p a l` says the instructions `l` sit in `p` one after the other from address `a`, each
 at the address after the previous one's encoded length, and that `a` and every address after an
-instruction of `l` are canonical (branches to non-canonical addresses stop the model).
+instruction of `l` are canonical (a branch to a non-canonical address stops the model).
 
-A `Frame` fixes the layout of the context block and its address, which the code finds in `rdi`.
-`Frame.WF` is what the layout and the address must satisfy. `Enc F σ m` says the block in memory
-`m` holds the IR state `σ`: each variable in its slot, and each array at its offset, with zeros
-between its size and its capacity.
+A `Frame` fixes the layout of the context block and its address `bb`, which the code finds in
+`rdi`. `Frame.WF` asks that the layout be well formed (variable slots distinct and below the
+hidden slots, arrays 8-aligned, inside the block and apart) and that the block not wrap the
+address space. `Enc F σ m` relates the IR state `σ` to the memory `m`: each variable's value is
+the 8 bytes at its slot, little-endian, and each array is at its offset, no longer than its
+capacity, with zeros between its size and its capacity.
 
-`Clob d r` names the registers the code of an expression at depth `d` may write: the scratch
-registers `rax`, `rcx`, `rdx`, and the expression registers of depth `d` and up. `rdi` and
-`rsp` are never among them.
+The code of an expression at depth `d` (`simE` in `Expr.lean`) runs from a state at its first
+instruction with `rdi = bb` and `Enc F σ` to the address after its last instruction, leaves the
+memory as it was, puts `eval σ e` in the register of depth `d`, and keeps every register outside
+`Clob d`: `rax`, `rcx`, `rdx` and the expression registers of depth `d` and up (`RegsKeep d`).
+`rdi` and `rsp` are never in `Clob d`.
 
-`Fits` says every store of a run lands below its array's capacity, as for `spec/a64`. When it
-fails, the emitted code stops at `ud2`; the interpreter grows the array instead.
+The code of a statement at loop depth `depth` (`SimS` in `Stmt.lean`) runs from such a state
+holding `σ` to a state `t` with the memory outside the block unchanged (`Outside`), and either
+
+- every store of the IR run lands below its array's capacity (`Fits`), and `t` is at the address
+  after the code, running, with `rdi` and `rsp` as they were, `Enc F (run st σ)` in its memory
+  and the hidden slots of the loops around it unchanged (`Keep F depth`); or
+- some store does not, and `t` is stopped at `ud2` (the interpreter grows the array instead).
+
+The hidden slots of depth `depth` are where a loop at that depth keeps its bounds and counter,
+or its fuel, between iterations; the body runs at depth `depth + 1`, so it keeps them.
+
+`Fits` follows `spec/a64`'s: `loopAll` and `whileAll` say it of every iteration.
 -/
 
 namespace X64.Proof
