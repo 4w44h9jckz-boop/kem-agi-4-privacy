@@ -16,12 +16,12 @@ since.
 | `2026-12-10-kem-constants.json` | `b538f3b` | the constants of the specifications recomputed from their definitions | C11 (S3) |
 | `2026-12-23-kem-differential.json` | `e49eff1` | the wallet's KEMs against Go, BoringSSL and noble-post-quantum, and in process against SymCrypt, Jazzline and libcrux | C11, C12 |
 | `2026-12-23-wallet-suites.json` | `e49eff1` | suites `0x01` and `0x03` on kem-ct: correctness on 10,000 cases, sizes, timings | C1 |
-| `2026-12-22-wallet-cargo-test.json` | `24934bc` | the wallet's 50 tests, the conformance vectors, X-Wing's draft vectors and the WOTS+ signer among them | C3, C14 |
-| `2026-12-22-vectors-regenerated.json` | `24934bc` | the conformance vectors regenerated: only their `commit` field changed | C14 |
-| `2026-12-16-differential-trace.json` | `c3eeb13` | the wallet's protocol code against the Lean model's trace, on the toy suites | C14 (S8) |
-| `2026-12-21-erc-behaviour-tests.json` | `4a307a8` | the draft's behavior tests on the test chain, E with a secp256k1 and a WOTS+ validator | C3, C14 |
-| `2026-12-21-wallet-scenarios.json` | `4a307a8` | the swap scenarios on the test chain | C3 |
-| `2026-12-21-e2e.json` | `4a307a8` | the end-to-end run on the test chain | C14 |
+| `2026-12-23-wallet-cargo-test.json` | `4e71682` | the wallet's 61 tests, the conformance vectors, X-Wing's draft vectors, the WOTS+ signer and the scan on prepared viewing keys among them | C3, C14 |
+| `2026-12-23-vectors-regenerated.json` | `4e71682` | the conformance vectors regenerated: only their `commit` field changed | C14 |
+| `2026-12-23-differential-trace.json` | `4e71682` | the wallet's protocol code against the Lean model's trace, on the toy suites | C14 (S8) |
+| `2026-12-23-erc-behaviour-tests.json` | `4e71682` | the draft's behavior tests on the test chain, E with a secp256k1 and a WOTS+ validator | C3, C14 |
+| `2026-12-23-wallet-scenarios.json` | `4e71682` | the swap scenarios on the test chain | C3 |
+| `2026-12-23-e2e.json` | `4e71682` | the end-to-end run on the test chain | C14 |
 
 ## The wallet's records on kem-ct
 
@@ -37,11 +37,15 @@ after the delivery profiles' ids changed with the descriptor draft's format and 
 behavior tests named its crafted note invalid: the scenarios, the behavior tests and the end-to-end
 run at `4a307a8` and `cargo test` at `9144a57` (the `2026-12-21` records), with the same checks and
 tests; gas differs from the earlier runs by tens of units, since the keys and ciphertexts in the
-calldata are random. The differential trace is still the one at `c3eeb13`. The differential test,
-the suites' costs, `cargo test` and the vectors ran again at `24934bc` on 2026-12-22, after PLAN
-16.1 and 16.2 changed `spec/kem/rust` (the `2026-12-22` records of those names). Every check and
-test in these records passed. The earlier records stay in `bench/results/`, and `wallet/README.md`
-lists them.
+calldata are random. The differential trace did not run again until 2026-12-23. The differential
+test, the suites' costs, `cargo test` and the vectors ran again at `24934bc` on 2026-12-22, after
+PLAN 16.1 and 16.2 changed `spec/kem/rust` (the `2026-12-22` records of those names). On
+2026-12-23, after the wallet's scan moved to prepared viewing keys (PLAN 16.4), the differential
+test and the suites' costs ran again at `e49eff1`, and `cargo test`, the vectors, the differential
+trace, the behavior tests, the scenarios and the end-to-end run at `4e71682` (the `2026-12-23`
+records of those names); `cargo test` now runs 61 tests, with tests of the scan on prepared viewing
+keys and of note 000003's library (PLAN 16.15) among them. Every check and test in these records
+passed. The earlier records stay in `bench/results/`, and `wallet/README.md` lists them.
 
 ## Re-running
 
