@@ -459,6 +459,11 @@ scenario 5's attacker bytes in the Railgun drill, and its 73-byte probe.
   pass.
 - timing is not measured here. Step 11's timing rests on `spec/kem`'s theorems for the wallet's
   programs and is open for FrodoKEM.
+- no step checks how a protocol stores viewing keys. A stored viewing key, or the seed it is
+  derived from, has to be authenticated and checked before use. Someone who can overwrite its
+  stored bytes and sees whether the receiver still finds a payment recovers the key, and FIPS
+  203's hash check covers only the encapsulation key and its hash inside an ML-KEM decapsulation
+  key (`spec/kem/rust/README.md`, "The caller's rules").
 - the adapters run on local chains. The mainnet monitor reads ERC-5564's announcer and ERC-6538's
   registry and counts by scheme id; it reads no protocol's own contracts.
 - the descriptor format is a draft (`erc/erc-delivery-descriptor.md`), and its ids change with it.
