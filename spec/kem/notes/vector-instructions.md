@@ -93,15 +93,15 @@ Which are not parallel: G, H and J, each one sponge whose Keccak-f calls follow 
 255 steps of the X25519 ladder; the rare branch of SampleNTT, which declassifies and loops on its
 own data; and the byte encodings, which are small (0.04 million in ML-KEM-768's encapsulation).
 
-What batching `Â` could give, as arithmetic on the record and not a measurement: if a batch of
+What batching `Â` could give, by arithmetic on the record (nothing here was measured): if a batch of
 four entries costs c times one entry now, ML-KEM-768's encapsulation becomes 0.64 + 0.61c million
 instructions (nine entries in three batches, or two batches and one entry alone), i.e. 1.25
 million at c = 1; ML-KEM-1024's becomes 0.84 + 0.82c (1.66 at c = 1, sixteen entries in four
 batches); ML-KEM-512's 0.47 + 0.20c (0.68). X-Wing's encapsulation would go from 7.53 to 6.30 at
 c = 1; batching its two X25519 calls in two lanes would remove at most another 2.52 million, and
 depends on PLAN 16.3 ("Risks and open questions"). Even at c = 1 ML-KEM-768 stays at about six
-times libcrux's instructions, so batching works with items 3 to 5 of the README's list and does
-not replace them.
+times libcrux's instructions, so batching adds to items 3 to 5 of the list in `rust/README.md`
+("Where the time goes").
 
 ## Batching
 
@@ -307,9 +307,8 @@ Thus the generated Rust stays free of `unsafe`:
 - each batch is one generated function with `#[target_feature(enable = "avx2")]`, secret scalars
   as `__m256i`, secret arrays as `[__m256i; n]` on the stack (as PLAN 16.2 put the scalar ones),
   public names as `u64`, and indices through `ix()` and bounds checks as today
-- the edges convert with `_mm256_set_epi64x`, which is safe and compiled at `-O` to five
-  instructions from a `[u64; 4]`, and with four `_mm256_extract_epi64`, which compiled to one
-  store into a `[u64; 4]`
+- the edges convert with `_mm256_set_epi64x` and four `_mm256_extract_epi64`, both safe; what they
+  cost is read from the assembly in stage 1
 - `src/ct.rs` gets `vbv`, the vector barrier: an empty `asm!` with `inout(ymm_reg)` and the
   options of `vb`, in a function with the AVX2 attribute and `#[inline]`. The compiler keeps it:
   `x ^ vbv(x)` was not folded to zero. The printer puts it where it puts `vb` today, on every
@@ -340,8 +339,8 @@ gcc 13.3.0 and clang 18.1.3 at `-O2` keep it (`x ^ ct_vbv(x)` was not folded); t
 with the constraint `"+w"`, compiles with clang 18.1.3 for `aarch64-linux-gnu` and keeps the
 `asm` (compiled only). `ctc/time.py` builds with `-mavx2`; selection at run time
 (`__builtin_cpu_supports`) was not checked. Memcheck follows AVX2: a gcc `-O2` program with
-`vpsllq`, `vpsrlq`, `vpandn`, `vpxor` and `vmovdqu` on a state marked undefined gave no error, and
-its control, a branch on the result, gave one. valgrind-3.22.0 reports AVX2 through CPUID:
+`vpsllq`, `vpsrlq`, `vpandn`, `vpxor` and `vmovdqu` on a state marked undefined was not reported,
+and its control, a branch on the result, was. valgrind-3.22.0 reports AVX2 through CPUID:
 libcrux-ml-kem 0.0.12 picks its AVX2 code at run time (`libcrux_platform::simd256_support()`),
 and that code ran under callgrind in the profile record.
 
@@ -523,8 +522,6 @@ AVX-512; and batching X25519, until PLAN 16.3 has chosen the field representatio
 - Wasm engines: which ones accept `simd128`, and how they lower it, was not checked (unverified)
 - the stages change programs, so the frozen-file rule of `scripts/optimize.py` does not cover
   them, and each needs a person to review its theorem statements and pins (`REVIEW.md`)
-- this note did not see PLAN's own item format; the stages use the claim tables of
-  `wallet/README.md` and `railgun/README.md`
 
 ## What was checked
 
