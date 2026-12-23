@@ -173,7 +173,9 @@ python3 spec/kem/rust/record.py <vector root>
   and libcrux-kem 0.0.11, tampered ciphertexts and bad keys included
 - `examples/memcheck.rs` under valgrind's memcheck, with the secret inputs, the receiver's
   public key and the prepared keys marked undefined: memcheck must report nothing, and must
-  report each of two controls, a secret index and a secret branch
+  report each of two controls, a secret index and a secret branch.
+  `spec/kem/analysis/ct-tools/ct.sh` adds what memcheck does not see, outside `record.py`
+  ("Taint tracking and timing with crypto-notes' tools")
 - the same tests built for wasm32-wasip1 and run in Node's WASI (`scripts/wasi-run.mjs`)
 - `examples/speed.rs`, against libcrux
 - with `--features plain`, the same programs without value barriers: the same bytes, memcheck's
@@ -184,6 +186,78 @@ wallet's tests compare it with SymCrypt's ML-KEM-1024 and with Jazzline's and li
 X-Wing, and `wallet/src/bin/kemdiff.rs` with Go, BoringSSL and noble-post-quantum
 (`bench/results/2026-12-16-wallet-cargo-test.json` and `2026-12-16-kem-differential.json`, at
 `c3eeb13`).
+
+## Taint tracking and timing with crypto-notes' tools
+
+`spec/kem/analysis/ct-tools/ct.sh` runs three of the leak tests of anthropics/crypto-notes
+(`tools/ct`, which the notes 000003 and 000004 there run on their own code) on this crate
+(PLAN 16.16). The files named below are in `spec/kem/analysis/ct-tools/`, which none of the
+records that `spec/kem/check.py` tracks depends on. `fetch.py` fetches the tools at commit
+`a9d52cd` (MIT or CC0) and checks each file against `tools.lock.json`; they are not committed.
+The adapter, `adapter/`, is a crate of its own that calls this crate's public API and compiles it
+with this crate's release profile, once without features and once with `--features plain`. It
+has four operations for each KEM. `encaps` takes the receiver's encapsulation key and the
+randomness as secrets; the key is built from its inputs, the coefficients of t̂ and ρ, and for
+X-Wing also the X25519 key. `decaps` takes every byte of the decapsulation key as secret and the
+ciphertext as public. ML-KEM's key comes from `keygen_derand`, with ŝ replaced by an input in the
+case whose ciphertext is refused, and the ciphertext is valid, changed or random; X-Wing's key is
+its seed. `prepare` runs `prepare` and one `decaps_prepared` on such a key and is timed as a
+whole, and `decaps_prepared` runs the same calls and is timed from the end of `prepare`. The
+prepared key is secret because the key it is made from is.
+
+What each tool does, as its page at that commit describes it (`tools/ct/README.md`,
+`tools/ct/steptaint/README.md`, `tools/ct/cmov/README.md`; not re-run here):
+- steptaint executes one call instruction by instruction on the processor and records, for
+  every byte of registers and memory, whether it may depend on a secret. It reports a secret that
+  reaches a branch, an address, the condition of a `cmov` from memory, the mask of a masked load
+  or an instruction on its list of variable-time instructions. It also reports a vector
+  multiplication on a secret while MXCSR holds a value other than the one in Intel's guidance on
+  MXCSR-dependent timing, which a process does by default. It runs each operation on two random
+  secrets and on zeros, which it compares, and once on each case of the inputs. With
+  `--one-path`, which `ct.sh` sets, the compared runs must execute the same instructions with the
+  same addresses and the same conditions of `cmov` from memory.
+- cmov lists every conditional move whose source is in memory, in the machine code of the whole
+  build. It runs nothing, so it covers every path, and it does not know which conditions are
+  secret. A processor may skip the load of such a move when its condition is false.
+- `run.py` is the timing test, after dudect. It times calls on classes of special secrets and on
+  random ones, in processes pinned to separate cores, each with its own link of the code. It
+  compares each class with the random groups, inserts known delays to measure the smallest shift
+  it would have seen, and samples a flagged operation again in new processes. The classes are in
+  `classes.py`: special coefficients of t̂ and ŝ, special byte strings, and `fixed`, one
+  value drawn once against random ones (dudect's comparison); one group holds every input fixed.
+
+Memcheck runs each operation on one set of inputs and reports a branch or an address computed
+from undefined bytes on that path. It marks the result of a conditional move undefined and
+reports only a later use of it, so it passes a `cmov` from memory on a secret condition, such as
+the `cmovne` that the build without barriers uses for implicit rejection ("Without the
+barriers"). steptaint reports that condition, and its comparison of runs on different secrets
+checks that the path and every address stay the same. cmov finds such moves on paths that no
+test runs. The timing test alone measures time; a pass holds for the classes tried, the core,
+the build and warm caches (`tools/ct/README.md`). Memcheck marks every byte of a prepared key
+undefined and so also covers prepared keys that `prepare` would not make, while steptaint
+follows the key from the decapsulation key through `prepare`.
+
+`accept.py` writes the reports that steptaint may give, from the source: the branches
+on the values the code publishes on purpose. These are the results of FIPS 203's key checks in
+`src/lib.rs`, and SampleNTT's bit of whether five SHAKE128 blocks gave 256 coefficients for an
+entry, with the rare path after it (each `declassified` call in `src/gen/`, and the branch on
+the next line). Accepting a branch declares its outcome public. `cmov-accept.txt` accepts
+the standard library's functions for backtraces, file times and clocks, which the operations do
+not call. On the build without barriers the reports are listed for comparison, as memcheck's are.
+
+```bash
+spec/kem/analysis/ct-tools/ct.sh check      # build both adapters, then cmov and steptaint on both
+spec/kem/analysis/ct-tools/ct.sh selftest   # the planted leaks of steptaint and cmov
+# the timing test, on an idle machine
+spec/kem/analysis/ct-tools/ct.sh time DIR --calls N --classes REGEX
+```
+
+`ct.sh check` needs x86-64 Linux, binutils, and network access the first time, for steptaint's
+decoder crate (iced-x86); steptaint's self-test needs AVX-512. `ct.sh time` passes its options
+to `run.py`: `--calls` is the number of calls wanted per class, history and process, `--classes`
+a regular expression on the classes (`fixed` for a fixed key against random keys), and `--only`
+one on the operations. It needs numpy and scipy. The results of these tests go in a record in
+`bench/results` once they are run; there is none yet.
 
 ## Where the barriers go
 
