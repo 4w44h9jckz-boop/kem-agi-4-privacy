@@ -1847,6 +1847,21 @@ the scan on them. The wallet's suite records re-run on an idle machine.
 The new programs emitted by both Wasm emitters, with the emitter's theorems (14.3, 14.8), their
 return on every input (14.7) and their vectors in V8.
 
+Result (2026-12-23, merged at 5d246ee): `emit-wasm` writes `NAME_prepare` and
+`NAME_decaps_prepared` for ML-KEM-512, -768, -1024 and X-Wing, with both emitters.
+`WasmProof/Prepared.lean` and `WasmProof/L/Prepared.lean` prove that each module's bytes decode
+to it and that it returns on every input with memory outside its block unchanged
+(`prepare_wasm_total`, `decapsPrepared_wasm_total`); that the two calls in turn, with the host
+copying the prepared arrays from the first block to the second, give FIPS 203's or draft-06's
+shared secret when the matrix samples within the bound (`decapsPair_wasm_total`, with
+`prepared_caps` for the arrays' equal capacities in the two layouts); and that both are constant
+time for the prepared policies (`prepare_wasm_ct`, `decapsPrepared_wasm_ct`). The eight programs'
+stores fit (`Fits/`, X-Wing's in pieces). Every theorem rests on Lean's three standard axioms.
+`v8.py` runs the pair on every decapsulation vector and compares the shared secret, and
+`check.py` expects the new names. Assumed: the host copies the arrays and keeps them with their
+key; with arrays from another key the module returns and its output is not proved. Open: the
+record (`record.py` and `v8.py` with both emitters), and the sender's pair of 16.13 as Wasm.
+
 ### 16.6 Keccak on 25 scalar variables, and 16.7 vector instructions
 
 Both as `spec/kem/rust/README.md` describes them. 16.7 starts with a design note: vector types in
@@ -1966,6 +1981,21 @@ meta-address; a stealth payment to a new recipient gains nothing.
 Would show it wrong: a trace of either program that differs between two recipients' keys beyond
 the published bits, or a prepared encapsulation that saves less than `Â`'s share.
 
+Result (2026-12-23, merged at 9806c08): `prepareEkProg` and `encapsPreparedProg` for ML-KEM-512,
+-768, -1024 and X-Wing's ML-KEM-768 part. Lean proves each constant time (`*_prepare_ek_ct`,
+`*_encaps_prepared_ct`); with every array secret, `prepare_ek`'s trace is the same for any two
+recipients' keys up to the bit per entry that encapsulation publishes, and the prepared
+encapsulation's trace is the same for any two inputs (`*_prepare_ek_trace`,
+`*_encaps_prepared_trace`, `KemImpl/RecipientKey.lean`); the KEM whose encapsulation runs the two
+in turn refines `MLKEM.det p` and `XWing.det` (`mlkem_encaps_prepared_refines`,
+`xwing_encaps_prepared_refines`), and so does encapsulating several times with one prepared key,
+since no store writes the prepared arrays (`*_encaps_prepared_keeps`). In Rust, `prepare_ek`
+checks the key once and `encaps_prepared_derand` encapsulates from the prepared key, both under
+16.14's guard. The tests compare them with `encaps_derand` and libcrux on the vectors and random
+rounds, `prepare_ek` refuses the ACVP keys that the key check refuses, and memcheck reports
+nothing with the prepared key and the randomness undefined. Open: the saving, which
+`scripts/profile.py` now counts (`encaps_prepared_over_encaps`) and the next profile record gives.
+
 ### 16.14 Processor modes, and the caller's rules
 
 Constant time on real processors needs modes the crate does not set today. On AArch64 the crate
@@ -2041,9 +2071,9 @@ Then (the owner, 2026-12-23, "go ahead", after notes 000003 and 000004 of anthro
 16.3 is merged; 16.15 after 16.14's rules are in the docs.
 
 Status (2026-12-23): merged and pushed, records not yet re-run: the wallet's part of 16.4 (8190d99),
-16.7's design note (c07738b), 16.11 (38c0603), 13.7 (849cf82), 16.12 (6670a5f) and 16.3 (20e01f6).
-Running (the owner, 2026-12-23, "go ahead all the way", then "start 16.6"): 13.8, 14.10, 16.5,
-16.6, 16.13, 16.15 and 16.16. 16.14 is merged (e170e08).
+16.7's design note (c07738b), 16.11 (38c0603), 13.7 (849cf82), 16.12 (6670a5f), 16.3 (20e01f6),
+16.14 (e170e08), 16.13 (9806c08) and 16.5 (5d246ee). Running (the owner, 2026-12-23, "go ahead
+all the way", then "start 16.6"): 13.8, 14.10, 16.6 and 16.15; 16.16 is being merged.
 
 Status (2026-12-22): 16.1, 16.2 and 16.8 done, and 16.9 in `kem-ct`, merged at 24934bc with the
 records and docs. Next by expected gain: 16.3,
