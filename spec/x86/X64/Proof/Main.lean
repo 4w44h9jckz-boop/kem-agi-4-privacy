@@ -26,13 +26,13 @@ open X86 CT
 variable {F : Frame} {p : Program}
 
 theorem simS_all (hF : F.WF) : ∀ st : Stmt, Correct F p st
-  | .skip => simS_skip hF
+  | .skip => simS_skip
   | .assign _ _ => simS_assign hF
   | .declassify _ _ => simS_declassify hF
   | .load _ _ _ => simS_load hF
   | .store _ _ _ => simS_store hF
-  | .seq s t => simS_seq hF (simS_all hF s) (simS_all hF t)
-  | .ite _ s t => simS_ite hF (simS_all hF s) (simS_all hF t)
+  | .seq s t => simS_seq (simS_all hF s) (simS_all hF t)
+  | .ite _ s t => simS_ite (simS_all hF s) (simS_all hF t)
   | .loop _ _ _ b => simS_loop hF (simS_all hF b)
   | .whl _ _ b => simS_whl hF (simS_all hF b)
 

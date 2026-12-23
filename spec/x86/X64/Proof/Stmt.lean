@@ -103,6 +103,7 @@ theorem word_ofNat (w : Word) : BitVec.ofNat 64 w.toNat = w.toBitVec := by simp
 variable (hF : F.WF)
 include hF
 
+omit hF in
 theorem simS_skip : Correct F p .skip := by
   intro depth code a rest h hc hd σ s hpc hl hdi henc
   rw [compileS_skip h]
@@ -251,6 +252,7 @@ theorem simS_store {ar : Arr} {i e : Exp} : Correct F p (.store ar i e) := by
     exact ⟨t5, s1.trans (s2.trans (s3.trans (s4.trans s5))),
       (by rw [e5, hm4]; exact Outside.refl F _), Or.inr ⟨fun hf => hlt (hf o cap hoc), m5⟩⟩
 
+omit hF in
 theorem simS_seq {s1 s2 : Stmt} (h1 : Correct F p s1) (h2 : Correct F p s2) :
     Correct F p (.seq s1 s2) := by
   intro depth code a rest h hc hd σ s hpc hl hdi henc
@@ -271,6 +273,7 @@ theorem simS_seq {s1 s2 : Stmt} (h1 : Correct F p s1) (h2 : Correct F p s2) :
     · exact ⟨u, st.trans su, ot.trans ou, Or.inr ⟨fun hf => nf' hf.2, m'⟩⟩
   · exact ⟨t, st, ot, Or.inr ⟨fun hf => nf hf.1, m⟩⟩
 
+omit hF in
 theorem simS_ite {c : Exp} {s1 s2 : Stmt} (h1 : Correct F p s1) (h2 : Correct F p s2) :
     Correct F p (.ite c s1 s2) := by
   intro depth code a rest h hc hd σ s hpc hl hdi henc
