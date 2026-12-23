@@ -1582,6 +1582,22 @@ against our 4.36.0, and it comes as a second requirement beside `spec/kem`.
 
 Would show it wrong: an input within the bound on which the two differ.
 
+Result (2026-12-23, merged at 0e2f41b): `spec/fips203x` fetches the note's FIPS 202 and FIPS 203
+modules at `a9d52cd`, checks them against a lock, and builds them on v4.36.0 with no patch. For
+ML-KEM-512, -768 and -1024 and every input of the right lengths, the note's
+`ML_KEM.KeyGen_internal`, `Encaps_internal` and `Decaps_internal` return `some` of
+`KemSpec.MLKEM`'s results when every entry of `Â` samples within `nb` blocks, for any `nb`
+(`agrees_512`, `agrees_768`, `agrees_1024`), and `none` exactly when no `nb` exists
+(`refuses_512`, `refuses_768`, `refuses_1024`). Appendix B's limit, counted in iterations as the
+note counts it, agrees with our bound at `56 nb` iterations (`bounded_eq_some`,
+`bounded_eq_none`). The proof goes layer by layer from Keccak-f through the hashes, SampleNTT,
+the NTT, the codecs and K-PKE, and the build fails if a declaration rests on an axiom beyond
+Lean's three standard ones. The README lists where the two readings differ in form (types,
+representatives, the counter, Compress with rationals, the FIPS 202 functions as a parameter).
+Open: the outer algorithms of section 7 and the input checks, whose interfaces differ; inputs on
+which SampleNTT never ends; and a Lean statement joining `mlkem_refines` with `agrees_*`, which
+meet at `det p` on the same domain.
+
 ## 15. A wallet SDK and a default profile
 
 The owner asked (2026-12-22) how every wallet would take up the descriptor and KEM agility, and
@@ -2085,8 +2101,8 @@ Then (the owner, 2026-12-23, "go ahead", after notes 000003 and 000004 of anthro
 
 Status (2026-12-23): merged and pushed, records not yet re-run: the wallet's part of 16.4 (8190d99),
 16.7's design note (c07738b), 16.11 (38c0603), 13.7 (849cf82), 16.12 (6670a5f), 16.3 (20e01f6),
-16.14 (e170e08), 16.13 (9806c08), 16.5 (5d246ee) and 16.16 (7183d52). Running (the owner,
-2026-12-23, "go ahead all the way", then "start 16.6"): 13.8, 14.10, 16.6 and 16.15.
+16.14 (e170e08), 16.13 (9806c08), 16.5 (5d246ee), 16.16 (7183d52) and 14.10 (0e2f41b). Running
+(the owner, 2026-12-23, "go ahead all the way", then "start 16.6"): 13.8, 16.6 and 16.15.
 
 Status (2026-12-22): 16.1, 16.2 and 16.8 done, and 16.9 in `kem-ct`, merged at 24934bc with the
 records and docs. Next by expected gain: 16.3,
