@@ -3,8 +3,10 @@
 //! ciphertexts (implicit rejection), and the encapsulation-key check on keys with a coefficient
 //! of `q` or more. Each round also prepares the decapsulation key (`prepare`) and decapsulates the
 //! same ciphertexts with it (`decaps_prepared`), and a ciphertext of the wrong length, which both
-//! decapsulations refuse. `KEM_DIFF_N` sets the number of rounds (default 200); the seed is
-//! printed.
+//! decapsulations refuse. It prepares the encapsulation key (`prepare_ek`), encapsulates with it
+//! the randomness of the round and a second one (`encaps_prepared_derand`), and checks that
+//! `prepare_ek` refuses the keys the key check refuses. `KEM_DIFF_N` sets the number of rounds
+//! (default 200); the seed is printed.
 
 use kem_ct::{mlkem1024, mlkem512, mlkem768, xwing, Error};
 use libcrux_traits::kem::arrayref::Kem as _;
@@ -67,6 +69,17 @@ macro_rules! mlkem_diff {
                 let pk = $ours::prepare(&dk).unwrap();
                 assert_eq!($ours::decaps_prepared(&pk, &ct).unwrap(), ss);
 
+                // the sender's prepared key, for this payment and a second one
+                let pe = $ours::prepare_ek(&ek).unwrap();
+                assert_eq!($ours::encaps_prepared_derand(&pe, &m), (ct, ss));
+                let m2: [u8; 32] = bytes(&mut r);
+                let (ct2, ss2) = $ours::encaps_prepared_derand(&pe, &m2);
+                let (lct2, lss2) = l::encapsulate(kp.public_key(), m2);
+                assert_eq!(&ct2[..], lct2.as_slice());
+                assert_eq!(ss2, lss2);
+                assert_eq!($ours::encaps_derand(&ek, &m2).unwrap(), (ct2, ss2));
+                assert_eq!($ours::prepare_ek(&ek[..$ours::EK_LEN - 1]).err(), Some(Error::Length));
+
                 // a random ciphertext, and the real one with one byte changed
                 let mut bad: [u8; $ours::CT_LEN] = bytes(&mut r);
                 for c in [bad, {
@@ -91,15 +104,18 @@ macro_rules! mlkem_diff {
                 let i = r.gen_range(0..256 * $k);
                 set_coeff(&mut ek2, i, r.gen_range(3329..4096));
                 assert!($ours::check_encapsulation_key(&ek2).is_err());
+                assert_eq!($ours::prepare_ek(&ek2).err(), Some(Error::EncapsulationKey));
                 assert!(!l::validate_public_key(&l::$pk::from(ek2)));
                 // and to a value below q, which both accept
                 let mut ek3 = ek;
                 set_coeff(&mut ek3, i, r.gen_range(0..3329));
                 assert!($ours::check_encapsulation_key(&ek3).is_ok());
+                assert!($ours::prepare_ek(&ek3).is_ok());
                 assert!(l::validate_public_key(&l::$pk::from(ek3)));
             }
             println!("PASS {} against libcrux-ml-kem: {n} rounds", stringify!($ours));
             println!("PASS {} decaps_prepared against decaps and libcrux-ml-kem: {n} rounds", stringify!($ours));
+            println!("PASS {} encaps_prepared_derand against encaps_derand and libcrux-ml-kem: {n} rounds", stringify!($ours));
         }
     };
 }
@@ -129,6 +145,20 @@ fn xwing_libcrux() {
         assert_eq!(xwing::decaps(&sk, &ct).unwrap(), ss);
         let psk = xwing::prepare(&sk);
         assert_eq!(xwing::decaps_prepared(&psk, &ct).unwrap(), ss);
+
+        // the sender's prepared key, for this payment and a second one
+        let pe = xwing::prepare_ek(&pk).unwrap();
+        assert_eq!(xwing::encaps_prepared_derand(&pe, &eseed), (ct, ss));
+        let eseed2: [u8; 64] = bytes(&mut r);
+        let (ct2, ss2) = xwing::encaps_prepared_derand(&pe, &eseed2);
+        let (mut lct2, mut lss2) = ([0u8; xwing::CT_LEN], [0u8; 32]);
+        libcrux_kem::XWing::encaps(&mut lct2, &mut lss2, &pk, &eseed2).unwrap();
+        assert_eq!((ct2, ss2), (lct2, lss2));
+        assert_eq!(xwing::encaps_derand(&pk, &eseed2).unwrap(), (ct2, ss2));
+        let mut pk2 = pk;
+        set_coeff(&mut pk2, r.gen_range(0..768), r.gen_range(3329..4096));
+        assert_eq!(xwing::prepare_ek(&pk2).err(), Some(Error::EncapsulationKey));
+        assert_eq!(xwing::prepare_ek(&pk[..xwing::PK_LEN - 1]).err(), Some(Error::Length));
 
         let lsk = PrivateKey::decode(Algorithm::XWingKemDraft06, &sk).unwrap();
         let mut bad = ct;
@@ -166,4 +196,5 @@ fn xwing_libcrux() {
     println!("PASS xwing against libcrux-kem: {n} rounds ({refused} changed ciphertexts refused by libcrux)");
     println!("PASS xwing decaps_prepared against decaps: {n} rounds");
     println!("PASS xwing combine_prepared, with libcrux-ml-kem's ML-KEM-768 secret, against decaps_prepared: {n} rounds");
+    println!("PASS xwing encaps_prepared_derand against encaps_derand and libcrux-kem: {n} rounds");
 }

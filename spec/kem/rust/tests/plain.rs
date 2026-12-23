@@ -1,8 +1,8 @@
 #![cfg(feature = "plain")]
 //! The build without value barriers (`kem_ct::plain`, feature `plain`) gives the same bytes as
-//! the default build: keys, ciphertexts, shared secrets, the secrets of changed ciphertexts (from
-//! the key and from the prepared key), and both key checks, on `KEM_DIFF_N` random rounds per KEM
-//! (default 200) from `KEM_DIFF_SEED`.
+//! the default build: keys, ciphertexts (from the key and from the prepared encapsulation key),
+//! shared secrets, the secrets of changed ciphertexts (from the key and from the prepared key),
+//! and both key checks, on `KEM_DIFF_N` random rounds per KEM (default 200) from `KEM_DIFF_SEED`.
 //! `cargo test --release --features plain --test plain -- --nocapture`.
 
 use kem_ct::{mlkem1024, mlkem512, mlkem768, plain, xwing};
@@ -49,10 +49,14 @@ macro_rules! mlkem {
                 let (pk, ppk) = ($m::prepare(&dk).unwrap(), plain::$m::prepare(&dk).unwrap());
                 assert_eq!(plain::$m::decaps_prepared(&ppk, &ct).unwrap(), ss);
                 assert_eq!(plain::$m::decaps_prepared(&ppk, &bad).unwrap(), $m::decaps_prepared(&pk, &bad).unwrap());
+                let (pe, ppe) = ($m::prepare_ek(&ek).unwrap(), plain::$m::prepare_ek(&ek).unwrap());
+                assert_eq!($m::encaps_prepared_derand(&pe, &m), (ct, ss));
+                assert_eq!(plain::$m::encaps_prepared_derand(&ppe, &m), (ct, ss));
                 let mut ek2 = ek;
                 set_coeff(&mut ek2, r.gen_range(0..256), r.gen_range(3329..4096));
                 assert!($m::check_encapsulation_key(&ek2).is_err());
                 assert!(plain::$m::check_encapsulation_key(&ek2).is_err());
+                assert!($m::prepare_ek(&ek2).is_err() && plain::$m::prepare_ek(&ek2).is_err());
                 let mut dk2 = dk;
                 let h = dk2.len() - 64 + r.gen_range(0..32);
                 dk2[h] ^= 1;
@@ -89,9 +93,13 @@ fn xwing_plain() {
         let ss_m = psk.with_mlkem768_dk(|dk| mlkem768::decaps(dk, &bad[..mlkem768::CT_LEN]).unwrap());
         assert_eq!(ppsk.with_mlkem768_dk(|dk| *dk), psk.with_mlkem768_dk(|dk| *dk));
         assert_eq!(plain::xwing::combine_prepared(&ppsk, &bad, &ss_m).unwrap(), xwing::combine_prepared(&psk, &bad, &ss_m).unwrap());
+        let (pe, ppe) = (xwing::prepare_ek(&pk).unwrap(), plain::xwing::prepare_ek(&pk).unwrap());
+        assert_eq!(xwing::encaps_prepared_derand(&pe, &eseed), (ct, ss));
+        assert_eq!(plain::xwing::encaps_prepared_derand(&ppe, &eseed), (ct, ss));
         let mut pk2 = pk;
         set_coeff(&mut pk2, r.gen_range(0..256), r.gen_range(3329..4096));
         assert!(plain::xwing::check_encapsulation_key(&pk2).is_err());
+        assert!(xwing::prepare_ek(&pk2).is_err() && plain::xwing::prepare_ek(&pk2).is_err());
     }
     println!("PASS xwing without barriers equals the default build: {n} rounds");
 }

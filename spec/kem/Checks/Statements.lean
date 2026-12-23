@@ -863,6 +863,150 @@ info: KemImpl.Correct.xwing_scan_prepared_refines : ∀ (sk : KemSpec.Bytes) (cs
 -/
 #guard_msgs (whitespace := lax) in
 #check @KemImpl.Correct.xwing_scan_prepared_refines
+/--
+info: def KemImpl.Correct.progMLKEMEncPrepared : KemSpec.MLKEM.Params → KemSpec.DetKEM :=
+fun p =>
+  { keyGen := (KemImpl.Correct.progMLKEM p).keyGen,
+    encaps := fun ek m =>
+      have σ :=
+        CT.run (KemImpl.MLKEM.encapsPreparedProg p)
+          (KemImpl.Correct.carryArrs KemImpl.MLKEM.preparedArrs
+            (CT.run (KemImpl.MLKEM.prepareEkProg p) (KemImpl.Correct.progInputs [("ek", ek)]))
+            (KemImpl.Correct.progInputs [("ek", ek), ("m", m)]));
+      (KemImpl.Correct.progOutput σ "ss" 32, KemImpl.Correct.progOutput σ "ct" p.ctLen),
+    decaps := (KemImpl.Correct.progMLKEM p).decaps }
+-/
+#guard_msgs (whitespace := lax) in
+#print KemImpl.Correct.progMLKEMEncPrepared
+/--
+info: def KemImpl.Correct.progXWingEncPrepared : KemSpec.DetKEM :=
+{ keyGen := KemImpl.Correct.progXWing.keyGen,
+  encaps := fun pk e =>
+    have σ :=
+      CT.run KemImpl.XWing.encapsPreparedProg
+        (KemImpl.Correct.carryArrs KemImpl.XWing.preparedEkArrs
+          (CT.run KemImpl.XWing.prepareEkProg (KemImpl.Correct.progInputs [("pk", pk)]))
+          (KemImpl.Correct.progInputs [("pk", pk), ("eseed", e)]));
+    (KemImpl.Correct.progOutput σ "ss" 32, KemImpl.Correct.progOutput σ "ct" 1120),
+  decaps := KemImpl.Correct.progXWing.decaps }
+-/
+#guard_msgs (whitespace := lax) in
+#print KemImpl.Correct.progXWingEncPrepared
+/--
+info: KemImpl.Correct.mlkem_encaps_prepared_refines : ∀ (p : KemSpec.MLKEM.Params),
+  p = KemSpec.MLKEM.mlkem512 ∨ p = KemSpec.MLKEM.mlkem768 ∨ p = KemSpec.MLKEM.mlkem1024 →
+    KemSpec.RefinesOn (KemSpec.MLKEM.sizes p)
+      (KemSpec.MLKEM.domain p (KemImpl.MLKEM.sampleBlocks + KemImpl.MLKEM.sampleFuel))
+      (KemImpl.Correct.progMLKEMEncPrepared p) (KemSpec.MLKEM.det p)
+-/
+#guard_msgs (whitespace := lax) in
+#check @KemImpl.Correct.mlkem_encaps_prepared_refines
+/--
+info: KemImpl.Correct.xwing_encaps_prepared_refines : KemSpec.RefinesOn KemSpec.XWing.sizes
+  (KemSpec.XWing.domain (KemImpl.MLKEM.sampleBlocks + KemImpl.MLKEM.sampleFuel)) KemImpl.Correct.progXWingEncPrepared
+  KemSpec.XWing.det
+-/
+#guard_msgs (whitespace := lax) in
+#check @KemImpl.Correct.xwing_encaps_prepared_refines
+/--
+info: def KemImpl.MLKEM.ekKeyArrs : List CT.Arr :=
+"ek" :: KemImpl.MLKEM.preparedArrs
+-/
+#guard_msgs (whitespace := lax) in
+#print KemImpl.MLKEM.ekKeyArrs
+/--
+info: def KemImpl.XWing.preparedEkArrs : List CT.Arr :=
+["Me" ++ "E" ++ "A"]
+-/
+#guard_msgs (whitespace := lax) in
+#print KemImpl.XWing.preparedEkArrs
+/--
+info: def KemImpl.XWing.ekKeyArrs : List CT.Arr :=
+"pk" :: KemImpl.XWing.preparedEkArrs
+-/
+#guard_msgs (whitespace := lax) in
+#print KemImpl.XWing.ekKeyArrs
+/--
+info: KemImpl.MLKEM.mlkem512_encaps_prepared_keeps : ∀ (a : CT.Arr),
+  a ∈ KemImpl.MLKEM.ekKeyArrs → ¬a ∈ (KemImpl.MLKEM.encapsPreparedProg KemSpec.MLKEM.mlkem512).wa
+-/
+#guard_msgs (whitespace := lax) in
+#check @KemImpl.MLKEM.mlkem512_encaps_prepared_keeps
+/--
+info: KemImpl.MLKEM.mlkem768_encaps_prepared_keeps : ∀ (a : CT.Arr),
+  a ∈ KemImpl.MLKEM.ekKeyArrs → ¬a ∈ (KemImpl.MLKEM.encapsPreparedProg KemSpec.MLKEM.mlkem768).wa
+-/
+#guard_msgs (whitespace := lax) in
+#check @KemImpl.MLKEM.mlkem768_encaps_prepared_keeps
+/--
+info: KemImpl.MLKEM.mlkem1024_encaps_prepared_keeps : ∀ (a : CT.Arr),
+  a ∈ KemImpl.MLKEM.ekKeyArrs → ¬a ∈ (KemImpl.MLKEM.encapsPreparedProg KemSpec.MLKEM.mlkem1024).wa
+-/
+#guard_msgs (whitespace := lax) in
+#check @KemImpl.MLKEM.mlkem1024_encaps_prepared_keeps
+/--
+info: KemImpl.XWing.xwing_encaps_prepared_keeps : ∀ (a : CT.Arr),
+  a ∈ KemImpl.XWing.ekKeyArrs → ¬a ∈ KemImpl.XWing.encapsPreparedProg.wa
+-/
+#guard_msgs (whitespace := lax) in
+#check @KemImpl.XWing.xwing_encaps_prepared_keeps
+/--
+info: KemImpl.Correct.encapsManyPrepared.eq_def : ∀ (prog : CT.Stmt) (keep : List CT.Arr) (rnd : CT.Arr) (ctLen : Nat)
+  (σ : CT.State) (x : List KemSpec.Bytes),
+  KemImpl.Correct.encapsManyPrepared prog keep rnd ctLen σ x =
+    match x with
+    | [] => []
+    | r :: rs =>
+      have τ := CT.run prog (KemImpl.Correct.carryArrs keep σ (KemImpl.Correct.progInputs [(rnd, r)]));
+      (KemImpl.Correct.progOutput τ "ss" 32, KemImpl.Correct.progOutput τ "ct" ctLen) ::
+        KemImpl.Correct.encapsManyPrepared prog keep rnd ctLen τ rs
+-/
+#guard_msgs (whitespace := lax) in
+#check @KemImpl.Correct.encapsManyPrepared.eq_def
+/--
+info: def KemImpl.Correct.mlkemPrepareEk : KemSpec.MLKEM.Params → KemSpec.Bytes → CT.State :=
+fun p ek =>
+  KemImpl.Correct.carryArrs KemImpl.MLKEM.preparedArrs
+    (CT.run (KemImpl.MLKEM.prepareEkProg p) (KemImpl.Correct.progInputs [("ek", ek)]))
+    (KemImpl.Correct.progInputs [("ek", ek)])
+-/
+#guard_msgs (whitespace := lax) in
+#print KemImpl.Correct.mlkemPrepareEk
+/--
+info: def KemImpl.Correct.xwingPrepareEk : KemSpec.Bytes → CT.State :=
+fun pk =>
+  KemImpl.Correct.carryArrs KemImpl.XWing.preparedEkArrs
+    (CT.run KemImpl.XWing.prepareEkProg (KemImpl.Correct.progInputs [("pk", pk)]))
+    (KemImpl.Correct.progInputs [("pk", pk)])
+-/
+#guard_msgs (whitespace := lax) in
+#print KemImpl.Correct.xwingPrepareEk
+/--
+info: KemImpl.Correct.mlkem_encaps_many_prepared_refines : ∀ (p : KemSpec.MLKEM.Params),
+  p = KemSpec.MLKEM.mlkem512 ∨ p = KemSpec.MLKEM.mlkem768 ∨ p = KemSpec.MLKEM.mlkem1024 →
+    ∀ (ek : KemSpec.Bytes) (ms : List KemSpec.Bytes),
+      ByteArray.size ek = (KemSpec.MLKEM.sizes p).ek →
+        (∀ (m : KemSpec.Bytes), m ∈ ms → ByteArray.size m = (KemSpec.MLKEM.sizes p).encCoins) →
+          (∀ (m : KemSpec.Bytes),
+              m ∈ ms → (KemSpec.MLKEM.domain p (KemImpl.MLKEM.sampleBlocks + KemImpl.MLKEM.sampleFuel)).encaps ek m) →
+            KemImpl.Correct.encapsManyPrepared (KemImpl.MLKEM.encapsPreparedProg p) KemImpl.MLKEM.ekKeyArrs "m" p.ctLen
+                (KemImpl.Correct.mlkemPrepareEk p ek) ms =
+              List.map ((KemSpec.MLKEM.det p).encaps ek) ms
+-/
+#guard_msgs (whitespace := lax) in
+#check @KemImpl.Correct.mlkem_encaps_many_prepared_refines
+/--
+info: KemImpl.Correct.xwing_encaps_many_prepared_refines : ∀ (pk : KemSpec.Bytes) (es : List KemSpec.Bytes),
+  ByteArray.size pk = KemSpec.XWing.sizes.ek →
+    (∀ (e : KemSpec.Bytes), e ∈ es → ByteArray.size e = KemSpec.XWing.sizes.encCoins) →
+      (∀ (e : KemSpec.Bytes),
+          e ∈ es → (KemSpec.XWing.domain (KemImpl.MLKEM.sampleBlocks + KemImpl.MLKEM.sampleFuel)).encaps pk e) →
+        KemImpl.Correct.encapsManyPrepared KemImpl.XWing.encapsPreparedProg KemImpl.XWing.ekKeyArrs "eseed" 1120
+            (KemImpl.Correct.xwingPrepareEk pk) es =
+          List.map (KemSpec.XWing.det.encaps pk) es
+-/
+#guard_msgs (whitespace := lax) in
+#check @KemImpl.Correct.xwing_encaps_many_prepared_refines
 
 /-! ## The input check programs compute FIPS 203's checks (`KemImpl/Correct/MLKEMChecks.lean`) -/
 /--
@@ -1591,6 +1735,45 @@ info: KemImpl.MLKEM.mlkem768_keygen_ct : ∀ (σ₁ σ₂ : CT.State),
 #guard_msgs (whitespace := lax) in
 #check @KemImpl.MLKEM.mlkem768_keygen_ct
 
+-- KemImpl.MLKEMEncapsPrepared
+/--
+info: KemImpl.MLKEM.mlkem1024_encaps_prepared_ct : CT.ConstantTime CT.LeakModel.std
+  (KemImpl.MLKEM.encapsPreparedPolicy KemSpec.MLKEM.mlkem1024)
+  (KemImpl.MLKEM.encapsPreparedProg KemSpec.MLKEM.mlkem1024)
+-/
+#guard_msgs (whitespace := lax) in
+#check @KemImpl.MLKEM.mlkem1024_encaps_prepared_ct
+/--
+info: KemImpl.MLKEM.mlkem1024_prepare_ek_ct : CT.ConstantTime CT.LeakModel.std
+  (KemImpl.MLKEM.prepareEkPolicy KemSpec.MLKEM.mlkem1024) (KemImpl.MLKEM.prepareEkProg KemSpec.MLKEM.mlkem1024)
+-/
+#guard_msgs (whitespace := lax) in
+#check @KemImpl.MLKEM.mlkem1024_prepare_ek_ct
+/--
+info: KemImpl.MLKEM.mlkem512_encaps_prepared_ct : CT.ConstantTime CT.LeakModel.std
+  (KemImpl.MLKEM.encapsPreparedPolicy KemSpec.MLKEM.mlkem512) (KemImpl.MLKEM.encapsPreparedProg KemSpec.MLKEM.mlkem512)
+-/
+#guard_msgs (whitespace := lax) in
+#check @KemImpl.MLKEM.mlkem512_encaps_prepared_ct
+/--
+info: KemImpl.MLKEM.mlkem512_prepare_ek_ct : CT.ConstantTime CT.LeakModel.std
+  (KemImpl.MLKEM.prepareEkPolicy KemSpec.MLKEM.mlkem512) (KemImpl.MLKEM.prepareEkProg KemSpec.MLKEM.mlkem512)
+-/
+#guard_msgs (whitespace := lax) in
+#check @KemImpl.MLKEM.mlkem512_prepare_ek_ct
+/--
+info: KemImpl.MLKEM.mlkem768_encaps_prepared_ct : CT.ConstantTime CT.LeakModel.std
+  (KemImpl.MLKEM.encapsPreparedPolicy KemSpec.MLKEM.mlkem768) (KemImpl.MLKEM.encapsPreparedProg KemSpec.MLKEM.mlkem768)
+-/
+#guard_msgs (whitespace := lax) in
+#check @KemImpl.MLKEM.mlkem768_encaps_prepared_ct
+/--
+info: KemImpl.MLKEM.mlkem768_prepare_ek_ct : CT.ConstantTime CT.LeakModel.std
+  (KemImpl.MLKEM.prepareEkPolicy KemSpec.MLKEM.mlkem768) (KemImpl.MLKEM.prepareEkProg KemSpec.MLKEM.mlkem768)
+-/
+#guard_msgs (whitespace := lax) in
+#check @KemImpl.MLKEM.mlkem768_prepare_ek_ct
+
 -- KemImpl.MLKEMPrepared
 /--
 info: KemImpl.MLKEM.mlkem1024_decaps_prepared_ct : CT.ConstantTime CT.LeakModel.std
@@ -1887,17 +2070,35 @@ info: KemImpl.RecipientKey.mlkem1024_ekcheck_keySecret : CT.ConstantTime CT.Leak
 #guard_msgs (whitespace := lax) in
 #check @KemImpl.RecipientKey.mlkem1024_ekcheck_keySecret
 /--
+info: KemImpl.RecipientKey.mlkem1024_encaps_prepared_keySecret : CT.ConstantTime CT.LeakModel.std
+  KemImpl.RecipientKey.mlkem1024_encaps_prepared_pub (KemImpl.MLKEM.encapsPreparedProg KemSpec.MLKEM.mlkem1024)
+-/
+#guard_msgs (whitespace := lax) in
+#check @KemImpl.RecipientKey.mlkem1024_encaps_prepared_keySecret
+/--
 info: KemImpl.RecipientKey.mlkem512_ekcheck_keySecret : CT.ConstantTime CT.LeakModel.std
   KemImpl.RecipientKey.mlkem512_ekcheck_pub (KemImpl.MLKEM.ekCheckProg KemSpec.MLKEM.mlkem512)
 -/
 #guard_msgs (whitespace := lax) in
 #check @KemImpl.RecipientKey.mlkem512_ekcheck_keySecret
 /--
+info: KemImpl.RecipientKey.mlkem512_encaps_prepared_keySecret : CT.ConstantTime CT.LeakModel.std
+  KemImpl.RecipientKey.mlkem512_encaps_prepared_pub (KemImpl.MLKEM.encapsPreparedProg KemSpec.MLKEM.mlkem512)
+-/
+#guard_msgs (whitespace := lax) in
+#check @KemImpl.RecipientKey.mlkem512_encaps_prepared_keySecret
+/--
 info: KemImpl.RecipientKey.mlkem768_ekcheck_keySecret : CT.ConstantTime CT.LeakModel.std
   KemImpl.RecipientKey.mlkem768_ekcheck_pub (KemImpl.MLKEM.ekCheckProg KemSpec.MLKEM.mlkem768)
 -/
 #guard_msgs (whitespace := lax) in
 #check @KemImpl.RecipientKey.mlkem768_ekcheck_keySecret
+/--
+info: KemImpl.RecipientKey.mlkem768_encaps_prepared_keySecret : CT.ConstantTime CT.LeakModel.std
+  KemImpl.RecipientKey.mlkem768_encaps_prepared_pub (KemImpl.MLKEM.encapsPreparedProg KemSpec.MLKEM.mlkem768)
+-/
+#guard_msgs (whitespace := lax) in
+#check @KemImpl.RecipientKey.mlkem768_encaps_prepared_keySecret
 /--
 info: KemImpl.RecipientKey.ntru_hps2048509_encaps_keySecret : CT.ConstantTime CT.LeakModel.std
   KemImpl.RecipientKey.ntru_hps2048509_encaps_pub (KemImpl.NTRU.encaps KemSpec.NTRU.hps2048509)
@@ -1946,6 +2147,12 @@ info: KemImpl.RecipientKey.xiphos768_encaps_keySecret : CT.ConstantTime CT.LeakM
 -/
 #guard_msgs (whitespace := lax) in
 #check @KemImpl.RecipientKey.xiphos768_encaps_keySecret
+/--
+info: KemImpl.RecipientKey.xwing_encaps_prepared_keySecret : CT.ConstantTime CT.LeakModel.std
+  KemImpl.RecipientKey.xwing_encaps_prepared_pub KemImpl.XWing.encapsPreparedProg
+-/
+#guard_msgs (whitespace := lax) in
+#check @KemImpl.RecipientKey.xwing_encaps_prepared_keySecret
 
 -- KemImpl.SHA512
 /--
@@ -1992,6 +2199,20 @@ info: KemImpl.XWing.xwing_combine_ct : CT.ConstantTime CT.LeakModel.std KemImpl.
 #guard_msgs (whitespace := lax) in
 #check @KemImpl.XWing.xwing_combine_ct
 
+-- KemImpl.XWingEncapsPrepared
+/--
+info: KemImpl.XWing.xwing_encaps_prepared_ct : CT.ConstantTime CT.LeakModel.std KemImpl.XWing.encapsPreparedPolicy
+  KemImpl.XWing.encapsPreparedProg
+-/
+#guard_msgs (whitespace := lax) in
+#check @KemImpl.XWing.xwing_encaps_prepared_ct
+/--
+info: KemImpl.XWing.xwing_prepare_ek_ct : CT.ConstantTime CT.LeakModel.std KemImpl.XWing.prepareEkPolicy
+  KemImpl.XWing.prepareEkProg
+-/
+#guard_msgs (whitespace := lax) in
+#check @KemImpl.XWing.xwing_prepare_ek_ct
+
 -- KemImpl.XWingPrepared
 /--
 info: KemImpl.XWing.xwing_decaps_prepared_ct : CT.ConstantTime CT.LeakModel.std KemImpl.XWing.decapsPreparedPolicy
@@ -2008,7 +2229,7 @@ info: KemImpl.XWing.xwing_prepare_ct : ∀ (σ₁ σ₂ : CT.State),
 #guard_msgs (whitespace := lax) in
 #check @KemImpl.XWing.xwing_prepare_ct
 
-/-! ## Encapsulation's trace, and the key check's, do not depend on the recipient's key (`KemImpl/RecipientKey.lean`) -/
+/-! ## Encapsulation's trace, the key check's, and those of the sender's preparation and prepared encapsulation do not depend on the recipient's key (`KemImpl/RecipientKey.lean`) -/
 /--
 info: KemImpl.RecipientKey.bike_l1_encaps_trace : ∀ (a₁ a₂ : List (CT.Arr × Array CT.Word)),
   (CT.exec CT.LeakModel.std (KemImpl.BIKE.encaps KemSpec.BIKE.L1) (CT.State.ofInputs [] a₁)).snd =
@@ -2141,6 +2362,13 @@ info: KemImpl.RecipientKey.mlkem1024_ekcheck_trace : ∀ (a₁ a₂ : List (CT.A
 #guard_msgs (whitespace := lax) in
 #check @KemImpl.RecipientKey.mlkem1024_ekcheck_trace
 /--
+info: KemImpl.RecipientKey.mlkem1024_encaps_prepared_trace : ∀ (a₁ a₂ : List (CT.Arr × Array CT.Word)),
+  (CT.exec CT.LeakModel.std (KemImpl.MLKEM.encapsPreparedProg KemSpec.MLKEM.mlkem1024) (CT.State.ofInputs [] a₁)).snd =
+    (CT.exec CT.LeakModel.std (KemImpl.MLKEM.encapsPreparedProg KemSpec.MLKEM.mlkem1024) (CT.State.ofInputs [] a₂)).snd
+-/
+#guard_msgs (whitespace := lax) in
+#check @KemImpl.RecipientKey.mlkem1024_encaps_prepared_trace
+/--
 info: KemImpl.RecipientKey.mlkem1024_encaps_trace : ∀ (a₁ a₂ : List (CT.Arr × Array CT.Word)),
   (CT.exec CT.LeakModel.std (KemImpl.MLKEM.encapsProg KemSpec.MLKEM.mlkem1024) (CT.State.ofInputs [] a₁)).snd =
       (CT.exec CT.LeakModel.std (KemImpl.MLKEM.encapsProg KemSpec.MLKEM.mlkem1024) (CT.State.ofInputs [] a₂)).snd ∨
@@ -2151,12 +2379,29 @@ info: KemImpl.RecipientKey.mlkem1024_encaps_trace : ∀ (a₁ a₂ : List (CT.Ar
 #guard_msgs (whitespace := lax) in
 #check @KemImpl.RecipientKey.mlkem1024_encaps_trace
 /--
+info: KemImpl.RecipientKey.mlkem1024_prepare_ek_trace : ∀ (a₁ a₂ : List (CT.Arr × Array CT.Word)),
+  (CT.exec CT.LeakModel.std (KemImpl.MLKEM.prepareEkProg KemSpec.MLKEM.mlkem1024) (CT.State.ofInputs [] a₁)).snd =
+      (CT.exec CT.LeakModel.std (KemImpl.MLKEM.prepareEkProg KemSpec.MLKEM.mlkem1024) (CT.State.ofInputs [] a₂)).snd ∨
+    CT.Diverge
+      (CT.exec CT.LeakModel.std (KemImpl.MLKEM.prepareEkProg KemSpec.MLKEM.mlkem1024) (CT.State.ofInputs [] a₁)).snd
+      (CT.exec CT.LeakModel.std (KemImpl.MLKEM.prepareEkProg KemSpec.MLKEM.mlkem1024) (CT.State.ofInputs [] a₂)).snd
+-/
+#guard_msgs (whitespace := lax) in
+#check @KemImpl.RecipientKey.mlkem1024_prepare_ek_trace
+/--
 info: KemImpl.RecipientKey.mlkem512_ekcheck_trace : ∀ (a₁ a₂ : List (CT.Arr × Array CT.Word)),
   (CT.exec CT.LeakModel.std (KemImpl.MLKEM.ekCheckProg KemSpec.MLKEM.mlkem512) (CT.State.ofInputs [] a₁)).snd =
     (CT.exec CT.LeakModel.std (KemImpl.MLKEM.ekCheckProg KemSpec.MLKEM.mlkem512) (CT.State.ofInputs [] a₂)).snd
 -/
 #guard_msgs (whitespace := lax) in
 #check @KemImpl.RecipientKey.mlkem512_ekcheck_trace
+/--
+info: KemImpl.RecipientKey.mlkem512_encaps_prepared_trace : ∀ (a₁ a₂ : List (CT.Arr × Array CT.Word)),
+  (CT.exec CT.LeakModel.std (KemImpl.MLKEM.encapsPreparedProg KemSpec.MLKEM.mlkem512) (CT.State.ofInputs [] a₁)).snd =
+    (CT.exec CT.LeakModel.std (KemImpl.MLKEM.encapsPreparedProg KemSpec.MLKEM.mlkem512) (CT.State.ofInputs [] a₂)).snd
+-/
+#guard_msgs (whitespace := lax) in
+#check @KemImpl.RecipientKey.mlkem512_encaps_prepared_trace
 /--
 info: KemImpl.RecipientKey.mlkem512_encaps_trace : ∀ (a₁ a₂ : List (CT.Arr × Array CT.Word)),
   (CT.exec CT.LeakModel.std (KemImpl.MLKEM.encapsProg KemSpec.MLKEM.mlkem512) (CT.State.ofInputs [] a₁)).snd =
@@ -2168,12 +2413,29 @@ info: KemImpl.RecipientKey.mlkem512_encaps_trace : ∀ (a₁ a₂ : List (CT.Arr
 #guard_msgs (whitespace := lax) in
 #check @KemImpl.RecipientKey.mlkem512_encaps_trace
 /--
+info: KemImpl.RecipientKey.mlkem512_prepare_ek_trace : ∀ (a₁ a₂ : List (CT.Arr × Array CT.Word)),
+  (CT.exec CT.LeakModel.std (KemImpl.MLKEM.prepareEkProg KemSpec.MLKEM.mlkem512) (CT.State.ofInputs [] a₁)).snd =
+      (CT.exec CT.LeakModel.std (KemImpl.MLKEM.prepareEkProg KemSpec.MLKEM.mlkem512) (CT.State.ofInputs [] a₂)).snd ∨
+    CT.Diverge
+      (CT.exec CT.LeakModel.std (KemImpl.MLKEM.prepareEkProg KemSpec.MLKEM.mlkem512) (CT.State.ofInputs [] a₁)).snd
+      (CT.exec CT.LeakModel.std (KemImpl.MLKEM.prepareEkProg KemSpec.MLKEM.mlkem512) (CT.State.ofInputs [] a₂)).snd
+-/
+#guard_msgs (whitespace := lax) in
+#check @KemImpl.RecipientKey.mlkem512_prepare_ek_trace
+/--
 info: KemImpl.RecipientKey.mlkem768_ekcheck_trace : ∀ (a₁ a₂ : List (CT.Arr × Array CT.Word)),
   (CT.exec CT.LeakModel.std (KemImpl.MLKEM.ekCheckProg KemSpec.MLKEM.mlkem768) (CT.State.ofInputs [] a₁)).snd =
     (CT.exec CT.LeakModel.std (KemImpl.MLKEM.ekCheckProg KemSpec.MLKEM.mlkem768) (CT.State.ofInputs [] a₂)).snd
 -/
 #guard_msgs (whitespace := lax) in
 #check @KemImpl.RecipientKey.mlkem768_ekcheck_trace
+/--
+info: KemImpl.RecipientKey.mlkem768_encaps_prepared_trace : ∀ (a₁ a₂ : List (CT.Arr × Array CT.Word)),
+  (CT.exec CT.LeakModel.std (KemImpl.MLKEM.encapsPreparedProg KemSpec.MLKEM.mlkem768) (CT.State.ofInputs [] a₁)).snd =
+    (CT.exec CT.LeakModel.std (KemImpl.MLKEM.encapsPreparedProg KemSpec.MLKEM.mlkem768) (CT.State.ofInputs [] a₂)).snd
+-/
+#guard_msgs (whitespace := lax) in
+#check @KemImpl.RecipientKey.mlkem768_encaps_prepared_trace
 /--
 info: KemImpl.RecipientKey.mlkem768_encaps_trace : ∀ (a₁ a₂ : List (CT.Arr × Array CT.Word)),
   (CT.exec CT.LeakModel.std (KemImpl.MLKEM.encapsProg KemSpec.MLKEM.mlkem768) (CT.State.ofInputs [] a₁)).snd =
@@ -2184,6 +2446,16 @@ info: KemImpl.RecipientKey.mlkem768_encaps_trace : ∀ (a₁ a₂ : List (CT.Arr
 -/
 #guard_msgs (whitespace := lax) in
 #check @KemImpl.RecipientKey.mlkem768_encaps_trace
+/--
+info: KemImpl.RecipientKey.mlkem768_prepare_ek_trace : ∀ (a₁ a₂ : List (CT.Arr × Array CT.Word)),
+  (CT.exec CT.LeakModel.std (KemImpl.MLKEM.prepareEkProg KemSpec.MLKEM.mlkem768) (CT.State.ofInputs [] a₁)).snd =
+      (CT.exec CT.LeakModel.std (KemImpl.MLKEM.prepareEkProg KemSpec.MLKEM.mlkem768) (CT.State.ofInputs [] a₂)).snd ∨
+    CT.Diverge
+      (CT.exec CT.LeakModel.std (KemImpl.MLKEM.prepareEkProg KemSpec.MLKEM.mlkem768) (CT.State.ofInputs [] a₁)).snd
+      (CT.exec CT.LeakModel.std (KemImpl.MLKEM.prepareEkProg KemSpec.MLKEM.mlkem768) (CT.State.ofInputs [] a₂)).snd
+-/
+#guard_msgs (whitespace := lax) in
+#check @KemImpl.RecipientKey.mlkem768_prepare_ek_trace
 /--
 info: KemImpl.RecipientKey.ntru_hps2048509_encaps_trace : ∀ (a₁ a₂ : List (CT.Arr × Array CT.Word)),
   (CT.exec CT.LeakModel.std (KemImpl.NTRU.encaps KemSpec.NTRU.hps2048509) (CT.State.ofInputs [] a₁)).snd =
@@ -2258,6 +2530,13 @@ info: KemImpl.RecipientKey.xiphos768_encaps_trace : ∀ (a₁ a₂ : List (CT.Ar
 #guard_msgs (whitespace := lax) in
 #check @KemImpl.RecipientKey.xiphos768_encaps_trace
 /--
+info: KemImpl.RecipientKey.xwing_encaps_prepared_trace : ∀ (a₁ a₂ : List (CT.Arr × Array CT.Word)),
+  (CT.exec CT.LeakModel.std KemImpl.XWing.encapsPreparedProg (CT.State.ofInputs [] a₁)).snd =
+    (CT.exec CT.LeakModel.std KemImpl.XWing.encapsPreparedProg (CT.State.ofInputs [] a₂)).snd
+-/
+#guard_msgs (whitespace := lax) in
+#check @KemImpl.RecipientKey.xwing_encaps_prepared_trace
+/--
 info: KemImpl.RecipientKey.xwing_encaps_trace : ∀ (a₁ a₂ : List (CT.Arr × Array CT.Word)),
   (CT.exec CT.LeakModel.std KemImpl.XWing.encapsProg (CT.State.ofInputs [] a₁)).snd =
       (CT.exec CT.LeakModel.std KemImpl.XWing.encapsProg (CT.State.ofInputs [] a₂)).snd ∨
@@ -2266,3 +2545,12 @@ info: KemImpl.RecipientKey.xwing_encaps_trace : ∀ (a₁ a₂ : List (CT.Arr ×
 -/
 #guard_msgs (whitespace := lax) in
 #check @KemImpl.RecipientKey.xwing_encaps_trace
+/--
+info: KemImpl.RecipientKey.xwing_prepare_ek_trace : ∀ (a₁ a₂ : List (CT.Arr × Array CT.Word)),
+  (CT.exec CT.LeakModel.std KemImpl.XWing.prepareEkProg (CT.State.ofInputs [] a₁)).snd =
+      (CT.exec CT.LeakModel.std KemImpl.XWing.prepareEkProg (CT.State.ofInputs [] a₂)).snd ∨
+    CT.Diverge (CT.exec CT.LeakModel.std KemImpl.XWing.prepareEkProg (CT.State.ofInputs [] a₁)).snd
+      (CT.exec CT.LeakModel.std KemImpl.XWing.prepareEkProg (CT.State.ofInputs [] a₂)).snd
+-/
+#guard_msgs (whitespace := lax) in
+#check @KemImpl.RecipientKey.xwing_prepare_ek_trace

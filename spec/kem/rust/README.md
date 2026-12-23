@@ -32,8 +32,9 @@ Lean proves these of the programs, in the constant-time language of `CT/`, not o
   coefficients, and more only if they did. That happens with probability 2^-261.24 per entry,
   below 2^-257 for some entry of a key (`KemImpl/MLKEM/Sample.lean`, `analysis/bounds.py`)
 - encapsulation's trace is the same for any two receivers' public keys, unless that bit is set
-  for one of them, and so is the trace of FIPS 203's key check that `encaps_derand` runs first
-  (`KemImpl/RecipientKey.lean`), so a sender's timing does not say whom it pays
+  for one of them, and so are the traces of FIPS 203's key check that `encaps_derand` runs first
+  and of `prepare_ek`, and the trace of `encaps_prepared_derand` is the same for any two prepared
+  keys (`KemImpl/RecipientKey.lean`), so a sender's timing does not say whom it pays
 - the programs compute ML-KEM and X-Wing: they return what the Lean specifications return, on
   every input where each entry of the matrix samples within 1,029 SHAKE128 blocks (`mlkem_refines`,
   `xwing_refines`, `KemImpl/Correct/Main.lean`; `README.md`, "Functional correctness")
@@ -73,7 +74,9 @@ draft-06 section 4 requires), `encaps_derand(pk, eseed)` (checks `pk` first), `d
 `prepare(seed)` and `decaps_prepared(&key, ct)`, and for a caller that decapsulates the
 ML-KEM-768 part with other code, `PreparedKey::with_mlkem768_dk` and `combine_prepared(&key, ct,
 ss_m)` ("Prepared keys"). X-Wing's checks stop there, as draft-06's do: a low-order X25519 key or
-ciphertext is not refused, and the wallet's suite refuses both around the crate.
+ciphertext is not refused, and the wallet's suite refuses both around the crate. Each of the four
+modules also has `prepare_ek` and `encaps_prepared_derand(&key, m)` for a sender that pays one
+recipient more than once ("Prepared keys").
 
 The randomness is an argument; the caller draws it from a cryptographic generator.
 
@@ -321,6 +324,73 @@ show in the C library (copies and allocation), which runs 107,186 instructions o
 ML-KEM-768, and 2.2 times for X-Wing. A scan can also use several cores ("A scan on several
 cores").
 
+### The sender's prepared key
+
+A sender who pays one recipient more than once, such as repeat payments to one meta-address, can
+sample that recipient's `Â` once. `prepare_ek` returns a `PreparedEk`, and
+`encaps_prepared_derand(&key, m)` returns what `encaps_derand` returns for that key and
+randomness.
+
+- ML-KEM: `prepare_ek(ek)` runs `check_encapsulation_key`, then samples `Â` in NTT form from the
+  `ρ` in `ek` with the receiver's preparation (the Lean program is the same). The prepared key
+  holds `ek` and `Â`. `encaps_prepared_derand` runs encapsulation's steps with `Â` read from the
+  key; it still hashes `ek` on every call.
+- X-Wing: `prepare_ek(pk)` runs `check_encapsulation_key` and samples ML-KEM-768's `Â` from the
+  `ρ` in `pk`. The prepared key holds `pk` and `Â`. `encaps_prepared_derand(&key, eseed)` runs
+  X25519 as `encaps_derand` does.
+
+A `PreparedEk` has no encoding and is not `Clone`, and its buffers are overwritten when it is
+dropped, since they say whom the sender pays. `encaps_prepared_derand` takes it by shared
+reference and reads its buffers in place; the printed function takes them as shared slices.
+
+FIPS 203's modulus check on the encapsulation key runs once per key, in `prepare_ek`;
+`encaps_prepared_derand` does not repeat it. Section 7.2 allows this: "ML-KEM.Encaps shall not be
+run with an encapsulation key that has not been checked as above. However, checking of the
+encapsulation key need not be performed by the encapsulating party, nor with every execution of
+ML-KEM.Encaps." A `PreparedEk` exists only if its key passed the check.
+
+The Lean programs are `KemImpl.MLKEM.prepareEkProg` and `encapsPreparedProg`
+(`KemImpl/MLKEMEncapsPrepared.lean`) and `KemImpl.XWing.prepareEkProg` and `encapsPreparedProg`
+(`KemImpl/XWingEncapsPrepared.lean`). `encapsProg_split`, in each file, states that encapsulation
+is the statements of the two in turn, with the decoding of the key first. Lean proves of them:
+- `mlkem512_prepare_ek_ct`, `mlkem768_prepare_ek_ct`, `mlkem1024_prepare_ek_ct`,
+  `xwing_prepare_ek_ct`, `mlkem512_encaps_prepared_ct`, `mlkem768_encaps_prepared_ct`,
+  `mlkem1024_encaps_prepared_ct` and `xwing_encaps_prepared_ct`: each is constant time, with the
+  recipient's key public as for `encaps_derand` and, for the prepared encapsulation, `Â` public.
+- the recipient-key theorems of `KemImpl/RecipientKey.lean`, with every array secret:
+  `mlkem512_prepare_ek_trace` and the others for `prepare_ek` give the same trace for any two
+  inputs, up to the first bit per entry of `Â` that encapsulation also publishes, and
+  `mlkem512_encaps_prepared_trace` and the others give the same trace for any two inputs, the
+  prepared key and the randomness included. So `prepare_ek` publishes those bits once per key,
+  and `encaps_prepared_derand` publishes nothing.
+- `KemImpl.Correct.mlkem_encaps_prepared_refines` (ML-KEM-512, -768, -1024) and
+  `KemImpl.Correct.xwing_encaps_prepared_refines` (`KemImpl/Correct/EncapsPrepared.lean`): the
+  KEM whose encapsulation runs the two programs in turn (`progMLKEMEncPrepared p`,
+  `progXWingEncPrepared`) refines `MLKEM.det p` and `XWing.det` on the domains of `mlkem_refines`
+  and `xwing_refines`, with no other condition. They rest on Lean's three standard axioms.
+- no store of the prepared encapsulation writes an array of the prepared key
+  (`mlkem512_encaps_prepared_keeps`, `mlkem768_encaps_prepared_keeps`,
+  `mlkem1024_encaps_prepared_keeps`, `xwing_encaps_prepared_keeps`), and so encapsulating several
+  times in turn with one prepared key returns, each time, the specification's ciphertext and
+  shared secret (`mlkem_encaps_many_prepared_refines`, `xwing_encaps_many_prepared_refines`),
+  with the same reading of a call as for decapsulation above.
+
+The interpreter cases include `encaps_prepared` for each KEM and X-Wing's `prepare_ek` (ML-KEM's
+is the `prepare` case), and `emit-rust` checks that the interpreter's `encaps_prepared` gives
+`encaps`'s outputs on its inputs. Every encapsulation of the vector tests also runs on a prepared
+key, and `prepare_ek` must refuse the ACVP keys that the key check refuses. Each random round
+against libcrux prepares the key, encapsulates the round's randomness and a second one with it,
+and compares both with `encaps_derand` and libcrux. memcheck runs `prepare_ek` on an undefined key
+and `encaps_prepared_derand` with every byte of the prepared key and the randomness undefined.
+
+In `bench/results/2026-12-22-kem-ct-profile-3.json` (commit `8ac068f`), the sections of
+encapsulation that sample `Â` take 0.82, 1.84 and 3.28 million of the 1.29, 2.48 and 4.12 million
+instructions per call of ML-KEM-512's, -768's and -1024's `encaps_derand`, and 1.84 million of
+X-Wing's 7.53 million, counted before PLAN 16.3 changed X25519. `encaps_prepared_derand` skips
+those sections and the key check. It has not been counted yet: `scripts/profile.py` counts
+`prepare_ek` and `encaps_prepared` and records `encaps_prepared_over_encaps` beside
+`decaps_prepared_over_decaps`.
+
 ## Tests
 
 `record.py` runs them all and writes `bench/results/<date>-kem-ct-rust.json`:
@@ -329,17 +399,20 @@ cores").
 python3 spec/kem/rust/record.py <vector root> [--qemu=<qemu-aarch64>]
 ```
 
-- `cargo test --release`: the printed functions against the Lean interpreter's outputs on 44
+- `cargo test --release`: the printed functions against the Lean interpreter's outputs on 49
   cases (`tests/data/interpreter.txt`), the sampler's rare branch, the guard of the processor
   modes (`src/tests.rs`, `tests/modes.rs`, "Processor modes"), the caller's rules on stored and
   degenerate keys (`tests/caller.rs`, "The caller's rules"), and with `KEM_VECTORS` set,
   liboqs 0.16.0's vectors, NIST's ACVP keyGen and encapDecap sets (key checks included) and
-  draft-06's X-Wing vectors (`tests/vectors.rs`), each decapsulation also on a prepared key.
+  draft-06's X-Wing vectors (`tests/vectors.rs`), each decapsulation and each encapsulation also
+  on a prepared key.
   `tests/differential.rs` runs `KEM_DIFF_N` random rounds per KEM against libcrux-ml-kem 0.0.12
   and libcrux-kem 0.0.11, tampered ciphertexts and bad keys included
 - `examples/memcheck.rs` under valgrind's memcheck, with the secret inputs, the receiver's
-  public key and the prepared keys marked undefined: memcheck must report nothing, and must
-  report each of two controls, a secret index and a secret branch
+  public key and the prepared keys (the receiver's and the sender's) marked undefined: memcheck
+  must report nothing, and must report each of two controls, a secret index and a secret branch.
+  `spec/kem/analysis/ct-tools/ct.sh` adds what memcheck does not see, outside `record.py`
+  ("Taint tracking and timing with crypto-notes' tools")
 - the same tests built for wasm32-wasip1 and run in Node's WASI (`scripts/wasi-run.mjs`)
 - the guard's tests built for aarch64-unknown-linux-musl and run under qemu-aarch64 with CPU
   models that report FEAT_DIT and models that do not (`scripts/a64_modes.py`), when a
@@ -353,6 +426,81 @@ wallet's tests compare it with SymCrypt's ML-KEM-1024 and with Jazzline's and li
 X-Wing, and `wallet/src/bin/kemdiff.rs` with Go, BoringSSL and noble-post-quantum
 (`bench/results/2026-12-16-wallet-cargo-test.json` and `2026-12-16-kem-differential.json`, at
 `c3eeb13`).
+
+## Taint tracking and timing with crypto-notes' tools
+
+`spec/kem/analysis/ct-tools/ct.sh` runs three of the leak tests of anthropics/crypto-notes
+(`tools/ct`, which the notes 000003 and 000004 there run on their own code) on this crate
+(PLAN 16.16). The files named below are in `spec/kem/analysis/ct-tools/`, which none of the
+records that `spec/kem/check.py` tracks depends on. `fetch.py` fetches the tools at commit
+`a9d52cd` (MIT or CC0) and checks each file against `tools.lock.json`; they are not committed.
+The adapter, `adapter/`, is a crate of its own that calls this crate's public API and compiles it
+with this crate's release profile, once without features and once with `--features plain`. It
+has six operations for each KEM. `encaps` takes the receiver's encapsulation key and the
+randomness as secrets; the key is built from its inputs, the coefficients of t̂ and ρ, and for
+X-Wing also the X25519 key. `decaps` takes every byte of the decapsulation key as secret and the
+ciphertext as public. ML-KEM's key comes from `keygen_derand`, with ŝ replaced by an input in the
+case whose ciphertext is refused, and the ciphertext is valid, changed or random; X-Wing's key is
+its seed. `prepare` runs `prepare` and one `decaps_prepared` on such a key and is timed as a
+whole, and `decaps_prepared` runs the same calls and is timed from the end of `prepare`.
+`prepare_ek` and `encaps_prepared` do the same for the sender: `encaps`'s inputs, then
+`prepare_ek` and one `encaps_prepared_derand`. A prepared key is secret because the key it is
+made from is.
+
+What each tool does, as its page at that commit describes it (`tools/ct/README.md`,
+`tools/ct/steptaint/README.md`, `tools/ct/cmov/README.md`; not re-run here):
+- steptaint executes one call instruction by instruction on the processor and records, for
+  every byte of registers and memory, whether it may depend on a secret. It reports a secret that
+  reaches a branch, an address, the condition of a `cmov` from memory, the mask of a masked load
+  or an instruction on its list of variable-time instructions. It also reports a vector
+  multiplication on a secret while MXCSR holds a value other than the one in Intel's guidance on
+  MXCSR-dependent timing, which a process does by default and this crate's guard does not during
+  a call ("Processor modes"). It runs each operation on two random
+  secrets and on zeros, which it compares, and once on each case of the inputs. With
+  `--one-path`, which `ct.sh` sets, the compared runs must execute the same instructions with the
+  same addresses and the same conditions of `cmov` from memory.
+- cmov lists every conditional move whose source is in memory, in the machine code of the whole
+  build. It runs nothing, so it covers every path, and it does not know which conditions are
+  secret. A processor may skip the load of such a move when its condition is false.
+- `run.py` is the timing test, after dudect. It times calls on classes of special secrets and on
+  random ones, in processes pinned to separate cores, each with its own link of the code. It
+  compares each class with the random groups, inserts known delays to measure the smallest shift
+  it would have seen, and samples a flagged operation again in new processes. The classes are in
+  `classes.py`: special coefficients of t̂ and ŝ, special byte strings, and `fixed`, one
+  value drawn once against random ones (dudect's comparison); one group holds every input fixed.
+
+Memcheck runs each operation on one set of inputs and reports a branch or an address computed
+from undefined bytes on that path. It marks the result of a conditional move undefined and
+reports only a later use of it, so it passes a `cmov` from memory on a secret condition, such as
+the `cmovne` that the build without barriers uses for implicit rejection ("Without the
+barriers"). steptaint reports that condition, and its comparison of runs on different secrets
+checks that the path and every address stay the same. cmov finds such moves on paths that no
+test runs. The timing test alone measures time; a pass holds for the classes tried, the core,
+the build and warm caches (`tools/ct/README.md`). Memcheck marks every byte of a prepared key
+undefined and so also covers prepared keys that `prepare` would not make, while steptaint
+follows the key from the decapsulation key through `prepare`.
+
+`accept.py` writes the reports that steptaint may give, from the source: the branches
+on the values the code publishes on purpose. These are the results of FIPS 203's key checks in
+`src/lib.rs`, and SampleNTT's bit of whether five SHAKE128 blocks gave 256 coefficients for an
+entry, with the rare path after it (each `declassified` call in `src/gen/`, and the branch on
+the next line). Accepting a branch declares its outcome public. `cmov-accept.txt` accepts
+the standard library's functions for backtraces, file times and clocks, which the operations do
+not call. On the build without barriers the reports are listed for comparison, as memcheck's are.
+
+```bash
+spec/kem/analysis/ct-tools/ct.sh check      # build both adapters, then cmov and steptaint on both
+spec/kem/analysis/ct-tools/ct.sh selftest   # the planted leaks of steptaint and cmov
+# the timing test, on an idle machine
+spec/kem/analysis/ct-tools/ct.sh time DIR --calls N --classes REGEX
+```
+
+`ct.sh check` needs x86-64 Linux, binutils, and network access the first time, for steptaint's
+decoder crate (iced-x86); steptaint's self-test needs AVX-512. `ct.sh time` passes its options
+to `run.py`: `--calls` is the number of calls wanted per class, history and process, `--classes`
+a regular expression on the classes (`fixed` for a fixed key against random keys), and `--only`
+one on the operations. It needs numpy and scipy. The results of these tests go in a record in
+`bench/results` once they are run; there is none yet.
 
 ## Where the barriers go
 
@@ -416,6 +564,10 @@ x86-64):
     arrays with a `cmove` on the comparison's result and then loads from the array it picked.
     Which array that is depends on whether the ciphertext re-encrypts, and implicit rejection is
     there to keep that from whoever sent the ciphertext.
+
+That record predates the sender's prepared key. `prepare_ek` runs the sampler of `prepare` (for
+X-Wing a printed copy of it), so without the barriers memcheck reports its compaction jumps too;
+`encaps_prepared_derand` does not sample.
 
   The record at `c722a44` (`bench/results/2026-12-15-kem-ct-rust.json`) had the compaction's
   jumps only (28 contexts). PLAN 16.12 found why the loads came. At `c722a44` rustc vectorized

@@ -2,8 +2,9 @@
 //! under callgrind: `profile <build> <kem> <op> <n>`, with build `barriers` (this crate),
 //! `plain` (the same programs without value barriers) or `libcrux` (libcrux-ml-kem 0.0.12 and
 //! libcrux-kem 0.0.11, the versions the wallet uses), kem `mlkem512`, `mlkem768`, `mlkem1024` or
-//! `xwing`, and op `keygen`, `encaps`, `decaps`, or, for `barriers` and `plain` only, `prepare` and
-//! `decaps_prepared` (decapsulation with a key prepared before the loop). The inputs are those of
+//! `xwing`, and op `keygen`, `encaps`, `decaps`, or, for `barriers` and `plain` only, `prepare`,
+//! `decaps_prepared` (decapsulation with a key prepared before the loop), `prepare_ek` and
+//! `encaps_prepared` (encapsulation with a key prepared before the loop). The inputs are those of
 //! `speed.rs`, with the same seeds for ML-KEM-512. Everything before the loop is the same for every
 //! `n`, so the difference between two values of `n` is the loop alone.
 //!
@@ -26,6 +27,8 @@ macro_rules! mlkem {
         let lct = l::$ct::from(ct);
         let pk = $m::prepare(&dk).unwrap();
         let ppk = kem_ct::plain::$m::prepare(&dk).unwrap();
+        let pe = $m::prepare_ek(&ek).unwrap();
+        let ppe = kem_ct::plain::$m::prepare_ek(&ek).unwrap();
         for _ in 0..$n {
             match ($build, $op) {
                 ("barriers", "keygen") => { black_box($m::keygen_derand(black_box(&d), &z)); }
@@ -33,11 +36,15 @@ macro_rules! mlkem {
                 ("barriers", "decaps") => { black_box($m::decaps(black_box(&dk), &ct).unwrap()); }
                 ("barriers", "prepare") => { black_box($m::prepare(black_box(&dk)).unwrap()); }
                 ("barriers", "decaps_prepared") => { black_box($m::decaps_prepared(black_box(&pk), &ct).unwrap()); }
+                ("barriers", "prepare_ek") => { black_box($m::prepare_ek(black_box(&ek)).unwrap()); }
+                ("barriers", "encaps_prepared") => { black_box($m::encaps_prepared_derand(black_box(&pe), &m)); }
                 ("plain", "keygen") => { black_box(kem_ct::plain::$m::keygen_derand(black_box(&d), &z)); }
                 ("plain", "encaps") => { black_box(kem_ct::plain::$m::encaps_derand(black_box(&ek), &m).unwrap()); }
                 ("plain", "decaps") => { black_box(kem_ct::plain::$m::decaps(black_box(&dk), &ct).unwrap()); }
                 ("plain", "prepare") => { black_box(kem_ct::plain::$m::prepare(black_box(&dk)).unwrap()); }
                 ("plain", "decaps_prepared") => { black_box(kem_ct::plain::$m::decaps_prepared(black_box(&ppk), &ct).unwrap()); }
+                ("plain", "prepare_ek") => { black_box(kem_ct::plain::$m::prepare_ek(black_box(&ek)).unwrap()); }
+                ("plain", "encaps_prepared") => { black_box(kem_ct::plain::$m::encaps_prepared_derand(black_box(&ppe), &m)); }
                 ("libcrux", "keygen") => { black_box(l::generate_key_pair(black_box(dz))); }
                 ("libcrux", "encaps") => { black_box(l::encapsulate(black_box(kp.public_key()), m)); }
                 ("libcrux", "decaps") => { black_box(l::decapsulate(black_box(kp.private_key()), &lct)); }
@@ -50,7 +57,7 @@ macro_rules! mlkem {
 fn main() {
     let a: Vec<String> = std::env::args().collect();
     if a.len() != 5 {
-        eprintln!("usage: profile <barriers|plain|libcrux> <mlkem512|mlkem768|mlkem1024|xwing> <keygen|encaps|decaps|prepare|decaps_prepared> <n>");
+        eprintln!("usage: profile <barriers|plain|libcrux> <mlkem512|mlkem768|mlkem1024|xwing> <keygen|encaps|decaps|prepare|decaps_prepared|prepare_ek|encaps_prepared> <n>");
         std::process::exit(2);
     }
     let (build, kem, op) = (a[1].as_str(), a[2].as_str(), a[3].as_str());
@@ -68,6 +75,8 @@ fn main() {
             let lct = Ct::decode(Algorithm::XWingKemDraft06, &ct).unwrap();
             let psk = xwing::prepare(&sk);
             let ppsk = kem_ct::plain::xwing::prepare(&sk);
+            let pe = xwing::prepare_ek(&pk).unwrap();
+            let ppe = kem_ct::plain::xwing::prepare_ek(&pk).unwrap();
             for _ in 0..n {
                 match (build, op) {
                     ("barriers", "keygen") => { black_box(xwing::public_key(black_box(&sk))); }
@@ -75,11 +84,15 @@ fn main() {
                     ("barriers", "decaps") => { black_box(xwing::decaps(black_box(&sk), &ct).unwrap()); }
                     ("barriers", "prepare") => { black_box(xwing::prepare(black_box(&sk))); }
                     ("barriers", "decaps_prepared") => { black_box(xwing::decaps_prepared(black_box(&psk), &ct).unwrap()); }
+                    ("barriers", "prepare_ek") => { black_box(xwing::prepare_ek(black_box(&pk)).unwrap()); }
+                    ("barriers", "encaps_prepared") => { black_box(xwing::encaps_prepared_derand(black_box(&pe), &eseed)); }
                     ("plain", "keygen") => { black_box(kem_ct::plain::xwing::public_key(black_box(&sk))); }
                     ("plain", "encaps") => { black_box(kem_ct::plain::xwing::encaps_derand(black_box(&pk), &eseed).unwrap()); }
                     ("plain", "decaps") => { black_box(kem_ct::plain::xwing::decaps(black_box(&sk), &ct).unwrap()); }
                     ("plain", "prepare") => { black_box(kem_ct::plain::xwing::prepare(black_box(&sk))); }
                     ("plain", "decaps_prepared") => { black_box(kem_ct::plain::xwing::decaps_prepared(black_box(&ppsk), &ct).unwrap()); }
+                    ("plain", "prepare_ek") => { black_box(kem_ct::plain::xwing::prepare_ek(black_box(&pk)).unwrap()); }
+                    ("plain", "encaps_prepared") => { black_box(kem_ct::plain::xwing::encaps_prepared_derand(black_box(&ppe), &eseed)); }
                     ("libcrux", "keygen") => {
                         let (mut p, mut d) = ([0u8; xwing::PK_LEN], [0u8; 2432]);
                         libcrux_kem::XWing::keygen(&mut p, &mut d, black_box(&sk)).unwrap();
