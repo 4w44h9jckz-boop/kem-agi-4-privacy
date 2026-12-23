@@ -6,9 +6,9 @@ Usage, from the repository root: python3 spec/kem/rust/wasm_record.py
 `record.py` already builds the tests for wasm32-wasip1 and runs them in Node (vectors, the Lean
 interpreter's outputs, and 1,000 random rounds per suite against libcrux). This script adds:
 - the differential test with 10,000 random rounds per suite, built for wasm32-wasip1 and run in
-  Node, and built natively, with the same seed; both must pass, print the eight lines below
-  (EXPECTED: each ML-KEM set and X-Wing against libcrux, and on a prepared key), and print the
-  same lines
+  Node, and built natively, with the same seed; both must pass, print the lines in EXPECTED
+  (each ML-KEM set and X-Wing against libcrux, and on a prepared key; X-Wing's combiner with
+  libcrux's ML-KEM-768 secret), and print the same lines
 - the speed example (`examples/speed.rs`, with the build without barriers) built for
   wasm32-wasip1 and natively, run one after the other on this machine, and the ratio of the two
   medians for each operation
@@ -31,7 +31,9 @@ EXPECTED = ([f"PASS {k} against libcrux-ml-kem: 10000 rounds" for k in MLKEM]
             + [f"PASS {k} encaps_prepared_derand against encaps_derand and libcrux-ml-kem: 10000 rounds"
                for k in MLKEM]
             + ["PASS xwing against libcrux-kem: 10000 rounds", "PASS xwing decaps_prepared against decaps: 10000 rounds",
-               "PASS xwing encaps_prepared_derand against encaps_derand and libcrux-kem: 10000 rounds"])
+               "PASS xwing encaps_prepared_derand against encaps_derand and libcrux-kem: 10000 rounds",
+               "PASS xwing combine_prepared, with libcrux-ml-kem's ML-KEM-768 secret, against decaps_prepared: "
+               "10000 rounds"])
 
 
 def all_expected(lines):
