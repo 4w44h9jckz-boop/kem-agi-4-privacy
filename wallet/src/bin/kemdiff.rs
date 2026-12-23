@@ -12,6 +12,9 @@
 //! prepared keys (`kem_ct`'s `prepare` and `decaps_prepared`, src/suites/xwing.rs and
 //! mlkem1024.rs), so the prepared decapsulation recomputes every X-Wing and ML-KEM-1024 case as one
 //! more in-process implementation, and decapsulates the other implementations' encapsulations too.
+//! In a build that has note 000003's library (src/suites/fastpq.rs), its decapsulation on prepared
+//! keys recomputes them too, with `kem-ct`'s key generation and encapsulation, since the backend
+//! only decapsulates.
 //!
 //! The subject computes the cases. Each has keygen and encapsulation inputs in the KEM's own
 //! format (FIPS 203's `d || z` and `m`, X-Wing's 32-byte seed and 64-byte `eseed`), the
@@ -179,6 +182,19 @@ fn mlkem1024_prepared_decaps(sk: &[u8], ct: &[u8]) -> Option<[u8; 32]> {
     kem_ct::mlkem1024::decaps_prepared(&kem_ct::mlkem1024::prepare(sk).ok()?, ct).ok()
 }
 const KEM_CT_PREPARED: &str = "kem-ct (spec/kem/rust), decapsulating on a prepared key";
+use pqsap_wallet::suites::fastpq as fp;
+/// Suite 0x03's ML-KEM-1024 on a key prepared by note 000003's library.
+fn fastpq_mlkem1024_decaps(sk: &[u8], ct: &[u8]) -> Option<[u8; 32]> {
+    fp::mlkem1024_decaps(&fp::mlkem1024_prepare(sk)?, ct)
+}
+/// Suite 0x01's X-Wing with its ML-KEM-768 part on a key prepared by note 000003's library, and
+/// the suite's low-order check.
+fn fastpq_xwing_decaps(sk: &[u8], ct: &[u8]) -> Option<[u8; 32]> {
+    fp::xwing_decaps(&fp::xwing_prepare(sk.try_into().ok()?)?, ct)
+}
+const FASTPQ_MLKEM1024: &str = "note 000003's library (anthropics/crypto-notes a9d52cd), decapsulating on its prepared key";
+const FASTPQ_XWING: &str = "note 000003's library (anthropics/crypto-notes a9d52cd) for the ML-KEM-768 part on its prepared key, kem-ct's X25519 and combiner, with suite 0x01's input checks";
+
 /// The decapsulation on a prepared key, for the KEMs the wallet prepares.
 fn prepared_decaps(kem: &str) -> Option<(&'static str, fn(&[u8], &[u8]) -> Option<[u8; 32]>)> {
     match kem {
@@ -245,7 +261,8 @@ fn libs() -> Vec<Lib> {
 /// SymCrypt's ML-KEM-1024, which suite 0x03 ran before, and libcrux's, which it ran before
 /// that; libcrux-kem's X-Wing, and Jazzline's where this build has it and the CPU can run it,
 /// which suite 0x01 ran before; and the subjects of suites 0x01 and 0x03 decapsulating on
-/// prepared keys, as the wallet's scan does.
+/// prepared keys, as the wallet's scan does, on `kem-ct` and, where this build has it, on note
+/// 000003's library.
 fn others() -> Vec<Lib> {
     let (c7, f7, g7, b7) = kemct!(mlkem768);
     let (k10, e10, d10, a10) = mlkem!(mlkem1024, MlKem1024PublicKey, MlKem1024PrivateKey, MlKem1024Ciphertext, 1568, 3168, 1568);
@@ -260,6 +277,10 @@ fn others() -> Vec<Lib> {
     ];
     if jz::available() {
         v.push(Lib { name: "xwing", imp: JAZZLINE, seed_len: 32, eseed_len: 64, ct_len: 1120, mlkem_pk: 0..1184, keygen: jz_keygen, encaps: jz_encaps, decaps: jz_decaps, accepts_pk: jz_accepts_pk });
+    }
+    if fp::available() {
+        v.push(Lib { name: "mlkem1024", imp: FASTPQ_MLKEM1024, seed_len: 64, eseed_len: 32, ct_len: 1568, mlkem_pk: 0..1568, keygen: c10, encaps: f10, decaps: fastpq_mlkem1024_decaps, accepts_pk: b10 });
+        v.push(Lib { name: "xwing", imp: FASTPQ_XWING, seed_len: 32, eseed_len: 64, ct_len: 1120, mlkem_pk: 0..1184, keygen: xwing_keygen, encaps: xwing_encaps, decaps: fastpq_xwing_decaps, accepts_pk: xwing_accepts_pk });
     }
     v
 }
@@ -497,6 +518,8 @@ fn main() {
                               "source": "https://github.com/microsoft/SymCrypt", "crate": "symcrust (SymCRust/), pinned in wallet/Cargo.toml" },
                 "jazzline": { "jkem_s_sha256": pqsap_wallet::suites::jazzline::JKEM_S_SHA256, "ran": jz::available(),
                               "fetch": "wallet/scripts/fetch-jazzline.sh" },
+                "fastpq": { "source": "https://github.com/anthropics/crypto-notes", "commit": fp::COMMIT, "path": fp::PATH,
+                            "ran": fp::available(), "cpu": fp::cpu(), "fetch": "wallet/scripts/fetch-fastpq.sh" },
                 "go": go_version,
                 "boringssl": { "commit": bssl_commit, "source": "https://boringssl.googlesource.com/boringssl", "fetch": "wallet/scripts/fetch-boringssl.sh" },
                 "noble_post_quantum": { "impl": noble["impl"], "node": node_version, "package_lock_sha3_256": sha3_hex(&noble_lock),

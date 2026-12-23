@@ -8,7 +8,8 @@
 //!
 //! The wallet's receiver prepares its decapsulation key once (`kem_ct::mlkem1024::prepare`,
 //! through [`Prepare`]): FIPS 203's hash check and the matrix Â, which its scan then reads on every
-//! announcement instead of sampling it from ρ.
+//! announcement instead of sampling it from ρ. A receiver may instead prepare it with note 000003's
+//! library, which then decapsulates while it scans (src/suites/fastpq.rs).
 
 use crate::kem::{expand, sub_seed, Bound, Kem, KemBytes, Prepare};
 use crate::suite::Named;

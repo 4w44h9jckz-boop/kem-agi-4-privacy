@@ -16,7 +16,9 @@
 //! decapsulation, as all three implementations do. The wallet's receiver prepares it once instead
 //! (`kem_ct::xwing::prepare`, through [`Prepare`]): the ML-KEM-768 and X25519 keys and
 //! ML-KEM-768's matrix Â, which its scan reads on every announcement
-//! ([`decaps_prepared_checked`]).
+//! ([`decaps_prepared_checked`]). A receiver may instead have note 000003's library decapsulate
+//! the ML-KEM-768 part while it scans, with X25519 and the combiner on `kem-ct`
+//! (src/suites/fastpq.rs).
 //!
 //! Around the KEM, the suite checks its inputs:
 //! - a public key must pass FIPS 203's modulus check on its ML-KEM part, which draft-06 section 4

@@ -7,7 +7,7 @@
 //! `SuiteImpl` runs `sap::send` and `sap::scan` with that KEM, and nothing in this
 //! file depends on which KEM it is.
 
-use crate::kem::{correctness_failures, Bound, Kem, KemBytes, Prepare, PreparedKem};
+use crate::kem::{correctness_failures, Bound, Kem, KemBytes, NoBackend, Own, Prepare, PreparedDecaps, PreparedKem};
 use crate::sap::{self, Aead, Announcement, MetaAddress, SpendScheme};
 use crate::spend::{address_of, note_key, one_time_address, Address, EthPub, Kdf, NoteAead, Secp256k1, SPEND_EOA, SPEND_SCHEMES};
 use k256::{ProjectivePoint, Scalar};
@@ -135,11 +135,36 @@ pub struct Received {
     pub note: Note,
 }
 
-/// A viewing key that a suite prepared for scanning (`DynSuite::prepare`): its KEM's prepared
-/// key (`kem::Prepare`), in memory only, with no encoding. Clones share it; `kem-ct` overwrites
-/// its buffers when the last one is dropped.
+/// The code that decapsulates on a prepared viewing key (`DynSuite::prepare_on`). Encapsulation
+/// is the suite's own KEM whatever the backend of the receiver's keys.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Backend {
+    /// The suite's own prepared form (`kem::Prepare`): `kem-ct` for suites 0x01 and 0x03.
+    KemCt,
+    /// Note 000003's library (src/suites/fastpq.rs), for suites 0x01 and 0x03, in a build that has
+    /// it (`suites::fastpq::available`). It only decapsulates.
+    FastPq,
+}
+
+/// A viewing key that a suite prepared for scanning (`DynSuite::prepare_on`): the prepared key of
+/// a backend, in memory only, with no encoding. Clones share it; `kem-ct` and the fastpq backend
+/// overwrite its secrets when the last one is dropped.
 #[derive(Clone)]
-pub struct PreparedSk(Arc<dyn Any + Send + Sync>);
+pub struct PreparedSk {
+    backend: Backend,
+    key: Arc<dyn Any + Send + Sync>,
+}
+
+impl PreparedSk {
+    /// The backend that prepared the key and decapsulates on it.
+    pub fn backend(&self) -> Backend {
+        self.backend
+    }
+    /// The key, if `backend` prepared it and its type is `P`.
+    fn on<P: Send + Sync + 'static>(&self, backend: Backend) -> Option<Arc<P>> {
+        (self.backend == backend).then(|| self.key.clone().downcast().ok()).flatten()
+    }
+}
 
 /// A suite as the wallet sees it: bytes in, bytes out.
 pub trait DynSuite: Sync {
@@ -173,7 +198,12 @@ pub trait DynSuite: Sync {
     /// The viewing key `view_sk` parsed and prepared once for scanning many announcements
     /// (`kem::Prepare`). `None` if the suite's KEM has no prepared form or `view_sk` does not
     /// parse.
-    fn prepare(&self, view_sk: &[u8]) -> Option<PreparedSk>;
+    fn prepare(&self, view_sk: &[u8]) -> Option<PreparedSk> {
+        self.prepare_on(view_sk, Backend::KemCt)
+    }
+    /// `prepare` by `backend`. `None` also if the backend has no code for this suite or is not
+    /// in this build.
+    fn prepare_on(&self, view_sk: &[u8], backend: Backend) -> Option<PreparedSk>;
     /// `scan_under` on the viewing key that `prepare` prepared: the same result for every
     /// envelope. `None` also for a key whose type is not this suite's.
     fn scan_under_prepared(&self, key: &PreparedSk, spends: &[(u8, ProjectivePoint)], stealth: &Address, env: &Envelope) -> Option<(usize, Received)>;
@@ -201,10 +231,17 @@ pub trait DynSuite: Sync {
     fn kem_decaps(&self, view_sk: &[u8], ct: &[u8]) -> Option<Vec<u8>>;
 }
 
-pub struct SuiteImpl<B>(core::marker::PhantomData<B>);
+/// The suite `B` on bytes. `F` is the backend that `Backend::FastPq` names for it
+/// (`kem::PreparedDecaps`); by default none.
+pub struct SuiteImpl<B, F = NoBackend>(core::marker::PhantomData<(B, F)>);
 
 impl<B> SuiteImpl<B> {
     pub const NEW: Self = SuiteImpl(core::marker::PhantomData);
+}
+
+impl<B, F> SuiteImpl<B, F> {
+    /// The suite with `F` as its `Backend::FastPq`.
+    pub const WITH_FAST: Self = SuiteImpl(core::marker::PhantomData);
 }
 
 pub fn random_seed() -> [u8; 32] {
@@ -216,7 +253,7 @@ pub fn random_failures<K: KemBytes>(n: usize) -> usize {
     correctness_failures::<K>(n, || K::coins_from_seed(&random_seed()))
 }
 
-impl<B: SuiteDef + Sync> DynSuite for SuiteImpl<B> {
+impl<B: SuiteDef + Sync, F: PreparedDecaps<B> + Sync> DynSuite for SuiteImpl<B, F> {
     fn id(&self) -> u8 {
         B::ID
     }
@@ -266,16 +303,23 @@ impl<B: SuiteDef + Sync> DynSuite for SuiteImpl<B> {
         let sk = B::sk_from_bytes(view_sk)?;
         scan_parsed::<B>(&sk, ct, spends, stealth, env)
     }
-    fn prepare(&self, view_sk: &[u8]) -> Option<PreparedSk> {
-        Some(PreparedSk(Arc::new(B::prepare(&B::sk_from_bytes(view_sk)?)?)))
+    fn prepare_on(&self, view_sk: &[u8], backend: Backend) -> Option<PreparedSk> {
+        let sk = B::sk_from_bytes(view_sk)?;
+        let key: Arc<dyn Any + Send + Sync> = match backend {
+            Backend::KemCt => Arc::new(<Own as PreparedDecaps<B>>::prepare(&sk)?),
+            Backend::FastPq => Arc::new(F::prepare(&sk)?),
+        };
+        Some(PreparedSk { backend, key })
     }
     fn scan_under_prepared(&self, key: &PreparedSk, spends: &[(u8, ProjectivePoint)], stealth: &Address, env: &Envelope) -> Option<(usize, Received)> {
         if env.suite != B::ID {
             return None;
         }
         let ct = B::ct_from_bytes(&env.ct)?;
-        let sk: Arc<B::Prepared> = key.0.clone().downcast().ok()?;
-        scan_parsed::<PreparedKem<B>>(&sk, ct, spends, stealth, env)
+        match key.backend {
+            Backend::KemCt => scan_parsed::<PreparedKem<B, Own>>(&key.on(Backend::KemCt)?, ct, spends, stealth, env),
+            Backend::FastPq => scan_parsed::<PreparedKem<B, F>>(&key.on(Backend::FastPq)?, ct, spends, stealth, env),
+        }
     }
     fn scan_sap(&self, view_sk: &[u8], spend: &ProjectivePoint, stealth: &Address, env: &Envelope) -> bool {
         let (Some(ct), Some(sk)) = (B::ct_from_bytes(&env.ct), B::sk_from_bytes(view_sk)) else { return false };
@@ -301,7 +345,11 @@ impl<B: SuiteDef + Sync> DynSuite for SuiteImpl<B> {
     }
     fn decaps_prepared_only(&self, key: &PreparedSk, ct: &[u8]) -> Option<[u8; 32]> {
         count_decaps();
-        Some(B::decaps_prepared(key.0.downcast_ref::<B::Prepared>()?, &B::ct_from_bytes(ct)?))
+        let ct = B::ct_from_bytes(ct)?;
+        match key.backend {
+            Backend::KemCt => Some(B::decaps_prepared(&*key.on::<B::Prepared>(Backend::KemCt)?, &ct)),
+            Backend::FastPq => Some(F::decaps_prepared(&*key.on::<F::Prepared>(Backend::FastPq)?, &ct)),
+        }
     }
     fn view_sk_ok(&self, view_sk: &[u8]) -> bool {
         B::sk_from_bytes(view_sk).is_some()
@@ -315,7 +363,7 @@ impl<B: SuiteDef + Sync> DynSuite for SuiteImpl<B> {
     }
 }
 
-/// `scan_under` after parsing, with the viewing key of `K`: the suite's KEM, or the same KEM on its
+/// `scan_under` after parsing, with the viewing key of `K`: the suite's KEM, or the same KEM on a
 /// prepared key (`PreparedKem`), which have the same ciphertexts. One decapsulation, the view
 /// tag, then each spending scheme's one-time address compared with `stealth`, and the note.
 fn scan_parsed<K: Kem<Ss = [u8; 32]>>(sk: &K::Sk, ct: K::Ct, spends: &[(u8, ProjectivePoint)], stealth: &Address, env: &Envelope) -> Option<(usize, Received)> {

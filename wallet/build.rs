@@ -6,6 +6,11 @@
 //! On x86-64 it also assembles X-Wing from the Jazzline artifact (ACM CCS 2025, Zenodo
 //! 10.5281/zenodo.16604164): jkem.s, fetched outside the repository by
 //! scripts/fetch-jazzline.sh into $JAZZLINE_DIR, and checked against its SHA-256 here.
+//!
+//! Where scripts/fetch-fastpq.sh has fetched it into $FASTPQ_DIR, it builds the library of note
+//! 000003 of anthropics/crypto-notes (commit a9d52cd, MIT or CC0) with that library's own
+//! Makefile, links it statically, and sets `cfg(fastpq)` (src/suites/fastpq.rs). Without it the
+//! wallet builds as before.
 
 use std::path::Path;
 
@@ -36,8 +41,82 @@ fn jazzline_xwing() {
     println!("cargo:rustc-cfg=jazzline");
 }
 
+/// The commit of anthropics/crypto-notes that scripts/fetch-fastpq.sh fetches, and the directory
+/// of note 000003's library in it.
+const FASTPQ_COMMIT: &str = "a9d52cd52f439085d5bcb306a8c318cd258878e9";
+const FASTPQ_SUB: &str = "notes/000003-fast-mlkem-mldsa/code";
+/// What the library's Makefile reads to build `libfastpq.a`.
+const FASTPQ_INPUTS: [&str; 5] = ["Makefile", "include", "c", "asm", "tools/loads.awk"];
+
+fn git(dir: &Path, args: &[&str]) -> String {
+    let out = std::process::Command::new("git").arg("-C").arg(dir).args(args).output().expect("git");
+    assert!(out.status.success(), "git {args:?} in {} failed", dir.display());
+    String::from_utf8(out.stdout).unwrap()
+}
+
+/// Note 000003's library, if fetched: the checkout must be at `FASTPQ_COMMIT` with no change to
+/// the files the build reads, and `make` builds `libfastpq.a` in `OUT_DIR` with the Makefile's
+/// options (`-fwrapv`, `-fno-lto`, stack clash protection, and on x86-64 the rewriting of loads by
+/// `tools/loads.awk`). On ELF targets the wallet's programs link with `-Wl,-z,now`, which the
+/// library requires (its README, "Requirements"): lazy binding would run the dynamic loader inside
+/// a call and leave registers, secrets among them, on the stack.
+fn fastpq() {
+    println!("cargo::rustc-check-cfg=cfg(fastpq)");
+    println!("cargo:rerun-if-env-changed=FASTPQ_DIR");
+    let dir = std::env::var("FASTPQ_DIR").unwrap_or_else(|_| "/dev/shm/kemagi-ext-fastscan/crypto-notes".into());
+    let dir = Path::new(&dir);
+    let code = dir.join(FASTPQ_SUB);
+    if !code.join("Makefile").exists() {
+        // Build again once the fetch script has made the checkout.
+        if let Some(parent) = dir.parent().filter(|p| p.is_dir()) {
+            println!("cargo:rerun-if-changed={}", parent.display());
+        }
+        return;
+    }
+    let (host, target) = (std::env::var("HOST").unwrap(), std::env::var("TARGET").unwrap());
+    if host != target {
+        println!("cargo:warning=note 000003's library is built for the host only; building without it");
+        return;
+    }
+    for f in FASTPQ_INPUTS {
+        println!("cargo:rerun-if-changed={}", code.join(f).display());
+    }
+    assert_eq!(git(dir, &["rev-parse", "HEAD"]).trim(), FASTPQ_COMMIT, "{} is not at {FASTPQ_COMMIT}: run wallet/scripts/fetch-fastpq.sh", dir.display());
+    let changed = git(&code, &[&["status", "--porcelain", "--untracked-files=all", "--"][..], &FASTPQ_INPUTS[..]].concat());
+    assert!(changed.is_empty(), "files the build reads differ from commit {FASTPQ_COMMIT}:\n{changed}");
+
+    let header = std::fs::read_to_string(code.join("include/fastpq.h")).expect("fastpq.h");
+    // The prepared decapsulation key's size, which src/suites/fastpq.rs computes by the same
+    // formula, and the parameter sets.
+    assert!(header.contains("typedef struct { FASTPQ_ALIGNED uint8_t bytes[576 * K * (K + 1) + 1024 * K + 128]; } fastpq_mlkem##N##_dk;"));
+    assert!(header.contains("FASTPQ_MLKEM(768, 3, 1184, 2400, 1088)") && header.contains("FASTPQ_MLKEM(1024, 4, 1568, 3168, 1568)"));
+    let out_dir = Path::new(&std::env::var("OUT_DIR").unwrap()).to_path_buf();
+
+    let build = out_dir.join("fastpq");
+    let jobs = std::env::var("NUM_JOBS").unwrap_or_else(|_| "1".into());
+    let out = std::process::Command::new("make")
+        .arg("-C")
+        .arg(&code)
+        .arg(format!("-j{jobs}"))
+        .arg(format!("OUT={}", build.display()))
+        .arg(build.join("libfastpq.a"))
+        .output()
+        .expect("make");
+    let log = [out.stdout, out.stderr].concat();
+    std::fs::write(build.with_extension("log"), &log).unwrap();
+    assert!(out.status.success(), "building note 000003's library failed:\n{}", String::from_utf8_lossy(&log));
+    println!("cargo:rustc-link-search=native={}", build.display());
+    println!("cargo:rustc-link-lib=static=fastpq");
+    let os = std::env::var("CARGO_CFG_TARGET_OS").unwrap();
+    if ["linux", "android", "freebsd", "netbsd", "openbsd", "dragonfly"].contains(&os.as_str()) {
+        println!("cargo:rustc-link-arg=-Wl,-z,now");
+    }
+    println!("cargo:rustc-cfg=fastpq");
+}
+
 fn main() {
     jazzline_xwing();
+    fastpq();
     println!("cargo:rerun-if-env-changed=LIBOQS_SRC");
     println!("cargo:rerun-if-changed=build.rs");
     let src = std::env::var("LIBOQS_SRC").unwrap_or_else(|_| "/root/deps/liboqs-0.16.0".into());

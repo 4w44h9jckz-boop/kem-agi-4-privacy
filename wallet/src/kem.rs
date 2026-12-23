@@ -236,32 +236,76 @@ impl<K: KemBytes + Prepare, const ID: u8> Prepare for Bound<K, ID> {
     }
 }
 
-/// `K` with its secret key prepared (`Prepare`): the same public keys, ciphertexts and shared
-/// secrets, and a secret key that is `K`'s prepared key, shared by its clones. It is correct
-/// whenever `K` is and `decaps_prepared(prepare(sk), ct) == decaps(sk, ct)` for every key and
-/// ciphertext. For spec/kem's programs, Lean proves that `prepare` then `decaps_prepared`
-/// returns the specification's secret wherever `decaps` is proved to (`mlkem_prepared_refines`,
-/// `xwing_prepared_refines`); for the Rust printed from them, the equality is tested. The scan
-/// runs the SAP's own code with this KEM, so the SAP and its proof apply unchanged.
-///
-/// `keygen` panics for a `K` without a prepared form.
-pub struct PreparedKem<K>(core::marker::PhantomData<K>);
+/// Decapsulation of `K`'s ciphertexts on a prepared key by a backend: code that the receiver may
+/// scan with in place of `K`'s own `decaps`, and that may have no key generation and no
+/// encapsulation. A backend is a type that is not a `Kem`, so neither `sap::send` nor a suite's
+/// `send` can be instantiated with it. `Own` is `K`'s own prepared form (`Prepare`, `kem-ct` for
+/// suites 0x01 and 0x03), `suites::fastpq::FastPq` is note 000003's library, and `NoBackend`
+/// prepares nothing.
+pub trait PreparedDecaps<K: Kem> {
+    /// The prepared key: in memory only, with no encoding.
+    type Prepared: Send + Sync + 'static;
+    /// `None` if the backend cannot prepare `sk` here: it has no code for `K`, it is not in this
+    /// build, or `sk` fails a check that preparing makes.
+    fn prepare(sk: &K::Sk) -> Option<Self::Prepared>;
+    /// `K::decaps(sk, ct)`, for `key` = `prepare(sk)`.
+    fn decaps_prepared(key: &Self::Prepared, ct: &K::Ct) -> K::Ss;
+}
 
-impl<K: Prepare> Kem for PreparedKem<K> {
+/// `K`'s own prepared form, `Prepare`.
+pub struct Own;
+
+impl<K: Prepare> PreparedDecaps<K> for Own {
+    type Prepared = K::Prepared;
+    fn prepare(sk: &K::Sk) -> Option<K::Prepared> {
+        K::prepare(sk)
+    }
+    fn decaps_prepared(key: &K::Prepared, ct: &K::Ct) -> K::Ss {
+        K::decaps_prepared(key, ct)
+    }
+}
+
+/// The backend with no code: `prepare` returns `None`, so no key of it exists.
+pub struct NoBackend;
+
+impl<K: Kem> PreparedDecaps<K> for NoBackend {
+    type Prepared = core::convert::Infallible;
+    fn prepare(_: &K::Sk) -> Option<core::convert::Infallible> {
+        None
+    }
+    fn decaps_prepared(key: &core::convert::Infallible, _: &K::Ct) -> K::Ss {
+        match *key {}
+    }
+}
+
+/// `K` with its secret key prepared by the backend `B` (`PreparedDecaps`, by default `K`'s own
+/// `Prepare`): the same public keys, ciphertexts and shared secrets, and a secret key that is the
+/// prepared key, shared by its clones. Encapsulation is `K`'s own, whatever `B` is. It is correct
+/// whenever `K` is and `B::decaps_prepared(B::prepare(sk), ct) == K::decaps(sk, ct)` for every key
+/// and ciphertext. For spec/kem's programs, Lean proves that `prepare` then `decaps_prepared`
+/// returns the specification's secret wherever `decaps` is proved to (`mlkem_prepared_refines`,
+/// `xwing_prepared_refines`); for the Rust printed from them, and for other backends, the equality
+/// is tested. The scan runs the SAP's own code with this KEM, so the SAP and its proof apply
+/// unchanged.
+///
+/// `keygen` panics if `B` does not prepare `K`'s keys.
+pub struct PreparedKem<K, B = Own>(core::marker::PhantomData<(K, B)>);
+
+impl<K: Kem, B: PreparedDecaps<K>> Kem for PreparedKem<K, B> {
     type Pk = K::Pk;
-    type Sk = std::sync::Arc<K::Prepared>;
+    type Sk = std::sync::Arc<B::Prepared>;
     type Ct = K::Ct;
     type Ss = K::Ss;
     type Coins = K::Coins;
     fn keygen(c: &Self::Coins) -> (Self::Pk, Self::Sk) {
         let (pk, sk) = K::keygen(c);
-        (pk, std::sync::Arc::new(K::prepare(&sk).expect("a KEM with a prepared form, and its own key")))
+        (pk, std::sync::Arc::new(B::prepare(&sk).expect("a backend that prepares this KEM's keys")))
     }
     fn encaps(pk: &Self::Pk, c: &Self::Coins) -> (Self::Ss, Self::Ct) {
         K::encaps(pk, c)
     }
     fn decaps(sk: &Self::Sk, ct: &Self::Ct) -> Self::Ss {
-        K::decaps_prepared(sk, ct)
+        B::decaps_prepared(sk, ct)
     }
 }
 
