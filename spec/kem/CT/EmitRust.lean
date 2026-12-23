@@ -1,5 +1,6 @@
 import CT.EmitC
 import CT.Infer
+import CT.Logic
 
 /-!
 # Printing programs as Rust
@@ -31,6 +32,12 @@ with a panic instead of reading or writing other memory. The checker has proved
 every index public, so the check's branch depends only on public data. Indices are converted
 with `ix`, which maps a value too large for `usize` to `usize::MAX`, so on 32-bit targets an
 index cannot wrap into range.
+
+A parameter array that no store of the function's body writes, that is one outside the body's
+write set `Stmt.wa` (`CT/Logic.lean`), is a shared slice `&[u64]`; the others are `&mut [u64]`.
+`run_arr_of_not_mem` and `exec_arr_of_not_mem` (`CT/Frame.lean`) prove that a run leaves an
+array outside `Stmt.wa` as it was, and rustc rejects a printed function whose body writes a
+shared slice, so the compiler checks the same property again on the printed code.
 
 A `declassify` is the assignment followed by `declassified(&x)`, which tells valgrind's memcheck
 that the value is published on purpose (feature `memcheck`) and does nothing otherwise.
@@ -127,14 +134,20 @@ def prelude : String :=
   "#![allow(clippy::all)]\n" ++
   "use crate::ct::{ct_div, ct_mod, declassified, ix, vb, wipe};\n\n"
 
-/-- A Rust function `pub(crate) fn name(io₁: &mut [u64], ...)`, returning the final value of
-`ret` if given. `io` arrays are parameters and must have the sizes given (checked on entry);
+/-- The type of parameter array `a`: `&[u64]` if no store of `s` writes it (`a ∉ s.wa`, so
+`run_arr_of_not_mem` applies), else `&mut [u64]`. -/
+def paramType (s : Stmt) (a : Arr) : String :=
+  if s.wa.contains a then "&mut [u64]" else "&[u64]"
+
+/-- A Rust function `pub(crate) fn name(io₁: &[u64], io₂: &mut [u64], ...)`, returning the final
+value of `ret` if given. `io` arrays are parameters and must have the sizes given (checked on
+entry); each is `&[u64]` if the body never writes it and `&mut [u64]` otherwise (`paramType`);
 `tmp` arrays are fixed-size arrays on the stack, zeroed on entry (the interpreter starts from an
 empty state) and overwritten with zeros before return. Barriers go on what `p` leaves secret; the
 default, no variable or array public, puts one on every variable read and every operation. -/
 def function (name : String) (s : Stmt) (io tmp : List (Arr × Nat)) (ret : Option Var := none)
     (p : Policy := ⟨[], []⟩) : String :=
-  let params := ", ".intercalate (io.map fun (a, _) => s!"{rArr a}: &mut [u64]")
+  let params := ", ".intercalate (io.map fun (a, _) => s!"{rArr a}: {paramType s a}")
   let checks := io.foldl (fun acc (a, n) =>
     acc ++ s!"  assert_eq!({rArr a}.len(), {max n 1});\n") ""
   let decls := (dedup (vars s)).foldl (fun acc x => acc ++ s!"  let mut {rVar x}: u64 = 0;\n") ""

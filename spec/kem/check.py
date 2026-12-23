@@ -268,8 +268,9 @@ report(not bad, f"no Lean source turns off the kernel or gives compiled code to 
 
 results = here.parent.parent / "bench" / "results"
 # the correctness proofs: only Kem.lean imports them, and no program, printer or script reads them
+# (CT/Logic.lean is not one: the Rust printer reads its write sets, `Stmt.wa`)
 PROOFS = [":(exclude)KemImpl/Correct", ":(exclude)KemSpec/Refine.lean", ":(exclude)KemSpec/FrodoRefine.lean",
-          ":(exclude)CT/Logic.lean", ":(exclude)CT/Frame.lean"]
+          ":(exclude)CT/Frame.lean"]
 RECORDS = {  # record kind: what it ran on, relative to spec/kem
     # (rust/wasm_record.py writes the kem-ct-wasm record and is not read by record.py or the crate,
     # and record.py is not read by wasm_record.py)

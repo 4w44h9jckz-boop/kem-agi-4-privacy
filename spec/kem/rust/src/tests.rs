@@ -140,10 +140,9 @@ fn interpreter_agreement() {
 fn sample_rare_branch() {
     for seed in 0u64..8 {
         let rho: Vec<u64> = (0..32).map(|i| (i * 37 + seed * 101 + 7) % 256).collect();
-        let (mut r5, mut r1) = (rho.clone(), rho);
         let (mut a5, mut a1) = (vec![0u64; 2304], vec![0u64; 2304]);
-        gen::sample::gen_matrix_5(&mut r5, &mut a5);
-        gen::sample::gen_matrix_1(&mut r1, &mut a1);
+        gen::sample::gen_matrix_5(&rho, &mut a5);
+        gen::sample::gen_matrix_1(&rho, &mut a1);
         assert_eq!(a5, a1, "seed {seed}");
         assert!(a5.iter().all(|&x| x < 3329));
     }
