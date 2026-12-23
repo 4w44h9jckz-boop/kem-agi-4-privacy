@@ -1,5 +1,9 @@
 import Standards.Fips203.Lemmas
 import KemSpec.MLKEM
+import Fips203x.Basic
+import Fips203x.Keccak
+import Fips203x.Sponge
+import Fips203x.Hash
 
 /-!
 # `KemSpec.MLKEM` and note 000014's FIPS 203 (PLAN 14.10)
