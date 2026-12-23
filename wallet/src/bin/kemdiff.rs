@@ -8,7 +8,10 @@
 //! `kem-ct`'s ML-KEM-768 for ML-KEM-768; SymCrypt's ML-KEM-1024 (src/suites/symcrypt.rs), which
 //! suite 0x03 ran before, and libcrux's for ML-KEM-1024; libcrux-kem's X-Wing and, where the
 //! CPU can run it, Jazzline's (src/suites/jazzline.rs), which suite 0x01 ran before, for X-Wing,
-//! both with the suite's input checks.
+//! both with the suite's input checks. The wallet's scan decapsulates suites 0x01 and 0x03 on
+//! prepared keys (`kem_ct`'s `prepare` and `decaps_prepared`, src/suites/xwing.rs and
+//! mlkem1024.rs), so the prepared decapsulation recomputes every X-Wing and ML-KEM-1024 case as one
+//! more in-process implementation, and decapsulates the other implementations' encapsulations too.
 //!
 //! The subject computes the cases. Each has keygen and encapsulation inputs in the KEM's own
 //! format (FIPS 203's `d || z` and `m`, X-Wing's 32-byte seed and 64-byte `eseed`), the
@@ -165,6 +168,26 @@ fn jz_decaps(sk: &[u8], ct: &[u8]) -> Option<[u8; 32]> {
     jz::dec(sk.try_into().ok()?, ct)
 }
 
+/// Suite 0x01's X-Wing on a key prepared from the seed, with the suite's low-order check, as the
+/// wallet's scan decapsulates (`xwing::decaps_prepared_checked`).
+fn xwing_prepared_decaps(sk: &[u8], ct: &[u8]) -> Option<[u8; 32]> {
+    xw::decaps_prepared_checked(&kem_ct::xwing::prepare(sk.try_into().ok()?), ct)
+}
+const XWING_PREPARED: &str = "kem-ct (spec/kem/rust), decapsulating on a prepared key, with suite 0x01's input checks";
+/// `kem-ct`'s ML-KEM-1024 on a prepared key, as the wallet's scan decapsulates for suite 0x03.
+fn mlkem1024_prepared_decaps(sk: &[u8], ct: &[u8]) -> Option<[u8; 32]> {
+    kem_ct::mlkem1024::decaps_prepared(&kem_ct::mlkem1024::prepare(sk).ok()?, ct).ok()
+}
+const KEM_CT_PREPARED: &str = "kem-ct (spec/kem/rust), decapsulating on a prepared key";
+/// The decapsulation on a prepared key, for the KEMs the wallet prepares.
+fn prepared_decaps(kem: &str) -> Option<(&'static str, fn(&[u8], &[u8]) -> Option<[u8; 32]>)> {
+    match kem {
+        "xwing" => Some((XWING_PREPARED, xwing_prepared_decaps)),
+        "mlkem1024" => Some((KEM_CT_PREPARED, mlkem1024_prepared_decaps)),
+        _ => None,
+    }
+}
+
 /// `kem-ct`'s ML-KEM (spec/kem/rust), on FIPS 203's `d || z` and `m`.
 macro_rules! kemct {
     ($m:ident) => {{
@@ -221,11 +244,15 @@ fn libs() -> Vec<Lib> {
 /// The implementations that recompute the subjects' cases in process: `kem-ct`'s ML-KEM-768;
 /// SymCrypt's ML-KEM-1024, which suite 0x03 ran before, and libcrux's, which it ran before
 /// that; libcrux-kem's X-Wing, and Jazzline's where this build has it and the CPU can run it,
-/// which suite 0x01 ran before.
+/// which suite 0x01 ran before; and the subjects of suites 0x01 and 0x03 decapsulating on
+/// prepared keys, as the wallet's scan does.
 fn others() -> Vec<Lib> {
     let (c7, f7, g7, b7) = kemct!(mlkem768);
     let (k10, e10, d10, a10) = mlkem!(mlkem1024, MlKem1024PublicKey, MlKem1024PrivateKey, MlKem1024Ciphertext, 1568, 3168, 1568);
+    let (c10, f10, _, b10) = kemct!(mlkem1024);
     let mut v = vec![
+        Lib { name: "mlkem1024", imp: KEM_CT_PREPARED, seed_len: 64, eseed_len: 32, ct_len: 1568, mlkem_pk: 0..1568, keygen: c10, encaps: f10, decaps: mlkem1024_prepared_decaps, accepts_pk: b10 },
+        Lib { name: "xwing", imp: XWING_PREPARED, seed_len: 32, eseed_len: 64, ct_len: 1120, mlkem_pk: 0..1184, keygen: xwing_keygen, encaps: xwing_encaps, decaps: xwing_prepared_decaps, accepts_pk: xwing_accepts_pk },
         Lib { name: "mlkem768", imp: KEM_CT, seed_len: 64, eseed_len: 32, ct_len: 1088, mlkem_pk: 0..1184, keygen: c7, encaps: f7, decaps: g7, accepts_pk: b7 },
         Lib { name: "mlkem1024", imp: SYMCRYPT, seed_len: 64, eseed_len: 32, ct_len: 1568, mlkem_pk: 0..1568, keygen: sc_keygen, encaps: sc_encaps, decaps: sc_decaps, accepts_pk: sc_accepts_pk },
         Lib { name: "mlkem1024", imp: "libcrux-ml-kem", seed_len: 64, eseed_len: 32, ct_len: 1568, mlkem_pk: 0..1568, keygen: k10, encaps: e10, decaps: d10, accepts_pk: a10 },
@@ -358,6 +385,15 @@ fn check_encaps(report: &Value) -> (BTreeMap<String, [usize; 2]>, Vec<String>) {
         if !ok {
             bad.push(format!("{kem}: {} does not decapsulate {}'s ciphertext for seed {}", l.imp, report["impl"], e["seed"]));
         }
+        if let Some((imp, decaps)) = prepared_decaps(kem) {
+            let ok = decaps(&sk, &unhex(&e["ct"])).map(|s| s.to_vec()) == Some(unhex(&e["ss"]));
+            let c = counts.entry(format!("{kem}, prepared key")).or_default();
+            c[0] += ok as usize;
+            c[1] += 1;
+            if !ok {
+                bad.push(format!("{kem}: {imp} does not decapsulate {}'s ciphertext for seed {}", report["impl"], e["seed"]));
+            }
+        }
     }
     (counts, bad)
 }
@@ -454,6 +490,7 @@ fn main() {
                 "cases": { "file": "wallet/target/kemdiff/cases.txt", "lines": lines, "sha3_256": sha3_hex(text.as_bytes()),
                            "labels": "SHAKE256(\"pqsap-wallet/kemdiff/v1/\" || kem/i/keygen or kem/i/encaps), plus the two receivers of erc/assets/vectors/derivations.json" },
                 "subjects": { "xwing": xwing_imp(), "mlkem768": "libcrux-ml-kem", "mlkem1024": KEM_CT },
+                "prepared": { "xwing": XWING_PREPARED, "mlkem1024": KEM_CT_PREPARED },
                 "kem_ct": { "source": "spec/kem/rust", "generated_from": "spec/kem's Lean programs by `lake exe emit-rust`; spec/kem/check.py checks the files are current" },
                 "libcrux": lock_versions(&root),
                 "symcrypt": { "commit": "c2e575ace0ea4b6b7a4184c1f19b81d1d5b2b5be", "branch": "feature/verifiedcrypto",
@@ -473,8 +510,8 @@ fn main() {
                 "bad_pk": "a public key whose first ML-KEM coefficient is 4095 (FIPS 203's modulus check) is refused, at import or at encapsulation, as the subject (with suite 0x01's checks for X-Wing) refuses it",
                 "low_order_pk": "X-Wing with the X25519 public key set to the all-zero point: refused or accepted for encapsulation as the subject, with suite 0x01's checks, does",
                 "low_order": "X-Wing with the X25519 ciphertext set to the all-zero point: the same outcome as the subject, with suite 0x01's checks (both fail, or the same secret)",
-                "subject_decapsulates_their_encapsulations": "the subject decapsulates N ciphertexts per KEM that the other implementation made with its own randomness",
-                "in_process_same_lines": "in process, kem-ct recomputes every field of every ML-KEM-768 case, SymCrypt and libcrux-ml-kem every field of every ML-KEM-1024 case, and libcrux-kem and (where it ran) Jazzline every field of every X-Wing case (with suite 0x01's input checks), and each gets the same line as the subject",
+                "subject_decapsulates_their_encapsulations": "the subject decapsulates N ciphertexts per KEM that the other implementation made with its own randomness; for X-Wing and ML-KEM-1024 also on a prepared key, as the wallet's scan does (the entries named `<kem>, prepared key`)",
+                "in_process_same_lines": "in process, kem-ct recomputes every field of every ML-KEM-768 case, SymCrypt and libcrux-ml-kem every field of every ML-KEM-1024 case, and libcrux-kem and (where it ran) Jazzline every field of every X-Wing case (with suite 0x01's input checks), and each gets the same line as the subject; so do the subjects for X-Wing and ML-KEM-1024 decapsulating on prepared keys, as the wallet's scan does",
             },
             "implementations": by_impl,
             "in_process_same_lines": same,

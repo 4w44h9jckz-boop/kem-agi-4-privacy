@@ -127,7 +127,8 @@ mod tests {
         }
     }
 
-    /// The same keys, ciphertexts and secrets as libcrux's ML-KEM-1024 on 200 seeds.
+    /// The same keys, ciphertexts and secrets as libcrux's ML-KEM-1024 on 200 seeds, with its
+    /// packed and its unpacked decapsulation key (portable code, and AVX2 where the CPU has it).
     #[test]
     fn agrees_with_libcrux() {
         use libcrux_ml_kem::mlkem1024 as m;
@@ -148,6 +149,20 @@ mod tests {
             bad[i as usize % 1568] ^= 1;
             let lbad = m::MlKem1024Ciphertext::from(<[u8; 1568]>::try_from(&bad[..]).unwrap());
             assert_eq!(MlKem1024::decaps(&sk, &bad), m::decapsulate(kp.private_key(), &lbad));
+            // libcrux's unpacked key, which holds the matrix Â as kem-ct's prepared key does.
+            let mut up = m::portable::unpacked::init_key_pair();
+            m::portable::unpacked::key_pair_from_private_mut(kp.private_key(), &mut up);
+            assert_eq!(m::portable::unpacked::decapsulate(&up, &lct), ss);
+            assert_eq!(MlKem1024::decaps(&sk, &bad), m::portable::unpacked::decapsulate(&up, &lbad));
+            // and its AVX2 code, which `decapsulate` runs where the CPU has AVX2 (the `measure` binary
+            // times that one)
+            #[cfg(target_arch = "x86_64")]
+            if std::arch::is_x86_feature_detected!("avx2") {
+                let mut ua = m::avx2::unpacked::init_key_pair();
+                m::avx2::unpacked::key_pair_from_private_mut(kp.private_key(), &mut ua);
+                assert_eq!(m::avx2::unpacked::decapsulate(&ua, &lct), ss);
+                assert_eq!(MlKem1024::decaps(&sk, &bad), m::avx2::unpacked::decapsulate(&ua, &lbad));
+            }
         }
     }
 }
