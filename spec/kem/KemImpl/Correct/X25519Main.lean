@@ -58,17 +58,13 @@ theorem run_x25519 (pfx : String) (k u out : CT.Arr) (hn : X25519Names pfx k u o
   generalize KemSpec.X25519.decodeScalar25519 (KemImpl.Correct.bytesOf σ k 0 32) = kn at hA ⊢
   -- 2. decodeU
   rw [CT.run_block_cons]
-  obtain ⟨e1, e2⟩ := decodeU_ok pfx "xa" u σ1 hu1
+  obtain ⟨e1, e2⟩ := decodeU_ok pfx "xa" (by decide) (by decide) u σ1 hu1
   rw [hub] at e2
   generalize KemSpec.X25519.decodeUCoordinate (KemImpl.Correct.bytesOf σ u 0 32) = un at e2 ⊢
   have hxa : EV (run (decodeU pfx "xa" u) σ1) pfx "xa" (un % KemSpec.X25519.p) := by
-    refine ⟨⟨fun j _ h2 => e1 j h2, ?_, ?_⟩, ?_⟩
-    · have := e1 0 (by decide); omega
+    refine ⟨⟨fun j _ h2 => e1 j h2, ?_⟩, ?_⟩
     · have := e1 0 (by decide); omega
     · unfold val; rw [e2]
-      apply vmod_eq
-      rw [← p_eq]
-      exact Int.natCast_emod un KemSpec.X25519.p
   have ha : ∀ a, (run (decodeU pfx "xa" u) σ1).arr a = σ1.arr a := arr_run_of_wa (wa_decodeU ..) σ1
   generalize run (decodeU pfx "xa" u) σ1 = σ2 at hxa ha
   generalize un % KemSpec.X25519.p = x1 at hxa ⊢
@@ -163,7 +159,7 @@ theorem run_x25519 (pfx : String) (k u out : CT.Arr) (hn : X25519Names pfx k u o
   generalize run (fmul pfx "xb" "xb" "zi") σ2 = σ2 at hr ha
   -- 14. canonical form
   rw [CT.run_block_cons]
-  obtain ⟨cl, cv⟩ := canon_ok pfx "xb" (by decide) (by decide) hr
+  obtain ⟨cl, cv⟩ := canon_ok pfx "xb" hr
   have ha := arr_chain (wa_canon pfx "xb") ha
   generalize run (canon pfx "xb") σ2 = σ2 at cl cv ha
   -- 15. encode
@@ -174,7 +170,7 @@ theorem run_x25519 (pfx : String) (k u out : CT.Arr) (hn : X25519Names pfx k u o
   have hlt : KemSpec.X25519.fmul (KemSpec.X25519.cswap SW X2 X3).1
       (pw (KemSpec.X25519.cswap SW Z2 Z3).1 (KemSpec.X25519.p - 2)) < KemSpec.X25519.p :=
     Nat.mod_lt _ (by decide)
-  obtain ⟨o1, o2, o3, o4, _⟩ := encode_ok pfx "xb" out σ2 cl _ cv hlt
+  obtain ⟨o1, o2, o3, o4⟩ := encode_ok pfx "xb" (by decide) (by decide) out σ2 cl _ cv hlt
   rw [hfin]
   refine ⟨o1, o2, fun b hb hbk => ?_, fun j hj => ?_⟩
   · rw [o4 b hb, ha b]; exact d2 b hbk

@@ -9,14 +9,6 @@ open CT KemImpl.X25519 KemImpl.X25519.Proofs
 
 /-! ## Words and bits -/
 
-theorem or_shl8 (w1 w2 : Word) (h1 : w1.toNat < 256) (h2 : w2.toNat < 256) :
-    (w1 ||| (w2 <<< 8)).toNat = w1.toNat + 256 * w2.toNat := by
-  rw [UInt64.toNat_or, UInt64.toNat_shiftLeft]
-  have e8 : (8 : Word).toNat % 64 = 8 := rfl
-  rw [e8, Nat.shiftLeft_eq, Nat.mod_eq_of_lt (by omega), Nat.mul_comm, Nat.or_comm,
-    ← Nat.two_pow_add_eq_or_of_lt (show w1.toNat < 2 ^ 8 by omega)]
-  omega
-
 theorem shr_mod_two (x t : Nat) : (x >>> t) % 2 = if x.testBit t then 1 else 0 := by
   rw [Nat.shiftRight_eq_div_pow, Nat.testBit_eq_decide_div_mod_eq]
   by_cases h : x / 2 ^ t % 2 = 1
@@ -25,141 +17,214 @@ theorem shr_mod_two (x t : Nat) : (x >>> t) % 2 = if x.testBit t then 1 else 0 :
 
 /-! ## `decodeU` -/
 
-/-- The statements of `decodeU` for limb `i`. -/
-def duBody (pfx dst : String) (src : Arr) (i : Nat) : List Stmt := [
-  ld (V pfx "c") src (.const (2 * i).toUInt64),
-  ld (V pfx "kb") src (.const (2 * i + 1).toUInt64),
-  L pfx dst i ::= v (V pfx "c") |||
-    ((if i = 15 then v (V pfx "kb") &&& 127 else v (V pfx "kb")) <<< 8)]
+/-- `(a <<< k)` as a number: the shifted value modulo `2^64`. -/
+theorem toNat_shl_mod (a k : Word) (hk : k.toNat < 64) :
+    (a <<< k).toNat = a.toNat * 2 ^ k.toNat % 2 ^ 64 := by
+  rw [UInt64.toNat_shiftLeft, Nat.mod_eq_of_lt hk, Nat.shiftLeft_eq]
 
-theorem decodeU_eq (pfx dst : String) (src : Arr) :
-    decodeU pfx dst src = block ((List.range 16).flatMap (duBody pfx dst src)) := rfl
+/-- Word `k` of `decodeU`: bytes `8 k` to `8 k + 7`, little-endian. -/
+def qE (pfx : String) (k : Nat) : Exp :=
+  sumE ((List.range 8).map fun j => v (L pfx "b" (8 * k + j)) <<< .const (8 * j).toUInt64)
 
-/-- Limb `j` as `decodeU` computes it. -/
-def uw (σ : State) (src : Arr) (j : Nat) : Word :=
-  σ.cell src (2 * j) ||| ((if j = 15 then σ.cell src (2 * j + 1) &&& 127 else σ.cell src (2 * j + 1)) <<< 8)
+/-- Limb `i` of `decodeU`, from the words. -/
+def dlE (pfx : String) : Nat → Exp
+  | 0 => v (L pfx "q" 0) &&& .const mask
+  | 1 => ((v (L pfx "q" 0) >>> 51) + (v (L pfx "q" 1) <<< 13)) &&& .const mask
+  | 2 => ((v (L pfx "q" 1) >>> 38) + (v (L pfx "q" 2) <<< 26)) &&& .const mask
+  | 3 => ((v (L pfx "q" 2) >>> 25) + (v (L pfx "q" 3) <<< 39)) &&& .const mask
+  | _ => v (L pfx "q" 3) >>> 12
 
-theorem wa_duBlock (pfx dst : String) (src : Arr) (m : Nat) :
-    (block ((List.range m).flatMap (duBody pfx dst src))).wa = [] := by
-  simp only [Stmt.wa_block, List.flatMap_eq_nil_iff, List.mem_flatMap, List.mem_range]
-  intro s ⟨i, _, hs⟩
-  simp only [duBody, List.mem_cons, List.mem_nil_iff, or_false] at hs
-  rcases hs with rfl | rfl | rfl <;> rfl
+theorem run_decodeU (pfx dst : String) (src : Arr) (σ : State) :
+    run (decodeU pfx dst src) σ = run (assigns (L pfx dst) (dlE pfx) 5)
+      (run (assigns (L pfx "q") (qE pfx) 4)
+        (run (L pfx "b" 31 ::= v (L pfx "b" 31) &&& 127)
+          (run (loads (L pfx "b") src (fun i => .const i.toUInt64) 32) σ))) := rfl
 
-@[simp] theorem wa_decodeU (pfx dst : String) (src : Arr) : (decodeU pfx dst src).wa = [] :=
-  wa_duBlock pfx dst src 16
+@[simp] theorem wa_decodeU (pfx dst : String) (src : Arr) : (decodeU pfx dst src).wa = [] := by
+  simp [decodeU, loads, Stmt.wa_block, Stmt.wa, List.flatMap_eq_nil_iff]
+  intro _ _; rfl
 
-theorem duBody_run (pfx dst : String) (src : Arr) (m : Nat) (hm : m < 16) (σ τ : State)
-    (hτ : ∀ a, τ.arr a = σ.arr a) :
-    run (block (duBody pfx dst src m)) τ =
-      ((τ.set (V pfx "c") (σ.cell src (2 * m))).set (V pfx "kb") (σ.cell src (2 * m + 1))).set
-        (L pfx dst m) (uw σ src m) := by
-  have e1 : τ.load src ((2 * m).toUInt64) = σ.cell src (2 * m) := by
-    rw [State.load_eq_cell]; unfold State.cell; rw [hτ]
-    congr 1; simp; omega
-  have e2 : (τ.set (V pfx "c") (σ.cell src (2 * m))).load src ((2 * m + 1).toUInt64) =
-      σ.cell src (2 * m + 1) := by
-    rw [State.load_eq_cell]; unfold State.cell; rw [State.arr_set, hτ]
-    congr 1; simp; omega
-  have hck : V pfx "c" ≠ V pfx "kb" := V_ne_V (by decide) pfx
-  have hrun : run (block (duBody pfx dst src m)) τ =
-      ((τ.set (V pfx "c") (σ.cell src (2 * m))).set (V pfx "kb") (σ.cell src (2 * m + 1))).set
-        (L pfx dst m) (eval ((τ.set (V pfx "c") (σ.cell src (2 * m))).set (V pfx "kb")
-          (σ.cell src (2 * m + 1))) (v (V pfx "c") |||
-            ((if m = 15 then v (V pfx "kb") &&& 127 else v (V pfx "kb")) <<< 8))) := by
-    show ((τ.set (V pfx "c") (τ.load src ((2 * m).toUInt64))).set (V pfx "kb")
-      ((τ.set (V pfx "c") (τ.load src ((2 * m).toUInt64))).load src ((2 * m + 1).toUInt64))).set
-      (L pfx dst m) (eval ((τ.set (V pfx "c") (τ.load src ((2 * m).toUInt64))).set (V pfx "kb")
-      ((τ.set (V pfx "c") (τ.load src ((2 * m).toUInt64))).load src ((2 * m + 1).toUInt64)))
-        (v (V pfx "c") |||
-        ((if m = 15 then v (V pfx "kb") &&& 127 else v (V pfx "kb")) <<< 8))) = _
-    rw [e1, e2]
-  rw [hrun]
-  congr 1
-  unfold uw
-  by_cases h15 : m = 15
-  · subst h15
-    rw [ite_eq_left rfl, ite_eq_left rfl]
-    show ((τ.set (V pfx "c") (σ.cell src (2 * 15))).set (V pfx "kb") (σ.cell src (2 * 15 + 1))).get
-        (V pfx "c") ||| ((((τ.set (V pfx "c") (σ.cell src (2 * 15))).set (V pfx "kb")
-        (σ.cell src (2 * 15 + 1))).get (V pfx "kb") &&& 127) <<< 8) = _
-    rw [State.get_set_ne _ _ _ _ hck.symm, State.get_set_self, State.get_set_self]
-  · rw [ite_eq_right h15, ite_eq_right h15]
-    show ((τ.set (V pfx "c") (σ.cell src (2 * m))).set (V pfx "kb") (σ.cell src (2 * m + 1))).get
-        (V pfx "c") ||| (((τ.set (V pfx "c") (σ.cell src (2 * m))).set (V pfx "kb")
-        (σ.cell src (2 * m + 1))).get (V pfx "kb") <<< 8) = _
-    rw [State.get_set_ne _ _ _ _ hck.symm, State.get_set_self, State.get_set_self]
+/-! The limbs from the words: limb `i` takes bits `51 i` to `51 i + 50`. -/
 
-theorem decodeU_get (pfx dst : String) (src : Arr) (σ : State) :
-    ∀ m ≤ 16, (∀ j < m, (run (block ((List.range m).flatMap (duBody pfx dst src))) σ).get
-      (L pfx dst j) = uw σ src j) := by
-  intro m
-  induction m with
-  | zero => intro _ j hj; omega
-  | succ m ih =>
-    intro hm j hj
-    rw [run_flatMap_succ, duBody_run pfx dst src m (by omega) σ _
-      (fun a => run_arr_of_not_mem _ a (by rw [wa_duBlock]; simp) σ)]
-    by_cases hjm : j = m
-    · subst hjm; exact State.get_set_self _ _ _
-    · rw [State.get_set_ne _ _ _ _ (fun h => hjm ((L_eq_L pfx dst dst m j).1 h |> fun h' =>
-          (L_ne pfx dst m j (by omega) (by omega) (Ne.symm hjm) ((L_eq_L ..).2 h')).elim)),
-        State.get_set_ne _ _ _ _ (Ne.symm (L_ne_V (by decide) pfx dst j)),
-        State.get_set_ne _ _ _ _ (Ne.symm (L_ne_V (by decide) pfx dst j))]
-      exact ih (by omega) j (by omega)
+theorem dl1 (q0 q1 : Nat) (h0 : q0 < 2 ^ 64) :
+    (q0 / 2 ^ 51 + q1 * 2 ^ 13 % 2 ^ 64) % 2 ^ 51 = q0 / 2 ^ 51 + q1 % 2 ^ 38 * 2 ^ 13 := by omega
+theorem dl2 (q1 q2 : Nat) (h1 : q1 < 2 ^ 64) :
+    (q1 / 2 ^ 38 + q2 * 2 ^ 26 % 2 ^ 64) % 2 ^ 51 = q1 / 2 ^ 38 + q2 % 2 ^ 25 * 2 ^ 26 := by omega
+theorem dl3 (q2 q3 : Nat) (h2 : q2 < 2 ^ 64) :
+    (q2 / 2 ^ 25 + q3 * 2 ^ 39 % 2 ^ 64) % 2 ^ 51 = q2 / 2 ^ 25 + q3 % 2 ^ 12 * 2 ^ 39 := by omega
+theorem dl_sum (q0 q1 q2 q3 : Nat) :
+    q0 % 2 ^ 51 + 2 ^ 51 * (q0 / 2 ^ 51 + q1 % 2 ^ 38 * 2 ^ 13) +
+      2 ^ 102 * (q1 / 2 ^ 38 + q2 % 2 ^ 25 * 2 ^ 26) + 2 ^ 153 * (q2 / 2 ^ 25 + q3 % 2 ^ 12 * 2 ^ 39) +
+      2 ^ 204 * (q3 / 2 ^ 12) = q0 + 2 ^ 64 * q1 + 2 ^ 128 * q2 + 2 ^ 192 * q3 := by omega
 
-/-- `decodeU` decodes the u-coordinate: limbs in `[0, 2^16)` standing for
+/-- Byte `i` of the u-coordinate with the top bit masked, as `decodeUCoordinate` reads it. -/
+def dU (σ : State) (src : Arr) (i : Nat) : Nat :=
+  if i = 31 then (σ.cell src 31).toNat &&& 127 else (σ.cell src i).toNat
+
+theorem D_eight (b : Nat → Nat) :
+    D b 8 = b 0 + 2 ^ 8 * b 1 + 2 ^ 16 * b 2 + 2 ^ 24 * b 3 + 2 ^ 32 * b 4 + 2 ^ 40 * b 5 +
+      2 ^ 48 * b 6 + 2 ^ 56 * b 7 := by
+  simp only [D]; omega
+
+/-- A word of `decodeU` is the little-endian sum of its eight bytes. -/
+theorem qword (pfx : String) (σ : State) (k : Nat) (b : Nat → Nat)
+    (hb : ∀ j < 8, (σ.get (L pfx "b" (8 * k + j))).toNat = b j) (h256 : ∀ j < 8, b j < 256) :
+    (eval σ (qE pfx k)).toNat = D b 8 := by
+  have ht : ∀ j < 8, (eval σ (v (L pfx "b" (8 * k + j)) <<< .const (8 * j).toUInt64)).toNat =
+      b j * 2 ^ (8 * j) := by
+    intro j hj
+    show (σ.get (L pfx "b" (8 * k + j)) <<< (8 * j).toUInt64).toNat = _
+    have e : ((8 * j).toUInt64).toNat = 8 * j := by simp; omega
+    have hlt : b j * 2 ^ (8 * j) < 2 ^ 64 :=
+      calc b j * 2 ^ (8 * j) < 256 * 2 ^ (8 * j) :=
+            Nat.mul_lt_mul_of_pos_right (h256 j hj) (Nat.two_pow_pos _)
+        _ = 2 ^ (8 * j + 8) := by rw [Nat.pow_add, Nat.mul_comm]
+        _ ≤ 2 ^ 64 := Nat.pow_le_pow_right (by decide) (by omega)
+    rw [toNat_shl _ _ (by rw [e]; omega) (by rw [e, hb j hj]; exact hlt), e, hb j hj]
+  have hmap : (((List.range 8).map fun j => v (L pfx "b" (8 * k + j)) <<< .const (8 * j).toUInt64).map
+      fun e => (eval σ e).toNat) = (List.range 8).map fun j => b j <<< (8 * j) := by
+    rw [List.map_map]
+    exact List.map_congr_left (fun j hj => by
+      rw [Function.comp_apply, ht j (List.mem_range.1 hj), Nat.shiftLeft_eq])
+  have hD : D b 8 < 2 ^ 64 := by
+    rw [D_eight]
+    have := h256 0 (by omega); have := h256 1 (by omega); have := h256 2 (by omega)
+    have := h256 3 (by omega); have := h256 4 (by omega); have := h256 5 (by omega)
+    have := h256 6 (by omega); have := h256 7 (by omega)
+    omega
+  unfold qE
+  rw [toNat_sumE _ _ (by rw [hmap, sum_shl_D]; exact hD), hmap, sum_shl_D]
+
+/-- `decodeU` decodes the u-coordinate into limbs below `2^51` whose value is
 `decodeUCoordinate`, and it writes no array. -/
-theorem decodeU_ok (pfx dst : String) (src : Arr) (σ : State)
+theorem decodeU_ok (pfx dst : String) (hd : ND dst) (hdq : dst ≠ "q") (src : Arr) (σ : State)
     (hb : KemImpl.Correct.IsBytes σ src 0 32) :
-    (∀ j < 16, 0 ≤ sv ((run (decodeU pfx dst src) σ).get (L pfx dst j)) ∧
-      sv ((run (decodeU pfx dst src) σ).get (L pfx dst j)) < 65536) ∧
+    (∀ j < 5, lv (run (decodeU pfx dst src) σ) pfx dst j < 2 ^ 51) ∧
     fval (run (decodeU pfx dst src) σ) pfx dst =
-      (KemSpec.X25519.decodeUCoordinate (KemImpl.Correct.bytesOf σ src 0 32) : Int) := by
-  have hg := decodeU_get pfx dst src σ 16 (Nat.le_refl _)
-  rw [← decodeU_eq] at hg
+      KemSpec.X25519.decodeUCoordinate (KemImpl.Correct.bytesOf σ src 0 32) := by
   have hb' : ∀ i < 32, (σ.cell src i).toNat < 256 := fun i hi => by
     have := hb i hi; rwa [Nat.zero_add] at this
-  -- the bytes, masked
-  let d : Nat → Nat := fun i => if i = 31 then (σ.cell src 31).toNat &&& 127 else (σ.cell src i).toNat
-  have hlimb : ∀ j < 16, (uw σ src j).toNat = d (2 * j) + 256 * d (2 * j + 1) := by
-    intro j hj
-    unfold uw
-    by_cases h15 : j = 15
-    · subst h15
-      rw [ite_eq_left rfl, or_shl8 _ _ (hb' _ (by omega))
-        (by rw [UInt64.toNat_and]; exact Nat.lt_of_le_of_lt Nat.and_le_right (by decide))]
-      simp [d, UInt64.toNat_and]
-    · rw [ite_eq_right h15, or_shl8 _ _ (hb' _ (by omega)) (hb' _ (by omega))]
-      simp only [d]
-      rw [ite_eq_right (by omega), ite_eq_right (by omega)]
-  have hd256 : ∀ i < 32, d i < 256 := by
-    intro i hi; simp only [d]
+  have hd256 : ∀ i < 32, dU σ src i < 256 := by
+    intro i hi; unfold dU
     split
     · exact Nat.lt_of_le_of_lt Nat.and_le_right (by decide)
     · exact hb' i hi
-  have hsv : ∀ j < 16, sv ((run (decodeU pfx dst src) σ).get (L pfx dst j)) =
-      ((d (2 * j) + 256 * d (2 * j + 1) : Nat) : Int) := by
+  have hd31 : dU σ src 31 < 128 := by
+    unfold dU; rw [ite_eq_left rfl]; exact Nat.lt_of_le_of_lt Nat.and_le_right (by decide)
+  have hD : KemSpec.X25519.decodeUCoordinate (KemImpl.Correct.bytesOf σ src 0 32) =
+      D (dU σ src) 32 := by
+    rw [decodeU_spec _ (KemImpl.Correct.size_bytesOf ..)]
+    apply D_congr
+    intro i hi
+    unfold dU
+    rw [KemImpl.Correct.bytesOf_get _ _ _ _ _ (by omega : 31 < 32),
+      KemImpl.Correct.bytesOf_get _ _ _ _ _ hi,
+      UInt64.toNat_toUInt8, UInt64.toNat_toUInt8, Nat.zero_add, Nat.zero_add,
+      Nat.mod_eq_of_lt (hb' _ (by omega)), Nat.mod_eq_of_lt (hb' _ hi)]
+  rw [hD, run_decodeU]
+  -- 1. the bytes
+  obtain ⟨l1, -, -⟩ := run_loads (L pfx "b") src (fun i => .const i.toUInt64) 32
+    ⟨fun i _ j _ hij h => hij ((L_inj ..).1 h), fun _ _ _ _ => by simp [Exp.vars]⟩ σ
+  have hidx : ∀ j < 32, (eval σ (.const j.toUInt64)).toNat = j := by
+    intro j hj; show j.toUInt64.toNat = j; simp; omega
+  generalize run (loads (L pfx "b") src (fun i => .const i.toUInt64) 32) σ = σ1 at l1
+  rw [run_assign]
+  have hb2 : ∀ j < 32, ((σ1.set (L pfx "b" 31) (eval σ1 (v (L pfx "b" 31) &&& 127))).get
+      (L pfx "b" j)).toNat = dU σ src j := by
     intro j hj
-    have := hd256 (2 * j) (by omega); have := hd256 (2 * j + 1) (by omega)
-    rw [hg j hj, sv_of_lt _ (by rw [hlimb j hj]; omega), hlimb j hj]
+    unfold dU
+    by_cases h : j = 31
+    · subst h
+      rw [State.get_set_self, ite_eq_left rfl]
+      show (σ1.get (L pfx "b" 31) &&& 127).toNat = _
+      rw [UInt64.toNat_and, l1 31 (by omega), hidx 31 (by omega)]; rfl
+    · rw [State.get_set_ne _ _ _ _ (fun e => h ((L_inj ..).1 e).symm), ite_eq_right h, l1 j hj,
+        hidx j hj]
+  generalize σ1.set (L pfx "b" 31) (eval σ1 (v (L pfx "b" 31) &&& 127)) = σ2 at hb2
+  -- 2. the words
+  have hqb : ∀ k j, L pfx "q" k ≠ L pfx "b" j := fun k j => L_ne_L (by decide) (by decide) (by decide) pfx k j
+  obtain ⟨q1, -, -⟩ := run_assigns (L pfx "q") (qE pfx) 4
+    ⟨fun i _ j _ hij h => hij ((L_inj ..).1 h), fun k _ j _ h => by
+      obtain ⟨e, he, hy⟩ := vars_sumE _ _ h
+      obtain ⟨i, _, rfl⟩ := List.mem_map.1 he
+      simp only [Exp.shl_def, v_def, Exp.vars, List.append_nil, List.mem_singleton] at hy
+      exact hqb _ _ hy⟩ σ2
+  have hq : ∀ k < 4, ((run (assigns (L pfx "q") (qE pfx) 4) σ2).get (L pfx "q" k)).toNat =
+      D (fun j => dU σ src (8 * k + j)) 8 := fun k hk => by
+    rw [q1 k hk]
+    exact qword pfx σ2 k _ (fun j hj => hb2 _ (by omega)) (fun j hj => hd256 _ (by omega))
+  generalize run (assigns (L pfx "q") (qE pfx) 4) σ2 = σ3 at hq
+  -- 3. the limbs
+  have hdq' : ∀ k j, L pfx dst k ≠ L pfx "q" j := fun k j => L_ne_L hd (by decide) hdq pfx k j
+  obtain ⟨m1, -, -⟩ := run_assigns (L pfx dst) (dlE pfx) 5
+    ⟨fun i _ j _ hij h => hij ((L_inj ..).1 h), fun k hk j _ h => by
+      rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4) with rfl | rfl | rfl | rfl | rfl <;>
+      · simp only [dlE, Exp.and_def, Exp.add_def, Exp.shl_def, Exp.shr_def, Exp.ofNat_def, v_def,
+          Exp.vars, List.append_nil, List.mem_append, List.mem_singleton] at h
+        first
+          | exact hdq' _ _ h
+          | (rcases h with h | h <;> exact hdq' _ _ h)⟩ σ3
+  have e : ∀ j < 5, lv (run (assigns (L pfx dst) (dlE pfx) 5) σ3) pfx dst j =
+      (eval σ3 (dlE pfx j)).toNat := fun j hj => by unfold lv; rw [m1 j hj]
+  generalize run (assigns (L pfx dst) (dlE pfx) 5) σ3 = σ4 at e
+  have Q0 := hq 0 (by omega); have Q1 := hq 1 (by omega)
+  have Q2 := hq 2 (by omega); have Q3 := hq 3 (by omega)
+  have B0 := toNat_lt (σ3.get (L pfx "q" 0)); have B1 := toNat_lt (σ3.get (L pfx "q" 1))
+  have B2 := toNat_lt (σ3.get (L pfx "q" 2))
+  have v0 : (eval σ3 (dlE pfx 0)).toNat = (σ3.get (L pfx "q" 0)).toNat % 2 ^ 51 :=
+    toNat_and_mask _
+  have v1 : (eval σ3 (dlE pfx 1)).toNat = ((σ3.get (L pfx "q" 0)).toNat / 2 ^ 51 +
+      (σ3.get (L pfx "q" 1)).toNat * 2 ^ 13 % 2 ^ 64) % 2 ^ 51 := by
+    show (((σ3.get (L pfx "q" 0)) >>> (51 : Word) + (σ3.get (L pfx "q" 1) <<< (13 : Word))) &&&
+      mask).toNat = _
+    rw [toNat_and_mask, toNat_add_of_lt _ _ (by
+      rw [toNat_shr _ _ (by decide), toNat_shl_mod _ _ (by decide)]
+      show _ / 2 ^ 51 + _ * 2 ^ 13 % 2 ^ 64 < _; omega),
+      toNat_shr _ _ (by decide), toNat_shl_mod _ _ (by decide)]; rfl
+  have v2 : (eval σ3 (dlE pfx 2)).toNat = ((σ3.get (L pfx "q" 1)).toNat / 2 ^ 38 +
+      (σ3.get (L pfx "q" 2)).toNat * 2 ^ 26 % 2 ^ 64) % 2 ^ 51 := by
+    show (((σ3.get (L pfx "q" 1)) >>> (38 : Word) + (σ3.get (L pfx "q" 2) <<< (26 : Word))) &&&
+      mask).toNat = _
+    rw [toNat_and_mask, toNat_add_of_lt _ _ (by
+      rw [toNat_shr _ _ (by decide), toNat_shl_mod _ _ (by decide)]
+      show _ / 2 ^ 38 + _ * 2 ^ 26 % 2 ^ 64 < _; omega),
+      toNat_shr _ _ (by decide), toNat_shl_mod _ _ (by decide)]; rfl
+  have v3 : (eval σ3 (dlE pfx 3)).toNat = ((σ3.get (L pfx "q" 2)).toNat / 2 ^ 25 +
+      (σ3.get (L pfx "q" 3)).toNat * 2 ^ 39 % 2 ^ 64) % 2 ^ 51 := by
+    show (((σ3.get (L pfx "q" 2)) >>> (25 : Word) + (σ3.get (L pfx "q" 3) <<< (39 : Word))) &&&
+      mask).toNat = _
+    rw [toNat_and_mask, toNat_add_of_lt _ _ (by
+      rw [toNat_shr _ _ (by decide), toNat_shl_mod _ _ (by decide)]
+      show _ / 2 ^ 25 + _ * 2 ^ 39 % 2 ^ 64 < _; omega),
+      toNat_shr _ _ (by decide), toNat_shl_mod _ _ (by decide)]; rfl
+  have v4 : (eval σ3 (dlE pfx 4)).toNat = (σ3.get (L pfx "q" 3)).toNat / 2 ^ 12 := by
+    show ((σ3.get (L pfx "q" 3)) >>> (12 : Word)).toNat = _
+    rw [toNat_shr _ _ (by decide)]; rfl
+  simp only [D_eight, Nat.reduceMul, Nat.reduceAdd] at Q0 Q1 Q2 Q3
+  have h24 := hd256 24 (by omega); have h25 := hd256 25 (by omega)
+  have h26 := hd256 26 (by omega); have h27 := hd256 27 (by omega)
+  have h28 := hd256 28 (by omega); have h29 := hd256 29 (by omega)
+  have h30 := hd256 30 (by omega)
+  have B3 : (σ3.get (L pfx "q" 3)).toNat < 2 ^ 63 := by rw [Q3]; omega
+  generalize (σ3.get (L pfx "q" 0)).toNat = q0 at *
+  generalize (σ3.get (L pfx "q" 1)).toNat = q1 at *
+  generalize (σ3.get (L pfx "q" 2)).toNat = q2 at *
+  generalize (σ3.get (L pfx "q" 3)).toNat = q3 at *
   refine ⟨fun j hj => ?_, ?_⟩
-  · rw [hsv j hj]
-    have := hd256 (2 * j) (by omega); have := hd256 (2 * j + 1) (by omega)
+  · rw [e j hj]
+    match j, hj with
+    | 0, _ => rw [v0]; exact Nat.mod_lt _ (by decide)
+    | 1, _ => rw [v1]; exact Nat.mod_lt _ (by decide)
+    | 2, _ => rw [v2]; exact Nat.mod_lt _ (by decide)
+    | 3, _ => rw [v3]; exact Nat.mod_lt _ (by decide)
+    | 4, _ => rw [v4]; omega
+  · have hval : fval σ4 pfx dst = q0 + 2 ^ 64 * q1 + 2 ^ 128 * q2 + 2 ^ 192 * q3 := by
+      unfold fval
+      rw [e 0 (by omega), e 1 (by omega), e 2 (by omega), e 3 (by omega), e 4 (by omega), v0, v1,
+        v2, v3, v4, dl1 _ _ B0, dl2 _ _ B1, dl3 _ _ B2, dl_sum]
+    rw [hval, Q0, Q1, Q2, Q3]
+    simp only [D, Nat.reduceMul, Nat.reducePow]
     omega
-  · have hD : D d 32 = D (fun i => if i = 31 then
-        (KemImpl.Correct.bytesOf σ src 0 32)[31]!.toNat &&& 127 else
-        (KemImpl.Correct.bytesOf σ src 0 32)[i]!.toNat) 32 := by
-      apply D_congr
-      intro i hi
-      simp only [d]
-      rw [KemImpl.Correct.bytesOf_get _ _ _ _ _ (by omega : 31 < 32),
-        KemImpl.Correct.bytesOf_get _ _ _ _ _ hi,
-        UInt64.toNat_toUInt8, UInt64.toNat_toUInt8, Nat.zero_add, Nat.zero_add,
-        Nat.mod_eq_of_lt (hb' _ (by omega)), Nat.mod_eq_of_lt (hb' _ hi)]
-    unfold fval
-    rw [wsum_congr _ (fun j => ((d (2 * j) + 256 * d (2 * j + 1) : Nat) : Int)) 16 hsv,
-      wsum_cast, W16_D, decodeU_spec _ (KemImpl.Correct.size_bytesOf ..), ← hD]
 
 /-! ## `decodeScalar` -/
 
@@ -292,85 +357,119 @@ theorem ladder_bits (σ : State) (k : Arr) (hb : KemImpl.Correct.IsBytes σ k 0 
 
 /-! ## `encode` -/
 
-theorem encode_eq (pfx r : String) (out : Arr) :
-    encode pfx r out = stores out (fun k => .const k.toUInt64)
-      (fun k => if k % 2 = 0 then v (L pfx r (k / 2)) &&& 0xff else v (L pfx r (k / 2)) >>> 8) 32 := rfl
+/-- Word `k` of `encode`, from the canonical limbs. -/
+def eqE (pfx r : String) : Nat → Exp
+  | 0 => v (L pfx r 0) + (v (L pfx r 1) <<< 51)
+  | 1 => (v (L pfx r 1) >>> 13) + (v (L pfx r 2) <<< 38)
+  | 2 => (v (L pfx r 2) >>> 26) + (v (L pfx r 3) <<< 25)
+  | _ => (v (L pfx r 3) >>> 39) + (v (L pfx r 4) <<< 12)
 
-theorem toNat_of_sv (w : Word) (h0 : 0 ≤ sv w) (h1 : sv w < 65536) :
-    w.toNat < 65536 ∧ sv w = w.toNat := by
-  have hlt : w.toNat < 2 ^ 63 := by
-    unfold sv at h0
-    rw [BitVec.toInt_eq_toNat_cond] at h0
-    have e : w.toBitVec.toNat = w.toNat := rfl
-    rw [e] at h0
-    split at h0
-    · omega
-    · have := w.toNat_lt_size
-      simp [UInt64.size] at this
-      omega
-  have := sv_of_lt w hlt
-  omega
+/-- The byte `encode` stores at index `i`. -/
+def ebE (pfx : String) (i : Nat) : Exp :=
+  (v (L pfx "q" (i / 8)) >>> .const (8 * (i % 8)).toUInt64) &&& 0xff
 
-theorem encode_ok (pfx r : String) (out : Arr) (σ : State)
-    (hl : ∀ j < 16, 0 ≤ sv (σ.get (L pfx r j)) ∧ sv (σ.get (L pfx r j)) < 65536) (x : Nat)
+theorem run_encode (pfx r : String) (out : Arr) (σ : State) :
+    run (encode pfx r out) σ = run (stores out (fun i => .const i.toUInt64) (ebE pfx) 32)
+      (run (assigns (L pfx "q") (eqE pfx r) 4) σ) := rfl
+
+theorem el0 (r0 r1 : Nat) :
+    r0 + r1 * 2 ^ 51 % 2 ^ 64 = r0 + r1 % 2 ^ 13 * 2 ^ 51 := by omega
+theorem el1 (r1 r2 : Nat) :
+    r1 / 2 ^ 13 + r2 * 2 ^ 38 % 2 ^ 64 = r1 / 2 ^ 13 + r2 % 2 ^ 26 * 2 ^ 38 := by omega
+theorem el2 (r2 r3 : Nat) :
+    r2 / 2 ^ 26 + r3 * 2 ^ 25 % 2 ^ 64 = r2 / 2 ^ 26 + r3 % 2 ^ 39 * 2 ^ 25 := by omega
+theorem el3 (r3 r4 : Nat) (h4 : r4 < 2 ^ 51) :
+    r3 / 2 ^ 39 + r4 * 2 ^ 12 % 2 ^ 64 = r3 / 2 ^ 39 + r4 * 2 ^ 12 := by omega
+
+/-- Byte `j` of word `k` of `x` is byte `8 k + j` of `x`. -/
+theorem byte_of_word (x k j : Nat) (hj : j < 8) :
+    x / 2 ^ (64 * k) % 2 ^ 64 / 2 ^ (8 * j) % 256 = x / 2 ^ (8 * (8 * k + j)) % 256 := by
+  have e1 : 2 ^ 64 = 2 ^ (8 * j) * 2 ^ (64 - 8 * j) := by rw [← Nat.pow_add]; congr 1; omega
+  rw [e1, Nat.mod_mul_right_div_self, Nat.div_div_eq_div_mul, ← Nat.pow_add,
+    show 64 * k + 8 * j = 8 * (8 * k + j) by omega]
+  apply Nat.mod_mod_of_dvd
+  rw [show 64 - 8 * j = 8 + (56 - 8 * j) by omega, Nat.pow_add]
+  exact Nat.dvd_mul_right _ _
+
+/-- `encode` writes the 32 bytes of `encodeUCoordinate x` to `out` and changes no other cell or
+array. -/
+theorem encode_ok (pfx r : String) (hr : ND r) (hrq : r ≠ "q") (out : Arr) (σ : State)
+    (hl : ∀ j < 5, lv σ pfx r j < 2 ^ 51) (x : Nat)
     (hx : fval σ pfx r = x) (hxp : x < KemSpec.X25519.p) :
     KemImpl.Correct.bytesOf (run (encode pfx r out) σ) out 0 32 = KemSpec.X25519.encodeUCoordinate x ∧
     KemImpl.Correct.IsBytes (run (encode pfx r out) σ) out 0 32 ∧
     (∀ j, 32 ≤ j → (run (encode pfx r out) σ).cell out j = σ.cell out j) ∧
-    (∀ b, b ≠ out → (run (encode pfx r out) σ).arr b = σ.arr b) ∧
-    (∀ y, (run (encode pfx r out) σ).get y = σ.get y) := by
-  let l : Nat → Nat := fun j => (σ.get (L pfx r j)).toNat
-  have hl' : ∀ j < 16, l j < 65536 ∧ sv (σ.get (L pfx r j)) = l j :=
-    fun j hj => toNat_of_sv _ (hl j hj).1 (hl j hj).2
-  let d : Nat → Nat := fun i => if i % 2 = 0 then l (i / 2) % 256 else l (i / 2) / 256
-  have hd : ∀ i < 32, d i < 256 := by
-    intro i hi
-    simp only [d]
-    split
-    · exact Nat.mod_lt _ (by decide)
-    · have := (hl' (i / 2) (by omega)).1; omega
-  have hd' : ∀ i, (fun i => if i < 32 then d i else 0) i < 256 := by
-    intro i; simp only; split
-    · exact hd i (by assumption)
-    · decide
-  have hxD : x = D (fun i => if i < 32 then d i else 0) 32 := by
-    have h1 : fval σ pfx r = wsum (fun j => ((d (2 * j) + 256 * d (2 * j + 1) : Nat) : Int)) 16 := by
-      unfold fval
-      apply wsum_congr
-      intro j hj
-      rw [(hl' j hj).2]
-      simp only [d]
-      rw [ite_eq_left (by omega), ite_eq_right (by omega), show 2 * j / 2 = j by omega,
-        show (2 * j + 1) / 2 = j by omega, Nat.mod_add_div]
-    rw [wsum_cast, W16_D] at h1
-    rw [hx] at h1
-    have h2 := Int.ofNat.inj h1
-    rw [h2]
-    exact D_congr _ _ 32 (fun i hi => (ite_eq_left hi).symm)
-  have hrs := run_stores out (fun k => .const k.toUInt64)
-      (fun k => if k % 2 = 0 then v (L pfx r (k / 2)) &&& 0xff else v (L pfx r (k / 2)) >>> 8) 32 σ
-      (by intro i hi j hj hij; show i.toUInt64.toNat ≠ j.toUInt64.toNat; simp; omega)
-  rw [← encode_eq] at hrs
-  obtain ⟨r1, r2, r3, r4⟩ := hrs
-  have hidx : ∀ i < 32, (eval σ (.const i.toUInt64)).toNat = i := by
+    (∀ b, b ≠ out → (run (encode pfx r out) σ).arr b = σ.arr b) := by
+  rw [run_encode]
+  -- 1. the words
+  have hqr : ∀ k j, L pfx "q" k ≠ L pfx r j :=
+    fun k j => L_ne_L (by decide) hr (Ne.symm hrq) pfx k j
+  obtain ⟨q1, -, q3⟩ := run_assigns (L pfx "q") (eqE pfx r) 4
+    ⟨fun i _ j _ hij h => hij ((L_inj ..).1 h), fun k hk j _ h => by
+      rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl <;>
+      · simp only [eqE, Exp.add_def, Exp.shl_def, Exp.shr_def, Exp.ofNat_def, v_def,
+          Exp.vars, List.append_nil, List.mem_append, List.mem_singleton] at h
+        rcases h with h | h <;> exact hqr _ _ h⟩ σ
+  have b0 := hl 0 (by omega); have b1 := hl 1 (by omega); have b2 := hl 2 (by omega)
+  have b3 := hl 3 (by omega); have b4 := hl 4 (by omega)
+  unfold lv at b0 b1 b2 b3 b4
+  have w0 : (eval σ (eqE pfx r 0)).toNat = lv σ pfx r 0 + lv σ pfx r 1 % 2 ^ 13 * 2 ^ 51 := by
+    show (σ.get (L pfx r 0) + (σ.get (L pfx r 1) <<< (51 : Word))).toNat = _
+    rw [toNat_add_of_lt _ _ (by rw [toNat_shl_mod _ _ (by decide)]; show _ + _ * 2 ^ 51 % 2 ^ 64 < _; omega),
+      toNat_shl_mod _ _ (by decide)]
+    exact el0 _ _
+  have w1 : (eval σ (eqE pfx r 1)).toNat = lv σ pfx r 1 / 2 ^ 13 + lv σ pfx r 2 % 2 ^ 26 * 2 ^ 38 := by
+    show ((σ.get (L pfx r 1) >>> (13 : Word)) + (σ.get (L pfx r 2) <<< (38 : Word))).toNat = _
+    rw [toNat_add_of_lt _ _ (by
+        rw [toNat_shr _ _ (by decide), toNat_shl_mod _ _ (by decide)]
+        show _ / 2 ^ 13 + _ * 2 ^ 38 % 2 ^ 64 < _; omega),
+      toNat_shr _ _ (by decide), toNat_shl_mod _ _ (by decide)]
+    exact el1 _ _
+  have w2 : (eval σ (eqE pfx r 2)).toNat = lv σ pfx r 2 / 2 ^ 26 + lv σ pfx r 3 % 2 ^ 39 * 2 ^ 25 := by
+    show ((σ.get (L pfx r 2) >>> (26 : Word)) + (σ.get (L pfx r 3) <<< (25 : Word))).toNat = _
+    rw [toNat_add_of_lt _ _ (by
+        rw [toNat_shr _ _ (by decide), toNat_shl_mod _ _ (by decide)]
+        show _ / 2 ^ 26 + _ * 2 ^ 25 % 2 ^ 64 < _; omega),
+      toNat_shr _ _ (by decide), toNat_shl_mod _ _ (by decide)]
+    exact el2 _ _
+  have w3 : (eval σ (eqE pfx r 3)).toNat = lv σ pfx r 3 / 2 ^ 39 + lv σ pfx r 4 * 2 ^ 12 := by
+    show ((σ.get (L pfx r 3) >>> (39 : Word)) + (σ.get (L pfx r 4) <<< (12 : Word))).toNat = _
+    rw [toNat_add_of_lt _ _ (by
+        rw [toNat_shr _ _ (by decide), toNat_shl_mod _ _ (by decide)]
+        show _ / 2 ^ 39 + _ * 2 ^ 12 % 2 ^ 64 < _; omega),
+      toNat_shr _ _ (by decide), toNat_shl_mod _ _ (by decide)]
+    exact el3 _ _ b4
+  have hw : ∀ k < 4, ((run (assigns (L pfx "q") (eqE pfx r) 4) σ).get (L pfx "q" k)).toNat =
+      x / 2 ^ (64 * k) % 2 ^ 64 := by
+    intro k hk
+    rw [q1 k hk, ← hx]
+    unfold fval
+    unfold lv at w0 w1 w2 w3 ⊢
+    rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl
+    · rw [w0]; omega
+    · rw [w1]; omega
+    · rw [w2]; omega
+    · rw [w3]; omega
+  generalize run (assigns (L pfx "q") (eqE pfx r) 4) σ = σ1 at hw q3
+  -- 2. the bytes
+  have hidx : ∀ i < 32, (eval σ1 (.const i.toUInt64)).toNat = i := by
     intro i hi; show i.toUInt64.toNat = i; simp; omega
-  have hcell : ∀ i < 32, ((run (encode pfx r out) σ).cell out i).toNat = d i := by
+  obtain ⟨r1, r2, r3, -⟩ := run_stores out (fun i => .const i.toUInt64) (ebE pfx) 32 σ1
+    (fun i hi j hj hij => by rw [hidx i hi, hidx j hj]; exact hij)
+  have hcell : ∀ i < 32, ((run (stores out (fun i => .const i.toUInt64) (ebE pfx) 32) σ1).cell out
+      i).toNat = x / 2 ^ (8 * i) % 256 := by
     intro i hi
-    have := r1 i hi
-    rw [hidx i hi] at this
-    rw [this]
-    simp only [d]
-    by_cases h2 : i % 2 = 0
-    · rw [ite_eq_left h2, ite_eq_left h2]
-      show (σ.get (L pfx r (i / 2)) &&& 255).toNat = _
-      rw [UInt64.toNat_and]
-      exact Nat.and_two_pow_sub_one_eq_mod _ 8
-    · rw [ite_eq_right h2, ite_eq_right h2]
-      show (σ.get (L pfx r (i / 2)) >>> 8).toNat = _
-      rw [UInt64.toNat_shiftRight]
-      show l (i / 2) >>> 8 = _
-      rw [Nat.shiftRight_eq_div_pow]
-  refine ⟨?_, ?_, fun j hj => r2 j (fun k hk => by rw [hidx k hk]; omega), r3, r4⟩
+    have h := r1 i hi
+    rw [hidx i hi] at h
+    rw [h]
+    show ((σ1.get (L pfx "q" (i / 8)) >>> (8 * (i % 8)).toUInt64) &&& 255).toNat = _
+    have e : ((8 * (i % 8)).toUInt64).toNat = 8 * (i % 8) := by simp; omega
+    rw [UInt64.toNat_and, toNat_shr _ _ (by rw [e]; omega), e, hw (i / 8) (by omega),
+      show (UInt64.toNat 255) = 2 ^ 8 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod,
+      byte_of_word _ _ _ (Nat.mod_lt _ (by decide)), Nat.div_add_mod]
+  refine ⟨?_, fun i hi => ?_, fun j hj => by
+      rw [r2 j (fun k hk => by rw [hidx k hk]; omega)]; unfold State.cell; rw [q3],
+    fun b hb => by rw [r3 b hb, q3]⟩
   · rw [encode_spec x hxp]
     unfold KemImpl.Correct.bytesOf
     refine congrArg ByteArray.mk ?_
@@ -379,10 +478,8 @@ theorem encode_ok (pfx r : String) (out : Arr) (σ : State)
     simp only [Array.size_ofFn] at h1
     simp only [Array.getElem_ofFn, Array.getElem_map, Array.getElem_range, Nat.zero_add]
     apply UInt8.toNat_inj.mp
-    rw [UInt64.toNat_toUInt8, hcell i h1, UInt8.toNat_ofNat', hxD,
-      D_byte _ hd' 32 i h1, ite_eq_left h1, Nat.mod_eq_of_lt (hd i h1)]
-  · intro i hi
-    rw [Nat.zero_add, hcell i hi]
-    exact hd i hi
+    rw [UInt64.toNat_toUInt8, hcell i h1, UInt8.toNat_ofNat', Nat.mod_mod]
+  · rw [Nat.zero_add, hcell i hi]
+    exact Nat.mod_lt _ (by decide)
 
 end KemImpl.Correct.X25519Proof

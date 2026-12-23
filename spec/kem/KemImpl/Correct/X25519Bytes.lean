@@ -61,31 +61,6 @@ theorem D_byte (b : Nat → Nat) (hb : ∀ i, b i < 256) (n i : Nat) (hi : i < n
       Nat.lt_of_lt_of_le (hb i) (Nat.pow_le_pow_right (by decide) (by omega) : 2 ^ 8 ≤ 2 ^ k)
     exact (Nat.testBit_lt_two_pow this).symm
 
-/-- `Σ_{j<n} g j · 2^(16 j)` over `Nat`. -/
-def W16 (g : Nat → Nat) : Nat → Nat
-  | 0 => 0
-  | n + 1 => W16 g n + g n * 2 ^ (16 * n)
-
-theorem wsum_cast (g : Nat → Nat) : ∀ n, wsum (fun j => (g j : Int)) n = (W16 g n : Int) := by
-  intro n
-  induction n with
-  | zero => rfl
-  | succ n ih => simp [wsum, W16, ih]
-
-theorem W16_D (d : Nat → Nat) : ∀ m, W16 (fun j => d (2 * j) + 256 * d (2 * j + 1)) m = D d (2 * m) := by
-  intro m
-  induction m with
-  | zero => rfl
-  | succ m ih =>
-    rw [show 2 * (m + 1) = 2 * m + 1 + 1 by omega]
-    simp only [W16, D, ih]
-    have e1 : 2 ^ (8 * (2 * m)) = 2 ^ (16 * m) := by rw [← Nat.mul_assoc]
-    have e2 : 2 ^ (8 * (2 * m + 1)) = 2 ^ (16 * m) * 256 := by
-      rw [Nat.mul_add, Nat.pow_add, ← Nat.mul_assoc]
-    rw [e1, e2]
-    generalize 2 ^ (16 * m) = P
-    simp only [Nat.mul_add, Nat.mul_comm, Nat.mul_left_comm, Nat.add_assoc]
-
 /-! ## The spec's codecs as byte sums -/
 
 theorem sum_shl_D (f : Nat → Nat) : ∀ n, ((List.range n).map fun i => f i <<< (8 * i)).sum = D f n := by

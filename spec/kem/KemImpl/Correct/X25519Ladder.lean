@@ -65,31 +65,25 @@ theorem wa_limbs (pfx f : String) (E : Nat → Exp) :
     (block (limbs.map fun i => L pfx f i ::= E i)).wa = [] := by
   simp [Stmt.wa_block, Stmt.wa]
 
-theorem wa_carry (pfx f : String) : (carry pfx f f).wa = [] := by
-  simp only [carry, Stmt.wa_block, List.flatMap_eq_nil_iff]
-  intro s hs
-  simp only [List.mem_flatMap] at hs
-  obtain ⟨i, _, hs⟩ := hs
-  unfold carryStep at hs
-  split at hs <;>
-  · simp only [List.mem_cons, List.mem_nil_iff, or_false] at hs
-    rcases hs with rfl | rfl <;> rfl
+theorem wa_mapL (X : Nat → Var) (E : Nat → Exp) (l : List Nat) :
+    (block (l.map fun i => X i ::= E i)).wa = [] := by
+  simp [Stmt.wa_block, Stmt.wa]
 
-theorem wa_mulLike (pfx dst : String) (E : Nat → Exp) :
-    (block [block (limbs.map fun k => L pfx "t" k ::= E k), carry pfx "t" "t",
-      carry pfx "t" "t", fcopy pfx dst "t"]).wa = [] := by
-  simp only [Stmt.wa_block, List.flatMap_cons, List.flatMap_nil, List.append_nil]
-  rw [← Stmt.wa_block, wa_limbs, wa_carry, show (fcopy pfx dst "t").wa = [] from wa_limbs ..]
-  rfl
+theorem wa_carry (pfx f : String) : (carry pfx f).wa = [] := by
+  simp [carry, carryChain, carryTop, carryStep, Stmt.wa_block, Stmt.wa, List.flatMap_eq_nil_iff]
+  intro x i _ h
+  rcases h with rfl | rfl <;> rfl
 
 @[simp] theorem wa_fadd (pfx d a b : String) : (fadd pfx d a b).wa = [] := wa_limbs ..
 @[simp] theorem wa_fsub (pfx d a b : String) : (fsub pfx d a b).wa = [] := wa_limbs ..
 @[simp] theorem wa_fcopy (pfx d a : String) : (fcopy pfx d a).wa = [] := wa_limbs ..
 @[simp] theorem wa_fconst (pfx d : String) (n : Word) : (fconst pfx d n).wa = [] := wa_limbs ..
-@[simp] theorem wa_fmul (pfx d a b : String) : (fmul pfx d a b).wa = [] := wa_mulLike ..
-@[simp] theorem wa_fsq (pfx d a : String) : (fsq pfx d a).wa = [] := wa_mulLike ..
-@[simp] theorem wa_fmulSmall (pfx d a : String) (n : Word) : (fmulSmall pfx d a n).wa = [] :=
-  wa_mulLike ..
+@[simp] theorem wa_fmul (pfx d a b : String) : (fmul pfx d a b).wa = [] := by
+  simp [fmul, prepMul, prodCarry, wa_carry, fcopy, Stmt.wa_block, Stmt.wa]
+@[simp] theorem wa_fsq (pfx d a : String) : (fsq pfx d a).wa = [] := by
+  simp [fsq, prepSq, prodCarry, wa_carry, fcopy, Stmt.wa_block, Stmt.wa]
+@[simp] theorem wa_fmulSmall (pfx d a : String) (n : Word) : (fmulSmall pfx d a n).wa = [] := by
+  simp [fmulSmall, prodCarry, wa_carry, fcopy, Stmt.wa_block, Stmt.wa]
 @[simp] theorem wa_cswap (pfx m a b : String) : (cswap pfx m a b).wa = [] := by
   simp only [cswap, Stmt.wa_block, List.flatMap_eq_nil_iff]
   intro s hs
