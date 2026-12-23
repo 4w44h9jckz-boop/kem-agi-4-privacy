@@ -205,6 +205,31 @@ decapsulation key runs once per key, in `prepare`, as Section 7.3 allows. ML-KEM
 X-Wing's 3.35 million against 10.08 million (`bench/results/2026-12-22-kem-ct-profile-3.json`,
 `rust/README.md`, "Prepared keys").
 
+Prepared keys for the sender. A sender who pays one recipient more than once can sample the
+recipient's `Â` once. `MLKEM.prepareEkProg p` samples `Â` from the `ρ` in `ek`; it is
+`prepareProg p` (`prepareEkProg_eq`). `MLKEM.encapsPreparedProg p` runs encapsulation's steps
+with `Â` read from its input, and `encapsProg_split` states that encapsulation is the two in
+turn, after the decoding of `ek` (`KemImpl/MLKEMEncapsPrepared.lean`). For X-Wing only the
+ML-KEM-768 part is prepared: `XWing.prepareEkProg` samples `Â` from the `ρ` in `pk`, and
+`XWing.encapsPreparedProg` runs X-Wing's encapsulation with it (`KemImpl/XWingEncapsPrepared.lean`).
+`progMLKEMEncPrepared p` and `progXWingEncPrepared` are the `DetKEM`s whose encapsulation runs the
+two in turn, and `KemImpl.Correct.mlkem_encaps_prepared_refines` and
+`KemImpl.Correct.xwing_encaps_prepared_refines` (`KemImpl/Correct/EncapsPrepared.lean`) say that
+they refine `MLKEM.det p` and `XWing.det` on the same domains, with no other condition; they rest
+on Lean's three standard axioms. No store of the prepared encapsulation writes an array of the
+prepared key (`mlkem512_encaps_prepared_keeps` and the others), and
+`mlkem_encaps_many_prepared_refines` and `xwing_encaps_many_prepared_refines` state that
+encapsulating several times in turn with one prepared key (`encapsManyPrepared`) returns, each
+time, the specification's ciphertext and shared secret. Each program has its constant-time
+theorem (`mlkem768_prepare_ek_ct`, `mlkem768_encaps_prepared_ct`, `xwing_prepare_ek_ct`,
+`xwing_encaps_prepared_ct` and the others), and both keep the recipient-key property of
+`KemImpl/RecipientKey.lean`: the trace of `prepareEkProg` is the same for any two recipients'
+keys up to the bit per entry of `Â` that encapsulation publishes (`_prepare_ek_trace`), and the
+trace of `encapsPreparedProg` is the same on any two inputs (`_encaps_prepared_trace`).
+`Checks/Statements.lean` pins these statements. In the Rust crate the programs are `prepare_ek`
+and `encaps_prepared_derand`, and FIPS 203's modulus check on the encapsulation key runs once per
+key, in `prepare_ek`, as Section 7.2 allows (`rust/README.md`, "Prepared keys").
+
 Of the input checks, `ekCheckProg p` reads an encapsulation key of `384k + 32` bytes and
 `dkCheckProg p` a decapsulation key of `768k + 96` bytes; each sets the variable `Mok`. A
 program's lengths are fixed when it is built, so the type checks on the lengths are the
@@ -386,7 +411,7 @@ The barrier printing must pass: the record's check fails on any memcheck report 
 ### Rust
 
 `emit-rust` prints ML-KEM-512, ML-KEM-768, ML-KEM-1024 and X-Wing (key generation, the key
-checks, encapsulation, decapsulation, and decapsulation on a prepared key) and the sampler as Rust
+checks, encapsulation, decapsulation, and both on a prepared key) and the sampler as Rust
 in `rust/src/gen/`, with a value
 barrier on every operation on a value computed from a secret input, the receiver's key and the
 ciphertext included, and `check.py` fails if those files are stale. `rust/` is the crate around
@@ -427,5 +452,6 @@ barriers cost at most 7 percent of the time (`bench/results/2026-12-22-kem-ct-ru
   FrodoKEM-AES encapsulation depends on it (`check-recipient`, run on FrodoKEM-640-AES; the
   other parameter sets share its code). The other 28 encapsulation programs provably do not,
   ML-KEM and X-Wing up to a bit set with probability 2^-261.24 per matrix entry (below 2^-257 for
-  some entry of a key), and neither does ML-KEM's encapsulation key check
+  some entry of a key), and neither does ML-KEM's encapsulation key check, the sender's
+  preparation of the key (up to the same bit) or the encapsulation on the prepared key
   (`KemImpl/RecipientKey.lean`).

@@ -21,7 +21,7 @@ LAKE is the lake of spec/kem's toolchain; VECTORS the vector root `rust/record.p
    fails `check` with every parameter secret.
 4. `check.py LAKE --no-records`, never `--write`: Kem.lean, the pinned statements, the policy
    lists of the recipient-key theorems, REVIEW.md's table, the generated files, no kernel escape.
-5. `cargo test --release`: the printed functions against the Lean interpreter (42 cases), the
+5. `cargo test --release`: the printed functions against the Lean interpreter (47 cases), the
    vectors, and 1000 random rounds against libcrux for each scheme, with prepared keys too.
 6. memcheck: no report with the secrets, the receiver's key and the prepared keys undefined;
    both controls reported.
@@ -185,8 +185,9 @@ def tests_ok(rc, out):
     passes = re.findall(r"(?:^|\.\.\. )PASS (.+)$", out, re.M)
     interp = sum(1 for p in passes if re.fullmatch(r"(ML-KEM-512|ML-KEM-768|ML-KEM-1024|X-Wing|SampleNTT) \w+", p))
     rounds = [p for p in passes if re.fullmatch(r"\w+ against libcrux\S*: 1000 rounds.*", p)]
-    prepared = [p for p in passes if re.fullmatch(r"\w+ decaps_prepared against decaps.*: 1000 rounds", p)]
-    return rc == 0 and "FAILED" not in out and interp == 42 and len(rounds) == 4 and len(prepared) == 4 and \
+    prepared = [p for p in passes if re.fullmatch(r"\w+ (decaps_prepared against decaps|encaps_prepared_derand against "
+                                                  r"encaps_derand).*: 1000 rounds", p)]
+    return rc == 0 and "FAILED" not in out and interp == 47 and len(rounds) == 4 and len(prepared) == 8 and \
         "ACVP ML-KEM-768: 80 tests" in passes and "X-Wing draft-06 Appendix C: 3 vectors" in passes
 
 

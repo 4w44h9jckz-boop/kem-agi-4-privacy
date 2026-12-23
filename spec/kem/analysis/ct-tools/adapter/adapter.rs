@@ -8,7 +8,7 @@
 //!
 //! `ct_open("")` gives the default build (`kem-ct`); built with `--features plain`,
 //! `ct_open("plain")` gives `kem_ct::plain`, the programs without value barriers (`kem-ct-plain`).
-//! Each lists four operations for each of mlkem512, mlkem768, mlkem1024 and xwing:
+//! Each lists six operations for each of mlkem512, mlkem768, mlkem1024 and xwing:
 //!
 //! - `encaps`: the receiver's encapsulation key and the randomness are secret. The key is built
 //!   from its parts: `T`, the coefficients of t̂ as 16-bit words (each reduced mod q and encoded
@@ -23,6 +23,11 @@
 //!   secret is the output. The call is timed as a whole.
 //! - `decaps_prepared`: the same calls, timed from the end of `prepare` (`ct_mark`). The prepared
 //!   key is secret because the decapsulation key it comes from is.
+//! - `prepare_ek`: the inputs of `encaps`, then the sender's `prepare_ek` and one
+//!   `encaps_prepared_derand`, whose ciphertext and shared secret are the output. The call is
+//!   timed as a whole.
+//! - `encaps_prepared`: the same calls, timed from the end of `prepare_ek`. The prepared key is
+//!   secret because the receiver's key it comes from is.
 //!
 //! The public part of each input (the ciphertext) is given to the operation and is not marked
 //! secret. An input whose name starts with an upper-case letter is secret (`ct.h`).
@@ -217,11 +222,33 @@ macro_rules! mlkem {
                 unsafe { prepared(out, work, true) }
             }
 
-            pub const OPS: [Op; 4] = [
+            unsafe fn sender(out: *mut u8, work: *const u8, mark: bool) -> c_int {
+                let w = unsafe { bytes(work, EK + 32) };
+                let Ok(key) = m::prepare_ek(&w[..EK]) else { return 1 };
+                if mark {
+                    unsafe { ct_mark() };
+                }
+                let msg = unsafe { &*(w[EK..].as_ptr() as *const [u8; 32]) };
+                let (ct, ss) = m::encaps_prepared_derand(&key, msg);
+                unsafe { copy_out(out, &[&ct, &ss]) };
+                0
+            }
+
+            pub unsafe extern "C" fn prepare_ek(_: &Op, out: *mut u8, work: *const u8) -> c_int {
+                unsafe { sender(out, work, false) }
+            }
+
+            pub unsafe extern "C" fn encaps_prepared(_: &Op, out: *mut u8, work: *const u8) -> c_int {
+                unsafe { sender(out, work, true) }
+            }
+
+            pub const OPS: [Op; 6] = [
                 op(concat!($set, "\0"), "encaps\0", concat!($enc_inputs, "\0"), CT + 32, EK + 32, encaps_input, encaps),
                 op(concat!($set, "\0"), "decaps\0", concat!($dec_inputs, "\0"), 32, CT + DK, decaps_input, decaps),
                 op(concat!($set, "\0"), "prepare\0", concat!($dec_inputs, "\0"), 32, CT + DK, decaps_input, prepare),
                 op(concat!($set, "\0"), "decaps_prepared\0", concat!($dec_inputs, "\0"), 32, CT + DK, decaps_input, decaps_prepared),
+                op(concat!($set, "\0"), "prepare_ek\0", concat!($enc_inputs, "\0"), CT + 32, EK + 32, encaps_input, prepare_ek),
+                op(concat!($set, "\0"), "encaps_prepared\0", concat!($enc_inputs, "\0"), CT + 32, EK + 32, encaps_input, encaps_prepared),
             ];
         }
     };
@@ -300,12 +327,35 @@ macro_rules! xwing {
                 unsafe { prepared(out, work, true) }
             }
 
+            unsafe fn sender(out: *mut u8, work: *const u8, mark: bool) -> c_int {
+                let w = unsafe { bytes(work, PK + 64) };
+                let Ok(key) = x::prepare_ek(&w[..PK]) else { return 1 };
+                if mark {
+                    unsafe { ct_mark() };
+                }
+                let e = unsafe { &*(w[PK..].as_ptr() as *const [u8; 64]) };
+                let (ct, ss) = x::encaps_prepared_derand(&key, e);
+                unsafe { copy_out(out, &[&ct, &ss]) };
+                0
+            }
+
+            pub unsafe extern "C" fn prepare_ek(_: &Op, out: *mut u8, work: *const u8) -> c_int {
+                unsafe { sender(out, work, false) }
+            }
+
+            pub unsafe extern "C" fn encaps_prepared(_: &Op, out: *mut u8, work: *const u8) -> c_int {
+                unsafe { sender(out, work, true) }
+            }
+
+            const ENC: &str = "T:1536,Rho:32,X:32,E:64\0";
             const DEC: &str = "Case:valid|first-byte|last-byte|random-bytes,Sk:32,e:64\0";
-            pub const OPS: [Op; 4] = [
-                op("xwing\0", "encaps\0", "T:1536,Rho:32,X:32,E:64\0", CT + 32, PK + 64, encaps_input, encaps),
+            pub const OPS: [Op; 6] = [
+                op("xwing\0", "encaps\0", ENC, CT + 32, PK + 64, encaps_input, encaps),
                 op("xwing\0", "decaps\0", DEC, 32, CT + 32, decaps_input, decaps),
                 op("xwing\0", "prepare\0", DEC, 32, CT + 32, decaps_input, prepare),
                 op("xwing\0", "decaps_prepared\0", DEC, 32, CT + 32, decaps_input, decaps_prepared),
+                op("xwing\0", "prepare_ek\0", ENC, CT + 32, PK + 64, encaps_input, prepare_ek),
+                op("xwing\0", "encaps_prepared\0", ENC, CT + 32, PK + 64, encaps_input, encaps_prepared),
             ];
         }
     };
@@ -320,15 +370,15 @@ macro_rules! build {
         mlkem!($m1024, $($root)::+::mlkem1024, 4, "T:2048,Rho:32,M:32",
             "Case:refused|valid|first-byte|last-byte|random-bytes,S:2048,D:32,Z:32,m:32", "mlkem1024");
         xwing!($xw, $($root)::+::xwing);
-        static $ops: [Op; 16] = {
+        static $ops: [Op; 24] = {
             let (a, b, c, d) = ($m512::OPS, $m768::OPS, $m1024::OPS, $xw::OPS);
-            let [a0, a1, a2, a3] = a;
-            let [b0, b1, b2, b3] = b;
-            let [c0, c1, c2, c3] = c;
-            let [d0, d1, d2, d3] = d;
-            [a0, a1, a2, a3, b0, b1, b2, b3, c0, c1, c2, c3, d0, d1, d2, d3]
+            let [a0, a1, a2, a3, a4, a5] = a;
+            let [b0, b1, b2, b3, b4, b5] = b;
+            let [c0, c1, c2, c3, c4, c5] = c;
+            let [d0, d1, d2, d3, d4, d5] = d;
+            [a0, a1, a2, a3, a4, a5, b0, b1, b2, b3, b4, b5, c0, c1, c2, c3, c4, c5, d0, d1, d2, d3, d4, d5]
         };
-        static $lib: Lib = Lib { abi: 2, name: c(concat!($name, "\0")), n_ops: 16, ops: &raw const $ops as *const Op };
+        static $lib: Lib = Lib { abi: 2, name: c(concat!($name, "\0")), n_ops: 24, ops: &raw const $ops as *const Op };
     };
 }
 

@@ -21,7 +21,7 @@ def classes(set, op, name, size, r):
 def relations(set, op, plain, r):
     """Valid ciphertexts of chosen randomness, against a reference whose ciphertext ML-KEM refuses
     (the case refused) or that X-Wing accepts (the case valid)."""
-    if op == "encaps":
+    if op in ("encaps", "prepare_ek", "encaps_prepared"):
         return {}
     if set == "xwing":  # Case, Sk, e: e is m, then the X25519 ephemeral key
         valid = lambda e: lambda: (lambda a: [b"\0", a[1], e])(plain())
