@@ -37,8 +37,13 @@ lake build               # the note's modules, the three of spec/kem it needs, F
 ```
 
 From the repository root, `python3 spec/fips203x/record.py` runs both, then `#print axioms` on
-the theorems `Checks/Axioms.lean` names, and writes `bench/results/<date>-fips203x.json`. There is
-no record yet.
+the theorems `Checks/Axioms.lean` names, and writes `bench/results/<date>-fips203x.json`. The
+record at 12df313 (`bench/results/2026-12-23-fips203x.json`) passes its four checks: the note's
+41 files match the lock; `lake build` passes in 129 jobs with `Checks/Axioms.lean`, so none of
+the 588 declarations under `Fips203x` rests on an axiom beyond `propext`, `Classical.choice` and
+`Quot.sound`; no warning comes from `Fips203x/` or `Checks/`, and one comes from the modules of
+`spec/kem` and the note that it builds; and `#print axioms` shows those three for each of the 15
+theorems `Checks/Axioms.lean` names.
 
 `lake build` fails if a proof fails, if a declaration under `Fips203x/` depends on another axiom
 (the `sorryAx` of `sorry`, for instance), if a theorem named below is missing, or if the kernel's

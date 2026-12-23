@@ -92,18 +92,19 @@ a fixed capacity, the same layout as `spec/a64`'s. Then:
 ## What we found
 
 `emit-x64` emits the 32 programs `spec/kem` prints as C, ML-KEM-1024's three, the two negative
-controls and eight tests (`bench/results/2026-12-22-x64-emit.json`, at 24934bc, the same counts as
-at e01307a). The Keccak and family programs come to 806,273 instructions and 4,308,465 bytes; the
-largest is X-Wing's decapsulation, at 118,801 instructions (645,283 bytes). They need at most 10 of
-the 11 expression registers and 1,177 slots, and run 84 `div`s, all in the ML-KEM and X-Wing
-programs and BIKE's key generation. Every listing assembles with `llvm-mc` (LLVM 18.1.3) to the
-encoder's bytes, `llvm-objdump` reads every program back as the listing's instructions, and every
+controls and eight tests (`bench/results/2026-12-23-x64-emit.json`, at e49eff1). The Keccak and
+family programs come to 699,197 instructions and 3,900,692 bytes; the largest is CSIDH-512's key
+generation, at 92,592 instructions (519,416 bytes). They need at most 10 of the 11 expression
+registers and 887 slots, and run 4 `div`s, all in BIKE's key generation. Every listing assembles
+with `llvm-mc` (LLVM 18.1.3) to the encoder's bytes, `llvm-objdump` reads every program back as
+the listing's instructions, note 000015's decoder reads every instruction's bytes as the
+instruction the leakage theorem is about, except `ud2` and `sar` by `cl`, and every
 instruction's length in the model's syntax is its encoding's. The tests and the negative controls
 run under the model and end as the interpreter does; an expression that needs 12 registers is
 refused, and a store past a capacity stops at `ud2`.
 
 `native.py` links each program with `stub.s`, a start-up stub with no libc, and runs it on this
-machine (`bench/results/2026-12-22-x64-native.json`, at 24934bc). Every ML-KEM-768, ML-KEM-1024 and
+machine (`bench/results/2026-12-23-x64-native.json`, at e49eff1). Every ML-KEM-768, ML-KEM-1024 and
 X-Wing vector gives the expected outputs, and all 43 programs `emit-x64` ran under the
 interpreter, the families' included, end natively with the interpreter's variables and arrays.
 Times per call, median of 5 runs of 100 calls, next to `spec/kem/rust`'s crate on the same
@@ -111,24 +112,28 @@ machine (an Intel Xeon at 2.1 GHz):
 
 | program | emitted (µs) | Rust crate (µs) | ratio |
 |---|---|---|---|
-| ML-KEM-768 keygen | 621.5 | 129.6 | 4.80 |
-| ML-KEM-768 encaps | 640.7 | 135.3 | 4.74 |
-| ML-KEM-768 decaps | 681.4 | 159.5 | 4.27 |
-| ML-KEM-1024 keygen | 1,069.0 | 216.6 | 4.94 |
-| ML-KEM-1024 encaps | 1,084.9 | 236.6 | 4.59 |
-| ML-KEM-1024 decaps | 1,143.7 | 254.4 | 4.50 |
-| X-Wing keygen | 1,087.3 | 359.0 | 3.03 |
-| X-Wing encaps | 1,575.6 | 576.1 | 2.73 |
-| X-Wing decaps | 2,419.2 | 712.5 | 3.40 |
+| ML-KEM-768 keygen | 499.7 | 143.5 | 3.48 |
+| ML-KEM-768 encaps | 535.6 | 148.4 | 3.61 |
+| ML-KEM-768 decaps | 576.9 | 168.5 | 3.42 |
+| ML-KEM-1024 keygen | 805.6 | 238.3 | 3.38 |
+| ML-KEM-1024 encaps | 781.7 | 249.1 | 3.14 |
+| ML-KEM-1024 decaps | 808.5 | 272.9 | 2.96 |
+| X-Wing keygen | 610.2 | 192.1 | 3.18 |
+| X-Wing encaps | 715.3 | 246.4 | 2.90 |
+| X-Wing decaps | 1,416.0 | 403.4 | 3.51 |
 
-The code is the one `2026-12-18-x64-native.json` ran (at 625533f, 2.8 to 4.3 times the crate's
-time); the crate got faster since with PLAN 16.2.
+At 625533f the code ran at 2.8 to 4.3 times the crate's time (`2026-12-18-x64-native.json`); the
+crate got faster after that with PLAN 16.2.
 
-The counts and times above come from the code before PLAN 13.8, which changed every load of a
+The counts and times above come from the code after PLAN 13.8, which changed every load of a
 slot to the indexed form and the epilogue from `pop`s to indexed loads. Each load of a slot now
 has a SIB byte and a 32-bit displacement, and each function that saves registers adds a `mov`
-and an `add` to its return, so the code is longer. The records have not been re-run with the
-change.
+and an `add` to its return, so the code is longer. PLAN 16.3 (X25519 in five limbs of 51 bits)
+and PLAN 16.6 (ML-KEM's and X-Wing's Keccak on 25 lane variables) changed the ML-KEM, X25519 and
+X-Wing programs, and the crate printed from them. At 24934bc, before these three, the Keccak and
+family programs came to 806,273 instructions and 4,308,465 bytes with 84 `div`s
+(`2026-12-22-x64-emit.json`), and the code ran at 2.7 to 4.9 times the crate's time
+(`2026-12-22-x64-native.json`).
 
 ## Running it
 
@@ -239,6 +244,6 @@ note's byte-addressed memory. These theorems rest on the same three axioms.
   that a run that returns leaves the IR's final state in the block
 - whole KEM programs under the model. Each store adds to the memory's list and each load reads
   through it, so a run's time grows with the square of its stores; they run natively instead
-- speed. The code keeps every variable in memory and is not tuned: about 2.7 to 4.9 times the
+- speed. The code keeps every variable in memory and is not tuned: about 2.9 to 3.6 times the
   Rust crate's time
 - speculation, caches and power, as in `spec/kem`
