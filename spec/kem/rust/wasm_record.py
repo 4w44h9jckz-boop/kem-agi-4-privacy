@@ -28,7 +28,10 @@ DIFF = {"KEM_DIFF_N": "10000", "KEM_DIFF_SEED": "20261217"}
 MLKEM = ("mlkem512", "mlkem768", "mlkem1024")
 EXPECTED = ([f"PASS {k} against libcrux-ml-kem: 10000 rounds" for k in MLKEM]
             + [f"PASS {k} decaps_prepared against decaps and libcrux-ml-kem: 10000 rounds" for k in MLKEM]
-            + ["PASS xwing against libcrux-kem: 10000 rounds", "PASS xwing decaps_prepared against decaps: 10000 rounds"])
+            + [f"PASS {k} encaps_prepared_derand against encaps_derand and libcrux-ml-kem: 10000 rounds"
+               for k in MLKEM]
+            + ["PASS xwing against libcrux-kem: 10000 rounds", "PASS xwing decaps_prepared against decaps: 10000 rounds",
+               "PASS xwing encaps_prepared_derand against encaps_derand and libcrux-kem: 10000 rounds"])
 
 
 def all_expected(lines):

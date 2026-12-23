@@ -4,7 +4,9 @@
 //! them: it marks the result undefined, and reports a later branch or address that uses it. Each
 //! function runs first on defined inputs; the outputs of the second run are then marked defined
 //! and must be equal. `prepare` runs on an undefined decapsulation key, and `decaps_prepared` on a
-//! prepared key with every byte marked undefined.
+//! prepared key with every byte marked undefined. `prepare_ek` runs on an undefined encapsulation
+//! key, and `encaps_prepared_derand` on a prepared encapsulation key with every byte marked
+//! undefined and undefined randomness.
 //!
 //! `cargo build --release --features memcheck --example memcheck`, then
 //! `valgrind --error-exitcode=1 target/release/examples/memcheck [all|control-branch|control-index]`.
@@ -73,6 +75,19 @@ macro_rules! mlkem {
             def(&k);
             assert!(k == want);
         }
+
+        // prepare_ek: the receiver's key ek secret; then encapsulation with the prepared key, all
+        // of it secret, and m secret
+        let ek6 = ek;
+        undef(&ek6);
+        let p6 = $m::prepare_ek(&ek6).unwrap();
+        p6.make_undefined();
+        let m6 = m;
+        undef(&m6);
+        let (ct6, ss6) = $m::encaps_prepared_derand(&p6, &m6);
+        def(&ct6);
+        def(&ss6);
+        assert!(ct6 == ct && ss6 == ss);
         println!("{}{}", stringify!($m), $done);
     }};
 }
@@ -122,6 +137,17 @@ macro_rules! all {
             def(&k);
             assert!(k == want);
         }
+
+        let pk6 = pk;
+        undef(&pk6);
+        let p6 = xwing::prepare_ek(&pk6).unwrap();
+        p6.make_undefined();
+        let e6 = eseed;
+        undef(&e6);
+        let (ct6, ss6) = xwing::encaps_prepared_derand(&p6, &e6);
+        def(&ct6);
+        def(&ss6);
+        assert!(ct6 == ct && ss6 == ss);
         println!("xwing{}", $done);
     }};
 }

@@ -31,6 +31,20 @@
 //! `KemImpl/Correct/PreparedScan.lean`); the Rust is tested against `decaps`. `decaps_prepared`
 //! reads the key's buffers in place, as shared slices. A `PreparedKey` has no encoding; its
 //! buffers are overwritten when it is dropped.
+//!
+//! A sender who encapsulates to one recipient more than once can call `prepare_ek` once and then
+//! `encaps_prepared_derand`, which does not sample Â from ρ on each call. For X-Wing only the
+//! ML-KEM-768 part is prepared; X25519 runs as in `encaps_derand`. `prepare_ek` runs the
+//! encapsulation-key check once per key. Lean proves that the programs give the ciphertext and
+//! shared secret of the specification (`mlkem_encaps_prepared_refines`,
+//! `xwing_encaps_prepared_refines`), that the prepared encapsulation writes none of the prepared
+//! key's arrays, and so that encapsulating several times in turn with one prepared key gives the
+//! same (`mlkem_encaps_many_prepared_refines`, `xwing_encaps_many_prepared_refines`,
+//! `KemImpl/Correct/EncapsPrepared.lean`). The trace of `prepare_ek` depends on the recipient's
+//! key only through the bit per entry of Â that `encaps_derand` also publishes, and the trace of
+//! `encaps_prepared_derand` does not depend on it (`KemImpl/RecipientKey.lean`). The Rust is
+//! tested against `encaps_derand`. A `PreparedEk` has no encoding; its buffers are overwritten
+//! when it is dropped.
 
 mod ct;
 mod gen;
@@ -246,6 +260,51 @@ macro_rules! mlkem {
                 g::decaps_prepared(&key.dk.0, &key.ek.0, &key.a.0, &ctw, &mut ss.0);
                 Ok(to_bytes(&ss.0))
             }
+
+            /// An encapsulation key prepared by `prepare_ek` for `encaps_prepared_derand`: the
+            /// key and the matrix Â in NTT form, which `encaps_derand` samples from ρ on every
+            /// call. It has no encoding and is not `Clone`; its buffers are overwritten when it
+            /// is dropped, since they say whom the sender pays.
+            pub struct PreparedEk {
+                ek: Secret,
+                a: Secret,
+            }
+
+            impl PreparedEk {
+                /// For memcheck: mark every byte of the prepared key undefined.
+                #[cfg(feature = "memcheck")]
+                pub fn make_undefined(&self) {
+                    self.ek.make_undefined();
+                    self.a.make_undefined();
+                }
+            }
+
+            /// Checks `ek` as `check_encapsulation_key` does (the length, and FIPS 203's
+            /// modulus check, §7.2), then samples Â from its ρ. The check runs here, once per
+            /// key; `encaps_prepared_derand` skips it. FIPS 203 §7.2 says "checking of the
+            /// encapsulation key need not be performed by the encapsulating party, nor with
+            /// every execution of ML-KEM.Encaps".
+            pub fn prepare_ek(ek: &[u8]) -> Result<PreparedEk, Error> {
+                check_encapsulation_key(ek)?;
+                let ekw = Secret::from_bytes(ek);
+                let mut a = Secret::zeros(256 * $k * $k);
+                // the sender's preparation is the receiver's (`prepareEkProg_eq`,
+                // KemImpl/MLKEMEncapsPrepared.lean)
+                g::prepare(&ekw.0, &mut a.0);
+                Ok(PreparedEk { ek: ekw, a })
+            }
+
+            /// `encaps_derand` on a prepared key: `(ct, K)`, with Â read from the key. The key
+            /// was checked by `prepare_ek`.
+            pub fn encaps_prepared_derand(key: &PreparedEk, m: &[u8; 32]) -> ([u8; CT_LEN], [u8; SS_LEN]) {
+                // the printed function takes the key's arrays as shared slices: its program
+                // writes none of them (`encapsPrepared_keeps`, KemImpl/Correct/EncapsPrepared.lean)
+                let m = Secret::from_bytes(m);
+                let mut ct = vec![0u64; CT_LEN];
+                let mut ss = Secret::zeros(SS_LEN);
+                g::encaps_prepared(&key.ek.0, &key.a.0, &m.0, &mut ct, &mut ss.0);
+                (to_bytes(&ct), to_bytes(&ss.0))
+            }
         }
     };
 }
@@ -361,6 +420,49 @@ macro_rules! xwing {
                 let mut ss = Secret::zeros(SS_LEN);
                 g::decaps_prepared(&key.ek_m.0, &key.dk_m.0, &key.sk_x.0, &key.pk_x.0, &key.a.0, &ctw, &mut ss.0);
                 Ok(to_bytes(&ss.0))
+            }
+
+            /// An encapsulation key prepared by `prepare_ek` for `encaps_prepared_derand`: the
+            /// key and ML-KEM-768's matrix Â in NTT form, which `encaps_derand` samples from ρ on
+            /// every call. It has no encoding and is not `Clone`; its buffers are overwritten
+            /// when it is dropped, since they say whom the sender pays.
+            pub struct PreparedEk {
+                pk: Secret,
+                a: Secret,
+            }
+
+            impl PreparedEk {
+                /// For memcheck: mark every byte of the prepared key undefined.
+                #[cfg(feature = "memcheck")]
+                pub fn make_undefined(&self) {
+                    self.pk.make_undefined();
+                    self.a.make_undefined();
+                }
+            }
+
+            /// Checks `pk` as `check_encapsulation_key` does, then samples ML-KEM-768's Â from
+            /// the ρ of its ML-KEM-768 part. The check runs here, once per key;
+            /// `encaps_prepared_derand` skips it, as FIPS 203 §7.2 allows (see
+            /// `mlkem768::prepare_ek`).
+            pub fn prepare_ek(pk: &[u8]) -> Result<PreparedEk, Error> {
+                check_encapsulation_key(pk)?;
+                let pkw = Secret::from_bytes(pk);
+                let mut a = Secret::zeros(256 * 9);
+                g::prepare_ek(&pkw.0, &mut a.0);
+                Ok(PreparedEk { pk: pkw, a })
+            }
+
+            /// `encaps_derand` on a prepared key: `(ct, ss)`, with ML-KEM-768's Â read from the
+            /// key. X25519 runs as in `encaps_derand`. The key was checked by `prepare_ek`.
+            pub fn encaps_prepared_derand(key: &PreparedEk, eseed: &[u8; 64]) -> ([u8; CT_LEN], [u8; SS_LEN]) {
+                // the printed function takes the key's arrays as shared slices: its program
+                // writes none of them (`xwing_encaps_prepared_keeps`,
+                // KemImpl/Correct/EncapsPrepared.lean)
+                let e = Secret::from_bytes(eseed);
+                let mut ct = vec![0u64; CT_LEN];
+                let mut ss = Secret::zeros(SS_LEN);
+                g::encaps_prepared(&key.pk.0, &key.a.0, &e.0, &mut ct, &mut ss.0);
+                (to_bytes(&ct), to_bytes(&ss.0))
             }
         }
     };
