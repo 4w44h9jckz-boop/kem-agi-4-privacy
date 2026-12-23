@@ -9,13 +9,13 @@ since.
 
 | Record | Commit | What it shows | Claims |
 |---|---|---|---|
-| `2026-12-22-lean-spec-check.json` | `aabf96e` | `spec/lean` and `spec/vcvio` build; every listed theorem and its axioms; the pins of VCVio and Mathlib; the privacy layer's 62 terms (51 proved, 9 assumed, 2 defined) and its 1,128 declarations, each resting only on Lean's standard axioms | C1 to C7 |
-| `2026-12-22-kem-ct-families.json` | `8ac068f` | `spec/kem` builds with its checks; every vector check; the theorem inventory and axioms (1,824 theorems, none on `sorryAx`, 28 on `bv_decide`'s axioms), the correctness theorems and the input checks among them, with FrodoKEM's SHAKE parameter sets (`frodo_refines`) added; the C printed from the programs under memcheck and the sanitizers | C9 to C12 |
-| `2026-12-22-kem-ct-rust-2.json` | `8ac068f` | kem-ct against the Lean interpreter, the vectors and libcrux, prepared keys included; memcheck with and without the barriers; WebAssembly; speed | C9, C11, C13 |
-| `2026-12-22-kem-loop-bounds.json` | `8ac068f` | the probability that SampleNTT's five blocks fall short, and the other loop bounds | C9 |
+| `2026-12-23-lean-spec-check.json` | `e49eff1` | `spec/lean` and `spec/vcvio` build; every listed theorem and its axioms; the pins of VCVio and Mathlib; the privacy layer's 62 terms (51 proved, 9 assumed, 2 defined) and its 1,128 declarations, each resting only on Lean's standard axioms | C1 to C7 |
+| `2026-12-23-kem-ct-families.json` | `e49eff1` | `spec/kem` builds with its checks; every vector check; the theorem inventory and axioms (1,853 theorems, none on `sorryAx`, 28 on `bv_decide`'s axioms), the correctness theorems and the input checks among them, with FrodoKEM's SHAKE parameter sets (`frodo_refines`) added; the C printed from the programs under memcheck and the sanitizers | C9 to C12 |
+| `2026-12-23-kem-ct-rust.json` | `12df313` | kem-ct against the Lean interpreter, the vectors and libcrux, prepared keys included; memcheck with and without the barriers; WebAssembly; speed | C9, C11, C13 |
+| `2026-12-23-kem-loop-bounds.json` | `e49eff1` | the probability that SampleNTT's five blocks fall short, and the other loop bounds | C9 |
 | `2026-12-10-kem-constants.json` | `b538f3b` | the constants of the specifications recomputed from their definitions | C11 (S3) |
-| `2026-12-22-kem-differential.json` | `24934bc` | the wallet's KEMs against Go, BoringSSL and noble-post-quantum, and in process against SymCrypt, Jazzline and libcrux | C11, C12 |
-| `2026-12-22-wallet-suites.json` | `24934bc` | suites `0x01` and `0x03` on kem-ct: correctness on 10,000 cases, sizes, timings | C1 |
+| `2026-12-23-kem-differential.json` | `e49eff1` | the wallet's KEMs against Go, BoringSSL and noble-post-quantum, and in process against SymCrypt, Jazzline and libcrux | C11, C12 |
+| `2026-12-23-wallet-suites.json` | `e49eff1` | suites `0x01` and `0x03` on kem-ct: correctness on 10,000 cases, sizes, timings | C1 |
 | `2026-12-22-wallet-cargo-test.json` | `24934bc` | the wallet's 50 tests, the conformance vectors, X-Wing's draft vectors and the WOTS+ signer among them | C3, C14 |
 | `2026-12-22-vectors-regenerated.json` | `24934bc` | the conformance vectors regenerated: only their `commit` field changed | C14 |
 | `2026-12-16-differential-trace.json` | `c3eeb13` | the wallet's protocol code against the Lean model's trace, on the toy suites | C14 (S8) |

@@ -106,13 +106,13 @@ Bridged by: `mlkem_refines` and `xwing_refines` (`spec/kem/KemImpl/Correct/Main.
 the programs return what `KemSpec` returns, for ML-KEM-512, -768 and -1024 and X-Wing, on every
 input where each entry of the matrix samples within 1,029 SHAKE128 blocks (C11). Both also
 reproduce the same vectors, and decapsulating a flipped ciphertext gives the implicit-rejection key
-(`check-mlkem`, `check-xwing`, in `2026-12-22-kem-ct-families.json`). The Rust printed from the
+(`check-mlkem`, `check-xwing`, in `2026-12-23-kem-ct-families.json`). The Rust printed from the
 programs agrees with libcrux on 1,000 random rounds per KEM. After the caller's checks on the
 lengths, the input checks (`ekCheckProg`, `dkCheckProg`) return what FIPS 203's checks return on
 every input (`mlkem_inputChecks`, C12). Of the other families, FrodoKEM's programs with SHAKE
 (FrodoKEM-640, -976 and -1344, salted and ephemeral) are proved to refine `Frodo.det p` on every
 input of the right lengths (`frodo_refines`, `spec/kem/KemImpl/Correct/FrodoKem.lean`, in
-`2026-12-22-kem-ct-families.json`). The AES sets and the other families are tested only.
+`2026-12-23-kem-ct-families.json`). The AES sets and the other families are tested only.
 
 Check by hand: the statements in `spec/kem/KemSpec/Refine.lean` (`RefinesOn`, `MLKEM.domain`,
 `XWing.domain`) and `spec/kem/KemImpl/Correct/Refine.lean` (`progMLKEM`, `progXWing`): that the
@@ -125,9 +125,9 @@ What crosses: `spec/kem/CT/EmitRust.lean` prints each program as one Rust functi
 not verified.
 
 Bridged by: `spec/kem/check.py` fails if `spec/kem/rust/src/gen/` is not what the printer prints
-now; the Rust agrees with the Lean interpreter on 42 cases
-(`spec/kem/rust/tests/data/interpreter.txt`), with the vectors, and with libcrux
-(`2026-12-22-kem-ct-rust-2.json`).
+now; the Rust agrees with the Lean interpreter on 49 cases, the sender's prepared keys and X-Wing's
+combiner included (`spec/kem/rust/tests/data/interpreter.txt`), with the vectors, and with libcrux
+(`2026-12-23-kem-ct-rust.json`).
 
 Check by hand, in `spec/kem/CT/EmitRust.lean` and `spec/kem/rust/src/ct.rs`:
 - that each operation has Lean's meaning: wrapping arithmetic on `u64`, shifts by 64 or more,
@@ -153,7 +153,7 @@ Bridged by:
   compiler cannot see through, and `core::hint::black_box` elsewhere
 - valgrind memcheck on x86-64 with the secrets and the receiver's key marked undefined, which
   reports nothing, while two control functions in the harness are reported
-- the build without barriers, which memcheck reports (`2026-12-22-kem-ct-rust-2.json`,
+- the build without barriers, which memcheck reports (`2026-12-23-kem-ct-rust.json`,
   `memcheck_without_barriers`)
 
 Check by hand:
@@ -178,7 +178,7 @@ The added code:
   `expand` (SHAKE256 with a label, `wallet/src/kem.rs`)
 - sender randomness from `rand::random()`; secret keys as `Vec<u8>`, not overwritten
 
-Bridged by: the wallet's tests and `kemdiff` (`2026-12-22-kem-differential.json`), which run the
+Bridged by: the wallet's tests and `kemdiff` (`2026-12-23-kem-differential.json`), which run the
 suites with these checks against other implementations, low-order keys and ciphertexts included.
 
 Check by hand: the items in `focus.md`, section 2, "The wallet code around the KEM".
