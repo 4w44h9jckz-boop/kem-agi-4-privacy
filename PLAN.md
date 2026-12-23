@@ -1911,6 +1911,21 @@ spare states of the nine four-state calls H(ek) needs, and measures 22 to 37 per
 encapsulation's time from this alone on x86-64 (its numbers, not re-run here). The schedule is
 fixed in advance, so it is a program like any other here, and its trace does not depend on data.
 
+16.6's result (2026-12-23, merged at e49eff1): ML-KEM's and X-Wing's programs keep the Keccak
+state in 25 lane variables (`KemImpl/MLKEM/Hash.lean`), as the X25519 programs keep their limbs;
+the sponge keeps the state in them from the first input block to the last output block, and
+SampleNTT's XOF keeps it in an array between blocks, since the sampler's loop runs between two
+blocks. `KemImpl/Correct/SpongeLanes.lean` proves that the lane permutation computes
+`KemSpec.Keccak.keccakF`, the sponge, XOF and matrix proofs are rewritten on it, and
+`mlkem_refines`, `xwing_refines` and the other pinned statements are unchanged. The other
+families keep the array sponge. In `spec/wasm` the capacities of the twenty ML-KEM and X-Wing
+Fits files, 16.5's prepared ones among them, are computed again. On the merged tree `spec/kem`,
+`check-keccak`, the Rust tests, the build without barriers, memcheck, `ct.sh check` (nothing on
+the default build beyond the accepted reports; on the build without barriers the reports are at
+the same statements as before), `spec/wasm` with `emit-wasm` and its checks, `spec/x86` with the
+full emit and its checks, and the `spec/a64` and `spec/fips203x` builds pass. Open: whether it is
+faster, which the profile and the other timed records answer once re-run on an idle machine.
+
 ### 16.8 C against Rust, timed
 
 `spec/kem` prints the same programs as C (`emit-c`, ML-KEM-768 and X-Wing among them), in a plain
@@ -2134,8 +2149,8 @@ Then (the owner, 2026-12-23, "go ahead", after notes 000003 and 000004 of anthro
 Status (2026-12-23): merged and pushed, records not yet re-run: the wallet's part of 16.4 (8190d99),
 16.7's design note (c07738b), 16.11 (38c0603), 13.7 (849cf82), 16.12 (6670a5f), 16.3 (20e01f6),
 16.14 (e170e08), 16.13 (9806c08), 16.5 (5d246ee), 16.16 (7183d52), 14.10 (0e2f41b) and 16.15
-(a00580b) and 13.8 (ff0d192). Running (the owner, 2026-12-23, "go ahead all the way", then "start
-16.6"): 16.6, done in its worktree and being merged with main.
+(a00580b), 13.8 (ff0d192) and 16.6 (e49eff1). Next: the records on an idle machine, then the
+docs' numbers from them.
 
 Status (2026-12-22): 16.1, 16.2 and 16.8 done, and 16.9 in `kem-ct`, merged at 24934bc with the
 records and docs. Next by expected gain: 16.3,
