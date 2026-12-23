@@ -19,8 +19,8 @@ Nobody outside this repository has reviewed it. Do not use it with real keys bef
   bounds-checked. `spec/kem/check.py` fails if these files are not what the printer prints from
   the current programs (`python3 check.py --write` regenerates them).
 - `src/ct.rs` and `src/lib.rs` are written by hand: the value barrier, the index conversion,
-  division as Lean defines it, the overwriting of buffers, and the API (byte conversion, length
-  checks, FIPS 203's key checks).
+  division as Lean defines it, the overwriting of buffers, the guard that sets the processor
+  modes ("Processor modes"), and the API (byte conversion, length checks, FIPS 203's key checks).
 
 ## What is proved, and of what
 
@@ -32,25 +32,28 @@ Lean proves these of the programs, in the constant-time language of `CT/`, not o
   coefficients, and more only if they did. That happens with probability 2^-261.24 per entry,
   below 2^-257 for some entry of a key (`KemImpl/MLKEM/Sample.lean`, `analysis/bounds.py`)
 - encapsulation's trace is the same for any two receivers' public keys, unless that bit is set
-  for one of them, and so is the trace of FIPS 203's key check that `encaps_derand` runs first
-  (`KemImpl/RecipientKey.lean`), so a sender's timing does not say whom it pays
+  for one of them, and so are the traces of FIPS 203's key check that `encaps_derand` runs first
+  and of `prepare_ek`, and the trace of `encaps_prepared_derand` is the same for any two prepared
+  keys (`KemImpl/RecipientKey.lean`), so a sender's timing does not say whom it pays
 - the programs compute ML-KEM and X-Wing: they return what the Lean specifications return, on
   every input where each entry of the matrix samples within 1,029 SHAKE128 blocks (`mlkem_refines`,
   `xwing_refines`, `KemImpl/Correct/Main.lean`; `README.md`, "Functional correctness")
+- the key checks (`ekCheckProg`, `dkCheckProg`) compute FIPS 203's checks of Sections 7.2 and 7.3
+  on every key of the right length (`mlkem_ekCheck`, `mlkem_dkCheck`, `mlkem_inputChecks`,
+  `KemImpl/Correct/MLKEMChecks.lean`)
 
 Not proved:
 - that the Rust computes ML-KEM and X-Wing. That follows from the Lean result only if the
   printer keeps the programs' meaning; this crate's tests run the Rust against the Lean
   interpreter and the vectors
-- that the key checks (`ekCheckProg`, `dkCheckProg`) compute FIPS 203's checks: `check-mlkem`
-  runs them on the vectors
 - that the printer is correct and that rustc keeps the trace. The barrier stops the compiler from
   using what it can infer about a secret value, such as that a mask is 0 or all ones. On x86-64 and
   AArch64 it is an empty `asm` statement; elsewhere, WebAssembly included, it is
   `core::hint::black_box`, which Rust documents as best effort, and a WebAssembly engine compiles
   the code again
 - anything about variable-time instructions, speculation, power or caches (`spec/kem/README.md`,
-  "What the model does not cover")
+  "What the model does not cover"). "Processor modes" says which modes the crate sets for the
+  timing of instructions, and what they leave out
 
 Of the Rust itself, Anneal proves that `ct_div`, `ct_mod` and `ix` compute what the IR means by a
 division, a remainder and an index, in its model of the MIR that rustc emits (`anneal/`). Anneal is
@@ -70,9 +73,157 @@ key), `prepare(dk)` and `decaps_prepared(&key, c)` ("Prepared keys"). `xwing`:
 draft-06 section 4 requires), `encaps_derand(pk, eseed)` (checks `pk` first), `decaps(seed, ct)`,
 `prepare(seed)` and `decaps_prepared(&key, ct)`. X-Wing's checks stop there, as draft-06's do: a
 low-order X25519 key or ciphertext is not refused, and the wallet's suite refuses both around the
-crate.
+crate. Each of the four modules also has `prepare_ek` and `encaps_prepared_derand(&key, m)` for a
+sender that pays one recipient more than once ("Prepared keys").
 
 The randomness is an argument; the caller draws it from a cryptographic generator.
+
+## Processor modes
+
+The theorems are about branches and addresses. That a program's time does not depend on its
+secrets also needs each instruction to take the same time whatever its operands, and Intel and
+Arm promise that only for listed instructions, under modes that are off by default. Every function
+of the API (each function of `mlkem512`, `mlkem768`, `mlkem1024` and `xwing`, in the default build
+and in `kem_ct::plain`) takes a guard, `ct::Modes` in `src/ct.rs`, as its first step and drops it
+as its last, on every path out, so the call runs under the crate's modes and returns with the
+caller's.
+
+- x86-64. MXCSR holds 0x1fbf during the call. Intel's guidance on MXCSR Configuration Dependent
+  Timing says that on the processors it lists, from Skylake on among Intel's Core processors, some
+  vector instructions "may have subtle data-dependent timing due to MXCSR configuration", by at
+  most one cycle. Most of them are integer multiplications (`pmuludq`, `pmulld`, `pmaddwd`,
+  `vpmullq` and others). The guidance loads 0x1fbf with `ldmxcsr`, fenced with `lfence`, and
+  restores the saved value after a second `lfence`. The guard does the same: `stmxcsr` saves the
+  caller's value, and if it is not 0x1fbf, `ldmxcsr` and `lfence` set it, and `lfence` and
+  `ldmxcsr` put the caller's value back at the end. 0x1fbf is the default value 0x1f80 with the six
+  exception flags set, so rounding, exception masks and the handling of denormals stay as rustc
+  assumes them. The guard runs on every x86-64 processor and does not read CPUID's MCDT_NO bit.
+  rustc 1.97 emits no vector multiplication in this crate's code for the default x86-64 target,
+  for x86-64-v3 or for x86-64-v4 (checked with objdump on the release builds, not in a record), so
+  the guard is there for what another compiler or other flags may emit. Note 000003 of
+  anthropics/crypto-notes leaves the six flags set after its calls, since a write to MXCSR is slow
+  on Intel's cores (its measurement, not re-run here); this crate restores the whole value, flags
+  included, and writes the register only when the caller's value differs from 0x1fbf.
+- AArch64. PSTATE.DIT is set during the call where the processor has FEAT_DIT. Arm's list of
+  instructions whose time does not depend on their data holds under DIT, and Arm makes no
+  statement without it. If the caller had DIT clear, the guard sets it, waits at `dsb nsh; isb`
+  (the barrier note 000004 uses), and clears it at the end; if the caller had it set, the guard
+  changes nothing. The guard learns of FEAT_DIT from the standard library
+  (`is_aarch64_feature_detected!("dit")`), which reads the kernel's HWCAP_DIT on Linux and Android
+  and a sysctl on Apple's systems, and on Windows reports no DIT. Where the feature is not
+  reported the guard does nothing, since the register does not exist there and reading it traps,
+  and the call runs without the mode. Note 000004 reports that Neoverse N1 lacks DIT.
+- On other targets, WebAssembly among them, the guard does nothing.
+
+Arm's page on the DIT register could not be fetched for this work (developer.arm.com sends to a
+page that renders in JavaScript, and its machine-readable files answer 403). So the register's
+encoding (op0 3, op1 3, CRn 4, CRm 2, op2 5, with DIT in bit 24) is taken from note 000015, which
+proves its decoding of `mrs` and `msr` of DIT against Sail's model of the Arm architecture. LLVM's
+assembler gives the same encoding for `mrs x0, dit`, and qemu-aarch64 runs it as DIT. The barrier
+after the write is taken from notes 000003 and 000004 and was not checked against Arm's text.
+
+What is tested:
+- `tests/modes.rs` calls every function of the API, on the path that accepts and on each path
+  that refuses an input, with the caller's mode set beforehand to each of several values, and
+  checks the mode after the call. On x86-64 the values are the default, 0x1fbf, two values with
+  an exception flag set, rounding toward zero, and flush-to-zero with denormals-are-zero. On
+  AArch64 they are DIT clear and DIT set.
+- `src/tests.rs` checks that the guard holds the crate's mode while it lives, that a guard
+  inside it changes nothing, that dropping it restores each caller value, and that each call to
+  the API takes one guard.
+- Both ran natively on x86-64, and on AArch64 under qemu-aarch64 8.2.2 in user mode, built for
+  aarch64-unknown-linux-musl: with `-cpu max` and `-cpu neoverse-v1`, where the library reports
+  FEAT_DIT, and with `-cpu neoverse-n1`, `cortex-a72` and `cortex-a53`, where it does not and the
+  calls run without trapping. Removing the restore at the end of the guard makes `tests/modes.rs`
+  fail on both. qemu says nothing about timing, and no AArch64 hardware ran the tests.
+- Memcheck gives no report on the default build with the guard, and reports both controls.
+
+What the modes do not cover:
+- DOITM. Intel's guidance on data operand independent timing says that from Ice Lake on (and
+  Gracemont among its Atom cores) its list of instructions with data-independent timing holds
+  only when DOITM, bit 0 of the model-specific register IA32_UARCH_MISC_CTL, is set. Writing a
+  model-specific register (`wrmsr`) takes privilege level 0, so DOITM is the operating system's to
+  set. The crate neither sets nor reads it.
+- Data-dependent prefetchers. Note 000003 found, with a probe run under macOS (its
+  `bench/dmp`, not re-run here), that on Apple M2 the data memory-dependent prefetcher described
+  by GoFetch acts on the message that ML-KEM-768 decapsulation decrypts, with DIT set, and that DIT
+  stops it on M4; the note also says DIT stops it on M3 and not on M1. The sender chooses the
+  message, and when a ciphertext is changed, whether those bytes come out intact depends on the
+  private key, which is what GoFetch's attack on Kyber uses. This crate holds the message one byte
+  per word, but G (SHA3-512) absorbs it into the Keccak state in memory as 64-bit lanes, eight
+  bytes of the message to a lane, so we take the finding to apply here too. It has not been
+  tested on this crate, and no Apple hardware was used for this work.
+- Speculation, such as a load that passes an earlier store, which notes 000003 and 000004 leave
+  to the application (SSBD on Linux).
+- Power and frequency. The modes do not hide power consumption, which frequency scaling can turn
+  into time (Hertzbleed).
+- Other threads and cores. The modes belong to the calling thread, for the length of the call.
+  Code outside the call, such as the caller's handling of keys and shared secrets, and any other
+  thread or process that holds the same secrets, runs under its own modes.
+
+## The caller's rules
+
+Notes 000003 and 000004 of anthropics/crypto-notes (at `a9d52cd`) state rules for the callers
+of their code. These are the ones that apply here, as this crate's code checks its inputs.
+`tests/caller.rs` tests each claim marked tested.
+
+Stored decapsulation keys must be authenticated, and the check must pass before a key is used.
+The premise is someone who can change the stored bytes of a key and learns, for each change,
+whether the receiver gets the same shared secret as before from a ciphertext they made (for a
+wallet, whether it still finds a payment they sent), or for ML-KEM whether `prepare` accepts the
+key. Note 000004 recovers a FrodoKEM secret matrix in this setting by two methods. For this crate:
+- Whether an ML-KEM key loads says nothing about its secret. FIPS 203's hash check reads `ek` and
+  `H(ek)` and nothing else. Lean proves of `dkCheckProg` that its result is 1 if
+  `H(dk[384k : 768k + 32]) = dk[768k + 32 : 768k + 64]` and 0 otherwise (`mlkem_dkCheck`,
+  `KemImpl/Correct/MLKEMChecks.lean`), and the tests flip each bit of a key of each parameter set:
+  every change to `ŝ` or `z` is accepted by `check_decapsulation_key`, and every change to `ek` or
+  `H(ek)` is refused. Note 000004's first method reads a FrodoKEM entry off a range check, and
+  there is no such check here: ByteDecode_12 takes each coefficient of `ŝ` modulo `q`.
+- Note 000004's second method, overwriting part of the key and seeing whether a valid ciphertext
+  still gives the same shared secret, carries over. A change to `ŝ` that is not a multiple of `q`
+  moves every coefficient of the decrypted value, so the message decrypts wrong, the re-encryption
+  check fails, and decapsulation returns the implicit-rejection key (argued from FIPS 203,
+  Algorithms 15 and 18). Someone who can write chosen bits clears one bit at a time and reads it
+  off one decapsulation. Tested: this recovers the whole `ŝ` of a key of each parameter set, and
+  the whole seed of an X-Wing key, whose every bit enters the keys that decapsulation derives.
+- Flipping bits, as an unauthenticated stream cipher allows, still leaks from an expanded ML-KEM
+  key. A mask `m` on the 12 bits of a coefficient `v` of `ŝ` leaves the decoded key the same when
+  `v ^ m = v + q`, which is possible only for `v` below `4096 - q`, and changes it otherwise, so
+  whether the shared secret stays the same depends on `ŝ`. For the programs the first case
+  follows from `mlkem_refines`, as the specification's ByteDecode_12 decodes `v` and `v + q` to the
+  same coefficient; the second is the argument of the item above. Tested: with the mask `q` on
+  each coefficient of a key of each parameter set, the shared secret stays the same where
+  `v ^ q = v + q` and changes everywhere else. What these answers give towards `ŝ` has not been
+  worked out here. On X-Wing's seed no single-bit flip keeps the shared secret (tested), as a
+  changed seed gives other keys.
+
+So FIPS 203's hash check protects `ek` and `H(ek)` and nothing more. A stored key, or the seed it
+comes from, needs integrity protection under a key the attacker cannot change, such as an AEAD,
+checked before the key is used. A key that can be derived again from its seed has a second check:
+X-Wing's decapsulation key is the seed, and `public_key(seed)` differs from the receiver's public
+key after any change of one bit of the seed (tested), so comparing it with an authentic copy of
+the public key, such as the receiver's registry entry, detects a changed seed. ML-KEM's `ek`
+changes with any one-bit change of `d` and with no change of `z` (tested), and `z` enters only the
+implicit-rejection key. An expanded ML-KEM key has no such check. A `PreparedKey` has no encoding,
+so it is not stored.
+
+A public key is checked for its length and FIPS 203's modulus check, and for nothing else.
+- ML-KEM: `check_encapsulation_key` checks that each coefficient of `t̂` is below `q`, and
+  `encaps_derand` runs it. A key whose `t̂` is zero passes, and the second part of a ciphertext to
+  it carries the message in the clear, so anyone who reads the ciphertext gets the message and,
+  by encapsulating it again, the shared secret (tested for each parameter set).
+- X-Wing: `check_encapsulation_key` checks the length and the ML-KEM-768 part; draft-06 sets no
+  check on the X25519 part. A key with `t̂` zero and the X25519 key 0, a point of low order, passes,
+  and anyone computes the shared secret from the ciphertext and the public key (tested). With only
+  one part degenerate, the other part's secret still enters the combiner (argued, not tested).
+  The wallet's suite refuses low-order X25519 keys around the crate ("API").
+
+The checks do not find a degenerate key. Since anyone can read what is sent to one, a sender
+should take public keys only from a source it authenticates, so that no one else can put such a
+key in the receiver's place. The shared secret names no party, so keys derived from it should also
+bind the identities, the public key and the transcript, as note 000004 says. The wallet's
+`kem::Bound` hashes it with the suite id, the receiver's public key (by digest) and the
+ciphertext (`wallet/README.md`).
 
 ## Prepared keys
 
@@ -157,24 +308,98 @@ show in the C library (copies and allocation), which runs 107,186 instructions o
 ML-KEM-768, and 2.2 times for X-Wing. A scan can also use several cores ("A scan on several
 cores").
 
+### The sender's prepared key
+
+A sender who pays one recipient more than once, such as repeat payments to one meta-address, can
+sample that recipient's `Â` once. `prepare_ek` returns a `PreparedEk`, and
+`encaps_prepared_derand(&key, m)` returns what `encaps_derand` returns for that key and
+randomness.
+
+- ML-KEM: `prepare_ek(ek)` runs `check_encapsulation_key`, then samples `Â` in NTT form from the
+  `ρ` in `ek` with the receiver's preparation (the Lean program is the same). The prepared key
+  holds `ek` and `Â`. `encaps_prepared_derand` runs encapsulation's steps with `Â` read from the
+  key; it still hashes `ek` on every call.
+- X-Wing: `prepare_ek(pk)` runs `check_encapsulation_key` and samples ML-KEM-768's `Â` from the
+  `ρ` in `pk`. The prepared key holds `pk` and `Â`. `encaps_prepared_derand(&key, eseed)` runs
+  X25519 as `encaps_derand` does.
+
+A `PreparedEk` has no encoding and is not `Clone`, and its buffers are overwritten when it is
+dropped, since they say whom the sender pays. `encaps_prepared_derand` takes it by shared
+reference and reads its buffers in place; the printed function takes them as shared slices.
+
+FIPS 203's modulus check on the encapsulation key runs once per key, in `prepare_ek`;
+`encaps_prepared_derand` does not repeat it. Section 7.2 allows this: "ML-KEM.Encaps shall not be
+run with an encapsulation key that has not been checked as above. However, checking of the
+encapsulation key need not be performed by the encapsulating party, nor with every execution of
+ML-KEM.Encaps." A `PreparedEk` exists only if its key passed the check.
+
+The Lean programs are `KemImpl.MLKEM.prepareEkProg` and `encapsPreparedProg`
+(`KemImpl/MLKEMEncapsPrepared.lean`) and `KemImpl.XWing.prepareEkProg` and `encapsPreparedProg`
+(`KemImpl/XWingEncapsPrepared.lean`). `encapsProg_split`, in each file, states that encapsulation
+is the statements of the two in turn, with the decoding of the key first. Lean proves of them:
+- `mlkem512_prepare_ek_ct`, `mlkem768_prepare_ek_ct`, `mlkem1024_prepare_ek_ct`,
+  `xwing_prepare_ek_ct`, `mlkem512_encaps_prepared_ct`, `mlkem768_encaps_prepared_ct`,
+  `mlkem1024_encaps_prepared_ct` and `xwing_encaps_prepared_ct`: each is constant time, with the
+  recipient's key public as for `encaps_derand` and, for the prepared encapsulation, `Â` public.
+- the recipient-key theorems of `KemImpl/RecipientKey.lean`, with every array secret:
+  `mlkem512_prepare_ek_trace` and the others for `prepare_ek` give the same trace for any two
+  inputs, up to the first bit per entry of `Â` that encapsulation also publishes, and
+  `mlkem512_encaps_prepared_trace` and the others give the same trace for any two inputs, the
+  prepared key and the randomness included. So `prepare_ek` publishes those bits once per key,
+  and `encaps_prepared_derand` publishes nothing.
+- `KemImpl.Correct.mlkem_encaps_prepared_refines` (ML-KEM-512, -768, -1024) and
+  `KemImpl.Correct.xwing_encaps_prepared_refines` (`KemImpl/Correct/EncapsPrepared.lean`): the
+  KEM whose encapsulation runs the two programs in turn (`progMLKEMEncPrepared p`,
+  `progXWingEncPrepared`) refines `MLKEM.det p` and `XWing.det` on the domains of `mlkem_refines`
+  and `xwing_refines`, with no other condition. They rest on Lean's three standard axioms.
+- no store of the prepared encapsulation writes an array of the prepared key
+  (`mlkem512_encaps_prepared_keeps`, `mlkem768_encaps_prepared_keeps`,
+  `mlkem1024_encaps_prepared_keeps`, `xwing_encaps_prepared_keeps`), and so encapsulating several
+  times in turn with one prepared key returns, each time, the specification's ciphertext and
+  shared secret (`mlkem_encaps_many_prepared_refines`, `xwing_encaps_many_prepared_refines`),
+  with the same reading of a call as for decapsulation above.
+
+The interpreter cases include `encaps_prepared` for each KEM and X-Wing's `prepare_ek` (ML-KEM's
+is the `prepare` case), and `emit-rust` checks that the interpreter's `encaps_prepared` gives
+`encaps`'s outputs on its inputs. Every encapsulation of the vector tests also runs on a prepared
+key, and `prepare_ek` must refuse the ACVP keys that the key check refuses. Each random round
+against libcrux prepares the key, encapsulates the round's randomness and a second one with it,
+and compares both with `encaps_derand` and libcrux. memcheck runs `prepare_ek` on an undefined key
+and `encaps_prepared_derand` with every byte of the prepared key and the randomness undefined.
+
+In `bench/results/2026-12-22-kem-ct-profile-3.json` (commit `8ac068f`), the sections of
+encapsulation that sample `Â` take 0.82, 1.84 and 3.28 million of the 1.29, 2.48 and 4.12 million
+instructions per call of ML-KEM-512's, -768's and -1024's `encaps_derand`, and 1.84 million of
+X-Wing's 7.53 million, counted before PLAN 16.3 changed X25519. `encaps_prepared_derand` skips
+those sections and the key check. It has not been counted yet: `scripts/profile.py` counts
+`prepare_ek` and `encaps_prepared` and records `encaps_prepared_over_encaps` beside
+`decaps_prepared_over_decaps`.
+
 ## Tests
 
 `record.py` runs them all and writes `bench/results/<date>-kem-ct-rust.json`:
 
 ```bash
-python3 spec/kem/rust/record.py <vector root>
+python3 spec/kem/rust/record.py <vector root> [--qemu=<qemu-aarch64>]
 ```
 
-- `cargo test --release`: the printed functions against the Lean interpreter's outputs on 42
-  cases (`tests/data/interpreter.txt`), the sampler's rare branch, and with `KEM_VECTORS` set,
+- `cargo test --release`: the printed functions against the Lean interpreter's outputs on 47
+  cases (`tests/data/interpreter.txt`), the sampler's rare branch, the guard of the processor
+  modes (`src/tests.rs`, `tests/modes.rs`, "Processor modes"), the caller's rules on stored and
+  degenerate keys (`tests/caller.rs`, "The caller's rules"), and with `KEM_VECTORS` set,
   liboqs 0.16.0's vectors, NIST's ACVP keyGen and encapDecap sets (key checks included) and
-  draft-06's X-Wing vectors (`tests/vectors.rs`), each decapsulation also on a prepared key.
+  draft-06's X-Wing vectors (`tests/vectors.rs`), each decapsulation and each encapsulation also
+  on a prepared key.
   `tests/differential.rs` runs `KEM_DIFF_N` random rounds per KEM against libcrux-ml-kem 0.0.12
   and libcrux-kem 0.0.11, tampered ciphertexts and bad keys included
 - `examples/memcheck.rs` under valgrind's memcheck, with the secret inputs, the receiver's
-  public key and the prepared keys marked undefined: memcheck must report nothing, and must
+  public key and the prepared keys (the receiver's and the sender's) marked undefined: memcheck
+  must report nothing, and must
   report each of two controls, a secret index and a secret branch
 - the same tests built for wasm32-wasip1 and run in Node's WASI (`scripts/wasi-run.mjs`)
+- the guard's tests built for aarch64-unknown-linux-musl and run under qemu-aarch64 with CPU
+  models that report FEAT_DIT and models that do not (`scripts/a64_modes.py`), when a
+  qemu-aarch64 is given or on the PATH
 - `examples/speed.rs`, against libcrux
 - with `--features plain`, the same programs without value barriers: the same bytes, memcheck's
   reports, and the speed (next section)
@@ -247,6 +472,10 @@ x86-64):
     arrays with a `cmove` on the comparison's result and then loads from the array it picked.
     Which array that is depends on whether the ciphertext re-encrypts, and implicit rejection is
     there to keep that from whoever sent the ciphertext.
+
+That record predates the sender's prepared key. `prepare_ek` runs the sampler of `prepare` (for
+X-Wing a printed copy of it), so without the barriers memcheck reports its compaction jumps too;
+`encaps_prepared_derand` does not sample.
 
   The record at `c722a44` (`bench/results/2026-12-15-kem-ct-rust.json`) had the compaction's
   jumps only (28 contexts). PLAN 16.12 found why the loads came. At `c722a44` rustc vectorized
