@@ -7,18 +7,21 @@
 //! `SuiteImpl` runs `sap::send` and `sap::scan` with that KEM, and nothing in this
 //! file depends on which KEM it is.
 
-use crate::kem::{correctness_failures, Bound, KemBytes};
+use crate::kem::{correctness_failures, Bound, Kem, KemBytes, Prepare, PreparedKem};
 use crate::sap::{self, Aead, Announcement, MetaAddress, SpendScheme};
 use crate::spend::{address_of, note_key, one_time_address, Address, EthPub, Kdf, NoteAead, Secp256k1, SPEND_EOA, SPEND_SCHEMES};
 use k256::{ProjectivePoint, Scalar};
+use std::any::Any;
+use std::sync::Arc;
 
 /// A KEM's display name.
 pub trait Named {
     const NAME: &'static str;
 }
 
-/// A suite: a KEM bound to its id by the KDF.
-pub trait SuiteDef: KemBytes<Ss = [u8; 32]> {
+/// A suite: a KEM bound to its id by the KDF, with its prepared form if it has one
+/// (`kem::Prepare`).
+pub trait SuiteDef: KemBytes<Ss = [u8; 32]> + Prepare {
     const ID: u8;
     const NAME: &'static str;
     /// The specification's hypothesis on the suite's own KEM (before the KDF
@@ -29,7 +32,7 @@ pub trait SuiteDef: KemBytes<Ss = [u8; 32]> {
     fn raw_decaps(sk: &[u8], ct: &[u8]) -> Option<Vec<u8>>;
 }
 
-impl<K: KemBytes + Named, const ID: u8> SuiteDef for Bound<K, ID> {
+impl<K: KemBytes + Named + Prepare, const ID: u8> SuiteDef for Bound<K, ID> {
     const ID: u8 = ID;
     const NAME: &'static str = K::NAME;
     fn kem_correctness_failures(n: usize) -> usize {
@@ -132,6 +135,12 @@ pub struct Received {
     pub note: Note,
 }
 
+/// A viewing key that a suite prepared for scanning (`DynSuite::prepare`): its KEM's prepared
+/// key (`kem::Prepare`), in memory only, with no encoding. Clones share it; `kem-ct` overwrites
+/// its buffers when the last one is dropped.
+#[derive(Clone)]
+pub struct PreparedSk(Arc<dyn Any + Send + Sync>);
+
 /// A suite as the wallet sees it: bytes in, bytes out.
 pub trait DynSuite: Sync {
     fn id(&self) -> u8;
@@ -161,6 +170,17 @@ pub trait DynSuite: Sync {
     /// each with its key: one decapsulation, then each scheme's one-time address
     /// compared with `stealth`. Returns the index of the first that matches.
     fn scan_under(&self, view_sk: &[u8], spends: &[(u8, ProjectivePoint)], stealth: &Address, env: &Envelope) -> Option<(usize, Received)>;
+    /// The viewing key `view_sk` parsed and prepared once for scanning many announcements
+    /// (`kem::Prepare`). `None` if the suite's KEM has no prepared form or `view_sk` does not
+    /// parse.
+    fn prepare(&self, view_sk: &[u8]) -> Option<PreparedSk>;
+    /// `scan_under` on the viewing key that `prepare` prepared: the same result for every
+    /// envelope. `None` also for a key whose type is not this suite's.
+    fn scan_under_prepared(&self, key: &PreparedSk, spends: &[(u8, ProjectivePoint)], stealth: &Address, env: &Envelope) -> Option<(usize, Received)>;
+    /// `scan` on a prepared viewing key.
+    fn scan_prepared(&self, key: &PreparedSk, spend: &ProjectivePoint, stealth: &Address, env: &Envelope) -> Option<Received> {
+        self.scan_under_prepared(key, &[(SPEND_EOA, *spend)], stealth, env).map(|(_, r)| r)
+    }
     /// `sap::scan` alone (view tag and stealth address), without opening the note.
     fn scan_sap(&self, view_sk: &[u8], spend: &ProjectivePoint, stealth: &Address, env: &Envelope) -> bool;
     /// `sap::stealth_key`, checked to open `stealth` under a spending scheme this
@@ -172,6 +192,8 @@ pub trait DynSuite: Sync {
     fn correctness_failures(&self, n: usize) -> usize;
     /// Decapsulation alone, on bytes (for timing).
     fn decaps_only(&self, view_sk: &[u8], ct: &[u8]) -> Option<[u8; 32]>;
+    /// Decapsulation alone on a prepared viewing key (for timing).
+    fn decaps_prepared_only(&self, key: &PreparedSk, ct: &[u8]) -> Option<[u8; 32]>;
     /// Parsing and checking the viewing key, which `scan` and `decaps_only` do first (for timing).
     fn view_sk_ok(&self, view_sk: &[u8]) -> bool;
     /// The suite's KEM before the binding (canaries post `keccak256(ss_kem)`).
@@ -240,28 +262,20 @@ impl<B: SuiteDef + Sync> DynSuite for SuiteImpl<B> {
         if env.suite != B::ID {
             return None;
         }
-        let a: Announcement<B, Secp256k1> =
-            Announcement { ct: B::ct_from_bytes(&env.ct)?, tag: env.tag, stealth: EthPub::from_address(*stealth) };
+        let ct = B::ct_from_bytes(&env.ct)?;
         let sk = B::sk_from_bytes(view_sk)?;
-        let keys: Vec<EthPub> = spends.iter().map(|(id, p)| EthPub::spending(*id, *p)).collect();
-        count_decaps();
-        // A failed H(ss), or a scheme with no address, gives a key with no address, so
-        // the SAP's address check skips it.
-        let (i, ss) = sap::scan_with_secret_any::<B, Secp256k1, Kdf>(&sk, &keys, &a)?;
-        let tweak = <Kdf as sap::Derive<_, _>>::tweak(&ss)?;
-        // The address matched: the payment is the receiver's whatever the note says.
-        // The note is bound to the stealth key's own address, whichever spending
-        // scheme's address was announced.
-        let eoa = address_of(&(spends[i].1 + ProjectivePoint::GENERATOR * tweak));
-        let note = if env.sealed.is_empty() {
-            Note::Absent
-        } else {
-            match NoteAead::dec(&note_key(&ss), &env.ad(&eoa), &env.sealed) {
-                Some(n) => Note::Opened(n),
-                None => Note::Invalid,
-            }
-        };
-        Some((i, Received { tweak, note }))
+        scan_parsed::<B>(&sk, ct, spends, stealth, env)
+    }
+    fn prepare(&self, view_sk: &[u8]) -> Option<PreparedSk> {
+        Some(PreparedSk(Arc::new(B::prepare(&B::sk_from_bytes(view_sk)?)?)))
+    }
+    fn scan_under_prepared(&self, key: &PreparedSk, spends: &[(u8, ProjectivePoint)], stealth: &Address, env: &Envelope) -> Option<(usize, Received)> {
+        if env.suite != B::ID {
+            return None;
+        }
+        let ct = B::ct_from_bytes(&env.ct)?;
+        let sk: Arc<B::Prepared> = key.0.clone().downcast().ok()?;
+        scan_parsed::<PreparedKem<B>>(&sk, ct, spends, stealth, env)
     }
     fn scan_sap(&self, view_sk: &[u8], spend: &ProjectivePoint, stealth: &Address, env: &Envelope) -> bool {
         let (Some(ct), Some(sk)) = (B::ct_from_bytes(&env.ct), B::sk_from_bytes(view_sk)) else { return false };
@@ -285,6 +299,10 @@ impl<B: SuiteDef + Sync> DynSuite for SuiteImpl<B> {
         count_decaps();
         Some(B::decaps(&B::sk_from_bytes(view_sk)?, &B::ct_from_bytes(ct)?))
     }
+    fn decaps_prepared_only(&self, key: &PreparedSk, ct: &[u8]) -> Option<[u8; 32]> {
+        count_decaps();
+        Some(B::decaps_prepared(key.0.downcast_ref::<B::Prepared>()?, &B::ct_from_bytes(ct)?))
+    }
     fn view_sk_ok(&self, view_sk: &[u8]) -> bool {
         B::sk_from_bytes(view_sk).is_some()
     }
@@ -295,6 +313,32 @@ impl<B: SuiteDef + Sync> DynSuite for SuiteImpl<B> {
         count_decaps();
         B::raw_decaps(view_sk, ct)
     }
+}
+
+/// `scan_under` after parsing, with the viewing key of `K`: the suite's KEM, or the same KEM on its
+/// prepared key (`PreparedKem`), which have the same ciphertexts. One decapsulation, the view
+/// tag, then each spending scheme's one-time address compared with `stealth`, and the note.
+fn scan_parsed<K: Kem<Ss = [u8; 32]>>(sk: &K::Sk, ct: K::Ct, spends: &[(u8, ProjectivePoint)], stealth: &Address, env: &Envelope) -> Option<(usize, Received)> {
+    let a: Announcement<K, Secp256k1> = Announcement { ct, tag: env.tag, stealth: EthPub::from_address(*stealth) };
+    let keys: Vec<EthPub> = spends.iter().map(|(id, p)| EthPub::spending(*id, *p)).collect();
+    count_decaps();
+    // A failed H(ss), or a scheme with no address, gives a key with no address, so
+    // the SAP's address check skips it.
+    let (i, ss) = sap::scan_with_secret_any::<K, Secp256k1, Kdf>(sk, &keys, &a)?;
+    let tweak = <Kdf as sap::Derive<_, _>>::tweak(&ss)?;
+    // The address matched: the payment is the receiver's whatever the note says.
+    // The note is bound to the stealth key's own address, whichever spending
+    // scheme's address was announced.
+    let eoa = address_of(&(spends[i].1 + ProjectivePoint::GENERATOR * tweak));
+    let note = if env.sealed.is_empty() {
+        Note::Absent
+    } else {
+        match NoteAead::dec(&note_key(&ss), &env.ad(&eoa), &env.sealed) {
+            Some(n) => Note::Opened(n),
+            None => Note::Invalid,
+        }
+    };
+    Some((i, Received { tweak, note }))
 }
 
 /// The spend public key of a spending secret key.

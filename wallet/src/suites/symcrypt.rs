@@ -97,6 +97,27 @@ pub fn decaps(dk: &[u8; DK_LEN], ct: &[u8; CT_LEN]) -> Option<[u8; 32]> {
     Some(secret)
 }
 
+/// A decapsulation key imported once, for timing SymCrypt beside `kem-ct`'s prepared keys (the
+/// `measure` binary): SymCrypt's key object holds the matrix Â (transposed), so
+/// [`decaps_imported`] does not sample it. [`import_dk`] and [`decaps_imported`] are `decaps`
+/// split in two; `WalletMlKem1024.lean` states `decaps` whole, not them.
+pub struct ImportedDk(Box<key::Key>);
+
+/// `dk` imported as `decaps` imports it, FIPS 203's hash check included. `None` when SymCrypt
+/// refuses `dk` or allocation fails.
+pub fn import_dk(dk: &[u8; DK_LEN]) -> Option<ImportedDk> {
+    let mut key = key::key_allocate(key::Params::MlKem1024).ok()?;
+    ok_or!(mlkem::key_set_value(dk, key::Format::DecapsulationKey, FLAG_KEY_NO_FIPS, &mut key))?;
+    Some(ImportedDk(key))
+}
+
+/// `decaps` on a key imported by [`import_dk`].
+pub fn decaps_imported(key: &ImportedDk, ct: &[u8; CT_LEN]) -> Option<[u8; 32]> {
+    let mut secret = [0u8; 32];
+    ok_or!(mlkem::decapsulate(&key.0, ct, &mut secret))?;
+    Some(secret)
+}
+
 /// Whether SymCrypt accepts `ek` as an ML-KEM-1024 encapsulation key: of the right length and
 /// passing FIPS 203's modulus check (an accepted key passes it, `encaps_keycheck_holds` in
 /// SymCrypt's Encaps.lean).
@@ -190,6 +211,22 @@ mod tests {
         assert!(!dk_valid(&bad_dk) && decaps(&bad_dk, &[0u8; CT_LEN]).is_none());
         let (ss, ct) = encaps(&ek, &[1u8; 32]).unwrap();
         assert_eq!(decaps(&dk, &ct), Some(ss));
+    }
+
+    /// A key imported once decapsulates as `decaps` does, honest and changed ciphertexts alike,
+    /// on 50 random keys.
+    #[test]
+    fn imported_key_decapsulates_as_decaps() {
+        for i in 0..50 {
+            let seed: [u8; 64] = [rand::random::<[u8; 32]>(), rand::random()].concat().try_into().unwrap();
+            let (ek, dk) = keygen(&seed).unwrap();
+            let (ss, ct) = encaps(&ek, &rand::random()).unwrap();
+            let key = import_dk(&dk).unwrap();
+            assert_eq!(decaps_imported(&key, &ct), Some(ss));
+            let mut bad = ct;
+            bad[(i * 97) % CT_LEN] ^= 1;
+            assert_eq!(decaps_imported(&key, &bad), decaps(&dk, &bad));
+        }
     }
 
     /// `SYMCRYPT_COMMIT` is the commit Cargo.toml pins.

@@ -82,6 +82,16 @@ impl KemBytes for Unbound {
         XWing::coins_from_seed(s)
     }
 }
+/// No prepared form for the alias: the adapter decapsulates it with `decaps`.
+impl pqsap_wallet::kem::Prepare for Unbound {
+    type Prepared = core::convert::Infallible;
+    fn prepare(_: &<Self as Kem>::Sk) -> Option<Self::Prepared> {
+        None
+    }
+    fn decaps_prepared(key: &Self::Prepared, _: &<Self as Kem>::Ct) -> <Self as Kem>::Ss {
+        match *key {}
+    }
+}
 impl SuiteDef for Unbound {
     const ID: u8 = ALIAS;
     const NAME: &'static str = "X-Wing labelled 0x7e, bound to 0x01";
@@ -183,13 +193,13 @@ impl State {
         let mut r = Receiver::from_seed(&rand::random(), &real);
         if order.contains(&ALIAS) {
             let k = r.keys.iter().find(|k| k.id == ALIAS_OF).unwrap().clone();
-            r.keys.push(SuiteKeys { id: ALIAS, pk: k.pk, sk: k.sk });
+            r.keys.push(SuiteKeys::new(ALIAS, k.pk.clone(), k.sk().to_vec()));
         }
         // The alias's keys are held for scanning; the address lists the registered suites only.
         r.advertised = real.clone();
         if self.broken {
             // ERC-5564's one-key form: the spending key from the first viewing key.
-            let first = &r.keys.iter().find(|k| k.id == real[0]).unwrap().sk;
+            let first = r.keys.iter().find(|k| k.id == real[0]).unwrap().sk();
             r.spends = vec![(SPEND_EOA, scalar_of(&first[..32]).ok_or("zero key")?)];
         }
         let address = r.meta_address().to_bytes();
@@ -244,7 +254,7 @@ impl State {
             let s = self.alias();
             let env = Envelope::from_announcement(&[s], eph, meta)?;
             let spends: Vec<(u8, ProjectivePoint)> = r.spends.iter().map(|(id, sk)| (*id, spend_pub(sk))).collect();
-            let (i, got) = r.keys.iter().filter(|k| k.id == ALIAS).find_map(|k| s.scan_under(&k.sk, &spends, stealth, &env))?;
+            let (i, got) = r.keys.iter().filter(|k| k.id == ALIAS).find_map(|k| s.scan_under(k.sk(), &spends, stealth, &env))?;
             let (spend, spend_sk) = r.spends[i];
             let stealth_sk = spend_sk + got.tweak;
             (one_time_address(spend, &(ProjectivePoint::GENERATOR * stealth_sk)) == Some(*stealth))
@@ -281,7 +291,7 @@ impl State {
         let (suite, spend, stealth_sk, note, _) = self.scan_one(r, &p.stealth, &p.eph, &p.meta).ok_or("not the receiver's payment")?;
         let spend_sk = r.spends.iter().find(|(id, _)| *id == spend).unwrap().1;
         let tweak = stealth_sk - spend_sk;
-        let view: Vec<String> = r.keys.iter().filter(|k| k.id == suite).map(|k| hex::encode(&k.sk)).collect();
+        let view: Vec<String> = r.keys.iter().filter(|k| k.id == suite).map(|k| hex::encode(k.sk())).collect();
         Ok(json!({ "opening": { "suite": suite, "view_sks": view, "tweak": hex::encode(tweak.to_bytes()),
                                 "note": hex::encode(match &note { Note::Opened(b) => b.clone(), _ => vec![] }) } }))
     }

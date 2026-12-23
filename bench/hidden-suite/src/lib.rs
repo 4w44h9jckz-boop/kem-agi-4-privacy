@@ -137,7 +137,7 @@ impl Scanner {
         let keys = r
             .keys
             .iter()
-            .map(|k| ViewKey { suite: by_id(k.id).expect("a suite the wallet knows"), sk: k.sk.clone(), pk_digest: digest(&k.pk) })
+            .map(|k| ViewKey { suite: by_id(k.id).expect("a suite the wallet knows"), sk: k.sk().to_vec(), pk_digest: digest(&k.pk) })
             .collect();
         Self { keys, spends: r.spends.clone(), pad_to }
     }
