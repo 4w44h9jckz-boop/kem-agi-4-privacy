@@ -17,11 +17,12 @@ It also reads OUT/manifest.tsv (the emitter's own checks: one `i64.div_u` or `i6
 `/` and `%` in the program and one `unreachable` for each store; the programs that must not
 compile do not) and checks that the KEM programs are the ones spec/kem/KemCheck/EmitC.lean emits
 as C, with ML-KEM-512's three before ML-KEM-768's and ML-KEM-1024's three after them, where
-spec/a64 and spec/x86 have ML-KEM-1024's too (with --no-families, the five that come before the
-families). It also checks that each capacity list
-in spec/wasm/WasmProof/Fits/*.lean, which the proofs that a module never traps use, is the list
-of arrays and capacities in the NAME.layout.json its file names (not with --no-families). Exit
-status 1 on any difference.
+spec/a64 and spec/x86 have ML-KEM-1024's too, and with the receiver's two programs of PLAN 16.1
+(NAME_prepare, NAME_decaps_prepared) after each ML-KEM parameter set's and X-Wing's decapsulation
+(with --no-families, the five that come before the families). It also checks that each capacity
+list in spec/wasm/WasmProof/Fits/*.lean, which the proofs that a module never traps use, is the
+list of arrays and capacities in the NAME.layout.json its file names (not with --no-families).
+Exit status 1 on any difference.
 
 With --json FILE it writes the checks and the manifest as a record: the commit, whether spec/wasm
 or spec/kem had uncommitted changes, the command and the wasm-tools version. For bench/results,
@@ -109,6 +110,10 @@ else:
     k = c_names.index("mlkem768_decaps") + 1
     want_names = (c_names[:j] + ["mlkem512_keygen", "mlkem512_encaps", "mlkem512_decaps"] + c_names[j:k]
                   + ["mlkem1024_keygen", "mlkem1024_encaps", "mlkem1024_decaps"] + c_names[k:])
+    # the receiver's prepared pair (PLAN 16.5), which the C emitter does not write
+    for n in ("mlkem512", "mlkem768", "mlkem1024", "xwing"):
+        i = want_names.index(f"{n}_decaps") + 1
+        want_names[i:i] = [f"{n}_prepare", f"{n}_decaps_prepared"]
 
 # the capacities the no-trap proofs use (WasmProof/Fits/*.lean, `def caps… : List (Arr × Nat)`):
 # each file names the NAME.layout.json its list is copied from, and the list must be that file's
@@ -156,7 +161,8 @@ checks = [
      "pass": "no-families" in opts or (bool(fits) and all(x["same"] for x in fits)),
      "detail": {"not run": "--no-families"} if "no-families" in opts else
                {"files": len(fits), "different": [x for x in fits if not x["same"]]}},
-    {"check": "the KEM programs are the ones spec/kem/KemCheck/EmitC.lean emits as C, and ML-KEM-512 and ML-KEM-1024",
+    {"check": "the KEM programs are the ones spec/kem/KemCheck/EmitC.lean emits as C, and ML-KEM-512 and ML-KEM-1024, "
+              "and the prepared pairs of ML-KEM and X-Wing",
      "pass": want_names == w_names,
      "detail": {"emit_c": len(c_names), "emit_wasm": len(w_names),
                 "missing": [n for n in want_names if n not in w_names],
