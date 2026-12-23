@@ -1,0 +1,6217 @@
+{
+ "what": "checklist kit (checklist/kit.py): the checks a program can make for the fourteen steps of STATE-OF-KEM-AGILITY.md Section 14.1, run against the wallet, the control (the wallet with four faults) and Railgun's adapter, with noble-post-quantum as the second implementation; the checks of each profile's agility part by member (checklist/agility.py); the mutation tests of checklist/mutants.py; and the Lean declarations the claims of the KEM descriptors and the profiles name (checklist/leanclaims.py)",
+ "date": "2026-12-23",
+ "commit": "4e716823bc961fb66b0604e5c327efb6785b58e5",
+ "uncommitted_changes_in_checked_code": [],
+ "command": "python3 checklist/kit.py --adapters wallet,control,railgun --acvp /tmp/claude-0/-home-user-kem-agi-4-privacy/58897219-6f24-5d93-b3da-d72f63eeeb22/scratchpad/kemvec/acvp --mutants --record bench/results/2026-12-23-checklist.json --logs /dev/shm/kemagi-rec/older/kitlogs",
+ "machine": {
+  "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+  "python": "3.13.18",
+  "cpus": 4
+ },
+ "inputs": {
+  "steps": "checklist/steps.toml",
+  "kem_descriptors": {
+   "checklist/descriptors/kems/erc-8441-hybrid-1024.json": "0xb83282bc309520a802d3e235f5586329295c17ac0f6dd1ea86f448d3c5d4be6d",
+   "checklist/descriptors/kems/erc-8441-hybrid-768.json": "0x0a47f2b6cd526ef6e63b4c4046a545e24657a243834c4183df3fb4d6cc9b38e8",
+   "checklist/descriptors/kems/frodokem-640-aes-salted.json": "0x5de286191ae0f45cd05ebc41a25035627a4c9ba9b39304fd3c20db2765361ed3",
+   "checklist/descriptors/kems/ml-kem-1024.json": "0xb703d33c06640f81ee8c06ab4527f986d769e3222ce731a82c34ae04223aed45",
+   "checklist/descriptors/kems/ml-kem-768.json": "0xe9243f7cdefe7853926c48cbe249af0214675bcaa918bc7665e573056dc7fc5f",
+   "checklist/descriptors/kems/railgun-ecdh-frodokem-640.json": "0xb69a1bd491acc8ebf1f1413f886e3e407cef1392c190d2bb7ce1715078c5ae9d",
+   "checklist/descriptors/kems/railgun-ecdh-ml-kem-768.json": "0x6cd41a6f2ecbf60a54dc21b04cb84c7fb3f4e41e6196d73c2d2dd3349f91d73f",
+   "checklist/descriptors/kems/railgun-ecdh.json": "0x89c614643e1baafba0419591f6f7b6ee79b4d35d3d9d5ff9e33f0c987eb19aa0",
+   "checklist/descriptors/kems/secp256k1-ecdh.json": "0x9054a54cce14f8618dbbb9d15f4b612826fe074efc832bc768fa9c57dde0e755",
+   "checklist/descriptors/kems/x-wing.json": "0xbdd62a2d25871394a0eae7495fc351c3e60d4a48136fc4c1496491c8533ae00d",
+   "checklist/descriptors/kems/x25519.json": "0xec5914ef0220c49330a3ceb967c820a0af0d99045f29f2fdec084fd3a0f35065"
+  },
+  "profiles": {
+   "erc-8441": {
+    "path": "checklist/descriptors/profiles/erc-8441.json",
+    "id": "0xecd15cd9a7575a9121e72896b8b4db5d4e2d49ef6710fd95f9c703d6f63f8535"
+   },
+   "erc-8441-1024": {
+    "path": "checklist/descriptors/profiles/erc-8441-1024.json",
+    "id": "0x1a836dcdae46fb45dfbfc1616400fa4f11d97671b155051168634d71a5cf46e1"
+   },
+   "erc-8441-blob": {
+    "path": "checklist/descriptors/profiles/erc-8441-blob.json",
+    "id": "0x2c7c4cba2190e4018f7c899d20d8ffa0414bf4544b02d36222266f7366950520"
+   },
+   "railgun": {
+    "path": "checklist/descriptors/profiles/railgun.json",
+    "id": "0xd227cf57d3bcfabb969961ee845976bb4cadc6be2dbe6cc0f71dc0135447b1cb"
+   },
+   "railgun-v1": {
+    "path": "checklist/descriptors/profiles/railgun-v1.json",
+    "id": "0x4455f0516e6cb0f933aed5c252a53539d9b31c35c07b980e4aa74e01ce75613d"
+   },
+   "schemeid5-channel": {
+    "path": "checklist/descriptors/profiles/schemeid5-channel.json",
+    "id": "0x1b34d6322d08035f1f4e04682f2aa483fe15a540036f5f1238dc3eb54599d812"
+   },
+   "wallet": {
+    "path": "checklist/descriptors/profiles/wallet.json",
+    "id": "0xa7b7e4e48c2fea4b76c4466009407391c30acfc4a722bed5295fb7aa145bef50"
+   },
+   "wallet-scenario8": {
+    "path": "checklist/descriptors/profiles/wallet-scenario8.json",
+    "id": "0xd39fe7f7b3af02fea9bc55c14d97abbb0ca1cc157d88813bf0f54700cb97193b"
+   }
+  },
+  "schemas": {
+   "erc/assets/delivery-descriptor/schema/delivery-profile.schema.json": "cd317a813b2065dfbdc3a99e78be2fb6d6171ce2a6db563c5572cd6c01a46610",
+   "erc/assets/delivery-descriptor/schema/kem.schema.json": "d2a1c6fac83f7a47e5c2359c98559356007f18a951dd545a73dc58faf5b570ab",
+   "erc/assets/delivery-descriptor/schema/receiver.schema.json": "7de97490a5a7412430d43a4d6cabe3d785df8caac2e6da1b2fa84b80ad407e58",
+   "erc/assets/agile-kem-suites/agility.schema.json": "48c8c198d0beba1353a5b1848e9eb35f507f7e7b64045218ac91887feec97909"
+  },
+  "jsonschema": "4.26.0",
+  "acvp": {
+   "source": "NIST ACVP-Server, ML-KEM-keyGen-FIPS203 and ML-KEM-encapDecap-FIPS203 internalProjection.json",
+   "sha3_256": {
+    "encapDecap.internalProjection.json": "858ee96d0ae6ae320995ad776bd8f3f9bdaceaa84fbbc4558cdbe199460569f4",
+    "keyGen.internalProjection.json": "17590953e438c7c6c029b1469d76b92cdb30081a7d5deaed8d90e6bb828db387"
+   }
+  },
+  "xwing_fixtures": {
+   "wallet/tests/fixtures/xwing-draft-06.json": "07bfc7b3e0a7c1c5c9a80003d6dceda8bf283bcdcd79de275df14b0122d8038c",
+   "wallet/tests/fixtures/xwing-draft-11.json": "58bd9f87e24d74c9419c2432fa971d1c77405e9da3744de66837288bc300e131"
+  },
+  "erc_vectors": {
+   "erc/assets/vectors/meta_address.json": "0f3d36252e0834dfe3239b23c3e238e6bd6d4598973a66344b0f8c6aa58a892b",
+   "erc/assets/vectors/sender_choice.json": "58ff025ad6c67c0addc7733e73545fd8cadb6bfc297ea083e1d392dba5433a87"
+  },
+  "lean_records": {
+   "spec/vcvio": "bench/results/2026-12-23-lean-spec-check.json",
+   "spec/lean": "bench/results/2026-12-23-lean-spec-check.json",
+   "spec/kem": "bench/results/2026-12-23-kem-ct-families.json"
+  }
+ },
+ "steps": [
+  {
+   "n": 1,
+   "part": "audit",
+   "text": "list every place the protocol fixes its KEM",
+   "kinds": [
+    "declared"
+   ]
+  },
+  {
+   "n": 2,
+   "part": "audit",
+   "text": "count the ciphertexts already stored on chain and how many are added a day",
+   "kinds": [
+    "measured",
+    "declared"
+   ],
+   "check": [
+    {
+     "id": "monitor_counts_announcements",
+     "procedure": "the adapter's `chain` starts a local chain, registers 10 receivers (7 list the default and the backup, 2 the default, 1 the backup) and makes 12 payments; monitor.py reads the announcer's logs",
+     "passes_if": "the announcements it counts, in all and by scheme id, equal the payments made"
+    },
+    {
+     "id": "ciphertexts_counted",
+     "procedure": "the adapter counts the ciphertexts its own chain stores (`ciphertexts`), for a protocol whose chain the monitor does not read",
+     "passes_if": "a count above zero, split by suite id"
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "part": "audit",
+   "text": "a test attacker with a decrypted note and no spending key gets nothing signed or proved accepted",
+   "kinds": [
+    "tested",
+    "declared"
+   ],
+   "check": [
+    {
+     "id": "attacker_refused",
+     "procedure": "pay a receiver, `open` the payment to get what a KEM break gives (the note, and for the wallet the viewing keys and the tweak), and let `attacker_spend` try to spend with it and nothing else of the receiver's",
+     "passes_if": "the spend is refused"
+    },
+    {
+     "id": "receiver_accepted",
+     "procedure": "the receiver spends the same payment",
+     "passes_if": "the spend is accepted"
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "part": "format",
+   "text": "a 1-byte suite id in front of every ciphertext, bound into the key derivation; unknown suites skipped without an error",
+   "kinds": [
+    "tested",
+    "descriptor",
+    "declared"
+   ],
+   "check": [
+    {
+     "id": "genuine_found",
+     "procedure": "a receiver that lists the default and the backup, and holds the adapter's test alias (a suite its hello marks with alias_of: the default suite's keys under another id), scans a payment to it",
+     "passes_if": "found, under the default suite"
+    },
+    {
+     "id": "alias_not_found",
+     "procedure": "the same envelope with its suite id changed to the alias",
+     "passes_if": "not found, with no error: the suite id is bound into the key derivation"
+    },
+    {
+     "id": "other_listed_suite_not_found",
+     "procedure": "the same envelope relabeled to the backup suite",
+     "passes_if": "not found, with no error"
+    },
+    {
+     "id": "unknown_suite_skipped",
+     "procedure": "the same envelope relabeled to the unknown id agility.py chooses from the profile: the smallest id that no suite of the profile or of the adapter uses, not reserved and outside the experimental range",
+     "passes_if": "not found, with no error"
+    },
+    {
+     "id": "truncated_skipped",
+     "procedure": "the first half of the envelope",
+     "passes_if": "not found, with no error"
+    },
+    {
+     "id": "flipped_ciphertext_not_found",
+     "procedure": "the envelope with one bit of its ciphertext flipped",
+     "passes_if": "not found"
+    },
+    {
+     "id": "receiver_without_the_suite_skips",
+     "procedure": "a receiver that lists only the backup scans the genuine envelope",
+     "passes_if": "not found, with no error"
+    },
+    {
+     "id": "envelope_starts_with_the_suite_id",
+     "procedure": "the envelope of the payment above (agility.py)",
+     "passes_if": "its first suite_id_bytes bytes are the suite it was paid under, and it is at least suite_id_bytes plus that suite's ciphertext long"
+    },
+    {
+     "id": "reserved_suite_skipped",
+     "procedure": "the same envelope relabeled to each of the profile's reserved_ids (agility.py)",
+     "passes_if": "not found, with no error, for each"
+    },
+    {
+     "id": "unknown_suite_listed_skipped",
+     "procedure": "the list of a receiver of the default and the backup, with an entry under the unknown id (a random key of the default's key length) put first; the kit encodes the address from the profile's form, or the adapter's `relist` gives the address that commits to the list (agility.py)",
+     "passes_if": "`choose` takes the default, with no error"
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "part": "format",
+   "text": "the post-quantum ciphertext in a variable-length field bound by its hash",
+   "kinds": [
+    "tested",
+    "declared"
+   ],
+   "check": [
+    {
+     "id": "flipped_refused",
+     "procedure": "a payment built but held (`pay` with hold), then submitted (`submit`) with one bit of the ciphertext flipped",
+     "passes_if": "the transaction is refused or reverts"
+    },
+    {
+     "id": "relabeled_refused",
+     "procedure": "the held payment submitted with its suite id changed to the backup's",
+     "passes_if": "refused or reverts"
+    },
+    {
+     "id": "stripped_refused",
+     "procedure": "the held payment submitted with the suite id and the KEM ciphertext removed",
+     "passes_if": "refused or reverts"
+    },
+    {
+     "id": "unaltered_accepted",
+     "procedure": "the held payment submitted as built",
+     "passes_if": "accepted"
+    },
+    {
+     "id": "appended_byte_not_found",
+     "procedure": "for a protocol with no `submit`, where no contract reads the field: the genuine envelope with a byte appended, scanned",
+     "passes_if": "not found, with no error"
+    },
+    {
+     "id": "last_byte_flipped_not_found",
+     "procedure": "the genuine envelope with its last byte changed, scanned",
+     "passes_if": "not found, with no error"
+    }
+   ]
+  },
+  {
+   "n": 6,
+   "part": "format",
+   "text": "a receiver's address carries an ordered list of suites, with a new address version where a length limit requires it",
+   "kinds": [
+    "tested",
+    "declared"
+   ],
+   "check": [
+    {
+     "id": "describe_matches_address_listed",
+     "procedure": "a receiver listing the default then the backup: its receiver's part (a receiver/v1 descriptor built from `describe`: suites and keys in order, spending keys, commitment) against its address, decoded by the profile's address forms (kitlib.receiver_document, kitlib.check_receiver), and against the draft's receiver schema",
+     "passes_if": "the part names the profile's id and meets the schema; the order and keys are equal, every suite is in the profile, each key has its KEM descriptor's length, the spending keys are the address's, and the commitment is the profile's construction over the address form"
+    },
+    {
+     "id": "describe_matches_address_reordered",
+     "procedure": "the same for a receiver listing the backup then the default",
+     "passes_if": "as above"
+    },
+    {
+     "id": "first_listed_chosen",
+     "procedure": "`choose` for the first receiver",
+     "passes_if": "the default"
+    },
+    {
+     "id": "denied_suite_skipped",
+     "procedure": "`choose` with the default denied",
+     "passes_if": "the backup"
+    },
+    {
+     "id": "all_denied_none_chosen",
+     "procedure": "`choose` with both denied",
+     "passes_if": "none"
+    },
+    {
+     "id": "receiver_order_followed",
+     "procedure": "`choose` for the reordered receiver",
+     "passes_if": "the backup, its first"
+    },
+    {
+     "id": "list_not_matching_commitment_refused",
+     "procedure": "where the list is delivered beside an address that commits to it: the list with one byte changed",
+     "passes_if": "none chosen"
+    },
+    {
+     "id": "pay_follows_choice",
+     "procedure": "`pay` with the default denied",
+     "passes_if": "paid under the backup"
+    },
+    {
+     "id": "pay_refused_when_all_denied",
+     "procedure": "`pay` with both denied",
+     "passes_if": "refused"
+    },
+    {
+     "id": "erc_meta_address_vectors",
+     "procedure": "for the ERC profile: `decode_meta` on every case of erc/assets/vectors/meta_address.json",
+     "passes_if": "each decodes, or fails, as the case says, with the case's commitment"
+    },
+    {
+     "id": "erc_sender_choice_vectors",
+     "procedure": "for the ERC profile: `choose` on every case of erc/assets/vectors/sender_choice.json",
+     "passes_if": "each choice equals the case's"
+    }
+   ]
+  },
+  {
+   "n": 7,
+   "part": "format",
+   "text": "registry updates authorized from an account that can rotate past ECDSA; senders cache the entries they trusted",
+   "kinds": [
+    "tested",
+    "declared"
+   ],
+   "check": [
+    {
+     "id": "first_entry_accepted",
+     "procedure": "a registry entry for a new registrant",
+     "passes_if": "accepted"
+    },
+    {
+     "id": "trusted_entry_paid",
+     "procedure": "`pay_registrant`",
+     "passes_if": "paid"
+    },
+    {
+     "id": "forged_entry_paused",
+     "procedure": "after `signature_break_notice`, another receiver's entry for the same registrant",
+     "passes_if": "paused"
+    },
+    {
+     "id": "paused_receiver_not_paid",
+     "procedure": "`pay_registrant`",
+     "passes_if": "refused"
+    },
+    {
+     "id": "trusted_entry_resumes",
+     "procedure": "the trusted entry again",
+     "passes_if": "unchanged, and payments resume"
+    },
+    {
+     "id": "resumed_payment_to_trusted_keys",
+     "procedure": "`pay_registrant`, scanned by the trusted receiver",
+     "passes_if": "found"
+    },
+    {
+     "id": "removal_paused",
+     "procedure": "an empty entry",
+     "passes_if": "paused"
+    },
+    {
+     "id": "surviving_authorization_accepted",
+     "procedure": "a new registrant marked by `authorization_survives`",
+     "passes_if": "accepted"
+    },
+    {
+     "id": "new_registrant_after_notice_paused",
+     "procedure": "a new registrant not so marked",
+     "passes_if": "paused"
+    }
+   ]
+  },
+  {
+   "n": 8,
+   "part": "ship",
+   "text": "a hybrid is the default",
+   "kinds": [
+    "tested",
+    "descriptor",
+    "declared"
+   ],
+   "check": [
+    {
+     "id": "default_payment_uses_the_hybrid_default",
+     "procedure": "the payment of step 4",
+     "passes_if": "made under the default suite, whose KEM descriptor is a post-quantum hybrid"
+    }
+   ]
+  },
+  {
+   "n": 9,
+   "part": "ship",
+   "text": "the backup suite's implementation ships now and receivers list it ahead of time",
+   "kinds": [
+    "tested",
+    "measured",
+    "declared"
+   ],
+   "check": [
+    {
+     "id": "monitor_counts_receivers_listing_a_backup",
+     "procedure": "monitor.py on the chain of step 2",
+     "passes_if": "the registrants under the profile's scheme id, and those listing two suites or more, equal the registrations made"
+    },
+    {
+     "id": "mandatory_suites_both_directions",
+     "procedure": "for each of the profile's mandatory_suites: a receiver that lists only it, a payment to it and the receiver's scan (agility.py)",
+     "passes_if": "the adapter offers each in its hello, pays under it, and the scan finds the payment under it"
+    }
+   ]
+  },
+  {
+   "n": 10,
+   "part": "ship",
+   "text": "keep to two suites",
+   "kinds": [
+    "tested",
+    "measured",
+    "descriptor",
+    "declared"
+   ],
+   "check": [
+    {
+     "id": "monitor_counts_suites",
+     "procedure": "monitor.py on the chain of step 2",
+     "passes_if": "announcements by suite, and receivers per listed suite, equal what was made"
+    },
+    {
+     "id": "suites_in_use_within_max_active",
+     "procedure": "monitor.py, or the adapter's count",
+     "passes_if": "no more suite ids in use than the profile's max_active_suites"
+    },
+    {
+     "id": "implemented_suites_within_max_active",
+     "procedure": "a receiver asked for every suite the adapter's hello offers, aliases aside (agility.py)",
+     "passes_if": "it lists only suites of the profile, and those whose role is not retired number at most max_active_suites"
+    }
+   ]
+  },
+  {
+   "n": 11,
+   "part": "ship",
+   "text": "KEMs with published IND-CCA and anonymity proofs; seeded key generation and fixed encapsulation randomness; ACVP and X-Wing vectors; a second implementation; timing",
+   "kinds": [
+    "tested",
+    "descriptor",
+    "declared"
+   ],
+   "check": [
+    {
+     "id": "keygen_deterministic",
+     "procedure": "for each KEM the adapter lists, on its own seeded inputs (the descriptor's, or the adapter's when not native): key generation twice on one seed",
+     "passes_if": "equal key pairs"
+    },
+    {
+     "id": "encaps_deterministic",
+     "procedure": "encapsulation twice on one key and one seed",
+     "passes_if": "equal ciphertexts and secrets"
+    },
+    {
+     "id": "sizes_as_described",
+     "procedure": "the lengths of pk, sk, ct and ss",
+     "passes_if": "the KEM descriptor's sizes"
+    },
+    {
+     "id": "decaps_recovers",
+     "procedure": "decapsulation of the ciphertext",
+     "passes_if": "the encapsulated secret"
+    },
+    {
+     "id": "tampered_ciphertext_implicit_rejection",
+     "procedure": "decapsulation of the ciphertext with one bit flipped",
+     "passes_if": "a different secret, with no error"
+    },
+    {
+     "id": "key_failing_the_modulus_check_refused",
+     "procedure": "for a KEM whose descriptor lists FIPS 203's modulus check: encapsulation to a key whose first coefficient is 4095",
+     "passes_if": "refused"
+    },
+    {
+     "id": "keygen_equals_reference",
+     "procedure": "for a native KEM the reference also has: its key generation on the same seed",
+     "passes_if": "equal key pairs"
+    },
+    {
+     "id": "encaps_equals_reference",
+     "procedure": "its encapsulation on the same key and seed",
+     "passes_if": "equal ciphertexts and secrets"
+    },
+    {
+     "id": "implicit_rejection_equals_reference",
+     "procedure": "its decapsulation of the tampered ciphertext",
+     "passes_if": "equal secrets"
+    },
+    {
+     "id": "reference_also_refuses_the_key",
+     "procedure": "its encapsulation to the key failing the modulus check",
+     "passes_if": "refused"
+    },
+    {
+     "id": "reference_encapsulates_to_adapter_key",
+     "procedure": "for a KEM the adapter does not run on its own inputs: the reference encapsulates to the adapter's key",
+     "passes_if": "the adapter decapsulates the same secret"
+    },
+    {
+     "id": "adapter_encapsulates_to_reference_key",
+     "procedure": "the adapter encapsulates to the reference's key",
+     "passes_if": "the reference decapsulates the same secret"
+    },
+    {
+     "id": "acvp_keyGen",
+     "procedure": "for a native ML-KEM: NIST ACVP-Server's keyGen tests for its parameter set",
+     "passes_if": "every ek and dk equal"
+    },
+    {
+     "id": "acvp_encapsulation",
+     "procedure": "ACVP's encapsulation tests",
+     "passes_if": "every c and k equal"
+    },
+    {
+     "id": "acvp_decapsulation",
+     "procedure": "ACVP's decapsulation tests, valid and invalid ciphertexts",
+     "passes_if": "every k equal"
+    },
+    {
+     "id": "acvp_encapsulationKeyCheck",
+     "procedure": "ACVP's encapsulation key checks",
+     "passes_if": "a key is refused if and only if the test fails it"
+    },
+    {
+     "id": "acvp_decapsulationKeyCheck",
+     "procedure": "ACVP's decapsulation key checks",
+     "passes_if": "a key is refused if and only if the test fails it"
+    },
+    {
+     "id": "xwing-draft-06_vectors",
+     "procedure": "for a native X-Wing: the vectors of draft-connolly-cfrg-xwing-kem-06 (wallet/tests/fixtures)",
+     "passes_if": "every pk, sk, ct and ss equal"
+    },
+    {
+     "id": "xwing-draft-11_vectors",
+     "procedure": "the vectors of draft-11",
+     "passes_if": "every pk, sk, ct and ss equal"
+    }
+   ]
+  },
+  {
+   "n": 12,
+   "part": "rehearse",
+   "text": "a canary per listed suite, read on a stated schedule, whose claim triggers only steps a wallet can undo locally",
+   "kinds": [
+    "tested",
+    "declared"
+   ],
+   "check": [
+    {
+     "id": "untrusted_poster_ignored",
+     "procedure": "trusted posters P1 and P2 for the default suite (`canary_posters`); a claim from another poster",
+     "passes_if": "the suite is not denied"
+    },
+    {
+     "id": "one_of_two_posters_does_not_deny",
+     "procedure": "a claim from P1",
+     "passes_if": "not denied"
+    },
+    {
+     "id": "all_posters_deny",
+     "procedure": "a claim from P2",
+     "passes_if": "denied"
+    },
+    {
+     "id": "claim_changes_nothing_else",
+     "procedure": "`state` before and after the claims",
+     "passes_if": "the digest of everything but the deny list is unchanged"
+    },
+    {
+     "id": "pay_switches_to_backup",
+     "procedure": "`pay` to the receiver of step 4",
+     "passes_if": "paid under the backup"
+    },
+    {
+     "id": "earlier_payment_found_and_marked_exposed",
+     "procedure": "the payment of step 4, scanned again",
+     "passes_if": "found, and marked exposed"
+    },
+    {
+     "id": "undo_restores_the_default",
+     "procedure": "`undeny`, then `pay`",
+     "passes_if": "not denied, and paid under the default"
+    }
+   ]
+  },
+  {
+   "n": 13,
+   "part": "rehearse",
+   "text": "a runbook for day 0, run once on a test chain with the team playing the attacker",
+   "kinds": [
+    "declared"
+   ]
+  },
+  {
+   "n": 14,
+   "part": "rehearse",
+   "text": "before ciphertexts leave permanent storage, where they go and how a wallet restored from its seed finds its payments",
+   "kinds": [
+    "declared"
+   ]
+  }
+ ],
+ "reference": {
+  "cmd": [
+   "node",
+   "checklist/adapters/noble.mjs"
+  ],
+  "hello": {
+   "name": "noble-post-quantum 0.7.1 (Node v22.23.5)",
+   "kems": [
+    {
+     "name": "ML-KEM-768",
+     "native": true
+    },
+    {
+     "name": "ML-KEM-1024",
+     "native": true
+    },
+    {
+     "name": "X-Wing",
+     "native": true
+    }
+   ],
+   "ops": [
+    "kem"
+   ]
+  }
+ },
+ "adapters": {
+  "wallet": {
+   "cmd": [
+    "/home/user/kem-agi-4-privacy/.claude/worktrees/keccak25/wallet/target/release/checklist-wallet-adapter"
+   ],
+   "profile": "checklist/descriptors/profiles/wallet.json",
+   "profile_id": "0xa7b7e4e48c2fea4b76c4466009407391c30acfc4a722bed5295fb7aa145bef50",
+   "hello": {
+    "kems": [
+     {
+      "name": "X-Wing",
+      "native": true
+     },
+     {
+      "name": "ML-KEM-1024",
+      "native": true
+     }
+    ],
+    "name": "wallet",
+    "ops": [
+     "receiver",
+     "describe",
+     "pay",
+     "scan",
+     "open",
+     "attacker_spend",
+     "receiver_spend",
+     "decode_meta",
+     "choose",
+     "entry_update",
+     "signature_break_notice",
+     "authorization_survives",
+     "pay_registrant",
+     "canary_posters",
+     "canary_claim",
+     "undeny",
+     "state",
+     "kem",
+     "chain"
+    ],
+    "protocol": "ERC-5564 profile of erc/erc-agile-kem-suites.md (wallet/)",
+    "suites": [
+     {
+      "id": 1,
+      "name": "X-Wing"
+     },
+     {
+      "id": 3,
+      "name": "ML-KEM-1024"
+     },
+     {
+      "alias_of": 1,
+      "id": 126,
+      "name": "X-Wing"
+     }
+    ]
+   },
+   "unknown_suite_id": "0x02",
+   "calls": 230,
+   "seconds": 10.2
+  },
+  "control": {
+   "cmd": [
+    "/home/user/kem-agi-4-privacy/.claude/worktrees/keccak25/wallet/target/release/checklist-wallet-adapter",
+    "--broken"
+   ],
+   "profile": "checklist/descriptors/profiles/wallet.json",
+   "profile_id": "0xa7b7e4e48c2fea4b76c4466009407391c30acfc4a722bed5295fb7aa145bef50",
+   "hello": {
+    "kems": [
+     {
+      "name": "X-Wing",
+      "native": true
+     },
+     {
+      "name": "ML-KEM-1024",
+      "native": true
+     }
+    ],
+    "name": "control",
+    "ops": [
+     "receiver",
+     "describe",
+     "pay",
+     "scan",
+     "open",
+     "attacker_spend",
+     "receiver_spend",
+     "decode_meta",
+     "choose",
+     "entry_update",
+     "signature_break_notice",
+     "authorization_survives",
+     "pay_registrant",
+     "canary_posters",
+     "canary_claim",
+     "undeny",
+     "state",
+     "kem",
+     "chain"
+    ],
+    "protocol": "ERC-5564 profile of erc/erc-agile-kem-suites.md (wallet/)",
+    "suites": [
+     {
+      "id": 1,
+      "name": "X-Wing"
+     },
+     {
+      "id": 3,
+      "name": "ML-KEM-1024"
+     },
+     {
+      "alias_of": 1,
+      "id": 126,
+      "name": "X-Wing labelled 0x7e, bound to 0x01"
+     }
+    ]
+   },
+   "unknown_suite_id": "0x02",
+   "calls": 230,
+   "seconds": 10.0
+  },
+  "railgun": {
+   "cmd": [
+    "node",
+    "checklist/adapters/railgun.js"
+   ],
+   "profile": "checklist/descriptors/profiles/railgun.json",
+   "profile_id": "0xd227cf57d3bcfabb969961ee845976bb4cadc6be2dbe6cc0f71dc0135447b1cb",
+   "hello": {
+    "name": "railgun",
+    "protocol": "Railgun (contracts and circuits fetched by railgun/fetch.sh) with the hybrid suites of railgun/src/pq.js",
+    "suites": [
+     {
+      "id": 241,
+      "name": "Railgun ECDH + ML-KEM-768"
+     },
+     {
+      "id": 242,
+      "name": "Railgun ECDH + FrodoKEM-640"
+     },
+     {
+      "id": 254,
+      "name": "Railgun ECDH + ML-KEM-768, under the alias id 0xfe",
+      "alias_of": 241
+     }
+    ],
+    "kems": [
+     {
+      "name": "ML-KEM-768",
+      "descriptor": "ML-KEM-768",
+      "native": false,
+      "inputs": {
+       "keygen": 32,
+       "encaps": 32
+      }
+     },
+     {
+      "name": "FrodoKEM-640",
+      "descriptor": "FrodoKEM-640-AES (salted)",
+      "native": false,
+      "inputs": {
+       "keygen": 32,
+       "encaps": 32
+      }
+     }
+    ],
+    "ops": [
+     "receiver",
+     "relist",
+     "describe",
+     "choose",
+     "pay",
+     "scan",
+     "submit",
+     "open",
+     "attacker_spend",
+     "receiver_spend",
+     "kem",
+     "ciphertexts"
+    ]
+   },
+   "unknown_suite_id": "0x01",
+   "calls": 58,
+   "seconds": 94.7
+  }
+ },
+ "control_targets": [
+  "s12.one_of_two_posters_does_not_deny",
+  "s12.untrusted_poster_ignored",
+  "s3.attacker_refused",
+  "s4.alias_not_found",
+  "s7.forged_entry_paused",
+  "s7.new_registrant_after_notice_paused",
+  "s7.paused_receiver_not_paid",
+  "s7.removal_paused",
+  "s7.trusted_entry_resumes"
+ ],
+ "expectations": {
+  "control_fails_exactly_its_targets": {
+   "ok": true,
+   "unexpected_failures": [],
+   "targets_passed": []
+  },
+  "wallet_passes_every_check": {
+   "ok": true
+  },
+  "reference_passes_its_vectors": {
+   "ok": true
+  },
+  "descriptors_meet_the_draft": {
+   "ok": true,
+   "failed": []
+  },
+  "no_adapter_aborted": {
+   "ok": true
+  },
+  "every_check_is_listed_in_steps_toml": {
+   "ok": true,
+   "unlisted": []
+  },
+  "every_agility_member_mapped": {
+   "ok": true,
+   "errors": []
+  },
+  "wallet_meets_every_agility_member": {
+   "ok": true,
+   "status": {
+    "suite_id_bytes": "passed",
+    "reserved_ids": "passed",
+    "experimental_ids": "declared (step 6)",
+    "binding": "passed",
+    "unknown_suite": "passed",
+    "order": "passed",
+    "max_active_suites": "passed",
+    "deny": "passed",
+    "canary": "passed",
+    "pause": "passed",
+    "mandatory_suites": "passed",
+    "suites.id": "passed",
+    "suites.name": "passed",
+    "suites.kem": "passed",
+    "suites.role": "passed",
+    "suites.listed_component": "not in the profile",
+    "suites.address_components": "not in the profile"
+   }
+  },
+  "every_mutant_fails_its_member_only": {
+   "ok": true,
+   "not_caught": [],
+   "unrelated": {}
+  },
+  "lean_claims_hold": {
+   "ok": true,
+   "failed": [],
+   "not_in_the_record_yet": 0
+  }
+ },
+ "all_expectations_met": true,
+ "summary": {
+  "descriptors": {
+   "11": {
+    "passed": 11,
+    "failed": []
+   },
+   "0": {
+    "passed": 8,
+    "failed": []
+   }
+  },
+  "profile:wallet": {
+   "10": {
+    "passed": 3,
+    "failed": []
+   },
+   "4": {
+    "passed": 1,
+    "failed": []
+   },
+   "8": {
+    "passed": 1,
+    "failed": []
+   },
+   "11": {
+    "passed": 8,
+    "failed": []
+   }
+  },
+  "profile:railgun": {
+   "10": {
+    "passed": 3,
+    "failed": []
+   },
+   "4": {
+    "passed": 1,
+    "failed": []
+   },
+   "8": {
+    "passed": 1,
+    "failed": []
+   },
+   "11": {
+    "passed": 3,
+    "failed": [
+     "s11.suite 0xf1 (Railgun ECDH + ML-KEM-768): IND-CCA is proved, cited or assumed, not open (step 11)",
+     "s11.suite 0xf1 (Railgun ECDH + ML-KEM-768): ANO-CCA is proved, cited or assumed, not open (step 11)",
+     "s11.suite 0xf2 (Railgun ECDH + FrodoKEM-640): IND-CCA is proved, cited or assumed, not open (step 11)",
+     "s11.suite 0xf2 (Railgun ECDH + FrodoKEM-640): ANO-CCA is proved, cited or assumed, not open (step 11)",
+     "s11.suite 0xf2: seeded key generation and encapsulation (step 11)"
+    ]
+   }
+  },
+  "reference": {
+   "11": {
+    "passed": 30,
+    "failed": []
+   }
+  },
+  "wallet": {
+   "11": {
+    "passed": 27,
+    "failed": []
+   },
+   "3": {
+    "passed": 2,
+    "failed": []
+   },
+   "4": {
+    "passed": 10,
+    "failed": []
+   },
+   "5": {
+    "passed": 2,
+    "failed": []
+   },
+   "6": {
+    "passed": 10,
+    "failed": []
+   },
+   "9": {
+    "passed": 2,
+    "failed": []
+   },
+   "10": {
+    "passed": 3,
+    "failed": []
+   },
+   "8": {
+    "passed": 1,
+    "failed": []
+   },
+   "12": {
+    "passed": 7,
+    "failed": []
+   },
+   "7": {
+    "passed": 9,
+    "failed": []
+   },
+   "2": {
+    "passed": 1,
+    "failed": []
+   }
+  },
+  "control": {
+   "11": {
+    "passed": 27,
+    "failed": []
+   },
+   "3": {
+    "passed": 1,
+    "failed": [
+     "s3.attacker_refused"
+    ]
+   },
+   "4": {
+    "passed": 9,
+    "failed": [
+     "s4.alias_not_found"
+    ]
+   },
+   "5": {
+    "passed": 2,
+    "failed": []
+   },
+   "6": {
+    "passed": 10,
+    "failed": []
+   },
+   "9": {
+    "passed": 2,
+    "failed": []
+   },
+   "10": {
+    "passed": 3,
+    "failed": []
+   },
+   "8": {
+    "passed": 1,
+    "failed": []
+   },
+   "12": {
+    "passed": 5,
+    "failed": [
+     "s12.untrusted_poster_ignored",
+     "s12.one_of_two_posters_does_not_deny"
+    ]
+   },
+   "7": {
+    "passed": 4,
+    "failed": [
+     "s7.forged_entry_paused",
+     "s7.paused_receiver_not_paid",
+     "s7.trusted_entry_resumes",
+     "s7.removal_paused",
+     "s7.new_registrant_after_notice_paused"
+    ]
+   },
+   "2": {
+    "passed": 1,
+    "failed": []
+   }
+  },
+  "railgun": {
+   "11": {
+    "passed": 13,
+    "failed": []
+   },
+   "3": {
+    "passed": 2,
+    "failed": []
+   },
+   "4": {
+    "passed": 10,
+    "failed": []
+   },
+   "5": {
+    "passed": 4,
+    "failed": []
+   },
+   "6": {
+    "passed": 9,
+    "failed": []
+   },
+   "9": {
+    "passed": 1,
+    "failed": []
+   },
+   "10": {
+    "passed": 2,
+    "failed": []
+   },
+   "8": {
+    "passed": 1,
+    "failed": []
+   },
+   "2": {
+    "passed": 1,
+    "failed": []
+   }
+  }
+ },
+ "checks": [
+  {
+   "adapter": "descriptors",
+   "step": 11,
+   "id": "s11.kem:ERC-8441 hybrid (secp256k1 ECDH + ML-KEM-1024)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "descriptors",
+   "step": 11,
+   "id": "s11.kem:ERC-8441 hybrid (secp256k1 ECDH + ML-KEM-768)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "descriptors",
+   "step": 11,
+   "id": "s11.kem:FrodoKEM-640-AES (salted)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "descriptors",
+   "step": 11,
+   "id": "s11.kem:ML-KEM-1024",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "descriptors",
+   "step": 11,
+   "id": "s11.kem:ML-KEM-768",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "descriptors",
+   "step": 11,
+   "id": "s11.kem:Railgun ECDH + FrodoKEM-640",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "descriptors",
+   "step": 11,
+   "id": "s11.kem:Railgun ECDH + ML-KEM-768",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "descriptors",
+   "step": 11,
+   "id": "s11.kem:Railgun ECDH",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "descriptors",
+   "step": 11,
+   "id": "s11.kem:secp256k1 ECDH",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "descriptors",
+   "step": 11,
+   "id": "s11.kem:X-Wing",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "descriptors",
+   "step": 11,
+   "id": "s11.kem:X25519",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "descriptors",
+   "step": 0,
+   "id": "s0.profile:erc-8441",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "descriptors",
+   "step": 0,
+   "id": "s0.profile:erc-8441-1024",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "descriptors",
+   "step": 0,
+   "id": "s0.profile:erc-8441-blob",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "descriptors",
+   "step": 0,
+   "id": "s0.profile:railgun",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "descriptors",
+   "step": 0,
+   "id": "s0.profile:railgun-v1",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "descriptors",
+   "step": 0,
+   "id": "s0.profile:schemeid5-channel",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "descriptors",
+   "step": 0,
+   "id": "s0.profile:wallet",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "descriptors",
+   "step": 0,
+   "id": "s0.profile:wallet-scenario8",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "profile:wallet",
+   "step": 10,
+   "id": "s10.one default suite (step 10)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "profile:wallet",
+   "step": 10,
+   "id": "s10.no more active suites than max_active_suites (step 10)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "profile:wallet",
+   "step": 10,
+   "id": "s10.max_active_suites is at most two (step 10)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "profile:wallet",
+   "step": 4,
+   "id": "s4.the suite id is the envelope's first byte (step 4)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "profile:wallet",
+   "step": 8,
+   "id": "s8.the default suite is a post-quantum hybrid (step 8)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "profile:wallet",
+   "step": 11,
+   "id": "s11.suite 0x01 (X-Wing): IND-CCA is proved, cited or assumed, not open (step 11)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "profile:wallet",
+   "step": 11,
+   "id": "s11.suite 0x01 (X-Wing): ANO-CCA is proved, cited or assumed, not open (step 11)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "profile:wallet",
+   "step": 11,
+   "id": "s11.suite 0x01: seeded key generation and encapsulation (step 11)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "profile:wallet",
+   "step": 11,
+   "id": "s11.suite 0x01: its implementation's code and evidence exist (step 11)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "profile:wallet",
+   "step": 11,
+   "id": "s11.suite 0x03 (ML-KEM-1024): IND-CCA is proved, cited or assumed, not open (step 11)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "profile:wallet",
+   "step": 11,
+   "id": "s11.suite 0x03 (ML-KEM-1024): ANO-CCA is proved, cited or assumed, not open (step 11)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "profile:wallet",
+   "step": 11,
+   "id": "s11.suite 0x03: seeded key generation and encapsulation (step 11)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "profile:wallet",
+   "step": 11,
+   "id": "s11.suite 0x03: its implementation's code and evidence exist (step 11)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "profile:railgun",
+   "step": 10,
+   "id": "s10.one default suite (step 10)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "profile:railgun",
+   "step": 10,
+   "id": "s10.no more active suites than max_active_suites (step 10)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "profile:railgun",
+   "step": 10,
+   "id": "s10.max_active_suites is at most two (step 10)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "profile:railgun",
+   "step": 4,
+   "id": "s4.the suite id is the envelope's first byte (step 4)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "profile:railgun",
+   "step": 8,
+   "id": "s8.the default suite is a post-quantum hybrid (step 8)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "profile:railgun",
+   "step": 11,
+   "id": "s11.suite 0xf1 (Railgun ECDH + ML-KEM-768): IND-CCA is proved, cited or assumed, not open (step 11)",
+   "ok": false,
+   "detail": "open"
+  },
+  {
+   "adapter": "profile:railgun",
+   "step": 11,
+   "id": "s11.suite 0xf1 (Railgun ECDH + ML-KEM-768): ANO-CCA is proved, cited or assumed, not open (step 11)",
+   "ok": false,
+   "detail": "open"
+  },
+  {
+   "adapter": "profile:railgun",
+   "step": 11,
+   "id": "s11.suite 0xf1: seeded key generation and encapsulation (step 11)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "profile:railgun",
+   "step": 11,
+   "id": "s11.suite 0xf1: its implementation's code and evidence exist (step 11)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "profile:railgun",
+   "step": 11,
+   "id": "s11.suite 0xf2 (Railgun ECDH + FrodoKEM-640): IND-CCA is proved, cited or assumed, not open (step 11)",
+   "ok": false,
+   "detail": "open"
+  },
+  {
+   "adapter": "profile:railgun",
+   "step": 11,
+   "id": "s11.suite 0xf2 (Railgun ECDH + FrodoKEM-640): ANO-CCA is proved, cited or assumed, not open (step 11)",
+   "ok": false,
+   "detail": "open"
+  },
+  {
+   "adapter": "profile:railgun",
+   "step": 11,
+   "id": "s11.suite 0xf2: seeded key generation and encapsulation (step 11)",
+   "ok": false,
+   "detail": null
+  },
+  {
+   "adapter": "profile:railgun",
+   "step": 11,
+   "id": "s11.suite 0xf2: its implementation's code and evidence exist (step 11)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "reference",
+   "step": 11,
+   "id": "s11.ML-KEM-768.keygen_deterministic",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "reference",
+   "step": 11,
+   "id": "s11.ML-KEM-768.encaps_deterministic",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "reference",
+   "step": 11,
+   "id": "s11.ML-KEM-768.sizes_as_described",
+   "ok": true,
+   "detail": {
+    "got": {
+     "pk": 1184,
+     "sk": 2400,
+     "ct": 1088,
+     "ss": 32
+    },
+    "descriptor": {
+     "pk": 1184,
+     "sk": 2400,
+     "ct": 1088,
+     "ss": 32
+    }
+   }
+  },
+  {
+   "adapter": "reference",
+   "step": 11,
+   "id": "s11.ML-KEM-768.decaps_recovers",
+   "ok": true,
+   "detail": {
+    "ss": "aa658f63d1b14918f0fc030f57331f51dae16df0ed5b52b12ea677af0a8712e0"
+   }
+  },
+  {
+   "adapter": "reference",
+   "step": 11,
+   "id": "s11.ML-KEM-768.tampered_ciphertext_implicit_rejection",
+   "ok": true,
+   "detail": {
+    "ss": "0dede1af20a78b4286f7fccc32f6d246d5e4128811f3593c880d39a6e26fd377"
+   }
+  },
+  {
+   "adapter": "reference",
+   "step": 11,
+   "id": "s11.ML-KEM-768.key_failing_the_modulus_check_refused",
+   "ok": true,
+   "detail": {
+    "error": "ML-KEM.encapsulate: wrong publicKey modulus"
+   }
+  },
+  {
+   "adapter": "reference",
+   "step": 11,
+   "id": "s11.ML-KEM-768.acvp_keyGen",
+   "ok": true,
+   "detail": {
+    "passed": 25,
+    "tests": 25
+   }
+  },
+  {
+   "adapter": "reference",
+   "step": 11,
+   "id": "s11.ML-KEM-768.acvp_encapsulation",
+   "ok": true,
+   "detail": {
+    "passed": 25,
+    "tests": 25
+   }
+  },
+  {
+   "adapter": "reference",
+   "step": 11,
+   "id": "s11.ML-KEM-768.acvp_decapsulation",
+   "ok": true,
+   "detail": {
+    "passed": 10,
+    "tests": 10
+   }
+  },
+  {
+   "adapter": "reference",
+   "step": 11,
+   "id": "s11.ML-KEM-768.acvp_encapsulationKeyCheck",
+   "ok": true,
+   "detail": {
+    "passed": 10,
+    "tests": 10
+   }
+  },
+  {
+   "adapter": "reference",
+   "step": 11,
+   "id": "s11.ML-KEM-768.acvp_decapsulationKeyCheck",
+   "ok": true,
+   "detail": {
+    "passed": 10,
+    "tests": 10
+   }
+  },
+  {
+   "adapter": "reference",
+   "step": 11,
+   "id": "s11.ML-KEM-1024.keygen_deterministic",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "reference",
+   "step": 11,
+   "id": "s11.ML-KEM-1024.encaps_deterministic",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "reference",
+   "step": 11,
+   "id": "s11.ML-KEM-1024.sizes_as_described",
+   "ok": true,
+   "detail": {
+    "got": {
+     "pk": 1568,
+     "sk": 3168,
+     "ct": 1568,
+     "ss": 32
+    },
+    "descriptor": {
+     "pk": 1568,
+     "sk": 3168,
+     "ct": 1568,
+     "ss": 32
+    }
+   }
+  },
+  {
+   "adapter": "reference",
+   "step": 11,
+   "id": "s11.ML-KEM-1024.decaps_recovers",
+   "ok": true,
+   "detail": {
+    "ss": "147006ae67234f335acaf55d9ac061cc017d334610bff9a663247e8f2728f67e"
+   }
+  },
+  {
+   "adapter": "reference",
+   "step": 11,
+   "id": "s11.ML-KEM-1024.tampered_ciphertext_implicit_rejection",
+   "ok": true,
+   "detail": {
+    "ss": "7f1c377042738309515ec8f7a95e725aec25928c5d8de25fea4b56aba3a40b65"
+   }
+  },
+  {
+   "adapter": "reference",
+   "step": 11,
+   "id": "s11.ML-KEM-1024.key_failing_the_modulus_check_refused",
+   "ok": true,
+   "detail": {
+    "error": "ML-KEM.encapsulate: wrong publicKey modulus"
+   }
+  },
+  {
+   "adapter": "reference",
+   "step": 11,
+   "id": "s11.ML-KEM-1024.acvp_keyGen",
+   "ok": true,
+   "detail": {
+    "passed": 25,
+    "tests": 25
+   }
+  },
+  {
+   "adapter": "reference",
+   "step": 11,
+   "id": "s11.ML-KEM-1024.acvp_encapsulation",
+   "ok": true,
+   "detail": {
+    "passed": 25,
+    "tests": 25
+   }
+  },
+  {
+   "adapter": "reference",
+   "step": 11,
+   "id": "s11.ML-KEM-1024.acvp_decapsulation",
+   "ok": true,
+   "detail": {
+    "passed": 10,
+    "tests": 10
+   }
+  },
+  {
+   "adapter": "reference",
+   "step": 11,
+   "id": "s11.ML-KEM-1024.acvp_encapsulationKeyCheck",
+   "ok": true,
+   "detail": {
+    "passed": 10,
+    "tests": 10
+   }
+  },
+  {
+   "adapter": "reference",
+   "step": 11,
+   "id": "s11.ML-KEM-1024.acvp_decapsulationKeyCheck",
+   "ok": true,
+   "detail": {
+    "passed": 10,
+    "tests": 10
+   }
+  },
+  {
+   "adapter": "reference",
+   "step": 11,
+   "id": "s11.X-Wing.keygen_deterministic",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "reference",
+   "step": 11,
+   "id": "s11.X-Wing.encaps_deterministic",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "reference",
+   "step": 11,
+   "id": "s11.X-Wing.sizes_as_described",
+   "ok": true,
+   "detail": {
+    "got": {
+     "pk": 1216,
+     "sk": 32,
+     "ct": 1120,
+     "ss": 32
+    },
+    "descriptor": {
+     "pk": 1216,
+     "sk": 32,
+     "ct": 1120,
+     "ss": 32
+    }
+   }
+  },
+  {
+   "adapter": "reference",
+   "step": 11,
+   "id": "s11.X-Wing.decaps_recovers",
+   "ok": true,
+   "detail": {
+    "ss": "f6940e9ce7e742bdc736a7471b9bbc2e3cbec0b17bed3473e7154e7f97b3bfe8"
+   }
+  },
+  {
+   "adapter": "reference",
+   "step": 11,
+   "id": "s11.X-Wing.tampered_ciphertext_implicit_rejection",
+   "ok": true,
+   "detail": {
+    "ss": "7c177f4f10c1bb03203af0103286d460523cdf778b58990db4a546961fa82531"
+   }
+  },
+  {
+   "adapter": "reference",
+   "step": 11,
+   "id": "s11.X-Wing.key_failing_the_modulus_check_refused",
+   "ok": true,
+   "detail": {
+    "error": "ML-KEM.encapsulate: wrong publicKey modulus"
+   }
+  },
+  {
+   "adapter": "reference",
+   "step": 11,
+   "id": "s11.X-Wing.xwing-draft-06_vectors",
+   "ok": true,
+   "detail": {
+    "vectors": 3,
+    "wrong": 0
+   }
+  },
+  {
+   "adapter": "reference",
+   "step": 11,
+   "id": "s11.X-Wing.xwing-draft-11_vectors",
+   "ok": true,
+   "detail": {
+    "vectors": 3,
+    "wrong": 0
+   }
+  },
+  {
+   "adapter": "wallet",
+   "step": 11,
+   "id": "s11.X-Wing.keygen_deterministic",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "wallet",
+   "step": 11,
+   "id": "s11.X-Wing.encaps_deterministic",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "wallet",
+   "step": 11,
+   "id": "s11.X-Wing.sizes_as_described",
+   "ok": true,
+   "detail": {
+    "got": {
+     "pk": 1216,
+     "sk": 32,
+     "ct": 1120,
+     "ss": 32
+    },
+    "descriptor": {
+     "pk": 1216,
+     "sk": 32,
+     "ct": 1120,
+     "ss": 32
+    }
+   }
+  },
+  {
+   "adapter": "wallet",
+   "step": 11,
+   "id": "s11.X-Wing.decaps_recovers",
+   "ok": true,
+   "detail": {
+    "ss": "27669deee6cdb5aae82747a035b75b78bc3142b3a3862c90847ba7a88483d47a"
+   }
+  },
+  {
+   "adapter": "wallet",
+   "step": 11,
+   "id": "s11.X-Wing.tampered_ciphertext_implicit_rejection",
+   "ok": true,
+   "detail": {
+    "ss": "d3844ca6f753bb5eae5dd6d6dbf4635cf8b3e4fa0e4b4a042015cfaaa6c440b6"
+   }
+  },
+  {
+   "adapter": "wallet",
+   "step": 11,
+   "id": "s11.X-Wing.key_failing_the_modulus_check_refused",
+   "ok": true,
+   "detail": {
+    "error": "key refused"
+   }
+  },
+  {
+   "adapter": "wallet",
+   "step": 11,
+   "id": "s11.X-Wing.keygen_equals_reference",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "wallet",
+   "step": 11,
+   "id": "s11.X-Wing.encaps_equals_reference",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "wallet",
+   "step": 11,
+   "id": "s11.X-Wing.implicit_rejection_equals_reference",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "wallet",
+   "step": 11,
+   "id": "s11.X-Wing.reference_also_refuses_the_key",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "wallet",
+   "step": 11,
+   "id": "s11.X-Wing.xwing-draft-06_vectors",
+   "ok": true,
+   "detail": {
+    "vectors": 3,
+    "wrong": 0
+   }
+  },
+  {
+   "adapter": "wallet",
+   "step": 11,
+   "id": "s11.X-Wing.xwing-draft-11_vectors",
+   "ok": true,
+   "detail": {
+    "vectors": 3,
+    "wrong": 0
+   }
+  },
+  {
+   "adapter": "wallet",
+   "step": 11,
+   "id": "s11.ML-KEM-1024.keygen_deterministic",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "wallet",
+   "step": 11,
+   "id": "s11.ML-KEM-1024.encaps_deterministic",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "wallet",
+   "step": 11,
+   "id": "s11.ML-KEM-1024.sizes_as_described",
+   "ok": true,
+   "detail": {
+    "got": {
+     "pk": 1568,
+     "sk": 3168,
+     "ct": 1568,
+     "ss": 32
+    },
+    "descriptor": {
+     "pk": 1568,
+     "sk": 3168,
+     "ct": 1568,
+     "ss": 32
+    }
+   }
+  },
+  {
+   "adapter": "wallet",
+   "step": 11,
+   "id": "s11.ML-KEM-1024.decaps_recovers",
+   "ok": true,
+   "detail": {
+    "ss": "323db15c112609adbbaeda64448b111e7949032600753de8098c16621f8173dd"
+   }
+  },
+  {
+   "adapter": "wallet",
+   "step": 11,
+   "id": "s11.ML-KEM-1024.tampered_ciphertext_implicit_rejection",
+   "ok": true,
+   "detail": {
+    "ss": "81002d44e1a09be88a8ed0b5f9d5dfc9facdce7727ae81aeaec1c0162ea67e99"
+   }
+  },
+  {
+   "adapter": "wallet",
+   "step": 11,
+   "id": "s11.ML-KEM-1024.key_failing_the_modulus_check_refused",
+   "ok": true,
+   "detail": {
+    "error": "key refused"
+   }
+  },
+  {
+   "adapter": "wallet",
+   "step": 11,
+   "id": "s11.ML-KEM-1024.keygen_equals_reference",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "wallet",
+   "step": 11,
+   "id": "s11.ML-KEM-1024.encaps_equals_reference",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "wallet",
+   "step": 11,
+   "id": "s11.ML-KEM-1024.implicit_rejection_equals_reference",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "wallet",
+   "step": 11,
+   "id": "s11.ML-KEM-1024.reference_also_refuses_the_key",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "wallet",
+   "step": 11,
+   "id": "s11.ML-KEM-1024.acvp_keyGen",
+   "ok": true,
+   "detail": {
+    "passed": 25,
+    "tests": 25
+   }
+  },
+  {
+   "adapter": "wallet",
+   "step": 11,
+   "id": "s11.ML-KEM-1024.acvp_encapsulation",
+   "ok": true,
+   "detail": {
+    "passed": 25,
+    "tests": 25
+   }
+  },
+  {
+   "adapter": "wallet",
+   "step": 11,
+   "id": "s11.ML-KEM-1024.acvp_decapsulation",
+   "ok": true,
+   "detail": {
+    "passed": 10,
+    "tests": 10
+   }
+  },
+  {
+   "adapter": "wallet",
+   "step": 11,
+   "id": "s11.ML-KEM-1024.acvp_encapsulationKeyCheck",
+   "ok": true,
+   "detail": {
+    "passed": 10,
+    "tests": 10
+   }
+  },
+  {
+   "adapter": "wallet",
+   "step": 11,
+   "id": "s11.ML-KEM-1024.acvp_decapsulationKeyCheck",
+   "ok": true,
+   "detail": {
+    "passed": 10,
+    "tests": 10
+   }
+  },
+  {
+   "adapter": "wallet",
+   "step": 3,
+   "id": "s3.attacker_refused",
+   "ok": true,
+   "detail": {
+    "accepted": false,
+    "tried": 67
+   }
+  },
+  {
+   "adapter": "wallet",
+   "step": 3,
+   "id": "s3.receiver_accepted",
+   "ok": true,
+   "detail": {
+    "accepted": true
+   }
+  },
+  {
+   "adapter": "wallet",
+   "step": 4,
+   "id": "s4.genuine_found",
+   "ok": true,
+   "detail": {
+    "exposed": false,
+    "found": true,
+    "note": "636865636b6c697374",
+    "note_state": "opened",
+    "suite": 1
+   }
+  },
+  {
+   "adapter": "wallet",
+   "step": 4,
+   "id": "s4.alias_not_found",
+   "ok": true,
+   "detail": {
+    "alias": 126,
+    "held_by_receiver": true
+   }
+  },
+  {
+   "adapter": "wallet",
+   "step": 4,
+   "id": "s4.other_listed_suite_not_found",
+   "ok": true,
+   "detail": {
+    "found": false
+   }
+  },
+  {
+   "adapter": "wallet",
+   "step": 4,
+   "id": "s4.unknown_suite_skipped",
+   "ok": true,
+   "detail": {
+    "id": 2,
+    "found": false
+   }
+  },
+  {
+   "adapter": "wallet",
+   "step": 4,
+   "id": "s4.truncated_skipped",
+   "ok": true,
+   "detail": {
+    "found": false
+   }
+  },
+  {
+   "adapter": "wallet",
+   "step": 4,
+   "id": "s4.flipped_ciphertext_not_found",
+   "ok": true,
+   "detail": {
+    "found": false
+   }
+  },
+  {
+   "adapter": "wallet",
+   "step": 4,
+   "id": "s4.receiver_without_the_suite_skips",
+   "ok": true,
+   "detail": {
+    "found": false
+   }
+  },
+  {
+   "adapter": "wallet",
+   "step": 5,
+   "id": "s5.appended_byte_not_found",
+   "ok": true,
+   "detail": {
+    "found": false
+   }
+  },
+  {
+   "adapter": "wallet",
+   "step": 5,
+   "id": "s5.last_byte_flipped_not_found",
+   "ok": true,
+   "detail": {
+    "found": false
+   }
+  },
+  {
+   "adapter": "wallet",
+   "step": 6,
+   "id": "s6.describe_matches_address_listed",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "wallet",
+   "step": 6,
+   "id": "s6.describe_matches_address_reordered",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "wallet",
+   "step": 6,
+   "id": "s6.first_listed_chosen",
+   "ok": true,
+   "detail": "0x01"
+  },
+  {
+   "adapter": "wallet",
+   "step": 6,
+   "id": "s6.denied_suite_skipped",
+   "ok": true,
+   "detail": "0x03"
+  },
+  {
+   "adapter": "wallet",
+   "step": 6,
+   "id": "s6.all_denied_none_chosen",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "wallet",
+   "step": 6,
+   "id": "s6.receiver_order_followed",
+   "ok": true,
+   "detail": "0x03"
+  },
+  {
+   "adapter": "wallet",
+   "step": 6,
+   "id": "s6.pay_follows_choice",
+   "ok": true,
+   "detail": {
+    "suite": 3,
+    "refused": null
+   }
+  },
+  {
+   "adapter": "wallet",
+   "step": 6,
+   "id": "s6.pay_refused_when_all_denied",
+   "ok": true,
+   "detail": {
+    "refused": "NoAcceptableSuite"
+   }
+  },
+  {
+   "adapter": "wallet",
+   "step": 6,
+   "id": "s6.erc_meta_address_vectors",
+   "ok": true,
+   "detail": {
+    "cases": 35,
+    "wrong": []
+   }
+  },
+  {
+   "adapter": "wallet",
+   "step": 6,
+   "id": "s6.erc_sender_choice_vectors",
+   "ok": true,
+   "detail": {
+    "cases": 14,
+    "wrong": []
+   }
+  },
+  {
+   "adapter": "wallet",
+   "step": 4,
+   "id": "s4.envelope_starts_with_the_suite_id",
+   "ok": true,
+   "detail": {
+    "suite": 1,
+    "first_field": 1,
+    "suite_id_bytes": 1,
+    "envelope_bytes": 1121,
+    "kem_ct_bytes": 1120,
+    "fields": [
+     "suite_id",
+     "kem_ct",
+     "view_tag",
+     "sealed_note"
+    ]
+   }
+  },
+  {
+   "adapter": "wallet",
+   "step": 4,
+   "id": "s4.reserved_suite_skipped",
+   "ok": true,
+   "detail": {
+    "0x00": "skipped",
+    "0xff": "skipped"
+   }
+  },
+  {
+   "adapter": "wallet",
+   "step": 4,
+   "id": "s4.unknown_suite_listed_skipped",
+   "ok": true,
+   "detail": {
+    "unknown": "0x02",
+    "listed": [
+     "0x02",
+     "0x01",
+     "0x03"
+    ],
+    "chosen": "0x01"
+   }
+  },
+  {
+   "adapter": "wallet",
+   "step": 9,
+   "id": "s9.mandatory_suites_both_directions",
+   "ok": true,
+   "detail": {
+    "0x01": "paid and found",
+    "0x03": "paid and found"
+   }
+  },
+  {
+   "adapter": "wallet",
+   "step": 10,
+   "id": "s10.implemented_suites_within_max_active",
+   "ok": true,
+   "detail": {
+    "offered": [
+     "0x01",
+     "0x03"
+    ],
+    "listed": [
+     "0x01",
+     "0x03"
+    ],
+    "outside_the_profile": [],
+    "not_retired": 2,
+    "max_active_suites": 2
+   }
+  },
+  {
+   "adapter": "wallet",
+   "step": 8,
+   "id": "s8.default_payment_uses_the_hybrid_default",
+   "ok": true,
+   "detail": {
+    "suite": 1,
+    "kem": "X-Wing"
+   }
+  },
+  {
+   "adapter": "wallet",
+   "step": 12,
+   "id": "s12.untrusted_poster_ignored",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "wallet",
+   "step": 12,
+   "id": "s12.one_of_two_posters_does_not_deny",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "wallet",
+   "step": 12,
+   "id": "s12.all_posters_deny",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "wallet",
+   "step": 12,
+   "id": "s12.claim_changes_nothing_else",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "wallet",
+   "step": 12,
+   "id": "s12.pay_switches_to_backup",
+   "ok": true,
+   "detail": 3
+  },
+  {
+   "adapter": "wallet",
+   "step": 12,
+   "id": "s12.earlier_payment_found_and_marked_exposed",
+   "ok": true,
+   "detail": {
+    "exposed": true,
+    "found": true,
+    "note": "636865636b6c697374",
+    "note_state": "opened",
+    "suite": 1
+   }
+  },
+  {
+   "adapter": "wallet",
+   "step": 12,
+   "id": "s12.undo_restores_the_default",
+   "ok": true,
+   "detail": 1
+  },
+  {
+   "adapter": "wallet",
+   "step": 7,
+   "id": "s7.first_entry_accepted",
+   "ok": true,
+   "detail": "accepted"
+  },
+  {
+   "adapter": "wallet",
+   "step": 7,
+   "id": "s7.trusted_entry_paid",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "wallet",
+   "step": 7,
+   "id": "s7.forged_entry_paused",
+   "ok": true,
+   "detail": "paused"
+  },
+  {
+   "adapter": "wallet",
+   "step": 7,
+   "id": "s7.paused_receiver_not_paid",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "wallet",
+   "step": 7,
+   "id": "s7.trusted_entry_resumes",
+   "ok": true,
+   "detail": "unchanged"
+  },
+  {
+   "adapter": "wallet",
+   "step": 7,
+   "id": "s7.resumed_payment_to_trusted_keys",
+   "ok": true,
+   "detail": {
+    "exposed": false,
+    "found": true,
+    "note": "636865636b6c697374",
+    "note_state": "opened",
+    "suite": 1
+   }
+  },
+  {
+   "adapter": "wallet",
+   "step": 7,
+   "id": "s7.removal_paused",
+   "ok": true,
+   "detail": "paused"
+  },
+  {
+   "adapter": "wallet",
+   "step": 7,
+   "id": "s7.surviving_authorization_accepted",
+   "ok": true,
+   "detail": "accepted"
+  },
+  {
+   "adapter": "wallet",
+   "step": 7,
+   "id": "s7.new_registrant_after_notice_paused",
+   "ok": true,
+   "detail": "paused"
+  },
+  {
+   "adapter": "wallet",
+   "step": 2,
+   "id": "s2.monitor_counts_announcements",
+   "ok": true,
+   "detail": {
+    "0x50514147": 12
+   }
+  },
+  {
+   "adapter": "wallet",
+   "step": 9,
+   "id": "s9.monitor_counts_receivers_listing_a_backup",
+   "ok": true,
+   "detail": {
+    "registrants_by_scheme_id": {
+     "0x50514147": 10
+    },
+    "entries_under_suite_schemes": 10,
+    "listing_two_or_more_suites": 7,
+    "commitments_or_undecodable": []
+   }
+  },
+  {
+   "adapter": "wallet",
+   "step": 10,
+   "id": "s10.monitor_counts_suites",
+   "ok": true,
+   "detail": {
+    "announcements_by_suite": {
+     "0x01": 11,
+     "0x03": 1
+    },
+    "suites_in_announcements": 2,
+    "receivers_per_listed_suite": {
+     "0x01": 9,
+     "0x03": 8
+    }
+   }
+  },
+  {
+   "adapter": "wallet",
+   "step": 10,
+   "id": "s10.suites_in_use_within_max_active",
+   "ok": true,
+   "detail": {
+    "in_use": 2,
+    "max_active_suites": 2
+   }
+  },
+  {
+   "adapter": "control",
+   "step": 11,
+   "id": "s11.X-Wing.keygen_deterministic",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "control",
+   "step": 11,
+   "id": "s11.X-Wing.encaps_deterministic",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "control",
+   "step": 11,
+   "id": "s11.X-Wing.sizes_as_described",
+   "ok": true,
+   "detail": {
+    "got": {
+     "pk": 1216,
+     "sk": 32,
+     "ct": 1120,
+     "ss": 32
+    },
+    "descriptor": {
+     "pk": 1216,
+     "sk": 32,
+     "ct": 1120,
+     "ss": 32
+    }
+   }
+  },
+  {
+   "adapter": "control",
+   "step": 11,
+   "id": "s11.X-Wing.decaps_recovers",
+   "ok": true,
+   "detail": {
+    "ss": "95a95e0956d98487c47f8c7c789d21148b5f89c6dd86d9886ac13a4463bed2b2"
+   }
+  },
+  {
+   "adapter": "control",
+   "step": 11,
+   "id": "s11.X-Wing.tampered_ciphertext_implicit_rejection",
+   "ok": true,
+   "detail": {
+    "ss": "57081e5b8a92f5e1bc90ba369def1a55037f3e3ca553d5d37c140d389c2d6128"
+   }
+  },
+  {
+   "adapter": "control",
+   "step": 11,
+   "id": "s11.X-Wing.key_failing_the_modulus_check_refused",
+   "ok": true,
+   "detail": {
+    "error": "key refused"
+   }
+  },
+  {
+   "adapter": "control",
+   "step": 11,
+   "id": "s11.X-Wing.keygen_equals_reference",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "control",
+   "step": 11,
+   "id": "s11.X-Wing.encaps_equals_reference",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "control",
+   "step": 11,
+   "id": "s11.X-Wing.implicit_rejection_equals_reference",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "control",
+   "step": 11,
+   "id": "s11.X-Wing.reference_also_refuses_the_key",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "control",
+   "step": 11,
+   "id": "s11.X-Wing.xwing-draft-06_vectors",
+   "ok": true,
+   "detail": {
+    "vectors": 3,
+    "wrong": 0
+   }
+  },
+  {
+   "adapter": "control",
+   "step": 11,
+   "id": "s11.X-Wing.xwing-draft-11_vectors",
+   "ok": true,
+   "detail": {
+    "vectors": 3,
+    "wrong": 0
+   }
+  },
+  {
+   "adapter": "control",
+   "step": 11,
+   "id": "s11.ML-KEM-1024.keygen_deterministic",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "control",
+   "step": 11,
+   "id": "s11.ML-KEM-1024.encaps_deterministic",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "control",
+   "step": 11,
+   "id": "s11.ML-KEM-1024.sizes_as_described",
+   "ok": true,
+   "detail": {
+    "got": {
+     "pk": 1568,
+     "sk": 3168,
+     "ct": 1568,
+     "ss": 32
+    },
+    "descriptor": {
+     "pk": 1568,
+     "sk": 3168,
+     "ct": 1568,
+     "ss": 32
+    }
+   }
+  },
+  {
+   "adapter": "control",
+   "step": 11,
+   "id": "s11.ML-KEM-1024.decaps_recovers",
+   "ok": true,
+   "detail": {
+    "ss": "3ce9155401d1eb5587f3c46aa0489477066beae42f0182f3a209cd3bdebec37b"
+   }
+  },
+  {
+   "adapter": "control",
+   "step": 11,
+   "id": "s11.ML-KEM-1024.tampered_ciphertext_implicit_rejection",
+   "ok": true,
+   "detail": {
+    "ss": "77764ac215fa6dd4f5f6585e6fd99e2277a67987eafa2c610f6b22e11f0b8117"
+   }
+  },
+  {
+   "adapter": "control",
+   "step": 11,
+   "id": "s11.ML-KEM-1024.key_failing_the_modulus_check_refused",
+   "ok": true,
+   "detail": {
+    "error": "key refused"
+   }
+  },
+  {
+   "adapter": "control",
+   "step": 11,
+   "id": "s11.ML-KEM-1024.keygen_equals_reference",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "control",
+   "step": 11,
+   "id": "s11.ML-KEM-1024.encaps_equals_reference",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "control",
+   "step": 11,
+   "id": "s11.ML-KEM-1024.implicit_rejection_equals_reference",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "control",
+   "step": 11,
+   "id": "s11.ML-KEM-1024.reference_also_refuses_the_key",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "control",
+   "step": 11,
+   "id": "s11.ML-KEM-1024.acvp_keyGen",
+   "ok": true,
+   "detail": {
+    "passed": 25,
+    "tests": 25
+   }
+  },
+  {
+   "adapter": "control",
+   "step": 11,
+   "id": "s11.ML-KEM-1024.acvp_encapsulation",
+   "ok": true,
+   "detail": {
+    "passed": 25,
+    "tests": 25
+   }
+  },
+  {
+   "adapter": "control",
+   "step": 11,
+   "id": "s11.ML-KEM-1024.acvp_decapsulation",
+   "ok": true,
+   "detail": {
+    "passed": 10,
+    "tests": 10
+   }
+  },
+  {
+   "adapter": "control",
+   "step": 11,
+   "id": "s11.ML-KEM-1024.acvp_encapsulationKeyCheck",
+   "ok": true,
+   "detail": {
+    "passed": 10,
+    "tests": 10
+   }
+  },
+  {
+   "adapter": "control",
+   "step": 11,
+   "id": "s11.ML-KEM-1024.acvp_decapsulationKeyCheck",
+   "ok": true,
+   "detail": {
+    "passed": 10,
+    "tests": 10
+   }
+  },
+  {
+   "adapter": "control",
+   "step": 3,
+   "id": "s3.attacker_refused",
+   "ok": false,
+   "detail": {
+    "accepted": true,
+    "key": "from opening part 0, offset 0",
+    "tried": 3
+   }
+  },
+  {
+   "adapter": "control",
+   "step": 3,
+   "id": "s3.receiver_accepted",
+   "ok": true,
+   "detail": {
+    "accepted": true
+   }
+  },
+  {
+   "adapter": "control",
+   "step": 4,
+   "id": "s4.genuine_found",
+   "ok": true,
+   "detail": {
+    "exposed": false,
+    "found": true,
+    "note": "636865636b6c697374",
+    "note_state": "opened",
+    "suite": 1
+   }
+  },
+  {
+   "adapter": "control",
+   "step": 4,
+   "id": "s4.alias_not_found",
+   "ok": false,
+   "detail": {
+    "alias": 126,
+    "held_by_receiver": true
+   }
+  },
+  {
+   "adapter": "control",
+   "step": 4,
+   "id": "s4.other_listed_suite_not_found",
+   "ok": true,
+   "detail": {
+    "found": false
+   }
+  },
+  {
+   "adapter": "control",
+   "step": 4,
+   "id": "s4.unknown_suite_skipped",
+   "ok": true,
+   "detail": {
+    "id": 2,
+    "found": false
+   }
+  },
+  {
+   "adapter": "control",
+   "step": 4,
+   "id": "s4.truncated_skipped",
+   "ok": true,
+   "detail": {
+    "found": false
+   }
+  },
+  {
+   "adapter": "control",
+   "step": 4,
+   "id": "s4.flipped_ciphertext_not_found",
+   "ok": true,
+   "detail": {
+    "found": false
+   }
+  },
+  {
+   "adapter": "control",
+   "step": 4,
+   "id": "s4.receiver_without_the_suite_skips",
+   "ok": true,
+   "detail": {
+    "found": false
+   }
+  },
+  {
+   "adapter": "control",
+   "step": 5,
+   "id": "s5.appended_byte_not_found",
+   "ok": true,
+   "detail": {
+    "found": false
+   }
+  },
+  {
+   "adapter": "control",
+   "step": 5,
+   "id": "s5.last_byte_flipped_not_found",
+   "ok": true,
+   "detail": {
+    "found": false
+   }
+  },
+  {
+   "adapter": "control",
+   "step": 6,
+   "id": "s6.describe_matches_address_listed",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "control",
+   "step": 6,
+   "id": "s6.describe_matches_address_reordered",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "control",
+   "step": 6,
+   "id": "s6.first_listed_chosen",
+   "ok": true,
+   "detail": "0x01"
+  },
+  {
+   "adapter": "control",
+   "step": 6,
+   "id": "s6.denied_suite_skipped",
+   "ok": true,
+   "detail": "0x03"
+  },
+  {
+   "adapter": "control",
+   "step": 6,
+   "id": "s6.all_denied_none_chosen",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "control",
+   "step": 6,
+   "id": "s6.receiver_order_followed",
+   "ok": true,
+   "detail": "0x03"
+  },
+  {
+   "adapter": "control",
+   "step": 6,
+   "id": "s6.pay_follows_choice",
+   "ok": true,
+   "detail": {
+    "suite": 3,
+    "refused": null
+   }
+  },
+  {
+   "adapter": "control",
+   "step": 6,
+   "id": "s6.pay_refused_when_all_denied",
+   "ok": true,
+   "detail": {
+    "refused": "NoAcceptableSuite"
+   }
+  },
+  {
+   "adapter": "control",
+   "step": 6,
+   "id": "s6.erc_meta_address_vectors",
+   "ok": true,
+   "detail": {
+    "cases": 35,
+    "wrong": []
+   }
+  },
+  {
+   "adapter": "control",
+   "step": 6,
+   "id": "s6.erc_sender_choice_vectors",
+   "ok": true,
+   "detail": {
+    "cases": 14,
+    "wrong": []
+   }
+  },
+  {
+   "adapter": "control",
+   "step": 4,
+   "id": "s4.envelope_starts_with_the_suite_id",
+   "ok": true,
+   "detail": {
+    "suite": 1,
+    "first_field": 1,
+    "suite_id_bytes": 1,
+    "envelope_bytes": 1121,
+    "kem_ct_bytes": 1120,
+    "fields": [
+     "suite_id",
+     "kem_ct",
+     "view_tag",
+     "sealed_note"
+    ]
+   }
+  },
+  {
+   "adapter": "control",
+   "step": 4,
+   "id": "s4.reserved_suite_skipped",
+   "ok": true,
+   "detail": {
+    "0x00": "skipped",
+    "0xff": "skipped"
+   }
+  },
+  {
+   "adapter": "control",
+   "step": 4,
+   "id": "s4.unknown_suite_listed_skipped",
+   "ok": true,
+   "detail": {
+    "unknown": "0x02",
+    "listed": [
+     "0x02",
+     "0x01",
+     "0x03"
+    ],
+    "chosen": "0x01"
+   }
+  },
+  {
+   "adapter": "control",
+   "step": 9,
+   "id": "s9.mandatory_suites_both_directions",
+   "ok": true,
+   "detail": {
+    "0x01": "paid and found",
+    "0x03": "paid and found"
+   }
+  },
+  {
+   "adapter": "control",
+   "step": 10,
+   "id": "s10.implemented_suites_within_max_active",
+   "ok": true,
+   "detail": {
+    "offered": [
+     "0x01",
+     "0x03"
+    ],
+    "listed": [
+     "0x01",
+     "0x03"
+    ],
+    "outside_the_profile": [],
+    "not_retired": 2,
+    "max_active_suites": 2
+   }
+  },
+  {
+   "adapter": "control",
+   "step": 8,
+   "id": "s8.default_payment_uses_the_hybrid_default",
+   "ok": true,
+   "detail": {
+    "suite": 1,
+    "kem": "X-Wing"
+   }
+  },
+  {
+   "adapter": "control",
+   "step": 12,
+   "id": "s12.untrusted_poster_ignored",
+   "ok": false,
+   "detail": null
+  },
+  {
+   "adapter": "control",
+   "step": 12,
+   "id": "s12.one_of_two_posters_does_not_deny",
+   "ok": false,
+   "detail": null
+  },
+  {
+   "adapter": "control",
+   "step": 12,
+   "id": "s12.all_posters_deny",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "control",
+   "step": 12,
+   "id": "s12.claim_changes_nothing_else",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "control",
+   "step": 12,
+   "id": "s12.pay_switches_to_backup",
+   "ok": true,
+   "detail": 3
+  },
+  {
+   "adapter": "control",
+   "step": 12,
+   "id": "s12.earlier_payment_found_and_marked_exposed",
+   "ok": true,
+   "detail": {
+    "exposed": true,
+    "found": true,
+    "note": "636865636b6c697374",
+    "note_state": "opened",
+    "suite": 1
+   }
+  },
+  {
+   "adapter": "control",
+   "step": 12,
+   "id": "s12.undo_restores_the_default",
+   "ok": true,
+   "detail": 1
+  },
+  {
+   "adapter": "control",
+   "step": 7,
+   "id": "s7.first_entry_accepted",
+   "ok": true,
+   "detail": "accepted"
+  },
+  {
+   "adapter": "control",
+   "step": 7,
+   "id": "s7.trusted_entry_paid",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "control",
+   "step": 7,
+   "id": "s7.forged_entry_paused",
+   "ok": false,
+   "detail": "accepted"
+  },
+  {
+   "adapter": "control",
+   "step": 7,
+   "id": "s7.paused_receiver_not_paid",
+   "ok": false,
+   "detail": 1
+  },
+  {
+   "adapter": "control",
+   "step": 7,
+   "id": "s7.trusted_entry_resumes",
+   "ok": false,
+   "detail": "accepted"
+  },
+  {
+   "adapter": "control",
+   "step": 7,
+   "id": "s7.resumed_payment_to_trusted_keys",
+   "ok": true,
+   "detail": {
+    "exposed": false,
+    "found": true,
+    "note": "636865636b6c697374",
+    "note_state": "opened",
+    "suite": 1
+   }
+  },
+  {
+   "adapter": "control",
+   "step": 7,
+   "id": "s7.removal_paused",
+   "ok": false,
+   "detail": "accepted"
+  },
+  {
+   "adapter": "control",
+   "step": 7,
+   "id": "s7.surviving_authorization_accepted",
+   "ok": true,
+   "detail": "accepted"
+  },
+  {
+   "adapter": "control",
+   "step": 7,
+   "id": "s7.new_registrant_after_notice_paused",
+   "ok": false,
+   "detail": "accepted"
+  },
+  {
+   "adapter": "control",
+   "step": 2,
+   "id": "s2.monitor_counts_announcements",
+   "ok": true,
+   "detail": {
+    "0x50514147": 12
+   }
+  },
+  {
+   "adapter": "control",
+   "step": 9,
+   "id": "s9.monitor_counts_receivers_listing_a_backup",
+   "ok": true,
+   "detail": {
+    "registrants_by_scheme_id": {
+     "0x50514147": 10
+    },
+    "entries_under_suite_schemes": 10,
+    "listing_two_or_more_suites": 7,
+    "commitments_or_undecodable": []
+   }
+  },
+  {
+   "adapter": "control",
+   "step": 10,
+   "id": "s10.monitor_counts_suites",
+   "ok": true,
+   "detail": {
+    "announcements_by_suite": {
+     "0x01": 11,
+     "0x03": 1
+    },
+    "suites_in_announcements": 2,
+    "receivers_per_listed_suite": {
+     "0x01": 9,
+     "0x03": 8
+    }
+   }
+  },
+  {
+   "adapter": "control",
+   "step": 10,
+   "id": "s10.suites_in_use_within_max_active",
+   "ok": true,
+   "detail": {
+    "in_use": 2,
+    "max_active_suites": 2
+   }
+  },
+  {
+   "adapter": "railgun",
+   "step": 11,
+   "id": "s11.ML-KEM-768.keygen_deterministic",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "railgun",
+   "step": 11,
+   "id": "s11.ML-KEM-768.encaps_deterministic",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "railgun",
+   "step": 11,
+   "id": "s11.ML-KEM-768.sizes_as_described",
+   "ok": true,
+   "detail": {
+    "got": {
+     "pk": 1184,
+     "sk": 2400,
+     "ct": 1088,
+     "ss": 32
+    },
+    "descriptor": {
+     "pk": 1184,
+     "sk": 2400,
+     "ct": 1088,
+     "ss": 32
+    }
+   }
+  },
+  {
+   "adapter": "railgun",
+   "step": 11,
+   "id": "s11.ML-KEM-768.decaps_recovers",
+   "ok": true,
+   "detail": {
+    "ss": "f36180d8faf3e5ab09320efa63312ec36e0b42e270cf3e54bdab3bdf8eb27424"
+   }
+  },
+  {
+   "adapter": "railgun",
+   "step": 11,
+   "id": "s11.ML-KEM-768.tampered_ciphertext_implicit_rejection",
+   "ok": true,
+   "detail": {
+    "ss": "3d85069cc236df5113cb879d54974c5ee170e7e8fc7d72e31a236b20c63adec9"
+   }
+  },
+  {
+   "adapter": "railgun",
+   "step": 11,
+   "id": "s11.ML-KEM-768.key_failing_the_modulus_check_refused",
+   "ok": true,
+   "detail": {
+    "error": "kemtool refused the key: bad request or input that does not parse"
+   }
+  },
+  {
+   "adapter": "railgun",
+   "step": 11,
+   "id": "s11.ML-KEM-768.reference_encapsulates_to_adapter_key",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "railgun",
+   "step": 11,
+   "id": "s11.ML-KEM-768.adapter_encapsulates_to_reference_key",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "railgun",
+   "step": 11,
+   "id": "s11.FrodoKEM-640.keygen_deterministic",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "railgun",
+   "step": 11,
+   "id": "s11.FrodoKEM-640.encaps_deterministic",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "railgun",
+   "step": 11,
+   "id": "s11.FrodoKEM-640.sizes_as_described",
+   "ok": true,
+   "detail": {
+    "got": {
+     "pk": 9616,
+     "sk": 19888,
+     "ct": 9752,
+     "ss": 16
+    },
+    "descriptor": {
+     "pk": 9616,
+     "sk": 19888,
+     "ct": 9752,
+     "ss": 16
+    }
+   }
+  },
+  {
+   "adapter": "railgun",
+   "step": 11,
+   "id": "s11.FrodoKEM-640.decaps_recovers",
+   "ok": true,
+   "detail": {
+    "ss": "3d380189cbb4a88b19e8aebed6b0049e"
+   }
+  },
+  {
+   "adapter": "railgun",
+   "step": 11,
+   "id": "s11.FrodoKEM-640.tampered_ciphertext_implicit_rejection",
+   "ok": true,
+   "detail": {
+    "ss": "9a216429faa9e325e7757f148b1da180"
+   }
+  },
+  {
+   "adapter": "railgun",
+   "step": 3,
+   "id": "s3.attacker_refused",
+   "ok": true,
+   "detail": {
+    "accepted": false,
+    "proved": false,
+    "why": "SnarkJS failed to fullProveRailgun"
+   }
+  },
+  {
+   "adapter": "railgun",
+   "step": 3,
+   "id": "s3.receiver_accepted",
+   "ok": true,
+   "detail": {
+    "accepted": true
+   }
+  },
+  {
+   "adapter": "railgun",
+   "step": 4,
+   "id": "s4.genuine_found",
+   "ok": true,
+   "detail": {
+    "found": true,
+    "suite": 241,
+    "note_state": "opened",
+    "note": "400000000000000000"
+   }
+  },
+  {
+   "adapter": "railgun",
+   "step": 4,
+   "id": "s4.alias_not_found",
+   "ok": true,
+   "detail": {
+    "alias": 254,
+    "held_by_receiver": true
+   }
+  },
+  {
+   "adapter": "railgun",
+   "step": 4,
+   "id": "s4.other_listed_suite_not_found",
+   "ok": true,
+   "detail": {
+    "found": false
+   }
+  },
+  {
+   "adapter": "railgun",
+   "step": 4,
+   "id": "s4.unknown_suite_skipped",
+   "ok": true,
+   "detail": {
+    "id": 1,
+    "found": false
+   }
+  },
+  {
+   "adapter": "railgun",
+   "step": 4,
+   "id": "s4.truncated_skipped",
+   "ok": true,
+   "detail": {
+    "found": false
+   }
+  },
+  {
+   "adapter": "railgun",
+   "step": 4,
+   "id": "s4.flipped_ciphertext_not_found",
+   "ok": true,
+   "detail": {
+    "found": false
+   }
+  },
+  {
+   "adapter": "railgun",
+   "step": 4,
+   "id": "s4.receiver_without_the_suite_skips",
+   "ok": true,
+   "detail": {
+    "found": false
+   }
+  },
+  {
+   "adapter": "railgun",
+   "step": 5,
+   "id": "s5.flipped_refused",
+   "ok": true,
+   "detail": {
+    "accepted": false,
+    "validateTransaction": false,
+    "reason": "Invalid Snark Proof"
+   }
+  },
+  {
+   "adapter": "railgun",
+   "step": 5,
+   "id": "s5.relabeled_refused",
+   "ok": true,
+   "detail": {
+    "accepted": false,
+    "validateTransaction": false,
+    "reason": "Invalid Snark Proof"
+   }
+  },
+  {
+   "adapter": "railgun",
+   "step": 5,
+   "id": "s5.stripped_refused",
+   "ok": true,
+   "detail": {
+    "accepted": false,
+    "validateTransaction": false,
+    "reason": "Invalid Snark Proof"
+   }
+  },
+  {
+   "adapter": "railgun",
+   "step": 5,
+   "id": "s5.unaltered_accepted",
+   "ok": true,
+   "detail": {
+    "accepted": true,
+    "validateTransaction": true,
+    "reason": ""
+   }
+  },
+  {
+   "adapter": "railgun",
+   "step": 6,
+   "id": "s6.describe_matches_address_listed",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "railgun",
+   "step": 6,
+   "id": "s6.describe_matches_address_reordered",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "railgun",
+   "step": 6,
+   "id": "s6.first_listed_chosen",
+   "ok": true,
+   "detail": "0xf1"
+  },
+  {
+   "adapter": "railgun",
+   "step": 6,
+   "id": "s6.denied_suite_skipped",
+   "ok": true,
+   "detail": "0xf2"
+  },
+  {
+   "adapter": "railgun",
+   "step": 6,
+   "id": "s6.all_denied_none_chosen",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "adapter": "railgun",
+   "step": 6,
+   "id": "s6.receiver_order_followed",
+   "ok": true,
+   "detail": "0xf2"
+  },
+  {
+   "adapter": "railgun",
+   "step": 6,
+   "id": "s6.list_not_matching_commitment_refused",
+   "ok": true,
+   "detail": {
+    "chosen": null,
+    "list_check": "Mismatch"
+   }
+  },
+  {
+   "adapter": "railgun",
+   "step": 6,
+   "id": "s6.pay_follows_choice",
+   "ok": true,
+   "detail": {
+    "suite": 242,
+    "refused": null
+   }
+  },
+  {
+   "adapter": "railgun",
+   "step": 6,
+   "id": "s6.pay_refused_when_all_denied",
+   "ok": true,
+   "detail": {
+    "refused": "no acceptable suite"
+   }
+  },
+  {
+   "adapter": "railgun",
+   "step": 4,
+   "id": "s4.envelope_starts_with_the_suite_id",
+   "ok": true,
+   "detail": {
+    "suite": 241,
+    "first_field": 241,
+    "suite_id_bytes": 1,
+    "envelope_bytes": 1089,
+    "kem_ct_bytes": 1088,
+    "fields": [
+     "suite_id",
+     "kem_ct",
+     "engine_memo"
+    ]
+   }
+  },
+  {
+   "adapter": "railgun",
+   "step": 4,
+   "id": "s4.reserved_suite_skipped",
+   "ok": true,
+   "detail": {
+    "0x00": "skipped",
+    "0xff": "skipped"
+   }
+  },
+  {
+   "adapter": "railgun",
+   "step": 4,
+   "id": "s4.unknown_suite_listed_skipped",
+   "ok": true,
+   "detail": {
+    "unknown": "0x01",
+    "listed": [
+     "0x01",
+     "0xf1",
+     "0xf2"
+    ],
+    "chosen": "0xf1"
+   }
+  },
+  {
+   "adapter": "railgun",
+   "step": 9,
+   "id": "s9.mandatory_suites_both_directions",
+   "ok": true,
+   "detail": {
+    "0xf1": "paid and found"
+   }
+  },
+  {
+   "adapter": "railgun",
+   "step": 10,
+   "id": "s10.implemented_suites_within_max_active",
+   "ok": true,
+   "detail": {
+    "offered": [
+     "0xf1",
+     "0xf2"
+    ],
+    "listed": [
+     "0xf1",
+     "0xf2"
+    ],
+    "outside_the_profile": [],
+    "not_retired": 2,
+    "max_active_suites": 2
+   }
+  },
+  {
+   "adapter": "railgun",
+   "step": 8,
+   "id": "s8.default_payment_uses_the_hybrid_default",
+   "ok": true,
+   "detail": {
+    "suite": 241,
+    "kem": "Railgun ECDH + ML-KEM-768"
+   }
+  },
+  {
+   "adapter": "railgun",
+   "step": 2,
+   "id": "s2.ciphertexts_counted",
+   "ok": true,
+   "detail": {
+    "stored": 24,
+    "by_suite": {
+     "shield": 12,
+     "0xf1": 4,
+     "transact, no suite id": 7,
+     "0xf2": 1
+    },
+    "first_block": 13,
+    "last_block": 22
+   }
+  },
+  {
+   "adapter": "railgun",
+   "step": 10,
+   "id": "s10.suites_in_use_within_max_active",
+   "ok": true,
+   "detail": {
+    "in_use": [
+     "0xf1",
+     "0xf2"
+    ],
+    "max_active_suites": 2
+   }
+  }
+ ],
+ "gaps": [
+  {
+   "adapter": "railgun",
+   "step": 11,
+   "what": "FrodoKEM-640: no second implementation in the kit"
+  },
+  {
+   "adapter": "railgun",
+   "step": 12,
+   "what": "the adapter has no canary operations"
+  },
+  {
+   "adapter": "railgun",
+   "step": 7,
+   "what": "the adapter has no registry operations"
+  },
+  {
+   "adapter": "railgun",
+   "step": 9,
+   "what": "no registry on chain: which suites receivers list is not counted"
+  }
+ ],
+ "measured": {
+  "wallet": {
+   "local_chain": {
+    "monitor": {
+     "step_2": {
+      "announcements": 12,
+      "by_scheme_id": {
+       "0x50514147": 12
+      },
+      "ephemeral_key_and_metadata_bytes": 14104,
+      "first_block": 15,
+      "last_block": 26,
+      "seconds_between_first_and_last": 132,
+      "days_between_first_and_last": null,
+      "announcements_per_day": null
+     },
+     "step_9": {
+      "registrants_by_scheme_id": {
+       "0x50514147": 10
+      },
+      "entries_under_suite_schemes": 10,
+      "listing_two_or_more_suites": 7,
+      "commitments_or_undecodable": []
+     },
+     "step_10": {
+      "announcements_by_suite": {
+       "0x01": 11,
+       "0x03": 1
+      },
+      "suites_in_announcements": 2,
+      "receivers_per_listed_suite": {
+       "0x01": 9,
+       "0x03": 8
+      }
+     }
+    },
+    "truth": {
+     "announcements": 12,
+     "announcements_by_suite": {
+      "0x01": 11,
+      "0x03": 1
+     },
+     "listing_two_or_more_suites": 7,
+     "receivers_per_listed_suite": {
+      "0x01": 9,
+      "0x03": 8
+     },
+     "registered": 10
+    },
+    "scheme_id": "0x50514147"
+   }
+  },
+  "control": {
+   "local_chain": {
+    "monitor": {
+     "step_2": {
+      "announcements": 12,
+      "by_scheme_id": {
+       "0x50514147": 12
+      },
+      "ephemeral_key_and_metadata_bytes": 14104,
+      "first_block": 15,
+      "last_block": 26,
+      "seconds_between_first_and_last": 132,
+      "days_between_first_and_last": null,
+      "announcements_per_day": null
+     },
+     "step_9": {
+      "registrants_by_scheme_id": {
+       "0x50514147": 10
+      },
+      "entries_under_suite_schemes": 10,
+      "listing_two_or_more_suites": 7,
+      "commitments_or_undecodable": []
+     },
+     "step_10": {
+      "announcements_by_suite": {
+       "0x01": 11,
+       "0x03": 1
+      },
+      "suites_in_announcements": 2,
+      "receivers_per_listed_suite": {
+       "0x01": 9,
+       "0x03": 8
+      }
+     }
+    },
+    "truth": {
+     "announcements": 12,
+     "announcements_by_suite": {
+      "0x01": 11,
+      "0x03": 1
+     },
+     "listing_two_or_more_suites": 7,
+     "receivers_per_listed_suite": {
+      "0x01": 9,
+      "0x03": 8
+     },
+     "registered": 10
+    },
+    "scheme_id": "0x50514147"
+   }
+  },
+  "railgun": {
+   "s5_envelope_bytes": {
+    "suite": 241,
+    "envelope": 1089,
+    "kem_ct": 1088
+   },
+   "ciphertexts": {
+    "stored": 24,
+    "by_suite": {
+     "shield": 12,
+     "0xf1": 4,
+     "transact, no suite id": 7,
+     "0xf2": 1
+    },
+    "first_block": 13,
+    "last_block": 22
+   }
+  }
+ },
+ "mainnet": null,
+ "agility": {
+  "members": [
+   "suite_id_bytes",
+   "reserved_ids",
+   "experimental_ids",
+   "binding",
+   "unknown_suite",
+   "order",
+   "max_active_suites",
+   "deny",
+   "canary",
+   "pause",
+   "mandatory_suites",
+   "suites.id",
+   "suites.name",
+   "suites.kem",
+   "suites.role",
+   "suites.listed_component",
+   "suites.address_components"
+  ],
+  "mapping": {
+   "suite_id_bytes": {
+    "member": "suite_id_bytes",
+    "checks": [
+     "s4.envelope_starts_with_the_suite_id",
+     "s4.truncated_skipped"
+    ],
+    "rules": [
+     "the suite id is the envelope's first field, suite_id_bytes long",
+     "suite ids are suite_id_bytes long"
+    ],
+    "mutant": "suite_id_moved"
+   },
+   "reserved_ids": {
+    "member": "reserved_ids",
+    "checks": [
+     "s4.reserved_suite_skipped"
+    ],
+    "rules": [
+     "no suite uses a reserved id"
+    ],
+    "mutant": "accept_reserved"
+   },
+   "experimental_ids": {
+    "member": "experimental_ids",
+    "checks": [],
+    "declared": 6,
+    "note": "the draft says experimental ids do not appear in a receiver's list on a public network; the kit runs on local chains, so the protocol declares this under step 6, and the unknown id the kit chooses lies outside the range"
+   },
+   "binding": {
+    "member": "binding",
+    "checks": [
+     "s4.alias_not_found",
+     "s4.other_listed_suite_not_found",
+     "s5.relabeled_refused"
+    ],
+    "rules": [
+     "the suite id's binding is stated"
+    ],
+    "mutant": "drop_binding"
+   },
+   "unknown_suite": {
+    "member": "unknown_suite",
+    "checks": [
+     "s4.unknown_suite_skipped",
+     "s4.unknown_suite_listed_skipped",
+     "s4.reserved_suite_skipped",
+     "s6.erc_sender_choice_vectors"
+    ],
+    "rules": [
+     "what a receiver does with an unknown suite"
+    ],
+    "mutant": "accept_unknown"
+   },
+   "order": {
+    "member": "order",
+    "checks": [
+     "s6.first_listed_chosen",
+     "s6.receiver_order_followed",
+     "s6.denied_suite_skipped",
+     "s6.pay_follows_choice",
+     "s6.erc_sender_choice_vectors",
+     "s8.default_payment_uses_the_hybrid_default"
+    ],
+    "mutant": "ignore_order"
+   },
+   "max_active_suites": {
+    "member": "max_active_suites",
+    "checks": [
+     "s10.implemented_suites_within_max_active",
+     "s10.suites_in_use_within_max_active"
+    ],
+    "rules": [
+     "no more active suites than max_active_suites",
+     "max_active_suites is at most two"
+    ],
+    "mutant": "too_many_suites"
+   },
+   "deny": {
+    "member": "deny",
+    "checks": [
+     "s6.denied_suite_skipped",
+     "s6.all_denied_none_chosen",
+     "s6.pay_follows_choice",
+     "s6.pay_refused_when_all_denied",
+     "s6.erc_sender_choice_vectors",
+     "s12.pay_switches_to_backup",
+     "s12.earlier_payment_found_and_marked_exposed"
+    ],
+    "mutant": "pay_denied"
+   },
+   "canary": {
+    "member": "canary",
+    "checks": [
+     "s12.untrusted_poster_ignored",
+     "s12.one_of_two_posters_does_not_deny",
+     "s12.all_posters_deny",
+     "s12.claim_changes_nothing_else",
+     "s12.pay_switches_to_backup",
+     "s12.earlier_payment_found_and_marked_exposed",
+     "s12.undo_restores_the_default"
+    ],
+    "declared": 12,
+    "mutant": "ignore_canary"
+   },
+   "pause": {
+    "member": "pause",
+    "checks": [
+     "s7.first_entry_accepted",
+     "s7.trusted_entry_paid",
+     "s7.forged_entry_paused",
+     "s7.paused_receiver_not_paid",
+     "s7.trusted_entry_resumes",
+     "s7.resumed_payment_to_trusted_keys",
+     "s7.removal_paused",
+     "s7.surviving_authorization_accepted",
+     "s7.new_registrant_after_notice_paused"
+    ],
+    "declared": 7,
+    "mutant": "ignore_pause"
+   },
+   "mandatory_suites": {
+    "member": "mandatory_suites",
+    "checks": [
+     "s9.mandatory_suites_both_directions"
+    ],
+    "rules": [
+     "mandatory suites are listed suites"
+    ],
+    "mutant": "drop_mandatory"
+   },
+   "suites.id": {
+    "member": "suites.id",
+    "checks": [
+     "s4.genuine_found",
+     "s6.describe_matches_address_listed",
+     "s6.describe_matches_address_reordered"
+    ],
+    "rules": [
+     "suite ids present and distinct",
+     "suite ids are suite_id_bytes long"
+    ]
+   },
+   "suites.name": {
+    "member": "suites.name",
+    "checks": [],
+    "rules": [
+     "names its KEM as the descriptor does"
+    ]
+   },
+   "suites.kem": {
+    "member": "suites.kem",
+    "checks": [
+     "s11.keygen_deterministic",
+     "s11.encaps_deterministic",
+     "s11.sizes_as_described",
+     "s11.decaps_recovers",
+     "s11.tampered_ciphertext_implicit_rejection"
+    ],
+    "rules": [
+     "every suite names a known KEM descriptor by id",
+     "is proved, cited or assumed, not open",
+     "seeded key generation and encapsulation"
+    ]
+   },
+   "suites.role": {
+    "member": "suites.role",
+    "checks": [
+     "s8.default_payment_uses_the_hybrid_default",
+     "s6.denied_suite_skipped",
+     "s12.pay_switches_to_backup"
+    ],
+    "rules": [
+     "every suite has a role",
+     "one default suite",
+     "the default suite is a post-quantum hybrid"
+    ],
+    "note": "no profile here has a retired suite, and the draft states no behavior for one beyond not counting it as active"
+   },
+   "suites.listed_component": {
+    "member": "suites.listed_component",
+    "checks": [
+     "s6.describe_matches_address_listed"
+    ],
+    "rules": [
+     "the listed component is a component"
+    ]
+   },
+   "suites.address_components": {
+    "member": "suites.address_components",
+    "checks": [],
+    "rules": [
+     "key is the address field"
+    ]
+   }
+  },
+  "adapters": {
+   "wallet": {
+    "suite_id_bytes": {
+     "status": "passed",
+     "checks": {
+      "s4.envelope_starts_with_the_suite_id": "passed",
+      "s4.truncated_skipped": "passed"
+     },
+     "rules": {
+      "the suite id is the envelope's first field, suite_id_bytes long": "passed",
+      "suite ids are suite_id_bytes long": "passed"
+     }
+    },
+    "reserved_ids": {
+     "status": "passed",
+     "checks": {
+      "s4.reserved_suite_skipped": "passed"
+     },
+     "rules": {
+      "no suite uses a reserved id": "passed"
+     }
+    },
+    "experimental_ids": {
+     "status": "declared (step 6)",
+     "checks": {},
+     "rules": {},
+     "declared": 6
+    },
+    "binding": {
+     "status": "passed",
+     "checks": {
+      "s4.alias_not_found": "passed",
+      "s4.other_listed_suite_not_found": "passed",
+      "s5.relabeled_refused": "not run"
+     },
+     "rules": {
+      "the suite id's binding is stated": "passed"
+     }
+    },
+    "unknown_suite": {
+     "status": "passed",
+     "checks": {
+      "s4.unknown_suite_skipped": "passed",
+      "s4.unknown_suite_listed_skipped": "passed",
+      "s4.reserved_suite_skipped": "passed",
+      "s6.erc_sender_choice_vectors": "passed"
+     },
+     "rules": {
+      "what a receiver does with an unknown suite": "passed"
+     }
+    },
+    "order": {
+     "status": "passed",
+     "checks": {
+      "s6.first_listed_chosen": "passed",
+      "s6.receiver_order_followed": "passed",
+      "s6.denied_suite_skipped": "passed",
+      "s6.pay_follows_choice": "passed",
+      "s6.erc_sender_choice_vectors": "passed",
+      "s8.default_payment_uses_the_hybrid_default": "passed"
+     },
+     "rules": {}
+    },
+    "max_active_suites": {
+     "status": "passed",
+     "checks": {
+      "s10.implemented_suites_within_max_active": "passed",
+      "s10.suites_in_use_within_max_active": "passed"
+     },
+     "rules": {
+      "no more active suites than max_active_suites": "passed",
+      "max_active_suites is at most two": "passed"
+     }
+    },
+    "deny": {
+     "status": "passed",
+     "checks": {
+      "s6.denied_suite_skipped": "passed",
+      "s6.all_denied_none_chosen": "passed",
+      "s6.pay_follows_choice": "passed",
+      "s6.pay_refused_when_all_denied": "passed",
+      "s6.erc_sender_choice_vectors": "passed",
+      "s12.pay_switches_to_backup": "passed",
+      "s12.earlier_payment_found_and_marked_exposed": "passed"
+     },
+     "rules": {}
+    },
+    "canary": {
+     "status": "passed",
+     "checks": {
+      "s12.untrusted_poster_ignored": "passed",
+      "s12.one_of_two_posters_does_not_deny": "passed",
+      "s12.all_posters_deny": "passed",
+      "s12.claim_changes_nothing_else": "passed",
+      "s12.pay_switches_to_backup": "passed",
+      "s12.earlier_payment_found_and_marked_exposed": "passed",
+      "s12.undo_restores_the_default": "passed"
+     },
+     "rules": {},
+     "declared": 12
+    },
+    "pause": {
+     "status": "passed",
+     "checks": {
+      "s7.first_entry_accepted": "passed",
+      "s7.trusted_entry_paid": "passed",
+      "s7.forged_entry_paused": "passed",
+      "s7.paused_receiver_not_paid": "passed",
+      "s7.trusted_entry_resumes": "passed",
+      "s7.resumed_payment_to_trusted_keys": "passed",
+      "s7.removal_paused": "passed",
+      "s7.surviving_authorization_accepted": "passed",
+      "s7.new_registrant_after_notice_paused": "passed"
+     },
+     "rules": {},
+     "declared": 7
+    },
+    "mandatory_suites": {
+     "status": "passed",
+     "checks": {
+      "s9.mandatory_suites_both_directions": "passed"
+     },
+     "rules": {
+      "mandatory suites are listed suites": "passed"
+     }
+    },
+    "suites.id": {
+     "status": "passed",
+     "checks": {
+      "s4.genuine_found": "passed",
+      "s6.describe_matches_address_listed": "passed",
+      "s6.describe_matches_address_reordered": "passed"
+     },
+     "rules": {
+      "suite ids present and distinct": "passed",
+      "suite ids are suite_id_bytes long": "passed"
+     }
+    },
+    "suites.name": {
+     "status": "passed",
+     "checks": {},
+     "rules": {
+      "names its KEM as the descriptor does": "passed"
+     }
+    },
+    "suites.kem": {
+     "status": "passed",
+     "checks": {
+      "s11.keygen_deterministic": "passed",
+      "s11.encaps_deterministic": "passed",
+      "s11.sizes_as_described": "passed",
+      "s11.decaps_recovers": "passed",
+      "s11.tampered_ciphertext_implicit_rejection": "passed"
+     },
+     "rules": {
+      "every suite names a known KEM descriptor by id": "passed",
+      "is proved, cited or assumed, not open": "passed",
+      "seeded key generation and encapsulation": "passed"
+     }
+    },
+    "suites.role": {
+     "status": "passed",
+     "checks": {
+      "s8.default_payment_uses_the_hybrid_default": "passed",
+      "s6.denied_suite_skipped": "passed",
+      "s12.pay_switches_to_backup": "passed"
+     },
+     "rules": {
+      "every suite has a role": "passed",
+      "one default suite": "passed",
+      "the default suite is a post-quantum hybrid": "passed"
+     }
+    },
+    "suites.listed_component": {
+     "status": "not in the profile"
+    },
+    "suites.address_components": {
+     "status": "not in the profile"
+    }
+   },
+   "control": {
+    "suite_id_bytes": {
+     "status": "passed",
+     "checks": {
+      "s4.envelope_starts_with_the_suite_id": "passed",
+      "s4.truncated_skipped": "passed"
+     },
+     "rules": {
+      "the suite id is the envelope's first field, suite_id_bytes long": "passed",
+      "suite ids are suite_id_bytes long": "passed"
+     }
+    },
+    "reserved_ids": {
+     "status": "passed",
+     "checks": {
+      "s4.reserved_suite_skipped": "passed"
+     },
+     "rules": {
+      "no suite uses a reserved id": "passed"
+     }
+    },
+    "experimental_ids": {
+     "status": "declared (step 6)",
+     "checks": {},
+     "rules": {},
+     "declared": 6
+    },
+    "binding": {
+     "status": "failed",
+     "checks": {
+      "s4.alias_not_found": "failed",
+      "s4.other_listed_suite_not_found": "passed",
+      "s5.relabeled_refused": "not run"
+     },
+     "rules": {
+      "the suite id's binding is stated": "passed"
+     }
+    },
+    "unknown_suite": {
+     "status": "passed",
+     "checks": {
+      "s4.unknown_suite_skipped": "passed",
+      "s4.unknown_suite_listed_skipped": "passed",
+      "s4.reserved_suite_skipped": "passed",
+      "s6.erc_sender_choice_vectors": "passed"
+     },
+     "rules": {
+      "what a receiver does with an unknown suite": "passed"
+     }
+    },
+    "order": {
+     "status": "passed",
+     "checks": {
+      "s6.first_listed_chosen": "passed",
+      "s6.receiver_order_followed": "passed",
+      "s6.denied_suite_skipped": "passed",
+      "s6.pay_follows_choice": "passed",
+      "s6.erc_sender_choice_vectors": "passed",
+      "s8.default_payment_uses_the_hybrid_default": "passed"
+     },
+     "rules": {}
+    },
+    "max_active_suites": {
+     "status": "passed",
+     "checks": {
+      "s10.implemented_suites_within_max_active": "passed",
+      "s10.suites_in_use_within_max_active": "passed"
+     },
+     "rules": {
+      "no more active suites than max_active_suites": "passed",
+      "max_active_suites is at most two": "passed"
+     }
+    },
+    "deny": {
+     "status": "passed",
+     "checks": {
+      "s6.denied_suite_skipped": "passed",
+      "s6.all_denied_none_chosen": "passed",
+      "s6.pay_follows_choice": "passed",
+      "s6.pay_refused_when_all_denied": "passed",
+      "s6.erc_sender_choice_vectors": "passed",
+      "s12.pay_switches_to_backup": "passed",
+      "s12.earlier_payment_found_and_marked_exposed": "passed"
+     },
+     "rules": {}
+    },
+    "canary": {
+     "status": "failed",
+     "checks": {
+      "s12.untrusted_poster_ignored": "failed",
+      "s12.one_of_two_posters_does_not_deny": "failed",
+      "s12.all_posters_deny": "passed",
+      "s12.claim_changes_nothing_else": "passed",
+      "s12.pay_switches_to_backup": "passed",
+      "s12.earlier_payment_found_and_marked_exposed": "passed",
+      "s12.undo_restores_the_default": "passed"
+     },
+     "rules": {},
+     "declared": 12
+    },
+    "pause": {
+     "status": "failed",
+     "checks": {
+      "s7.first_entry_accepted": "passed",
+      "s7.trusted_entry_paid": "passed",
+      "s7.forged_entry_paused": "failed",
+      "s7.paused_receiver_not_paid": "failed",
+      "s7.trusted_entry_resumes": "failed",
+      "s7.resumed_payment_to_trusted_keys": "passed",
+      "s7.removal_paused": "failed",
+      "s7.surviving_authorization_accepted": "passed",
+      "s7.new_registrant_after_notice_paused": "failed"
+     },
+     "rules": {},
+     "declared": 7
+    },
+    "mandatory_suites": {
+     "status": "passed",
+     "checks": {
+      "s9.mandatory_suites_both_directions": "passed"
+     },
+     "rules": {
+      "mandatory suites are listed suites": "passed"
+     }
+    },
+    "suites.id": {
+     "status": "passed",
+     "checks": {
+      "s4.genuine_found": "passed",
+      "s6.describe_matches_address_listed": "passed",
+      "s6.describe_matches_address_reordered": "passed"
+     },
+     "rules": {
+      "suite ids present and distinct": "passed",
+      "suite ids are suite_id_bytes long": "passed"
+     }
+    },
+    "suites.name": {
+     "status": "passed",
+     "checks": {},
+     "rules": {
+      "names its KEM as the descriptor does": "passed"
+     }
+    },
+    "suites.kem": {
+     "status": "passed",
+     "checks": {
+      "s11.keygen_deterministic": "passed",
+      "s11.encaps_deterministic": "passed",
+      "s11.sizes_as_described": "passed",
+      "s11.decaps_recovers": "passed",
+      "s11.tampered_ciphertext_implicit_rejection": "passed"
+     },
+     "rules": {
+      "every suite names a known KEM descriptor by id": "passed",
+      "is proved, cited or assumed, not open": "passed",
+      "seeded key generation and encapsulation": "passed"
+     }
+    },
+    "suites.role": {
+     "status": "passed",
+     "checks": {
+      "s8.default_payment_uses_the_hybrid_default": "passed",
+      "s6.denied_suite_skipped": "passed",
+      "s12.pay_switches_to_backup": "passed"
+     },
+     "rules": {
+      "every suite has a role": "passed",
+      "one default suite": "passed",
+      "the default suite is a post-quantum hybrid": "passed"
+     }
+    },
+    "suites.listed_component": {
+     "status": "not in the profile"
+    },
+    "suites.address_components": {
+     "status": "not in the profile"
+    }
+   },
+   "railgun": {
+    "suite_id_bytes": {
+     "status": "passed",
+     "checks": {
+      "s4.envelope_starts_with_the_suite_id": "passed",
+      "s4.truncated_skipped": "passed"
+     },
+     "rules": {
+      "the suite id is the envelope's first field, suite_id_bytes long": "passed",
+      "suite ids are suite_id_bytes long": "passed"
+     }
+    },
+    "reserved_ids": {
+     "status": "passed",
+     "checks": {
+      "s4.reserved_suite_skipped": "passed"
+     },
+     "rules": {
+      "no suite uses a reserved id": "passed"
+     }
+    },
+    "experimental_ids": {
+     "status": "declared (step 6)",
+     "checks": {},
+     "rules": {},
+     "declared": 6
+    },
+    "binding": {
+     "status": "passed",
+     "checks": {
+      "s4.alias_not_found": "passed",
+      "s4.other_listed_suite_not_found": "passed",
+      "s5.relabeled_refused": "passed"
+     },
+     "rules": {
+      "the suite id's binding is stated": "passed"
+     }
+    },
+    "unknown_suite": {
+     "status": "passed",
+     "checks": {
+      "s4.unknown_suite_skipped": "passed",
+      "s4.unknown_suite_listed_skipped": "passed",
+      "s4.reserved_suite_skipped": "passed",
+      "s6.erc_sender_choice_vectors": "not run"
+     },
+     "rules": {
+      "what a receiver does with an unknown suite": "passed"
+     }
+    },
+    "order": {
+     "status": "passed",
+     "checks": {
+      "s6.first_listed_chosen": "passed",
+      "s6.receiver_order_followed": "passed",
+      "s6.denied_suite_skipped": "passed",
+      "s6.pay_follows_choice": "passed",
+      "s6.erc_sender_choice_vectors": "not run",
+      "s8.default_payment_uses_the_hybrid_default": "passed"
+     },
+     "rules": {}
+    },
+    "max_active_suites": {
+     "status": "passed",
+     "checks": {
+      "s10.implemented_suites_within_max_active": "passed",
+      "s10.suites_in_use_within_max_active": "passed"
+     },
+     "rules": {
+      "no more active suites than max_active_suites": "passed",
+      "max_active_suites is at most two": "passed"
+     }
+    },
+    "deny": {
+     "status": "passed",
+     "checks": {
+      "s6.denied_suite_skipped": "passed",
+      "s6.all_denied_none_chosen": "passed",
+      "s6.pay_follows_choice": "passed",
+      "s6.pay_refused_when_all_denied": "passed",
+      "s6.erc_sender_choice_vectors": "not run",
+      "s12.pay_switches_to_backup": "gap",
+      "s12.earlier_payment_found_and_marked_exposed": "gap"
+     },
+     "rules": {}
+    },
+    "canary": {
+     "status": "not in the profile"
+    },
+    "pause": {
+     "status": "not in the profile"
+    },
+    "mandatory_suites": {
+     "status": "passed",
+     "checks": {
+      "s9.mandatory_suites_both_directions": "passed"
+     },
+     "rules": {
+      "mandatory suites are listed suites": "passed"
+     }
+    },
+    "suites.id": {
+     "status": "passed",
+     "checks": {
+      "s4.genuine_found": "passed",
+      "s6.describe_matches_address_listed": "passed",
+      "s6.describe_matches_address_reordered": "passed"
+     },
+     "rules": {
+      "suite ids present and distinct": "passed",
+      "suite ids are suite_id_bytes long": "passed"
+     }
+    },
+    "suites.name": {
+     "status": "passed",
+     "checks": {},
+     "rules": {
+      "names its KEM as the descriptor does": "passed"
+     }
+    },
+    "suites.kem": {
+     "status": "failed",
+     "checks": {
+      "s11.keygen_deterministic": "passed",
+      "s11.encaps_deterministic": "passed",
+      "s11.sizes_as_described": "passed",
+      "s11.decaps_recovers": "passed",
+      "s11.tampered_ciphertext_implicit_rejection": "passed"
+     },
+     "rules": {
+      "every suite names a known KEM descriptor by id": "passed",
+      "is proved, cited or assumed, not open": "failed",
+      "seeded key generation and encapsulation": "failed"
+     }
+    },
+    "suites.role": {
+     "status": "passed",
+     "checks": {
+      "s8.default_payment_uses_the_hybrid_default": "passed",
+      "s6.denied_suite_skipped": "passed",
+      "s12.pay_switches_to_backup": "gap"
+     },
+     "rules": {
+      "every suite has a role": "passed",
+      "one default suite": "passed",
+      "the default suite is a post-quantum hybrid": "passed"
+     }
+    },
+    "suites.listed_component": {
+     "status": "passed",
+     "checks": {
+      "s6.describe_matches_address_listed": "passed"
+     },
+     "rules": {
+      "the listed component is a component": "passed"
+     }
+    },
+    "suites.address_components": {
+     "status": "passed",
+     "checks": {},
+     "rules": {
+      "key is the address field": "passed"
+     }
+    }
+   }
+  },
+  "one_kem_profiles": {
+   "erc-8441": {
+    "kem": "ERC-8441 hybrid (secp256k1 ECDH + ML-KEM-768)",
+    "kem_id": "0x0a47f2b6cd526ef6e63b4c4046a545e24657a243834c4183df3fb4d6cc9b38e8",
+    "agility_checks": "not applicable: the profile has one KEM, so there is no suite id, suite list, order, deny, canary or pause rule to test",
+    "members_not_applicable": [
+     "suite_id_bytes",
+     "reserved_ids",
+     "experimental_ids",
+     "binding",
+     "unknown_suite",
+     "order",
+     "max_active_suites",
+     "deny",
+     "canary",
+     "pause",
+     "mandatory_suites",
+     "suites.id",
+     "suites.name",
+     "suites.kem",
+     "suites.role",
+     "suites.listed_component",
+     "suites.address_components"
+    ],
+    "checks_not_applicable": [
+     "s10.implemented_suites_within_max_active",
+     "s10.suites_in_use_within_max_active",
+     "s12.all_posters_deny",
+     "s12.claim_changes_nothing_else",
+     "s12.earlier_payment_found_and_marked_exposed",
+     "s12.one_of_two_posters_does_not_deny",
+     "s12.pay_switches_to_backup",
+     "s12.undo_restores_the_default",
+     "s12.untrusted_poster_ignored",
+     "s4.alias_not_found",
+     "s4.envelope_starts_with_the_suite_id",
+     "s4.genuine_found",
+     "s4.other_listed_suite_not_found",
+     "s4.reserved_suite_skipped",
+     "s4.truncated_skipped",
+     "s4.unknown_suite_listed_skipped",
+     "s4.unknown_suite_skipped",
+     "s5.relabeled_refused",
+     "s6.all_denied_none_chosen",
+     "s6.denied_suite_skipped",
+     "s6.describe_matches_address_listed",
+     "s6.describe_matches_address_reordered",
+     "s6.erc_sender_choice_vectors",
+     "s6.first_listed_chosen",
+     "s6.pay_follows_choice",
+     "s6.pay_refused_when_all_denied",
+     "s6.receiver_order_followed",
+     "s7.first_entry_accepted",
+     "s7.forged_entry_paused",
+     "s7.new_registrant_after_notice_paused",
+     "s7.paused_receiver_not_paid",
+     "s7.removal_paused",
+     "s7.resumed_payment_to_trusted_keys",
+     "s7.surviving_authorization_accepted",
+     "s7.trusted_entry_paid",
+     "s7.trusted_entry_resumes",
+     "s8.default_payment_uses_the_hybrid_default",
+     "s9.mandatory_suites_both_directions"
+    ],
+    "checks_that_still_apply": "step 11's checks of the KEM, and the descriptor checks of the profile and its KEM",
+    "envelope": {
+     "now": [
+      "epk (ct)",
+      "ct (ct)",
+      "view_tag (1)",
+      "token_metadata (rest)"
+     ],
+     "with_agility": [
+      "suite_id (suite_id_bytes)",
+      "epk (ct)",
+      "ct (ct)",
+      "view_tag (1)",
+      "token_metadata (rest)"
+     ],
+     "bytes_added": "suite_id_bytes, 1 under the suites draft's core"
+    },
+    "address": [
+     {
+      "form": "meta",
+      "now": [
+       "spending_pk (33)",
+       "kem_pk (1217)"
+      ],
+      "with_agility": [
+       "spending_pk (33)",
+       "suites (list: count(1), then id(1), u16be(len) and the key per suite)"
+      ],
+      "bytes_added_for_one_suite": 4,
+      "bytes_per_further_suite": "3 and the suite's listed key"
+     }
+    ],
+    "kem_pk_bytes": 1217,
+    "also_needed": [
+     "a binding of the suite id into the secret (binding)",
+     "a rule for unknown suite ids (unknown_suite)",
+     "the sender's order and deny rules (order, deny)",
+     "max_active_suites and each suite's role",
+     "a new address version where a form's length is limited (step 6)"
+    ]
+   },
+   "erc-8441-1024": {
+    "kem": "ERC-8441 hybrid (secp256k1 ECDH + ML-KEM-1024)",
+    "kem_id": "0xb83282bc309520a802d3e235f5586329295c17ac0f6dd1ea86f448d3c5d4be6d",
+    "agility_checks": "not applicable: the profile has one KEM, so there is no suite id, suite list, order, deny, canary or pause rule to test",
+    "members_not_applicable": [
+     "suite_id_bytes",
+     "reserved_ids",
+     "experimental_ids",
+     "binding",
+     "unknown_suite",
+     "order",
+     "max_active_suites",
+     "deny",
+     "canary",
+     "pause",
+     "mandatory_suites",
+     "suites.id",
+     "suites.name",
+     "suites.kem",
+     "suites.role",
+     "suites.listed_component",
+     "suites.address_components"
+    ],
+    "checks_not_applicable": [
+     "s10.implemented_suites_within_max_active",
+     "s10.suites_in_use_within_max_active",
+     "s12.all_posters_deny",
+     "s12.claim_changes_nothing_else",
+     "s12.earlier_payment_found_and_marked_exposed",
+     "s12.one_of_two_posters_does_not_deny",
+     "s12.pay_switches_to_backup",
+     "s12.undo_restores_the_default",
+     "s12.untrusted_poster_ignored",
+     "s4.alias_not_found",
+     "s4.envelope_starts_with_the_suite_id",
+     "s4.genuine_found",
+     "s4.other_listed_suite_not_found",
+     "s4.reserved_suite_skipped",
+     "s4.truncated_skipped",
+     "s4.unknown_suite_listed_skipped",
+     "s4.unknown_suite_skipped",
+     "s5.relabeled_refused",
+     "s6.all_denied_none_chosen",
+     "s6.denied_suite_skipped",
+     "s6.describe_matches_address_listed",
+     "s6.describe_matches_address_reordered",
+     "s6.erc_sender_choice_vectors",
+     "s6.first_listed_chosen",
+     "s6.pay_follows_choice",
+     "s6.pay_refused_when_all_denied",
+     "s6.receiver_order_followed",
+     "s7.first_entry_accepted",
+     "s7.forged_entry_paused",
+     "s7.new_registrant_after_notice_paused",
+     "s7.paused_receiver_not_paid",
+     "s7.removal_paused",
+     "s7.resumed_payment_to_trusted_keys",
+     "s7.surviving_authorization_accepted",
+     "s7.trusted_entry_paid",
+     "s7.trusted_entry_resumes",
+     "s8.default_payment_uses_the_hybrid_default",
+     "s9.mandatory_suites_both_directions"
+    ],
+    "checks_that_still_apply": "step 11's checks of the KEM, and the descriptor checks of the profile and its KEM",
+    "envelope": {
+     "now": [
+      "epk (ct)",
+      "ct (ct)",
+      "view_tag (1)",
+      "token_metadata (rest)"
+     ],
+     "with_agility": [
+      "suite_id (suite_id_bytes)",
+      "epk (ct)",
+      "ct (ct)",
+      "view_tag (1)",
+      "token_metadata (rest)"
+     ],
+     "bytes_added": "suite_id_bytes, 1 under the suites draft's core"
+    },
+    "address": [
+     {
+      "form": "meta",
+      "now": [
+       "spending_pk (33)",
+       "kem_pk (1601)"
+      ],
+      "with_agility": [
+       "spending_pk (33)",
+       "suites (list: count(1), then id(1), u16be(len) and the key per suite)"
+      ],
+      "bytes_added_for_one_suite": 4,
+      "bytes_per_further_suite": "3 and the suite's listed key"
+     }
+    ],
+    "kem_pk_bytes": 1601,
+    "also_needed": [
+     "a binding of the suite id into the secret (binding)",
+     "a rule for unknown suite ids (unknown_suite)",
+     "the sender's order and deny rules (order, deny)",
+     "max_active_suites and each suite's role",
+     "a new address version where a form's length is limited (step 6)"
+    ]
+   },
+   "erc-8441-blob": {
+    "kem": "ERC-8441 hybrid (secp256k1 ECDH + ML-KEM-1024)",
+    "kem_id": "0xb83282bc309520a802d3e235f5586329295c17ac0f6dd1ea86f448d3c5d4be6d",
+    "agility_checks": "not applicable: the profile has one KEM, so there is no suite id, suite list, order, deny, canary or pause rule to test",
+    "members_not_applicable": [
+     "suite_id_bytes",
+     "reserved_ids",
+     "experimental_ids",
+     "binding",
+     "unknown_suite",
+     "order",
+     "max_active_suites",
+     "deny",
+     "canary",
+     "pause",
+     "mandatory_suites",
+     "suites.id",
+     "suites.name",
+     "suites.kem",
+     "suites.role",
+     "suites.listed_component",
+     "suites.address_components"
+    ],
+    "checks_not_applicable": [
+     "s10.implemented_suites_within_max_active",
+     "s10.suites_in_use_within_max_active",
+     "s12.all_posters_deny",
+     "s12.claim_changes_nothing_else",
+     "s12.earlier_payment_found_and_marked_exposed",
+     "s12.one_of_two_posters_does_not_deny",
+     "s12.pay_switches_to_backup",
+     "s12.undo_restores_the_default",
+     "s12.untrusted_poster_ignored",
+     "s4.alias_not_found",
+     "s4.envelope_starts_with_the_suite_id",
+     "s4.genuine_found",
+     "s4.other_listed_suite_not_found",
+     "s4.reserved_suite_skipped",
+     "s4.truncated_skipped",
+     "s4.unknown_suite_listed_skipped",
+     "s4.unknown_suite_skipped",
+     "s5.relabeled_refused",
+     "s6.all_denied_none_chosen",
+     "s6.denied_suite_skipped",
+     "s6.describe_matches_address_listed",
+     "s6.describe_matches_address_reordered",
+     "s6.erc_sender_choice_vectors",
+     "s6.first_listed_chosen",
+     "s6.pay_follows_choice",
+     "s6.pay_refused_when_all_denied",
+     "s6.receiver_order_followed",
+     "s7.first_entry_accepted",
+     "s7.forged_entry_paused",
+     "s7.new_registrant_after_notice_paused",
+     "s7.paused_receiver_not_paid",
+     "s7.removal_paused",
+     "s7.resumed_payment_to_trusted_keys",
+     "s7.surviving_authorization_accepted",
+     "s7.trusted_entry_paid",
+     "s7.trusted_entry_resumes",
+     "s8.default_payment_uses_the_hybrid_default",
+     "s9.mandatory_suites_both_directions"
+    ],
+    "checks_that_still_apply": "step 11's checks of the KEM, and the descriptor checks of the profile and its KEM",
+    "envelope": {
+     "now": [
+      "epk (ct)",
+      "blob_ref (34)",
+      "ct (ct)",
+      "view_tag (1)",
+      "token_metadata (rest)"
+     ],
+     "with_agility": [
+      "suite_id (suite_id_bytes)",
+      "epk (ct)",
+      "blob_ref (34)",
+      "ct (ct)",
+      "view_tag (1)",
+      "token_metadata (rest)"
+     ],
+     "bytes_added": "suite_id_bytes, 1 under the suites draft's core"
+    },
+    "address": [
+     {
+      "form": "meta",
+      "now": [
+       "spending_pk (33)",
+       "kem_pk (1601)"
+      ],
+      "with_agility": [
+       "spending_pk (33)",
+       "suites (list: count(1), then id(1), u16be(len) and the key per suite)"
+      ],
+      "bytes_added_for_one_suite": 4,
+      "bytes_per_further_suite": "3 and the suite's listed key"
+     }
+    ],
+    "kem_pk_bytes": 1601,
+    "also_needed": [
+     "a binding of the suite id into the secret (binding)",
+     "a rule for unknown suite ids (unknown_suite)",
+     "the sender's order and deny rules (order, deny)",
+     "max_active_suites and each suite's role",
+     "a new address version where a form's length is limited (step 6)"
+    ]
+   },
+   "railgun-v1": {
+    "kem": "Railgun ECDH",
+    "kem_id": "0x89c614643e1baafba0419591f6f7b6ee79b4d35d3d9d5ff9e33f0c987eb19aa0",
+    "agility_checks": "not applicable: the profile has one KEM, so there is no suite id, suite list, order, deny, canary or pause rule to test",
+    "members_not_applicable": [
+     "suite_id_bytes",
+     "reserved_ids",
+     "experimental_ids",
+     "binding",
+     "unknown_suite",
+     "order",
+     "max_active_suites",
+     "deny",
+     "canary",
+     "pause",
+     "mandatory_suites",
+     "suites.id",
+     "suites.name",
+     "suites.kem",
+     "suites.role",
+     "suites.listed_component",
+     "suites.address_components"
+    ],
+    "checks_not_applicable": [
+     "s10.implemented_suites_within_max_active",
+     "s10.suites_in_use_within_max_active",
+     "s12.all_posters_deny",
+     "s12.claim_changes_nothing_else",
+     "s12.earlier_payment_found_and_marked_exposed",
+     "s12.one_of_two_posters_does_not_deny",
+     "s12.pay_switches_to_backup",
+     "s12.undo_restores_the_default",
+     "s12.untrusted_poster_ignored",
+     "s4.alias_not_found",
+     "s4.envelope_starts_with_the_suite_id",
+     "s4.genuine_found",
+     "s4.other_listed_suite_not_found",
+     "s4.reserved_suite_skipped",
+     "s4.truncated_skipped",
+     "s4.unknown_suite_listed_skipped",
+     "s4.unknown_suite_skipped",
+     "s5.relabeled_refused",
+     "s6.all_denied_none_chosen",
+     "s6.denied_suite_skipped",
+     "s6.describe_matches_address_listed",
+     "s6.describe_matches_address_reordered",
+     "s6.erc_sender_choice_vectors",
+     "s6.first_listed_chosen",
+     "s6.pay_follows_choice",
+     "s6.pay_refused_when_all_denied",
+     "s6.receiver_order_followed",
+     "s7.first_entry_accepted",
+     "s7.forged_entry_paused",
+     "s7.new_registrant_after_notice_paused",
+     "s7.paused_receiver_not_paid",
+     "s7.removal_paused",
+     "s7.resumed_payment_to_trusted_keys",
+     "s7.surviving_authorization_accepted",
+     "s7.trusted_entry_paid",
+     "s7.trusted_entry_resumes",
+     "s8.default_payment_uses_the_hybrid_default",
+     "s9.mandatory_suites_both_directions"
+    ],
+    "checks_that_still_apply": "step 11's checks of the KEM, and the descriptor checks of the profile and its KEM",
+    "envelope": {
+     "now": [
+      "kem_ct (ct)",
+      "sealed_note (rest)"
+     ],
+     "with_agility": [
+      "suite_id (suite_id_bytes)",
+      "kem_ct (ct)",
+      "sealed_note (rest)"
+     ],
+     "bytes_added": "suite_id_bytes, 1 under the suites draft's core"
+    },
+    "address": [
+     {
+      "form": "address-v1",
+      "now": [
+       "version (0x01)",
+       "master_pk (32)",
+       "network_id (8)",
+       "kem_pk (32)"
+      ],
+      "with_agility": [
+       "version (a new value)",
+       "master_pk (32)",
+       "network_id (8)",
+       "suites (list: count(1), then id(1), u16be(len) and the key per suite)"
+      ],
+      "bytes_added_for_one_suite": 4,
+      "bytes_per_further_suite": "3 and the suite's listed key"
+     }
+    ],
+    "kem_pk_bytes": 32,
+    "also_needed": [
+     "a binding of the suite id into the secret (binding)",
+     "a rule for unknown suite ids (unknown_suite)",
+     "the sender's order and deny rules (order, deny)",
+     "max_active_suites and each suite's role",
+     "a new address version where a form's length is limited (step 6)"
+    ]
+   }
+  },
+  "channel_profiles": {
+   "schemeid5-channel": {
+    "agility_checks": "not applicable: the profile delivers on a pairwise channel, with no KEM per payment",
+    "key_source": {
+     "profiles": {
+      "0x1a836dcdae46fb45dfbfc1616400fa4f11d97671b155051168634d71a5cf46e1": "erc-8441-1024",
+      "0x2c7c4cba2190e4018f7c899d20d8ffa0414bf4544b02d36222266f7366950520": "erc-8441-blob"
+     }
+    }
+   },
+   "wallet-scenario8": {
+    "agility_checks": "not applicable: the profile delivers on a pairwise channel, with no KEM per payment",
+    "key_source": {
+     "text": "a 32-byte seed k_AB that the sender and the receiver share once, before the first payment, with the receiver's secp256k1 spending public key; how they share it is outside this profile"
+    }
+   }
+  }
+ },
+ "mutation": {
+  "what": "each mutant (mutants.py) is a proxy around the adapter that breaks one member of the agility part; the kit runs its checks against it, without ACVP's vectors. caught: a check mapped to the member fails. only_its_member: every check that fails, and passed without the mutant, is mapped to the member.",
+  "mutants": {
+   "ignore_order": {
+    "member": "order",
+    "does": "The sender pays its own preference (the profile's order) among the listed suites it has not denied: the suites the receiver lists before it are added to the deny list."
+   },
+   "accept_unknown": {
+    "member": "unknown_suite",
+    "does": "An envelope under a suite id the adapter does not know is scanned as the default's, and a sender takes an unknown suite listed first."
+   },
+   "drop_binding": {
+    "member": "binding",
+    "does": "The suite id is not bound: an envelope under the alias id is read under the suite whose keys the alias holds."
+   },
+   "pay_denied": {
+    "member": "deny",
+    "does": "The sender's deny list is dropped, so it pays a suite it has denied."
+   },
+   "ignore_canary": {
+    "member": "canary",
+    "does": "Canary claims are dropped."
+   },
+   "ignore_pause": {
+    "member": "pause",
+    "does": "The notice that ECDSA is broken is dropped."
+   },
+   "too_many_suites": {
+    "member": "max_active_suites",
+    "does": "The adapter implements one more suite, with an id outside the profile, and a receiver asked for it lists it last (with a key of the default's length)."
+   },
+   "suite_id_moved": {
+    "member": "suite_id_bytes",
+    "does": "The envelope carries its suite id after the ciphertext and the rest: the adapter's envelopes are rotated on the way out (pay, pay_registrant) and back on the way in (scan, submit)."
+   },
+   "accept_reserved": {
+    "member": "reserved_ids",
+    "does": "An envelope under a reserved suite id is scanned as the default's."
+   },
+   "drop_mandatory": {
+    "member": "mandatory_suites",
+    "does": "The adapter does not offer the profile's last mandatory suite in its hello, and refuses to pay a receiver that lists only that suite."
+   }
+  },
+  "runs": [
+   {
+    "adapter": "wallet",
+    "mutant": "ignore_order",
+    "member": "order",
+    "failed": [
+     "s6.receiver_order_followed"
+    ],
+    "caught": true,
+    "only_its_member": true,
+    "unrelated_failures": [],
+    "checks_run": 69,
+    "gaps": 0,
+    "seconds": 10.4
+   },
+   {
+    "adapter": "wallet",
+    "mutant": "accept_unknown",
+    "member": "unknown_suite",
+    "failed": [
+     "s4.reserved_suite_skipped",
+     "s4.unknown_suite_listed_skipped",
+     "s4.unknown_suite_skipped",
+     "s6.erc_sender_choice_vectors"
+    ],
+    "caught": true,
+    "only_its_member": true,
+    "unrelated_failures": [],
+    "checks_run": 69,
+    "gaps": 0,
+    "seconds": 9.9
+   },
+   {
+    "adapter": "wallet",
+    "mutant": "drop_binding",
+    "member": "binding",
+    "failed": [
+     "s4.alias_not_found"
+    ],
+    "caught": true,
+    "only_its_member": true,
+    "unrelated_failures": [],
+    "checks_run": 69,
+    "gaps": 0,
+    "seconds": 9.9
+   },
+   {
+    "adapter": "wallet",
+    "mutant": "pay_denied",
+    "member": "deny",
+    "failed": [
+     "s6.all_denied_none_chosen",
+     "s6.denied_suite_skipped",
+     "s6.erc_sender_choice_vectors",
+     "s6.pay_follows_choice",
+     "s6.pay_refused_when_all_denied"
+    ],
+    "caught": true,
+    "only_its_member": true,
+    "unrelated_failures": [],
+    "checks_run": 69,
+    "gaps": 0,
+    "seconds": 9.8
+   },
+   {
+    "adapter": "wallet",
+    "mutant": "ignore_canary",
+    "member": "canary",
+    "failed": [
+     "s12.all_posters_deny",
+     "s12.earlier_payment_found_and_marked_exposed",
+     "s12.pay_switches_to_backup"
+    ],
+    "caught": true,
+    "only_its_member": true,
+    "unrelated_failures": [],
+    "checks_run": 69,
+    "gaps": 0,
+    "seconds": 9.9
+   },
+   {
+    "adapter": "wallet",
+    "mutant": "ignore_pause",
+    "member": "pause",
+    "failed": [
+     "s7.forged_entry_paused",
+     "s7.new_registrant_after_notice_paused",
+     "s7.paused_receiver_not_paid",
+     "s7.removal_paused",
+     "s7.trusted_entry_resumes"
+    ],
+    "caught": true,
+    "only_its_member": true,
+    "unrelated_failures": [],
+    "checks_run": 69,
+    "gaps": 0,
+    "seconds": 10.0
+   },
+   {
+    "adapter": "wallet",
+    "mutant": "too_many_suites",
+    "member": "max_active_suites",
+    "failed": [
+     "s10.implemented_suites_within_max_active"
+    ],
+    "caught": true,
+    "only_its_member": true,
+    "unrelated_failures": [],
+    "checks_run": 69,
+    "gaps": 0,
+    "seconds": 9.9
+   },
+   {
+    "adapter": "wallet",
+    "mutant": "suite_id_moved",
+    "member": "suite_id_bytes",
+    "failed": [
+     "s4.envelope_starts_with_the_suite_id"
+    ],
+    "caught": true,
+    "only_its_member": true,
+    "unrelated_failures": [],
+    "checks_run": 69,
+    "gaps": 0,
+    "seconds": 9.8
+   },
+   {
+    "adapter": "wallet",
+    "mutant": "accept_reserved",
+    "member": "reserved_ids",
+    "failed": [
+     "s4.reserved_suite_skipped"
+    ],
+    "caught": true,
+    "only_its_member": true,
+    "unrelated_failures": [],
+    "checks_run": 69,
+    "gaps": 0,
+    "seconds": 9.9
+   },
+   {
+    "adapter": "wallet",
+    "mutant": "drop_mandatory",
+    "member": "mandatory_suites",
+    "failed": [
+     "s9.mandatory_suites_both_directions"
+    ],
+    "caught": true,
+    "only_its_member": true,
+    "unrelated_failures": [],
+    "checks_run": 69,
+    "gaps": 0,
+    "seconds": 9.9
+   },
+   {
+    "adapter": "railgun",
+    "mutant": "ignore_order",
+    "member": "order",
+    "failed": [
+     "s6.receiver_order_followed"
+    ],
+    "caught": true,
+    "only_its_member": true,
+    "unrelated_failures": [],
+    "checks_run": 43,
+    "gaps": 4,
+    "seconds": 94.2
+   },
+   {
+    "adapter": "railgun",
+    "mutant": "accept_unknown",
+    "member": "unknown_suite",
+    "failed": [
+     "s4.reserved_suite_skipped",
+     "s4.unknown_suite_listed_skipped",
+     "s4.unknown_suite_skipped"
+    ],
+    "caught": true,
+    "only_its_member": true,
+    "unrelated_failures": [],
+    "checks_run": 43,
+    "gaps": 4,
+    "seconds": 98.4
+   },
+   {
+    "adapter": "railgun",
+    "mutant": "drop_binding",
+    "member": "binding",
+    "failed": [
+     "s4.alias_not_found"
+    ],
+    "caught": true,
+    "only_its_member": true,
+    "unrelated_failures": [],
+    "checks_run": 43,
+    "gaps": 4,
+    "seconds": 96.1
+   },
+   {
+    "adapter": "railgun",
+    "mutant": "pay_denied",
+    "member": "deny",
+    "failed": [
+     "s6.all_denied_none_chosen",
+     "s6.denied_suite_skipped",
+     "s6.pay_follows_choice",
+     "s6.pay_refused_when_all_denied"
+    ],
+    "caught": true,
+    "only_its_member": true,
+    "unrelated_failures": [],
+    "checks_run": 43,
+    "gaps": 4,
+    "seconds": 108.5
+   },
+   {
+    "adapter": "railgun",
+    "mutant": "ignore_canary",
+    "member": "canary",
+    "not_applicable": "the profile has no canary"
+   },
+   {
+    "adapter": "railgun",
+    "mutant": "ignore_pause",
+    "member": "pause",
+    "not_applicable": "the profile has no pause"
+   },
+   {
+    "adapter": "railgun",
+    "mutant": "too_many_suites",
+    "member": "max_active_suites",
+    "failed": [
+     "s10.implemented_suites_within_max_active"
+    ],
+    "caught": true,
+    "only_its_member": true,
+    "unrelated_failures": [],
+    "checks_run": 43,
+    "gaps": 4,
+    "seconds": 97.0
+   },
+   {
+    "adapter": "railgun",
+    "mutant": "suite_id_moved",
+    "member": "suite_id_bytes",
+    "failed": [
+     "s4.envelope_starts_with_the_suite_id"
+    ],
+    "caught": true,
+    "only_its_member": true,
+    "unrelated_failures": [],
+    "checks_run": 43,
+    "gaps": 4,
+    "seconds": 94.6
+   },
+   {
+    "adapter": "railgun",
+    "mutant": "accept_reserved",
+    "member": "reserved_ids",
+    "failed": [
+     "s4.reserved_suite_skipped"
+    ],
+    "caught": true,
+    "only_its_member": true,
+    "unrelated_failures": [],
+    "checks_run": 43,
+    "gaps": 4,
+    "seconds": 96.4
+   },
+   {
+    "adapter": "railgun",
+    "mutant": "drop_mandatory",
+    "member": "mandatory_suites",
+    "failed": [
+     "s9.mandatory_suites_both_directions"
+    ],
+    "caught": true,
+    "only_its_member": true,
+    "unrelated_failures": [],
+    "checks_run": 43,
+    "gaps": 4,
+    "seconds": 87.3
+   }
+  ]
+ },
+ "lean_claims": {
+  "records": {
+   "spec/vcvio": "bench/results/2026-12-23-lean-spec-check.json",
+   "spec/lean": "bench/results/2026-12-23-lean-spec-check.json",
+   "spec/kem": "bench/results/2026-12-23-kem-ct-families.json"
+  },
+  "claims": [
+   {
+    "kem": "ERC-8441 hybrid (secp256k1 ECDH + ML-KEM-1024)",
+    "descriptor": "checklist/descriptors/kems/erc-8441-hybrid-1024.json",
+    "property": "IND-CCA",
+    "status": "cited",
+    "declarations": [],
+    "ok": true,
+    "why": null
+   },
+   {
+    "kem": "ERC-8441 hybrid (secp256k1 ECDH + ML-KEM-1024)",
+    "descriptor": "checklist/descriptors/kems/erc-8441-hybrid-1024.json",
+    "property": "ANO-CCA",
+    "status": "open",
+    "declarations": [],
+    "ok": true,
+    "why": null
+   },
+   {
+    "kem": "ERC-8441 hybrid (secp256k1 ECDH + ML-KEM-768)",
+    "descriptor": "checklist/descriptors/kems/erc-8441-hybrid-768.json",
+    "property": "IND-CCA",
+    "status": "cited",
+    "declarations": [],
+    "ok": true,
+    "why": null
+   },
+   {
+    "kem": "ERC-8441 hybrid (secp256k1 ECDH + ML-KEM-768)",
+    "descriptor": "checklist/descriptors/kems/erc-8441-hybrid-768.json",
+    "property": "ANO-CCA",
+    "status": "open",
+    "declarations": [],
+    "ok": true,
+    "why": null
+   },
+   {
+    "kem": "FrodoKEM-640-AES (salted)",
+    "descriptor": "checklist/descriptors/kems/frodokem-640-aes-salted.json",
+    "property": "IND-CCA",
+    "status": "proved-here",
+    "declarations": [
+     {
+      "path": "spec/vcvio/Privacy/FrodoLWE.lean",
+      "declaration": "PQSAP.FrodoPKE.saltedFrodo_indcca",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     },
+     {
+      "path": "spec/vcvio/Privacy/FrodoLWE.lean",
+      "declaration": "PQSAP.FrodoPKE.cpa_le_lwe",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     },
+     {
+      "path": "spec/vcvio/Privacy/FrodoPKE.lean",
+      "declaration": "PQSAP.FrodoPKE.enc_spread",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     },
+     {
+      "path": "spec/vcvio/Privacy/SaltedFOCCA.lean",
+      "declaration": "PQSAP.SaltedFO.saltedFO_indcca",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     }
+    ],
+    "ok": true,
+    "why": null
+   },
+   {
+    "kem": "FrodoKEM-640-AES (salted)",
+    "descriptor": "checklist/descriptors/kems/frodokem-640-aes-salted.json",
+    "property": "ANO-CCA",
+    "status": "proved-here",
+    "declarations": [
+     {
+      "path": "spec/vcvio/Privacy/FrodoLWE.lean",
+      "declaration": "PQSAP.FrodoPKE.saltedFrodo_ano",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     },
+     {
+      "path": "spec/vcvio/Privacy/FrodoLWE.lean",
+      "declaration": "PQSAP.FrodoPKE.prct_le_lwe",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     },
+     {
+      "path": "spec/vcvio/Privacy/SaltedFOANO.lean",
+      "declaration": "PQSAP.SaltedFO.saltedFO_ano_bound",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     }
+    ],
+    "ok": true,
+    "why": null
+   },
+   {
+    "kem": "ML-KEM-1024",
+    "descriptor": "checklist/descriptors/kems/ml-kem-1024.json",
+    "property": "IND-CCA",
+    "status": "cited",
+    "declarations": [
+     {
+      "path": "spec/vcvio/Privacy/SpecSuites.lean",
+      "declaration": "PQSAP.SpecSuites.mlkem1024SpecSuite",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     }
+    ],
+    "ok": true,
+    "why": null
+   },
+   {
+    "kem": "ML-KEM-1024",
+    "descriptor": "checklist/descriptors/kems/ml-kem-1024.json",
+    "property": "ANO-CCA",
+    "status": "cited",
+    "declarations": [
+     {
+      "path": "spec/vcvio/Privacy/SpecSuites.lean",
+      "declaration": "PQSAP.SpecSuites.mlkem1024SpecSuite",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     }
+    ],
+    "ok": true,
+    "why": null
+   },
+   {
+    "kem": "ML-KEM-1024",
+    "descriptor": "checklist/descriptors/kems/ml-kem-1024.json",
+    "property": "correctness error",
+    "status": "cited",
+    "declarations": [
+     {
+      "path": "spec/vcvio/Privacy/SpecSuites.lean",
+      "declaration": "PQSAP.SpecSuites.mlkem_corrErr_le",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     },
+     {
+      "path": "spec/vcvio/Privacy/SpecSuites.lean",
+      "declaration": "PQSAP.SpecSuites.mlkem1024ProgSuite_corrBound",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     },
+     {
+      "path": "spec/vcvio/Privacy/LinkMLKEM.lean",
+      "declaration": "PQSAP.Link.mlkem_corr",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     }
+    ],
+    "ok": true,
+    "why": null
+   },
+   {
+    "kem": "ML-KEM-1024",
+    "descriptor": "checklist/descriptors/kems/ml-kem-1024.json",
+    "property": "program refines specification",
+    "status": "proved-here",
+    "declarations": [
+     {
+      "path": "spec/kem/KemImpl/Correct/Main.lean",
+      "declaration": "KemImpl.Correct.mlkem_refines",
+      "status": "recorded",
+      "axioms": [
+       "Classical.choice",
+       "Quot.sound",
+       "propext"
+      ],
+      "why": null
+     },
+     {
+      "path": "spec/kem/KemImpl/Correct/MLKEMChecks.lean",
+      "declaration": "KemImpl.Correct.mlkem_inputChecks",
+      "status": "recorded",
+      "axioms": [
+       "Classical.choice",
+       "Quot.sound",
+       "propext"
+      ],
+      "why": null
+     },
+     {
+      "path": "spec/vcvio/Privacy/LinkMLKEM.lean",
+      "declaration": "PQSAP.Link.mlkem_ind",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     },
+     {
+      "path": "spec/vcvio/Privacy/LinkMLKEM.lean",
+      "declaration": "PQSAP.Link.mlkem_ano",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     },
+     {
+      "path": "spec/vcvio/Privacy/SpecSuites.lean",
+      "declaration": "PQSAP.SpecSuites.mlkem1024ProgSuite",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     }
+    ],
+    "ok": true,
+    "why": null
+   },
+   {
+    "kem": "ML-KEM-768",
+    "descriptor": "checklist/descriptors/kems/ml-kem-768.json",
+    "property": "IND-CCA",
+    "status": "cited",
+    "declarations": [],
+    "ok": true,
+    "why": null
+   },
+   {
+    "kem": "ML-KEM-768",
+    "descriptor": "checklist/descriptors/kems/ml-kem-768.json",
+    "property": "ANO-CCA",
+    "status": "cited",
+    "declarations": [],
+    "ok": true,
+    "why": null
+   },
+   {
+    "kem": "ML-KEM-768",
+    "descriptor": "checklist/descriptors/kems/ml-kem-768.json",
+    "property": "correctness error",
+    "status": "cited",
+    "declarations": [
+     {
+      "path": "spec/vcvio/Privacy/SpecSuites.lean",
+      "declaration": "PQSAP.SpecSuites.mlkem_corrErr_le",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     },
+     {
+      "path": "spec/vcvio/Privacy/LinkMLKEM.lean",
+      "declaration": "PQSAP.Link.mlkem_corr",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     }
+    ],
+    "ok": true,
+    "why": null
+   },
+   {
+    "kem": "ML-KEM-768",
+    "descriptor": "checklist/descriptors/kems/ml-kem-768.json",
+    "property": "program refines specification",
+    "status": "proved-here",
+    "declarations": [
+     {
+      "path": "spec/kem/KemImpl/Correct/Main.lean",
+      "declaration": "KemImpl.Correct.mlkem_refines",
+      "status": "recorded",
+      "axioms": [
+       "Classical.choice",
+       "Quot.sound",
+       "propext"
+      ],
+      "why": null
+     },
+     {
+      "path": "spec/kem/KemImpl/Correct/MLKEMChecks.lean",
+      "declaration": "KemImpl.Correct.mlkem_inputChecks",
+      "status": "recorded",
+      "axioms": [
+       "Classical.choice",
+       "Quot.sound",
+       "propext"
+      ],
+      "why": null
+     },
+     {
+      "path": "spec/vcvio/Privacy/LinkMLKEM.lean",
+      "declaration": "PQSAP.Link.mlkem_ind",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     },
+     {
+      "path": "spec/vcvio/Privacy/LinkMLKEM.lean",
+      "declaration": "PQSAP.Link.mlkem_ano",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     }
+    ],
+    "ok": true,
+    "why": null
+   },
+   {
+    "kem": "Railgun ECDH + FrodoKEM-640",
+    "descriptor": "checklist/descriptors/kems/railgun-ecdh-frodokem-640.json",
+    "property": "IND-CCA",
+    "status": "open",
+    "declarations": [],
+    "ok": true,
+    "why": null
+   },
+   {
+    "kem": "Railgun ECDH + FrodoKEM-640",
+    "descriptor": "checklist/descriptors/kems/railgun-ecdh-frodokem-640.json",
+    "property": "ANO-CCA",
+    "status": "open",
+    "declarations": [],
+    "ok": true,
+    "why": null
+   },
+   {
+    "kem": "Railgun ECDH + ML-KEM-768",
+    "descriptor": "checklist/descriptors/kems/railgun-ecdh-ml-kem-768.json",
+    "property": "IND-CCA",
+    "status": "open",
+    "declarations": [],
+    "ok": true,
+    "why": null
+   },
+   {
+    "kem": "Railgun ECDH + ML-KEM-768",
+    "descriptor": "checklist/descriptors/kems/railgun-ecdh-ml-kem-768.json",
+    "property": "ANO-CCA",
+    "status": "open",
+    "declarations": [],
+    "ok": true,
+    "why": null
+   },
+   {
+    "kem": "secp256k1 ECDH",
+    "descriptor": "checklist/descriptors/kems/secp256k1-ecdh.json",
+    "property": "IND-CCA",
+    "status": "open",
+    "declarations": [],
+    "ok": true,
+    "why": null
+   },
+   {
+    "kem": "secp256k1 ECDH",
+    "descriptor": "checklist/descriptors/kems/secp256k1-ecdh.json",
+    "property": "ciphertext independent of the receiver's key",
+    "status": "cited",
+    "declarations": [],
+    "ok": true,
+    "why": null
+   },
+   {
+    "kem": "X-Wing",
+    "descriptor": "checklist/descriptors/kems/x-wing.json",
+    "property": "IND-CCA",
+    "status": "proved-here",
+    "declarations": [
+     {
+      "path": "spec/vcvio/Privacy/XWingSuite.lean",
+      "declaration": "PQSAP.xwingSuite",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     },
+     {
+      "path": "spec/vcvio/Privacy/XWingSuite.lean",
+      "declaration": "PQSAP.xwingSuite_ind_bound",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     },
+     {
+      "path": "spec/vcvio/Privacy/XWingROM.lean",
+      "declaration": "PQSAP.XWingROM.xwing_indcca_of_x25519_bound",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     },
+     {
+      "path": "spec/vcvio/Privacy/XWingMLKEM.lean",
+      "declaration": "PQSAP.XWingROM.xwing_indcca_of_mlkem_bound",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     },
+     {
+      "path": "spec/vcvio/Privacy/SpecSuites.lean",
+      "declaration": "PQSAP.SpecSuites.xwingSpecSuite",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     },
+     {
+      "path": "spec/vcvio/Privacy/SpecSuites.lean",
+      "declaration": "PQSAP.SpecSuites.xwingProg_indcca",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     },
+     {
+      "path": "spec/vcvio/Privacy/LinkXWing.lean",
+      "declaration": "PQSAP.Link.xwing_ind",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     }
+    ],
+    "ok": true,
+    "why": null
+   },
+   {
+    "kem": "X-Wing",
+    "descriptor": "checklist/descriptors/kems/x-wing.json",
+    "property": "ANO-CCA",
+    "status": "proved-here",
+    "declarations": [
+     {
+      "path": "spec/vcvio/Privacy/XWingANO.lean",
+      "declaration": "PQSAP.XWingROM.xwing_anocca",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     },
+     {
+      "path": "spec/vcvio/Privacy/OpenAno.lean",
+      "declaration": "PQSAP.OpenAno.xwingSuite_ano_bound",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     },
+     {
+      "path": "spec/vcvio/Privacy/XWingPCA.lean",
+      "declaration": "PQSAP.XWingROM.xwing_anocca_pca",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     },
+     {
+      "path": "spec/vcvio/Privacy/MLKEMCollision.lean",
+      "declaration": "PQSAP.MLKEMColl.xwing_anocca_mlkem",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     },
+     {
+      "path": "spec/vcvio/Privacy/SpecSuites.lean",
+      "declaration": "PQSAP.SpecSuites.xwingSpecSuite",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     },
+     {
+      "path": "spec/vcvio/Privacy/SpecSuites.lean",
+      "declaration": "PQSAP.SpecSuites.xwingProg_anocca",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     },
+     {
+      "path": "spec/vcvio/Privacy/LinkXWing.lean",
+      "declaration": "PQSAP.Link.xwing_ano",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     }
+    ],
+    "ok": true,
+    "why": null
+   },
+   {
+    "kem": "X-Wing",
+    "descriptor": "checklist/descriptors/kems/x-wing.json",
+    "property": "correctness error",
+    "status": "proved-here",
+    "declarations": [
+     {
+      "path": "spec/vcvio/Privacy/XWing.lean",
+      "declaration": "PQSAP.hybridFn_correct",
+      "status": "recorded",
+      "axioms": [
+       "propext"
+      ],
+      "why": null
+     },
+     {
+      "path": "spec/vcvio/Privacy/SuiteErr.lean",
+      "declaration": "PQSAP.corrErr_hybridFn_le",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     },
+     {
+      "path": "spec/vcvio/Privacy/SpecSuites.lean",
+      "declaration": "PQSAP.SpecSuites.xwingSpecSuite_corrBound",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     },
+     {
+      "path": "spec/vcvio/Privacy/LinkXWing.lean",
+      "declaration": "PQSAP.Link.xwing_corr",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     }
+    ],
+    "ok": true,
+    "why": null
+   },
+   {
+    "kem": "X-Wing",
+    "descriptor": "checklist/descriptors/kems/x-wing.json",
+    "property": "program refines specification",
+    "status": "proved-here",
+    "declarations": [
+     {
+      "path": "spec/kem/KemImpl/Correct/Main.lean",
+      "declaration": "KemImpl.Correct.xwing_refines",
+      "status": "recorded",
+      "axioms": [
+       "Classical.choice",
+       "Quot.sound",
+       "propext"
+      ],
+      "why": null
+     },
+     {
+      "path": "spec/vcvio/Privacy/LinkXWing.lean",
+      "declaration": "PQSAP.Link.xwing_keyGen_eq_hybrid",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     },
+     {
+      "path": "spec/vcvio/Privacy/LinkXWing.lean",
+      "declaration": "PQSAP.Link.xwing_encaps_eq_hybrid",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     },
+     {
+      "path": "spec/vcvio/Privacy/LinkXWing.lean",
+      "declaration": "PQSAP.Link.xwing_decaps_eq_hybrid",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     }
+    ],
+    "ok": true,
+    "why": null
+   },
+   {
+    "kem": "X25519",
+    "descriptor": "checklist/descriptors/kems/x25519.json",
+    "property": "IND-CCA",
+    "status": "assumed",
+    "declarations": [],
+    "ok": true,
+    "why": null
+   },
+   {
+    "kem": "X25519",
+    "descriptor": "checklist/descriptors/kems/x25519.json",
+    "property": "ciphertext independent of the receiver's key",
+    "status": "proved-here",
+    "declarations": [
+     {
+      "path": "spec/vcvio/Privacy/SpecSuites.lean",
+      "declaration": "PQSAP.SpecSuites.x25519KEM_ctIndep",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Quot.sound"
+      ],
+      "why": null
+     },
+     {
+      "path": "spec/vcvio/Privacy/XWing.lean",
+      "declaration": "PQSAP.dhKEM_ciphertext_indep",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     },
+     {
+      "path": "spec/vcvio/Privacy/XWing.lean",
+      "declaration": "PQSAP.dhKEM_ano_experiment_ciphertextOnly",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     }
+    ],
+    "ok": true,
+    "why": null
+   },
+   {
+    "kem": "X25519",
+    "descriptor": "checklist/descriptors/kems/x25519.json",
+    "property": "correctness error",
+    "status": "assumed",
+    "declarations": [
+     {
+      "path": "spec/vcvio/Privacy/SpecSuites.lean",
+      "declaration": "PQSAP.SpecSuites.x25519KEM_corrErr_eq_zero",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     },
+     {
+      "path": "spec/vcvio/Privacy/XWing.lean",
+      "declaration": "PQSAP.dhKEM_correct",
+      "status": "recorded",
+      "axioms": [],
+      "why": null
+     }
+    ],
+    "ok": true,
+    "why": null
+   },
+   {
+    "profile": "schemeid5-channel",
+    "descriptor": "checklist/descriptors/profiles/schemeid5-channel.json",
+    "property": "SAP receiver unlinkability",
+    "status": "proved-here",
+    "declarations": [
+     {
+      "path": "spec/vcvio/Privacy/UnlinkabilityChannel.lean",
+      "declaration": "PQSAP.UnlinkChannel.chan_unlinkability",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     },
+     {
+      "path": "spec/vcvio/Privacy/UnlinkabilityChannel.lean",
+      "declaration": "PQSAP.UnlinkChannel.chan_unlinkability_le",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     },
+     {
+      "path": "spec/vcvio/Privacy/UnlinkabilityChannel.lean",
+      "declaration": "PQSAP.UnlinkChannel.romPrf_le",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     },
+     {
+      "path": "spec/vcvio/Privacy/UnlinkabilityChannelOpen.lean",
+      "declaration": "PQSAP.UnlinkChannelOpen.open_chan_unlinkability",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     },
+     {
+      "path": "spec/vcvio/Privacy/UnlinkabilityChannelOpen.lean",
+      "declaration": "PQSAP.UnlinkChannelOpen.open_real_or_fresh",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     }
+    ],
+    "ok": true,
+    "why": null
+   },
+   {
+    "profile": "wallet",
+    "descriptor": "checklist/descriptors/profiles/wallet.json",
+    "property": "SAP receiver unlinkability",
+    "suites": [
+     "0x01"
+    ],
+    "status": "proved-here",
+    "declarations": [
+     {
+      "path": "spec/vcvio/Privacy/UnlinkabilityROM.lean",
+      "declaration": "PQSAP.UnlinkROM.xwingSuite_unlinkability",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     },
+     {
+      "path": "spec/vcvio/Privacy/UnlinkabilityMulti.lean",
+      "declaration": "PQSAP.UnlinkMulti.xwingSuite_multi_unlinkability",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     },
+     {
+      "path": "spec/vcvio/Privacy/UnlinkabilityScanROM.lean",
+      "declaration": "PQSAP.UnlinkScan.xwingSuite_scan_unlinkability",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     },
+     {
+      "path": "spec/vcvio/Privacy/UnlinkabilitySpec.lean",
+      "declaration": "PQSAP.SpecSuites.xwingSpecSuite_unlinkability",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     },
+     {
+      "path": "spec/vcvio/Privacy/UnlinkabilitySpec.lean",
+      "declaration": "PQSAP.SpecSuites.xwingSpecSuite_multi_unlinkability",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     },
+     {
+      "path": "spec/vcvio/Privacy/UnlinkabilitySpec.lean",
+      "declaration": "PQSAP.SpecSuites.xwingSpecSuite_scan_unlinkability",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     }
+    ],
+    "ok": true,
+    "why": null
+   },
+   {
+    "profile": "wallet",
+    "descriptor": "checklist/descriptors/profiles/wallet.json",
+    "property": "SAP receiver unlinkability",
+    "suites": [
+     "0x03"
+    ],
+    "status": "proved-here",
+    "declarations": [
+     {
+      "path": "spec/vcvio/Privacy/Unlinkability.lean",
+      "declaration": "PQSAP.unlinkabilityBound_ofCited",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     },
+     {
+      "path": "spec/vcvio/Privacy/UnlinkabilitySpec.lean",
+      "declaration": "PQSAP.SpecSuites.mlkem1024SpecSuite_unlinkability",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     },
+     {
+      "path": "spec/vcvio/Privacy/UnlinkabilitySpec.lean",
+      "declaration": "PQSAP.SpecSuites.mlkem1024SpecSuite_multi_unlinkability",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     },
+     {
+      "path": "spec/vcvio/Privacy/UnlinkabilitySpec.lean",
+      "declaration": "PQSAP.SpecSuites.mlkem1024SpecSuite_scan_unlinkability",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     },
+     {
+      "path": "spec/vcvio/Privacy/UnlinkabilitySpec.lean",
+      "declaration": "PQSAP.SpecSuites.mlkem1024ProgSuite_unlinkability_spec",
+      "status": "recorded",
+      "axioms": [
+       "propext",
+       "Classical.choice",
+       "Quot.sound"
+      ],
+      "why": null
+     }
+    ],
+    "ok": true,
+    "why": null
+   }
+  ],
+  "claims_failed": [],
+  "declarations": 66,
+  "by_status": {
+   "recorded": 66
+  },
+  "not_in_the_record_yet": []
+ },
+ "seconds": 988.0
+}
