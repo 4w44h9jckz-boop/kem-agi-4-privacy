@@ -1,0 +1,149 @@
+{
+  "retrieved": "2026-12-23T10:35:44.990835+00:00",
+  "commit": "12df3134d41ea9232af39dff658cc613a14af0ee",
+  "command": "python3 spec/fips203x/record.py",
+  "what": "KemSpec.MLKEM proved equal to note 000014's FIPS 203 (anthropics/crypto-notes, MIT or CC0, fetched at a pinned commit and not copied): for ML-KEM-512, -768 and -1024 and every input of the right lengths, the note's KeyGen_internal, Encaps_internal and Decaps_internal return some of KemSpec's when every matrix entry finishes within nb SHAKE128 blocks, for any nb, and none if and only if no nb exists; built with Lean v4.36.0",
+  "versions": {
+    "lean": "leanprover/lean4:v4.36.0",
+    "crypto-notes": "a9d52cd52f439085d5bcb306a8c318cd258878e9",
+    "note_files": 41
+  },
+  "inputs_sha3_256": {
+    "spec/fips203x/Checks/Axioms.lean": "b3f89ea710df4ea2aec60999779801480557ff570a675d6b5d649abc4f679b08",
+    "spec/fips203x/Fips203x/Basic.lean": "9582322e6eaa85038197d5b4a7a0a4f1353a139605f05a1daf5950914c371656",
+    "spec/fips203x/Fips203x/Codec.lean": "6917960917cdcb57c60b59c2959370d410c9fcfca4698f7c3b1eeb48867147ac",
+    "spec/fips203x/Fips203x/Hash.lean": "d4bf49980576ed8ee4ff90cddcad40c7bf4822f21b2ebaff814ffc5134ab546b",
+    "spec/fips203x/Fips203x/Keccak.lean": "1c1576de1d3b2826f89b6db37c5ac1eb07f5843f476e90df311b44f2820034d0",
+    "spec/fips203x/Fips203x/Kpke.lean": "45cf73da37b2571c68ff94d4594704a9bb2373ba8a446f44c46436d287ddf0ea",
+    "spec/fips203x/Fips203x/MLKEM.lean": "96fb09cf69957c072c946aefd1116508d8d50bc36be5b75892b89a8e2b99d6e1",
+    "spec/fips203x/Fips203x/Ntt.lean": "6c3ef9f4fcc8a3ee6a7db2910ed33c5402405b5ace3d5bbd2fa0345244c0b0fd",
+    "spec/fips203x/Fips203x/Poly.lean": "f74d056657893818a9474cc1f5e3fbb77f18a11f6159eebcc18fbe5cab67d749",
+    "spec/fips203x/Fips203x/Sample.lean": "b8b98707d0a20666e837045e4d4b191f478a2d0f9723eb896d6b8445343be12b",
+    "spec/fips203x/Fips203x/Sponge.lean": "74f1dba3b6e3cc2ab202b976df8ee1d977362d9b94b1e045bd36564c231b7634",
+    "spec/fips203x/Fips203x.lean": "dffddf567a848665320141ced86fbf19d151affe1fa390ef956b77502d678682",
+    "spec/fips203x/crypto-notes.lock.json": "6abbeb91937f963cac95d00b567f44fad4a6ee75270ed81a6f2e5b95ae887c3a",
+    "spec/fips203x/fetch.py": "537b3c2ac1ce7b8e3ea895bb45545b2c2efdd8b1f8f6ffa2a59c27ef296005a9",
+    "spec/fips203x/lake-manifest.json": "8e6b5f5b995fb43199a697dabe25a0519164a950023ccd2179a204826da025a9",
+    "spec/fips203x/lakefile.toml": "25038fd8dea52999cd2278f41917a182e825ac6c3358d90b13545c3829c45b2b",
+    "spec/fips203x/lean-toolchain": "5ad17f6fb572fed6d6cccc9df644bffd7d3c34809731aba5419f3063b2ad0577",
+    "spec/fips203x/record.py": "58160a76838fdfa16f33343b89922601ce12b63eded41ce81f18627434d62045"
+  },
+  "pass": true,
+  "checks": [
+    {
+      "check": "fetch.py: the note's files match crypto-notes.lock.json",
+      "pass": true
+    },
+    {
+      "check": "lake build passes, Checks/Axioms.lean included",
+      "pass": true
+    },
+    {
+      "check": "no warning in Fips203x/ or Checks/ (those of the modules it builds from spec/kem and the note are counted, not checked)",
+      "pass": true
+    },
+    {
+      "check": "the 15 theorems Checks/Axioms.lean names exist and rest on Lean's three standard axioms at most",
+      "pass": true,
+      "detail": "{}"
+    }
+  ],
+  "fetch": {
+    "command": "python3 -I spec/fips203x/fetch.py",
+    "returncode": 0,
+    "seconds": 0.1,
+    "output": [
+      "ok: 41 files at a9d52cd52f43, match crypto-notes.lock.json"
+    ]
+  },
+  "build": {
+    "command": "lake build (in spec/fips203x)",
+    "returncode": 0,
+    "seconds": 0.6,
+    "jobs": 129,
+    "warnings_elsewhere": 1
+  },
+  "declarations_under_Fips203x": 588,
+  "axioms": {
+    "Fips203x.agrees_512": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Fips203x.agrees_768": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Fips203x.agrees_1024": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Fips203x.refuses_512": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Fips203x.refuses_768": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Fips203x.refuses_1024": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Fips203x.params_512": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Fips203x.params_768": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Fips203x.params_1024": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Fips203x.KeyGen_internal_eq_some": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Fips203x.Encaps_internal_eq_some": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Fips203x.Decaps_internal_eq_some": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Fips203x.KeyGen_internal_eq_none": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Fips203x.Encaps_internal_eq_none": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "Fips203x.Decaps_internal_eq_none": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "not_covered": [
+    "FIPS 203 itself: both readings are transcriptions, and where they differ the README lists it; neither is proved to be the document",
+    "the note's theorems/ package, which needs Mathlib and is not fetched",
+    "inputs outside the lengths of a parameter set"
+  ]
+}

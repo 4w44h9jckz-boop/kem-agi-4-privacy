@@ -1,0 +1,575 @@
+{
+  "retrieved": "2026-12-23T08:57:16.326899+00:00",
+  "commit": "e49eff11e27aaba8af547825bc035c41739d8c0d",
+  "command": "python3 spec/x86/native.py /dev/shm/kemagi-rec/x64out /tmp/claude-0/-home-user-kem-agi-4-privacy/58897219-6f24-5d93-b3da-d72f63eeeb22/scratchpad/vectors --rust",
+  "what": "the x86-64 code spec/x86 emits for ML-KEM-768, ML-KEM-1024 and X-Wing, linked with a start-up stub and run natively on liboqs 0.16.0's, NIST ACVP's and X-Wing draft-06's vectors; time per call, and the Rust crate's on the same machine",
+  "pass": true,
+  "checks": [
+    {
+      "check": "mlkem1024_decaps: every vector gives the expected outputs natively",
+      "pass": true,
+      "detail": "16 of 16"
+    },
+    {
+      "check": "mlkem1024_encaps: every vector gives the expected outputs natively",
+      "pass": true,
+      "detail": "28 of 28"
+    },
+    {
+      "check": "mlkem1024_keygen: every vector gives the expected outputs natively",
+      "pass": true,
+      "detail": "28 of 28"
+    },
+    {
+      "check": "mlkem768_decaps: every vector gives the expected outputs natively",
+      "pass": true,
+      "detail": "16 of 16"
+    },
+    {
+      "check": "mlkem768_encaps: every vector gives the expected outputs natively",
+      "pass": true,
+      "detail": "28 of 28"
+    },
+    {
+      "check": "mlkem768_keygen: every vector gives the expected outputs natively",
+      "pass": true,
+      "detail": "28 of 28"
+    },
+    {
+      "check": "xwing_decaps: every vector gives the expected outputs natively",
+      "pass": true,
+      "detail": "3 of 3"
+    },
+    {
+      "check": "xwing_encaps: every vector gives the expected outputs natively",
+      "pass": true,
+      "detail": "3 of 3"
+    },
+    {
+      "check": "xwing_keygen: every vector gives the expected outputs natively",
+      "pass": true,
+      "detail": "3 of 3"
+    },
+    {
+      "check": "every program emit-x64 ran under the interpreter ends natively with the interpreter's variables and arrays",
+      "pass": true,
+      "detail": "43 of 43"
+    },
+    {
+      "check": "a store past an array's capacity stops the process at ud2 (SIGILL)",
+      "pass": true,
+      "detail": "exit -4"
+    },
+    {
+      "check": "spec/kem/rust's speed example builds for this machine",
+      "pass": true
+    },
+    {
+      "check": "the speed example runs",
+      "pass": true
+    }
+  ],
+  "vectors_sha3_256": {
+    "acvp/encapDecap.internalProjection.json": "858ee96d0ae6ae320995ad776bd8f3f9bdaceaa84fbbc4558cdbe199460569f4",
+    "acvp/keyGen.internalProjection.json": "17590953e438c7c6c029b1469d76b92cdb30081a7d5deaed8d90e6bb828db387",
+    "out/ML-KEM-1024.json": "970f6c9b403ef556efd235d4f5c4052014483746290d5268e427a23dafaf3e55",
+    "out/ML-KEM-768.json": "3725bd8255b60ce572dc06a76d76aa6b25febccb40a6da966c62c4ec4a3a0399",
+    "xwing-draft06.json": "7b118aaa6d36ef3599665286ca8c49db5fe1c0c967349abeca19e78999bc5c48"
+  },
+  "code_sha3_256": {
+    "mlkem1024_decaps": "7a4f61450aff069c6aa7c52358302ca83614fcfc87c4f1687f1354b824c18e89",
+    "mlkem1024_encaps": "bc170fa9054684198229f1b396545c5e4e2e2d136619c522069962d79911bdac",
+    "mlkem1024_keygen": "1625bfc3529d8595ae895f0ba900ca4b9b1d9a9f3c2c8b11ec9969d87a351dfe",
+    "mlkem768_decaps": "2c4e479f01a58792bd91c0e68ef9a172d0cbb3d49311b7788ff37cbdb169431a",
+    "mlkem768_encaps": "350938b003bceb962afaccc60eceaa8c273f7f17f3faabc0de3843bb425ffb2a",
+    "mlkem768_keygen": "fb34decd196e6937dcf9703af972b69669452d87ae5f9a52d8713a37269bad4b",
+    "xwing_decaps": "f8d37bf613458d95f5adb5f9425ff4b6e0903c3d19a7eac628a21a147f9fa4ed",
+    "xwing_encaps": "42354c1632e7e257b63a5edccbfc0b63904213c4890b32a4ca7d077adf798edb",
+    "xwing_keygen": "2c10b11fefefd71a5417ff445a179ac2bddf03b428ed560748f5b12458cb98d6"
+  },
+  "stub_sha3_256": "41eddf002216139452eb28fafc40d6674d0674927775314e52aa538bfeaef896",
+  "versions": {
+    "llvm-mc": "Ubuntu LLVM version 18.1.3",
+    "ld.lld": "Ubuntu LLD 18.1.3 (compatible with GNU linkers)",
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)"
+  },
+  "machine": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "nproc": 4,
+    "load_before_timing": [
+      1.0732421875,
+      1.1005859375,
+      1.28662109375
+    ]
+  },
+  "vectors_per_program": {
+    "mlkem1024_decaps": 16,
+    "mlkem1024_encaps": 28,
+    "mlkem1024_keygen": 28,
+    "mlkem768_decaps": 16,
+    "mlkem768_encaps": 28,
+    "mlkem768_keygen": 28,
+    "xwing_decaps": 3,
+    "xwing_encaps": 3,
+    "xwing_keygen": 3
+  },
+  "programs_against_interpreter": {
+    "same": [
+      "bike_l1_decaps",
+      "bike_l1_encaps",
+      "bike_l1_keygen",
+      "csidh512_keygen",
+      "frodo640shake_decaps",
+      "frodo640shake_encaps",
+      "frodo640shake_keygen",
+      "hqc1_decaps",
+      "hqc1_encaps",
+      "hqc1_keygen",
+      "kopis768_decaps",
+      "kopis768_encaps",
+      "kopis768_keygen",
+      "mceliece348864_decaps",
+      "mceliece348864_encaps",
+      "mceliece348864_keygen",
+      "mlkem1024_decaps",
+      "mlkem1024_encaps",
+      "mlkem1024_keygen",
+      "mlkem768_decaps",
+      "mlkem768_encaps",
+      "mlkem768_keygen",
+      "neg_secret_branch",
+      "neg_secret_index",
+      "ntru_hps2048509_decaps",
+      "ntru_hps2048509_encaps",
+      "ntru_hps2048509_keygen",
+      "sha3_512_200",
+      "shake128_34_840",
+      "shake256_100_200",
+      "sntrup761_decaps",
+      "sntrup761_encaps",
+      "sntrup761_keygen",
+      "test_consts",
+      "test_deep11",
+      "test_far",
+      "test_flow",
+      "test_ops",
+      "test_zero",
+      "x25519",
+      "xwing_decaps",
+      "xwing_encaps",
+      "xwing_keygen"
+    ],
+    "different": {}
+  },
+  "us_per_call": {
+    "mlkem1024_decaps": 808.5,
+    "mlkem1024_encaps": 781.7,
+    "mlkem1024_keygen": 805.6,
+    "mlkem768_decaps": 576.9,
+    "mlkem768_encaps": 535.6,
+    "mlkem768_keygen": 499.7,
+    "xwing_decaps": 1416.0,
+    "xwing_encaps": 715.3,
+    "xwing_keygen": 610.2
+  },
+  "iterations": 100,
+  "repetitions": 5,
+  "rust_speed_us": {
+    "mlkem768 keygen, this crate": 143.5,
+    "mlkem768 keygen, libcrux": 27.4,
+    "mlkem768 encaps, this crate": 148.4,
+    "mlkem768 encaps, libcrux": 25.5,
+    "mlkem768 decaps, this crate": 168.5,
+    "mlkem768 decaps, libcrux": 26.4,
+    "mlkem1024 keygen, this crate": 238.3,
+    "mlkem1024 keygen, libcrux": 39.4,
+    "mlkem1024 encaps, this crate": 249.1,
+    "mlkem1024 encaps, libcrux": 33.8,
+    "mlkem1024 decaps, this crate": 272.9,
+    "mlkem1024 decaps, libcrux": 36.0,
+    "xwing keygen, this crate": 192.1,
+    "xwing keygen, libcrux": 69.1,
+    "xwing encaps, this crate": 246.4,
+    "xwing encaps, libcrux": 107.9,
+    "xwing decaps, this crate": 403.4,
+    "xwing decaps, libcrux": 137.3
+  },
+  "emitted_over_rust": {
+    "mlkem1024_decaps": 2.96,
+    "mlkem1024_encaps": 3.14,
+    "mlkem1024_keygen": 3.38,
+    "mlkem768_decaps": 3.42,
+    "mlkem768_encaps": 3.61,
+    "mlkem768_keygen": 3.48,
+    "xwing_decaps": 3.51,
+    "xwing_encaps": 2.9,
+    "xwing_keygen": 3.18
+  },
+  "worktree_dirty": false,
+  "commands": [
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/mlkem1024_decaps.s -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/mlkem1024_decaps.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/mlkem1024_decaps.o -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/mlkem1024_decaps",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/mlkem1024_encaps.s -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/mlkem1024_encaps.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/mlkem1024_encaps.o -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/mlkem1024_encaps",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/mlkem1024_keygen.s -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/mlkem1024_keygen.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/mlkem1024_keygen.o -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/mlkem1024_keygen",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/mlkem768_decaps.s -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/mlkem768_decaps.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/mlkem768_decaps.o -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/mlkem768_decaps",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/mlkem768_encaps.s -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/mlkem768_encaps.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/mlkem768_encaps.o -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/mlkem768_encaps",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/mlkem768_keygen.s -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/mlkem768_keygen.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/mlkem768_keygen.o -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/mlkem768_keygen",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/xwing_decaps.s -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/xwing_decaps.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/xwing_decaps.o -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/xwing_decaps",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/xwing_encaps.s -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/xwing_encaps.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/xwing_encaps.o -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/xwing_encaps",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/xwing_keygen.s -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/xwing_keygen.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/xwing_keygen.o -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/xwing_keygen",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/bike_l1_decaps.s -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/bike_l1_decaps.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/bike_l1_decaps.o -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/bike_l1_decaps",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/bike_l1_encaps.s -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/bike_l1_encaps.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/bike_l1_encaps.o -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/bike_l1_encaps",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/bike_l1_keygen.s -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/bike_l1_keygen.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/bike_l1_keygen.o -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/bike_l1_keygen",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/csidh512_keygen.s -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/csidh512_keygen.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/csidh512_keygen.o -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/csidh512_keygen",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/frodo640shake_decaps.s -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/frodo640shake_decaps.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/frodo640shake_decaps.o -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/frodo640shake_decaps",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/frodo640shake_encaps.s -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/frodo640shake_encaps.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/frodo640shake_encaps.o -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/frodo640shake_encaps",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/frodo640shake_keygen.s -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/frodo640shake_keygen.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/frodo640shake_keygen.o -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/frodo640shake_keygen",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/hqc1_decaps.s -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/hqc1_decaps.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/hqc1_decaps.o -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/hqc1_decaps",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/hqc1_encaps.s -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/hqc1_encaps.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/hqc1_encaps.o -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/hqc1_encaps",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/hqc1_keygen.s -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/hqc1_keygen.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/hqc1_keygen.o -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/hqc1_keygen",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/kopis768_decaps.s -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/kopis768_decaps.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/kopis768_decaps.o -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/kopis768_decaps",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/kopis768_encaps.s -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/kopis768_encaps.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/kopis768_encaps.o -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/kopis768_encaps",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/kopis768_keygen.s -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/kopis768_keygen.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/kopis768_keygen.o -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/kopis768_keygen",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/mceliece348864_decaps.s -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/mceliece348864_decaps.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/mceliece348864_decaps.o -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/mceliece348864_decaps",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/mceliece348864_encaps.s -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/mceliece348864_encaps.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/mceliece348864_encaps.o -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/mceliece348864_encaps",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/mceliece348864_keygen.s -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/mceliece348864_keygen.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/mceliece348864_keygen.o -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/mceliece348864_keygen",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/neg_secret_branch.s -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/neg_secret_branch.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/neg_secret_branch.o -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/neg_secret_branch",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/neg_secret_index.s -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/neg_secret_index.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/neg_secret_index.o -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/neg_secret_index",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/ntru_hps2048509_decaps.s -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/ntru_hps2048509_decaps.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/ntru_hps2048509_decaps.o -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/ntru_hps2048509_decaps",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/ntru_hps2048509_encaps.s -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/ntru_hps2048509_encaps.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/ntru_hps2048509_encaps.o -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/ntru_hps2048509_encaps",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/ntru_hps2048509_keygen.s -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/ntru_hps2048509_keygen.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/ntru_hps2048509_keygen.o -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/ntru_hps2048509_keygen",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/sha3_512_200.s -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/sha3_512_200.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/sha3_512_200.o -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/sha3_512_200",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/shake128_34_840.s -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/shake128_34_840.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/shake128_34_840.o -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/shake128_34_840",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/shake256_100_200.s -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/shake256_100_200.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/shake256_100_200.o -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/shake256_100_200",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/sntrup761_decaps.s -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/sntrup761_decaps.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/sntrup761_decaps.o -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/sntrup761_decaps",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/sntrup761_encaps.s -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/sntrup761_encaps.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/sntrup761_encaps.o -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/sntrup761_encaps",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/sntrup761_keygen.s -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/sntrup761_keygen.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/sntrup761_keygen.o -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/sntrup761_keygen",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/test_consts.s -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/test_consts.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/test_consts.o -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/test_consts",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/test_deep11.s -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/test_deep11.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/test_deep11.o -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/test_deep11",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/test_far.s -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/test_far.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/test_far.o -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/test_far",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/test_flow.s -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/test_flow.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/test_flow.o -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/test_flow",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/test_ops.s -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/test_ops.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/test_ops.o -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/test_ops",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/test_zero.s -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/test_zero.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/test_zero.o -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/test_zero",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/x25519.s -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/x25519.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/x25519.o -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/x25519",
+      "returncode": 0
+    },
+    {
+      "command": "llvm-mc -triple=x86_64-linux-gnu -filetype=obj /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/test_trap.s -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/test_trap.o",
+      "returncode": 0
+    },
+    {
+      "command": "ld.lld -static -e _start /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/test_trap.o -o /dev/shm/kemagi-rec/tmp/x64-native-a86d0m8g/test_trap",
+      "returncode": 0
+    },
+    {
+      "command": "cargo build --release --example speed",
+      "returncode": 0
+    },
+    {
+      "command": "/home/user/kem-agi-4-privacy/.claude/worktrees/keccak25/spec/kem/rust/target/release/examples/speed",
+      "returncode": 0
+    }
+  ],
+  "not_shown": [
+    "constant time: a native run says nothing about timing leaks; the emitted code keeps to Intel's DOIT list on secret data, which is an assumption about the core (and needs DOITM set on cores that have it), not something measured here",
+    "the emitted code is not tuned: every variable lives in the block, and each expression is evaluated from memory"
+  ]
+}

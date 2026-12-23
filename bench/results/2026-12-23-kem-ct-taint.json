@@ -1,0 +1,632 @@
+{
+  "retrieved": "2026-12-23T10:35:30.019222+00:00",
+  "commit": "12df3134d41ea9232af39dff658cc613a14af0ee",
+  "command": "python3 spec/kem/analysis/ct-tools/record.py",
+  "what": "crypto-notes' steptaint (secret bytes followed through the machine code one step at a time, runs under different secrets compared) and cmov (conditional moves from memory) on kem-ct's encapsulation with the receiver's key secret, decapsulation with the key secret, and the receiver's and the sender's prepared forms, for ML-KEM-512, -768, -1024 and X-Wing, on the default build and the build without value barriers",
+  "versions": {
+    "crypto-notes": "a9d52cd52f439085d5bcb306a8c318cd258878e9",
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+    "cc": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "python": "3.13.18",
+    "machine": "x86_64",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz"
+  },
+  "inputs_sha3_256": {
+    "spec/kem/analysis/ct-tools/accept.py": "6f97d30ab1d0f95086527e84845c48062bb98828cbb6f8512d24b2284f86c5fd",
+    "spec/kem/analysis/ct-tools/adapter/Cargo.lock": "e1db4a59ccf8bc0fdd21f41e10fb8d45a2dbc44c6bbc280e058409bbc5f2ac58",
+    "spec/kem/analysis/ct-tools/adapter/Cargo.toml": "456fb1503d0da5021cc50ec83448cfe5963445264c6def761175f819ff7eaafa",
+    "spec/kem/analysis/ct-tools/adapter/adapter.rs": "fad82fa55f798b7df5a712d1fafcebeb95eb9c66aea3f4934a9ebb1e3b2fcb74",
+    "spec/kem/analysis/ct-tools/classes.py": "84cd8ed9fb92a84632c1f97b56229a4006280280e4bbf08e5e5f91c786afdb04",
+    "spec/kem/analysis/ct-tools/cmov-accept.txt": "e9219646cb3bd8f1786a4c82abdc66bc3c381de0b800ce258495fb4e80fdaad3",
+    "spec/kem/analysis/ct-tools/ct.sh": "b035b9f19609aaf365460e2fba6390632339801784412eb76decb6f37a7548cb",
+    "spec/kem/analysis/ct-tools/fetch.py": "d1b16ea4ebb661d20d84a7e742db7aa9fa0a0579d1abf683113d13b1636e0aa5",
+    "spec/kem/analysis/ct-tools/record.py": "46ba276aeb1e609332f4fb03f3a96b0a5932e48de7a9f33bb7dbe184b87eb4d4",
+    "spec/kem/analysis/ct-tools/tools.lock.json": "eff55ea92899672a59b4f8949a2426925702e083532b4656894e6050ad22f5f1",
+    "spec/kem/rust/Cargo.lock": "fc8712de0c6fba0071f4779583fb8dc2d434947490901179b1280b4570afe481",
+    "spec/kem/rust/Cargo.toml": "8c720fa4bd73a53e26751b61e079b8de2c2129fca22a4c27aab67493425f6389",
+    "spec/kem/rust/src/ct.rs": "8d3a9dad3078e46b826c6ae85bbdbce68ee46c36f06fe3689577ac49dd5dad55",
+    "spec/kem/rust/src/gen/mlkem1024.rs": "b182742bb87d1801726f200ff81073c2138080253e29091112a836e83ab68a2b",
+    "spec/kem/rust/src/gen/mlkem512.rs": "ecd493ed6d788823ed7cd87aeb86a6eb890db3c75e6817c19917f5a33283eccb",
+    "spec/kem/rust/src/gen/mlkem768.rs": "a5d73daecd1d4865528637d3bf0cd0af15959a35fea7f11aa20a4358523312f0",
+    "spec/kem/rust/src/gen/mod.rs": "f36d3b07e4a96e06c928b94839d774f5ed1c135308a2594a75a09e12352c8575",
+    "spec/kem/rust/src/gen/sample.rs": "1824cf8dfbb4a2fa810a2e5978c0fa79c4f2d43e6ca0f7d19d3a1b674ce57dfd",
+    "spec/kem/rust/src/gen/xwing.rs": "aa27d19f1b78ca99af3f24a0ad4c9905803a362a3ded01bb7850e0c541d4be05",
+    "spec/kem/rust/src/lib.rs": "fe353e099f6f657ceb96247c6fe0765b56f5d48e4d0f1a55625cdcebe0c06002",
+    "spec/kem/rust/src/plain_gen.rs": "ac06755a4f6f1db72557acaf0c8e1cda574b417ef8dadb0d0c4b15bce15cee7e",
+    "spec/kem/rust/src/tests.rs": "29798480429f759ad3a02a696a4e029e26c66ece4adb199e574825acef0812b9"
+  },
+  "pass": true,
+  "checks": [
+    {
+      "check": "ct.sh selftest exits 0",
+      "pass": true
+    },
+    {
+      "check": "ct.sh check exits 0 (no report on the default build beyond the accepted ones)",
+      "pass": true
+    },
+    {
+      "check": "steptaint ran the 24 operations of the default build, none with a report",
+      "pass": true,
+      "detail": "{'operations': 24, 'instructions_a_run': 72259229, 'with_reports': 0}"
+    },
+    {
+      "check": "cmov finds no conditional move from memory in the default build beyond the accepted ones",
+      "pass": true,
+      "detail": "{'instructions': 472019, 'conditional_moves_from_memory': 0, 'accepted': 8}"
+    },
+    {
+      "check": "no operation of the default build reports a branch, a load or a path",
+      "pass": true
+    }
+  ],
+  "selftest": {
+    "command": "ct.sh selftest",
+    "returncode": 0,
+    "seconds": 7.2,
+    "output": [
+      "PASS",
+      "PASS"
+    ]
+  },
+  "run": {
+    "command": "ct.sh check",
+    "returncode": 0,
+    "seconds": 369.4
+  },
+  "builds": {
+    "default": {
+      "steptaint": {
+        "file": "/dev/shm/kemagi-ov/keccak25-ctout/steptaint-default.txt",
+        "sha3_256": "32a3761b6557dc8618c8cb9f8cbc289641a503451f544761dc18f25f153e64ed",
+        "summary": {
+          "operations": 24,
+          "instructions_a_run": 72259229,
+          "with_reports": 0
+        },
+        "operations": [
+          {
+            "kem": "mlkem512",
+            "op": "encaps",
+            "pass": true,
+            "instructions": 1146335,
+            "lines": {
+              "accepted branch": 2
+            }
+          },
+          {
+            "kem": "mlkem512",
+            "op": "decaps",
+            "pass": true,
+            "instructions": 1326498,
+            "lines": {
+              "accepted branch": 2
+            }
+          },
+          {
+            "kem": "mlkem512",
+            "op": "decaps_prepared",
+            "pass": true,
+            "instructions": 1330145,
+            "lines": {
+              "accepted branch": 2
+            }
+          },
+          {
+            "kem": "mlkem512",
+            "op": "prepare_ek",
+            "pass": true,
+            "instructions": 1151372,
+            "lines": {
+              "accepted branch": 2
+            }
+          },
+          {
+            "kem": "mlkem512",
+            "op": "encaps_prepared",
+            "pass": true,
+            "instructions": 1151374,
+            "lines": {
+              "accepted branch": 2
+            }
+          },
+          {
+            "kem": "mlkem768",
+            "op": "encaps",
+            "pass": true,
+            "instructions": 2228564,
+            "lines": {
+              "accepted branch": 2
+            }
+          },
+          {
+            "kem": "mlkem512",
+            "op": "prepare",
+            "pass": true,
+            "instructions": 1330143,
+            "lines": {
+              "accepted branch": 2
+            }
+          },
+          {
+            "kem": "mlkem768",
+            "op": "prepare_ek",
+            "pass": true,
+            "instructions": 2221515,
+            "lines": {
+              "accepted branch": 2
+            }
+          },
+          {
+            "kem": "mlkem768",
+            "op": "encaps_prepared",
+            "pass": true,
+            "instructions": 2221517,
+            "lines": {
+              "accepted branch": 2
+            }
+          },
+          {
+            "kem": "mlkem768",
+            "op": "decaps",
+            "pass": true,
+            "instructions": 2474362,
+            "lines": {
+              "accepted branch": 2
+            }
+          },
+          {
+            "kem": "mlkem768",
+            "op": "prepare",
+            "pass": true,
+            "instructions": 2467937,
+            "lines": {
+              "accepted branch": 2
+            }
+          },
+          {
+            "kem": "mlkem768",
+            "op": "decaps_prepared",
+            "pass": true,
+            "instructions": 2467939,
+            "lines": {
+              "accepted branch": 2
+            }
+          },
+          {
+            "kem": "mlkem1024",
+            "op": "encaps",
+            "pass": true,
+            "instructions": 3697782,
+            "lines": {
+              "accepted branch": 2
+            }
+          },
+          {
+            "kem": "mlkem1024",
+            "op": "prepare_ek",
+            "pass": true,
+            "instructions": 3691948,
+            "lines": {
+              "accepted branch": 2
+            }
+          },
+          {
+            "kem": "mlkem1024",
+            "op": "encaps_prepared",
+            "pass": true,
+            "instructions": 3691950,
+            "lines": {
+              "accepted branch": 2
+            }
+          },
+          {
+            "kem": "mlkem1024",
+            "op": "prepare",
+            "pass": true,
+            "instructions": 4013202,
+            "lines": {
+              "accepted branch": 2
+            }
+          },
+          {
+            "kem": "mlkem1024",
+            "op": "decaps",
+            "pass": true,
+            "instructions": 4016172,
+            "lines": {
+              "accepted branch": 2
+            }
+          },
+          {
+            "kem": "xwing",
+            "op": "encaps",
+            "pass": true,
+            "instructions": 3471782,
+            "lines": {
+              "accepted branch": 2
+            }
+          },
+          {
+            "kem": "mlkem1024",
+            "op": "decaps_prepared",
+            "pass": true,
+            "instructions": 4013204,
+            "lines": {
+              "accepted branch": 2
+            }
+          },
+          {
+            "kem": "xwing",
+            "op": "prepare_ek",
+            "pass": true,
+            "instructions": 3473840,
+            "lines": {
+              "accepted branch": 2
+            }
+          },
+          {
+            "kem": "xwing",
+            "op": "encaps_prepared",
+            "pass": true,
+            "instructions": 3473842,
+            "lines": {
+              "accepted branch": 2
+            }
+          },
+          {
+            "kem": "xwing",
+            "op": "decaps",
+            "pass": true,
+            "instructions": 5728318,
+            "lines": {
+              "accepted branch": 2
+            }
+          },
+          {
+            "kem": "xwing",
+            "op": "decaps_prepared",
+            "pass": true,
+            "instructions": 5734745,
+            "lines": {
+              "accepted branch": 2
+            }
+          },
+          {
+            "kem": "xwing",
+            "op": "prepare",
+            "pass": true,
+            "instructions": 5734743,
+            "lines": {
+              "accepted branch": 2
+            }
+          }
+        ]
+      },
+      "cmov": {
+        "file": "/dev/shm/kemagi-ov/keccak25-ctout/cmov-default.txt",
+        "sha3_256": "4a19135b5d3c315fa9edb495c41a17f376ed554c0bb44d40f28f6925b6f62a27",
+        "summary": {
+          "instructions": 472019,
+          "conditional_moves_from_memory": 0,
+          "accepted": 8
+        },
+        "functions_with_reports": []
+      }
+    },
+    "plain": {
+      "steptaint": {
+        "file": "/dev/shm/kemagi-ov/keccak25-ctout/steptaint-plain.txt",
+        "sha3_256": "2ce3ee42366173c36590e225ffe463a0bdb73aca3316ed17c922d92bb6bccc87",
+        "summary": {
+          "operations": 24,
+          "instructions_a_run": 63700226,
+          "with_reports": 24
+        },
+        "operations": [
+          {
+            "kem": "mlkem512",
+            "op": "encaps",
+            "pass": false,
+            "instructions": 993082,
+            "lines": {
+              "accepted branch": 2,
+              "branch": 2,
+              "path": 1
+            }
+          },
+          {
+            "kem": "mlkem512",
+            "op": "prepare_ek",
+            "pass": false,
+            "instructions": 1023925,
+            "lines": {
+              "accepted branch": 2,
+              "branch": 2,
+              "path": 1
+            }
+          },
+          {
+            "kem": "mlkem512",
+            "op": "decaps_prepared",
+            "pass": false,
+            "instructions": 1155128,
+            "lines": {
+              "accepted branch": 2,
+              "branch": 2,
+              "cmov load": 32,
+              "path": 1
+            }
+          },
+          {
+            "kem": "mlkem512",
+            "op": "decaps",
+            "pass": false,
+            "instructions": 1121091,
+            "lines": {
+              "accepted branch": 2,
+              "branch": 2,
+              "cmov load": 32,
+              "path": 1
+            }
+          },
+          {
+            "kem": "mlkem512",
+            "op": "prepare",
+            "pass": false,
+            "instructions": 1155649,
+            "lines": {
+              "accepted branch": 2,
+              "branch": 2,
+              "cmov load": 32,
+              "path": 1
+            }
+          },
+          {
+            "kem": "mlkem512",
+            "op": "encaps_prepared",
+            "pass": false,
+            "instructions": 1023911,
+            "lines": {
+              "accepted branch": 2,
+              "branch": 2,
+              "path": 1
+            }
+          },
+          {
+            "kem": "mlkem768",
+            "op": "encaps",
+            "pass": false,
+            "instructions": 1975891,
+            "lines": {
+              "accepted branch": 2,
+              "branch": 2,
+              "path": 1
+            }
+          },
+          {
+            "kem": "mlkem768",
+            "op": "prepare_ek",
+            "pass": false,
+            "instructions": 1956644,
+            "lines": {
+              "accepted branch": 2,
+              "branch": 2,
+              "path": 1
+            }
+          },
+          {
+            "kem": "mlkem768",
+            "op": "encaps_prepared",
+            "pass": false,
+            "instructions": 1956740,
+            "lines": {
+              "accepted branch": 2,
+              "branch": 2,
+              "path": 1
+            }
+          },
+          {
+            "kem": "mlkem768",
+            "op": "decaps_prepared",
+            "pass": false,
+            "instructions": 2137909,
+            "lines": {
+              "accepted branch": 2,
+              "branch": 2,
+              "cmov load": 32,
+              "path": 1
+            }
+          },
+          {
+            "kem": "mlkem768",
+            "op": "prepare",
+            "pass": false,
+            "instructions": 2137985,
+            "lines": {
+              "accepted branch": 2,
+              "branch": 2,
+              "cmov load": 32,
+              "path": 1
+            }
+          },
+          {
+            "kem": "mlkem768",
+            "op": "decaps",
+            "pass": false,
+            "instructions": 2150849,
+            "lines": {
+              "accepted branch": 2,
+              "branch": 2,
+              "cmov load": 32,
+              "path": 1
+            }
+          },
+          {
+            "kem": "mlkem1024",
+            "op": "encaps",
+            "pass": false,
+            "instructions": 3316451,
+            "lines": {
+              "accepted branch": 2,
+              "branch": 2,
+              "path": 1
+            }
+          },
+          {
+            "kem": "mlkem1024",
+            "op": "prepare_ek",
+            "pass": false,
+            "instructions": 3285826,
+            "lines": {
+              "accepted branch": 2,
+              "branch": 2,
+              "path": 1
+            }
+          },
+          {
+            "kem": "mlkem1024",
+            "op": "encaps_prepared",
+            "pass": false,
+            "instructions": 3286314,
+            "lines": {
+              "accepted branch": 2,
+              "branch": 2,
+              "path": 1
+            }
+          },
+          {
+            "kem": "mlkem1024",
+            "op": "decaps_prepared",
+            "pass": false,
+            "instructions": 3514944,
+            "lines": {
+              "accepted branch": 2,
+              "branch": 2,
+              "cmov load": 32,
+              "path": 1
+            }
+          },
+          {
+            "kem": "mlkem1024",
+            "op": "decaps",
+            "pass": false,
+            "instructions": 3534027,
+            "lines": {
+              "accepted branch": 2,
+              "branch": 2,
+              "cmov load": 32,
+              "path": 1
+            }
+          },
+          {
+            "kem": "mlkem1024",
+            "op": "prepare",
+            "pass": false,
+            "instructions": 3514938,
+            "lines": {
+              "accepted branch": 2,
+              "branch": 2,
+              "cmov load": 32,
+              "path": 1
+            }
+          },
+          {
+            "kem": "xwing",
+            "op": "encaps",
+            "pass": false,
+            "instructions": 3096442,
+            "lines": {
+              "accepted branch": 2,
+              "branch": 2,
+              "path": 1
+            }
+          },
+          {
+            "kem": "xwing",
+            "op": "prepare_ek",
+            "pass": false,
+            "instructions": 3093007,
+            "lines": {
+              "accepted branch": 2,
+              "branch": 2,
+              "path": 1
+            }
+          },
+          {
+            "kem": "xwing",
+            "op": "encaps_prepared",
+            "pass": false,
+            "instructions": 3092024,
+            "lines": {
+              "accepted branch": 2,
+              "branch": 2,
+              "path": 1
+            }
+          },
+          {
+            "kem": "xwing",
+            "op": "decaps_prepared",
+            "pass": false,
+            "instructions": 5029360,
+            "lines": {
+              "branch": 4,
+              "accepted branch": 2,
+              "cmov load": 32,
+              "path": 1
+            }
+          },
+          {
+            "kem": "xwing",
+            "op": "decaps",
+            "pass": false,
+            "instructions": 5117299,
+            "lines": {
+              "branch": 4,
+              "accepted branch": 2,
+              "cmov load": 32,
+              "path": 1
+            }
+          },
+          {
+            "kem": "xwing",
+            "op": "prepare",
+            "pass": false,
+            "instructions": 5030790,
+            "lines": {
+              "branch": 4,
+              "accepted branch": 2,
+              "cmov load": 32,
+              "path": 1
+            }
+          }
+        ]
+      },
+      "cmov": {
+        "file": "/dev/shm/kemagi-ov/keccak25-ctout/cmov-plain.txt",
+        "sha3_256": "de64591f4517adf0539463e35b6758045332d3e0544e299bdd300f6acf7bd75c",
+        "summary": {
+          "instructions": 803080,
+          "conditional_moves_from_memory": 256,
+          "accepted": 8
+        },
+        "functions_with_reports": [
+          "kem_ct::plain_gen::mlkem1024::decaps",
+          "kem_ct::plain_gen::mlkem1024::decaps_prepared",
+          "kem_ct::plain_gen::mlkem512::decaps",
+          "kem_ct::plain_gen::mlkem512::decaps_prepared",
+          "kem_ct::plain_gen::mlkem768::decaps",
+          "kem_ct::plain_gen::mlkem768::decaps_prepared",
+          "kem_ct::plain_gen::xwing::decaps",
+          "kem_ct::plain_gen::xwing::decaps_prepared"
+        ]
+      }
+    }
+  },
+  "not_covered": [
+    "paths the inputs did not take: steptaint follows the runs it makes, with the inputs of classes.py, and compares them; it is a test, not a proof",
+    "time: the timing test (ct.sh time) needs an idle machine and numpy and scipy, and is not run here",
+    "speculation, caches and power",
+    "other compilers, flags and targets than this build's"
+  ]
+}

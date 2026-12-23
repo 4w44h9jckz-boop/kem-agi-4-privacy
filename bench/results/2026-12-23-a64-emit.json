@@ -1,0 +1,3435 @@
+{
+ "what": "PLAN 13.2, 13.3 and 13.6: an emitter from spec/kem's constant-time language to ARM64 machine code; every program spec/kem emits as C, emitted as ARM64, encoded, decoded back by the model's decoder and assembled by llvm-mc to the same bytes, using only instructions in Arm's FEAT_DIT list besides udiv for public division and brk; small programs run under the model and end as the interpreter does; the emitter's correctness and constant-time theorems (A64.Proof) and the theorems about the words clang -O2 gives for cmov32 (A64.Clang.Proof), checked by #print axioms; clang.py checks that clang still gives those words",
+ "retrieved": "2026-12-23",
+ "commit": "e49eff11e27aaba8af547825bc035c41739d8c0d",
+ "command": "python3 -I spec/a64/record.py /root/.elan/bin/lake bench/results/2026-12-23-a64-emit.json",
+ "inputs": {
+  "model_repository": "https://github.com/google-deepmind/code-verification",
+  "model_commit": "d0650dd3a2ec5f02e3fb75f21ecaca0e26ebc979",
+  "lean_toolchain": "leanprover/lean4:v4.36.0",
+  "llvm_mc": "18.1.3",
+  "clang": {
+   "clang": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+   "flags": "-O2 -ffreestanding --target=aarch64-linux-gnu -c",
+   "source_sha3_256": "7ac5dce03b2e0210e7e730f1b5ee2cc551347ecf2af3fdae6ebf424f1c380f2c",
+   "text_sha3_256": "86ecf5db16c1ebaf9cfac7686a7345455eed005e4033b7c5a7077b0a58cbe669",
+   "words": [
+    "f9400009",
+    "aa1f03e8",
+    "cb0903e9",
+    "aa0803ea",
+    "91000508",
+    "f100811f",
+    "d37df14a",
+    "f86a684c",
+    "f86a682b",
+    "ca0b018c",
+    "8a09018c",
+    "ca0b018b",
+    "f82a682b",
+    "54fffec1",
+    "d65f03c0"
+   ]
+  },
+  "programs": "spec/kem/KemCheck/EmitC.lean's entries and families, same inputs (A64/Entries.lean)"
+ },
+ "machine": {
+  "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+  "cpus": 4,
+  "loadavg_before_build": [
+   1.1,
+   1.74,
+   1.91
+  ]
+ },
+ "summary": {
+  "spec_kem_programs": 35,
+  "spec_kem_instructions": 731446,
+  "largest": "csidh512_keygen",
+  "largest_instructions": 95853,
+  "max_registers_spec_kem": 10,
+  "max_registers": 15,
+  "max_branch_instructions": 90302,
+  "max_slots": 887,
+  "udiv_spec_kem": 4,
+  "programs_with_udiv": [
+   "bike_l1_keygen"
+  ],
+  "run_under_model": [
+   "test_ops",
+   "test_consts",
+   "test_flow",
+   "test_far",
+   "test_deep15",
+   "neg_secret_index",
+   "neg_secret_branch"
+  ]
+ },
+ "manifest": [
+  {
+   "name": "test_ops",
+   "instructions": 1501,
+   "bytes": 6004,
+   "registers": 2,
+   "max_branch": 0,
+   "slots": 288,
+   "block_bytes": 2304,
+   "udiv": 44,
+   "div_mod": 44,
+   "decode": "true",
+   "model": "same",
+   "steps": 1502,
+   "interp_ms": 1,
+   "model_ms": 191,
+   "error": "-"
+  },
+  {
+   "name": "test_consts",
+   "instructions": 31,
+   "bytes": 124,
+   "registers": 1,
+   "max_branch": 0,
+   "slots": 10,
+   "block_bytes": 80,
+   "udiv": 0,
+   "div_mod": 0,
+   "decode": "true",
+   "model": "same",
+   "steps": 32,
+   "interp_ms": 0,
+   "model_ms": 0,
+   "error": "-"
+  },
+  {
+   "name": "test_flow",
+   "instructions": 304,
+   "bytes": 1216,
+   "registers": 3,
+   "max_branch": 45,
+   "slots": 27,
+   "block_bytes": 488,
+   "udiv": 0,
+   "div_mod": 0,
+   "decode": "true",
+   "model": "same",
+   "steps": 768,
+   "interp_ms": 0,
+   "model_ms": 43,
+   "error": "-"
+  },
+  {
+   "name": "test_far",
+   "instructions": 92,
+   "bytes": 368,
+   "registers": 3,
+   "max_branch": 2,
+   "slots": 7,
+   "block_bytes": 44120,
+   "udiv": 0,
+   "div_mod": 0,
+   "decode": "true",
+   "model": "same",
+   "steps": 89,
+   "interp_ms": 0,
+   "model_ms": 37,
+   "error": "-"
+  },
+  {
+   "name": "test_deep15",
+   "instructions": 33,
+   "bytes": 132,
+   "registers": 15,
+   "max_branch": 0,
+   "slots": 2,
+   "block_bytes": 16,
+   "udiv": 0,
+   "div_mod": 0,
+   "decode": "true",
+   "model": "same",
+   "steps": 34,
+   "interp_ms": 0,
+   "model_ms": 0,
+   "error": "-"
+  },
+  {
+   "name": "test_deep16",
+   "instructions": 0,
+   "bytes": 0,
+   "registers": 0,
+   "max_branch": 0,
+   "slots": 0,
+   "block_bytes": 0,
+   "udiv": 0,
+   "div_mod": 0,
+   "decode": "true",
+   "model": "refused, as it should be",
+   "steps": 0,
+   "interp_ms": 0,
+   "model_ms": 0,
+   "error": "-"
+  },
+  {
+   "name": "test_trap",
+   "instructions": 22,
+   "bytes": 88,
+   "registers": 2,
+   "max_branch": 2,
+   "slots": 0,
+   "block_bytes": 16,
+   "udiv": 0,
+   "div_mod": 0,
+   "decode": "true",
+   "model": "stopped at brk #1",
+   "steps": 17,
+   "interp_ms": 0,
+   "model_ms": 0,
+   "error": "-"
+  },
+  {
+   "name": "shake256_100_200",
+   "instructions": 3737,
+   "bytes": 14948,
+   "registers": 5,
+   "max_branch": 1206,
+   "slots": 74,
+   "block_bytes": 3384,
+   "udiv": 0,
+   "div_mod": 0,
+   "decode": "true",
+   "model": "not run",
+   "steps": 0,
+   "interp_ms": 1,
+   "model_ms": 0,
+   "error": "-"
+  },
+  {
+   "name": "sha3_512_200",
+   "instructions": 3737,
+   "bytes": 14948,
+   "registers": 5,
+   "max_branch": 1206,
+   "slots": 74,
+   "block_bytes": 3096,
+   "udiv": 0,
+   "div_mod": 0,
+   "decode": "true",
+   "model": "not run",
+   "steps": 0,
+   "interp_ms": 1,
+   "model_ms": 0,
+   "error": "-"
+  },
+  {
+   "name": "shake128_34_840",
+   "instructions": 2712,
+   "bytes": 10848,
+   "registers": 5,
+   "max_branch": 1283,
+   "slots": 74,
+   "block_bytes": 7976,
+   "udiv": 0,
+   "div_mod": 0,
+   "decode": "true",
+   "model": "not run",
+   "steps": 0,
+   "interp_ms": 1,
+   "model_ms": 0,
+   "error": "-"
+  },
+  {
+   "name": "neg_secret_index",
+   "instructions": 51,
+   "bytes": 204,
+   "registers": 3,
+   "max_branch": 19,
+   "slots": 6,
+   "block_bytes": 192,
+   "udiv": 0,
+   "div_mod": 0,
+   "decode": "true",
+   "model": "same",
+   "steps": 339,
+   "interp_ms": 0,
+   "model_ms": 9,
+   "error": "-"
+  },
+  {
+   "name": "neg_secret_branch",
+   "instructions": 70,
+   "bytes": 280,
+   "registers": 3,
+   "max_branch": 29,
+   "slots": 7,
+   "block_bytes": 584,
+   "udiv": 0,
+   "div_mod": 0,
+   "decode": "true",
+   "model": "same",
+   "steps": 1263,
+   "interp_ms": 0,
+   "model_ms": 104,
+   "error": "-"
+  },
+  {
+   "name": "mlkem768_keygen",
+   "instructions": 16875,
+   "bytes": 67500,
+   "registers": 8,
+   "max_branch": 4620,
+   "slots": 206,
+   "block_bytes": 78488,
+   "udiv": 0,
+   "div_mod": 0,
+   "decode": "true",
+   "model": "not run",
+   "steps": 0,
+   "interp_ms": 44,
+   "model_ms": 0,
+   "error": "-"
+  },
+  {
+   "name": "mlkem768_encaps",
+   "instructions": 21831,
+   "bytes": 87324,
+   "registers": 8,
+   "max_branch": 4620,
+   "slots": 228,
+   "block_bytes": 81992,
+   "udiv": 0,
+   "div_mod": 0,
+   "decode": "true",
+   "model": "not run",
+   "steps": 0,
+   "interp_ms": 48,
+   "model_ms": 0,
+   "error": "-"
+  },
+  {
+   "name": "mlkem768_decaps",
+   "instructions": 23818,
+   "bytes": 95272,
+   "registers": 8,
+   "max_branch": 4620,
+   "slots": 285,
+   "block_bytes": 135696,
+   "udiv": 0,
+   "div_mod": 0,
+   "decode": "true",
+   "model": "not run",
+   "steps": 0,
+   "interp_ms": 53,
+   "model_ms": 0,
+   "error": "-"
+  },
+  {
+   "name": "mlkem1024_keygen",
+   "instructions": 16800,
+   "bytes": 67200,
+   "registers": 8,
+   "max_branch": 4623,
+   "slots": 206,
+   "block_bytes": 108184,
+   "udiv": 0,
+   "div_mod": 0,
+   "decode": "true",
+   "model": "not run",
+   "steps": 0,
+   "interp_ms": 70,
+   "model_ms": 0,
+   "error": "-"
+  },
+  {
+   "name": "mlkem1024_encaps",
+   "instructions": 21862,
+   "bytes": 87448,
+   "registers": 8,
+   "max_branch": 4623,
+   "slots": 228,
+   "block_bytes": 111432,
+   "udiv": 0,
+   "div_mod": 0,
+   "decode": "true",
+   "model": "not run",
+   "steps": 0,
+   "interp_ms": 73,
+   "model_ms": 0,
+   "error": "-"
+  },
+  {
+   "name": "mlkem1024_decaps",
+   "instructions": 24336,
+   "bytes": 97344,
+   "registers": 8,
+   "max_branch": 4626,
+   "slots": 285,
+   "block_bytes": 183056,
+   "udiv": 0,
+   "div_mod": 0,
+   "decode": "true",
+   "model": "not run",
+   "steps": 0,
+   "interp_ms": 82,
+   "model_ms": 0,
+   "error": "-"
+  },
+  {
+   "name": "x25519",
+   "instructions": 12979,
+   "bytes": 51916,
+   "registers": 5,
+   "max_branch": 3697,
+   "slots": 172,
+   "block_bytes": 2400,
+   "udiv": 0,
+   "div_mod": 0,
+   "decode": "true",
+   "model": "not run",
+   "steps": 0,
+   "interp_ms": 24,
+   "model_ms": 0,
+   "error": "-"
+  },
+  {
+   "name": "xwing_keygen",
+   "instructions": 32579,
+   "bytes": 130316,
+   "registers": 8,
+   "max_branch": 4430,
+   "slots": 443,
+   "block_bytes": 91840,
+   "udiv": 0,
+   "div_mod": 0,
+   "decode": "true",
+   "model": "not run",
+   "steps": 0,
+   "interp_ms": 71,
+   "model_ms": 0,
+   "error": "-"
+  },
+  {
+   "name": "xwing_encaps",
+   "instructions": 51546,
+   "bytes": 206184,
+   "registers": 8,
+   "max_branch": 4620,
+   "slots": 636,
+   "block_bytes": 89336,
+   "udiv": 0,
+   "div_mod": 0,
+   "decode": "true",
+   "model": "not run",
+   "steps": 0,
+   "interp_ms": 98,
+   "model_ms": 0,
+   "error": "-"
+  },
+  {
+   "name": "xwing_decaps",
+   "instructions": 73618,
+   "bytes": 294472,
+   "registers": 8,
+   "max_branch": 4623,
+   "slots": 887,
+   "block_bytes": 201464,
+   "udiv": 0,
+   "div_mod": 0,
+   "decode": "true",
+   "model": "not run",
+   "steps": 0,
+   "interp_ms": 159,
+   "model_ms": 0,
+   "error": "-"
+  },
+  {
+   "name": "ntru_hps2048509_keygen",
+   "instructions": 4120,
+   "bytes": 16480,
+   "registers": 5,
+   "max_branch": 395,
+   "slots": 77,
+   "block_bytes": 132528,
+   "udiv": 0,
+   "div_mod": 0,
+   "decode": "true",
+   "model": "not run",
+   "steps": 0,
+   "interp_ms": 3683,
+   "model_ms": 0,
+   "error": "-"
+  },
+  {
+   "name": "ntru_hps2048509_encaps",
+   "instructions": 5805,
+   "bytes": 23220,
+   "registers": 5,
+   "max_branch": 1285,
+   "slots": 116,
+   "block_bytes": 71904,
+   "udiv": 0,
+   "div_mod": 0,
+   "decode": "true",
+   "model": "not run",
+   "steps": 0,
+   "interp_ms": 82,
+   "model_ms": 0,
+   "error": "-"
+  },
+  {
+   "name": "ntru_hps2048509_decaps",
+   "instructions": 10588,
+   "bytes": 42352,
+   "registers": 5,
+   "max_branch": 1285,
+   "slots": 120,
+   "block_bytes": 71272,
+   "udiv": 0,
+   "div_mod": 0,
+   "decode": "true",
+   "model": "not run",
+   "steps": 0,
+   "interp_ms": 212,
+   "model_ms": 0,
+   "error": "-"
+  },
+  {
+   "name": "sntrup761_keygen",
+   "instructions": 6041,
+   "bytes": 24164,
+   "registers": 6,
+   "max_branch": 748,
+   "slots": 100,
+   "block_bytes": 590544,
+   "udiv": 0,
+   "div_mod": 0,
+   "decode": "true",
+   "model": "not run",
+   "steps": 0,
+   "interp_ms": 9369,
+   "model_ms": 0,
+   "error": "-"
+  },
+  {
+   "name": "sntrup761_encaps",
+   "instructions": 14979,
+   "bytes": 59916,
+   "registers": 6,
+   "max_branch": 699,
+   "slots": 124,
+   "block_bytes": 142216,
+   "udiv": 0,
+   "div_mod": 0,
+   "decode": "true",
+   "model": "not run",
+   "steps": 0,
+   "interp_ms": 217,
+   "model_ms": 0,
+   "error": "-"
+  },
+  {
+   "name": "sntrup761_decaps",
+   "instructions": 15207,
+   "bytes": 60828,
+   "registers": 6,
+   "max_branch": 659,
+   "slots": 121,
+   "block_bytes": 138216,
+   "udiv": 0,
+   "div_mod": 0,
+   "decode": "true",
+   "model": "not run",
+   "steps": 0,
+   "interp_ms": 478,
+   "model_ms": 0,
+   "error": "-"
+  },
+  {
+   "name": "kopis768_keygen",
+   "instructions": 10812,
+   "bytes": 43248,
+   "registers": 5,
+   "max_branch": 3625,
+   "slots": 123,
+   "block_bytes": 59520,
+   "udiv": 0,
+   "div_mod": 0,
+   "decode": "true",
+   "model": "not run",
+   "steps": 0,
+   "interp_ms": 166,
+   "model_ms": 0,
+   "error": "-"
+  },
+  {
+   "name": "kopis768_encaps",
+   "instructions": 15058,
+   "bytes": 60232,
+   "registers": 5,
+   "max_branch": 3637,
+   "slots": 126,
+   "block_bytes": 80784,
+   "udiv": 0,
+   "div_mod": 0,
+   "decode": "true",
+   "model": "not run",
+   "steps": 0,
+   "interp_ms": 209,
+   "model_ms": 0,
+   "error": "-"
+  },
+  {
+   "name": "kopis768_decaps",
+   "instructions": 27181,
+   "bytes": 108724,
+   "registers": 5,
+   "max_branch": 3805,
+   "slots": 132,
+   "block_bytes": 128456,
+   "udiv": 0,
+   "div_mod": 0,
+   "decode": "true",
+   "model": "not run",
+   "steps": 0,
+   "interp_ms": 462,
+   "model_ms": 0,
+   "error": "-"
+  },
+  {
+   "name": "csidh512_keygen",
+   "instructions": 95853,
+   "bytes": 383412,
+   "registers": 7,
+   "max_branch": 90302,
+   "slots": 73,
+   "block_bytes": 14872,
+   "udiv": 0,
+   "div_mod": 0,
+   "decode": "true",
+   "model": "not run",
+   "steps": 0,
+   "interp_ms": 280159,
+   "model_ms": 0,
+   "error": "-"
+  },
+  {
+   "name": "frodo640shake_keygen",
+   "instructions": 18441,
+   "bytes": 73764,
+   "registers": 5,
+   "max_branch": 4748,
+   "slots": 109,
+   "block_bytes": 540552,
+   "udiv": 0,
+   "div_mod": 0,
+   "decode": "true",
+   "model": "not run",
+   "steps": 0,
+   "interp_ms": 1795,
+   "model_ms": 0,
+   "error": "-"
+  },
+  {
+   "name": "frodo640shake_encaps",
+   "instructions": 24444,
+   "bytes": 97776,
+   "registers": 5,
+   "max_branch": 4652,
+   "slots": 124,
+   "block_bytes": 540928,
+   "udiv": 0,
+   "div_mod": 0,
+   "decode": "true",
+   "model": "not run",
+   "steps": 0,
+   "interp_ms": 1946,
+   "model_ms": 0,
+   "error": "-"
+  },
+  {
+   "name": "frodo640shake_decaps",
+   "instructions": 21279,
+   "bytes": 85116,
+   "registers": 5,
+   "max_branch": 4652,
+   "slots": 125,
+   "block_bytes": 705928,
+   "udiv": 0,
+   "div_mod": 0,
+   "decode": "true",
+   "model": "not run",
+   "steps": 0,
+   "interp_ms": 1993,
+   "model_ms": 0,
+   "error": "-"
+  },
+  {
+   "name": "hqc1_keygen",
+   "instructions": 17389,
+   "bytes": 69556,
+   "registers": 9,
+   "max_branch": 1701,
+   "slots": 105,
+   "block_bytes": 74432,
+   "udiv": 0,
+   "div_mod": 0,
+   "decode": "true",
+   "model": "not run",
+   "steps": 0,
+   "interp_ms": 87,
+   "model_ms": 0,
+   "error": "-"
+  },
+  {
+   "name": "hqc1_encaps",
+   "instructions": 23315,
+   "bytes": 93260,
+   "registers": 9,
+   "max_branch": 1471,
+   "slots": 114,
+   "block_bytes": 121136,
+   "udiv": 0,
+   "div_mod": 0,
+   "decode": "true",
+   "model": "not run",
+   "steps": 0,
+   "interp_ms": 179,
+   "model_ms": 0,
+   "error": "-"
+  },
+  {
+   "name": "hqc1_decaps",
+   "instructions": 39645,
+   "bytes": 158580,
+   "registers": 10,
+   "max_branch": 2471,
+   "slots": 192,
+   "block_bytes": 183464,
+   "udiv": 0,
+   "div_mod": 0,
+   "decode": "true",
+   "model": "not run",
+   "steps": 0,
+   "interp_ms": 340,
+   "model_ms": 0,
+   "error": "-"
+  },
+  {
+   "name": "mceliece348864_keygen",
+   "instructions": 21851,
+   "bytes": 87404,
+   "registers": 7,
+   "max_branch": 18598,
+   "slots": 160,
+   "block_bytes": 3495184,
+   "udiv": 0,
+   "div_mod": 0,
+   "decode": "true",
+   "model": "not run",
+   "steps": 0,
+   "interp_ms": 85510,
+   "model_ms": 0,
+   "error": "-"
+  },
+  {
+   "name": "mceliece348864_encaps",
+   "instructions": 4842,
+   "bytes": 19368,
+   "registers": 10,
+   "max_branch": 1362,
+   "slots": 92,
+   "block_bytes": 2623664,
+   "udiv": 0,
+   "div_mod": 0,
+   "decode": "true",
+   "model": "not run",
+   "steps": 0,
+   "interp_ms": 68,
+   "model_ms": 0,
+   "error": "-"
+  },
+  {
+   "name": "mceliece348864_decaps",
+   "instructions": 8077,
+   "bytes": 32308,
+   "registers": 6,
+   "max_branch": 1362,
+   "slots": 105,
+   "block_bytes": 156704,
+   "udiv": 0,
+   "div_mod": 0,
+   "decode": "true",
+   "model": "not run",
+   "steps": 0,
+   "interp_ms": 1222,
+   "model_ms": 0,
+   "error": "-"
+  },
+  {
+   "name": "bike_l1_keygen",
+   "instructions": 9242,
+   "bytes": 36968,
+   "registers": 8,
+   "max_branch": 2778,
+   "slots": 202,
+   "block_bytes": 170656,
+   "udiv": 4,
+   "div_mod": 4,
+   "decode": "true",
+   "model": "not run",
+   "steps": 0,
+   "interp_ms": 1890,
+   "model_ms": 0,
+   "error": "-"
+  },
+  {
+   "name": "bike_l1_encaps",
+   "instructions": 13835,
+   "bytes": 55340,
+   "registers": 8,
+   "max_branch": 1361,
+   "slots": 276,
+   "block_bytes": 84768,
+   "udiv": 0,
+   "div_mod": 0,
+   "decode": "true",
+   "model": "not run",
+   "steps": 0,
+   "interp_ms": 96,
+   "model_ms": 0,
+   "error": "-"
+  },
+  {
+   "name": "bike_l1_decaps",
+   "instructions": 17012,
+   "bytes": 68048,
+   "registers": 8,
+   "max_branch": 2389,
+   "slots": 342,
+   "block_bytes": 144696,
+   "udiv": 0,
+   "div_mod": 0,
+   "decode": "true",
+   "model": "not run",
+   "steps": 0,
+   "interp_ms": 1468,
+   "model_ms": 0,
+   "error": "-"
+  }
+ ],
+ "checks": [
+  {
+   "check": "fetch.py: the model at the pinned commit matches model.lock.json",
+   "pass": true,
+   "detail": "ok: 133 files at d0650dd3a2ec match model.lock.json"
+  },
+  {
+   "check": "lake build (A64, cold; the model and spec/kem reused after their hashes), lake build emit-a64 and lake build print-clang",
+   "pass": true,
+   "detail": {
+    "lake build": {
+     "pass": true,
+     "wall_seconds": 36.8,
+     "jobs": 622,
+     "tail": [
+      "Build completed successfully (622 jobs)."
+     ]
+    },
+    "lake build emit-a64": {
+     "pass": true,
+     "wall_seconds": 9.7,
+     "jobs": 616,
+     "tail": [
+      "Build completed successfully (616 jobs)."
+     ]
+    },
+    "lake build print-clang": {
+     "pass": true,
+     "wall_seconds": 2.1,
+     "jobs": 442,
+     "tail": [
+      "Build completed successfully (442 jobs)."
+     ]
+    }
+   }
+  },
+  {
+   "check": "every theorem in A64/ uses only propext, Classical.choice, Quot.sound",
+   "pass": true,
+   "detail": [
+    {
+     "theorem": "A64.Clang.decode_words",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.insts_size",
+     "axioms": []
+    },
+    {
+     "theorem": "A64.Clang.Call.pcAt_add4",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.Call.pcAt_back",
+     "axioms": [
+      "propext"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.Call.pcAt_zero",
+     "axioms": [
+      "propext"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.Call.xAt_eq",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.Call.rAt_eq",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.Call.rAt_add",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.Call.rAt_sub",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.Call.rAt_apart",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.Call.WF.code_out",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.Call.WF.x_out",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.Keep.entry",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.Keep.fetch",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.Keep.ret_none",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.Keep.canRead_of",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.Keep.canRead_r",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.Keep.canWrite_r",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.Keep.read64_x",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.Keep.write",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.cstep_w",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.cstep_pc",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.cstep_alu",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.cstep_lsl",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.cstep_ldr",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.cstep_ldr_off",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.cstep_cmp",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.cstep_str",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.cstep_bne",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.cstep_ret",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.ne32",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.add_one_imm",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.out_eq",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.prologue",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.loop_iter",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.loop_all",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.ctTrace?_self",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.ctEffect?_trace",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.out_zero",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.out_one",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.cmov32_run",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.cmov32_unique",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.cmov32_ct",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.cmov32_ir",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.fetch_of_words",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.run_one",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.run_halt",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.R_write_adv",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.exec_ldr_reg0",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.eff_ldr_reg0",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.exec_str_reg0",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.eff_str_reg0",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.exec_lsl3",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.eff_lsl3",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.exec_cmp_imm",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.eff_cmp_imm",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.ne_awc",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.exec_bcond",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.eff_bcond",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.exec_ret",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Clang.eff_ret",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Apart.symm",
+     "axioms": []
+    },
+    {
+     "theorem": "A64.Proof.read64_write64_apart",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.apart_of",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.slot_apart",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.slot_elem_apart",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.elem_apart",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.size_setGrow",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.getD_setGrow",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Enc.set",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Enc.hidden",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Enc.store",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Enc.load",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Dec.known_and",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Dec.known_beq",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Dec.known_eq",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Dec.known_getLsbD",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Dec.known_extract",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Dec.fld_and",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Dec.fld_and_cover",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Dec.extract_fld_self",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Dec.extract_fld_out",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Dec.getLsbD_fld_ofBool",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Dec.getLsbD_fld_out",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Dec.dec_brk",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Dec.dec_addSubImm",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Dec.dec_moveWide",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Dec.dec_b",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Dec.dec_cbz",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Dec.dec_bCond",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Dec.dec_ret",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Dec.dec_logicalShift",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Dec.dec_addSubShift",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Dec.dec_csel",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Dec.dec_dataProc2",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Dec.dec_madd",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Dec.dec_msub",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Dec.dec_umulh",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Dec.dec_ldrImm",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Dec.dec_strImm",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Dec.dec_ldrReg",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Dec.dec_strReg",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Dec.zrBits_eq",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Dec.spBits_eq",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Dec.addSubImmRd_eq",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Dec.branchField_eq",
+     "axioms": [
+      "propext"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Dec.ofBits_condBits",
+     "axioms": []
+    },
+    {
+     "theorem": "A64.Proof.decode_enc",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.mlkem768_decaps_machine_ct",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.evalE_obs_length",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.execLoop_prefix",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.execWhile_prefix",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.exec_prefix_free",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.exec_prefix",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.evalE_obs_bin",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.exec_obs_seq",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.exec_obs_ite",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.exec_obs_assign",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.exec_obs_declassify",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.exec_obs_load",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.exec_obs_store",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.exec_obs_loop",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.execLoop_obs_succ",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.execWhile_obs_succ",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.foldl_insert_getElem?",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.mem_zip_range",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.pairwise_or",
+     "axioms": [
+      "propext"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.arrInv_foldl",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.wf_of",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.layout_wf",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.layout_nslots",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Step.running",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Run.trans",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Run.toStepsTrace",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Run.unique",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.ofNat5_ne",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.ofNat5_beq31",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.R_eq",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.R_writeReg64",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.x_inj",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.pcAt_succ",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.pcAt_off",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.awc_add",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.awc_sub",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.awc_sub_c",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.instEffects_dit",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.fetch_at",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Run.single",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.run_exec",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.step_reg",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.alu_not_svc",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.alu_exec",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.alu_eff",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.exec_ldr_offset",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.eff_ldr_offset",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.exec_str_offset",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.eff_str_offset",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.exec_ldr_reg",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.eff_ldr_reg",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.exec_str_reg",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.eff_str_reg",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.elem_addr",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.step_alu",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.step_subs",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.step_cmp_imm",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.step_ldr_slot",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.step_str_slot",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.step_ldr_elem",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.step_str_elem",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.step_b",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.step_bcond",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.step_cbz",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.step_brk",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.step_ret_halt",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Main.compile_ok",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Main.sub_push",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Main.pcAt_zero",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Main.ctEffect?_of_ne",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Main.ctTrace?_of_noVarTime",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Main.ctTraceEquiv_self",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Main.machine_run_stops",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.machine_run",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.emit_correct",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.emit_trace",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.emit_ct",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.fetch_of_enc",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.hd_of_layout",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.layoutWF_of_layout",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.emit_correct_layout",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.emit_ct_layout",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.read8_write8",
+     "axioms": [
+      "propext"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.perm_write8",
+     "axioms": [
+      "propext"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.metaReadable_write8",
+     "axioms": [
+      "propext"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.bytes64",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.bytes32",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.read8_write64_ne",
+     "axioms": [
+      "propext"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.metaReadable_write64",
+     "axioms": [
+      "propext"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.add_one_add_ofNat",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.allPerm_iff",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.allMetaReadable_iff",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.allPerm_congr",
+     "axioms": [
+      "propext"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.add_ne_of_apart",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.read64_write64_same",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.read64_write64_disj",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.perm_write64",
+     "axioms": [
+      "propext"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.MemOK.write64",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.slot_in",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.elem_in",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.canRead_block",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.canWrite_block",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.fetch_MemOK",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.fetch_ret",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.fetch_of_bytes",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.simE",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.beq_zero",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.simS_assign",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.simS_declassify",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.simS_load",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.simS_store",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.simS_seq",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.simS_ite",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.simS_loop",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.whl_iter",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.simS_whl",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.simS_sim",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.simS",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.bind_ok",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.pure_ok",
+     "axioms": [
+      "propext"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.throw_ok",
+     "axioms": [
+      "propext"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.stk_ok",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.slotAddr_ok",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.varAddr_ok",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.hiddenAddr_ok",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.off_ok",
+     "axioms": [
+      "propext"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.arrInfo_ok",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.compileE_const",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.compileE_var",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.compileE_bin",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.compileE_un",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.compileS_skip",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.compileS_assign",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.compileS_declassify",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.compileS_load",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.compileS_store",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.compileS_seq",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.compileS_ite",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.compileS_loop",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.compileS_whl",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Sub.app_l",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Sub.app_r",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Sub.push_l",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Sub.push_r",
+     "axioms": [
+      "propext"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Sub.cons",
+     "axioms": [
+      "propext"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Sub.one",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.pcs_add",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.NoVarTime.nil",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.NoVarTime.append",
+     "axioms": [
+      "propext"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.nvt_append",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.nvt_cons",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.NoVarTime.pcs",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.w_alu",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.w_udiv",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.w_subs",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.w_cmpi",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.w_ldr",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.w_str",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.w_ldre",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.w_stre",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.w_b",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.w_bcond",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.w_cbz",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.w_brk",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.chunk_bit",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.ffff_bit",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.movk_bit",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.movkVal_bit",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.movImm_val",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.w_movks",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.w_movImm",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.val_mulhi",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.umulh_val",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.val_div",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.val_mod",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.binTr_eq",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.NoVarTime.binTr",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.w_binOp",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.ofNat_toNat_word",
+     "axioms": [
+      "propext"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.ofNat12",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.ofNat12_shift",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.w_cmpImm",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.w_arrBase",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Keep.refl",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Keep.of_eq",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Keep.trans",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Keep.mono",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Keep.write_slot",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Keep.write_elem",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Sim.done",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Sim.stop",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Sim.pre",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Sim.congr",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Sim.seq",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.Sub.at_eq",
+     "axioms": []
+    },
+    {
+     "theorem": "A64.Proof.slot_lt_n",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.cap_lt",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.tail_load",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.tail_store",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.val_add_k",
+     "axioms": [
+      "propext"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.val_iters",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.val_succ",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.iters_lt",
+     "axioms": [
+      "propext",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.LoopSlots.keep",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.LoopSlots.write",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.loop_init",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.loop_check",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.loop_set",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.loop_next",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.loop_iter",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.whl_init",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.whl_check",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Proof.whl_dec",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.step_sound",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.compactRegs_regs",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "theorem": "A64.Smoke.decodes",
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    }
+   ]
+  },
+  {
+   "check": "emit-a64: every program compiles, encodes and decodes; the tests and the negative controls run under the model and end as the interpreter does",
+   "pass": true,
+   "detail": {
+    "wall_seconds": 394.4,
+    "tail": [
+     "44 of 44 ok"
+    ]
+   }
+  },
+  {
+   "check": "check.py ran",
+   "pass": true,
+   "detail": [
+    "ok   every listing assembles with llvm-mc to the bytes the emitter wrote",
+    "ok   the model's decoder gives back every instruction the emitter wrote",
+    "ok   every instruction is in Arm's FEAT_DIT list (the model's isDitCovered), except a udiv for each / and % in the program and the brk #1 of the store checks",
+    "ok   every program run under the model ends as the interpreter does",
+    "ok   the KEM programs are the ones spec/kem/KemCheck/EmitC.lean emits as C, and ML-KEM-1024"
+   ]
+  },
+  {
+   "check": "every listing assembles with llvm-mc to the bytes the emitter wrote",
+   "pass": true,
+   "detail": {
+    "listings": 43,
+    "bytes": 2934200,
+    "different": []
+   }
+  },
+  {
+   "check": "the model's decoder gives back every instruction the emitter wrote",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "check": "every instruction is in Arm's FEAT_DIT list (the model's isDitCovered), except a udiv for each / and % in the program and the brk #1 of the store checks",
+   "pass": true,
+   "detail": {
+    "udiv": {
+     "test_ops": 44,
+     "bike_l1_keygen": 4
+    },
+    "other": {}
+   }
+  },
+  {
+   "check": "every program run under the model ends as the interpreter does",
+   "pass": true,
+   "detail": {
+    "same": [
+     "test_ops",
+     "test_consts",
+     "test_flow",
+     "test_far",
+     "test_deep15",
+     "neg_secret_index",
+     "neg_secret_branch"
+    ],
+    "other": {
+     "test_deep16": "refused, as it should be",
+     "test_trap": "stopped at brk #1"
+    },
+    "errors": {}
+   }
+  },
+  {
+   "check": "the KEM programs are the ones spec/kem/KemCheck/EmitC.lean emits as C, and ML-KEM-1024",
+   "pass": true,
+   "detail": {
+    "emit_c": 34,
+    "emit_a64": 37,
+    "missing": [],
+    "extra": []
+   }
+  },
+  {
+   "check": "clang.py ran",
+   "pass": true
+  },
+  {
+   "check": "clang is version 18.1.3, the version A64.Clang.words came from",
+   "pass": true,
+   "detail": "Ubuntu clang version 18.1.3 (1ubuntu1)"
+  },
+  {
+   "check": "clang's .text for A64.Clang.source is A64.Clang.words, word for word",
+   "pass": true,
+   "detail": "15 words"
+  }
+ ],
+ "pass": true
+}

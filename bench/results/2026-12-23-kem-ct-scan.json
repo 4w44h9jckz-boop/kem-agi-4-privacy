@@ -1,0 +1,670 @@
+{
+ "what": "a scan on several cores (PLAN 16.9): one receiver decapsulates a batch of ciphertexts split across threads; median scan time and decapsulations per second by thread count",
+ "retrieved": "2026-12-23",
+ "commit": "12df3134d41ea9232af39dff658cc613a14af0ee",
+ "worktree_dirty_in_spec_kem_rust": false,
+ "worktree_dirty_in_wallet": false,
+ "fastpq": {
+  "available": true,
+  "commit": "a9d52cd52f439085d5bcb306a8c318cd258878e9",
+  "cpu": 3,
+  "target": "avx512"
+ },
+ "command": "python3 spec/kem/rust/scripts/scan_record.py --fastpq --record bench/results/2026-12-23-kem-ct-scan.json",
+ "pass": true,
+ "machine": {
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "nproc": 4,
+  "load_before_timing": [
+   1.35546875,
+   1.6845703125,
+   1.6669921875
+  ],
+  "load_before_wallet_timing": [
+   1.5166015625,
+   1.70068359375,
+   1.671875
+  ],
+  "load_after_timing": [
+   1.6650390625,
+   1.7275390625,
+   1.68115234375
+  ]
+ },
+ "versions": {
+  "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)"
+ },
+ "method": {
+  "batch": 512,
+  "rounds": 11,
+  "max_threads": 4,
+  "split": "a shared counter, one ciphertext at a time; std::thread::scope, threads started for each scan",
+  "api": "the crate's decaps (input checks included), and decaps_prepared on a key prepared once before the scans (its preparation not timed); every result checked",
+  "fastpq_rows": "with --fastpq, rows from wallet/examples/scan_backends.rs (field binary), run after the crate's: kem-ct's decaps_prepared and note 000003's library on its prepared key for ML-KEM-768 and ML-KEM-1024, X-Wing as suite 0x01 decapsulates on each backend, and DynSuite::scan_under_prepared of suites 0x01 and 0x03 on announcements to another receiver"
+ },
+ "rows": [
+  {
+   "batch": 512,
+   "decaps_per_s": 5816.6,
+   "kem": "mlkem768",
+   "median_scan_s": 0.088024688,
+   "rounds": 11,
+   "threads": 1,
+   "speedup_over_one_thread": 1.0
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 11198.2,
+   "kem": "mlkem768",
+   "median_scan_s": 0.045721499,
+   "rounds": 11,
+   "threads": 2,
+   "speedup_over_one_thread": 1.925
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 13118.4,
+   "kem": "mlkem768",
+   "median_scan_s": 0.039029191,
+   "rounds": 11,
+   "threads": 3,
+   "speedup_over_one_thread": 2.255
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 22967.3,
+   "kem": "mlkem768",
+   "median_scan_s": 0.022292542,
+   "rounds": 11,
+   "threads": 4,
+   "speedup_over_one_thread": 3.949
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 19133.6,
+   "kem": "mlkem768 prepared",
+   "median_scan_s": 0.026759247,
+   "rounds": 11,
+   "threads": 1,
+   "speedup_over_one_thread": 1.0
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 36705.7,
+   "kem": "mlkem768 prepared",
+   "median_scan_s": 0.013948787,
+   "rounds": 11,
+   "threads": 2,
+   "speedup_over_one_thread": 1.918
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 41109.6,
+   "kem": "mlkem768 prepared",
+   "median_scan_s": 0.012454508,
+   "rounds": 11,
+   "threads": 3,
+   "speedup_over_one_thread": 2.149
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 43310.5,
+   "kem": "mlkem768 prepared",
+   "median_scan_s": 0.011821623,
+   "rounds": 11,
+   "threads": 4,
+   "speedup_over_one_thread": 2.264
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 3657.9,
+   "kem": "mlkem1024",
+   "median_scan_s": 0.139972155,
+   "rounds": 11,
+   "threads": 1,
+   "speedup_over_one_thread": 1.0
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 7000.9,
+   "kem": "mlkem1024",
+   "median_scan_s": 0.073133459,
+   "rounds": 11,
+   "threads": 2,
+   "speedup_over_one_thread": 1.914
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 10735.3,
+   "kem": "mlkem1024",
+   "median_scan_s": 0.047693104,
+   "rounds": 11,
+   "threads": 3,
+   "speedup_over_one_thread": 2.935
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 11194.5,
+   "kem": "mlkem1024",
+   "median_scan_s": 0.04573674,
+   "rounds": 11,
+   "threads": 4,
+   "speedup_over_one_thread": 3.06
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 14723.5,
+   "kem": "mlkem1024 prepared",
+   "median_scan_s": 0.034774283,
+   "rounds": 11,
+   "threads": 1,
+   "speedup_over_one_thread": 1.0
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 28844.7,
+   "kem": "mlkem1024 prepared",
+   "median_scan_s": 0.017750202,
+   "rounds": 11,
+   "threads": 2,
+   "speedup_over_one_thread": 1.959
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 44017.7,
+   "kem": "mlkem1024 prepared",
+   "median_scan_s": 0.011631682,
+   "rounds": 11,
+   "threads": 3,
+   "speedup_over_one_thread": 2.99
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 58420.8,
+   "kem": "mlkem1024 prepared",
+   "median_scan_s": 0.008764007,
+   "rounds": 11,
+   "threads": 4,
+   "speedup_over_one_thread": 3.968
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 2445.3,
+   "kem": "xwing",
+   "median_scan_s": 0.209377747,
+   "rounds": 11,
+   "threads": 1,
+   "speedup_over_one_thread": 1.0
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 4628.9,
+   "kem": "xwing",
+   "median_scan_s": 0.110609226,
+   "rounds": 11,
+   "threads": 2,
+   "speedup_over_one_thread": 1.893
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 4898.6,
+   "kem": "xwing",
+   "median_scan_s": 0.104519877,
+   "rounds": 11,
+   "threads": 3,
+   "speedup_over_one_thread": 2.003
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 7405.9,
+   "kem": "xwing",
+   "median_scan_s": 0.069134403,
+   "rounds": 11,
+   "threads": 4,
+   "speedup_over_one_thread": 3.029
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 9780.1,
+   "kem": "xwing prepared",
+   "median_scan_s": 0.052351376,
+   "rounds": 11,
+   "threads": 1,
+   "speedup_over_one_thread": 1.0
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 19004.6,
+   "kem": "xwing prepared",
+   "median_scan_s": 0.026940835,
+   "rounds": 11,
+   "threads": 2,
+   "speedup_over_one_thread": 1.943
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 28965.5,
+   "kem": "xwing prepared",
+   "median_scan_s": 0.017676219,
+   "rounds": 11,
+   "threads": 3,
+   "speedup_over_one_thread": 2.962
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 19161.2,
+   "kem": "xwing prepared",
+   "median_scan_s": 0.026720653,
+   "rounds": 11,
+   "threads": 4,
+   "speedup_over_one_thread": 1.959
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 19327.0,
+   "kem": "mlkem768 kem-ct prepared",
+   "median_scan_s": 0.026491453,
+   "rounds": 11,
+   "threads": 1,
+   "binary": "wallet/examples/scan_backends.rs",
+   "speedup_over_one_thread": 1.0
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 38213.7,
+   "kem": "mlkem768 kem-ct prepared",
+   "median_scan_s": 0.013398347,
+   "rounds": 11,
+   "threads": 2,
+   "binary": "wallet/examples/scan_backends.rs",
+   "speedup_over_one_thread": 1.977
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 57725.2,
+   "kem": "mlkem768 kem-ct prepared",
+   "median_scan_s": 0.008869616,
+   "rounds": 11,
+   "threads": 3,
+   "binary": "wallet/examples/scan_backends.rs",
+   "speedup_over_one_thread": 2.987
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 76574.5,
+   "kem": "mlkem768 kem-ct prepared",
+   "median_scan_s": 0.006686297,
+   "rounds": 11,
+   "threads": 4,
+   "binary": "wallet/examples/scan_backends.rs",
+   "speedup_over_one_thread": 3.962
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 269407.3,
+   "kem": "mlkem768 fastpq",
+   "median_scan_s": 0.001900468,
+   "rounds": 11,
+   "threads": 1,
+   "binary": "wallet/examples/scan_backends.rs",
+   "speedup_over_one_thread": 1.0
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 431527.1,
+   "kem": "mlkem768 fastpq",
+   "median_scan_s": 0.001186484,
+   "rounds": 11,
+   "threads": 2,
+   "binary": "wallet/examples/scan_backends.rs",
+   "speedup_over_one_thread": 1.602
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 744778.2,
+   "kem": "mlkem768 fastpq",
+   "median_scan_s": 0.000687453,
+   "rounds": 11,
+   "threads": 3,
+   "binary": "wallet/examples/scan_backends.rs",
+   "speedup_over_one_thread": 2.765
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 762090.7,
+   "kem": "mlkem768 fastpq",
+   "median_scan_s": 0.000671836,
+   "rounds": 11,
+   "threads": 4,
+   "binary": "wallet/examples/scan_backends.rs",
+   "speedup_over_one_thread": 2.829
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 14578.7,
+   "kem": "mlkem1024 kem-ct prepared",
+   "median_scan_s": 0.035119826,
+   "rounds": 11,
+   "threads": 1,
+   "binary": "wallet/examples/scan_backends.rs",
+   "speedup_over_one_thread": 1.0
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 29202.6,
+   "kem": "mlkem1024 kem-ct prepared",
+   "median_scan_s": 0.017532705,
+   "rounds": 11,
+   "threads": 2,
+   "binary": "wallet/examples/scan_backends.rs",
+   "speedup_over_one_thread": 2.003
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 31504.8,
+   "kem": "mlkem1024 kem-ct prepared",
+   "median_scan_s": 0.016251511,
+   "rounds": 11,
+   "threads": 3,
+   "binary": "wallet/examples/scan_backends.rs",
+   "speedup_over_one_thread": 2.161
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 45393.2,
+   "kem": "mlkem1024 kem-ct prepared",
+   "median_scan_s": 0.011279232,
+   "rounds": 11,
+   "threads": 4,
+   "binary": "wallet/examples/scan_backends.rs",
+   "speedup_over_one_thread": 3.114
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 215806.1,
+   "kem": "mlkem1024 fastpq",
+   "median_scan_s": 0.0023725,
+   "rounds": 11,
+   "threads": 1,
+   "binary": "wallet/examples/scan_backends.rs",
+   "speedup_over_one_thread": 1.0
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 405295.4,
+   "kem": "mlkem1024 fastpq",
+   "median_scan_s": 0.001263276,
+   "rounds": 11,
+   "threads": 2,
+   "binary": "wallet/examples/scan_backends.rs",
+   "speedup_over_one_thread": 1.878
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 580782.0,
+   "kem": "mlkem1024 fastpq",
+   "median_scan_s": 0.00088157,
+   "rounds": 11,
+   "threads": 3,
+   "binary": "wallet/examples/scan_backends.rs",
+   "speedup_over_one_thread": 2.691
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 612567.0,
+   "kem": "mlkem1024 fastpq",
+   "median_scan_s": 0.000835827,
+   "rounds": 11,
+   "threads": 4,
+   "binary": "wallet/examples/scan_backends.rs",
+   "speedup_over_one_thread": 2.839
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 9784.5,
+   "kem": "xwing kem-ct prepared",
+   "median_scan_s": 0.052327481,
+   "rounds": 11,
+   "threads": 1,
+   "binary": "wallet/examples/scan_backends.rs",
+   "speedup_over_one_thread": 1.0
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 18880.9,
+   "kem": "xwing kem-ct prepared",
+   "median_scan_s": 0.027117312,
+   "rounds": 11,
+   "threads": 2,
+   "binary": "wallet/examples/scan_backends.rs",
+   "speedup_over_one_thread": 1.93
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 29156.1,
+   "kem": "xwing kem-ct prepared",
+   "median_scan_s": 0.017560669,
+   "rounds": 11,
+   "threads": 3,
+   "binary": "wallet/examples/scan_backends.rs",
+   "speedup_over_one_thread": 2.98
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 29417.7,
+   "kem": "xwing kem-ct prepared",
+   "median_scan_s": 0.017404503,
+   "rounds": 11,
+   "threads": 4,
+   "binary": "wallet/examples/scan_backends.rs",
+   "speedup_over_one_thread": 3.007
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 18635.2,
+   "kem": "xwing fastpq",
+   "median_scan_s": 0.027474911,
+   "rounds": 11,
+   "threads": 1,
+   "binary": "wallet/examples/scan_backends.rs",
+   "speedup_over_one_thread": 1.0
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 36965.4,
+   "kem": "xwing fastpq",
+   "median_scan_s": 0.013850774,
+   "rounds": 11,
+   "threads": 2,
+   "binary": "wallet/examples/scan_backends.rs",
+   "speedup_over_one_thread": 1.984
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 34747.1,
+   "kem": "xwing fastpq",
+   "median_scan_s": 0.014735039,
+   "rounds": 11,
+   "threads": 3,
+   "binary": "wallet/examples/scan_backends.rs",
+   "speedup_over_one_thread": 1.865
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 54118.9,
+   "kem": "xwing fastpq",
+   "median_scan_s": 0.009460651,
+   "rounds": 11,
+   "threads": 4,
+   "binary": "wallet/examples/scan_backends.rs",
+   "speedup_over_one_thread": 2.904
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 9318.7,
+   "kem": "suite 0x01 scan, kem-ct prepared",
+   "median_scan_s": 0.054943203,
+   "rounds": 11,
+   "threads": 1,
+   "binary": "wallet/examples/scan_backends.rs",
+   "speedup_over_one_thread": 1.0
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 18275.3,
+   "kem": "suite 0x01 scan, kem-ct prepared",
+   "median_scan_s": 0.02801594,
+   "rounds": 11,
+   "threads": 2,
+   "binary": "wallet/examples/scan_backends.rs",
+   "speedup_over_one_thread": 1.961
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 27833.2,
+   "kem": "suite 0x01 scan, kem-ct prepared",
+   "median_scan_s": 0.018395325,
+   "rounds": 11,
+   "threads": 3,
+   "binary": "wallet/examples/scan_backends.rs",
+   "speedup_over_one_thread": 2.987
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 37147.5,
+   "kem": "suite 0x01 scan, kem-ct prepared",
+   "median_scan_s": 0.013782909,
+   "rounds": 11,
+   "threads": 4,
+   "binary": "wallet/examples/scan_backends.rs",
+   "speedup_over_one_thread": 3.986
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 16904.1,
+   "kem": "suite 0x01 scan, fastpq",
+   "median_scan_s": 0.030288591,
+   "rounds": 11,
+   "threads": 1,
+   "binary": "wallet/examples/scan_backends.rs",
+   "speedup_over_one_thread": 1.0
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 33618.5,
+   "kem": "suite 0x01 scan, fastpq",
+   "median_scan_s": 0.015229705,
+   "rounds": 11,
+   "threads": 2,
+   "binary": "wallet/examples/scan_backends.rs",
+   "speedup_over_one_thread": 1.989
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 51716.2,
+   "kem": "suite 0x01 scan, fastpq",
+   "median_scan_s": 0.009900182,
+   "rounds": 11,
+   "threads": 3,
+   "binary": "wallet/examples/scan_backends.rs",
+   "speedup_over_one_thread": 3.059
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 50015.0,
+   "kem": "suite 0x01 scan, fastpq",
+   "median_scan_s": 0.01023693,
+   "rounds": 11,
+   "threads": 4,
+   "binary": "wallet/examples/scan_backends.rs",
+   "speedup_over_one_thread": 2.959
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 13398.2,
+   "kem": "suite 0x03 scan, kem-ct prepared",
+   "median_scan_s": 0.038213949,
+   "rounds": 11,
+   "threads": 1,
+   "binary": "wallet/examples/scan_backends.rs",
+   "speedup_over_one_thread": 1.0
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 25858.0,
+   "kem": "suite 0x03 scan, kem-ct prepared",
+   "median_scan_s": 0.019800448,
+   "rounds": 11,
+   "threads": 2,
+   "binary": "wallet/examples/scan_backends.rs",
+   "speedup_over_one_thread": 1.93
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 39818.9,
+   "kem": "suite 0x03 scan, kem-ct prepared",
+   "median_scan_s": 0.012858226,
+   "rounds": 11,
+   "threads": 3,
+   "binary": "wallet/examples/scan_backends.rs",
+   "speedup_over_one_thread": 2.972
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 54039.5,
+   "kem": "suite 0x03 scan, kem-ct prepared",
+   "median_scan_s": 0.009474552,
+   "rounds": 11,
+   "threads": 4,
+   "binary": "wallet/examples/scan_backends.rs",
+   "speedup_over_one_thread": 4.033
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 88682.1,
+   "kem": "suite 0x03 scan, fastpq",
+   "median_scan_s": 0.005773429,
+   "rounds": 11,
+   "threads": 1,
+   "binary": "wallet/examples/scan_backends.rs",
+   "speedup_over_one_thread": 1.0
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 166584.8,
+   "kem": "suite 0x03 scan, fastpq",
+   "median_scan_s": 0.003073509,
+   "rounds": 11,
+   "threads": 2,
+   "binary": "wallet/examples/scan_backends.rs",
+   "speedup_over_one_thread": 1.878
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 252792.4,
+   "kem": "suite 0x03 scan, fastpq",
+   "median_scan_s": 0.002025377,
+   "rounds": 11,
+   "threads": 3,
+   "binary": "wallet/examples/scan_backends.rs",
+   "speedup_over_one_thread": 2.851
+  },
+  {
+   "batch": 512,
+   "decaps_per_s": 267149.5,
+   "kem": "suite 0x03 scan, fastpq",
+   "median_scan_s": 0.00191653,
+   "rounds": 11,
+   "threads": 4,
+   "binary": "wallet/examples/scan_backends.rs",
+   "speedup_over_one_thread": 3.012
+  }
+ ],
+ "stderr_tail": "",
+ "not_shown": [
+  "the time to prepare the key",
+  "a thread pool kept across scans",
+  "machines with more cores",
+  "how the machine's vCPUs map to physical cores"
+ ]
+}
