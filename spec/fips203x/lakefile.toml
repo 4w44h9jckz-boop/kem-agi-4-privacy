@@ -1,0 +1,20 @@
+# PLAN 14.10: KemSpec.MLKEM proved equal to note 000014's FIPS 203, which fetch.py fetches into
+# .deps/ (not committed).
+name = "fips203x"
+version = "0.1.0"
+defaultTargets = ["Fips203x"]
+
+[leanOptions]
+autoImplicit = false
+relaxedAutoImplicit = false
+
+[[require]]
+name = "kem"
+path = "../kem"
+
+[[require]]
+name = "standards"
+path = ".deps/crypto-notes/notes/000014-standards/lean"
+
+[[lean_lib]]
+name = "Fips203x"
