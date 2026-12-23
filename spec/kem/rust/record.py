@@ -1,6 +1,6 @@
 """Run every check of the Rust crate and record the results.
 
-Usage, from the repository root: python3 spec/kem/rust/record.py VECTORS
+Usage, from the repository root: python3 spec/kem/rust/record.py VECTORS [--qemu=PATH]
 
 VECTORS is the vector root spec/kem/record.py takes (`out/` from vectors/gen_kem.sh with
 liboqs 0.16.0's ML-KEM vectors, `acvp/` with NIST's ACVP-Server ML-KEM keyGen and encapDecap
@@ -9,7 +9,10 @@ sets, `xwing-draft06.json`); the record lists the SHA3-256 of each file the test
 It runs, each with its output kept:
 - `cargo test --release` with the vector tests (the printed functions against the Lean
   interpreter, the vectors, and random rounds against libcrux with a fixed seed), each
-  decapsulation also on a prepared key
+  decapsulation also on a prepared key; the guard of the processor modes (`tests/modes.rs` and
+  `src/tests.rs`); and the caller's rules on stored and degenerate keys (`tests/caller.rs`)
+- the guard's tests on AArch64 under qemu-aarch64 (`scripts/a64_modes.py`), when `--qemu` names
+  one or `qemu-aarch64` is on the PATH; otherwise the record says they did not run
 - the memcheck harness under valgrind: no report with the secrets, the receiver's key and the
   prepared keys undefined, and a report for each of the two controls
 - the same programs without value barriers (feature `plain`): a test that they give the same
@@ -23,7 +26,7 @@ It runs, each with its output kept:
 Writes bench/results/<date>-kem-ct-rust.json; exits non-zero if a check fails. Run it on a
 committed tree: the record names the commit at the end of the run.
 """
-import hashlib, json, os, pathlib, re, subprocess, sys
+import hashlib, json, os, pathlib, re, shutil, subprocess, sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 CRATE = ROOT / "spec" / "kem" / "rust"
@@ -83,6 +86,16 @@ for want in [*(f"liboqs {s}: 3 vectors" for s in ("ML-KEM-512", "ML-KEM-768", "M
              "xwing decaps_prepared against decaps: 1000 rounds"]:
     check(want, want in passes)
 check("xwing against libcrux-kem: 1000 rounds", any(p.startswith("xwing against libcrux-kem: 1000 rounds") for p in passes))
+check("processor modes: the guard holds MXCSR at 0x1fbf and restores the caller's values",
+      any(p.startswith("modes: the guard holds MXCSR") for p in passes))
+check("processor modes: each call to the API takes one guard",
+      any(p.startswith("modes: each of") for p in passes))
+check("processor modes: every function of the four KEMs returns with the caller's MXCSR",
+      sum(1 for p in passes if re.match(r"modes: \w+ keeps MXCSR: \d+ calls, [1-9]\d* checks", p)) == 4)
+check("caller's rules: stored keys (tests/caller.rs)",
+      sum(1 for p in passes if p.startswith("stored keys: ")) == 10)
+check("caller's rules: degenerate public keys (tests/caller.rs)",
+      sum(1 for p in passes if p.startswith("degenerate keys: ")) == 4)
 
 # memcheck
 rc, _ = run(["cargo", "build", "--release", "--features", "memcheck", "--example", "memcheck"])
@@ -155,13 +168,25 @@ plain_memcheck = {
 rc, out = run(["cargo", "test", "--release", "--target", "wasm32-wasip1", "--no-run"])
 check("tests build for wasm32-wasip1", rc == 0)
 wasms = sorted(set(re.findall(r"\((target/wasm32-wasip1/release/deps/[\w-]+\.wasm)\)", out)))
-# tests/plain.rs is empty without the feature; it runs here as a fourth binary with no tests
-check("four wasm test binaries", len(wasms) == 4, ", ".join(wasms))
+# one binary per file of tests/ and one for src/; tests/plain.rs is empty without the feature
+want = len(list((CRATE / "tests").glob("*.rs"))) + 1
+check(f"{want} wasm test binaries", len(wasms) == want, ", ".join(wasms))
 for w in wasms:
     rc, out = run(["node", "--no-warnings", "scripts/wasi-run.mjs", w, "--include-ignored",
                    "--nocapture", "--test-threads=1"])
     check(f"wasm32-wasip1 in Node: {pathlib.Path(w).name.split('-')[0]}",
           rc == 0 and "test result: ok" in out and "FAILED" not in out)
+
+# the processor modes on AArch64, under qemu
+qemu = next((a.split("=", 1)[1] for a in sys.argv[2:] if a.startswith("--qemu=")), shutil.which("qemu-aarch64"))
+if qemu:
+    versions["qemu-aarch64"] = first([qemu, "--version"])
+    rc, out = run([sys.executable, "-I", "scripts/a64_modes.py", f"--qemu={qemu}"])
+    aarch64_modes = re.findall(r"^(?:PASS|FAIL) a64 modes: .+$", out, re.M)
+    check("processor modes on AArch64 under qemu-aarch64: PSTATE.DIT kept where FEAT_DIT is "
+          "reported, no trap where it is not", rc == 0 and len(aarch64_modes) == 11)
+else:
+    aarch64_modes = "not run: no qemu-aarch64 given or on the PATH"
 
 # speed
 rc, _ = run(["cargo", "build", "--release", "--features", "plain", "--example", "speed"])
@@ -186,7 +211,8 @@ path = write_snapshot("kem-ct-rust", {
     "pass": ok, "checks": checks, "versions": versions, "vector_root_files_sha3_256": inputs,
     "generated_files_sha3_256": gen, "differential": DIFF, "commands": commands,
     "speed_us_median": speed, "barrier_cost_ratio": barrier_cost,
-    "memcheck_without_barriers": plain_memcheck, "cpu": cpu, "nproc": os.cpu_count(),
+    "memcheck_without_barriers": plain_memcheck, "aarch64_modes_under_qemu": aarch64_modes,
+    "cpu": cpu, "nproc": os.cpu_count(),
     "not_shown": ["the printer CT/EmitRust.lean and the Rust compiler are not verified",
                   "memcheck covers one input per function on one machine, and does not see "
                   "variable-time instructions such as division",
@@ -194,7 +220,9 @@ path = write_snapshot("kem-ct-rust", {
                   "(WebAssembly among them), which Rust documents as best effort",
                   "that the programs compute ML-KEM and X-Wing is tested, not proved",
                   "the reports without barriers are for this rustc, target and profile; another "
-                  "compiler can branch elsewhere, which is why the default build keeps the barriers"],
+                  "compiler can branch elsewhere, which is why the default build keeps the barriers",
+                  "instruction timing under the processor modes: the tests check that each call "
+                  "sets and restores them, and qemu says nothing about timing"],
 })
 print(path)
 sys.exit(0 if ok else 1)

@@ -282,6 +282,7 @@ version = "0.1.0"
 dependencies = [
  "libcrux-kem",
  "libcrux-ml-kem",
+ "libcrux-sha3",
  "libcrux-traits",
  "rand 0.8.8",
  "serde_json",

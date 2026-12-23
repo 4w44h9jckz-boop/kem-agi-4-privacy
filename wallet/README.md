@@ -667,3 +667,11 @@ proof unchanged, and that falling back needs no transaction from the receiver.
 - post-quantum viewing keys in ERC-6538 are expensive at bogota's state-gas price: about 10M gas
   for the 2.8 KB entry of the ERC's two suites, and 42M for the 12 KB entry with the candidate. A
   version 3 commitment takes one slot instead (test F, 129,605 gas)
+- the wallet stores no viewing key. `Receiver::from_seed` derives each from a 32-byte seed with
+  SHAKE256 and keeps it in memory. A wallet or a scanning service that stores the seed or a
+  viewing key has to authenticate it, with an AEAD or a MAC under a key stored apart from it, and
+  check it before the first scan. Someone who can overwrite a stored X-Wing seed, or the secret
+  part of a stored ML-KEM key, and who sees whether the scan still finds a payment they sent,
+  learns one bit of the key per scan, and FIPS 203's hash check does not cover that part
+  (`spec/kem/rust/README.md`, "The caller's rules"). A stored seed can also be checked by
+  deriving the public keys again and comparing them with the receiver's registry entry
