@@ -750,6 +750,119 @@ info: KemImpl.Correct.xwing_prepared_refines : KemSpec.RefinesOn KemSpec.XWing.s
 -/
 #guard_msgs (whitespace := lax) in
 #check @KemImpl.Correct.xwing_prepared_refines
+/--
+info: CT.Stmt.wa.eq_def : ∀ (x : CT.Stmt),
+  x.wa =
+    match x with
+    | CT.Stmt.store a i e => [a]
+    | s.seq t => s.wa ++ t.wa
+    | CT.Stmt.ite c s t => s.wa ++ t.wa
+    | CT.Stmt.loop i lo hi b => b.wa
+    | CT.Stmt.whl c fuel b => b.wa
+    | x => []
+-/
+#guard_msgs (whitespace := lax) in
+#check @CT.Stmt.wa.eq_def
+/--
+info: def KemImpl.MLKEM.keyArrs : List CT.Arr :=
+"dk" :: "ek" :: KemImpl.MLKEM.preparedArrs
+-/
+#guard_msgs (whitespace := lax) in
+#print KemImpl.MLKEM.keyArrs
+/--
+info: def KemImpl.XWing.preparedArrs : List CT.Arr :=
+["WekM", "WdkM", "WskX", "WpkXs", "Md" ++ "E" ++ "A"]
+-/
+#guard_msgs (whitespace := lax) in
+#print KemImpl.XWing.preparedArrs
+/--
+info: KemImpl.MLKEM.mlkem512_decaps_prepared_keeps : ∀ (a : CT.Arr),
+  a ∈ KemImpl.MLKEM.keyArrs → ¬a ∈ (KemImpl.MLKEM.decapsPreparedProg KemSpec.MLKEM.mlkem512).wa
+-/
+#guard_msgs (whitespace := lax) in
+#check @KemImpl.MLKEM.mlkem512_decaps_prepared_keeps
+/--
+info: KemImpl.MLKEM.mlkem768_decaps_prepared_keeps : ∀ (a : CT.Arr),
+  a ∈ KemImpl.MLKEM.keyArrs → ¬a ∈ (KemImpl.MLKEM.decapsPreparedProg KemSpec.MLKEM.mlkem768).wa
+-/
+#guard_msgs (whitespace := lax) in
+#check @KemImpl.MLKEM.mlkem768_decaps_prepared_keeps
+/--
+info: KemImpl.MLKEM.mlkem1024_decaps_prepared_keeps : ∀ (a : CT.Arr),
+  a ∈ KemImpl.MLKEM.keyArrs → ¬a ∈ (KemImpl.MLKEM.decapsPreparedProg KemSpec.MLKEM.mlkem1024).wa
+-/
+#guard_msgs (whitespace := lax) in
+#check @KemImpl.MLKEM.mlkem1024_decaps_prepared_keeps
+/--
+info: KemImpl.XWing.xwing_decaps_prepared_keeps : ∀ (a : CT.Arr),
+  a ∈ KemImpl.XWing.preparedArrs → ¬a ∈ KemImpl.XWing.decapsPreparedProg.wa
+-/
+#guard_msgs (whitespace := lax) in
+#check @KemImpl.XWing.xwing_decaps_prepared_keeps
+/--
+info: CT.run_arr_of_not_mem : ∀ (s : CT.Stmt) (a : CT.Arr), ¬a ∈ s.wa → ∀ (σ : CT.State), (CT.run s σ).arr a = σ.arr a
+-/
+#guard_msgs (whitespace := lax) in
+#check @CT.run_arr_of_not_mem
+/--
+info: CT.exec_arr_of_not_mem : ∀ (lk : CT.LeakModel) (s : CT.Stmt) (a : CT.Arr),
+  ¬a ∈ s.wa → ∀ (σ : CT.State), (CT.exec lk s σ).fst.arr a = σ.arr a
+-/
+#guard_msgs (whitespace := lax) in
+#check @CT.exec_arr_of_not_mem
+/--
+info: KemImpl.Correct.scanPrepared.eq_def : ∀ (prog : CT.Stmt) (keep : List CT.Arr) (σ : CT.State) (x : List KemSpec.Bytes),
+  KemImpl.Correct.scanPrepared prog keep σ x =
+    match x with
+    | [] => []
+    | c :: cs =>
+      have τ := CT.run prog (KemImpl.Correct.carryArrs keep σ (KemImpl.Correct.progInputs [("ct", c)]));
+      KemImpl.Correct.progOutput τ "ss" 32 :: KemImpl.Correct.scanPrepared prog keep τ cs
+-/
+#guard_msgs (whitespace := lax) in
+#check @KemImpl.Correct.scanPrepared.eq_def
+/--
+info: def KemImpl.Correct.mlkemPrepare : KemSpec.MLKEM.Params → KemSpec.Bytes → CT.State :=
+fun p dk =>
+  have ek := ByteArray.extract dk (384 * p.k) (768 * p.k + 32);
+  KemImpl.Correct.carryArrs KemImpl.MLKEM.preparedArrs
+    (CT.run (KemImpl.MLKEM.prepareProg p) (KemImpl.Correct.progInputs [("ek", ek)]))
+    (KemImpl.Correct.progInputs [("dk", dk), ("ek", ek)])
+-/
+#guard_msgs (whitespace := lax) in
+#print KemImpl.Correct.mlkemPrepare
+/--
+info: def KemImpl.Correct.xwingPrepare : KemSpec.Bytes → CT.State :=
+fun sk => CT.run KemImpl.XWing.prepareProg (KemImpl.Correct.progInputs [("sk", sk)])
+-/
+#guard_msgs (whitespace := lax) in
+#print KemImpl.Correct.xwingPrepare
+/--
+info: KemImpl.Correct.mlkem_scan_prepared_refines : ∀ (p : KemSpec.MLKEM.Params),
+  p = KemSpec.MLKEM.mlkem512 ∨ p = KemSpec.MLKEM.mlkem768 ∨ p = KemSpec.MLKEM.mlkem1024 →
+    ∀ (dk : KemSpec.Bytes) (cs : List KemSpec.Bytes),
+      ByteArray.size dk = (KemSpec.MLKEM.sizes p).dk →
+        (∀ (c : KemSpec.Bytes), c ∈ cs → ByteArray.size c = (KemSpec.MLKEM.sizes p).ct) →
+          (∀ (c : KemSpec.Bytes),
+              c ∈ cs → (KemSpec.MLKEM.domain p (KemImpl.MLKEM.sampleBlocks + KemImpl.MLKEM.sampleFuel)).decaps dk c) →
+            KemImpl.Correct.scanPrepared (KemImpl.MLKEM.decapsPreparedProg p) KemImpl.MLKEM.keyArrs
+                (KemImpl.Correct.mlkemPrepare p dk) cs =
+              List.map ((KemSpec.MLKEM.det p).decaps dk) cs
+-/
+#guard_msgs (whitespace := lax) in
+#check @KemImpl.Correct.mlkem_scan_prepared_refines
+/--
+info: KemImpl.Correct.xwing_scan_prepared_refines : ∀ (sk : KemSpec.Bytes) (cs : List KemSpec.Bytes),
+  ByteArray.size sk = KemSpec.XWing.sizes.dk →
+    (∀ (c : KemSpec.Bytes), c ∈ cs → ByteArray.size c = KemSpec.XWing.sizes.ct) →
+      (∀ (c : KemSpec.Bytes),
+          c ∈ cs → (KemSpec.XWing.domain (KemImpl.MLKEM.sampleBlocks + KemImpl.MLKEM.sampleFuel)).decaps sk c) →
+        KemImpl.Correct.scanPrepared KemImpl.XWing.decapsPreparedProg KemImpl.XWing.preparedArrs
+            (KemImpl.Correct.xwingPrepare sk) cs =
+          List.map (KemSpec.XWing.det.decaps sk) cs
+-/
+#guard_msgs (whitespace := lax) in
+#check @KemImpl.Correct.xwing_scan_prepared_refines
 
 /-! ## The input check programs compute FIPS 203's checks (`KemImpl/Correct/MLKEMChecks.lean`) -/
 /--

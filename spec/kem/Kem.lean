@@ -1,6 +1,7 @@
 import CT.Check
 import CT.EmitC
 import CT.EmitRust
+import CT.Frame
 import CT.Infer
 import CT.Lang
 import CT.Lib
@@ -41,6 +42,7 @@ import KemImpl.Correct.PolyInvNtt
 import KemImpl.Correct.PolyMap
 import KemImpl.Correct.PolyNtt
 import KemImpl.Correct.Prepared
+import KemImpl.Correct.PreparedScan
 import KemImpl.Correct.Refine
 import KemImpl.Correct.Sponge
 import KemImpl.Correct.SpongeBytes
