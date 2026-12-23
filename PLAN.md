@@ -1942,6 +1942,18 @@ machine that reports the same processor, so the ratio to libcrux is the comparis
 and ML-KEM-1024 it moved by -3 to +4 percent (now 5.08 to 7.50 times libcrux), which one run per
 record does not tell apart from noise, and for X-Wing it fell from 5.6 to 5.9 times to 2.3 to 2.9
 times. Open: whether 16.6's fewer instructions show in time, which needs repeated runs.
+In WebAssembly the emitted code went the other way (`2026-12-23-wasm-v8.json` and
+`2026-12-23-wasm-locals-v8.json` at e49eff1, against `2026-12-22-wasm-v8-2.json` and
+`2026-12-22-wasm-locals-v8-2.json` at 24934bc): ML-KEM-1024's three modules from the first emitter
+grew from 46,797, 60,025 and 69,776 bytes to 71,913, 93,028 and 103,691, and in V8 the second
+emitter's key generation, encapsulation and decapsulation went from 735.4, 842.6 and 940.9 us to
+1,288.4, 1,665.3 and 1,874.3 us (the first emitter's from 1,120.9, 1,168.6 and 1,253.5 to 1,338.1,
+1,750.1 and 1,899.0), while the crate's own WebAssembly build went from 768.6, 806.7 and 844.1 us to
+571.9, 606.8 and 660.0 (`2026-12-23-kem-ct-wasm.json` at 12df313, against
+`2026-12-22-kem-ct-wasm-2.json`). The second emitter thus went from 0.96 to 1.11 times the crate's
+time to 2.25 to 2.84 times. One run each. Open: what in the lane variables slows the emitted modules
+in V8, and whether the second emitter can keep the 25 lanes in Wasm locals through the permutation's
+rounds.
 
 ### 16.8 C against Rust, timed
 
@@ -2179,7 +2191,21 @@ Status (2026-12-23): merged and pushed: the wallet's part of 16.4 (8190d99),
 (a00580b), 13.8 (ff0d192) and 16.6 (e49eff1). The records were re-run on an idle machine at e49eff1
 and 12df313 and committed at 7433694; their first runs at e49eff1 found four record scripts out of
 date (fixed in dfc0ec0, c8fd621, 050ad48 and 12df313), and the cold Lean build of `spec/wasm` fit in
-this machine's memory with one Lean thread only. Next: the docs' numbers from the records.
+this machine's memory with one Lean thread only. The docs were brought up to the records in four
+groups (audit, reports, platforms and the crate; merged at 2b87679, 4e71682, 2407cc8 and
+1f091c9), with `audit/trust-base.md` on the new lean-spec-check record (86901cb).
+Then the eight records that ran on files PLAN 16 changed were re-run on an idle machine at 4e71682
+and merged at 2cfb3e6: the wallet's 61 tests, the vector regeneration (the six files differ only in
+their commit field, and were restored), the Lean and Rust traces (equal), the ERC behavior tests,
+the scenarios, the end-to-end run, the kit (every expectation met) and the hidden-suite measurement
+(20,000 payments found by their receiver under their suite, none missed or found by another).
+`spec/kem/check.py` and `audit/check.py` report every record current. In `bench/hidden-suite` the
+today form is timed through the wallet's scan, which runs on prepared keys since 16.4, while the
+hidden form and its control decapsulate from the encoded key; hidden over the control is 1.71 to
+1.88 (`2026-12-23-hidden-suite.json`), as before (1.71 to 1.97 at 24934bc). Open: the hidden form
+on prepared keys. Under qemu the crate's ML-KEM-1024 encapsulation took 1,720.4 us against 707.4
+for its key generation (`2026-12-23-a64-qemu.json`), which sets the low end of the emitted code's
+ratio (1.84); one run, so it may be noise. Next: the docs of the eight re-run records.
 
 Status (2026-12-22): 16.1, 16.2 and 16.8 done, and 16.9 in `kem-ct`, merged at 24934bc with the
 records and docs. Next by expected gain: 16.3,
