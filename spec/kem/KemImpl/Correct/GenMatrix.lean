@@ -1027,7 +1027,7 @@ theorem run_group (pfx : String) (f : Nat → UInt8) (τ : State) (blk t : Nat) 
 open KemImpl.Correct.Keccak (lanesOf)
 open KemImpl.Correct.Sponge (iterF byteAt keccakF_iterF)
 open KemImpl.Correct.Xof (xofPre)
-open KemImpl.MLKEM (xofVars keccakLoopVars)
+open KemImpl.MLKEM (xofVars)
 open KemSpec.Keccak (keccakF roundConstant absorb)
 
 theorem ne_of_not_mem {y x : String} {l : List String} (hy : y ∉ l) (hx : x ∈ l) : y ≠ x :=
@@ -1061,7 +1061,7 @@ theorem run_blk (pfx : String) (X : KemSpec.Keccak.Lanes) (τ : State) (blk : Na
     (∀ y, y ∉ slotVars pfx → (run (blkS pfx) τ).get y = τ.get y) := by
   have hn := KemImpl.Correct.Xof.genMatrix_xofNames pfx
   obtain ⟨x1, x2, -, -, x5, x6⟩ := KemImpl.Correct.Xof.run_xofBlockS (pfx ++ "h") (pfx ++ "S")
-    (pfx ++ "B") (pfx ++ "C") hn τ hK
+    (pfx ++ "C") hn τ hK
   have hrun : run (blkS pfx) τ = run (forR (pfx ++ "t") 0 56 (groupS pfx))
       (run (xofBlockS (pfx ++ "h") (pfx ++ "S") (pfx ++ "C")) τ) := by
     rw [show blkS pfx = block [xofBlockS (pfx ++ "h") (pfx ++ "S") (pfx ++ "C"),
@@ -1074,9 +1074,9 @@ theorem run_blk (pfx : String) (X : KemSpec.Keccak.Lanes) (τ : State) (blk : Na
     fun i hi => by rw [x2 i hi, strm_block X blk i hi]
   have xv : ∀ y, y ∉ xofVars (pfx ++ "h") → τ1.get y = τ.get y := x6
   have hkv1 : τ1.get (pfx ++ "k") = blk.toUInt64 := by
-    rw [xv _ (by simp [xofVars, keccakLoopVars, String.append_assoc]), hkv]
+    rw [xv _ (KemImpl.Correct.Xof.not_mem_xofVars_h pfx _ (by decide +kernel)), hkv]
   have hcn1 : τ1.get (pfx ++ "c") = (accF (strm (keccakF X)) (112 * blk)).toUInt64 := by
-    rw [xv _ (by simp [xofVars, keccakLoopVars, String.append_assoc]), hcn]
+    rw [xv _ (KemImpl.Correct.Xof.not_mem_xofVars_h pfx _ (by decide +kernel)), hcn]
   have hKC : pfx ++ "h" ++ "f" ++ "K" ≠ pfx ++ "C" := by nm
   have hKS : pfx ++ "h" ++ "f" ++ "K" ≠ pfx ++ "S" := by nm
   have hW1 : ∀ c, τ1.cell (pfx ++ "W") c = τ.cell (pfx ++ "W") c := fun c => by
@@ -1386,7 +1386,7 @@ set_option linter.unusedSimpArgs false
 
 namespace KemImpl.Correct.GenMat
 open CT KemSpec.MLKEM
-open KemImpl.MLKEM (cst qE xofVars keccakLoopVars xofBlockS)
+open KemImpl.MLKEM (cst qE xofVars xofBlockS)
 open KemImpl.Correct.Keccak (lanesOf)
 open KemImpl.Correct.Sponge (iterF byteAt keccakF_iterF run_ifNZ_pos run_ifNZ_neg)
 open KemSpec.Keccak (keccakF roundConstant)
@@ -1592,7 +1592,7 @@ end KemImpl.Correct
 
 namespace KemImpl.Correct.GenMat
 open CT KemSpec.MLKEM
-open KemImpl.MLKEM (cst qE xofVars keccakLoopVars xofBlockS)
+open KemImpl.MLKEM (cst qE xofVars xofBlockS)
 open KemImpl.Correct.Keccak (lanesOf)
 open KemImpl.Correct.Sponge (iterF byteAt keccakF_iterF run_ifNZ_pos run_ifNZ_neg)
 open KemSpec.Keccak (keccakF roundConstant)
@@ -1616,7 +1616,7 @@ theorem run_rbody (pfx : String) (A : Arr) (X : KemSpec.Keccak.Lanes) (τ : Stat
     (∀ y, y ∉ rareVars pfx → (run (rbodyS pfx A) τ).get y = τ.get y) := by
   have hxn := KemImpl.Correct.Xof.genMatrix_xofNames pfx
   obtain ⟨x1, x2, -, -, x5, x6⟩ := KemImpl.Correct.Xof.run_xofBlockS (pfx ++ "h") (pfx ++ "S")
-    (pfx ++ "B") (pfx ++ "C") hxn τ hK
+    (pfx ++ "C") hxn τ hK
   have hrun : run (rbodyS pfx A) τ = run (forR (pfx ++ "t") 0 56 (rgroupS pfx A))
       (run (xofBlockS (pfx ++ "h") (pfx ++ "S") (pfx ++ "C")) τ) := by
     rw [show rbodyS pfx A = block [xofBlockS (pfx ++ "h") (pfx ++ "S") (pfx ++ "C"),
@@ -1629,9 +1629,9 @@ theorem run_rbody (pfx : String) (A : Arr) (X : KemSpec.Keccak.Lanes) (τ : Stat
     fun i hi => by rw [x2 i hi, strm_block X b i hi]
   have xv : ∀ y, y ∉ xofVars (pfx ++ "h") → τ1.get y = τ.get y := x6
   have hn1 : τ1.get (pfx ++ "n") = (min 256 (accF (strm (keccakF X)) (112 * b))).toUInt64 := by
-    rw [xv _ (by simp [xofVars, keccakLoopVars, String.append_assoc]), hn]
+    rw [xv _ (KemImpl.Correct.Xof.not_mem_xofVars_h pfx _ (by decide +kernel)), hn]
   have ho1 : τ1.get (pfx ++ "o") = O.toUInt64 := by
-    rw [xv _ (by simp [xofVars, keccakLoopVars, String.append_assoc]), ho]
+    rw [xv _ (KemImpl.Correct.Xof.not_mem_xofVars_h pfx _ (by decide +kernel)), ho]
   have hA1 : ∀ p, τ1.cell A p = τ.cell A p := fun p => by
     unfold State.cell; rw [x5 _ hN.nS hN.nC hN.nfC hN.nfB]
   have hg1 : AGood (strm (keccakF X)) A O τ1 (112 * b) := fun c hc hq hl => by
@@ -1727,7 +1727,7 @@ theorem run_whl (pfx : String) (A : Arr) (X : KemSpec.Keccak.Lanes) (O : Nat)
       obtain ⟨r1, r2, r3, r4, r5, r6, r7⟩ := run_rbody pfx A X τ b O hN (by omega) hO hS hK hn ho hg
       obtain ⟨s1, s2, s3, s4⟩ := ih (b + 1) (run (rbodyS pfx A) τ) (by omega)
         (by rw [show b + 1 + fuel = b + (fuel + 1) by omega]; exact hacc) r1 r2 r3
-        (by rw [r7 _ (by simp [rareVars, xofVars, keccakLoopVars, String.append_assoc]), ho]) r4
+        (by rw [r7 _ (by simp [rareVars, KemImpl.Correct.Xof.xofVars_pre, String.append_assoc] <;> decide +kernel), ho]) r4
       exact ⟨s1, fun p hp => by rw [s2 p hp, r5 p hp],
         fun a h0 h1 h2 h3 h4 => by rw [s3 a h0 h1 h2 h3 h4, r6 a h0 h1 h2 h3 h4],
         fun y hy => by rw [s4 y hy, r7 y hy]⟩
@@ -1744,7 +1744,7 @@ set_option linter.deprecated false
 
 namespace KemImpl.Correct.GenMat
 open CT KemSpec.MLKEM
-open KemImpl.MLKEM (cst qE xofVars keccakLoopVars xofBlockS)
+open KemImpl.MLKEM (cst qE xofVars xofBlockS)
 open KemImpl.Correct.Keccak (lanesOf)
 open KemImpl.Correct.Sponge (iterF byteAt keccakF_iterF run_ifNZ_pos run_ifNZ_neg)
 open KemSpec.Keccak (keccakF roundConstant absorb)
@@ -1985,7 +1985,7 @@ theorem run_entry (pfx : String) (k : Nat) (A : Arr) (σ : State) (I J : Nat)
       · rw [cB2, if_pos' (by omega), tn I (by omega)]; omega
   -- absorb
   obtain ⟨b1, b2, b3⟩ := KemImpl.Correct.Xof.run_xofAbsorbS (pfx ++ "h") (pfx ++ "S") (pfx ++ "B")
-    0 34 σ2 (by nm) (by intro y hy; simp [Exp.vars] at hy) (by decide)
+    0 34 σ2 (by intro y hy; simp [Exp.vars] at hy) (by decide)
     (by rw [show eval σ2 (0 : Exp) = 0 from rfl]; decide)
     (by rw [show (eval σ2 (0 : Exp)).toNat = 0 from rfl]; exact hb2)
   rw [show (eval σ2 (0 : Exp)).toNat = 0 from rfl, hbm] at b1
@@ -1999,8 +1999,8 @@ theorem run_entry (pfx : String) (k : Nat) (A : Arr) (σ : State) (I J : Nat)
     show (σ3.set _ (eval σ3 _)).get _ = _
     rw [State.get_set_self]
     simp only [v_def, Exp.add_def, Exp.mul_def, Exp.shl_def, Exp.ofNat_def, cst, eval, BinOp.apply]
-    rw [b3 _ (by simp [xofVars, keccakLoopVars, String.append_assoc]),
-      b3 _ (by simp [xofVars, keccakLoopVars, String.append_assoc]), g12, g12, hi, hj]
+    rw [b3 _ (KemImpl.Correct.Xof.not_mem_xofVars_h pfx _ (by decide +kernel)),
+      b3 _ (KemImpl.Correct.Xof.not_mem_xofVars_h pfx _ (by decide +kernel)), g12, g12, hi, hj]
     exact hOv
   have g45 : ∀ y, y ≠ pfx ++ "c" → y ≠ pfx ++ "o" → σ5.get y = σ3.get y := fun y h1 h2 => by
     rw [← hσ5, ← hσ4]
@@ -2026,7 +2026,7 @@ theorem run_entry (pfx : String) (k : Nat) (A : Arr) (σ : State) (I J : Nat)
   generalize run (compS pfx) σ6 = σ7 at m1 m2 m3 ⊢
   have ho7 : σ7.get (pfx ++ "o") = O.toUInt64 := by
     rw [m3 _ (by nm) (by nm) (by nm) (by nm),
-      s6 _ (by simp [slotVars, xofVars, keccakLoopVars, String.append_assoc]), ho5]
+      s6 _ (by simp [slotVars, KemImpl.Correct.Xof.xofVars_pre, String.append_assoc] <;> decide +kernel), ho5]
   -- copy-out
   obtain ⟨k1, k2, k3, k4⟩ := run_copyOut pfx A σ7 O hN.nW hO1 ho7
   have hg8 := agood_copy _ pfx A O σ7 _ m1 k1
@@ -2089,7 +2089,7 @@ set_option linter.unusedSimpArgs false
 
 namespace KemImpl.Correct.GenMat
 open CT KemSpec.MLKEM
-open KemImpl.MLKEM (cst xofVars keccakLoopVars keccakTablesS copyS Loc genMatrixS sampleFuel
+open KemImpl.MLKEM (cst xofVars keccakTablesS copyS Loc genMatrixS sampleFuel
   sampleBlocks)
 open KemSpec.Keccak (roundConstant)
 open KemImpl.Correct.Xof (cell_eq_of_arr)
@@ -2116,7 +2116,7 @@ theorem hfK_mem (pfx : String) (k : Nat) (rho : Loc) (A : Arr) :
     pfx ++ "h" ++ "f" ++ "K" ∈ (genMatrixS pfx k rho A).wa := by
   rw [genMatrixS_eq]
   apply mem_wa_head
-  unfold keccakTablesS
+  unfold keccakTablesS KemImpl.MLKEM.tableS
   rw [show List.range 24 = 0 :: List.range' 1 23 from rfl, List.map_cons]
   apply mem_wa_head
   simp [st, Stmt.wa]
@@ -2155,7 +2155,8 @@ theorem bytesOf_congr {τ σ : State} {A : Arr} {o n : Nat}
   unfold bytesOf; congr 2; funext i; rw [h i.val i.isLt]
 
 theorem ij_not_mem (pfx : String) : pfx ++ "i" ∉ entryVars pfx ∧ pfx ++ "j" ∉ entryVars pfx := by
-  constructor <;> simp [entryVars, slotVars, rareVars, xofVars, keccakLoopVars, String.append_assoc]
+  constructor <;> simp [entryVars, slotVars, rareVars, KemImpl.Correct.Xof.xofVars_pre,
+    String.append_assoc] <;> decide +kernel
 
 /-- `Â[I, J]` is in place in `τ`. -/
 def Good (k : Nat) (A : Arr) (R : KemSpec.Bytes) (I J : Nat) (τ : State) : Prop :=

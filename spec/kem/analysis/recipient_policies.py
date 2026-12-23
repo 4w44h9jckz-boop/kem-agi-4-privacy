@@ -1,9 +1,11 @@
 """Recompute the public-variable lists in KemImpl/RecipientKey.lean.
 
 Each `<name>_pub` there carries a comment "Inferred from `POLICY` without `KEYS`"; its theorem
-names the program. This script runs `CT.Infer.infer` on each (POLICY without KEYS, every array
-then dropped), checks that `check .std` accepts the result in compiled code, and rewrites the
-lists in place. The lists are only witnesses: the `_trace` theorems do not mention them.
+names the program. This script runs `CT.Infer.infer` on each (POLICY without KEYS), drops every
+array and runs it again on the result, so that a variable loaded only from an array public under
+POLICY (a table of constants, say) is dropped too; it then checks that `check .std` accepts the
+result in compiled code, and rewrites the lists in place. The lists are only witnesses: the
+`_trace` theorems do not mention them.
 
 Usage (from spec/kem, after `lake build`): python3 analysis/recipient_policies.py LAKE [--check]
 With --check it writes nothing and exits 1 if a list differs.
@@ -27,7 +29,8 @@ imports = [l for l in src.splitlines() if l.startswith("import ")]
 lean = imports + ["import CT.Infer", "open CT CT.Infer"]
 for e in entries:
     p0 = f"(⟨({e['pol']}).pubVars, ({e['pol']}).pubArrs.filter (!({e['keys']} : List Arr).contains ·)⟩ : Policy)"
-    q = f"(⟨(infer {p0} ({e['prog']})).pubVars, []⟩ : Policy)"
+    p1 = f"(⟨(infer {p0} ({e['prog']})).pubVars, []⟩ : Policy)"
+    q = f"(⟨(infer {p1} ({e['prog']})).pubVars, []⟩ : Policy)"
     lean.append(f'#eval IO.println ("@@{e["id"]} " ++ toString {q}.pubVars ++ " " ++ '
                 f'toString (check .std {q} ({e["prog"]})))')
 with tempfile.NamedTemporaryFile("w", suffix=".lean", delete=False) as f:

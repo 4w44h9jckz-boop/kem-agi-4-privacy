@@ -21,9 +21,8 @@ open CT KemSpec.MLKEM
 def capsE : List (Arr × Nat) :=
   [("ek", 1568), ("m", 32), ("ct", 1568), ("ss", 32), ("MEA", 4096), ("MEE", 1280), ("MEM", 256),
    ("MET", 1024), ("MEU", 1024), ("MEW", 256), ("MEY", 1024), ("MEaB", 34), ("MEaC", 168),
-   ("MEaS", 25), ("MEaW", 560), ("MEahfB", 25), ("MEahfC", 5), ("MEahfK", 24), ("MEqO", 128),
-   ("MEqP", 33), ("MErO", 128), ("MErP", 33), ("MG", 128), ("MHS", 25), ("MHfRC", 24),
-   ("MZ", 128), ("Mgi", 64), ("Mgo", 64)]
+   ("MEaS", 25), ("MEaW", 560), ("MEahfK", 24), ("MEqO", 128), ("MEqP", 33), ("MErO", 128),
+   ("MErP", 33), ("MG", 128), ("MHS", 24), ("MZ", 128), ("Mgi", 64), ("Mgo", 64)]
 
 /-- The analysis passes on encapsulation with `capsE`. -/
 theorem encaps_storesFit :

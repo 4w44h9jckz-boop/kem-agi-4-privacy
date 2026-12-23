@@ -19,12 +19,11 @@ open CT KemSpec.MLKEM
 
 /-- The capacities `emit-wasm` gives the arrays of decapsulation, in words. -/
 def capsD : List (Arr × Nat) :=
-  [("dk", 3168), ("ek", 1568), ("ct", 1568), ("ss", 32), ("MDS", 1024), ("MDU", 1024),
-   ("MDW", 256), ("MDX", 256), ("MEA", 4096), ("MEE", 1280), ("MEM", 256), ("MET", 1024),
-   ("MEU", 1024), ("MEW", 256), ("MEY", 1024), ("MEaB", 34), ("MEaC", 168), ("MEaS", 25),
-   ("MEaW", 560), ("MEahfB", 25), ("MEahfC", 5), ("MEahfK", 24), ("MEqO", 128), ("MEqP", 33),
-   ("MErO", 128), ("MErP", 33), ("MG", 128), ("MHS", 25), ("MHfRC", 24), ("MZ", 128),
-   ("Mc2", 1568), ("Mgi", 64), ("Mgo", 64), ("Mji", 1600), ("Mkb", 32)]
+  [("dk", 3168), ("ek", 1568), ("ct", 1568), ("ss", 32), ("MDS", 1024), ("MDU", 1024), ("MDW", 256),
+   ("MDX", 256), ("MEA", 4096), ("MEE", 1280), ("MEM", 256), ("MET", 1024), ("MEU", 1024),
+   ("MEW", 256), ("MEY", 1024), ("MEaB", 34), ("MEaC", 168), ("MEaS", 25), ("MEaW", 560),
+   ("MEahfK", 24), ("MEqO", 128), ("MEqP", 33), ("MErO", 128), ("MErP", 33), ("MG", 128),
+   ("MHS", 24), ("MZ", 128), ("Mc2", 1568), ("Mgi", 64), ("Mgo", 64), ("Mji", 1600), ("Mkb", 32)]
 
 /-- The analysis passes on decapsulation with `capsD`. -/
 theorem decaps_storesFit :

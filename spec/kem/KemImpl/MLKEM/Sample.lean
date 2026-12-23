@@ -138,7 +138,7 @@ offset of each entry, and what the rare branch declassifies. No array is public.
 def genMatrixPubKey (pfx : String) : List Var := ["o", "f", "n", "d1", "d2"].map (pfx ++ ·)
 
 /-- `dst_N := SamplePolyCBD_η(PRF_η(s, N))` for `N = n0, …, n0 + cnt − 1`, the polynomial for
-`N` at `dst + 256 (N − n0)`. `s` is 32 bytes. SHAKE256 runs with prefix `hp` and state `hS`. -/
+`N` at `dst + 256 (N − n0)`. `s` is 32 bytes. SHAKE256 runs with prefix `hp` and round-constant table `hS`. -/
 def prfCbdS (pfx hp : String) (hS : Arr) (η : Nat) (s : Loc) (n0 cnt : Nat) (dst : Loc) : Stmt :=
   let P := pfx ++ "P"; let O := pfx ++ "O"; let i := pfx ++ "i"
   block [

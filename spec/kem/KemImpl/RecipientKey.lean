@@ -351,9 +351,9 @@ theorem bike_l5_encaps_trace (a₁ a₂ : List (Arr × Array Word)) :
 def mlkem512_encaps_pub : Policy :=
   ⟨[
     "MEapi", "MEai", "MEaj", "MEak", "MEar", "MEas", "MEat", "MErpi", "MEri", "MErcg", "MEqpi",
-    "MEqi", "MHz", "MHb", "MHfir", "MHj", "MEqcg", "MEdg", "MEmi", "MEmj", "MEnl", "MEnb",
-    "MEnj", "MEi", "MEsi", "MEeg", "Mci", "MEnlen", "MEns", "MEao", "MEaf", "MEan", "MEad1",
-    "MEad2", "MEahz", "MEahj", "MEahfr", "MEahfx", "MEahfy"], []⟩
+    "MEqi", "MHb", "MHfir", "MHj", "MEqcg", "MEdg", "MEmi", "MEmj", "MEnl", "MEnb", "MEnj",
+    "MEi", "MEsi", "MEeg", "Mci", "MEnlen", "MEns", "MEao", "MEaf", "MEan", "MEad1", "MEad2",
+    "MEahj", "MEahfir"], []⟩
 theorem mlkem512_encaps_keySecret_check : check .std mlkem512_encaps_pub (KemImpl.MLKEM.encapsProg KemSpec.MLKEM.mlkem512) = true := by
   decide +kernel
 theorem mlkem512_encaps_trace (a₁ a₂ : List (Arr × Array Word)) :
@@ -365,9 +365,9 @@ theorem mlkem512_encaps_trace (a₁ a₂ : List (Arr × Array Word)) :
 def mlkem768_encaps_pub : Policy :=
   ⟨[
     "MEapi", "MEai", "MEaj", "MEak", "MEar", "MEas", "MEat", "MErpi", "MEri", "MErcg", "MEqpi",
-    "MEqi", "MHz", "MHb", "MHfir", "MHj", "MEqcg", "MEdg", "MEmi", "MEmj", "MEnl", "MEnb",
-    "MEnj", "MEi", "MEsi", "MEeg", "Mci", "MEnlen", "MEns", "MEao", "MEaf", "MEan", "MEad1",
-    "MEad2", "MEahz", "MEahj", "MEahfr", "MEahfx", "MEahfy"], []⟩
+    "MEqi", "MHb", "MHfir", "MHj", "MEqcg", "MEdg", "MEmi", "MEmj", "MEnl", "MEnb", "MEnj",
+    "MEi", "MEsi", "MEeg", "Mci", "MEnlen", "MEns", "MEao", "MEaf", "MEan", "MEad1", "MEad2",
+    "MEahj", "MEahfir"], []⟩
 theorem mlkem768_encaps_keySecret_check : check .std mlkem768_encaps_pub (KemImpl.MLKEM.encapsProg KemSpec.MLKEM.mlkem768) = true := by
   decide +kernel
 theorem mlkem768_encaps_trace (a₁ a₂ : List (Arr × Array Word)) :
@@ -379,9 +379,9 @@ theorem mlkem768_encaps_trace (a₁ a₂ : List (Arr × Array Word)) :
 def mlkem1024_encaps_pub : Policy :=
   ⟨[
     "MEapi", "MEai", "MEaj", "MEak", "MEar", "MEas", "MEat", "MErpi", "MEri", "MErcg", "MEqpi",
-    "MEqi", "MHz", "MHb", "MHfir", "MHj", "MEqcg", "MEdg", "MEmi", "MEmj", "MEnl", "MEnb",
-    "MEnj", "MEi", "MEsi", "MEeg", "Mci", "MEnlen", "MEns", "MEao", "MEaf", "MEan", "MEad1",
-    "MEad2", "MEahz", "MEahj", "MEahfr", "MEahfx", "MEahfy"], []⟩
+    "MEqi", "MHb", "MHfir", "MHj", "MEqcg", "MEdg", "MEmi", "MEmj", "MEnl", "MEnb", "MEnj",
+    "MEi", "MEsi", "MEeg", "Mci", "MEnlen", "MEns", "MEao", "MEaf", "MEan", "MEad1", "MEad2",
+    "MEahj", "MEahfir"], []⟩
 theorem mlkem1024_encaps_keySecret_check : check .std mlkem1024_encaps_pub (KemImpl.MLKEM.encapsProg KemSpec.MLKEM.mlkem1024) = true := by
   decide +kernel
 theorem mlkem1024_encaps_trace (a₁ a₂ : List (Arr × Array Word)) :
@@ -393,11 +393,10 @@ theorem mlkem1024_encaps_trace (a₁ a₂ : List (Arr × Array Word)) :
 def xwing_encaps_pub : Policy :=
   ⟨[
     "Wqi", "Wbi", "MeEapi", "MeEai", "MeEaj", "MeEak", "MeEar", "MeEas", "MeEat", "MeErpi",
-    "MeEri", "MeErcg", "MeEqpi", "MeEqi", "MeHz", "MeHb", "MeHfir", "MeHj", "MeEqcg", "MeEdg",
-    "MeEmi", "MeEmj", "MeEnl", "MeEnb", "MeEnj", "MeEi", "MeEsi", "MeEeg", "Meci", "Wci", "WHz",
-    "WHb", "WHfir", "WHj", "Xe_i", "Xe_bt", "Xe_j", "Xe_s_i", "Xs_i", "Xs_bt", "Xs_j", "Xs_s_i",
-    "MeEnlen", "MeEns", "MeEao", "MeEaf", "MeEan", "MeEad1", "MeEad2", "MeEahz", "MeEahj",
-    "MeEahfr", "MeEahfx", "MeEahfy"], []⟩
+    "MeEri", "MeErcg", "MeEqpi", "MeEqi", "MeHb", "MeHfir", "MeHj", "MeEqcg", "MeEdg", "MeEmi",
+    "MeEmj", "MeEnl", "MeEnb", "MeEnj", "MeEi", "MeEsi", "MeEeg", "Meci", "Wci", "WHb", "WHfir",
+    "WHj", "Xe_i", "Xe_bt", "Xe_j", "Xe_s_i", "Xs_i", "Xs_bt", "Xs_j", "Xs_s_i", "MeEnlen",
+    "MeEns", "MeEao", "MeEaf", "MeEan", "MeEad1", "MeEad2", "MeEahj", "MeEahfir"], []⟩
 theorem xwing_encaps_keySecret_check : check .std xwing_encaps_pub (KemImpl.XWing.encapsProg) = true := by
   decide +kernel
 theorem xwing_encaps_trace (a₁ a₂ : List (Arr × Array Word)) :

@@ -111,9 +111,14 @@ define them, plus SHA3-256, SHA3-512, SHAKE128 and SHAKE256. Each family adds
 
 ## Implementations (`KemImpl/`)
 
-`KemImpl/Keccak.lean` is Keccak-f[1600] and the sponge in the constant-time language. Its
-theorems `keccakF_ct` and `shake256_ct` prove it constant time with every input secret. Each
-family adds `KemImpl/<Family>.lean`.
+`KemImpl/Keccak.lean` is Keccak-f[1600] and the sponge in the constant-time language, with the
+state in an array. Its theorems `keccakF_ct` and `shake256_ct` prove it constant time with every
+input secret. FrodoKEM, HQC, BIKE, Classic McEliece, NTRU and Kopis use it. ML-KEM and X-Wing use
+`KemImpl/MLKEM/Hash.lean` instead, which keeps the state in 25 lane variables, as the X25519
+programs keep their limbs: G, H, J and PRF keep it in the lanes from the first input block to
+the last output block, and SampleNTT's XOF loads it from an array, permutes it and stores it back
+once per block, because the state has to outlive the loops that sample `Â` between blocks.
+Each family adds `KemImpl/<Family>.lean`.
 
 ## Functional correctness (`KemSpec/Refine.lean`, `KemImpl/Correct/`)
 
@@ -148,8 +153,8 @@ names that pass a decidable condition, which `decide` settles once the names are
 
 | Program | Files | Main theorem | Equal to |
 |---|---|---|---|
-| Keccak-f[1600], unrolled and as a loop | `Keccak.lean`, `Xof.lean` | `run_keccakF`, `run_keccakLoopS` | `KemSpec.Keccak.keccakF` |
-| SHA3-256, SHA3-512, SHAKE256 | `Sponge*.lean` | `run_sha3_256S`, `run_sha3_512S`, `run_shake256S` | FIPS 202 |
+| Keccak-f[1600], on an array and on 25 lane variables | `Keccak.lean`, `SpongeLanes.lean` | `run_keccakF`, `run_permuteS` | `KemSpec.Keccak.keccakF` |
+| SHA3-256, SHA3-512, SHAKE256 on lane variables | `Sponge*.lean` | `run_sha3_256S`, `run_sha3_512S`, `run_shake256S` | FIPS 202 |
 | SampleNTT's SHAKE128 stream | `Xof.lean` | `run_xofAbsorbS`, `run_xofBlockS_shake` | `shake128` |
 | the matrix `Â` from `ρ` (SampleNTT on each entry) | `GenMatrix.lean` | `genMatrixOK` | `sampleNTT` where it finishes within `sampleBlocks + sampleFuel` blocks |
 | copy, ByteEncode_d, ByteDecode_d (1 ≤ d ≤ 12), SamplePolyCBD | `Codec.lean` | `run_copyS`, `run_encodeS`, `run_decodeS`, `run_cbdS` | FIPS 203 §4.2 |
