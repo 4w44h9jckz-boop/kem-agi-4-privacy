@@ -254,7 +254,7 @@ theorem simE {F : Frame} {σ : CT.State} (e : Exp) :
     rw [hcode] at hc ⊢
     obtain ⟨t, h0, h1, h2, h3, h4, -⟩ := r_movRM hc hpc hl rfl
     refine ⟨r, t, hr, h0, h1, by rw [h2]; addr, h4, ?_, fun r' hr' => ?_⟩
-    · rw [h3, Regs.get_set_same, addr_blockAt, hdi]
+    · rw [h3, Regs.get_set_same, addr_loadAt, hdi]
       exact henc.1 v k hk
     · rw [h3, Regs.get_set_ne _ _ _ _ (nclob_stk hr' hr (Nat.le_refl d))]
   | bin op x y ihx ihy =>

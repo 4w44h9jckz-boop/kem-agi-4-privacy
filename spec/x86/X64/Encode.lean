@@ -14,6 +14,7 @@ The encodings are the ones `llvm-mc` picks for the printed listing:
 
 - every form with a 64-bit operand has a REX prefix with `W` set (`push` and `pop` have no `W`,
   and a REX prefix only for `r8` to `r15`), a ModRM byte, and a SIB byte when there is an index;
+  a memory operand with an index and no base (a load from a slot) has a four-byte displacement;
 - a memory operand's displacement takes no byte when it is 0, one byte when it fits a signed
   byte, and four bytes otherwise, as `llvm-mc` chooses;
 - `mov` of a constant is `C7 /0` with a sign-extended 32-bit immediate when the constant fits,
@@ -70,12 +71,20 @@ number or an opcode extension) with the register `rm` as the other operand. -/
 def encRR (opc : Array UInt8) (reg : Nat) (rm : GPR) : Array UInt8 :=
   #[rexW reg 0 (rnum rm)] ++ opc ++ #[modrm 3 reg (rnum rm)]
 
-/-- The same with a memory operand: base and optional index, no segment, no `rip`, no `lock`,
-and a displacement that fits 32 bits. -/
+/-- The same with a memory operand: base and optional index, or an index and no base, no
+segment, no `rip`, no `lock`, and a displacement that fits 32 bits. With no base the SIB byte's
+base field is 5 and the displacement takes four bytes. -/
 def encRM (opc : Array UInt8) (reg : Nat) (ea : Ea) : Option (Array UInt8) :=
   if ea.ripRel || ea.lock || ea.seg.isSome || !fitsS32 ea.disp then none else
   match ea.base with
-  | none => none
+  | none =>
+    match ea.index with
+    | none => none
+    | some i =>
+      if i = .rsp then none
+      else
+        let sib := ((scaleBits ea.scale <<< 6) ||| ((rnum i % 8) <<< 3) ||| 5).toUInt8
+        some (#[rexW reg (rnum i) 0] ++ opc ++ #[modrm 0 reg 4, sib] ++ leBytes 4 ea.disp.toInt)
   | some b =>
     let bn := rnum b
     let disp : Array UInt8 :=
@@ -156,11 +165,11 @@ def hexInt (n : Int) : String :=
   if n < 0 then "-" ++ h (-n).toNat else h n.toNat
 
 def memText (ea : Ea) : Option String :=
+  let d := if ea.disp = 0 then "" else hexInt ea.disp.toInt
+  let sc := match ea.scale with | .s1 => "1" | .s2 => "2" | .s4 => "4" | .s8 => "8"
   match ea.base with
-  | none => none
+  | none => ea.index.map fun i => s!"{d}(,%{regName i},{sc})"
   | some b =>
-    let d := if ea.disp = 0 then "" else hexInt ea.disp.toInt
-    let sc := match ea.scale with | .s1 => "1" | .s2 => "2" | .s4 => "4" | .s8 => "8"
     match ea.index with
     | none => some s!"{d}(%{regName b})"
     | some i => some s!"{d}(%{regName b},%{regName i},{sc})"

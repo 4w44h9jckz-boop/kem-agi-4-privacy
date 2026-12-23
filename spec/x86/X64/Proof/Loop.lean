@@ -78,6 +78,10 @@ theorem hid_addr {s : Cpu} (hdi : s.regs.get .rdi = F.bb) (depth j : Nat) (nr : 
     (hid F.L depth j).addr s nr = F.slot (F.L.hidden + 3 * depth + j) :=
   slot_addr hdi _ nr
 
+theorem hidL_addr {s : Cpu} (hdi : s.regs.get .rdi = F.bb) (depth j : Nat) (nr : BitVec 64) :
+    (hidL F.L depth j).addr s nr = F.slot (F.L.hidden + 3 * depth + j) := by
+  rw [hidL, hid, addr_loadAt, hdi]; rfl
+
 variable (hF : F.WF)
 include hF
 
@@ -86,14 +90,14 @@ theorem loop_iter {depth : Nat} {i : Var} {b : Stmt} {cb : Array Instr} {ki : Na
     (hki : F.L.slots[i]? = some ki) (hd : F.L.hidden + 3 * (depth + 1) ≤ F.L.nslots)
     {top : BitVec 64} {m1 m2 m3 le n1 n2 n3 q1 q2 q3 lb : Nat} {rest : List Instr}
     (hc : CodeAt p top (
-      ⟨.mov .q (.reg .rsi) (.mem (hid F.L depth 2)), m1⟩ ::
-      ⟨.mov .q (.reg .r8) (.mem (hid F.L depth 1)), m2⟩ ::
+      ⟨.mov .q (.reg .rsi) (.mem (hidL F.L depth 2)), m1⟩ ::
+      ⟨.mov .q (.reg .r8) (.mem (hidL F.L depth 1)), m2⟩ ::
       ⟨.bin .cmp .q (.reg .rsi) (.reg .r8), m3⟩ ::
       ⟨.jcc .ae (BitVec.ofNat 64 (n1 + n2 + n3 + lenL cb.toList + q1 + q2 + q3 + lb)), le⟩ ::
-      ⟨.mov .q (.reg .r8) (.mem (hid F.L depth 0)), n1⟩ ::
+      ⟨.mov .q (.reg .r8) (.mem (hidL F.L depth 0)), n1⟩ ::
       ⟨.bin .add .q (.reg .r8) (.reg .rsi), n2⟩ ::
       ⟨.mov .q (.mem (blockAt (8 * ki))) (.reg .r8), n3⟩ :: (cb.toList ++
-      ⟨.mov .q (.reg .rsi) (.mem (hid F.L depth 2)), q1⟩ ::
+      ⟨.mov .q (.reg .rsi) (.mem (hidL F.L depth 2)), q1⟩ ::
       ⟨.bin .add .q (.reg .rsi) (.imm 1), q2⟩ ::
       ⟨.mov .q (.mem (hid F.L depth 2)) (.reg .rsi), q3⟩ ::
       ⟨.jmp (.rel (rel (-((m1 + m2 + m3 + le + n1 + n2 + n3 + lenL cb.toList + q1 + q2 + q3 +
@@ -119,20 +123,20 @@ theorem loop_iter {depth : Nat} {i : Var} {b : Stmt} {cb : Array Instr} {ki : Na
     fun j hj => slot_apart hF hkin (by omega) (by omega)
   have hc4 : CodeAt p (top + BitVec.ofNat 64 m1 + BitVec.ofNat 64 m2 + BitVec.ofNat 64 m3)
       (⟨.jcc .ae (BitVec.ofNat 64 (n1 + n2 + n3 + lenL cb.toList + q1 + q2 + q3 + lb)), le⟩ ::
-        ([⟨.mov .q (.reg .r8) (.mem (hid F.L depth 0)), n1⟩,
+        ([⟨.mov .q (.reg .r8) (.mem (hidL F.L depth 0)), n1⟩,
           ⟨.bin .add .q (.reg .r8) (.reg .rsi), n2⟩,
           ⟨.mov .q (.mem (blockAt (8 * ki))) (.reg .r8), n3⟩] ++ cb.toList ++
-        [⟨.mov .q (.reg .rsi) (.mem (hid F.L depth 2)), q1⟩,
+        [⟨.mov .q (.reg .rsi) (.mem (hidL F.L depth 2)), q1⟩,
           ⟨.bin .add .q (.reg .rsi) (.imm 1), q2⟩,
           ⟨.mov .q (.mem (hid F.L depth 2)) (.reg .rsi), q3⟩,
           ⟨.jmp (.rel (rel (-((m1 + m2 + m3 + le + n1 + n2 + n3 + lenL cb.toList + q1 + q2 + q3 +
             lb : Nat) : Int)))), lb⟩]) ++ rest) := by
     simpa only [List.append_assoc, List.cons_append, List.nil_append] using hc.tail.tail.tail
   have hdisp : BitVec.ofNat 64 (n1 + n2 + n3 + lenL cb.toList + q1 + q2 + q3 + lb) =
-      BitVec.ofNat 64 (lenL ([⟨.mov .q (.reg .r8) (.mem (hid F.L depth 0)), n1⟩,
+      BitVec.ofNat 64 (lenL ([⟨.mov .q (.reg .r8) (.mem (hidL F.L depth 0)), n1⟩,
           ⟨.bin .add .q (.reg .r8) (.reg .rsi), n2⟩,
           ⟨.mov .q (.mem (blockAt (8 * ki))) (.reg .r8), n3⟩] ++ cb.toList ++
-        [⟨.mov .q (.reg .rsi) (.mem (hid F.L depth 2)), q1⟩,
+        [⟨.mov .q (.reg .rsi) (.mem (hidL F.L depth 2)), q1⟩,
           ⟨.bin .add .q (.reg .rsi) (.imm 1), q2⟩,
           ⟨.mov .q (.mem (hid F.L depth 2)) (.reg .rsi), q3⟩,
           ⟨.jmp (.rel (rel (-((m1 + m2 + m3 + le + n1 + n2 + n3 + lenL cb.toList + q1 + q2 + q3 +
@@ -149,7 +153,7 @@ theorem loop_iter {depth : Nat} {i : Var} {b : Stmt} {cb : Array Instr} {ki : Na
     have hdi1 : u1.regs.get .rdi = F.bb := by rw [g1, Regs.get_set_ne _ _ _ _ (by decide), hdi]
     have hcond : Cc.eval .ae u3.flags = true := by
       rw [f3, cc_ae_q, g2, Regs.get_set_same, Regs.get_set_ne _ _ _ _ (by decide), g1,
-        Regs.get_set_same, hid_addr hdi1, hid_addr hdi, e1, hNs, hks, toNat_ofNat_lt hN,
+        Regs.get_set_same, hidL_addr hdi1, hidL_addr hdi, e1, hNs, hks, toNat_ofNat_lt hN,
         toNat_ofNat_lt (by omega)]
       simp; omega
     simp only [hcond, ↓reduceIte] at p4
@@ -168,10 +172,10 @@ theorem loop_iter {depth : Nat} {i : Var} {b : Stmt} {cb : Array Instr} {ki : Na
     obtain ⟨u4, s4, l4, p4, g4, e4, -⟩ := r_jcc hdisp hc4 p3 l3
     have hdi1 : u1.regs.get .rdi = F.bb := by rw [g1, Regs.get_set_ne _ _ _ _ (by decide), hdi]
     have hrsi1 : u1.regs.get .rsi = BitVec.ofNat 64 k := by
-      rw [g1, Regs.get_set_same, hid_addr hdi, hks]
+      rw [g1, Regs.get_set_same, hidL_addr hdi, hks]
     have hcond : Cc.eval .ae u3.flags = false := by
       rw [f3, cc_ae_q, g2, Regs.get_set_same, Regs.get_set_ne _ _ _ _ (by decide), hrsi1,
-        hid_addr hdi1, e1, hNs, toNat_ofNat_lt hN, toNat_ofNat_lt (by omega)]
+        hidL_addr hdi1, e1, hNs, toNat_ofNat_lt hN, toNat_ofNat_lt (by omega)]
       simp; omega
     rw [hcond] at p4
     simp only [Bool.false_eq_true, ↓reduceIte] at p4
@@ -185,7 +189,7 @@ theorem loop_iter {depth : Nat} {i : Var} {b : Stmt} {cb : Array Instr} {ki : Na
       rw [g6, Regs.get_set_ne _ _ _ _ (by decide), g5, Regs.get_set_ne _ _ _ _ (by decide), hdi4]
     have hr86 : u6.regs.get .r8 = (lo + k.toUInt64).toBitVec := by
       rw [g6, Regs.get_set_same, g5, Regs.get_set_same, Regs.get_set_ne _ _ _ _ (by decide),
-        hid_addr hdi4, hm4, hlo, g4, g3, g2, Regs.get_set_ne _ _ _ _ (by decide), hrsi1, lo_add]
+        hidL_addr hdi4, hm4, hlo, g4, g3, g2, Regs.get_set_ne _ _ _ _ (by decide), hrsi1, lo_add]
     have hm7 : u7.mem = s.mem.writeSize .q (F.slot ki) (lo + k.toUInt64).toBitVec := by
       rw [e7, slot_addr hdi6, hr86, e6, e5, hm4]
     have hk7 : RegsKeep 0 s u7 := by
@@ -214,7 +218,7 @@ theorem loop_iter {depth : Nat} {i : Var} {b : Stmt} {cb : Array Instr} {ki : Na
         rd64 s.mem (F.slot (F.L.hidden + 3 * depth + j)) := fun j hj => by
       rw [kpt _ (by omega) (by omega), hslots7 j hj]
     have hrsi9 : u9.regs.get .rsi = BitVec.ofNat 64 (k + 1) := by
-      rw [g9, Regs.get_set_same, g8, Regs.get_set_same, hid_addr hdit, hslotst 2 (by omega), hks]
+      rw [g9, Regs.get_set_same, g8, Regs.get_set_same, hidL_addr hdit, hslotst 2 (by omega), hks]
       simp [BitVec.ofNat_add]
     have hdi9 : u9.regs.get .rdi = F.bb := by
       rw [g9, Regs.get_set_ne _ _ _ _ (by decide), g8, Regs.get_set_ne _ _ _ _ (by decide), hdit]
@@ -356,14 +360,14 @@ theorem simS_loop {i : Var} {lo hi : Exp} {b : Stmt} (hb : Correct F p b) :
           ⟨.cmov .b .q .r8 (.reg .rax), l3⟩, ⟨.mov .q (.mem (hid F.L depth 0)) (.reg .rsi), l4⟩,
           ⟨.mov .q (.mem (hid F.L depth 1)) (.reg .r8), l5⟩,
           ⟨.mov .q (.mem (hid F.L depth 2)) (.reg .rax), l6⟩] ++
-        [⟨.mov .q (.reg .rsi) (.mem (hid F.L depth 2)), m1⟩,
-          ⟨.mov .q (.reg .r8) (.mem (hid F.L depth 1)), m2⟩,
+        [⟨.mov .q (.reg .rsi) (.mem (hidL F.L depth 2)), m1⟩,
+          ⟨.mov .q (.reg .r8) (.mem (hidL F.L depth 1)), m2⟩,
           ⟨.bin .cmp .q (.reg .rsi) (.reg .r8), m3⟩] ++
         [⟨.jcc .ae (BitVec.ofNat 64 (n1 + n2 + n3 + lenL cb.toList + q1 + q2 + q3 + lb)), le⟩] ++
-        [⟨.mov .q (.reg .r8) (.mem (hid F.L depth 0)), n1⟩,
+        [⟨.mov .q (.reg .r8) (.mem (hidL F.L depth 0)), n1⟩,
           ⟨.bin .add .q (.reg .r8) (.reg .rsi), n2⟩,
           ⟨.mov .q (.mem (blockAt (8 * ki))) (.reg .r8), n3⟩] ++ cb.toList ++
-        [⟨.mov .q (.reg .rsi) (.mem (hid F.L depth 2)), q1⟩,
+        [⟨.mov .q (.reg .rsi) (.mem (hidL F.L depth 2)), q1⟩,
           ⟨.bin .add .q (.reg .rsi) (.imm 1), q2⟩,
           ⟨.mov .q (.mem (hid F.L depth 2)) (.reg .rsi), q3⟩] ++
         [⟨.jmp (.rel (rel (-((m1 + m2 + m3 + le + n1 + n2 + n3 + lenL cb.toList + q1 + q2 + q3 +
@@ -376,7 +380,7 @@ theorem whl_iter {depth : Nat} {c : Exp} {b : Stmt} {cc cb : Array Instr}
     (hcc : compileE F.L 0 c = .ok cc) (hd : F.L.hidden + 3 * (depth + 1) ≤ F.L.nslots)
     {top : BitVec 64} {m1 m2 le n1 n2 lt lc lb : Nat} {rest : List Instr}
     (hc : CodeAt p top (
-      ⟨.mov .q (.reg .rsi) (.mem (hid F.L depth 0)), m1⟩ ::
+      ⟨.mov .q (.reg .rsi) (.mem (hidL F.L depth 0)), m1⟩ ::
       ⟨.bin .test .q (.reg .rsi) (.reg .rsi), m2⟩ ::
       ⟨.jcc .e (BitVec.ofNat 64 (n1 + n2 + lenL cc.toList + lt + lc + lenL cb.toList + lb)),
         le⟩ ::
@@ -412,7 +416,7 @@ theorem whl_iter {depth : Nat} {c : Exp} {b : Stmt} {cc cb : Array Instr}
     obtain ⟨u2, s2, l2, p2, g2, e2, f2⟩ := r_test hc.tail p1 l1
     obtain ⟨u3, s3, l3, p3, g3, e3, -⟩ := r_jcc (by simp only [lenL_append, lenL_cons, lenL_nil]; congr 1; omega) hc3 p2 l2
     have hcond : Cc.eval .e u2.flags = true := by
-      rw [f2, g1, Regs.get_set_same, hid_addr hdi, hfs]; rfl
+      rw [f2, g1, Regs.get_set_same, hidL_addr hdi, hfs]; rfl
     simp only [hcond, ↓reduceIte] at p3
     have hm3 : u3.mem = s.mem := by rw [e3, e2, e1]
     refine ⟨u3, s1.trans (s2.trans s3), by rw [hm3]; exact Outside.refl F _,
@@ -426,7 +430,7 @@ theorem whl_iter {depth : Nat} {c : Exp} {b : Stmt} {cc cb : Array Instr}
     obtain ⟨u2, s2, l2, p2, g2, e2, f2⟩ := r_test hc.tail p1 l1
     obtain ⟨u3, s3, l3, p3, g3, e3, -⟩ := r_jcc (by simp only [lenL_append, lenL_cons, lenL_nil]; congr 1; omega) hc3 p2 l2
     have hrsi1 : u1.regs.get .rsi = BitVec.ofNat 64 (f + 1) := by
-      rw [g1, Regs.get_set_same, hid_addr hdi, hfs]
+      rw [g1, Regs.get_set_same, hidL_addr hdi, hfs]
     have hcond : Cc.eval .e u2.flags = false := by
       rw [f2, hrsi1, decide_eq_false_iff_not]
       intro h0
@@ -549,7 +553,7 @@ theorem simS_whl {c : Exp} {fuel : Nat} {b : Stmt} (hb : Correct F p b) :
       a + BitVec.ofNat 64 (lenL (
         [⟨.mov .q (.reg .rsi) (.imm (BitVec.ofNat 64 fuel)), l1⟩,
           ⟨.mov .q (.mem (hid F.L depth 0)) (.reg .rsi), l2⟩] ++
-        [⟨.mov .q (.reg .rsi) (.mem (hid F.L depth 0)), m1⟩,
+        [⟨.mov .q (.reg .rsi) (.mem (hidL F.L depth 0)), m1⟩,
           ⟨.bin .test .q (.reg .rsi) (.reg .rsi), m2⟩] ++
         [⟨.jcc .e (BitVec.ofNat 64 (n1 + n2 + lenL cc.toList + lt + lc + lenL cb.toList + lb)),
           le⟩] ++

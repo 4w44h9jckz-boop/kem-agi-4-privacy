@@ -109,7 +109,7 @@ def run (dir : System.FilePath) : IO (List Result) := do
   -- Must not compile.
   let (r, _) ← emitWith dir "test_deep12" (deep 11) (layout (deep 11) []) { name := "test_deep12" }
   let r := if r.error.startsWith "an expression needs more than 11 registers" then
-      { r with error := "", encodeOk := true, model := "refused, as it should be" }
+      { r with error := "", encodeOk := true, decodeOk := true, model := "refused, as it should be" }
     else { r with error := s!"compiled, or failed otherwise: {r.error}" }
   IO.println r.line
   rs := rs ++ [r]
