@@ -9,6 +9,7 @@ import Fips203x.Poly
 import Fips203x.Ntt
 import Fips203x.Codec
 import Fips203x.Kpke
+import Fips203x.MLKEM
 
 /-!
 # `KemSpec.MLKEM` and note 000014's FIPS 203 (PLAN 14.10)
