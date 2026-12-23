@@ -31,6 +31,10 @@ READBACK = [":(exclude)wallet/src/bin/scenarios.rs", ":(exclude)wallet/src/bin/e
 
 # record: the files it ran on, relative to the repository root (the spec/kem sets as in spec/kem/check.py;
 # spec/kem/rust/wasm_record.py writes its own record and is read by neither record.py nor the crate)
+# the crate's own record scripts, which qemu.py and native.py do not run
+RUST_RECORD_SCRIPTS = [":(exclude)spec/kem/rust/record.py", ":(exclude)spec/kem/rust/scripts",
+                       ":(exclude)spec/kem/rust/wasm_record.py"]
+
 RECORDS = {
     # the model's pin and the decoder theorem; spec/a64's build since 13.2 is in the a64-emit records
     "2026-12-18-a64-model.json": ["spec/a64/fetch.py", "spec/a64/model.lock.json", "spec/a64/lean-toolchain",
@@ -40,13 +44,13 @@ RECORDS = {
                                  "spec/kem/KemSpec", "spec/kem/KemCheck/EmitC.lean", "spec/kem/lakefile.lean"],
     "2026-12-23-a64-qemu.json": ["spec/a64", ":(exclude)*.md", "spec/kem/CT", "spec/kem/KemImpl",
                                  "spec/kem/KemSpec", "spec/kem/rust", ":(exclude)spec/kem/rust/*.md",
-                                 ":(exclude)spec/kem/rust/anneal"],
+                                 ":(exclude)spec/kem/rust/anneal", *RUST_RECORD_SCRIPTS],
     "2026-12-23-x64-emit.json": ["spec/x86", ":(exclude)*.md", ":(exclude)spec/x86/native.py",
                                  ":(exclude)spec/x86/stub.s", "spec/kem/CT", "spec/kem/KemImpl",
                                  "spec/kem/KemSpec", "spec/kem/KemCheck/EmitC.lean"],
     "2026-12-23-x64-native.json": ["spec/x86", ":(exclude)*.md", ":(exclude)spec/x86/check.py", "spec/kem/CT", "spec/kem/KemImpl",
                                    "spec/kem/KemSpec", "spec/kem/rust", ":(exclude)spec/kem/rust/*.md",
-                                   ":(exclude)spec/kem/rust/anneal"],
+                                   ":(exclude)spec/kem/rust/anneal", *RUST_RECORD_SCRIPTS],
     # PLAN 14: the Wasm back end imports spec/kem's correctness proofs; v8.py runs emit-wasm's modules
     "2026-12-23-wasm.json": ["spec/wasm", ":(exclude)*.md", "spec/kem/CT", "spec/kem/KemImpl",
                            "spec/kem/KemSpec", "spec/kem/KemCheck/EmitC.lean", "spec/kem/lakefile.lean"],
