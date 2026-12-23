@@ -91,34 +91,8 @@ def envD288 : Env :=
   (.leaf .top)) (.leaf .top)) (.leaf .top)) (.node (.node (.node (.leaf .top) (.leaf .top))
   (.leaf .top)) (.node (.node (.leaf .top) (.leaf .top)) (.leaf .top))))))
 
-/-- The environment the analysis reaches after the first 1300 statements of `flat`. -/
-def envD1300 : Env :=
-  .node (.node (.node (.node (.node (.node (.node (.leaf .top) (.leaf .top)) (.node (.leaf .top)
-  (.leaf .top))) (.node (.node (.leaf .top) (.leaf .top)) (.leaf .top))) (.node (.node (.node
-  (.leaf .top) (.leaf .top)) (.leaf .top)) (.node (.node (.leaf .top) (.leaf .top)) (.leaf .top))))
-  (.node (.node (.node (.node (.leaf .top) (.leaf .top)) (.leaf .top)) (.node (.node (.leaf .top)
-  (.leaf .top)) (.leaf .top))) (.node (.node (.node (.leaf .top) (.leaf .top)) (.leaf .top)) (.node
-  (.node (.leaf .top) (.leaf .top)) (.leaf .top))))) (.node (.node (.node (.node (.node (.leaf .top)
-  (.leaf .top)) (.node (.leaf .top) (.leaf .top))) (.node (.node (.leaf .top) (.leaf .top))
-  (.leaf .top))) (.node (.node (.node (.leaf .top) (.leaf .top)) (.leaf .top)) (.node (.node
-  (.leaf .top) (.leaf .top)) (.leaf .top)))) (.node (.node (.node (.node (.leaf .top) (.leaf .top))
-  (.leaf .top)) (.node (.node (.leaf .top) (.leaf .top)) (.leaf .top))) (.node (.node (.node
-  (.leaf .top) (.leaf .top)) (.leaf .top)) (.node (.node (.leaf .top) (.leaf .top))
-  (.leaf .top)))))) (.node (.node (.node (.node (.node (.node (.leaf .top) (.leaf .top)) (.node
-  (.leaf .top) (.leaf .top))) (.node (.node (.leaf .top) (.leaf .top)) (.leaf .top))) (.node (.node
-  (.node (.leaf .top) (.leaf .top)) (.leaf .top)) (.node (.node (.leaf .top) (.leaf .top))
-  (.leaf .top)))) (.node (.node (.node (.node (.leaf .top) (.leaf .top)) (.leaf .top)) (.node (.node
-  (.leaf .top) (.leaf .top)) (.leaf .top))) (.node (.node (.node (.leaf .top) (.leaf .top))
-  (.leaf .top)) (.node (.node (.leaf .top) (.leaf .top)) (.leaf .top))))) (.node (.node (.node
-  (.node (.node (.leaf .top) (.leaf .top)) (.leaf .top)) (.node (.node (.leaf .top) (.leaf .top))
-  (.leaf .top))) (.node (.node (.node (.leaf .top) (.leaf .top)) (.leaf .top)) (.node (.node
-  (.leaf .top) (.leaf .top)) (.leaf .top)))) (.node (.node (.node (.node (.leaf .top) (.leaf .top))
-  (.leaf .top)) (.node (.node (.leaf .top) (.leaf .top)) (.leaf .top))) (.node (.node (.node
-  (.leaf .top) (.leaf .top)) (.leaf .top)) (.node (.node (.leaf .top) (.leaf .top))
-  (.leaf .top))))))
-
-/-- The environment the analysis reaches after the first 2495 statements of `flat`. -/
-def envD2495 : Env :=
+/-- The environment the analysis reaches after the first 1283 statements of `flat`. -/
+def envD1283 : Env :=
   .node (.node (.node (.node (.node (.node (.node (.leaf .top) (.leaf .top)) (.node (.leaf .top)
   (.leaf .top))) (.node (.node (.leaf .top) (.leaf .top)) (.node (.leaf .top) (.leaf .top)))) (.node
   (.node (.node (.leaf .top) (.leaf .top)) (.node (.leaf ⟨128, 128⟩) (.leaf .top))) (.node (.node
@@ -146,8 +120,8 @@ def envD2495 : Env :=
   (.leaf .top))) (.node (.node (.node (.leaf .top) (.leaf .top)) (.node (.leaf .top) (.leaf .top)))
   (.node (.node (.leaf .top) (.leaf .top)) (.leaf .top))))))
 
-/-- The environment the analysis reaches after the first 2496 statements of `flat`. -/
-def envD2496 : Env :=
+/-- The environment the analysis reaches after the first 1284 statements of `flat`. -/
+def envD1284 : Env :=
   .node (.node (.node (.node (.node (.node (.node (.leaf .top) (.leaf .top)) (.node (.leaf .top)
   (.leaf .top))) (.node (.node (.leaf .top) (.leaf .top)) (.node (.leaf .top) (.leaf .top)))) (.node
   (.node (.node (.leaf .top) (.leaf .top)) (.node (.leaf ⟨128, 128⟩) (.leaf .top))) (.node (.node
@@ -178,40 +152,8 @@ def envD2496 : Env :=
   (.node (.leaf .top) (.leaf .top))) (.node (.node (.leaf .top) (.leaf .top)) (.node (.leaf .top)
   (.leaf .top)))))))
 
-/-- The environment the analysis reaches after the first 3000 statements of `flat`. -/
-def envD3000 : Env :=
-  .node (.node (.node (.node (.node (.node (.node (.leaf .top) (.leaf .top)) (.node (.leaf .top)
-  (.leaf .top))) (.node (.node (.leaf .top) (.leaf .top)) (.node (.leaf .top) (.leaf .top)))) (.node
-  (.node (.node (.leaf .top) (.leaf ⟨128, 128⟩)) (.node (.leaf ⟨128, 128⟩) (.leaf .top))) (.node
-  (.node (.leaf .top) (.leaf .top)) (.node (.leaf .top) (.leaf .top))))) (.node (.node (.node (.node
-  (.leaf .top) (.leaf .top)) (.node (.leaf .top) (.leaf .top))) (.node (.node (.leaf .top)
-  (.leaf .top)) (.node (.leaf .top) (.leaf .top)))) (.node (.node (.node (.leaf .top) (.leaf .top))
-  (.node (.leaf .top) (.leaf .top))) (.node (.node (.leaf .top) (.leaf .top)) (.node (.leaf .top)
-  (.leaf .top)))))) (.node (.node (.node (.node (.node (.leaf .top) (.leaf .top)) (.node
-  (.leaf .top) (.leaf .top))) (.node (.node (.leaf .top) (.leaf .top)) (.node (.leaf .top)
-  (.leaf .top)))) (.node (.node (.node (.leaf .top) (.leaf .top)) (.node (.leaf .top) (.leaf .top)))
-  (.node (.node (.leaf .top) (.leaf .top)) (.node (.leaf .top) (.leaf .top))))) (.node (.node (.node
-  (.node (.leaf .top) (.leaf .top)) (.node (.leaf .top) (.leaf .top))) (.node (.node (.leaf .top)
-  (.leaf .top)) (.node (.leaf .top) (.leaf .top)))) (.node (.node (.node (.leaf .top) (.leaf .top))
-  (.node (.leaf .top) (.leaf .top))) (.node (.node (.leaf .top) (.leaf .top)) (.node (.leaf .top)
-  (.leaf .top))))))) (.node (.node (.node (.node (.node (.node (.leaf .top) (.leaf .top)) (.node
-  (.leaf .top) (.leaf .top))) (.node (.node (.leaf .top) (.leaf .top)) (.node (.leaf .top)
-  (.leaf .top)))) (.node (.node (.node (.leaf .top) (.leaf .top)) (.node (.leaf .top) (.leaf .top)))
-  (.node (.node (.leaf .top) (.leaf .top)) (.node (.leaf .top) (.leaf .top))))) (.node (.node (.node
-  (.node (.leaf .top) (.leaf .top)) (.node (.leaf .top) (.leaf .top))) (.node (.node (.leaf .top)
-  (.leaf .top)) (.node (.leaf .top) (.leaf .top)))) (.node (.node (.node (.leaf .top) (.leaf .top))
-  (.node (.leaf .top) (.leaf .top))) (.node (.node (.leaf .top) (.leaf .top)) (.node (.leaf .top)
-  (.leaf .top)))))) (.node (.node (.node (.node (.node (.leaf .top) (.leaf .top)) (.node
-  (.leaf .top) (.leaf .top))) (.node (.node (.leaf .top) (.leaf .top)) (.node (.leaf .top)
-  (.leaf .top)))) (.node (.node (.node (.leaf .top) (.leaf .top)) (.node (.leaf .top) (.leaf .top)))
-  (.node (.node (.leaf .top) (.leaf .top)) (.node (.leaf .top) (.leaf .top))))) (.node (.node (.node
-  (.node (.leaf .top) (.leaf ⟨6, 6⟩)) (.node (.leaf ⟨6, 6⟩) (.leaf .top))) (.node (.node
-  (.leaf .top) (.leaf .top)) (.node (.leaf .top) (.leaf .top)))) (.node (.node (.node (.leaf .top)
-  (.leaf .top)) (.node (.leaf .top) (.leaf .top))) (.node (.node (.leaf .top) (.leaf .top)) (.node
-  (.leaf .top) (.leaf .top)))))))
-
-/-- The environment the analysis reaches after the first 4423 statements of `flat`. -/
-def envD4423 : Env :=
+/-- The environment the analysis reaches after the first 1999 statements of `flat`. -/
+def envD1999 : Env :=
   .node (.node (.node (.node (.node (.node (.node (.leaf .top) (.leaf .top)) (.node (.leaf .top)
   (.leaf .top))) (.node (.node (.leaf .top) (.leaf .top)) (.node (.leaf .top) (.leaf .top)))) (.node
   (.node (.node (.leaf .top) (.leaf ⟨128, 128⟩)) (.node (.leaf ⟨128, 128⟩) (.leaf .top))) (.node
@@ -253,41 +195,29 @@ theorem envDpiece287 :
   decide +kernel
 
 theorem envDpiece288 :
-    (Ctx.mk' tvD (capOf capsD)).chain (part (flat (KemImpl.XWing.decapsProg)) 288 1300)
-      (envD288) = (envD1300, true) := by
+    (Ctx.mk' tvD (capOf capsD)).chain (part (flat (KemImpl.XWing.decapsProg)) 288 1283)
+      (envD288) = (envD1283, true) := by
   decide +kernel
 
-theorem envDpiece1300 :
-    (Ctx.mk' tvD (capOf capsD)).chain (part (flat (KemImpl.XWing.decapsProg)) 1300 2495)
-      (envD1300) = (envD2495, true) := by
+theorem envDpiece1283 :
+    (Ctx.mk' tvD (capOf capsD)).chain (part (flat (KemImpl.XWing.decapsProg)) 1283 1284)
+      (envD1283) = (envD1284, true) := by
   decide +kernel
 
-theorem envDpiece2495 :
-    (Ctx.mk' tvD (capOf capsD)).chain (part (flat (KemImpl.XWing.decapsProg)) 2495 2496)
-      (envD2495) = (envD2496, true) := by
-  decide +kernel
-
-theorem envDpiece2496 :
-    (Ctx.mk' tvD (capOf capsD)).chain (part (flat (KemImpl.XWing.decapsProg)) 2496 3000)
-      (envD2496) = (envD3000, true) := by
-  decide +kernel
-
-theorem envDpiece3000 :
-    (Ctx.mk' tvD (capOf capsD)).chain (part (flat (KemImpl.XWing.decapsProg)) 3000 4423)
-      (envD3000) = (envD4423, true) := by
+theorem envDpiece1284 :
+    (Ctx.mk' tvD (capOf capsD)).chain (part (flat (KemImpl.XWing.decapsProg)) 1284 1999)
+      (envD1284) = (envD1999, true) := by
   decide +kernel
 
 /-- The analysis passes through every statement of decapsulation. -/
 theorem decaps_chain :
     (Ctx.mk' tvD (capOf capsD)).chain (flat (KemImpl.XWing.decapsProg)) (.leaf .top) =
-      (envD4423, true) := by
+      (envD1999, true) := by
   have h := envDpiece0
   have h := Ctx.chain_part _ (by decide) (by decide) h envDpiece287
   have h := Ctx.chain_part _ (by decide) (by decide) h envDpiece288
-  have h := Ctx.chain_part _ (by decide) (by decide) h envDpiece1300
-  have h := Ctx.chain_part _ (by decide) (by decide) h envDpiece2495
-  have h := Ctx.chain_part _ (by decide) (by decide) h envDpiece2496
-  have h := Ctx.chain_part _ (by decide) (by decide) h envDpiece3000
+  have h := Ctx.chain_part _ (by decide) (by decide) h envDpiece1283
+  have h := Ctx.chain_part _ (by decide) (by decide) h envDpiece1284
   exact Ctx.chain_full _ (by decide +kernel) h
 
 /-- The environments' trees have a slot for each variable of `tvD`. -/
