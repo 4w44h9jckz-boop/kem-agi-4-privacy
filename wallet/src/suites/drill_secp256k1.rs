@@ -94,6 +94,17 @@ impl Named for Secp256k1DhKem {
     const NAME: &'static str = "secp256k1 DH-KEM (drill, local chains only)";
 }
 
+/// No prepared form here: the receiver decapsulates with `decaps`.
+impl crate::kem::Prepare for Secp256k1DhKem {
+    type Prepared = core::convert::Infallible;
+    fn prepare(_: &<Self as Kem>::Sk) -> Option<Self::Prepared> {
+        None
+    }
+    fn decaps_prepared(key: &Self::Prepared, _: &<Self as Kem>::Ct) -> [u8; 32] {
+        match *key {}
+    }
+}
+
 pub type DrillSuite = Bound<Secp256k1DhKem, DRILL_SUITE>;
 
 #[cfg(test)]

@@ -25,8 +25,12 @@
 //! A receiver that decapsulates many ciphertexts with one key can call `prepare` once and then
 //! `decaps_prepared`, which does not sample the matrix Â from ρ on each call, nor, for X-Wing,
 //! expand the seed. Lean proves that the programs give the shared secrets of the specification
-//! (`mlkem_prepared_refines`, `xwing_prepared_refines`); the Rust is tested against `decaps`. A
-//! `PreparedKey` has no encoding; its buffers are overwritten when it is dropped.
+//! (`mlkem_prepared_refines`, `xwing_prepared_refines`), that the prepared decapsulation writes
+//! none of the prepared key's arrays, and so that decapsulating several ciphertexts in turn with
+//! one prepared key gives the same (`mlkem_scan_prepared_refines`, `xwing_scan_prepared_refines`,
+//! `KemImpl/Correct/PreparedScan.lean`); the Rust is tested against `decaps`. `decaps_prepared`
+//! reads the key's buffers in place, as shared slices. A `PreparedKey` has no encoding; its
+//! buffers are overwritten when it is dropped.
 
 mod ct;
 mod gen;
@@ -87,10 +91,6 @@ impl Secret {
     fn zeros(n: usize) -> Self {
         Secret(vec![0u64; n])
     }
-    /// A copy, for a printed function that takes the buffer mutably but does not write it.
-    fn copy(&self) -> Self {
-        Secret(self.0.clone())
-    }
     /// For memcheck: mark the words undefined.
     #[cfg(feature = "memcheck")]
     fn make_undefined(&self) {
@@ -122,11 +122,11 @@ macro_rules! mlkem {
 
             /// `ML-KEM.KeyGen_internal(d, z)` (Algorithm 16): `(ek, dk)`.
             pub fn keygen_derand(d: &[u8; 32], z: &[u8; 32]) -> ([u8; EK_LEN], [u8; DK_LEN]) {
-                let mut d = Secret::from_bytes(d);
-                let mut z = Secret::from_bytes(z);
+                let d = Secret::from_bytes(d);
+                let z = Secret::from_bytes(z);
                 let mut ek = vec![0u64; EK_LEN];
                 let mut dk = Secret::zeros(DK_LEN);
-                g::keygen(&mut d.0, &mut z.0, &mut ek, &mut dk.0);
+                g::keygen(&d.0, &z.0, &mut ek, &mut dk.0);
                 (to_bytes(&ek), to_bytes(&dk.0))
             }
 
@@ -138,8 +138,8 @@ macro_rules! mlkem {
                 if ek.len() != EK_LEN {
                     return Err(Error::Length);
                 }
-                let mut w = words(ek);
-                let ok = g::ek_check(&mut w);
+                let w = words(ek);
+                let ok = g::ek_check(&w);
                 ct::declassified(&ok);
                 if ok == 1 {
                     Ok(())
@@ -155,8 +155,8 @@ macro_rules! mlkem {
                 if dk.len() != DK_LEN {
                     return Err(Error::Length);
                 }
-                let mut w = Secret::from_bytes(dk);
-                let ok = g::dk_check(&mut w.0);
+                let w = Secret::from_bytes(dk);
+                let ok = g::dk_check(&w.0);
                 ct::declassified(&ok);
                 if ok == 1 {
                     Ok(())
@@ -172,11 +172,11 @@ macro_rules! mlkem {
                 m: &[u8; 32],
             ) -> Result<([u8; CT_LEN], [u8; SS_LEN]), Error> {
                 check_encapsulation_key(ek)?;
-                let mut ekw = words(ek);
-                let mut m = Secret::from_bytes(m);
+                let ekw = words(ek);
+                let m = Secret::from_bytes(m);
                 let mut ct = vec![0u64; CT_LEN];
                 let mut ss = Secret::zeros(SS_LEN);
-                g::encaps(&mut ekw, &mut m.0, &mut ct, &mut ss.0);
+                g::encaps(&ekw, &m.0, &mut ct, &mut ss.0);
                 Ok((to_bytes(&ct), to_bytes(&ss.0)))
             }
 
@@ -188,12 +188,12 @@ macro_rules! mlkem {
                     return Err(Error::Length);
                 }
                 check_decapsulation_key(dk)?;
-                let mut dkw = Secret::from_bytes(dk);
+                let dkw = Secret::from_bytes(dk);
                 // the program reads the encapsulation key held in dk as a separate input
-                let mut ekw = Secret::from_bytes(&dk[384 * $k..768 * $k + 32]);
-                let mut ctw = words(ct);
+                let ekw = Secret::from_bytes(&dk[384 * $k..768 * $k + 32]);
+                let ctw = words(ct);
                 let mut ss = Secret::zeros(SS_LEN);
-                g::decaps(&mut dkw.0, &mut ekw.0, &mut ctw, &mut ss.0);
+                g::decaps(&dkw.0, &ekw.0, &ctw, &mut ss.0);
                 Ok(to_bytes(&ss.0))
             }
 
@@ -226,9 +226,9 @@ macro_rules! mlkem {
             pub fn prepare(dk: &[u8]) -> Result<PreparedKey, Error> {
                 check_decapsulation_key(dk)?;
                 let dkw = Secret::from_bytes(dk);
-                let mut ekw = Secret::from_bytes(&dk[384 * $k..768 * $k + 32]);
+                let ekw = Secret::from_bytes(&dk[384 * $k..768 * $k + 32]);
                 let mut a = Secret::zeros(256 * $k * $k);
-                g::prepare(&mut ekw.0, &mut a.0);
+                g::prepare(&ekw.0, &mut a.0);
                 Ok(PreparedKey { dk: dkw, ek: ekw, a })
             }
 
@@ -239,13 +239,11 @@ macro_rules! mlkem {
                 if ct.len() != CT_LEN {
                     return Err(Error::Length);
                 }
-                // the printed function takes every array mutably; it writes only ss
-                let mut dkw = key.dk.copy();
-                let mut ekw = key.ek.copy();
-                let mut a = key.a.copy();
-                let mut ctw = words(ct);
+                // the printed function takes the key's arrays as shared slices: its program
+                // writes none of them (`decapsPrepared_keeps`, KemImpl/Correct/PreparedScan.lean)
+                let ctw = words(ct);
                 let mut ss = Secret::zeros(SS_LEN);
-                g::decaps_prepared(&mut dkw.0, &mut ekw.0, &mut a.0, &mut ctw, &mut ss.0);
+                g::decaps_prepared(&key.dk.0, &key.ek.0, &key.a.0, &ctw, &mut ss.0);
                 Ok(to_bytes(&ss.0))
             }
         }
@@ -271,9 +269,9 @@ macro_rules! xwing {
 
             /// The encapsulation key of the decapsulation key `sk` (`GenerateKeyPairDerand`).
             pub fn public_key(sk: &[u8; SK_LEN]) -> [u8; PK_LEN] {
-                let mut skw = Secret::from_bytes(sk);
+                let skw = Secret::from_bytes(sk);
                 let mut pk = vec![0u64; PK_LEN];
-                g::keygen(&mut skw.0, &mut pk);
+                g::keygen(&skw.0, &mut pk);
                 to_bytes(&pk)
             }
 
@@ -293,11 +291,11 @@ macro_rules! xwing {
                 eseed: &[u8; 64],
             ) -> Result<([u8; CT_LEN], [u8; SS_LEN]), Error> {
                 check_encapsulation_key(pk)?;
-                let mut pkw = words(pk);
-                let mut e = Secret::from_bytes(eseed);
+                let pkw = words(pk);
+                let e = Secret::from_bytes(eseed);
                 let mut ct = vec![0u64; CT_LEN];
                 let mut ss = Secret::zeros(SS_LEN);
-                g::encaps(&mut pkw, &mut e.0, &mut ct, &mut ss.0);
+                g::encaps(&pkw, &e.0, &mut ct, &mut ss.0);
                 Ok((to_bytes(&ct), to_bytes(&ss.0)))
             }
 
@@ -307,10 +305,10 @@ macro_rules! xwing {
                 if ct.len() != CT_LEN {
                     return Err(Error::Length);
                 }
-                let mut skw = Secret::from_bytes(sk);
-                let mut ctw = words(ct);
+                let skw = Secret::from_bytes(sk);
+                let ctw = words(ct);
                 let mut ss = Secret::zeros(SS_LEN);
-                g::decaps(&mut skw.0, &mut ctw, &mut ss.0);
+                g::decaps(&skw.0, &ctw, &mut ss.0);
                 Ok(to_bytes(&ss.0))
             }
 
@@ -339,7 +337,7 @@ macro_rules! xwing {
 
             /// Expands the seed `sk` as `decaps` does, and samples ML-KEM-768's Â.
             pub fn prepare(sk: &[u8; SK_LEN]) -> PreparedKey {
-                let mut skw = Secret::from_bytes(sk);
+                let skw = Secret::from_bytes(sk);
                 let mut k = PreparedKey {
                     ek_m: Secret::zeros(mlkem768::EK_LEN),
                     dk_m: Secret::zeros(mlkem768::DK_LEN),
@@ -347,7 +345,7 @@ macro_rules! xwing {
                     pk_x: Secret::zeros(32),
                     a: Secret::zeros(256 * 9),
                 };
-                g::prepare(&mut skw.0, &mut k.ek_m.0, &mut k.dk_m.0, &mut k.sk_x.0, &mut k.pk_x.0, &mut k.a.0);
+                g::prepare(&skw.0, &mut k.ek_m.0, &mut k.dk_m.0, &mut k.sk_x.0, &mut k.pk_x.0, &mut k.a.0);
                 k
             }
 
@@ -356,12 +354,12 @@ macro_rules! xwing {
                 if ct.len() != CT_LEN {
                     return Err(Error::Length);
                 }
-                // the printed function takes every array mutably; it writes only ss
-                let (mut ek_m, mut dk_m, mut sk_x) = (key.ek_m.copy(), key.dk_m.copy(), key.sk_x.copy());
-                let (mut pk_x, mut a) = (key.pk_x.copy(), key.a.copy());
-                let mut ctw = words(ct);
+                // the printed function takes the key's arrays as shared slices: its program
+                // writes none of them (`xwing_decaps_prepared_keeps`,
+                // KemImpl/Correct/PreparedScan.lean)
+                let ctw = words(ct);
                 let mut ss = Secret::zeros(SS_LEN);
-                g::decaps_prepared(&mut ek_m.0, &mut dk_m.0, &mut sk_x.0, &mut pk_x.0, &mut a.0, &mut ctw, &mut ss.0);
+                g::decaps_prepared(&key.ek_m.0, &key.dk_m.0, &key.sk_x.0, &key.pk_x.0, &key.a.0, &ctw, &mut ss.0);
                 Ok(to_bytes(&ss.0))
             }
         }

@@ -5,7 +5,7 @@
 //! relabel. A control suite that labels itself 0x7e but binds 0x01 reports it as a
 //! payment, which shows the test can fail.
 
-use pqsap_wallet::kem::{Bound, Kem, KemBytes};
+use pqsap_wallet::kem::{Bound, Kem, KemBytes, Prepare};
 use pqsap_wallet::spend::scalar_from_seed;
 use pqsap_wallet::suite::{random_seed, spend_pub, DynSuite, Envelope, SuiteDef, SuiteImpl};
 use pqsap_wallet::suites::xwing::{XWing, XWingKem};
@@ -43,6 +43,11 @@ impl KemBytes for Unbound {
     fn ss_to_bytes(ss: &Self::Ss) -> Vec<u8> { XWing::ss_to_bytes(ss) }
     fn coins_from_seed(s: &[u8; 32]) -> Self::Coins { XWing::coins_from_seed(s) }
 }
+impl Prepare for Unbound {
+    type Prepared = <XWing as Prepare>::Prepared;
+    fn prepare(sk: &Self::Sk) -> Option<Self::Prepared> { XWing::prepare(sk) }
+    fn decaps_prepared(k: &Self::Prepared, ct: &Self::Ct) -> Self::Ss { XWing::decaps_prepared(k, ct) }
+}
 impl SuiteDef for Unbound {
     const ID: u8 = 0x7e;
     const NAME: &'static str = "X-Wing labelled 0x7e, bound to 0x01";
@@ -53,7 +58,8 @@ impl SuiteDef for Unbound {
 
 /// Relabels `n` X-Wing envelopes to `to` and scans them with `receiver` holding
 /// the same key pair: (accepted by the SAP's view tag and stealth address check,
-/// reported as a payment, reported with its note opened).
+/// reported as a payment, reported with its note opened). The scan on the receiver's
+/// prepared key reports the same.
 fn relabelled(to: u8, n: usize, receiver: &dyn DynSuite) -> (usize, usize, usize) {
     let original: &dyn DynSuite = &SuiteImpl::<XWing>::NEW;
     let (mut sap_accepted, mut reported, mut opened) = (0, 0, 0);
@@ -65,7 +71,11 @@ fn relabelled(to: u8, n: usize, receiver: &dyn DynSuite) -> (usize, usize, usize
         let (stealth, env) = original.send(&pk, &spend_pub(&ssk), b"note", &random_seed()).unwrap();
         let forged = Envelope { suite: to, ..env };
         sap_accepted += receiver.scan_sap(&sk, &spend_pub(&ssk), &stealth, &forged) as usize;
-        if let Some(got) = receiver.scan(&sk, &spend_pub(&ssk), &stealth, &forged) {
+        let got = receiver.scan(&sk, &spend_pub(&ssk), &stealth, &forged);
+        let prepared = receiver.prepare(&sk).expect("X-Wing has a prepared form");
+        let got_prepared = receiver.scan_prepared(&prepared, &spend_pub(&ssk), &stealth, &forged);
+        assert_eq!(got.as_ref().map(|g| (g.tweak, g.note.clone())), got_prepared.map(|g| (g.tweak, g.note)));
+        if let Some(got) = got {
             reported += 1;
             opened += matches!(got.note, pqsap_wallet::suite::Note::Opened(_)) as usize;
         }

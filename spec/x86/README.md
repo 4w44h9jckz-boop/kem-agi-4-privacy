@@ -5,9 +5,12 @@
 In this README we describe the x86-64 back end of `spec/kem` (PLAN 13.5), next to the ARM64 one
 in `spec/a64`. It emits x86-64 machine code from the IR of `spec/kem/CT/Lang.lean` in Lean,
 checks the bytes against LLVM, runs the small programs under the x86-64 model of `x86lean`, and
-runs every program natively. Note that nothing here is proved yet: unlike `spec/a64`, there is
-no theorem that the emitted code computes what the IR computes, and the model has no leakage
-trace to state constant time on.
+runs every program natively. The emitter is proved correct for values against the model (PLAN
+13.7, `X64/Proof/`): for every program it accepts, the emitted function run under `X86.runP`
+stops, either after returning with the context block holding what the IR's `run` computes, or at
+`ud2` when a store goes past its array's capacity, and memory outside the block and the 48 bytes
+below `rsp` is as it was. The model has no leakage trace, so constant time on x86-64 rests on the
+IR's theorem and the instruction check, and no theorem here carries it to the bytes.
 
 We TL;DR:
 - fetch `x86lean` (bitminetech/x86lean, Apache-2.0, Lean core only) at a pinned commit, patch
@@ -117,6 +120,21 @@ committed tree; with `--dry` it runs every check and writes nothing. Its times a
 meaningful on an otherwise idle machine. `check.py OUT --json FILE` writes the LLVM checks as a
 record.
 
+## The proof
+
+`X64/Proof/Main.lean` has `emit_correct`. Take code that `compile` returned, sitting in a model
+program at its encoded lengths (`CodeAt`), run from its first instruction with `rdi` pointing at a
+block that holds an IR state (`Enc`), `rsp` pointing at a canonical return address with no
+instruction, and the 56 bytes from `rsp - 48` outside the block. Then some number of steps stops
+the machine, and every run that stops stops there. If every store of the IR run fits its array,
+it has returned (`rip` at the return address, `rsp` 8 above) and the block holds the IR's final
+state; otherwise it stopped at `ud2`. `emit_correct_layout` is the same for `layout`, and
+`emit_correct_stub` at the addresses `X64/Run.lean` uses. The proof follows `spec/a64`'s: a
+simulation per expression and statement (`Expr.lean`, `Stmt.lean`), loops by induction on the
+iterations or fuel left (`Loop.lean`), then the prologue, body, epilogue and `ret`. `Basic.lean`
+states the relation. The theorems rest on `propext`, `Classical.choice` and `Quot.sound`. The
+model is trusted as above, including its encoded lengths.
+
 ## Files
 
 - `fetch.py`, `model.lock.json`, `v4.36.patch`: the pinned commit, the paths fetched (a shallow,
@@ -131,11 +149,17 @@ record.
 - `X64/Harness.lean`, `X64/Tests.lean`, `X64/Entries.lean`, `EmitX64.lean`: the programs, their
   inputs and `emit-x64`
 - `check.py`: the LLVM checks; `stub.s`, `native.py`: the native harness and its record
+- `X64/Proof.lean`, `X64/Proof/`: the proof that the emitter is correct for values (PLAN 13.7);
+  `Layout.lean` is `spec/a64`'s, with the namespace changed
 
 ## What it does not cover
 
-- a proof. The emitter is not proved correct against the model; the only theorem is
-  `runCount_fst`. The proof for `spec/a64` (PLAN 13.3) is the template
+- the System V register contract. The theorem gives back `rsp` and returns to the caller, but it
+  does not prove that the callee-saved registers come back; the model runs check that
+  (`abiCheck`)
+- the runner's starting state. The theorem assumes the code sits in the program at its encoded
+  lengths and the block holds the IR state; that `place` and `start` give such a state is checked
+  by the model runs, not proved
 - the DOIT list. `isDoitData` is written from Intel's list and not checked against it by a
   tool. The code does not set `DOITM`, the bit that some cores need before the DOIT timing
   applies; the caller sets it, on a core that has it

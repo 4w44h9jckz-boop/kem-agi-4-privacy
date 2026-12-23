@@ -188,7 +188,17 @@ whose decapsulation runs the prepare program and then the prepared one on the ar
 condition, through `RefinesOn.trans` with those two theorems; they rest on Lean's three standard
 axioms. Each new program has its constant-time theorem (`mlkem768_prepare_ct`,
 `mlkem768_decaps_prepared_ct`, `xwing_prepare_ct`, `xwing_decaps_prepared_ct` and the others for
-ML-KEM-512 and -1024), and `Checks/Statements.lean` pins all of these statements. In the Rust
+ML-KEM-512 and -1024), and `Checks/Statements.lean` pins all of these statements. No store of the
+prepared decapsulation writes an array of the prepared key: `mlkem512_decaps_prepared_keeps` and
+the others (`KemImpl/Correct/PreparedScan.lean`) evaluate the write set `Stmt.wa`
+(`CT/Logic.lean`), and `run_arr_of_not_mem` and `exec_arr_of_not_mem` (`CT/Frame.lean`) give
+that a run leaves those arrays as they were. From it, `mlkem_scan_prepared_refines` and
+`xwing_scan_prepared_refines` state that decapsulating a list of ciphertexts in turn with the
+arrays one preparation left (`scanPrepared`) returns, for each, the specification's shared secret
+on the same domains; each call starts with every other array empty and every variable 0. The
+Rust printer prints a parameter array outside `Stmt.wa` as `&[u64]`, so `decaps_prepared` reads
+the prepared key's buffers in place, and rustc checks that the printed function does not write
+them. In the Rust
 crate the programs are `prepare` and `decaps_prepared`, and FIPS 203's hash check on the
 decapsulation key runs once per key, in `prepare`, as Section 7.3 allows. ML-KEM-768's
 `decaps_prepared` runs 0.80 million instructions per call against 2.75 million for `decaps`, and

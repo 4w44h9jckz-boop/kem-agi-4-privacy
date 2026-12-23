@@ -5,7 +5,7 @@
 use crate::ct::{ct_div, ct_mod, declassified, ix, vb, vread, wipe};
 
 
-pub(crate) fn keygen(a_sk: &mut [u64], a_pk: &mut [u64]) {
+pub(crate) fn keygen(a_sk: &[u64], a_pk: &mut [u64]) {
   assert_eq!(a_sk.len(), 32);
   assert_eq!(a_pk.len(), 1216);
   let mut v_WHz: u64 = 0;
@@ -6604,7 +6604,7 @@ pub(crate) fn keygen(a_sk: &mut [u64], a_pk: &mut [u64]) {
   wipe(&mut a_MkKrP);
 }
 
-pub(crate) fn encaps(a_pk: &mut [u64], a_eseed: &mut [u64], a_ct: &mut [u64], a_ss: &mut [u64]) {
+pub(crate) fn encaps(a_pk: &[u64], a_eseed: &[u64], a_ct: &mut [u64], a_ss: &mut [u64]) {
   assert_eq!(a_pk.len(), 1216);
   assert_eq!(a_eseed.len(), 64);
   assert_eq!(a_ct.len(), 1120);
@@ -18170,7 +18170,7 @@ pub(crate) fn encaps(a_pk: &mut [u64], a_eseed: &mut [u64], a_ct: &mut [u64], a_
   wipe(&mut a_MeEahfB);
 }
 
-pub(crate) fn decaps(a_sk: &mut [u64], a_ct: &mut [u64], a_ss: &mut [u64]) {
+pub(crate) fn decaps(a_sk: &[u64], a_ct: &[u64], a_ss: &mut [u64]) {
   assert_eq!(a_sk.len(), 32);
   assert_eq!(a_ct.len(), 1120);
   assert_eq!(a_ss.len(), 32);
@@ -32210,7 +32210,7 @@ pub(crate) fn decaps(a_sk: &mut [u64], a_ct: &mut [u64], a_ss: &mut [u64]) {
   wipe(&mut a_MdEahfB);
 }
 
-pub(crate) fn prepare(a_sk: &mut [u64], a_WekM: &mut [u64], a_WdkM: &mut [u64], a_WskX: &mut [u64], a_WpkXs: &mut [u64], a_MdEA: &mut [u64]) {
+pub(crate) fn prepare(a_sk: &[u64], a_WekM: &mut [u64], a_WdkM: &mut [u64], a_WskX: &mut [u64], a_WpkXs: &mut [u64], a_MdEA: &mut [u64]) {
   assert_eq!(a_sk.len(), 32);
   assert_eq!(a_WekM.len(), 1184);
   assert_eq!(a_WdkM.len(), 2400);
@@ -39271,7 +39271,7 @@ pub(crate) fn prepare(a_sk: &mut [u64], a_WekM: &mut [u64], a_WdkM: &mut [u64], 
   wipe(&mut a_MdEahfB);
 }
 
-pub(crate) fn decaps_prepared(a_WekM: &mut [u64], a_WdkM: &mut [u64], a_WskX: &mut [u64], a_WpkXs: &mut [u64], a_MdEA: &mut [u64], a_ct: &mut [u64], a_ss: &mut [u64]) {
+pub(crate) fn decaps_prepared(a_WekM: &[u64], a_WdkM: &[u64], a_WskX: &[u64], a_WpkXs: &[u64], a_MdEA: &[u64], a_ct: &[u64], a_ss: &mut [u64]) {
   assert_eq!(a_WekM.len(), 1184);
   assert_eq!(a_WdkM.len(), 2400);
   assert_eq!(a_WskX.len(), 32);
