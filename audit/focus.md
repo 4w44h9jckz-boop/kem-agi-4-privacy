@@ -93,9 +93,10 @@ it belongs to.
 
 ## 6. The evidence (`evidence.md`)
 
-- [ ] the wallet's newest records ran on kem-ct at `a2b30ea`, `96aa4ea`, `e2df343`, `2d0b411` and
-  `13ffd48`, and the differential trace at `c3eeb13` (`evidence.md`). Before relying on C3 and
-  C14, check with `audit/check.py` that their inputs have not changed
+- [ ] the wallet's newest records ran on kem-ct at `e49eff1` (the differential test and the suites)
+  and `4e71682` (the tests, the vectors, the differential trace, the scenarios, the behavior tests
+  and the end-to-end run) (`evidence.md`). Before relying on C3 and C14, check with
+  `audit/check.py` that their inputs have not changed
 - [ ] the conformance vectors come from the wallet alone, so recompute some from the draft's text
 
 ## Open items
