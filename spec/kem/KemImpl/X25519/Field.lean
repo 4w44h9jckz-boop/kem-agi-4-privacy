@@ -195,9 +195,9 @@ def cswap (m a b : String) : Stmt := block (limbs.flatMap (cswapLimb pfx m a b))
 /-! ## Canonical form -/
 
 /-- Reduce `r` to the canonical representative in `[0, p)` with limbs below `2^51`. From a
-reduced element, a carry pass leaves limbs 1–4 below `2^51` and limb 0 below `2^51 + 19`, so a
-value `r` below `2^255 + 19 < 2 p`. Then `c := ⌊(r + 19) / 2^255⌋`, by the carries of `r + 19`
-alone, is 1 exactly when `r ≥ p`; adding `19 c`, carrying, and dropping bit 255 gives
+reduced element, a carry pass leaves limbs 1–4 below `2^51` and limb 0 below `2^51 + 19`, so the
+value `r` is below `2^255 + 19 < 2 p`. Then `c := ⌊(r + 19) / 2^255⌋`, computed by the carries of
+`r + 19` alone, is 1 if and only if `r ≥ p`; adding `19 c`, carrying, and dropping bit 255 gives
 `r + 19 c - 2^255 c = r - c p`. -/
 def canon (r : String) : Stmt := block [
   carry pfx r,
