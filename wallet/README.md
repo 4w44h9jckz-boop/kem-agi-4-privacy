@@ -162,11 +162,12 @@ library, so the binary reads their logs from the file the chain appends them to 
 ## Results
 
 We take the numbers from these records in `bench/results/`, on shared Xeons at 2.1 GHz (2.3 GHz
-for the `2026-12-11-*` records, `2026-12-15-kem-ct-rust.json` and
+for the `2026-12-11-*` records and
 `2026-12-03-libcrux-mlkem-fstar-checked-admits.json`):
 
 | Record | Commit | What |
 |---|---|---|
+| `2026-12-23-kem-differential.json`, `2026-12-23-wallet-suites.json` | `e49eff1` | the differential test and the suites' costs again, at the merge of PLAN 16.6: no mismatch, also for decapsulation on prepared keys (PLAN 16.4) and for note 000003's library in process (PLAN 16.15), no failure in 10,000 correctness cases per suite, and the scan also timed on prepared viewing keys |
 | `2026-12-22-kem-differential.json`, `2026-12-22-wallet-suites.json`, `2026-12-22-wallet-cargo-test.json`, `2026-12-22-vectors-regenerated.json` | `24934bc` | the differential test, the suites' costs, `cargo test --release` and the vectors again, after PLAN 16.1 and 16.2 changed `kem-ct`: no mismatch, no failure in 10,000 correctness cases per suite, the same 50 tests pass, and the vectors change only in their `commit` field |
 | `2026-12-21-wallet-scenarios.json`, `2026-12-21-erc-behaviour-tests.json`, `2026-12-21-e2e.json` | `4a307a8` | scenarios 1 to 8, the behavior tests and the end-to-end run again, after the delivery descriptor drafts' follow-up; the same checks pass, and test D's crafted announcements, whose 2-byte sealed note is shorter than the AEAD's tag, read as invalid under the profile, as the test now expects |
 | `2026-12-21-wallet-cargo-test.json` | `9144a57` | `cargo test --release`: the same 50 tests pass |
@@ -230,7 +231,7 @@ The differential trace runs the specification's toy suites through the crate's g
 pool code on 364 fixed inputs, and prints what Lean's `#eval` prints for the same inputs
 (`tests/differential.rs`, and live in `scripts/differential.py`).
 
-The KEM differential test (`src/bin/kemdiff.rs`, `2026-12-22-kem-differential.json`) checks the
+The KEM differential test (`src/bin/kemdiff.rs`, `2026-12-23-kem-differential.json`) checks the
 wallet's KEMs, `kem-ct`'s X-Wing with the suite's checks, libcrux's ML-KEM-768 and `kem-ct`'s
 ML-KEM-1024, against three other implementations, on 1,000 labeled cases per KEM and the two
 receivers of the conformance vectors: Go 1.26.11's `crypto/mlkem` (`diff/go/`), BoringSSL at
@@ -238,12 +239,14 @@ receivers of the conformance vectors: Go 1.26.11's `crypto/mlkem` (`diff/go/`), 
 pinned by `diff/noble/package-lock.json`. Each recomputes the public key from the same keygen input,
 the shared secret, the secrets of two tampered ciphertexts (implicit rejection), and the ciphertext
 and secret from the same encapsulation input, and the wallet's KEM decapsulates 1,000 encapsulations
-per KEM that each made with its own randomness. Every check agrees, 3,002 cases in all. In the same
-process, SymCrypt's and libcrux's ML-KEM-1024 give the same results as `kem-ct` on all 1,001 cases,
-Jazzline's and libcrux-kem's X-Wing (with the suite's checks) on all 1,001, and `kem-ct`'s
-ML-KEM-768 the same as libcrux's on all 1,000 (`kem-differential-4.json` is the run with Jazzline's
-X-Wing and SymCrypt's ML-KEM-1024 as the subjects, `-3` with libcrux-kem's X-Wing, `-2` with
-libcrux's ML-KEM-1024 too).
+per KEM that each made with its own randomness, for X-Wing and ML-KEM-1024 also on a prepared key,
+as the wallet's scan does. Every check agrees, 3,002 cases in all. In the same process, SymCrypt's
+and libcrux's ML-KEM-1024 give the same results as `kem-ct` on all 1,001 cases, Jazzline's and
+libcrux-kem's X-Wing (with the suite's checks) on all 1,001, and `kem-ct`'s ML-KEM-768 the same as
+libcrux's on all 1,000. So do `kem-ct`'s X-Wing and ML-KEM-1024 on prepared keys, and note 000003's
+library on its prepared keys (for X-Wing, its ML-KEM-768 part with `kem-ct`'s X25519 part and
+combiner), on all 1,001 (`kem-differential-4.json` is the run with Jazzline's X-Wing and SymCrypt's
+ML-KEM-1024 as the subjects, `-3` with libcrux-kem's X-Wing, `-2` with libcrux's ML-KEM-1024 too).
 - each refuses an ML-KEM key that fails FIPS 203's modulus check, as the wallet's KEM does, while
   BoringSSL imports such an X-Wing key and refuses it when it encapsulates, and noble refuses at
   encapsulation
@@ -292,8 +295,8 @@ tested, by the conformance vectors and the differential test, and are not verifi
 Suites `0x01` and `0x03` take X-Wing and ML-KEM-1024 from `kem-ct` (`spec/kem/rust`), since
 `c233c93`: Rust that `lake exe emit-rust` prints from spec/kem's constant-time programs, the same
 programs spec/kem prints as C. The same code runs on every target, WebAssembly included. Lean
-proves, of the programs and not of the Rust (`bench/results/2026-12-22-kem-ct-families.json`, at
-`8ac068f`, where none of spec/kem's 1,824 theorems depends on `sorry`, and the theorems below rest
+proves, of the programs and not of the Rust (`bench/results/2026-12-23-kem-ct-families.json`, at
+`e49eff1`, where none of spec/kem's 1,853 theorems depends on `sorry`, and the theorems below rest
 on Lean's three standard axioms only):
 - each program's trace (its branches, the addresses it reads and writes, its loop counts) is the
   same for any two values of its secret inputs, given its public inputs and the values it
@@ -311,7 +314,7 @@ on Lean's three standard axioms only):
 
 It does not prove that the printer and rustc keep the programs' meaning and trace. That the Rust
 computes ML-KEM and X-Wing, and keeps the trace, is tested
-(`bench/results/2026-12-22-kem-ct-rust-2.json`, and `spec/kem/rust/README.md`): NIST's ACVP vectors
+(`bench/results/2026-12-23-kem-ct-rust.json`, and `spec/kem/rust/README.md`): NIST's ACVP vectors
 and liboqs's, draft-06's X-Wing vectors, 1,000 random rounds per KEM against libcrux, valgrind's
 memcheck with the secret inputs marked undefined, and the same tests built for wasm32-wasip1. Here,
 the tests compare it with SymCrypt's ML-KEM-1024 and with Jazzline's and libcrux-kem's X-Wing, and
@@ -322,9 +325,12 @@ Jazzline's an EasyCrypt proof that it computes X-Wing, while `kem-ct` has a Lean
 programs it is printed from compute both, and the step from those programs to Rust is tested. On the
 other hand, SymCrypt's proofs say nothing about timing, and Jazzline's three theorems are about the
 values computed, while `kem-ct`'s programs are proved constant time, on the receiver's key too, in
-the language they are written in. It is also slower: scanning an entry that is not the receiver's
-takes 7 times as long for X-Wing and 2.7 times for ML-KEM-1024 (below). The suites ran SymCrypt's
-and Jazzline's code before `c233c93`; the tests and `kemdiff` still run both.
+the language they are written in. It is also slower when it decapsulates from the encoded key:
+scanning an entry that is not the receiver's takes 4 times as long for X-Wing and 2.5 times for
+ML-KEM-1024 (below). On a prepared viewing key, as the wallet's receiver scans, it takes about as
+long as Jazzline's X-Wing did, and less time than SymCrypt's ML-KEM-1024, which imported the key
+twice per entry (below). The suites ran SymCrypt's and Jazzline's code before `c233c93`; the tests
+and `kemdiff` still run both.
 
 Before `c233c93`, suite `0x03` took ML-KEM-1024 from SymCrypt's Rust code
 (`src/suites/symcrypt.rs`), at commit `c2e575a` of its feature/verifiedcrypto branch. SymCrypt's
@@ -413,14 +419,20 @@ match derive the stealth address and open the note):
 
 | Suite | Entry not the receiver's | Entry the receiver's |
 |---|---|---|
-| X-Wing, `kem-ct` | 712 us | 808 us |
-| ML-KEM-1024, `kem-ct` | 266 us | 366 us |
+| X-Wing, `kem-ct` | 408 us | 531 us |
+| ML-KEM-1024, `kem-ct` | 286 us | 412 us |
+| X-Wing, `kem-ct`, prepared viewing key | 104 us | 224 us |
+| ML-KEM-1024, `kem-ct`, prepared viewing key | 70 us | 191 us |
 | X-Wing, Jazzline (`2026-12-03-wallet-suites-3.json`) | 102 us | 203 us |
 | ML-KEM-1024, SymCrypt (`2026-12-03-wallet-suites-3.json`) | 113 us | 221 us |
 | the candidate, salted FrodoKEM (`2026-11-30-wallet-suites-5.json`) | 453 us | 561 us |
 | the candidate, round-3 FrodoKEM (`2026-11-30-wallet-suites-3.json`) | 480 us | 584 us |
 
-The `kem-ct` rows are from `2026-12-22-wallet-suites.json`, at `24934bc`, after PLAN 16.2. At `13ffd48`
+The `kem-ct` rows are from `2026-12-23-wallet-suites.json`, at `e49eff1`, after PLAN 16.6. The
+prepared rows scan on a viewing key prepared once, as the wallet's receiver does, and the other two
+parse the encoded key and decapsulate from it for each entry. At `24934bc`, after PLAN 16.2, the
+other two were 712 and 808 us for X-Wing and 266 and 366 us for ML-KEM-1024
+(`2026-12-22-wallet-suites.json`). At `13ffd48`
 they were 738 and 843 us for X-Wing and 318 and 357 us for ML-KEM-1024
 (`2026-12-16-wallet-suites-2.json`), and at `c3eeb13` 727 and 851 us and 308 and 397 us
 (`2026-12-16-wallet-suites.json`). At
@@ -431,21 +443,21 @@ they were 738 and 843 us for X-Wing and 318 and 357 us for ML-KEM-1024
 
 X-Wing's decapsulation key is the 32-byte seed, so every decapsulation derives the ML-KEM-768 key
 pair and the X25519 public key again. On the same seed and ciphertexts, `kem-ct` decapsulates in
-708 us, Jazzline's code in 104.6 us and libcrux-kem's in 120.5 us
+400 us, Jazzline's code in 105.1 us and libcrux-kem's in 135.2 us
 (`xwing_decaps_by_implementation`). Before `9b82cf2` the suite kept libcrux's expanded 2,432-byte
 key, which spares the ML-KEM-768 key generation, and the scan took 102 us and 211 us
 (`2026-12-03-wallet-suites.json`). Keeping the expanded key would save `kem-ct` its key generation
-too, about a fifth of the time (ML-KEM-768's key generation takes 127.5 us in
-`2026-12-15-kem-ct-rust.json`, on a 2.3 GHz machine). The crate offers that since `0b1a27d`:
-with `prepare` and `decaps_prepared` X-Wing's decapsulation takes 3.35 million instructions
-instead of 10.08 million (`2026-12-22-kem-ct-profile-3.json`, `spec/kem/rust/README.md`,
+too, about a third of the time (ML-KEM-768's key generation takes 140.6 us in
+`2026-12-23-kem-ct-rust.json`). The crate offers that since `0b1a27d`:
+with `prepare` and `decaps_prepared` X-Wing's decapsulation takes 1.37 million instructions
+instead of 5.89 million (`2026-12-23-kem-ct-profile.json`, `spec/kem/rust/README.md`,
 "Prepared keys"). The wallet's receiver holds its viewing keys of suites `0x01` and `0x03`
 prepared (`wallet::SuiteKeys`, `tests/prepared.rs`), on `kem-ct` unless it asks for note
 000003's library ("Scanning on note 000003's library", below).
 
-On ML-KEM-1024, `kem-ct` decapsulates in 256 us, SymCrypt in 66.3 us and libcrux in 31.6 us
+On ML-KEM-1024, `kem-ct` decapsulates in 270 us, SymCrypt in 77.2 us and libcrux in 35.3 us
 (`mlkem1024_decaps_by_implementation`; the SymCrypt call imports the key each time, and the libcrux
-call does not check it). `kem-ct` checks the viewing key's hash when the scan parses it (7.8 us,
+call does not check it). `kem-ct` checks the viewing key's hash when the scan parses it (8.4 us,
 `view_sk_parse`) and again in `decaps`, as FIPS 203 asks of decapsulation.
 
 On SymCrypt, ML-KEM-1024 imported the viewing key twice per entry: once when the scan parsed it
@@ -537,9 +549,12 @@ the machine at hand.
 `spec/kem/rust/scripts/scan_record.py --fastpq` runs `examples/scan_backends.rs` after the
 crate's scan example on the same machine: the same inputs and harness, with both backends for
 ML-KEM-768, ML-KEM-1024, X-Wing as the suite decapsulates it, and the suites' scan of
-announcements to another receiver. No record of it exists yet. It would show the backend wrong if
-an output differed from `kem-ct`'s, or if its scan were no faster than `kem-ct`'s prepared scan
-on the same machine.
+announcements to another receiver. It would show the backend wrong if an output differed from
+`kem-ct`'s, or if its scan were no faster than `kem-ct`'s prepared scan on the same machine. Its
+record is `bench/results/2026-12-23-kem-ct-scan.json`, at `12df313`, where `fastpq_cpu` picked the
+AVX-512 code. Every result there was checked and none differed, and on one thread the backend
+scanned 16,904 announcements per second for suite `0x01` and 88,682 for `0x03`, against 9,319 and
+13,398 on `kem-ct`'s prepared keys.
 
 ### Scenarios
 

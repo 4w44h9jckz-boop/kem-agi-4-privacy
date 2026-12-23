@@ -544,8 +544,8 @@ What is machine-checked. In our companion repository we check parts of this in L
 4.36.0), on the cryptography library VCVio (at `0ac1b41`), in the standard model or the classical
 random oracle model as each item says. The record lists 62 named terms of these proofs, of which
 51 are proved, 9 assumed and 2 defined, and none of their 1,128 declarations rests on an axiom
-beyond Lean's three standard ones, so none uses `sorry` (record `2026-12-22-lean-spec-check.json`,
-at `aabf96e`):
+beyond Lean's three standard ones, so none uses `sorry` (record `2026-12-23-lean-spec-check.json`,
+at `e49eff1`):
 - X-Wing's IND-CCA from either half: from ML-KEM-768's IND-CCA alone, or from X25519's strong
   Diffie-Hellman and ML-KEM-768's C2PRI, with the combiner a random oracle
 - key-revealing ANO-CCA from IND-CCA and anonymity from the ciphertext alone, for any KEM
@@ -761,25 +761,27 @@ Lean only (no Mathlib), on Lean's three standard axioms:
   203's checks return on every input: the modulus check on the encapsulation key (Section 7.2)
   and the hash check on the decapsulation key (Section 7.3) (`mlkem_inputChecks`)
 
-The full run has 1,798 theorems, none depending on `sorry`; 155 of them are constant-time
-theorems. Of the 1,798, 15 lemmas proved with `bv_decide` and 13 theorems built on them also rest
+The full run has 1,853 theorems, none depending on `sorry`; 176 of them are constant-time
+theorems. Of the 1,853, 15 lemmas proved with `bv_decide` and 13 theorems built on them also rest
 on an axiom that `bv_decide` adds for its compiled proof checker; none of the results above does
-(record `2026-12-17-kem-ct-families.json`, at `6e82634`). Not proved: the correctness of the other
+(record `2026-12-23-kem-ct-families.json`, at `e49eff1`). Not proved: the correctness of the other
 families and of FrodoKEM with AES, and the printers to C and Rust.
 
-Thus the Rust is tested: against the Lean interpreter on 42 cases, NIST's ACVP vectors (80 per
-parameter set), the X-Wing draft's three vectors, 1,000 random rounds per KEM against libcrux, and
-valgrind's memcheck with the secrets and the receiver's key marked undefined, which reports nothing
-while two control functions are reported (record `2026-12-22-kem-ct-rust-2.json`, at `8ac068f`). In
+Thus the Rust is tested: against the Lean interpreter on 49 cases (encapsulation on a prepared key
+and X-Wing's combiner among them), NIST's ACVP vectors (80 per parameter set), the X-Wing draft's
+three vectors, 1,000 random rounds per KEM against libcrux, and valgrind's memcheck with the
+secrets and the receiver's key marked undefined, which reports nothing while two control functions
+are reported (record `2026-12-23-kem-ct-rust.json`, at `12df313`). In
 a differential test of 1,000 cases per KEM it gave the same bytes as BoringSSL, Go (ML-KEM only)
 and noble-post-quantum, and in process as SymCrypt (ML-KEM-1024 only) and libcrux for ML-KEM and as
 Jazzline's code and libcrux for X-Wing (record `2026-12-16-kem-differential.json`, at `c3eeb13`,
-again at `a2b30ea`, record `2026-12-16-kem-differential-2.json`, and at `24934bc`, record
-`2026-12-22-kem-differential.json`). Each operation takes 5.2 to
-7.4 times libcrux's time, by medians on a 4-core 2.10 GHz Xeon (record
-`2026-12-22-kem-ct-rust-2.json`). A receiver that scans can prepare its key once: X-Wing's
-decapsulation then takes 3.35 million instructions instead of 10.08 million (record
-`2026-12-22-kem-ct-profile-3.json`).
+again at `a2b30ea`, record `2026-12-16-kem-differential-2.json`, at `24934bc`, record
+`2026-12-22-kem-differential.json`, and at `e49eff1`, record `2026-12-23-kem-differential.json`,
+where it also gave the same bytes decapsulating on prepared keys). Each operation takes 2.3 to
+7.5 times libcrux's time, by medians on a 4-core 2.10 GHz Xeon (record
+`2026-12-23-kem-ct-rust.json`). A receiver that scans can prepare its key once: X-Wing's
+decapsulation then takes 1.37 million instructions instead of 5.89 million (record
+`2026-12-23-kem-ct-profile.json`).
 
 Thus ML-KEM nearly meets the bar: SymCrypt's proved code has the interface a wallet needs but is
 not in a release. X-Wing does not: its one verified implementation runs on one platform, carries no
@@ -1205,6 +1207,7 @@ it ran at, the command and its inputs, and none is overwritten by a later run.
 | `2026-12-17-lean-spec-check.json` | `fad854e` | the same, with the specification's ML-KEM-1024 and X-Wing as suites with a correctness error, the programs' bounds, unlinkability with a scan oracle and on a pairwise channel, and salted FrodoKEM's encryption from decision LWE |
 | `2026-12-17-lean-spec-check-2.json` | `654aeb8` | the same terms and declarations, with one term's text updated |
 | `2026-12-22-lean-spec-check.json` | `aabf96e` | the same, with the channel key derived from an opening payment |
+| `2026-12-23-lean-spec-check.json` | `e49eff1` | the same terms and declarations, with the same results |
 | `2026-12-15-kem-ct-families-2.json` | `75113cf` | the KEM programs' proofs and vector checks |
 | `2026-12-16-kem-ct-families.json` | `88ae0fc` | the same, with ML-KEM's input checks proved |
 | `2026-12-17-kem-ct-families.json` | `6e82634` | the same, with the FrodoKEM programs with SHAKE proved to compute their specification |
@@ -1212,6 +1215,9 @@ it ran at, the command and its inputs, and none is overwritten by a later run.
 | `2026-12-22-kem-ct-families.json` | `8ac068f` | the KEM programs' proofs and vector checks, with the prepared-key programs |
 | `2026-12-22-kem-ct-rust-2.json` | `8ac068f` | `kem-ct`'s tests and speed, with ML-KEM-512, prepared keys and stack arrays |
 | `2026-12-22-kem-ct-profile-3.json` | `8ac068f` | `kem-ct`'s instruction counts, prepared keys included |
+| `2026-12-23-kem-ct-families.json` | `e49eff1` | the KEM programs' proofs and vector checks, with the sender's prepared-key programs, X25519 in five limbs and Keccak-f on 25 lane variables |
+| `2026-12-23-kem-ct-rust.json` | `12df313` | `kem-ct`'s tests and speed, with encapsulation on prepared keys and the processor modes checked |
+| `2026-12-23-kem-ct-profile.json` | `e49eff1` | `kem-ct`'s instruction counts, encapsulation on prepared keys included |
 | `2026-12-16-e2e.json` | `c3eeb13` | dry run 1 again, with the wallet on `kem-ct` |
 | `2026-12-16-erc-behaviour-tests.json` | `c3eeb13` | registry gas for a full entry and a commitment |
 | `2026-12-16-erc-behaviour-tests-2.json` | `96aa4ea` | the same, with test E also run on a WOTS+ validator |
@@ -1247,6 +1253,7 @@ it ran at, the command and its inputs, and none is overwritten by a later run.
 | `2026-12-22-checklist.json` | `7438d0e` | the checklist kit again; the same adapter results, with the claims naming 66 Lean declarations |
 | `2026-12-21-wallet-cargo-test.json` | `9144a57` | the wallet's 50 crate tests again |
 | `2026-12-22-kem-differential.json`, `2026-12-22-wallet-suites.json`, `2026-12-22-wallet-cargo-test.json`, `2026-12-22-vectors-regenerated.json`, `2026-12-22-hidden-suite.json` | `24934bc` | the differential test, the suites' costs, the crate tests, the vectors and the hidden-suite measurement again, after PLAN 16.1 and 16.2 changed `kem-ct`: no mismatch, no failure, the same 50 tests, only the vectors' `commit` field changed, and every hidden-suite payment found by its receiver alone |
+| `2026-12-23-kem-differential.json`, `2026-12-23-wallet-suites.json` | `e49eff1` | the differential test and the suites' costs again, at the merge of PLAN 16.6: no mismatch, also decapsulating on prepared keys, no failure in 10,000 correctness cases per suite, and the scan also timed on prepared viewing keys |
 
 The draft standard is `erc/erc-agile-kem-suites.md` in the same repository, the delivery descriptor
 draft is `erc/erc-delivery-descriptor.md`, and copies of ERC-5564, ERC-6538 and ERC-8441 (CC0) are

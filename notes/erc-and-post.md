@@ -69,8 +69,8 @@ The suites draft's Cost section and `POST.md`'s keys-off-chain paragraph quote t
   programs too (`mlkem_inputChecks`, `bench/results/2026-12-16-kem-ct-families.json`), so the
   row's "FIPS 203's input checks and" and its citation of `2026-12-15-kem-ct-families-2.json` are
   out of date. So is its citation of `2026-12-15-kem-ct-rust.json`: the latest crate record is
-  `2026-12-22-kem-ct-rust-2.json` (at `8ac068f`, with ML-KEM-512 and prepared keys). That edit
-  waits for the authors
+  `2026-12-23-kem-ct-rust.json` (at `12df313`, with ML-KEM-512 and prepared keys for
+  decapsulation and encapsulation). That edit waits for the authors
 - the suites draft's Security Considerations say the validator a `0x02` account rotates to "has to
   survive the break" (`erc/erc-agile-kem-suites.md`, near line 577). Since `96aa4ea` (PLAN 10.4)
   `wallet/` has one, WOTS+ over keccak256, and behavior test E rotates to it in the transaction
@@ -113,7 +113,7 @@ The suites draft's Cost section and `POST.md`'s keys-off-chain paragraph quote t
 ## What the texts may say about the Lean proofs
 
 These hold for every text that cites `spec/vcvio/`: the draft, the post, the appendix and the
-slides. The current record is `bench/results/2026-12-22-lean-spec-check.json`, at `aabf96e`.
+slides. The current record is `bench/results/2026-12-23-lean-spec-check.json`, at `e49eff1`.
 - X-Wing's IND-CCA is machine-checked from either half in the CLASSICAL random oracle model. The
   quantum random oracle model is not modeled, so "X-Wing's post-quantum security is
   machine-checked" would be wrong; "machine-checked from ML-KEM-768's IND-CCA in the classical
