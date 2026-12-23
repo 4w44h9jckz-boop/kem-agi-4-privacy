@@ -20,6 +20,17 @@ pub(crate) fn vb(x: u64) -> u64 {
     }
 }
 
+/// A volatile read: the compiler must read `*x`, as written. The printer reads the two operands
+/// of a select stored into an array (`CT.cmovArr`) with it, so that both cells are read, as the
+/// program reads them, whatever the mask. Without the barriers (`kem_ct::plain`) rustc 1.97 turned
+/// two plain reads into one read from the address of the cell the mask picks. This hides nothing
+/// about the value read, so it is not a barrier.
+#[inline(always)]
+pub(crate) fn vread(x: &u64) -> u64 {
+    // SAFETY: `x` is a valid, aligned reference.
+    unsafe { core::ptr::read_volatile(x) }
+}
+
 /// An array index. A value too large for `usize` becomes `usize::MAX`, which is out of bounds,
 /// so on a 32-bit target an index cannot wrap into range.
 #[inline(always)]
