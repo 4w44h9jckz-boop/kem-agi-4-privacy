@@ -11,10 +11,11 @@ and, where a later instruction reads them, the flags.
 
 The meaning of each instruction comes from the note's `sem`: `sem_sI` takes the micro-operation
 `semS` gives and checks that the standard observer is shown nothing besides it. The observer is
-shown nothing for every form here except two. `div` shows its dividend and divisor (the
-division rule), and `pop` shows the word it loads (the reload rule: `pop` is a plain load).
-The loads of slots and array words have an index register, so the reload rule does not apply
-to them. The event of an instruction without an access to memory is `ev0 a`; an access adds its
+shown nothing for every form here except `div`, which shows its dividend and divisor (the
+division rule). Every load has an index register: the loads of slots and of the saved
+registers have an index and no base, and the loads of array words a base and an index. So the
+reload rule, which shows the word that a plain load from a base register plus a constant reads,
+does not apply to them. `ret` loads its target and shows nothing besides. The event of an instruction without an access to memory is `ev0 a`; an access adds its
 address, size and direction.
 
 The forms with unspecified flags (`shl`, `shr`, `sar` by `cl`, `imul`, `mul`, `div`) say nothing
@@ -183,7 +184,7 @@ macro "semS_tac" : tactic => `(tactic| (
     Isa.X86.loadOf, rnum_not_ge, Isa.X86.binary, Isa.X86.flagsOnly, Isa.X86.unary,
     Isa.X86.imulTo, Isa.X86.shift, Isa.X86.shiftCl, Isa.X86.Shift.varValue, Isa.X86.countBits,
     Isa.Core.E.sext, Isa.X86.pushWord, Isa.Core.Operand.target, Isa.X86.jumpTarget, W_ext_64, isaMem, loadAt, blockAt,
-    arrayAt, scaleNum, Isa.Core.MemOp.addr, rnum_rdi, isaShift, mset, mload, mstore, mbranch, mjump, mret,
+    savedAt, arrayAt, scaleNum, Isa.Core.MemOp.addr, rnum_rdi, isaShift, mset, mload, mstore, mbranch, mjump, mret,
     mdiv]))
 
 macro "shown_tac" : tactic => `(tactic| (
@@ -191,7 +192,7 @@ macro "shown_tac" : tactic => `(tactic| (
   simp [Isa.Core.Shows.reload, Isa.Core.Instr.plainLoad, sI, isaR, Isa.Core.Shows.bitMask,
     Isa.Core.Shows.stringStore, Isa.Core.Shows.division, Isa.Core.Operand.width,
     Isa.Core.Operand.read, rnum_lt, Isa.X86.okWidth, Isa.Core.E.trunc, Isa.X86.rdx,
-    Isa.X86.rax, isaMem, loadAt, blockAt, arrayAt, isaShift]))
+    Isa.X86.rax, isaMem, loadAt, blockAt, savedAt, arrayAt, isaShift]))
 
 
 /-! ## Reading registers after a step -/
@@ -250,6 +251,20 @@ theorem r_load {d : GPR} {off : Nat}
       [(rnum d, E.m 0)])
     (by semS_tac) (by shown_tac) rfl), mstep_load]
   refine ⟨_, rfl, rfl, fun x => ?_, rfl, ?_⟩ <;> simp [rd]
+
+/-- A load of a saved register in the epilogue, `[rax*1 + 8 k]`. -/
+theorem r_loadSaved {d : GPR} {k : Nat}
+    (hc : CodeAt env a (⟨.mov .q (.reg d false) (.mem (loadAt (savedAt k))), len⟩ :: rest))
+    (hpc : s.rip = a) :
+    Step1 env s ⟨a, R s .rax + BitVec.ofNat 64 (8 * k), 8, false, []⟩ fun t =>
+      t.rip = a + BitVec.ofNat 64 len ∧
+      (∀ x, R t x = if x = d then rd s.mem (R s .rax + BitVec.ofNat 64 (8 * k)) else R s x) ∧
+      t.mem = s.mem := by
+  intro u; subst hpc
+  rw [step_eq u hc.head (sem_sI0 (μ := mload (E.add (E.reg 0) (E.c (BitVec.ofNat 64 (8 * k))))
+      [(rnum d, E.m 0)])
+    (by semS_tac) (by shown_tac) rfl), mstep_load]
+  refine ⟨_, rfl, rfl, fun x => ?_, rfl⟩; simp [rd]
 
 /-- A load from an array word, `[rdi + 8 i + o]`. -/
 theorem r_loadArr {d i : GPR} {o : Nat}
@@ -640,30 +655,6 @@ theorem r_push {r : GPR}
   · subst e; simp only [rnum_rsp, eq_self_iff_true, ite_true]; rfl
   · have n : rnum x ≠ 4 := fun h => e (rnum_inj (h.trans rnum_rsp.symm))
     rw [if_neg n, if_neg e]
-
-/-- `pop r`, a plain load: the reload rule shows the word it loads. -/
-theorem r_pop {r : GPR} (hr : r ≠ .rsp)
-    (hc : CodeAt env a (⟨.pop .q (.reg r false), len⟩ :: rest)) (hpc : s.rip = a) :
-    Step1 env s ⟨a, R s .rsp, 8, false, [rd s.mem (R s .rsp)]⟩ fun t =>
-      t.rip = a + BitVec.ofNat 64 len ∧
-      (∀ x, R t x = if x = r then rd s.mem (R s .rsp)
-        else if x = .rsp then R s .rsp + 8 else R s x) ∧ t.mem = s.mem := by
-  intro u; subst hpc
-  have hn : ¬ 16 ≤ rnum r := rnum_not_ge r
-  rw [step_eq u hc.head (sem_sI (μ := mload (E.reg 4) [(4, E.add (E.reg 4) (E.c 8)), (rnum r, E.m 0)])
-    (μ' := mload (E.reg 4) [(4, E.add (E.reg 4) (E.c 8)), (rnum r, E.m 0)] [E.m 0])
-    (by cases r <;> first | rfl | exact absurd rfl hr) (by shown_tac) rfl), mstep_load]
-  refine ⟨_, rfl, rfl, fun x => ?_, rfl⟩
-  have n4 : rnum r ≠ 4 := fun h => hr (rnum_inj (h.trans rnum_rsp.symm))
-  simp only [R_mk, R, List.map_cons, List.map_nil, setAll_cons_apply, setAll]
-  by_cases e : x = r
-  · subst e; simp only [rnum_rsp, eq_self_iff_true, ite_true]; rfl
-  · have n : rnum x ≠ rnum r := fun h => e (rnum_inj h)
-    rw [if_neg n, if_neg e]
-    by_cases e4 : x = .rsp
-    · subst e4; simp only [rnum_rsp, eq_self_iff_true, ite_true]; rfl
-    · have n' : rnum x ≠ 4 := fun h => e4 (rnum_inj (h.trans rnum_rsp.symm))
-      rw [if_neg n', if_neg e4]
 
 theorem r_ret
     (hc : CodeAt env a (⟨.ret, len⟩ :: rest)) (hpc : s.rip = a) :

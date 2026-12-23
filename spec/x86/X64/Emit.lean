@@ -20,7 +20,10 @@ with the System V calling convention and no stack frame:
   `rcx` and `rdx` are scratch: `rcx` holds a shift's amount (`cl`), `rax` and `rdx` the operands
   and results of `mul` and `div`, and `rax` a zero for `cmov`. `rdi` is never written.
 - the function pushes the callee-saved registers its code uses (`rbx`, `rbp`, `r12` to `r15`;
-  only expressions that need more than 5 registers use them) and pops them before `ret`.
+  only expressions that need more than 5 registers use them). Before `ret` it copies `rsp` to
+  `rax`, loads each register back from `[rax*1 + 8 k]`, with `rax` as an index and no base, and
+  adds the pushes' bytes to `rsp` (`epilogue`). A `pop` would be a plain load under the reload
+  rule, and show the caller's word it loads.
 - branches are relative and computed from the encoded lengths of the pieces, so the code is
   position independent and `compile` needs no labels.
 
@@ -136,6 +139,9 @@ no base. Every load from a slot takes this form. Under the reload rule of note 0
 standard observer, a `mov` of 64 bits from a base register plus a constant shows the word it
 loads, and a load with an index does not; the note bases the rule on measurements on Ice Lake. -/
 def loadAt (ea : Ea) : Ea := { index := ea.base, disp := ea.disp }
+
+/-- `[rax + 8 k]`: after `mov rax, rsp`, the `k`-th word above the pushed registers' top. -/
+def savedAt (k : Nat) : Ea := { base := some .rax, disp := BitVec.ofNat 64 (8 * k) }
 
 /-- `[rdi + 8 i + off]` -/
 def arrayAt (off : Nat) (i : GPR) : Ea :=
@@ -312,14 +318,27 @@ def savedRegs (code : Array Instr) : List GPR :=
     (fun s r => s.insert (rnum r)) s) {}
   calleeSaved.filter (used.contains <| rnum ·)
 
-/-- The function: push the callee-saved registers the code names, the statement's code, pop
-them, `ret`. -/
+/-- Load `rs` back, the `k`-th from `[rax*1 + 8 k]`, then add `8 n` to `rsp`. -/
+def restoreOps (n : Nat) : Nat → List GPR → List Op
+  | _, [] => [.bin .add .q (reg .rsp) (.imm (BitVec.ofNat 64 (8 * n)))]
+  | k, r :: rs => .mov .q (reg r) (.mem (loadAt (savedAt k))) :: restoreOps n (k + 1) rs
+
+/-- The epilogue for the pushed registers `saved`: `rax := rsp`, then each register loaded back
+from its word with `rax` as an index, the last pushed first, then `rsp += 8 n`. Nothing when
+nothing was pushed. -/
+def epilogue : List GPR → List Op
+  | [] => []
+  | r :: rs => .mov .q (reg .rax) (reg .rsp) ::
+      restoreOps (r :: rs).length 0 (r :: rs).reverse
+
+/-- The function: push the callee-saved registers the code names, the statement's code, load
+them back, `ret`. -/
 def compile (L : Layout) (s : Stmt) : M (Array Instr) := do
   if L.size ≥ 2 ^ 31 then throw s!"a block of {L.size} bytes does not fit a 32-bit displacement"
   let body ← compileS L 0 s
   let saved := savedRegs body
   let pro ← inss (saved.map fun r => .push .q (reg r))
-  let epi ← inss (saved.reverse.map fun r => .pop .q (reg r))
+  let epi ← inss (epilogue saved)
   return pro ++ body ++ epi ++ #[← ins .ret]
 
 /-! ## Measures for the record -/
@@ -367,10 +386,9 @@ def isDoitData : Op → Bool
   | _ => false
 
 /-- Control flow, on public values only: the branches of `if`, `for`, `while`, the guard of a
-division and the capacity check of a store; `push` and `pop` of the callee-saved registers; and
-`ret`. -/
+division and the capacity check of a store; `push` of the callee-saved registers; and `ret`. -/
 def isControl : Op → Bool
-  | .jcc _ _ | .jmp (.rel _) | .push .q (.reg _ _) | .pop .q (.reg _ _) | .ret => true
+  | .jcc _ _ | .jmp (.rel _) | .push .q (.reg _ _) | .ret => true
   | _ => false
 
 def isDiv : Op → Bool
