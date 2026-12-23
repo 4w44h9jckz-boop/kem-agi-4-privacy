@@ -91,7 +91,8 @@ def cmov(build):
     path = out / f"cmov-{build}.txt"
     text = path.read_text().splitlines()
     m = next((CMOV_SUMMARY.match(l) for l in text if CMOV_SUMMARY.match(l)), None)
-    failing = sorted({m.group(1) for l in text if (m := re.match(r"^FAIL\s+(.*?): 0x", l))})
+    # (a name of its own: := in a comprehension binds in the function, and would replace m)
+    failing = sorted({f.group(1) for l in text if (f := re.match(r"^FAIL\s+(.*?): 0x", l))})
     return {"file": rel(path), "sha3_256": sha3(path),
             "summary": dict(zip(("instructions", "conditional_moves_from_memory", "accepted"),
                                 map(int, m.groups()))) if m else None,
