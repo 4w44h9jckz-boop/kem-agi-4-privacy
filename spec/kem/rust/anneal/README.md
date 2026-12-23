@@ -13,7 +13,7 @@ names each body by its capture identity. `Proof.lean` proves it: each body is ru
 symbolic `u64` arguments, and the two branches (`b != 0`, `i > usize::MAX`) are split by case.
 `cargo anneal verify` checks the proof in its sandbox, replays it in a second kernel and binds
 the result to hashes of the request, the capture and the specification. The latest run,
-`bench/results/2026-12-23-kem-ct-anneal.json` at `1f2091e`, verified the three bodies, with the
+`bench/results/2026-12-23-kem-ct-anneal-2.json` at `e49eff1`, verified the three bodies, with the
 axioms `propext` and `Quot.sound` only, as the run at `c722a44` did
 (`bench/results/2026-12-15-kem-ct-anneal.json`).
 
@@ -31,7 +31,7 @@ What this does not show:
 `probe/` asks whether Anneal would take the generated code itself. It runs capture on
 `gen::mlkem768::ek_check` (FIPS 203's modulus check on an encapsulation key) and on the other
 helpers, with a trivial contract and a proof that does not check. On 2026-12-23, capture refused
-(`bench/results/2026-12-23-kem-ct-anneal.json`):
+(`bench/results/2026-12-23-kem-ct-anneal-2.json`):
 - `ek_check`, with panic=unwind and with panic=abort: the call to `IntoIterator::into_iter` with
   which a `for` loop over a range starts
 - `vb`: the inline `asm!` of the value barrier

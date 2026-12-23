@@ -10,8 +10,8 @@ models and vendor lists were checked on 2026-12-23 ("What was checked"); what wa
 unverified.
 
 We TL;DR:
-- sampling `Â` is 74 percent of ML-KEM-768's encapsulation instructions and 80 percent of
-  ML-KEM-1024's, and every entry of `Â` runs the same instructions on its own data; X25519 is 67
+- sampling `Â` is 73 percent of ML-KEM-768's encapsulation instructions and 78 percent of
+  ML-KEM-1024's, and every entry of `Â` runs the same instructions on its own data; X25519 is 35
   percent of X-Wing's encapsulation, in two calls that do not depend on each other
 - run n instances of one checked program in lockstep, one instance per lane ("batching"). A
   program that passes `check` with every per-instance input secret has one trace for all inputs,
@@ -23,7 +23,7 @@ We TL;DR:
   shuffle with secret control, no gather and no masked load or store
 - stage 1 computes four Keccak-f states at once, printed for Rust (AVX2) and C; stage 2 samples
   four entries of `Â` at once, which by arithmetic on the profile takes ML-KEM-768's
-  encapsulation from 2.48 to 1.25 million instructions if a batch costs what one entry costs now
+  encapsulation from 2.30 to 1.18 million instructions if a batch costs what one entry costs now
 - the generated Rust needs no `unsafe` on rustc 1.97.0: AVX2 and NEON intrinsics are safe inside
   `#[target_feature]` functions, and a batch keeps its arrays as arrays of vectors. The vector
   barrier and the dispatch are hand-written in `src/ct.rs` and `src/lib.rs`
@@ -36,30 +36,31 @@ We TL;DR:
 ## Where vectors would pay
 
 Millions of instructions per call of the default build (value barriers), from
-`bench/results/2026-12-22-kem-ct-profile-3.json` (commit `8ac068f`, rustc 1.97.0,
+`bench/results/2026-12-23-kem-ct-profile.json` (commit `e49eff1`, rustc 1.97.0,
 valgrind-3.22.0; `rust/README.md`, "Where the time goes"). `Â` is the sum of the record's three
 sections for it (compaction, SHAKE128, candidates).
 
 | | kem-ct | `Â` | share | X25519 | share | libcrux |
 |---|---:|---:|---:|---:|---:|---:|
-| ML-KEM-512 keygen | 1.22 | 0.82 | 66.9% | | | 0.16 |
-| ML-KEM-512 encaps | 1.29 | 0.82 | 63.5% | | | 0.15 |
-| ML-KEM-512 decaps | 1.48 | 0.82 | 55.2% | | | 0.16 |
-| ML-KEM-768 keygen | 2.38 | 1.84 | 77.4% | | | 0.21 |
-| ML-KEM-768 encaps | 2.48 | 1.84 | 74.3% | | | 0.21 |
-| ML-KEM-768 decaps | 2.75 | 1.84 | 67.0% | | | 0.22 |
-| ML-KEM-1024 keygen | 4.00 | 3.28 | 81.9% | | | 0.29 |
-| ML-KEM-1024 encaps | 4.12 | 3.28 | 79.5% | | | 0.31 |
-| ML-KEM-1024 decaps | 4.47 | 3.28 | 73.3% | | | 0.33 |
-| X-Wing keygen | 4.92 | 1.84 | 37.5% | 2.52 | 51.3% | 0.74 |
-| X-Wing encaps | 7.53 | 1.84 | 24.5% | 5.03 | 66.9% | 1.27 |
-| X-Wing decaps | 10.08 | 3.68 | 36.6% | 5.05 | 50.1% | 1.50 |
+| ML-KEM-512 keygen | 1.13 | 0.74 | 66.0% | | | 0.16 |
+| ML-KEM-512 encaps | 1.20 | 0.74 | 62.2% | | | 0.15 |
+| ML-KEM-512 decaps | 1.38 | 0.74 | 53.9% | | | 0.16 |
+| ML-KEM-768 keygen | 2.20 | 1.68 | 76.6% | | | 0.21 |
+| ML-KEM-768 encaps | 2.30 | 1.69 | 73.2% | | | 0.21 |
+| ML-KEM-768 decaps | 2.56 | 1.68 | 65.8% | | | 0.22 |
+| ML-KEM-1024 keygen | 3.69 | 2.99 | 81.0% | | | 0.29 |
+| ML-KEM-1024 encaps | 3.81 | 2.99 | 78.5% | | | 0.31 |
+| ML-KEM-1024 decaps | 4.13 | 2.98 | 72.2% | | | 0.33 |
+| X-Wing keygen | 2.83 | 1.68 | 59.3% | 0.62 | 21.9% | 0.74 |
+| X-Wing encaps | 3.55 | 1.68 | 47.3% | 1.24 | 35.0% | 1.27 |
+| X-Wing decaps | 5.89 | 3.36 | 57.0% | 1.24 | 21.1% | 1.50 |
 
-In ML-KEM-768's encapsulation the rest is G, H and J (0.20), the NTT and its inverse (0.19), the
+In ML-KEM-768's encapsulation the rest is G, H and J (0.17), the NTT and its inverse (0.19), the
 noise (0.04) and the products (0.03). Note that libcrux's counts are of its AVX2 code (the record
 lists `generate_keypair_avx2` and `encapsulate_avx2` among the functions that ran), which is why
-ML-KEM's instruction ratio is 1.5 to 1.9 times its time ratio (`rust/README.md`). In time,
-`kem-ct` takes 5.2 to 7.4 times libcrux's (`bench/results/2026-12-22-kem-ct-rust-2.json`).
+ML-KEM's instruction ratio is 1.5 to 2.0 times its time ratio (`rust/README.md`). In time,
+`kem-ct` takes 5.1 to 7.5 times libcrux's for ML-KEM and 2.3 to 2.9 times for X-Wing
+(`bench/results/2026-12-23-kem-ct-rust.json`).
 
 libcrux-ml-kem 0.0.12 (read in the cargo registry) holds 16 coefficients of 16 bits per AVX2
 vector and reduces with `mm256_mulhi_epi16` and `mm256_mullo_epi16`; libcrux-sha3 0.0.12 has
@@ -72,8 +73,9 @@ Which programs run the same trace on several sets of data, i.e. can be batched:
 - the `k²` entries of `Â`. Each entry runs `xofAbsorbS`, five `xofBlockS`, the candidate slots
   and 10 compaction rounds (`KemImpl/MLKEM/Sample.lean`), with every index a function of loop
   counters. With `ρ` secret (`genMatrixPubKey`) the only public names besides the counters are
-  the entry's offset `o` and what the rare branch declassifies. An entry costs 0.205 million
-  instructions (1.84 / 9 for ML-KEM-768, and 0.82 / 4 for ML-KEM-512)
+  the entry's offset `o` and what the rare branch declassifies. An entry costs 0.186 to 0.187
+  million instructions (the `Â` sections of ML-KEM-768's encapsulation over its 9 entries, and
+  of ML-KEM-512's over its 4)
 - Keccak-f on several states: the XOF's, one per entry, and the PRF's SHAKE256 calls in
   `prfCbdS`, one per noise polynomial (2k in key generation, 2k + 1 in encryption)
 - the NTT and its inverse across polynomials (`forR i 0 (cst k) (nttS … (polyAt Y (v i)))`
@@ -99,7 +101,7 @@ A serial hash can still share a multi-state call. Note 000003 of anthropics/cryp
 the call's other states with the sampler's streams. For ML-KEM-768's encapsulation the 27
 permutations of the matrix fill the three spare states of the nine four-state calls H(ek) needs,
 and on x86-64 that note measures 22 to 37 percent of the encapsulation's time from this alone
-(its numbers, not re-run here). Here H(ek) is 0.20 million instructions with G and J, so the gain
+(its numbers, not re-run here). Here H(ek) is 0.17 million instructions with G and J, so the gain
 is a share of those, once stage 1's four-state call exists. The schedule depends only on the
 parameter set, so it is written into the program and its trace does not depend on data; under
 `ρ` secret, H(ek) is over the receiver's key and is as secret as the sampler's streams beside it.
@@ -107,12 +109,12 @@ In a batch the copies differ in their inputs and in what they absorb, so this ne
 states as a unit of the program (stage 1's `keccak4S`) more than four copies of one sponge.
 
 What batching `Â` could give, by arithmetic on the record (nothing here was measured): if a batch of
-four entries costs c times one entry now, ML-KEM-768's encapsulation becomes 0.64 + 0.61c million
-instructions (nine entries in three batches, or two batches and one entry alone), i.e. 1.25
-million at c = 1; ML-KEM-1024's becomes 0.84 + 0.82c (1.66 at c = 1, sixteen entries in four
-batches); ML-KEM-512's 0.47 + 0.20c (0.68). X-Wing's encapsulation would go from 7.53 to 6.30 at
-c = 1; batching its two X25519 calls in two lanes would remove at most another 2.52 million, and
-depends on PLAN 16.3 ("Risks and open questions"). Even at c = 1 ML-KEM-768 stays at about six
+four entries costs c times one entry now, ML-KEM-768's encapsulation becomes 0.62 + 0.56c million
+instructions (nine entries in three batches, or two batches and one entry alone), i.e. 1.18
+million at c = 1; ML-KEM-1024's becomes 0.82 + 0.75c (1.57 at c = 1, sixteen entries in four
+batches); ML-KEM-512's 0.45 + 0.19c (0.64). X-Wing's encapsulation would go from 3.55 to 2.43 at
+c = 1; batching its two X25519 calls in two lanes would remove at most another 0.62 million, and
+depends on PLAN 16.3 ("Risks and open questions"). Even at c = 1 ML-KEM-768 stays at about 5.6
 times libcrux's instructions, so batching adds to items 3 to 5 of the list in `rust/README.md`
 ("Where the time goes").
 
@@ -451,7 +453,8 @@ generated files contain no `unsafe`, and `batch_sound` needs no hypothesis beyon
   ML-KEM-512, -768, -1024 and X-Wing behind the dispatch
 
 Claim: ML-KEM-768's encapsulation takes at most 1.61 million instructions (35 percent fewer than
-2.48; c ≤ 1.58 in the arithmetic above) and at most 0.75 of its current time; every output is
+the 2.48 million of `bench/results/2026-12-22-kem-ct-profile-3.json`, against which the claim was
+set; c ≤ 1.76 in the arithmetic above) and at most 0.75 of its current time; every output is
 unchanged; memcheck reports nothing; the recipient-key property holds as before; the kernel's
 build time for the changed modules is recorded and at most twice the current one.
 
@@ -520,11 +523,12 @@ AVX-512; and batching X25519, until PLAN 16.3 has chosen the field representatio
 - register pressure: Keccak's 25 lanes and its temporaries exceed AVX2's 16 registers, so a batch
   spills. Within a block `xofBlockS` keeps the state in 25 lane variables, and the compiler
   decides which stay in registers; stage 1 measures which form is faster
-- PLAN 16.3: X25519 is half to two thirds of X-Wing. Five limbs of 51 bits need `mulhi`, which has
-  no vector form; ten limbs of 25.5 bits fit `vpmuludq` and `UMULL`. libcrux-kem 0.0.11 reaches
-  X25519 through libcrux-curve25519 0.0.10 and libcrux-hacl-rs 0.0.7's `curve25519_51` module,
-  which by its name is 5 limbs of 51 bits; its code was not read (unverified). 16.3 picked five
-  limbs, so batching X25519 needs a second representation and its proofs
+- PLAN 16.3: X25519 is 21 to 35 percent of X-Wing's instructions. Five limbs of 51 bits need
+  `mulhi`, which has no vector form; ten limbs of 25.5 bits fit `vpmuludq` and `UMULL`.
+  libcrux-kem 0.0.11 reaches X25519 through libcrux-curve25519 0.0.10 and libcrux-hacl-rs 0.0.7's
+  `curve25519_51` module, which by its name is 5 limbs of 51 bits; its code was not read
+  (unverified). 16.3 picked five limbs, so batching X25519 needs a second representation and its
+  proofs
 - the recipient-key property rules out libcrux's sampler and any compaction whose addresses follow
   the accepted candidates; option B's compaction inside one entry must keep its addresses fixed
 - the kernel's time: n copies multiply the text `check` evaluates; stage 2 bounds it
