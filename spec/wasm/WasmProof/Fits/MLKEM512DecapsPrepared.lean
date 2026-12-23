@@ -22,8 +22,8 @@ open CT KemSpec.MLKEM
 def capsDP : List (Arr × Nat) :=
   [("dk", 1632), ("ek", 800), ("MEA", 1024), ("ct", 768), ("ss", 32), ("MDS", 512), ("MDU", 512),
    ("MDW", 256), ("MDX", 256), ("MEE", 768), ("MEM", 256), ("MET", 512), ("MEU", 512), ("MEW", 256),
-   ("MEY", 512), ("MEqO", 128), ("MEqP", 33), ("MErO", 192), ("MErP", 33), ("MG", 128), ("MHS", 25),
-   ("MHfRC", 24), ("MZ", 128), ("Mc2", 768), ("Mgi", 64), ("Mgo", 64), ("Mji", 800), ("Mkb", 32)]
+   ("MEY", 512), ("MEqO", 128), ("MEqP", 33), ("MErO", 192), ("MErP", 33), ("MG", 128), ("MHS", 24),
+   ("MZ", 128), ("Mc2", 768), ("Mgi", 64), ("Mgo", 64), ("Mji", 800), ("Mkb", 32)]
 
 /-- The analysis passes on decapsulation with a prepared key with `capsDP`. -/
 theorem decapsPrepared_storesFit :

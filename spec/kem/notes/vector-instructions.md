@@ -150,7 +150,7 @@ for the expressions computed once. `ct_sound`, `check`, `LeakModel` and `Checks/
 do not change.
 
 A batch is written in the IR as n copies of one statement under renamings with disjoint images,
-in sequence, e.g. `block [keccakLoopS "f0_" "S0", keccakLoopS "f1_" "S1", …]`. Thus every
+in sequence, e.g. `block [xofBlockS "h0" "S0" "C0", xofBlockS "h1" "S1" "C1", …]`. Thus every
 existing tool reads it as an ordinary program: `check` proves its constant-time theorem, `run`
 and the correctness proofs see n scalar computations, and a printer without vector support
 prints it as today. A printer with vector support recognizes it with a decidable test,
@@ -281,7 +281,8 @@ test checks that step for Rust and C, and stage 4's simulation proves it for ARM
 
 Under A a batched program is still a program of `CT/Lang.lean`, and its correctness proof stays
 in the scalar `run` semantics. The building blocks' lemmas are stated for any prefix, e.g.
-`run_keccakLoopS pfx S` (`KemImpl/Correct/Xof.lean:747`) and `run_keccakF pfx S`
+`run_xofBlockS pfx S outA` (`KemImpl/Correct/Xof.lean:153`), `run_permuteS q T`
+(`KemImpl/Correct/SpongeLanes.lean:74`) and `run_keccakF pfx S`
 (`KemImpl/Correct/Keccak.lean:294`), so n copies are proved by applying the lemma n times and
 framing each copy past the others with `CT/Logic.lean`. No proof is about `execB`.
 
@@ -407,9 +408,10 @@ and the theorems in the axiom scan.
 ### Stage 1: Keccak-f on four states, for Rust and C
 
 - `CT/Batch.lean`: `execB`, `batch_sound`, the renaming lemma, `isBatch` and `batch_seq`
-- `KemImpl/Keccak4.lean`: `keccak4S`, i.e. `keccakTablesS` and `keccakLoopS` at four prefixes on
-  four state arrays; `keccak4S_ct` by `check` with the four states secret; `run_keccak4S` from
-  `run_keccakLoopS` four times and the frame lemmas
+- `KemImpl/Keccak4.lean`: `keccak4S`, i.e. `tableS` once and `loadLanesS`, `permuteS` and
+  `storeLanesS` at four prefixes on four state arrays; `keccak4S_ct` by `check` with the four
+  states secret; `run_keccak4S` from `run_loadLanesS`, `run_permuteS` and `run_storeLanesS` four
+  times and the frame lemmas
 - `CT/EmitRust.lean` and `CT/EmitC.lean`: print a statement that `isBatch` accepts as one AVX2
   function with `vbv`, and refuse a partial match; the scalar printing does not change
 - `src/ct.rs`: `vbv`; `src/lib.rs`: the dispatch, inside the crate only
@@ -516,7 +518,8 @@ AVX-512; and batching X25519, until PLAN 16.3 has chosen the field representatio
   USENIX Security 2024), Apple's data memory-dependent prefetcher acting on values in memory; and
   PortSmash (Aldaya et al., IEEE S&P 2019), contention for execution ports between SMT threads
 - register pressure: Keccak's 25 lanes and its temporaries exceed AVX2's 16 registers, so a batch
-  spills. `keccakLoopS` keeps its state in memory anyway; stage 1 measures which form is faster
+  spills. Within a block `xofBlockS` keeps the state in 25 lane variables, and the compiler
+  decides which stay in registers; stage 1 measures which form is faster
 - PLAN 16.3: X25519 is half to two thirds of X-Wing. Five limbs of 51 bits need `mulhi`, which has
   no vector form; ten limbs of 25.5 bits fit `vpmuludq` and `UMULL`. libcrux-kem 0.0.11 reaches
   X25519 through libcrux-curve25519 0.0.10 and libcrux-hacl-rs 0.0.7's `curve25519_51` module,

@@ -12,19 +12,73 @@ pub(crate) fn gen_matrix_5(a_rho: &[u64], a_A: &mut [u64]) {
   let mut v_Tapx: u64 = 0;
   let mut v_Tai: u64 = 0;
   let mut v_Taj: u64 = 0;
-  let mut v_Tahz: u64 = 0;
+  let mut v_Tahfa0: u64 = 0;
+  let mut v_Tahfa1: u64 = 0;
+  let mut v_Tahfa2: u64 = 0;
+  let mut v_Tahfa3: u64 = 0;
+  let mut v_Tahfa4: u64 = 0;
+  let mut v_Tahfa5: u64 = 0;
+  let mut v_Tahfa6: u64 = 0;
+  let mut v_Tahfa7: u64 = 0;
+  let mut v_Tahfa8: u64 = 0;
+  let mut v_Tahfa9: u64 = 0;
+  let mut v_Tahfa10: u64 = 0;
+  let mut v_Tahfa11: u64 = 0;
+  let mut v_Tahfa12: u64 = 0;
+  let mut v_Tahfa13: u64 = 0;
+  let mut v_Tahfa14: u64 = 0;
+  let mut v_Tahfa15: u64 = 0;
+  let mut v_Tahfa16: u64 = 0;
+  let mut v_Tahfa17: u64 = 0;
+  let mut v_Tahfa18: u64 = 0;
+  let mut v_Tahfa19: u64 = 0;
+  let mut v_Tahfa20: u64 = 0;
+  let mut v_Tahfa21: u64 = 0;
+  let mut v_Tahfa22: u64 = 0;
+  let mut v_Tahfa23: u64 = 0;
+  let mut v_Tahfa24: u64 = 0;
   let mut v_Tahj: u64 = 0;
   let mut v_Tahx: u64 = 0;
-  let mut v_Tahl: u64 = 0;
   let mut v_Tao: u64 = 0;
   let mut v_Tac: u64 = 0;
   let mut v_Tak: u64 = 0;
-  let mut v_Tahfr: u64 = 0;
-  let mut v_Tahfx: u64 = 0;
-  let mut v_Tahft: u64 = 0;
-  let mut v_Tahfu: u64 = 0;
-  let mut v_Tahfy: u64 = 0;
-  let mut v_Tahfw: u64 = 0;
+  let mut v_Tahfir: u64 = 0;
+  let mut v_Tahfc0: u64 = 0;
+  let mut v_Tahfc1: u64 = 0;
+  let mut v_Tahfc2: u64 = 0;
+  let mut v_Tahfc3: u64 = 0;
+  let mut v_Tahfc4: u64 = 0;
+  let mut v_Tahfd0: u64 = 0;
+  let mut v_Tahfd1: u64 = 0;
+  let mut v_Tahfd2: u64 = 0;
+  let mut v_Tahfd3: u64 = 0;
+  let mut v_Tahfd4: u64 = 0;
+  let mut v_Tahfb0: u64 = 0;
+  let mut v_Tahfb10: u64 = 0;
+  let mut v_Tahfb20: u64 = 0;
+  let mut v_Tahfb5: u64 = 0;
+  let mut v_Tahfb15: u64 = 0;
+  let mut v_Tahfb16: u64 = 0;
+  let mut v_Tahfb1: u64 = 0;
+  let mut v_Tahfb11: u64 = 0;
+  let mut v_Tahfb21: u64 = 0;
+  let mut v_Tahfb6: u64 = 0;
+  let mut v_Tahfb7: u64 = 0;
+  let mut v_Tahfb17: u64 = 0;
+  let mut v_Tahfb2: u64 = 0;
+  let mut v_Tahfb12: u64 = 0;
+  let mut v_Tahfb22: u64 = 0;
+  let mut v_Tahfb23: u64 = 0;
+  let mut v_Tahfb8: u64 = 0;
+  let mut v_Tahfb18: u64 = 0;
+  let mut v_Tahfb3: u64 = 0;
+  let mut v_Tahfb13: u64 = 0;
+  let mut v_Tahfb14: u64 = 0;
+  let mut v_Tahfb24: u64 = 0;
+  let mut v_Tahfb9: u64 = 0;
+  let mut v_Tahfb19: u64 = 0;
+  let mut v_Tahfb4: u64 = 0;
+  let mut v_Tahfrc: u64 = 0;
   let mut v_Tat: u64 = 0;
   let mut v_Tab0: u64 = 0;
   let mut v_Tab1: u64 = 0;
@@ -41,9 +95,7 @@ pub(crate) fn gen_matrix_5(a_rho: &[u64], a_A: &mut [u64]) {
   let mut v_Tad2: u64 = 0;
   let mut a_TaC: [u64; 168] = [0u64; 168];
   let mut a_TaS: [u64; 25] = [0u64; 25];
-  let mut a_TahfC: [u64; 5] = [0u64; 5];
   let mut a_TaW: [u64; 560] = [0u64; 560];
-  let mut a_TahfB: [u64; 25] = [0u64; 25];
   let mut a_TaB: [u64; 34] = [0u64; 34];
   let mut a_TahfK: [u64; 24] = [0u64; 24];
   a_TahfK[ix(0u64)] = 1u64;
@@ -94,30 +146,108 @@ pub(crate) fn gen_matrix_5(a_rho: &[u64], a_A: &mut [u64]) {
           v_Taj = lo_3.wrapping_add(k_3);
           a_TaB[ix(32u64)] = v_Taj;
           a_TaB[ix(33u64)] = v_Tai;
+          v_Tahfa0 = 0u64;
+          v_Tahfa1 = 0u64;
+          v_Tahfa2 = 0u64;
+          v_Tahfa3 = 0u64;
+          v_Tahfa4 = 0u64;
+          v_Tahfa5 = 0u64;
+          v_Tahfa6 = 0u64;
+          v_Tahfa7 = 0u64;
+          v_Tahfa8 = 0u64;
+          v_Tahfa9 = 0u64;
+          v_Tahfa10 = 0u64;
+          v_Tahfa11 = 0u64;
+          v_Tahfa12 = 0u64;
+          v_Tahfa13 = 0u64;
+          v_Tahfa14 = 0u64;
+          v_Tahfa15 = 0u64;
+          v_Tahfa16 = 0u64;
+          v_Tahfa17 = 0u64;
+          v_Tahfa18 = 0u64;
+          v_Tahfa19 = 0u64;
+          v_Tahfa20 = 0u64;
+          v_Tahfa21 = 0u64;
+          v_Tahfa22 = 0u64;
+          v_Tahfa23 = 0u64;
+          v_Tahfa24 = 0u64;
           {
             let lo_5: u64 = 0u64;
-            let hi_5: u64 = 25u64;
-            let n_5: u64 = if hi_5 > lo_5 { hi_5 - lo_5 } else { 0 };
-            for k_5 in 0..n_5 {
-              v_Tahz = lo_5.wrapping_add(k_5);
-              a_TaS[ix(v_Tahz)] = 0u64;
-            }
-          }
-          {
-            let lo_5: u64 = 0u64;
-            let hi_5: u64 = 34u64;
+            let hi_5: u64 = 8u64;
             let n_5: u64 = if hi_5 > lo_5 { hi_5 - lo_5 } else { 0 };
             for k_5 in 0..n_5 {
               v_Tahj = lo_5.wrapping_add(k_5);
               v_Tahx = vb(a_TaB[ix(v_Tahj)]);
-              v_Tahl = vb(a_TaS[ix((v_Tahj >> (3u64 & 63)))]);
-              a_TaS[ix((v_Tahj >> (3u64 & 63)))] = vb(v_Tahl ^ vb(v_Tahx << (((v_Tahj & 7u64) << (3u64 & 63)) & 63)));
+              v_Tahfa0 = vb(v_Tahfa0 ^ vb(v_Tahx << ((v_Tahj << (3u64 & 63)) & 63)));
             }
           }
-          v_Tahl = vb(a_TaS[ix((34u64 >> (3u64 & 63)))]);
-          a_TaS[ix((34u64 >> (3u64 & 63)))] = vb(v_Tahl ^ (31u64 << (((34u64 & 7u64) << (3u64 & 63)) & 63)));
-          v_Tahl = vb(a_TaS[ix((167u64 >> (3u64 & 63)))]);
-          a_TaS[ix((167u64 >> (3u64 & 63)))] = vb(v_Tahl ^ (128u64 << (((167u64 & 7u64) << (3u64 & 63)) & 63)));
+          {
+            let lo_5: u64 = 0u64;
+            let hi_5: u64 = 8u64;
+            let n_5: u64 = if hi_5 > lo_5 { hi_5 - lo_5 } else { 0 };
+            for k_5 in 0..n_5 {
+              v_Tahj = lo_5.wrapping_add(k_5);
+              v_Tahx = vb(a_TaB[ix((8u64.wrapping_add(v_Tahj)))]);
+              v_Tahfa1 = vb(v_Tahfa1 ^ vb(v_Tahx << ((v_Tahj << (3u64 & 63)) & 63)));
+            }
+          }
+          {
+            let lo_5: u64 = 0u64;
+            let hi_5: u64 = 8u64;
+            let n_5: u64 = if hi_5 > lo_5 { hi_5 - lo_5 } else { 0 };
+            for k_5 in 0..n_5 {
+              v_Tahj = lo_5.wrapping_add(k_5);
+              v_Tahx = vb(a_TaB[ix((16u64.wrapping_add(v_Tahj)))]);
+              v_Tahfa2 = vb(v_Tahfa2 ^ vb(v_Tahx << ((v_Tahj << (3u64 & 63)) & 63)));
+            }
+          }
+          {
+            let lo_5: u64 = 0u64;
+            let hi_5: u64 = 8u64;
+            let n_5: u64 = if hi_5 > lo_5 { hi_5 - lo_5 } else { 0 };
+            for k_5 in 0..n_5 {
+              v_Tahj = lo_5.wrapping_add(k_5);
+              v_Tahx = vb(a_TaB[ix((24u64.wrapping_add(v_Tahj)))]);
+              v_Tahfa3 = vb(v_Tahfa3 ^ vb(v_Tahx << ((v_Tahj << (3u64 & 63)) & 63)));
+            }
+          }
+          {
+            let lo_5: u64 = 0u64;
+            let hi_5: u64 = 2u64;
+            let n_5: u64 = if hi_5 > lo_5 { hi_5 - lo_5 } else { 0 };
+            for k_5 in 0..n_5 {
+              v_Tahj = lo_5.wrapping_add(k_5);
+              v_Tahx = vb(a_TaB[ix((32u64.wrapping_add(v_Tahj)))]);
+              v_Tahfa4 = vb(v_Tahfa4 ^ vb(v_Tahx << ((v_Tahj << (3u64 & 63)) & 63)));
+            }
+          }
+          v_Tahfa4 = vb(v_Tahfa4 ^ 2031616u64);
+          v_Tahfa20 = vb(v_Tahfa20 ^ 9223372036854775808u64);
+          a_TaS[ix(0u64)] = v_Tahfa0;
+          a_TaS[ix(1u64)] = v_Tahfa1;
+          a_TaS[ix(2u64)] = v_Tahfa2;
+          a_TaS[ix(3u64)] = v_Tahfa3;
+          a_TaS[ix(4u64)] = v_Tahfa4;
+          a_TaS[ix(5u64)] = v_Tahfa5;
+          a_TaS[ix(6u64)] = v_Tahfa6;
+          a_TaS[ix(7u64)] = v_Tahfa7;
+          a_TaS[ix(8u64)] = v_Tahfa8;
+          a_TaS[ix(9u64)] = v_Tahfa9;
+          a_TaS[ix(10u64)] = v_Tahfa10;
+          a_TaS[ix(11u64)] = v_Tahfa11;
+          a_TaS[ix(12u64)] = v_Tahfa12;
+          a_TaS[ix(13u64)] = v_Tahfa13;
+          a_TaS[ix(14u64)] = v_Tahfa14;
+          a_TaS[ix(15u64)] = v_Tahfa15;
+          a_TaS[ix(16u64)] = v_Tahfa16;
+          a_TaS[ix(17u64)] = v_Tahfa17;
+          a_TaS[ix(18u64)] = v_Tahfa18;
+          a_TaS[ix(19u64)] = v_Tahfa19;
+          a_TaS[ix(20u64)] = v_Tahfa20;
+          a_TaS[ix(21u64)] = v_Tahfa21;
+          a_TaS[ix(22u64)] = v_Tahfa22;
+          a_TaS[ix(23u64)] = v_Tahfa23;
+          a_TaS[ix(24u64)] = v_Tahfa24;
           v_Tao = (((v_Tai.wrapping_mul(3u64)).wrapping_add(v_Taj)) << (8u64 & 63));
           v_Tac = 0u64;
           {
@@ -126,134 +256,338 @@ pub(crate) fn gen_matrix_5(a_rho: &[u64], a_A: &mut [u64]) {
             let n_5: u64 = if hi_5 > lo_5 { hi_5 - lo_5 } else { 0 };
             for k_5 in 0..n_5 {
               v_Tak = lo_5.wrapping_add(k_5);
+              v_Tahfa0 = vb(a_TaS[ix(0u64)]);
+              v_Tahfa1 = vb(a_TaS[ix(1u64)]);
+              v_Tahfa2 = vb(a_TaS[ix(2u64)]);
+              v_Tahfa3 = vb(a_TaS[ix(3u64)]);
+              v_Tahfa4 = vb(a_TaS[ix(4u64)]);
+              v_Tahfa5 = vb(a_TaS[ix(5u64)]);
+              v_Tahfa6 = vb(a_TaS[ix(6u64)]);
+              v_Tahfa7 = vb(a_TaS[ix(7u64)]);
+              v_Tahfa8 = vb(a_TaS[ix(8u64)]);
+              v_Tahfa9 = vb(a_TaS[ix(9u64)]);
+              v_Tahfa10 = vb(a_TaS[ix(10u64)]);
+              v_Tahfa11 = vb(a_TaS[ix(11u64)]);
+              v_Tahfa12 = vb(a_TaS[ix(12u64)]);
+              v_Tahfa13 = vb(a_TaS[ix(13u64)]);
+              v_Tahfa14 = vb(a_TaS[ix(14u64)]);
+              v_Tahfa15 = vb(a_TaS[ix(15u64)]);
+              v_Tahfa16 = vb(a_TaS[ix(16u64)]);
+              v_Tahfa17 = vb(a_TaS[ix(17u64)]);
+              v_Tahfa18 = vb(a_TaS[ix(18u64)]);
+              v_Tahfa19 = vb(a_TaS[ix(19u64)]);
+              v_Tahfa20 = vb(a_TaS[ix(20u64)]);
+              v_Tahfa21 = vb(a_TaS[ix(21u64)]);
+              v_Tahfa22 = vb(a_TaS[ix(22u64)]);
+              v_Tahfa23 = vb(a_TaS[ix(23u64)]);
+              v_Tahfa24 = vb(a_TaS[ix(24u64)]);
               {
                 let lo_7: u64 = 0u64;
                 let hi_7: u64 = 24u64;
                 let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
                 for k_7 in 0..n_7 {
-                  v_Tahfr = lo_7.wrapping_add(k_7);
-                  {
-                    let lo_9: u64 = 0u64;
-                    let hi_9: u64 = 5u64;
-                    let n_9: u64 = if hi_9 > lo_9 { hi_9 - lo_9 } else { 0 };
-                    for k_9 in 0..n_9 {
-                      v_Tahfx = lo_9.wrapping_add(k_9);
-                      v_Tahft = vb(a_TaS[ix(v_Tahfx)]);
-                      v_Tahfu = vb(a_TaS[ix((v_Tahfx.wrapping_add(5u64)))]);
-                      v_Tahft = vb(v_Tahft ^ v_Tahfu);
-                      v_Tahfu = vb(a_TaS[ix((v_Tahfx.wrapping_add(10u64)))]);
-                      v_Tahft = vb(v_Tahft ^ v_Tahfu);
-                      v_Tahfu = vb(a_TaS[ix((v_Tahfx.wrapping_add(15u64)))]);
-                      v_Tahft = vb(v_Tahft ^ v_Tahfu);
-                      v_Tahfu = vb(a_TaS[ix((v_Tahfx.wrapping_add(20u64)))]);
-                      v_Tahft = vb(v_Tahft ^ v_Tahfu);
-                      a_TahfC[ix(v_Tahfx)] = v_Tahft;
-                    }
-                  }
-                  {
-                    let lo_9: u64 = 0u64;
-                    let hi_9: u64 = 5u64;
-                    let n_9: u64 = if hi_9 > lo_9 { hi_9 - lo_9 } else { 0 };
-                    for k_9 in 0..n_9 {
-                      v_Tahfx = lo_9.wrapping_add(k_9);
-                      v_Tahft = vb(a_TahfC[ix((ct_mod((v_Tahfx.wrapping_add(4u64)), 5u64)))]);
-                      v_Tahfu = vb(a_TahfC[ix((ct_mod((v_Tahfx.wrapping_add(1u64)), 5u64)))]);
-                      v_Tahft = vb(v_Tahft ^ vb(vb(v_Tahfu << (1u64 & 63)) | vb(v_Tahfu >> (63u64 & 63))));
-                      {
-                        let lo_11: u64 = 0u64;
-                        let hi_11: u64 = 5u64;
-                        let n_11: u64 = if hi_11 > lo_11 { hi_11 - lo_11 } else { 0 };
-                        for k_11 in 0..n_11 {
-                          v_Tahfy = lo_11.wrapping_add(k_11);
-                          v_Tahfw = vb(a_TaS[ix((v_Tahfx.wrapping_add((v_Tahfy.wrapping_mul(5u64)))))]);
-                          a_TaS[ix((v_Tahfx.wrapping_add((v_Tahfy.wrapping_mul(5u64)))))] = vb(v_Tahfw ^ v_Tahft);
-                        }
-                      }
-                    }
-                  }
-                  v_Tahft = vb(a_TaS[ix(0u64)]);
-                  a_TahfB[ix(0u64)] = vb(vb(v_Tahft << (0u64 & 63)) | vb(v_Tahft >> (0u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(1u64)]);
-                  a_TahfB[ix(10u64)] = vb(vb(v_Tahft << (1u64 & 63)) | vb(v_Tahft >> (63u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(2u64)]);
-                  a_TahfB[ix(20u64)] = vb(vb(v_Tahft << (62u64 & 63)) | vb(v_Tahft >> (2u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(3u64)]);
-                  a_TahfB[ix(5u64)] = vb(vb(v_Tahft << (28u64 & 63)) | vb(v_Tahft >> (36u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(4u64)]);
-                  a_TahfB[ix(15u64)] = vb(vb(v_Tahft << (27u64 & 63)) | vb(v_Tahft >> (37u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(5u64)]);
-                  a_TahfB[ix(16u64)] = vb(vb(v_Tahft << (36u64 & 63)) | vb(v_Tahft >> (28u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(6u64)]);
-                  a_TahfB[ix(1u64)] = vb(vb(v_Tahft << (44u64 & 63)) | vb(v_Tahft >> (20u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(7u64)]);
-                  a_TahfB[ix(11u64)] = vb(vb(v_Tahft << (6u64 & 63)) | vb(v_Tahft >> (58u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(8u64)]);
-                  a_TahfB[ix(21u64)] = vb(vb(v_Tahft << (55u64 & 63)) | vb(v_Tahft >> (9u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(9u64)]);
-                  a_TahfB[ix(6u64)] = vb(vb(v_Tahft << (20u64 & 63)) | vb(v_Tahft >> (44u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(10u64)]);
-                  a_TahfB[ix(7u64)] = vb(vb(v_Tahft << (3u64 & 63)) | vb(v_Tahft >> (61u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(11u64)]);
-                  a_TahfB[ix(17u64)] = vb(vb(v_Tahft << (10u64 & 63)) | vb(v_Tahft >> (54u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(12u64)]);
-                  a_TahfB[ix(2u64)] = vb(vb(v_Tahft << (43u64 & 63)) | vb(v_Tahft >> (21u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(13u64)]);
-                  a_TahfB[ix(12u64)] = vb(vb(v_Tahft << (25u64 & 63)) | vb(v_Tahft >> (39u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(14u64)]);
-                  a_TahfB[ix(22u64)] = vb(vb(v_Tahft << (39u64 & 63)) | vb(v_Tahft >> (25u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(15u64)]);
-                  a_TahfB[ix(23u64)] = vb(vb(v_Tahft << (41u64 & 63)) | vb(v_Tahft >> (23u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(16u64)]);
-                  a_TahfB[ix(8u64)] = vb(vb(v_Tahft << (45u64 & 63)) | vb(v_Tahft >> (19u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(17u64)]);
-                  a_TahfB[ix(18u64)] = vb(vb(v_Tahft << (15u64 & 63)) | vb(v_Tahft >> (49u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(18u64)]);
-                  a_TahfB[ix(3u64)] = vb(vb(v_Tahft << (21u64 & 63)) | vb(v_Tahft >> (43u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(19u64)]);
-                  a_TahfB[ix(13u64)] = vb(vb(v_Tahft << (8u64 & 63)) | vb(v_Tahft >> (56u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(20u64)]);
-                  a_TahfB[ix(14u64)] = vb(vb(v_Tahft << (18u64 & 63)) | vb(v_Tahft >> (46u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(21u64)]);
-                  a_TahfB[ix(24u64)] = vb(vb(v_Tahft << (2u64 & 63)) | vb(v_Tahft >> (62u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(22u64)]);
-                  a_TahfB[ix(9u64)] = vb(vb(v_Tahft << (61u64 & 63)) | vb(v_Tahft >> (3u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(23u64)]);
-                  a_TahfB[ix(19u64)] = vb(vb(v_Tahft << (56u64 & 63)) | vb(v_Tahft >> (8u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(24u64)]);
-                  a_TahfB[ix(4u64)] = vb(vb(v_Tahft << (14u64 & 63)) | vb(v_Tahft >> (50u64 & 63)));
-                  {
-                    let lo_9: u64 = 0u64;
-                    let hi_9: u64 = 5u64;
-                    let n_9: u64 = if hi_9 > lo_9 { hi_9 - lo_9 } else { 0 };
-                    for k_9 in 0..n_9 {
-                      v_Tahfy = lo_9.wrapping_add(k_9);
-                      {
-                        let lo_11: u64 = 0u64;
-                        let hi_11: u64 = 5u64;
-                        let n_11: u64 = if hi_11 > lo_11 { hi_11 - lo_11 } else { 0 };
-                        for k_11 in 0..n_11 {
-                          v_Tahfx = lo_11.wrapping_add(k_11);
-                          v_Tahft = vb(a_TahfB[ix((v_Tahfx.wrapping_add((v_Tahfy.wrapping_mul(5u64)))))]);
-                          v_Tahfu = vb(a_TahfB[ix(((ct_mod((v_Tahfx.wrapping_add(1u64)), 5u64)).wrapping_add((v_Tahfy.wrapping_mul(5u64)))))]);
-                          v_Tahfw = vb(a_TahfB[ix(((ct_mod((v_Tahfx.wrapping_add(2u64)), 5u64)).wrapping_add((v_Tahfy.wrapping_mul(5u64)))))]);
-                          a_TaS[ix((v_Tahfx.wrapping_add((v_Tahfy.wrapping_mul(5u64)))))] = vb(v_Tahft ^ vb(vb(!v_Tahfu) & v_Tahfw));
-                        }
-                      }
-                    }
-                  }
-                  v_Tahft = a_TahfK[ix(v_Tahfr)];
-                  v_Tahfu = vb(a_TaS[ix(0u64)]);
-                  a_TaS[ix(0u64)] = vb(v_Tahfu ^ v_Tahft);
+                  v_Tahfir = lo_7.wrapping_add(k_7);
+                  v_Tahfc0 = vb(vb(vb(vb(v_Tahfa0 ^ v_Tahfa5) ^ v_Tahfa10) ^ v_Tahfa15) ^ v_Tahfa20);
+                  v_Tahfc1 = vb(vb(vb(vb(v_Tahfa1 ^ v_Tahfa6) ^ v_Tahfa11) ^ v_Tahfa16) ^ v_Tahfa21);
+                  v_Tahfc2 = vb(vb(vb(vb(v_Tahfa2 ^ v_Tahfa7) ^ v_Tahfa12) ^ v_Tahfa17) ^ v_Tahfa22);
+                  v_Tahfc3 = vb(vb(vb(vb(v_Tahfa3 ^ v_Tahfa8) ^ v_Tahfa13) ^ v_Tahfa18) ^ v_Tahfa23);
+                  v_Tahfc4 = vb(vb(vb(vb(v_Tahfa4 ^ v_Tahfa9) ^ v_Tahfa14) ^ v_Tahfa19) ^ v_Tahfa24);
+                  v_Tahfd0 = vb(v_Tahfc4 ^ vb(vb(v_Tahfc1 << (1u64 & 63)) | vb(v_Tahfc1 >> (63u64 & 63))));
+                  v_Tahfd1 = vb(v_Tahfc0 ^ vb(vb(v_Tahfc2 << (1u64 & 63)) | vb(v_Tahfc2 >> (63u64 & 63))));
+                  v_Tahfd2 = vb(v_Tahfc1 ^ vb(vb(v_Tahfc3 << (1u64 & 63)) | vb(v_Tahfc3 >> (63u64 & 63))));
+                  v_Tahfd3 = vb(v_Tahfc2 ^ vb(vb(v_Tahfc4 << (1u64 & 63)) | vb(v_Tahfc4 >> (63u64 & 63))));
+                  v_Tahfd4 = vb(v_Tahfc3 ^ vb(vb(v_Tahfc0 << (1u64 & 63)) | vb(v_Tahfc0 >> (63u64 & 63))));
+                  v_Tahfa0 = vb(v_Tahfa0 ^ v_Tahfd0);
+                  v_Tahfa1 = vb(v_Tahfa1 ^ v_Tahfd1);
+                  v_Tahfa2 = vb(v_Tahfa2 ^ v_Tahfd2);
+                  v_Tahfa3 = vb(v_Tahfa3 ^ v_Tahfd3);
+                  v_Tahfa4 = vb(v_Tahfa4 ^ v_Tahfd4);
+                  v_Tahfa5 = vb(v_Tahfa5 ^ v_Tahfd0);
+                  v_Tahfa6 = vb(v_Tahfa6 ^ v_Tahfd1);
+                  v_Tahfa7 = vb(v_Tahfa7 ^ v_Tahfd2);
+                  v_Tahfa8 = vb(v_Tahfa8 ^ v_Tahfd3);
+                  v_Tahfa9 = vb(v_Tahfa9 ^ v_Tahfd4);
+                  v_Tahfa10 = vb(v_Tahfa10 ^ v_Tahfd0);
+                  v_Tahfa11 = vb(v_Tahfa11 ^ v_Tahfd1);
+                  v_Tahfa12 = vb(v_Tahfa12 ^ v_Tahfd2);
+                  v_Tahfa13 = vb(v_Tahfa13 ^ v_Tahfd3);
+                  v_Tahfa14 = vb(v_Tahfa14 ^ v_Tahfd4);
+                  v_Tahfa15 = vb(v_Tahfa15 ^ v_Tahfd0);
+                  v_Tahfa16 = vb(v_Tahfa16 ^ v_Tahfd1);
+                  v_Tahfa17 = vb(v_Tahfa17 ^ v_Tahfd2);
+                  v_Tahfa18 = vb(v_Tahfa18 ^ v_Tahfd3);
+                  v_Tahfa19 = vb(v_Tahfa19 ^ v_Tahfd4);
+                  v_Tahfa20 = vb(v_Tahfa20 ^ v_Tahfd0);
+                  v_Tahfa21 = vb(v_Tahfa21 ^ v_Tahfd1);
+                  v_Tahfa22 = vb(v_Tahfa22 ^ v_Tahfd2);
+                  v_Tahfa23 = vb(v_Tahfa23 ^ v_Tahfd3);
+                  v_Tahfa24 = vb(v_Tahfa24 ^ v_Tahfd4);
+                  v_Tahfb0 = v_Tahfa0;
+                  v_Tahfb10 = vb(vb(v_Tahfa1 << (1u64 & 63)) | vb(v_Tahfa1 >> (63u64 & 63)));
+                  v_Tahfb20 = vb(vb(v_Tahfa2 << (62u64 & 63)) | vb(v_Tahfa2 >> (2u64 & 63)));
+                  v_Tahfb5 = vb(vb(v_Tahfa3 << (28u64 & 63)) | vb(v_Tahfa3 >> (36u64 & 63)));
+                  v_Tahfb15 = vb(vb(v_Tahfa4 << (27u64 & 63)) | vb(v_Tahfa4 >> (37u64 & 63)));
+                  v_Tahfb16 = vb(vb(v_Tahfa5 << (36u64 & 63)) | vb(v_Tahfa5 >> (28u64 & 63)));
+                  v_Tahfb1 = vb(vb(v_Tahfa6 << (44u64 & 63)) | vb(v_Tahfa6 >> (20u64 & 63)));
+                  v_Tahfb11 = vb(vb(v_Tahfa7 << (6u64 & 63)) | vb(v_Tahfa7 >> (58u64 & 63)));
+                  v_Tahfb21 = vb(vb(v_Tahfa8 << (55u64 & 63)) | vb(v_Tahfa8 >> (9u64 & 63)));
+                  v_Tahfb6 = vb(vb(v_Tahfa9 << (20u64 & 63)) | vb(v_Tahfa9 >> (44u64 & 63)));
+                  v_Tahfb7 = vb(vb(v_Tahfa10 << (3u64 & 63)) | vb(v_Tahfa10 >> (61u64 & 63)));
+                  v_Tahfb17 = vb(vb(v_Tahfa11 << (10u64 & 63)) | vb(v_Tahfa11 >> (54u64 & 63)));
+                  v_Tahfb2 = vb(vb(v_Tahfa12 << (43u64 & 63)) | vb(v_Tahfa12 >> (21u64 & 63)));
+                  v_Tahfb12 = vb(vb(v_Tahfa13 << (25u64 & 63)) | vb(v_Tahfa13 >> (39u64 & 63)));
+                  v_Tahfb22 = vb(vb(v_Tahfa14 << (39u64 & 63)) | vb(v_Tahfa14 >> (25u64 & 63)));
+                  v_Tahfb23 = vb(vb(v_Tahfa15 << (41u64 & 63)) | vb(v_Tahfa15 >> (23u64 & 63)));
+                  v_Tahfb8 = vb(vb(v_Tahfa16 << (45u64 & 63)) | vb(v_Tahfa16 >> (19u64 & 63)));
+                  v_Tahfb18 = vb(vb(v_Tahfa17 << (15u64 & 63)) | vb(v_Tahfa17 >> (49u64 & 63)));
+                  v_Tahfb3 = vb(vb(v_Tahfa18 << (21u64 & 63)) | vb(v_Tahfa18 >> (43u64 & 63)));
+                  v_Tahfb13 = vb(vb(v_Tahfa19 << (8u64 & 63)) | vb(v_Tahfa19 >> (56u64 & 63)));
+                  v_Tahfb14 = vb(vb(v_Tahfa20 << (18u64 & 63)) | vb(v_Tahfa20 >> (46u64 & 63)));
+                  v_Tahfb24 = vb(vb(v_Tahfa21 << (2u64 & 63)) | vb(v_Tahfa21 >> (62u64 & 63)));
+                  v_Tahfb9 = vb(vb(v_Tahfa22 << (61u64 & 63)) | vb(v_Tahfa22 >> (3u64 & 63)));
+                  v_Tahfb19 = vb(vb(v_Tahfa23 << (56u64 & 63)) | vb(v_Tahfa23 >> (8u64 & 63)));
+                  v_Tahfb4 = vb(vb(v_Tahfa24 << (14u64 & 63)) | vb(v_Tahfa24 >> (50u64 & 63)));
+                  v_Tahfa0 = vb(v_Tahfb0 ^ vb(vb(!v_Tahfb1) & v_Tahfb2));
+                  v_Tahfa1 = vb(v_Tahfb1 ^ vb(vb(!v_Tahfb2) & v_Tahfb3));
+                  v_Tahfa2 = vb(v_Tahfb2 ^ vb(vb(!v_Tahfb3) & v_Tahfb4));
+                  v_Tahfa3 = vb(v_Tahfb3 ^ vb(vb(!v_Tahfb4) & v_Tahfb0));
+                  v_Tahfa4 = vb(v_Tahfb4 ^ vb(vb(!v_Tahfb0) & v_Tahfb1));
+                  v_Tahfa5 = vb(v_Tahfb5 ^ vb(vb(!v_Tahfb6) & v_Tahfb7));
+                  v_Tahfa6 = vb(v_Tahfb6 ^ vb(vb(!v_Tahfb7) & v_Tahfb8));
+                  v_Tahfa7 = vb(v_Tahfb7 ^ vb(vb(!v_Tahfb8) & v_Tahfb9));
+                  v_Tahfa8 = vb(v_Tahfb8 ^ vb(vb(!v_Tahfb9) & v_Tahfb5));
+                  v_Tahfa9 = vb(v_Tahfb9 ^ vb(vb(!v_Tahfb5) & v_Tahfb6));
+                  v_Tahfa10 = vb(v_Tahfb10 ^ vb(vb(!v_Tahfb11) & v_Tahfb12));
+                  v_Tahfa11 = vb(v_Tahfb11 ^ vb(vb(!v_Tahfb12) & v_Tahfb13));
+                  v_Tahfa12 = vb(v_Tahfb12 ^ vb(vb(!v_Tahfb13) & v_Tahfb14));
+                  v_Tahfa13 = vb(v_Tahfb13 ^ vb(vb(!v_Tahfb14) & v_Tahfb10));
+                  v_Tahfa14 = vb(v_Tahfb14 ^ vb(vb(!v_Tahfb10) & v_Tahfb11));
+                  v_Tahfa15 = vb(v_Tahfb15 ^ vb(vb(!v_Tahfb16) & v_Tahfb17));
+                  v_Tahfa16 = vb(v_Tahfb16 ^ vb(vb(!v_Tahfb17) & v_Tahfb18));
+                  v_Tahfa17 = vb(v_Tahfb17 ^ vb(vb(!v_Tahfb18) & v_Tahfb19));
+                  v_Tahfa18 = vb(v_Tahfb18 ^ vb(vb(!v_Tahfb19) & v_Tahfb15));
+                  v_Tahfa19 = vb(v_Tahfb19 ^ vb(vb(!v_Tahfb15) & v_Tahfb16));
+                  v_Tahfa20 = vb(v_Tahfb20 ^ vb(vb(!v_Tahfb21) & v_Tahfb22));
+                  v_Tahfa21 = vb(v_Tahfb21 ^ vb(vb(!v_Tahfb22) & v_Tahfb23));
+                  v_Tahfa22 = vb(v_Tahfb22 ^ vb(vb(!v_Tahfb23) & v_Tahfb24));
+                  v_Tahfa23 = vb(v_Tahfb23 ^ vb(vb(!v_Tahfb24) & v_Tahfb20));
+                  v_Tahfa24 = vb(v_Tahfb24 ^ vb(vb(!v_Tahfb20) & v_Tahfb21));
+                  v_Tahfrc = a_TahfK[ix(v_Tahfir)];
+                  v_Tahfa0 = vb(v_Tahfa0 ^ v_Tahfrc);
+                }
+              }
+              a_TaS[ix(0u64)] = v_Tahfa0;
+              a_TaS[ix(1u64)] = v_Tahfa1;
+              a_TaS[ix(2u64)] = v_Tahfa2;
+              a_TaS[ix(3u64)] = v_Tahfa3;
+              a_TaS[ix(4u64)] = v_Tahfa4;
+              a_TaS[ix(5u64)] = v_Tahfa5;
+              a_TaS[ix(6u64)] = v_Tahfa6;
+              a_TaS[ix(7u64)] = v_Tahfa7;
+              a_TaS[ix(8u64)] = v_Tahfa8;
+              a_TaS[ix(9u64)] = v_Tahfa9;
+              a_TaS[ix(10u64)] = v_Tahfa10;
+              a_TaS[ix(11u64)] = v_Tahfa11;
+              a_TaS[ix(12u64)] = v_Tahfa12;
+              a_TaS[ix(13u64)] = v_Tahfa13;
+              a_TaS[ix(14u64)] = v_Tahfa14;
+              a_TaS[ix(15u64)] = v_Tahfa15;
+              a_TaS[ix(16u64)] = v_Tahfa16;
+              a_TaS[ix(17u64)] = v_Tahfa17;
+              a_TaS[ix(18u64)] = v_Tahfa18;
+              a_TaS[ix(19u64)] = v_Tahfa19;
+              a_TaS[ix(20u64)] = v_Tahfa20;
+              a_TaS[ix(21u64)] = v_Tahfa21;
+              a_TaS[ix(22u64)] = v_Tahfa22;
+              a_TaS[ix(23u64)] = v_Tahfa23;
+              a_TaS[ix(24u64)] = v_Tahfa24;
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix(v_Tahj)] = vb(vb(v_Tahfa0 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
                 }
               }
               {
                 let lo_7: u64 = 0u64;
-                let hi_7: u64 = 168u64;
+                let hi_7: u64 = 8u64;
                 let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
                 for k_7 in 0..n_7 {
                   v_Tahj = lo_7.wrapping_add(k_7);
-                  v_Tahl = vb(a_TaS[ix((v_Tahj >> (3u64 & 63)))]);
-                  a_TaC[ix(v_Tahj)] = vb(vb(v_Tahl >> (((v_Tahj & 7u64) << (3u64 & 63)) & 63)) & 255u64);
+                  a_TaC[ix((8u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa1 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((16u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa2 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((24u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa3 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((32u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa4 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((40u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa5 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((48u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa6 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((56u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa7 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((64u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa8 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((72u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa9 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((80u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa10 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((88u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa11 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((96u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa12 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((104u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa13 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((112u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa14 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((120u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa15 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((128u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa16 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((136u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa17 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((144u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa18 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((152u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa19 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((160u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa20 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
                 }
               }
               {
@@ -325,134 +659,338 @@ pub(crate) fn gen_matrix_5(a_rho: &[u64], a_A: &mut [u64]) {
               if ((v_Tan.wrapping_sub(256u64)) >> (63u64 & 63)) == 0 {
                 break;
               }
+              v_Tahfa0 = vb(a_TaS[ix(0u64)]);
+              v_Tahfa1 = vb(a_TaS[ix(1u64)]);
+              v_Tahfa2 = vb(a_TaS[ix(2u64)]);
+              v_Tahfa3 = vb(a_TaS[ix(3u64)]);
+              v_Tahfa4 = vb(a_TaS[ix(4u64)]);
+              v_Tahfa5 = vb(a_TaS[ix(5u64)]);
+              v_Tahfa6 = vb(a_TaS[ix(6u64)]);
+              v_Tahfa7 = vb(a_TaS[ix(7u64)]);
+              v_Tahfa8 = vb(a_TaS[ix(8u64)]);
+              v_Tahfa9 = vb(a_TaS[ix(9u64)]);
+              v_Tahfa10 = vb(a_TaS[ix(10u64)]);
+              v_Tahfa11 = vb(a_TaS[ix(11u64)]);
+              v_Tahfa12 = vb(a_TaS[ix(12u64)]);
+              v_Tahfa13 = vb(a_TaS[ix(13u64)]);
+              v_Tahfa14 = vb(a_TaS[ix(14u64)]);
+              v_Tahfa15 = vb(a_TaS[ix(15u64)]);
+              v_Tahfa16 = vb(a_TaS[ix(16u64)]);
+              v_Tahfa17 = vb(a_TaS[ix(17u64)]);
+              v_Tahfa18 = vb(a_TaS[ix(18u64)]);
+              v_Tahfa19 = vb(a_TaS[ix(19u64)]);
+              v_Tahfa20 = vb(a_TaS[ix(20u64)]);
+              v_Tahfa21 = vb(a_TaS[ix(21u64)]);
+              v_Tahfa22 = vb(a_TaS[ix(22u64)]);
+              v_Tahfa23 = vb(a_TaS[ix(23u64)]);
+              v_Tahfa24 = vb(a_TaS[ix(24u64)]);
               {
                 let lo_7: u64 = 0u64;
                 let hi_7: u64 = 24u64;
                 let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
                 for k_7 in 0..n_7 {
-                  v_Tahfr = lo_7.wrapping_add(k_7);
-                  {
-                    let lo_9: u64 = 0u64;
-                    let hi_9: u64 = 5u64;
-                    let n_9: u64 = if hi_9 > lo_9 { hi_9 - lo_9 } else { 0 };
-                    for k_9 in 0..n_9 {
-                      v_Tahfx = lo_9.wrapping_add(k_9);
-                      v_Tahft = vb(a_TaS[ix(v_Tahfx)]);
-                      v_Tahfu = vb(a_TaS[ix((v_Tahfx.wrapping_add(5u64)))]);
-                      v_Tahft = vb(v_Tahft ^ v_Tahfu);
-                      v_Tahfu = vb(a_TaS[ix((v_Tahfx.wrapping_add(10u64)))]);
-                      v_Tahft = vb(v_Tahft ^ v_Tahfu);
-                      v_Tahfu = vb(a_TaS[ix((v_Tahfx.wrapping_add(15u64)))]);
-                      v_Tahft = vb(v_Tahft ^ v_Tahfu);
-                      v_Tahfu = vb(a_TaS[ix((v_Tahfx.wrapping_add(20u64)))]);
-                      v_Tahft = vb(v_Tahft ^ v_Tahfu);
-                      a_TahfC[ix(v_Tahfx)] = v_Tahft;
-                    }
-                  }
-                  {
-                    let lo_9: u64 = 0u64;
-                    let hi_9: u64 = 5u64;
-                    let n_9: u64 = if hi_9 > lo_9 { hi_9 - lo_9 } else { 0 };
-                    for k_9 in 0..n_9 {
-                      v_Tahfx = lo_9.wrapping_add(k_9);
-                      v_Tahft = vb(a_TahfC[ix((ct_mod((v_Tahfx.wrapping_add(4u64)), 5u64)))]);
-                      v_Tahfu = vb(a_TahfC[ix((ct_mod((v_Tahfx.wrapping_add(1u64)), 5u64)))]);
-                      v_Tahft = vb(v_Tahft ^ vb(vb(v_Tahfu << (1u64 & 63)) | vb(v_Tahfu >> (63u64 & 63))));
-                      {
-                        let lo_11: u64 = 0u64;
-                        let hi_11: u64 = 5u64;
-                        let n_11: u64 = if hi_11 > lo_11 { hi_11 - lo_11 } else { 0 };
-                        for k_11 in 0..n_11 {
-                          v_Tahfy = lo_11.wrapping_add(k_11);
-                          v_Tahfw = vb(a_TaS[ix((v_Tahfx.wrapping_add((v_Tahfy.wrapping_mul(5u64)))))]);
-                          a_TaS[ix((v_Tahfx.wrapping_add((v_Tahfy.wrapping_mul(5u64)))))] = vb(v_Tahfw ^ v_Tahft);
-                        }
-                      }
-                    }
-                  }
-                  v_Tahft = vb(a_TaS[ix(0u64)]);
-                  a_TahfB[ix(0u64)] = vb(vb(v_Tahft << (0u64 & 63)) | vb(v_Tahft >> (0u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(1u64)]);
-                  a_TahfB[ix(10u64)] = vb(vb(v_Tahft << (1u64 & 63)) | vb(v_Tahft >> (63u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(2u64)]);
-                  a_TahfB[ix(20u64)] = vb(vb(v_Tahft << (62u64 & 63)) | vb(v_Tahft >> (2u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(3u64)]);
-                  a_TahfB[ix(5u64)] = vb(vb(v_Tahft << (28u64 & 63)) | vb(v_Tahft >> (36u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(4u64)]);
-                  a_TahfB[ix(15u64)] = vb(vb(v_Tahft << (27u64 & 63)) | vb(v_Tahft >> (37u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(5u64)]);
-                  a_TahfB[ix(16u64)] = vb(vb(v_Tahft << (36u64 & 63)) | vb(v_Tahft >> (28u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(6u64)]);
-                  a_TahfB[ix(1u64)] = vb(vb(v_Tahft << (44u64 & 63)) | vb(v_Tahft >> (20u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(7u64)]);
-                  a_TahfB[ix(11u64)] = vb(vb(v_Tahft << (6u64 & 63)) | vb(v_Tahft >> (58u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(8u64)]);
-                  a_TahfB[ix(21u64)] = vb(vb(v_Tahft << (55u64 & 63)) | vb(v_Tahft >> (9u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(9u64)]);
-                  a_TahfB[ix(6u64)] = vb(vb(v_Tahft << (20u64 & 63)) | vb(v_Tahft >> (44u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(10u64)]);
-                  a_TahfB[ix(7u64)] = vb(vb(v_Tahft << (3u64 & 63)) | vb(v_Tahft >> (61u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(11u64)]);
-                  a_TahfB[ix(17u64)] = vb(vb(v_Tahft << (10u64 & 63)) | vb(v_Tahft >> (54u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(12u64)]);
-                  a_TahfB[ix(2u64)] = vb(vb(v_Tahft << (43u64 & 63)) | vb(v_Tahft >> (21u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(13u64)]);
-                  a_TahfB[ix(12u64)] = vb(vb(v_Tahft << (25u64 & 63)) | vb(v_Tahft >> (39u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(14u64)]);
-                  a_TahfB[ix(22u64)] = vb(vb(v_Tahft << (39u64 & 63)) | vb(v_Tahft >> (25u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(15u64)]);
-                  a_TahfB[ix(23u64)] = vb(vb(v_Tahft << (41u64 & 63)) | vb(v_Tahft >> (23u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(16u64)]);
-                  a_TahfB[ix(8u64)] = vb(vb(v_Tahft << (45u64 & 63)) | vb(v_Tahft >> (19u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(17u64)]);
-                  a_TahfB[ix(18u64)] = vb(vb(v_Tahft << (15u64 & 63)) | vb(v_Tahft >> (49u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(18u64)]);
-                  a_TahfB[ix(3u64)] = vb(vb(v_Tahft << (21u64 & 63)) | vb(v_Tahft >> (43u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(19u64)]);
-                  a_TahfB[ix(13u64)] = vb(vb(v_Tahft << (8u64 & 63)) | vb(v_Tahft >> (56u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(20u64)]);
-                  a_TahfB[ix(14u64)] = vb(vb(v_Tahft << (18u64 & 63)) | vb(v_Tahft >> (46u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(21u64)]);
-                  a_TahfB[ix(24u64)] = vb(vb(v_Tahft << (2u64 & 63)) | vb(v_Tahft >> (62u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(22u64)]);
-                  a_TahfB[ix(9u64)] = vb(vb(v_Tahft << (61u64 & 63)) | vb(v_Tahft >> (3u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(23u64)]);
-                  a_TahfB[ix(19u64)] = vb(vb(v_Tahft << (56u64 & 63)) | vb(v_Tahft >> (8u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(24u64)]);
-                  a_TahfB[ix(4u64)] = vb(vb(v_Tahft << (14u64 & 63)) | vb(v_Tahft >> (50u64 & 63)));
-                  {
-                    let lo_9: u64 = 0u64;
-                    let hi_9: u64 = 5u64;
-                    let n_9: u64 = if hi_9 > lo_9 { hi_9 - lo_9 } else { 0 };
-                    for k_9 in 0..n_9 {
-                      v_Tahfy = lo_9.wrapping_add(k_9);
-                      {
-                        let lo_11: u64 = 0u64;
-                        let hi_11: u64 = 5u64;
-                        let n_11: u64 = if hi_11 > lo_11 { hi_11 - lo_11 } else { 0 };
-                        for k_11 in 0..n_11 {
-                          v_Tahfx = lo_11.wrapping_add(k_11);
-                          v_Tahft = vb(a_TahfB[ix((v_Tahfx.wrapping_add((v_Tahfy.wrapping_mul(5u64)))))]);
-                          v_Tahfu = vb(a_TahfB[ix(((ct_mod((v_Tahfx.wrapping_add(1u64)), 5u64)).wrapping_add((v_Tahfy.wrapping_mul(5u64)))))]);
-                          v_Tahfw = vb(a_TahfB[ix(((ct_mod((v_Tahfx.wrapping_add(2u64)), 5u64)).wrapping_add((v_Tahfy.wrapping_mul(5u64)))))]);
-                          a_TaS[ix((v_Tahfx.wrapping_add((v_Tahfy.wrapping_mul(5u64)))))] = vb(v_Tahft ^ vb(vb(!v_Tahfu) & v_Tahfw));
-                        }
-                      }
-                    }
-                  }
-                  v_Tahft = a_TahfK[ix(v_Tahfr)];
-                  v_Tahfu = vb(a_TaS[ix(0u64)]);
-                  a_TaS[ix(0u64)] = vb(v_Tahfu ^ v_Tahft);
+                  v_Tahfir = lo_7.wrapping_add(k_7);
+                  v_Tahfc0 = vb(vb(vb(vb(v_Tahfa0 ^ v_Tahfa5) ^ v_Tahfa10) ^ v_Tahfa15) ^ v_Tahfa20);
+                  v_Tahfc1 = vb(vb(vb(vb(v_Tahfa1 ^ v_Tahfa6) ^ v_Tahfa11) ^ v_Tahfa16) ^ v_Tahfa21);
+                  v_Tahfc2 = vb(vb(vb(vb(v_Tahfa2 ^ v_Tahfa7) ^ v_Tahfa12) ^ v_Tahfa17) ^ v_Tahfa22);
+                  v_Tahfc3 = vb(vb(vb(vb(v_Tahfa3 ^ v_Tahfa8) ^ v_Tahfa13) ^ v_Tahfa18) ^ v_Tahfa23);
+                  v_Tahfc4 = vb(vb(vb(vb(v_Tahfa4 ^ v_Tahfa9) ^ v_Tahfa14) ^ v_Tahfa19) ^ v_Tahfa24);
+                  v_Tahfd0 = vb(v_Tahfc4 ^ vb(vb(v_Tahfc1 << (1u64 & 63)) | vb(v_Tahfc1 >> (63u64 & 63))));
+                  v_Tahfd1 = vb(v_Tahfc0 ^ vb(vb(v_Tahfc2 << (1u64 & 63)) | vb(v_Tahfc2 >> (63u64 & 63))));
+                  v_Tahfd2 = vb(v_Tahfc1 ^ vb(vb(v_Tahfc3 << (1u64 & 63)) | vb(v_Tahfc3 >> (63u64 & 63))));
+                  v_Tahfd3 = vb(v_Tahfc2 ^ vb(vb(v_Tahfc4 << (1u64 & 63)) | vb(v_Tahfc4 >> (63u64 & 63))));
+                  v_Tahfd4 = vb(v_Tahfc3 ^ vb(vb(v_Tahfc0 << (1u64 & 63)) | vb(v_Tahfc0 >> (63u64 & 63))));
+                  v_Tahfa0 = vb(v_Tahfa0 ^ v_Tahfd0);
+                  v_Tahfa1 = vb(v_Tahfa1 ^ v_Tahfd1);
+                  v_Tahfa2 = vb(v_Tahfa2 ^ v_Tahfd2);
+                  v_Tahfa3 = vb(v_Tahfa3 ^ v_Tahfd3);
+                  v_Tahfa4 = vb(v_Tahfa4 ^ v_Tahfd4);
+                  v_Tahfa5 = vb(v_Tahfa5 ^ v_Tahfd0);
+                  v_Tahfa6 = vb(v_Tahfa6 ^ v_Tahfd1);
+                  v_Tahfa7 = vb(v_Tahfa7 ^ v_Tahfd2);
+                  v_Tahfa8 = vb(v_Tahfa8 ^ v_Tahfd3);
+                  v_Tahfa9 = vb(v_Tahfa9 ^ v_Tahfd4);
+                  v_Tahfa10 = vb(v_Tahfa10 ^ v_Tahfd0);
+                  v_Tahfa11 = vb(v_Tahfa11 ^ v_Tahfd1);
+                  v_Tahfa12 = vb(v_Tahfa12 ^ v_Tahfd2);
+                  v_Tahfa13 = vb(v_Tahfa13 ^ v_Tahfd3);
+                  v_Tahfa14 = vb(v_Tahfa14 ^ v_Tahfd4);
+                  v_Tahfa15 = vb(v_Tahfa15 ^ v_Tahfd0);
+                  v_Tahfa16 = vb(v_Tahfa16 ^ v_Tahfd1);
+                  v_Tahfa17 = vb(v_Tahfa17 ^ v_Tahfd2);
+                  v_Tahfa18 = vb(v_Tahfa18 ^ v_Tahfd3);
+                  v_Tahfa19 = vb(v_Tahfa19 ^ v_Tahfd4);
+                  v_Tahfa20 = vb(v_Tahfa20 ^ v_Tahfd0);
+                  v_Tahfa21 = vb(v_Tahfa21 ^ v_Tahfd1);
+                  v_Tahfa22 = vb(v_Tahfa22 ^ v_Tahfd2);
+                  v_Tahfa23 = vb(v_Tahfa23 ^ v_Tahfd3);
+                  v_Tahfa24 = vb(v_Tahfa24 ^ v_Tahfd4);
+                  v_Tahfb0 = v_Tahfa0;
+                  v_Tahfb10 = vb(vb(v_Tahfa1 << (1u64 & 63)) | vb(v_Tahfa1 >> (63u64 & 63)));
+                  v_Tahfb20 = vb(vb(v_Tahfa2 << (62u64 & 63)) | vb(v_Tahfa2 >> (2u64 & 63)));
+                  v_Tahfb5 = vb(vb(v_Tahfa3 << (28u64 & 63)) | vb(v_Tahfa3 >> (36u64 & 63)));
+                  v_Tahfb15 = vb(vb(v_Tahfa4 << (27u64 & 63)) | vb(v_Tahfa4 >> (37u64 & 63)));
+                  v_Tahfb16 = vb(vb(v_Tahfa5 << (36u64 & 63)) | vb(v_Tahfa5 >> (28u64 & 63)));
+                  v_Tahfb1 = vb(vb(v_Tahfa6 << (44u64 & 63)) | vb(v_Tahfa6 >> (20u64 & 63)));
+                  v_Tahfb11 = vb(vb(v_Tahfa7 << (6u64 & 63)) | vb(v_Tahfa7 >> (58u64 & 63)));
+                  v_Tahfb21 = vb(vb(v_Tahfa8 << (55u64 & 63)) | vb(v_Tahfa8 >> (9u64 & 63)));
+                  v_Tahfb6 = vb(vb(v_Tahfa9 << (20u64 & 63)) | vb(v_Tahfa9 >> (44u64 & 63)));
+                  v_Tahfb7 = vb(vb(v_Tahfa10 << (3u64 & 63)) | vb(v_Tahfa10 >> (61u64 & 63)));
+                  v_Tahfb17 = vb(vb(v_Tahfa11 << (10u64 & 63)) | vb(v_Tahfa11 >> (54u64 & 63)));
+                  v_Tahfb2 = vb(vb(v_Tahfa12 << (43u64 & 63)) | vb(v_Tahfa12 >> (21u64 & 63)));
+                  v_Tahfb12 = vb(vb(v_Tahfa13 << (25u64 & 63)) | vb(v_Tahfa13 >> (39u64 & 63)));
+                  v_Tahfb22 = vb(vb(v_Tahfa14 << (39u64 & 63)) | vb(v_Tahfa14 >> (25u64 & 63)));
+                  v_Tahfb23 = vb(vb(v_Tahfa15 << (41u64 & 63)) | vb(v_Tahfa15 >> (23u64 & 63)));
+                  v_Tahfb8 = vb(vb(v_Tahfa16 << (45u64 & 63)) | vb(v_Tahfa16 >> (19u64 & 63)));
+                  v_Tahfb18 = vb(vb(v_Tahfa17 << (15u64 & 63)) | vb(v_Tahfa17 >> (49u64 & 63)));
+                  v_Tahfb3 = vb(vb(v_Tahfa18 << (21u64 & 63)) | vb(v_Tahfa18 >> (43u64 & 63)));
+                  v_Tahfb13 = vb(vb(v_Tahfa19 << (8u64 & 63)) | vb(v_Tahfa19 >> (56u64 & 63)));
+                  v_Tahfb14 = vb(vb(v_Tahfa20 << (18u64 & 63)) | vb(v_Tahfa20 >> (46u64 & 63)));
+                  v_Tahfb24 = vb(vb(v_Tahfa21 << (2u64 & 63)) | vb(v_Tahfa21 >> (62u64 & 63)));
+                  v_Tahfb9 = vb(vb(v_Tahfa22 << (61u64 & 63)) | vb(v_Tahfa22 >> (3u64 & 63)));
+                  v_Tahfb19 = vb(vb(v_Tahfa23 << (56u64 & 63)) | vb(v_Tahfa23 >> (8u64 & 63)));
+                  v_Tahfb4 = vb(vb(v_Tahfa24 << (14u64 & 63)) | vb(v_Tahfa24 >> (50u64 & 63)));
+                  v_Tahfa0 = vb(v_Tahfb0 ^ vb(vb(!v_Tahfb1) & v_Tahfb2));
+                  v_Tahfa1 = vb(v_Tahfb1 ^ vb(vb(!v_Tahfb2) & v_Tahfb3));
+                  v_Tahfa2 = vb(v_Tahfb2 ^ vb(vb(!v_Tahfb3) & v_Tahfb4));
+                  v_Tahfa3 = vb(v_Tahfb3 ^ vb(vb(!v_Tahfb4) & v_Tahfb0));
+                  v_Tahfa4 = vb(v_Tahfb4 ^ vb(vb(!v_Tahfb0) & v_Tahfb1));
+                  v_Tahfa5 = vb(v_Tahfb5 ^ vb(vb(!v_Tahfb6) & v_Tahfb7));
+                  v_Tahfa6 = vb(v_Tahfb6 ^ vb(vb(!v_Tahfb7) & v_Tahfb8));
+                  v_Tahfa7 = vb(v_Tahfb7 ^ vb(vb(!v_Tahfb8) & v_Tahfb9));
+                  v_Tahfa8 = vb(v_Tahfb8 ^ vb(vb(!v_Tahfb9) & v_Tahfb5));
+                  v_Tahfa9 = vb(v_Tahfb9 ^ vb(vb(!v_Tahfb5) & v_Tahfb6));
+                  v_Tahfa10 = vb(v_Tahfb10 ^ vb(vb(!v_Tahfb11) & v_Tahfb12));
+                  v_Tahfa11 = vb(v_Tahfb11 ^ vb(vb(!v_Tahfb12) & v_Tahfb13));
+                  v_Tahfa12 = vb(v_Tahfb12 ^ vb(vb(!v_Tahfb13) & v_Tahfb14));
+                  v_Tahfa13 = vb(v_Tahfb13 ^ vb(vb(!v_Tahfb14) & v_Tahfb10));
+                  v_Tahfa14 = vb(v_Tahfb14 ^ vb(vb(!v_Tahfb10) & v_Tahfb11));
+                  v_Tahfa15 = vb(v_Tahfb15 ^ vb(vb(!v_Tahfb16) & v_Tahfb17));
+                  v_Tahfa16 = vb(v_Tahfb16 ^ vb(vb(!v_Tahfb17) & v_Tahfb18));
+                  v_Tahfa17 = vb(v_Tahfb17 ^ vb(vb(!v_Tahfb18) & v_Tahfb19));
+                  v_Tahfa18 = vb(v_Tahfb18 ^ vb(vb(!v_Tahfb19) & v_Tahfb15));
+                  v_Tahfa19 = vb(v_Tahfb19 ^ vb(vb(!v_Tahfb15) & v_Tahfb16));
+                  v_Tahfa20 = vb(v_Tahfb20 ^ vb(vb(!v_Tahfb21) & v_Tahfb22));
+                  v_Tahfa21 = vb(v_Tahfb21 ^ vb(vb(!v_Tahfb22) & v_Tahfb23));
+                  v_Tahfa22 = vb(v_Tahfb22 ^ vb(vb(!v_Tahfb23) & v_Tahfb24));
+                  v_Tahfa23 = vb(v_Tahfb23 ^ vb(vb(!v_Tahfb24) & v_Tahfb20));
+                  v_Tahfa24 = vb(v_Tahfb24 ^ vb(vb(!v_Tahfb20) & v_Tahfb21));
+                  v_Tahfrc = a_TahfK[ix(v_Tahfir)];
+                  v_Tahfa0 = vb(v_Tahfa0 ^ v_Tahfrc);
+                }
+              }
+              a_TaS[ix(0u64)] = v_Tahfa0;
+              a_TaS[ix(1u64)] = v_Tahfa1;
+              a_TaS[ix(2u64)] = v_Tahfa2;
+              a_TaS[ix(3u64)] = v_Tahfa3;
+              a_TaS[ix(4u64)] = v_Tahfa4;
+              a_TaS[ix(5u64)] = v_Tahfa5;
+              a_TaS[ix(6u64)] = v_Tahfa6;
+              a_TaS[ix(7u64)] = v_Tahfa7;
+              a_TaS[ix(8u64)] = v_Tahfa8;
+              a_TaS[ix(9u64)] = v_Tahfa9;
+              a_TaS[ix(10u64)] = v_Tahfa10;
+              a_TaS[ix(11u64)] = v_Tahfa11;
+              a_TaS[ix(12u64)] = v_Tahfa12;
+              a_TaS[ix(13u64)] = v_Tahfa13;
+              a_TaS[ix(14u64)] = v_Tahfa14;
+              a_TaS[ix(15u64)] = v_Tahfa15;
+              a_TaS[ix(16u64)] = v_Tahfa16;
+              a_TaS[ix(17u64)] = v_Tahfa17;
+              a_TaS[ix(18u64)] = v_Tahfa18;
+              a_TaS[ix(19u64)] = v_Tahfa19;
+              a_TaS[ix(20u64)] = v_Tahfa20;
+              a_TaS[ix(21u64)] = v_Tahfa21;
+              a_TaS[ix(22u64)] = v_Tahfa22;
+              a_TaS[ix(23u64)] = v_Tahfa23;
+              a_TaS[ix(24u64)] = v_Tahfa24;
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix(v_Tahj)] = vb(vb(v_Tahfa0 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
                 }
               }
               {
                 let lo_7: u64 = 0u64;
-                let hi_7: u64 = 168u64;
+                let hi_7: u64 = 8u64;
                 let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
                 for k_7 in 0..n_7 {
                   v_Tahj = lo_7.wrapping_add(k_7);
-                  v_Tahl = vb(a_TaS[ix((v_Tahj >> (3u64 & 63)))]);
-                  a_TaC[ix(v_Tahj)] = vb(vb(v_Tahl >> (((v_Tahj & 7u64) << (3u64 & 63)) & 63)) & 255u64);
+                  a_TaC[ix((8u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa1 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((16u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa2 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((24u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa3 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((32u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa4 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((40u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa5 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((48u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa6 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((56u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa7 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((64u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa8 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((72u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa9 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((80u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa10 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((88u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa11 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((96u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa12 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((104u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa13 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((112u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa14 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((120u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa15 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((128u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa16 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((136u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa17 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((144u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa18 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((152u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa19 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((160u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa20 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
                 }
               }
               {
@@ -489,9 +1027,7 @@ pub(crate) fn gen_matrix_5(a_rho: &[u64], a_A: &mut [u64]) {
   }
   wipe(&mut a_TaC);
   wipe(&mut a_TaS);
-  wipe(&mut a_TahfC);
   wipe(&mut a_TaW);
-  wipe(&mut a_TahfB);
   wipe(&mut a_TaB);
   wipe(&mut a_TahfK);
 }
@@ -503,19 +1039,73 @@ pub(crate) fn gen_matrix_1(a_rho: &[u64], a_A: &mut [u64]) {
   let mut v_Tapx: u64 = 0;
   let mut v_Tai: u64 = 0;
   let mut v_Taj: u64 = 0;
-  let mut v_Tahz: u64 = 0;
+  let mut v_Tahfa0: u64 = 0;
+  let mut v_Tahfa1: u64 = 0;
+  let mut v_Tahfa2: u64 = 0;
+  let mut v_Tahfa3: u64 = 0;
+  let mut v_Tahfa4: u64 = 0;
+  let mut v_Tahfa5: u64 = 0;
+  let mut v_Tahfa6: u64 = 0;
+  let mut v_Tahfa7: u64 = 0;
+  let mut v_Tahfa8: u64 = 0;
+  let mut v_Tahfa9: u64 = 0;
+  let mut v_Tahfa10: u64 = 0;
+  let mut v_Tahfa11: u64 = 0;
+  let mut v_Tahfa12: u64 = 0;
+  let mut v_Tahfa13: u64 = 0;
+  let mut v_Tahfa14: u64 = 0;
+  let mut v_Tahfa15: u64 = 0;
+  let mut v_Tahfa16: u64 = 0;
+  let mut v_Tahfa17: u64 = 0;
+  let mut v_Tahfa18: u64 = 0;
+  let mut v_Tahfa19: u64 = 0;
+  let mut v_Tahfa20: u64 = 0;
+  let mut v_Tahfa21: u64 = 0;
+  let mut v_Tahfa22: u64 = 0;
+  let mut v_Tahfa23: u64 = 0;
+  let mut v_Tahfa24: u64 = 0;
   let mut v_Tahj: u64 = 0;
   let mut v_Tahx: u64 = 0;
-  let mut v_Tahl: u64 = 0;
   let mut v_Tao: u64 = 0;
   let mut v_Tac: u64 = 0;
   let mut v_Tak: u64 = 0;
-  let mut v_Tahfr: u64 = 0;
-  let mut v_Tahfx: u64 = 0;
-  let mut v_Tahft: u64 = 0;
-  let mut v_Tahfu: u64 = 0;
-  let mut v_Tahfy: u64 = 0;
-  let mut v_Tahfw: u64 = 0;
+  let mut v_Tahfir: u64 = 0;
+  let mut v_Tahfc0: u64 = 0;
+  let mut v_Tahfc1: u64 = 0;
+  let mut v_Tahfc2: u64 = 0;
+  let mut v_Tahfc3: u64 = 0;
+  let mut v_Tahfc4: u64 = 0;
+  let mut v_Tahfd0: u64 = 0;
+  let mut v_Tahfd1: u64 = 0;
+  let mut v_Tahfd2: u64 = 0;
+  let mut v_Tahfd3: u64 = 0;
+  let mut v_Tahfd4: u64 = 0;
+  let mut v_Tahfb0: u64 = 0;
+  let mut v_Tahfb10: u64 = 0;
+  let mut v_Tahfb20: u64 = 0;
+  let mut v_Tahfb5: u64 = 0;
+  let mut v_Tahfb15: u64 = 0;
+  let mut v_Tahfb16: u64 = 0;
+  let mut v_Tahfb1: u64 = 0;
+  let mut v_Tahfb11: u64 = 0;
+  let mut v_Tahfb21: u64 = 0;
+  let mut v_Tahfb6: u64 = 0;
+  let mut v_Tahfb7: u64 = 0;
+  let mut v_Tahfb17: u64 = 0;
+  let mut v_Tahfb2: u64 = 0;
+  let mut v_Tahfb12: u64 = 0;
+  let mut v_Tahfb22: u64 = 0;
+  let mut v_Tahfb23: u64 = 0;
+  let mut v_Tahfb8: u64 = 0;
+  let mut v_Tahfb18: u64 = 0;
+  let mut v_Tahfb3: u64 = 0;
+  let mut v_Tahfb13: u64 = 0;
+  let mut v_Tahfb14: u64 = 0;
+  let mut v_Tahfb24: u64 = 0;
+  let mut v_Tahfb9: u64 = 0;
+  let mut v_Tahfb19: u64 = 0;
+  let mut v_Tahfb4: u64 = 0;
+  let mut v_Tahfrc: u64 = 0;
   let mut v_Tat: u64 = 0;
   let mut v_Tab0: u64 = 0;
   let mut v_Tab1: u64 = 0;
@@ -532,9 +1122,7 @@ pub(crate) fn gen_matrix_1(a_rho: &[u64], a_A: &mut [u64]) {
   let mut v_Tad2: u64 = 0;
   let mut a_TaC: [u64; 168] = [0u64; 168];
   let mut a_TaS: [u64; 25] = [0u64; 25];
-  let mut a_TahfC: [u64; 5] = [0u64; 5];
   let mut a_TaW: [u64; 112] = [0u64; 112];
-  let mut a_TahfB: [u64; 25] = [0u64; 25];
   let mut a_TaB: [u64; 34] = [0u64; 34];
   let mut a_TahfK: [u64; 24] = [0u64; 24];
   a_TahfK[ix(0u64)] = 1u64;
@@ -585,30 +1173,108 @@ pub(crate) fn gen_matrix_1(a_rho: &[u64], a_A: &mut [u64]) {
           v_Taj = lo_3.wrapping_add(k_3);
           a_TaB[ix(32u64)] = v_Taj;
           a_TaB[ix(33u64)] = v_Tai;
+          v_Tahfa0 = 0u64;
+          v_Tahfa1 = 0u64;
+          v_Tahfa2 = 0u64;
+          v_Tahfa3 = 0u64;
+          v_Tahfa4 = 0u64;
+          v_Tahfa5 = 0u64;
+          v_Tahfa6 = 0u64;
+          v_Tahfa7 = 0u64;
+          v_Tahfa8 = 0u64;
+          v_Tahfa9 = 0u64;
+          v_Tahfa10 = 0u64;
+          v_Tahfa11 = 0u64;
+          v_Tahfa12 = 0u64;
+          v_Tahfa13 = 0u64;
+          v_Tahfa14 = 0u64;
+          v_Tahfa15 = 0u64;
+          v_Tahfa16 = 0u64;
+          v_Tahfa17 = 0u64;
+          v_Tahfa18 = 0u64;
+          v_Tahfa19 = 0u64;
+          v_Tahfa20 = 0u64;
+          v_Tahfa21 = 0u64;
+          v_Tahfa22 = 0u64;
+          v_Tahfa23 = 0u64;
+          v_Tahfa24 = 0u64;
           {
             let lo_5: u64 = 0u64;
-            let hi_5: u64 = 25u64;
-            let n_5: u64 = if hi_5 > lo_5 { hi_5 - lo_5 } else { 0 };
-            for k_5 in 0..n_5 {
-              v_Tahz = lo_5.wrapping_add(k_5);
-              a_TaS[ix(v_Tahz)] = 0u64;
-            }
-          }
-          {
-            let lo_5: u64 = 0u64;
-            let hi_5: u64 = 34u64;
+            let hi_5: u64 = 8u64;
             let n_5: u64 = if hi_5 > lo_5 { hi_5 - lo_5 } else { 0 };
             for k_5 in 0..n_5 {
               v_Tahj = lo_5.wrapping_add(k_5);
               v_Tahx = vb(a_TaB[ix(v_Tahj)]);
-              v_Tahl = vb(a_TaS[ix((v_Tahj >> (3u64 & 63)))]);
-              a_TaS[ix((v_Tahj >> (3u64 & 63)))] = vb(v_Tahl ^ vb(v_Tahx << (((v_Tahj & 7u64) << (3u64 & 63)) & 63)));
+              v_Tahfa0 = vb(v_Tahfa0 ^ vb(v_Tahx << ((v_Tahj << (3u64 & 63)) & 63)));
             }
           }
-          v_Tahl = vb(a_TaS[ix((34u64 >> (3u64 & 63)))]);
-          a_TaS[ix((34u64 >> (3u64 & 63)))] = vb(v_Tahl ^ (31u64 << (((34u64 & 7u64) << (3u64 & 63)) & 63)));
-          v_Tahl = vb(a_TaS[ix((167u64 >> (3u64 & 63)))]);
-          a_TaS[ix((167u64 >> (3u64 & 63)))] = vb(v_Tahl ^ (128u64 << (((167u64 & 7u64) << (3u64 & 63)) & 63)));
+          {
+            let lo_5: u64 = 0u64;
+            let hi_5: u64 = 8u64;
+            let n_5: u64 = if hi_5 > lo_5 { hi_5 - lo_5 } else { 0 };
+            for k_5 in 0..n_5 {
+              v_Tahj = lo_5.wrapping_add(k_5);
+              v_Tahx = vb(a_TaB[ix((8u64.wrapping_add(v_Tahj)))]);
+              v_Tahfa1 = vb(v_Tahfa1 ^ vb(v_Tahx << ((v_Tahj << (3u64 & 63)) & 63)));
+            }
+          }
+          {
+            let lo_5: u64 = 0u64;
+            let hi_5: u64 = 8u64;
+            let n_5: u64 = if hi_5 > lo_5 { hi_5 - lo_5 } else { 0 };
+            for k_5 in 0..n_5 {
+              v_Tahj = lo_5.wrapping_add(k_5);
+              v_Tahx = vb(a_TaB[ix((16u64.wrapping_add(v_Tahj)))]);
+              v_Tahfa2 = vb(v_Tahfa2 ^ vb(v_Tahx << ((v_Tahj << (3u64 & 63)) & 63)));
+            }
+          }
+          {
+            let lo_5: u64 = 0u64;
+            let hi_5: u64 = 8u64;
+            let n_5: u64 = if hi_5 > lo_5 { hi_5 - lo_5 } else { 0 };
+            for k_5 in 0..n_5 {
+              v_Tahj = lo_5.wrapping_add(k_5);
+              v_Tahx = vb(a_TaB[ix((24u64.wrapping_add(v_Tahj)))]);
+              v_Tahfa3 = vb(v_Tahfa3 ^ vb(v_Tahx << ((v_Tahj << (3u64 & 63)) & 63)));
+            }
+          }
+          {
+            let lo_5: u64 = 0u64;
+            let hi_5: u64 = 2u64;
+            let n_5: u64 = if hi_5 > lo_5 { hi_5 - lo_5 } else { 0 };
+            for k_5 in 0..n_5 {
+              v_Tahj = lo_5.wrapping_add(k_5);
+              v_Tahx = vb(a_TaB[ix((32u64.wrapping_add(v_Tahj)))]);
+              v_Tahfa4 = vb(v_Tahfa4 ^ vb(v_Tahx << ((v_Tahj << (3u64 & 63)) & 63)));
+            }
+          }
+          v_Tahfa4 = vb(v_Tahfa4 ^ 2031616u64);
+          v_Tahfa20 = vb(v_Tahfa20 ^ 9223372036854775808u64);
+          a_TaS[ix(0u64)] = v_Tahfa0;
+          a_TaS[ix(1u64)] = v_Tahfa1;
+          a_TaS[ix(2u64)] = v_Tahfa2;
+          a_TaS[ix(3u64)] = v_Tahfa3;
+          a_TaS[ix(4u64)] = v_Tahfa4;
+          a_TaS[ix(5u64)] = v_Tahfa5;
+          a_TaS[ix(6u64)] = v_Tahfa6;
+          a_TaS[ix(7u64)] = v_Tahfa7;
+          a_TaS[ix(8u64)] = v_Tahfa8;
+          a_TaS[ix(9u64)] = v_Tahfa9;
+          a_TaS[ix(10u64)] = v_Tahfa10;
+          a_TaS[ix(11u64)] = v_Tahfa11;
+          a_TaS[ix(12u64)] = v_Tahfa12;
+          a_TaS[ix(13u64)] = v_Tahfa13;
+          a_TaS[ix(14u64)] = v_Tahfa14;
+          a_TaS[ix(15u64)] = v_Tahfa15;
+          a_TaS[ix(16u64)] = v_Tahfa16;
+          a_TaS[ix(17u64)] = v_Tahfa17;
+          a_TaS[ix(18u64)] = v_Tahfa18;
+          a_TaS[ix(19u64)] = v_Tahfa19;
+          a_TaS[ix(20u64)] = v_Tahfa20;
+          a_TaS[ix(21u64)] = v_Tahfa21;
+          a_TaS[ix(22u64)] = v_Tahfa22;
+          a_TaS[ix(23u64)] = v_Tahfa23;
+          a_TaS[ix(24u64)] = v_Tahfa24;
           v_Tao = (((v_Tai.wrapping_mul(3u64)).wrapping_add(v_Taj)) << (8u64 & 63));
           v_Tac = 0u64;
           {
@@ -617,134 +1283,338 @@ pub(crate) fn gen_matrix_1(a_rho: &[u64], a_A: &mut [u64]) {
             let n_5: u64 = if hi_5 > lo_5 { hi_5 - lo_5 } else { 0 };
             for k_5 in 0..n_5 {
               v_Tak = lo_5.wrapping_add(k_5);
+              v_Tahfa0 = vb(a_TaS[ix(0u64)]);
+              v_Tahfa1 = vb(a_TaS[ix(1u64)]);
+              v_Tahfa2 = vb(a_TaS[ix(2u64)]);
+              v_Tahfa3 = vb(a_TaS[ix(3u64)]);
+              v_Tahfa4 = vb(a_TaS[ix(4u64)]);
+              v_Tahfa5 = vb(a_TaS[ix(5u64)]);
+              v_Tahfa6 = vb(a_TaS[ix(6u64)]);
+              v_Tahfa7 = vb(a_TaS[ix(7u64)]);
+              v_Tahfa8 = vb(a_TaS[ix(8u64)]);
+              v_Tahfa9 = vb(a_TaS[ix(9u64)]);
+              v_Tahfa10 = vb(a_TaS[ix(10u64)]);
+              v_Tahfa11 = vb(a_TaS[ix(11u64)]);
+              v_Tahfa12 = vb(a_TaS[ix(12u64)]);
+              v_Tahfa13 = vb(a_TaS[ix(13u64)]);
+              v_Tahfa14 = vb(a_TaS[ix(14u64)]);
+              v_Tahfa15 = vb(a_TaS[ix(15u64)]);
+              v_Tahfa16 = vb(a_TaS[ix(16u64)]);
+              v_Tahfa17 = vb(a_TaS[ix(17u64)]);
+              v_Tahfa18 = vb(a_TaS[ix(18u64)]);
+              v_Tahfa19 = vb(a_TaS[ix(19u64)]);
+              v_Tahfa20 = vb(a_TaS[ix(20u64)]);
+              v_Tahfa21 = vb(a_TaS[ix(21u64)]);
+              v_Tahfa22 = vb(a_TaS[ix(22u64)]);
+              v_Tahfa23 = vb(a_TaS[ix(23u64)]);
+              v_Tahfa24 = vb(a_TaS[ix(24u64)]);
               {
                 let lo_7: u64 = 0u64;
                 let hi_7: u64 = 24u64;
                 let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
                 for k_7 in 0..n_7 {
-                  v_Tahfr = lo_7.wrapping_add(k_7);
-                  {
-                    let lo_9: u64 = 0u64;
-                    let hi_9: u64 = 5u64;
-                    let n_9: u64 = if hi_9 > lo_9 { hi_9 - lo_9 } else { 0 };
-                    for k_9 in 0..n_9 {
-                      v_Tahfx = lo_9.wrapping_add(k_9);
-                      v_Tahft = vb(a_TaS[ix(v_Tahfx)]);
-                      v_Tahfu = vb(a_TaS[ix((v_Tahfx.wrapping_add(5u64)))]);
-                      v_Tahft = vb(v_Tahft ^ v_Tahfu);
-                      v_Tahfu = vb(a_TaS[ix((v_Tahfx.wrapping_add(10u64)))]);
-                      v_Tahft = vb(v_Tahft ^ v_Tahfu);
-                      v_Tahfu = vb(a_TaS[ix((v_Tahfx.wrapping_add(15u64)))]);
-                      v_Tahft = vb(v_Tahft ^ v_Tahfu);
-                      v_Tahfu = vb(a_TaS[ix((v_Tahfx.wrapping_add(20u64)))]);
-                      v_Tahft = vb(v_Tahft ^ v_Tahfu);
-                      a_TahfC[ix(v_Tahfx)] = v_Tahft;
-                    }
-                  }
-                  {
-                    let lo_9: u64 = 0u64;
-                    let hi_9: u64 = 5u64;
-                    let n_9: u64 = if hi_9 > lo_9 { hi_9 - lo_9 } else { 0 };
-                    for k_9 in 0..n_9 {
-                      v_Tahfx = lo_9.wrapping_add(k_9);
-                      v_Tahft = vb(a_TahfC[ix((ct_mod((v_Tahfx.wrapping_add(4u64)), 5u64)))]);
-                      v_Tahfu = vb(a_TahfC[ix((ct_mod((v_Tahfx.wrapping_add(1u64)), 5u64)))]);
-                      v_Tahft = vb(v_Tahft ^ vb(vb(v_Tahfu << (1u64 & 63)) | vb(v_Tahfu >> (63u64 & 63))));
-                      {
-                        let lo_11: u64 = 0u64;
-                        let hi_11: u64 = 5u64;
-                        let n_11: u64 = if hi_11 > lo_11 { hi_11 - lo_11 } else { 0 };
-                        for k_11 in 0..n_11 {
-                          v_Tahfy = lo_11.wrapping_add(k_11);
-                          v_Tahfw = vb(a_TaS[ix((v_Tahfx.wrapping_add((v_Tahfy.wrapping_mul(5u64)))))]);
-                          a_TaS[ix((v_Tahfx.wrapping_add((v_Tahfy.wrapping_mul(5u64)))))] = vb(v_Tahfw ^ v_Tahft);
-                        }
-                      }
-                    }
-                  }
-                  v_Tahft = vb(a_TaS[ix(0u64)]);
-                  a_TahfB[ix(0u64)] = vb(vb(v_Tahft << (0u64 & 63)) | vb(v_Tahft >> (0u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(1u64)]);
-                  a_TahfB[ix(10u64)] = vb(vb(v_Tahft << (1u64 & 63)) | vb(v_Tahft >> (63u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(2u64)]);
-                  a_TahfB[ix(20u64)] = vb(vb(v_Tahft << (62u64 & 63)) | vb(v_Tahft >> (2u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(3u64)]);
-                  a_TahfB[ix(5u64)] = vb(vb(v_Tahft << (28u64 & 63)) | vb(v_Tahft >> (36u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(4u64)]);
-                  a_TahfB[ix(15u64)] = vb(vb(v_Tahft << (27u64 & 63)) | vb(v_Tahft >> (37u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(5u64)]);
-                  a_TahfB[ix(16u64)] = vb(vb(v_Tahft << (36u64 & 63)) | vb(v_Tahft >> (28u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(6u64)]);
-                  a_TahfB[ix(1u64)] = vb(vb(v_Tahft << (44u64 & 63)) | vb(v_Tahft >> (20u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(7u64)]);
-                  a_TahfB[ix(11u64)] = vb(vb(v_Tahft << (6u64 & 63)) | vb(v_Tahft >> (58u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(8u64)]);
-                  a_TahfB[ix(21u64)] = vb(vb(v_Tahft << (55u64 & 63)) | vb(v_Tahft >> (9u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(9u64)]);
-                  a_TahfB[ix(6u64)] = vb(vb(v_Tahft << (20u64 & 63)) | vb(v_Tahft >> (44u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(10u64)]);
-                  a_TahfB[ix(7u64)] = vb(vb(v_Tahft << (3u64 & 63)) | vb(v_Tahft >> (61u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(11u64)]);
-                  a_TahfB[ix(17u64)] = vb(vb(v_Tahft << (10u64 & 63)) | vb(v_Tahft >> (54u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(12u64)]);
-                  a_TahfB[ix(2u64)] = vb(vb(v_Tahft << (43u64 & 63)) | vb(v_Tahft >> (21u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(13u64)]);
-                  a_TahfB[ix(12u64)] = vb(vb(v_Tahft << (25u64 & 63)) | vb(v_Tahft >> (39u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(14u64)]);
-                  a_TahfB[ix(22u64)] = vb(vb(v_Tahft << (39u64 & 63)) | vb(v_Tahft >> (25u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(15u64)]);
-                  a_TahfB[ix(23u64)] = vb(vb(v_Tahft << (41u64 & 63)) | vb(v_Tahft >> (23u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(16u64)]);
-                  a_TahfB[ix(8u64)] = vb(vb(v_Tahft << (45u64 & 63)) | vb(v_Tahft >> (19u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(17u64)]);
-                  a_TahfB[ix(18u64)] = vb(vb(v_Tahft << (15u64 & 63)) | vb(v_Tahft >> (49u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(18u64)]);
-                  a_TahfB[ix(3u64)] = vb(vb(v_Tahft << (21u64 & 63)) | vb(v_Tahft >> (43u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(19u64)]);
-                  a_TahfB[ix(13u64)] = vb(vb(v_Tahft << (8u64 & 63)) | vb(v_Tahft >> (56u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(20u64)]);
-                  a_TahfB[ix(14u64)] = vb(vb(v_Tahft << (18u64 & 63)) | vb(v_Tahft >> (46u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(21u64)]);
-                  a_TahfB[ix(24u64)] = vb(vb(v_Tahft << (2u64 & 63)) | vb(v_Tahft >> (62u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(22u64)]);
-                  a_TahfB[ix(9u64)] = vb(vb(v_Tahft << (61u64 & 63)) | vb(v_Tahft >> (3u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(23u64)]);
-                  a_TahfB[ix(19u64)] = vb(vb(v_Tahft << (56u64 & 63)) | vb(v_Tahft >> (8u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(24u64)]);
-                  a_TahfB[ix(4u64)] = vb(vb(v_Tahft << (14u64 & 63)) | vb(v_Tahft >> (50u64 & 63)));
-                  {
-                    let lo_9: u64 = 0u64;
-                    let hi_9: u64 = 5u64;
-                    let n_9: u64 = if hi_9 > lo_9 { hi_9 - lo_9 } else { 0 };
-                    for k_9 in 0..n_9 {
-                      v_Tahfy = lo_9.wrapping_add(k_9);
-                      {
-                        let lo_11: u64 = 0u64;
-                        let hi_11: u64 = 5u64;
-                        let n_11: u64 = if hi_11 > lo_11 { hi_11 - lo_11 } else { 0 };
-                        for k_11 in 0..n_11 {
-                          v_Tahfx = lo_11.wrapping_add(k_11);
-                          v_Tahft = vb(a_TahfB[ix((v_Tahfx.wrapping_add((v_Tahfy.wrapping_mul(5u64)))))]);
-                          v_Tahfu = vb(a_TahfB[ix(((ct_mod((v_Tahfx.wrapping_add(1u64)), 5u64)).wrapping_add((v_Tahfy.wrapping_mul(5u64)))))]);
-                          v_Tahfw = vb(a_TahfB[ix(((ct_mod((v_Tahfx.wrapping_add(2u64)), 5u64)).wrapping_add((v_Tahfy.wrapping_mul(5u64)))))]);
-                          a_TaS[ix((v_Tahfx.wrapping_add((v_Tahfy.wrapping_mul(5u64)))))] = vb(v_Tahft ^ vb(vb(!v_Tahfu) & v_Tahfw));
-                        }
-                      }
-                    }
-                  }
-                  v_Tahft = a_TahfK[ix(v_Tahfr)];
-                  v_Tahfu = vb(a_TaS[ix(0u64)]);
-                  a_TaS[ix(0u64)] = vb(v_Tahfu ^ v_Tahft);
+                  v_Tahfir = lo_7.wrapping_add(k_7);
+                  v_Tahfc0 = vb(vb(vb(vb(v_Tahfa0 ^ v_Tahfa5) ^ v_Tahfa10) ^ v_Tahfa15) ^ v_Tahfa20);
+                  v_Tahfc1 = vb(vb(vb(vb(v_Tahfa1 ^ v_Tahfa6) ^ v_Tahfa11) ^ v_Tahfa16) ^ v_Tahfa21);
+                  v_Tahfc2 = vb(vb(vb(vb(v_Tahfa2 ^ v_Tahfa7) ^ v_Tahfa12) ^ v_Tahfa17) ^ v_Tahfa22);
+                  v_Tahfc3 = vb(vb(vb(vb(v_Tahfa3 ^ v_Tahfa8) ^ v_Tahfa13) ^ v_Tahfa18) ^ v_Tahfa23);
+                  v_Tahfc4 = vb(vb(vb(vb(v_Tahfa4 ^ v_Tahfa9) ^ v_Tahfa14) ^ v_Tahfa19) ^ v_Tahfa24);
+                  v_Tahfd0 = vb(v_Tahfc4 ^ vb(vb(v_Tahfc1 << (1u64 & 63)) | vb(v_Tahfc1 >> (63u64 & 63))));
+                  v_Tahfd1 = vb(v_Tahfc0 ^ vb(vb(v_Tahfc2 << (1u64 & 63)) | vb(v_Tahfc2 >> (63u64 & 63))));
+                  v_Tahfd2 = vb(v_Tahfc1 ^ vb(vb(v_Tahfc3 << (1u64 & 63)) | vb(v_Tahfc3 >> (63u64 & 63))));
+                  v_Tahfd3 = vb(v_Tahfc2 ^ vb(vb(v_Tahfc4 << (1u64 & 63)) | vb(v_Tahfc4 >> (63u64 & 63))));
+                  v_Tahfd4 = vb(v_Tahfc3 ^ vb(vb(v_Tahfc0 << (1u64 & 63)) | vb(v_Tahfc0 >> (63u64 & 63))));
+                  v_Tahfa0 = vb(v_Tahfa0 ^ v_Tahfd0);
+                  v_Tahfa1 = vb(v_Tahfa1 ^ v_Tahfd1);
+                  v_Tahfa2 = vb(v_Tahfa2 ^ v_Tahfd2);
+                  v_Tahfa3 = vb(v_Tahfa3 ^ v_Tahfd3);
+                  v_Tahfa4 = vb(v_Tahfa4 ^ v_Tahfd4);
+                  v_Tahfa5 = vb(v_Tahfa5 ^ v_Tahfd0);
+                  v_Tahfa6 = vb(v_Tahfa6 ^ v_Tahfd1);
+                  v_Tahfa7 = vb(v_Tahfa7 ^ v_Tahfd2);
+                  v_Tahfa8 = vb(v_Tahfa8 ^ v_Tahfd3);
+                  v_Tahfa9 = vb(v_Tahfa9 ^ v_Tahfd4);
+                  v_Tahfa10 = vb(v_Tahfa10 ^ v_Tahfd0);
+                  v_Tahfa11 = vb(v_Tahfa11 ^ v_Tahfd1);
+                  v_Tahfa12 = vb(v_Tahfa12 ^ v_Tahfd2);
+                  v_Tahfa13 = vb(v_Tahfa13 ^ v_Tahfd3);
+                  v_Tahfa14 = vb(v_Tahfa14 ^ v_Tahfd4);
+                  v_Tahfa15 = vb(v_Tahfa15 ^ v_Tahfd0);
+                  v_Tahfa16 = vb(v_Tahfa16 ^ v_Tahfd1);
+                  v_Tahfa17 = vb(v_Tahfa17 ^ v_Tahfd2);
+                  v_Tahfa18 = vb(v_Tahfa18 ^ v_Tahfd3);
+                  v_Tahfa19 = vb(v_Tahfa19 ^ v_Tahfd4);
+                  v_Tahfa20 = vb(v_Tahfa20 ^ v_Tahfd0);
+                  v_Tahfa21 = vb(v_Tahfa21 ^ v_Tahfd1);
+                  v_Tahfa22 = vb(v_Tahfa22 ^ v_Tahfd2);
+                  v_Tahfa23 = vb(v_Tahfa23 ^ v_Tahfd3);
+                  v_Tahfa24 = vb(v_Tahfa24 ^ v_Tahfd4);
+                  v_Tahfb0 = v_Tahfa0;
+                  v_Tahfb10 = vb(vb(v_Tahfa1 << (1u64 & 63)) | vb(v_Tahfa1 >> (63u64 & 63)));
+                  v_Tahfb20 = vb(vb(v_Tahfa2 << (62u64 & 63)) | vb(v_Tahfa2 >> (2u64 & 63)));
+                  v_Tahfb5 = vb(vb(v_Tahfa3 << (28u64 & 63)) | vb(v_Tahfa3 >> (36u64 & 63)));
+                  v_Tahfb15 = vb(vb(v_Tahfa4 << (27u64 & 63)) | vb(v_Tahfa4 >> (37u64 & 63)));
+                  v_Tahfb16 = vb(vb(v_Tahfa5 << (36u64 & 63)) | vb(v_Tahfa5 >> (28u64 & 63)));
+                  v_Tahfb1 = vb(vb(v_Tahfa6 << (44u64 & 63)) | vb(v_Tahfa6 >> (20u64 & 63)));
+                  v_Tahfb11 = vb(vb(v_Tahfa7 << (6u64 & 63)) | vb(v_Tahfa7 >> (58u64 & 63)));
+                  v_Tahfb21 = vb(vb(v_Tahfa8 << (55u64 & 63)) | vb(v_Tahfa8 >> (9u64 & 63)));
+                  v_Tahfb6 = vb(vb(v_Tahfa9 << (20u64 & 63)) | vb(v_Tahfa9 >> (44u64 & 63)));
+                  v_Tahfb7 = vb(vb(v_Tahfa10 << (3u64 & 63)) | vb(v_Tahfa10 >> (61u64 & 63)));
+                  v_Tahfb17 = vb(vb(v_Tahfa11 << (10u64 & 63)) | vb(v_Tahfa11 >> (54u64 & 63)));
+                  v_Tahfb2 = vb(vb(v_Tahfa12 << (43u64 & 63)) | vb(v_Tahfa12 >> (21u64 & 63)));
+                  v_Tahfb12 = vb(vb(v_Tahfa13 << (25u64 & 63)) | vb(v_Tahfa13 >> (39u64 & 63)));
+                  v_Tahfb22 = vb(vb(v_Tahfa14 << (39u64 & 63)) | vb(v_Tahfa14 >> (25u64 & 63)));
+                  v_Tahfb23 = vb(vb(v_Tahfa15 << (41u64 & 63)) | vb(v_Tahfa15 >> (23u64 & 63)));
+                  v_Tahfb8 = vb(vb(v_Tahfa16 << (45u64 & 63)) | vb(v_Tahfa16 >> (19u64 & 63)));
+                  v_Tahfb18 = vb(vb(v_Tahfa17 << (15u64 & 63)) | vb(v_Tahfa17 >> (49u64 & 63)));
+                  v_Tahfb3 = vb(vb(v_Tahfa18 << (21u64 & 63)) | vb(v_Tahfa18 >> (43u64 & 63)));
+                  v_Tahfb13 = vb(vb(v_Tahfa19 << (8u64 & 63)) | vb(v_Tahfa19 >> (56u64 & 63)));
+                  v_Tahfb14 = vb(vb(v_Tahfa20 << (18u64 & 63)) | vb(v_Tahfa20 >> (46u64 & 63)));
+                  v_Tahfb24 = vb(vb(v_Tahfa21 << (2u64 & 63)) | vb(v_Tahfa21 >> (62u64 & 63)));
+                  v_Tahfb9 = vb(vb(v_Tahfa22 << (61u64 & 63)) | vb(v_Tahfa22 >> (3u64 & 63)));
+                  v_Tahfb19 = vb(vb(v_Tahfa23 << (56u64 & 63)) | vb(v_Tahfa23 >> (8u64 & 63)));
+                  v_Tahfb4 = vb(vb(v_Tahfa24 << (14u64 & 63)) | vb(v_Tahfa24 >> (50u64 & 63)));
+                  v_Tahfa0 = vb(v_Tahfb0 ^ vb(vb(!v_Tahfb1) & v_Tahfb2));
+                  v_Tahfa1 = vb(v_Tahfb1 ^ vb(vb(!v_Tahfb2) & v_Tahfb3));
+                  v_Tahfa2 = vb(v_Tahfb2 ^ vb(vb(!v_Tahfb3) & v_Tahfb4));
+                  v_Tahfa3 = vb(v_Tahfb3 ^ vb(vb(!v_Tahfb4) & v_Tahfb0));
+                  v_Tahfa4 = vb(v_Tahfb4 ^ vb(vb(!v_Tahfb0) & v_Tahfb1));
+                  v_Tahfa5 = vb(v_Tahfb5 ^ vb(vb(!v_Tahfb6) & v_Tahfb7));
+                  v_Tahfa6 = vb(v_Tahfb6 ^ vb(vb(!v_Tahfb7) & v_Tahfb8));
+                  v_Tahfa7 = vb(v_Tahfb7 ^ vb(vb(!v_Tahfb8) & v_Tahfb9));
+                  v_Tahfa8 = vb(v_Tahfb8 ^ vb(vb(!v_Tahfb9) & v_Tahfb5));
+                  v_Tahfa9 = vb(v_Tahfb9 ^ vb(vb(!v_Tahfb5) & v_Tahfb6));
+                  v_Tahfa10 = vb(v_Tahfb10 ^ vb(vb(!v_Tahfb11) & v_Tahfb12));
+                  v_Tahfa11 = vb(v_Tahfb11 ^ vb(vb(!v_Tahfb12) & v_Tahfb13));
+                  v_Tahfa12 = vb(v_Tahfb12 ^ vb(vb(!v_Tahfb13) & v_Tahfb14));
+                  v_Tahfa13 = vb(v_Tahfb13 ^ vb(vb(!v_Tahfb14) & v_Tahfb10));
+                  v_Tahfa14 = vb(v_Tahfb14 ^ vb(vb(!v_Tahfb10) & v_Tahfb11));
+                  v_Tahfa15 = vb(v_Tahfb15 ^ vb(vb(!v_Tahfb16) & v_Tahfb17));
+                  v_Tahfa16 = vb(v_Tahfb16 ^ vb(vb(!v_Tahfb17) & v_Tahfb18));
+                  v_Tahfa17 = vb(v_Tahfb17 ^ vb(vb(!v_Tahfb18) & v_Tahfb19));
+                  v_Tahfa18 = vb(v_Tahfb18 ^ vb(vb(!v_Tahfb19) & v_Tahfb15));
+                  v_Tahfa19 = vb(v_Tahfb19 ^ vb(vb(!v_Tahfb15) & v_Tahfb16));
+                  v_Tahfa20 = vb(v_Tahfb20 ^ vb(vb(!v_Tahfb21) & v_Tahfb22));
+                  v_Tahfa21 = vb(v_Tahfb21 ^ vb(vb(!v_Tahfb22) & v_Tahfb23));
+                  v_Tahfa22 = vb(v_Tahfb22 ^ vb(vb(!v_Tahfb23) & v_Tahfb24));
+                  v_Tahfa23 = vb(v_Tahfb23 ^ vb(vb(!v_Tahfb24) & v_Tahfb20));
+                  v_Tahfa24 = vb(v_Tahfb24 ^ vb(vb(!v_Tahfb20) & v_Tahfb21));
+                  v_Tahfrc = a_TahfK[ix(v_Tahfir)];
+                  v_Tahfa0 = vb(v_Tahfa0 ^ v_Tahfrc);
+                }
+              }
+              a_TaS[ix(0u64)] = v_Tahfa0;
+              a_TaS[ix(1u64)] = v_Tahfa1;
+              a_TaS[ix(2u64)] = v_Tahfa2;
+              a_TaS[ix(3u64)] = v_Tahfa3;
+              a_TaS[ix(4u64)] = v_Tahfa4;
+              a_TaS[ix(5u64)] = v_Tahfa5;
+              a_TaS[ix(6u64)] = v_Tahfa6;
+              a_TaS[ix(7u64)] = v_Tahfa7;
+              a_TaS[ix(8u64)] = v_Tahfa8;
+              a_TaS[ix(9u64)] = v_Tahfa9;
+              a_TaS[ix(10u64)] = v_Tahfa10;
+              a_TaS[ix(11u64)] = v_Tahfa11;
+              a_TaS[ix(12u64)] = v_Tahfa12;
+              a_TaS[ix(13u64)] = v_Tahfa13;
+              a_TaS[ix(14u64)] = v_Tahfa14;
+              a_TaS[ix(15u64)] = v_Tahfa15;
+              a_TaS[ix(16u64)] = v_Tahfa16;
+              a_TaS[ix(17u64)] = v_Tahfa17;
+              a_TaS[ix(18u64)] = v_Tahfa18;
+              a_TaS[ix(19u64)] = v_Tahfa19;
+              a_TaS[ix(20u64)] = v_Tahfa20;
+              a_TaS[ix(21u64)] = v_Tahfa21;
+              a_TaS[ix(22u64)] = v_Tahfa22;
+              a_TaS[ix(23u64)] = v_Tahfa23;
+              a_TaS[ix(24u64)] = v_Tahfa24;
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix(v_Tahj)] = vb(vb(v_Tahfa0 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
                 }
               }
               {
                 let lo_7: u64 = 0u64;
-                let hi_7: u64 = 168u64;
+                let hi_7: u64 = 8u64;
                 let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
                 for k_7 in 0..n_7 {
                   v_Tahj = lo_7.wrapping_add(k_7);
-                  v_Tahl = vb(a_TaS[ix((v_Tahj >> (3u64 & 63)))]);
-                  a_TaC[ix(v_Tahj)] = vb(vb(v_Tahl >> (((v_Tahj & 7u64) << (3u64 & 63)) & 63)) & 255u64);
+                  a_TaC[ix((8u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa1 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((16u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa2 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((24u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa3 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((32u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa4 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((40u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa5 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((48u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa6 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((56u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa7 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((64u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa8 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((72u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa9 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((80u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa10 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((88u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa11 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((96u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa12 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((104u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa13 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((112u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa14 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((120u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa15 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((128u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa16 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((136u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa17 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((144u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa18 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((152u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa19 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((160u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa20 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
                 }
               }
               {
@@ -816,134 +1686,338 @@ pub(crate) fn gen_matrix_1(a_rho: &[u64], a_A: &mut [u64]) {
               if ((v_Tan.wrapping_sub(256u64)) >> (63u64 & 63)) == 0 {
                 break;
               }
+              v_Tahfa0 = vb(a_TaS[ix(0u64)]);
+              v_Tahfa1 = vb(a_TaS[ix(1u64)]);
+              v_Tahfa2 = vb(a_TaS[ix(2u64)]);
+              v_Tahfa3 = vb(a_TaS[ix(3u64)]);
+              v_Tahfa4 = vb(a_TaS[ix(4u64)]);
+              v_Tahfa5 = vb(a_TaS[ix(5u64)]);
+              v_Tahfa6 = vb(a_TaS[ix(6u64)]);
+              v_Tahfa7 = vb(a_TaS[ix(7u64)]);
+              v_Tahfa8 = vb(a_TaS[ix(8u64)]);
+              v_Tahfa9 = vb(a_TaS[ix(9u64)]);
+              v_Tahfa10 = vb(a_TaS[ix(10u64)]);
+              v_Tahfa11 = vb(a_TaS[ix(11u64)]);
+              v_Tahfa12 = vb(a_TaS[ix(12u64)]);
+              v_Tahfa13 = vb(a_TaS[ix(13u64)]);
+              v_Tahfa14 = vb(a_TaS[ix(14u64)]);
+              v_Tahfa15 = vb(a_TaS[ix(15u64)]);
+              v_Tahfa16 = vb(a_TaS[ix(16u64)]);
+              v_Tahfa17 = vb(a_TaS[ix(17u64)]);
+              v_Tahfa18 = vb(a_TaS[ix(18u64)]);
+              v_Tahfa19 = vb(a_TaS[ix(19u64)]);
+              v_Tahfa20 = vb(a_TaS[ix(20u64)]);
+              v_Tahfa21 = vb(a_TaS[ix(21u64)]);
+              v_Tahfa22 = vb(a_TaS[ix(22u64)]);
+              v_Tahfa23 = vb(a_TaS[ix(23u64)]);
+              v_Tahfa24 = vb(a_TaS[ix(24u64)]);
               {
                 let lo_7: u64 = 0u64;
                 let hi_7: u64 = 24u64;
                 let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
                 for k_7 in 0..n_7 {
-                  v_Tahfr = lo_7.wrapping_add(k_7);
-                  {
-                    let lo_9: u64 = 0u64;
-                    let hi_9: u64 = 5u64;
-                    let n_9: u64 = if hi_9 > lo_9 { hi_9 - lo_9 } else { 0 };
-                    for k_9 in 0..n_9 {
-                      v_Tahfx = lo_9.wrapping_add(k_9);
-                      v_Tahft = vb(a_TaS[ix(v_Tahfx)]);
-                      v_Tahfu = vb(a_TaS[ix((v_Tahfx.wrapping_add(5u64)))]);
-                      v_Tahft = vb(v_Tahft ^ v_Tahfu);
-                      v_Tahfu = vb(a_TaS[ix((v_Tahfx.wrapping_add(10u64)))]);
-                      v_Tahft = vb(v_Tahft ^ v_Tahfu);
-                      v_Tahfu = vb(a_TaS[ix((v_Tahfx.wrapping_add(15u64)))]);
-                      v_Tahft = vb(v_Tahft ^ v_Tahfu);
-                      v_Tahfu = vb(a_TaS[ix((v_Tahfx.wrapping_add(20u64)))]);
-                      v_Tahft = vb(v_Tahft ^ v_Tahfu);
-                      a_TahfC[ix(v_Tahfx)] = v_Tahft;
-                    }
-                  }
-                  {
-                    let lo_9: u64 = 0u64;
-                    let hi_9: u64 = 5u64;
-                    let n_9: u64 = if hi_9 > lo_9 { hi_9 - lo_9 } else { 0 };
-                    for k_9 in 0..n_9 {
-                      v_Tahfx = lo_9.wrapping_add(k_9);
-                      v_Tahft = vb(a_TahfC[ix((ct_mod((v_Tahfx.wrapping_add(4u64)), 5u64)))]);
-                      v_Tahfu = vb(a_TahfC[ix((ct_mod((v_Tahfx.wrapping_add(1u64)), 5u64)))]);
-                      v_Tahft = vb(v_Tahft ^ vb(vb(v_Tahfu << (1u64 & 63)) | vb(v_Tahfu >> (63u64 & 63))));
-                      {
-                        let lo_11: u64 = 0u64;
-                        let hi_11: u64 = 5u64;
-                        let n_11: u64 = if hi_11 > lo_11 { hi_11 - lo_11 } else { 0 };
-                        for k_11 in 0..n_11 {
-                          v_Tahfy = lo_11.wrapping_add(k_11);
-                          v_Tahfw = vb(a_TaS[ix((v_Tahfx.wrapping_add((v_Tahfy.wrapping_mul(5u64)))))]);
-                          a_TaS[ix((v_Tahfx.wrapping_add((v_Tahfy.wrapping_mul(5u64)))))] = vb(v_Tahfw ^ v_Tahft);
-                        }
-                      }
-                    }
-                  }
-                  v_Tahft = vb(a_TaS[ix(0u64)]);
-                  a_TahfB[ix(0u64)] = vb(vb(v_Tahft << (0u64 & 63)) | vb(v_Tahft >> (0u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(1u64)]);
-                  a_TahfB[ix(10u64)] = vb(vb(v_Tahft << (1u64 & 63)) | vb(v_Tahft >> (63u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(2u64)]);
-                  a_TahfB[ix(20u64)] = vb(vb(v_Tahft << (62u64 & 63)) | vb(v_Tahft >> (2u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(3u64)]);
-                  a_TahfB[ix(5u64)] = vb(vb(v_Tahft << (28u64 & 63)) | vb(v_Tahft >> (36u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(4u64)]);
-                  a_TahfB[ix(15u64)] = vb(vb(v_Tahft << (27u64 & 63)) | vb(v_Tahft >> (37u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(5u64)]);
-                  a_TahfB[ix(16u64)] = vb(vb(v_Tahft << (36u64 & 63)) | vb(v_Tahft >> (28u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(6u64)]);
-                  a_TahfB[ix(1u64)] = vb(vb(v_Tahft << (44u64 & 63)) | vb(v_Tahft >> (20u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(7u64)]);
-                  a_TahfB[ix(11u64)] = vb(vb(v_Tahft << (6u64 & 63)) | vb(v_Tahft >> (58u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(8u64)]);
-                  a_TahfB[ix(21u64)] = vb(vb(v_Tahft << (55u64 & 63)) | vb(v_Tahft >> (9u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(9u64)]);
-                  a_TahfB[ix(6u64)] = vb(vb(v_Tahft << (20u64 & 63)) | vb(v_Tahft >> (44u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(10u64)]);
-                  a_TahfB[ix(7u64)] = vb(vb(v_Tahft << (3u64 & 63)) | vb(v_Tahft >> (61u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(11u64)]);
-                  a_TahfB[ix(17u64)] = vb(vb(v_Tahft << (10u64 & 63)) | vb(v_Tahft >> (54u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(12u64)]);
-                  a_TahfB[ix(2u64)] = vb(vb(v_Tahft << (43u64 & 63)) | vb(v_Tahft >> (21u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(13u64)]);
-                  a_TahfB[ix(12u64)] = vb(vb(v_Tahft << (25u64 & 63)) | vb(v_Tahft >> (39u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(14u64)]);
-                  a_TahfB[ix(22u64)] = vb(vb(v_Tahft << (39u64 & 63)) | vb(v_Tahft >> (25u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(15u64)]);
-                  a_TahfB[ix(23u64)] = vb(vb(v_Tahft << (41u64 & 63)) | vb(v_Tahft >> (23u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(16u64)]);
-                  a_TahfB[ix(8u64)] = vb(vb(v_Tahft << (45u64 & 63)) | vb(v_Tahft >> (19u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(17u64)]);
-                  a_TahfB[ix(18u64)] = vb(vb(v_Tahft << (15u64 & 63)) | vb(v_Tahft >> (49u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(18u64)]);
-                  a_TahfB[ix(3u64)] = vb(vb(v_Tahft << (21u64 & 63)) | vb(v_Tahft >> (43u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(19u64)]);
-                  a_TahfB[ix(13u64)] = vb(vb(v_Tahft << (8u64 & 63)) | vb(v_Tahft >> (56u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(20u64)]);
-                  a_TahfB[ix(14u64)] = vb(vb(v_Tahft << (18u64 & 63)) | vb(v_Tahft >> (46u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(21u64)]);
-                  a_TahfB[ix(24u64)] = vb(vb(v_Tahft << (2u64 & 63)) | vb(v_Tahft >> (62u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(22u64)]);
-                  a_TahfB[ix(9u64)] = vb(vb(v_Tahft << (61u64 & 63)) | vb(v_Tahft >> (3u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(23u64)]);
-                  a_TahfB[ix(19u64)] = vb(vb(v_Tahft << (56u64 & 63)) | vb(v_Tahft >> (8u64 & 63)));
-                  v_Tahft = vb(a_TaS[ix(24u64)]);
-                  a_TahfB[ix(4u64)] = vb(vb(v_Tahft << (14u64 & 63)) | vb(v_Tahft >> (50u64 & 63)));
-                  {
-                    let lo_9: u64 = 0u64;
-                    let hi_9: u64 = 5u64;
-                    let n_9: u64 = if hi_9 > lo_9 { hi_9 - lo_9 } else { 0 };
-                    for k_9 in 0..n_9 {
-                      v_Tahfy = lo_9.wrapping_add(k_9);
-                      {
-                        let lo_11: u64 = 0u64;
-                        let hi_11: u64 = 5u64;
-                        let n_11: u64 = if hi_11 > lo_11 { hi_11 - lo_11 } else { 0 };
-                        for k_11 in 0..n_11 {
-                          v_Tahfx = lo_11.wrapping_add(k_11);
-                          v_Tahft = vb(a_TahfB[ix((v_Tahfx.wrapping_add((v_Tahfy.wrapping_mul(5u64)))))]);
-                          v_Tahfu = vb(a_TahfB[ix(((ct_mod((v_Tahfx.wrapping_add(1u64)), 5u64)).wrapping_add((v_Tahfy.wrapping_mul(5u64)))))]);
-                          v_Tahfw = vb(a_TahfB[ix(((ct_mod((v_Tahfx.wrapping_add(2u64)), 5u64)).wrapping_add((v_Tahfy.wrapping_mul(5u64)))))]);
-                          a_TaS[ix((v_Tahfx.wrapping_add((v_Tahfy.wrapping_mul(5u64)))))] = vb(v_Tahft ^ vb(vb(!v_Tahfu) & v_Tahfw));
-                        }
-                      }
-                    }
-                  }
-                  v_Tahft = a_TahfK[ix(v_Tahfr)];
-                  v_Tahfu = vb(a_TaS[ix(0u64)]);
-                  a_TaS[ix(0u64)] = vb(v_Tahfu ^ v_Tahft);
+                  v_Tahfir = lo_7.wrapping_add(k_7);
+                  v_Tahfc0 = vb(vb(vb(vb(v_Tahfa0 ^ v_Tahfa5) ^ v_Tahfa10) ^ v_Tahfa15) ^ v_Tahfa20);
+                  v_Tahfc1 = vb(vb(vb(vb(v_Tahfa1 ^ v_Tahfa6) ^ v_Tahfa11) ^ v_Tahfa16) ^ v_Tahfa21);
+                  v_Tahfc2 = vb(vb(vb(vb(v_Tahfa2 ^ v_Tahfa7) ^ v_Tahfa12) ^ v_Tahfa17) ^ v_Tahfa22);
+                  v_Tahfc3 = vb(vb(vb(vb(v_Tahfa3 ^ v_Tahfa8) ^ v_Tahfa13) ^ v_Tahfa18) ^ v_Tahfa23);
+                  v_Tahfc4 = vb(vb(vb(vb(v_Tahfa4 ^ v_Tahfa9) ^ v_Tahfa14) ^ v_Tahfa19) ^ v_Tahfa24);
+                  v_Tahfd0 = vb(v_Tahfc4 ^ vb(vb(v_Tahfc1 << (1u64 & 63)) | vb(v_Tahfc1 >> (63u64 & 63))));
+                  v_Tahfd1 = vb(v_Tahfc0 ^ vb(vb(v_Tahfc2 << (1u64 & 63)) | vb(v_Tahfc2 >> (63u64 & 63))));
+                  v_Tahfd2 = vb(v_Tahfc1 ^ vb(vb(v_Tahfc3 << (1u64 & 63)) | vb(v_Tahfc3 >> (63u64 & 63))));
+                  v_Tahfd3 = vb(v_Tahfc2 ^ vb(vb(v_Tahfc4 << (1u64 & 63)) | vb(v_Tahfc4 >> (63u64 & 63))));
+                  v_Tahfd4 = vb(v_Tahfc3 ^ vb(vb(v_Tahfc0 << (1u64 & 63)) | vb(v_Tahfc0 >> (63u64 & 63))));
+                  v_Tahfa0 = vb(v_Tahfa0 ^ v_Tahfd0);
+                  v_Tahfa1 = vb(v_Tahfa1 ^ v_Tahfd1);
+                  v_Tahfa2 = vb(v_Tahfa2 ^ v_Tahfd2);
+                  v_Tahfa3 = vb(v_Tahfa3 ^ v_Tahfd3);
+                  v_Tahfa4 = vb(v_Tahfa4 ^ v_Tahfd4);
+                  v_Tahfa5 = vb(v_Tahfa5 ^ v_Tahfd0);
+                  v_Tahfa6 = vb(v_Tahfa6 ^ v_Tahfd1);
+                  v_Tahfa7 = vb(v_Tahfa7 ^ v_Tahfd2);
+                  v_Tahfa8 = vb(v_Tahfa8 ^ v_Tahfd3);
+                  v_Tahfa9 = vb(v_Tahfa9 ^ v_Tahfd4);
+                  v_Tahfa10 = vb(v_Tahfa10 ^ v_Tahfd0);
+                  v_Tahfa11 = vb(v_Tahfa11 ^ v_Tahfd1);
+                  v_Tahfa12 = vb(v_Tahfa12 ^ v_Tahfd2);
+                  v_Tahfa13 = vb(v_Tahfa13 ^ v_Tahfd3);
+                  v_Tahfa14 = vb(v_Tahfa14 ^ v_Tahfd4);
+                  v_Tahfa15 = vb(v_Tahfa15 ^ v_Tahfd0);
+                  v_Tahfa16 = vb(v_Tahfa16 ^ v_Tahfd1);
+                  v_Tahfa17 = vb(v_Tahfa17 ^ v_Tahfd2);
+                  v_Tahfa18 = vb(v_Tahfa18 ^ v_Tahfd3);
+                  v_Tahfa19 = vb(v_Tahfa19 ^ v_Tahfd4);
+                  v_Tahfa20 = vb(v_Tahfa20 ^ v_Tahfd0);
+                  v_Tahfa21 = vb(v_Tahfa21 ^ v_Tahfd1);
+                  v_Tahfa22 = vb(v_Tahfa22 ^ v_Tahfd2);
+                  v_Tahfa23 = vb(v_Tahfa23 ^ v_Tahfd3);
+                  v_Tahfa24 = vb(v_Tahfa24 ^ v_Tahfd4);
+                  v_Tahfb0 = v_Tahfa0;
+                  v_Tahfb10 = vb(vb(v_Tahfa1 << (1u64 & 63)) | vb(v_Tahfa1 >> (63u64 & 63)));
+                  v_Tahfb20 = vb(vb(v_Tahfa2 << (62u64 & 63)) | vb(v_Tahfa2 >> (2u64 & 63)));
+                  v_Tahfb5 = vb(vb(v_Tahfa3 << (28u64 & 63)) | vb(v_Tahfa3 >> (36u64 & 63)));
+                  v_Tahfb15 = vb(vb(v_Tahfa4 << (27u64 & 63)) | vb(v_Tahfa4 >> (37u64 & 63)));
+                  v_Tahfb16 = vb(vb(v_Tahfa5 << (36u64 & 63)) | vb(v_Tahfa5 >> (28u64 & 63)));
+                  v_Tahfb1 = vb(vb(v_Tahfa6 << (44u64 & 63)) | vb(v_Tahfa6 >> (20u64 & 63)));
+                  v_Tahfb11 = vb(vb(v_Tahfa7 << (6u64 & 63)) | vb(v_Tahfa7 >> (58u64 & 63)));
+                  v_Tahfb21 = vb(vb(v_Tahfa8 << (55u64 & 63)) | vb(v_Tahfa8 >> (9u64 & 63)));
+                  v_Tahfb6 = vb(vb(v_Tahfa9 << (20u64 & 63)) | vb(v_Tahfa9 >> (44u64 & 63)));
+                  v_Tahfb7 = vb(vb(v_Tahfa10 << (3u64 & 63)) | vb(v_Tahfa10 >> (61u64 & 63)));
+                  v_Tahfb17 = vb(vb(v_Tahfa11 << (10u64 & 63)) | vb(v_Tahfa11 >> (54u64 & 63)));
+                  v_Tahfb2 = vb(vb(v_Tahfa12 << (43u64 & 63)) | vb(v_Tahfa12 >> (21u64 & 63)));
+                  v_Tahfb12 = vb(vb(v_Tahfa13 << (25u64 & 63)) | vb(v_Tahfa13 >> (39u64 & 63)));
+                  v_Tahfb22 = vb(vb(v_Tahfa14 << (39u64 & 63)) | vb(v_Tahfa14 >> (25u64 & 63)));
+                  v_Tahfb23 = vb(vb(v_Tahfa15 << (41u64 & 63)) | vb(v_Tahfa15 >> (23u64 & 63)));
+                  v_Tahfb8 = vb(vb(v_Tahfa16 << (45u64 & 63)) | vb(v_Tahfa16 >> (19u64 & 63)));
+                  v_Tahfb18 = vb(vb(v_Tahfa17 << (15u64 & 63)) | vb(v_Tahfa17 >> (49u64 & 63)));
+                  v_Tahfb3 = vb(vb(v_Tahfa18 << (21u64 & 63)) | vb(v_Tahfa18 >> (43u64 & 63)));
+                  v_Tahfb13 = vb(vb(v_Tahfa19 << (8u64 & 63)) | vb(v_Tahfa19 >> (56u64 & 63)));
+                  v_Tahfb14 = vb(vb(v_Tahfa20 << (18u64 & 63)) | vb(v_Tahfa20 >> (46u64 & 63)));
+                  v_Tahfb24 = vb(vb(v_Tahfa21 << (2u64 & 63)) | vb(v_Tahfa21 >> (62u64 & 63)));
+                  v_Tahfb9 = vb(vb(v_Tahfa22 << (61u64 & 63)) | vb(v_Tahfa22 >> (3u64 & 63)));
+                  v_Tahfb19 = vb(vb(v_Tahfa23 << (56u64 & 63)) | vb(v_Tahfa23 >> (8u64 & 63)));
+                  v_Tahfb4 = vb(vb(v_Tahfa24 << (14u64 & 63)) | vb(v_Tahfa24 >> (50u64 & 63)));
+                  v_Tahfa0 = vb(v_Tahfb0 ^ vb(vb(!v_Tahfb1) & v_Tahfb2));
+                  v_Tahfa1 = vb(v_Tahfb1 ^ vb(vb(!v_Tahfb2) & v_Tahfb3));
+                  v_Tahfa2 = vb(v_Tahfb2 ^ vb(vb(!v_Tahfb3) & v_Tahfb4));
+                  v_Tahfa3 = vb(v_Tahfb3 ^ vb(vb(!v_Tahfb4) & v_Tahfb0));
+                  v_Tahfa4 = vb(v_Tahfb4 ^ vb(vb(!v_Tahfb0) & v_Tahfb1));
+                  v_Tahfa5 = vb(v_Tahfb5 ^ vb(vb(!v_Tahfb6) & v_Tahfb7));
+                  v_Tahfa6 = vb(v_Tahfb6 ^ vb(vb(!v_Tahfb7) & v_Tahfb8));
+                  v_Tahfa7 = vb(v_Tahfb7 ^ vb(vb(!v_Tahfb8) & v_Tahfb9));
+                  v_Tahfa8 = vb(v_Tahfb8 ^ vb(vb(!v_Tahfb9) & v_Tahfb5));
+                  v_Tahfa9 = vb(v_Tahfb9 ^ vb(vb(!v_Tahfb5) & v_Tahfb6));
+                  v_Tahfa10 = vb(v_Tahfb10 ^ vb(vb(!v_Tahfb11) & v_Tahfb12));
+                  v_Tahfa11 = vb(v_Tahfb11 ^ vb(vb(!v_Tahfb12) & v_Tahfb13));
+                  v_Tahfa12 = vb(v_Tahfb12 ^ vb(vb(!v_Tahfb13) & v_Tahfb14));
+                  v_Tahfa13 = vb(v_Tahfb13 ^ vb(vb(!v_Tahfb14) & v_Tahfb10));
+                  v_Tahfa14 = vb(v_Tahfb14 ^ vb(vb(!v_Tahfb10) & v_Tahfb11));
+                  v_Tahfa15 = vb(v_Tahfb15 ^ vb(vb(!v_Tahfb16) & v_Tahfb17));
+                  v_Tahfa16 = vb(v_Tahfb16 ^ vb(vb(!v_Tahfb17) & v_Tahfb18));
+                  v_Tahfa17 = vb(v_Tahfb17 ^ vb(vb(!v_Tahfb18) & v_Tahfb19));
+                  v_Tahfa18 = vb(v_Tahfb18 ^ vb(vb(!v_Tahfb19) & v_Tahfb15));
+                  v_Tahfa19 = vb(v_Tahfb19 ^ vb(vb(!v_Tahfb15) & v_Tahfb16));
+                  v_Tahfa20 = vb(v_Tahfb20 ^ vb(vb(!v_Tahfb21) & v_Tahfb22));
+                  v_Tahfa21 = vb(v_Tahfb21 ^ vb(vb(!v_Tahfb22) & v_Tahfb23));
+                  v_Tahfa22 = vb(v_Tahfb22 ^ vb(vb(!v_Tahfb23) & v_Tahfb24));
+                  v_Tahfa23 = vb(v_Tahfb23 ^ vb(vb(!v_Tahfb24) & v_Tahfb20));
+                  v_Tahfa24 = vb(v_Tahfb24 ^ vb(vb(!v_Tahfb20) & v_Tahfb21));
+                  v_Tahfrc = a_TahfK[ix(v_Tahfir)];
+                  v_Tahfa0 = vb(v_Tahfa0 ^ v_Tahfrc);
+                }
+              }
+              a_TaS[ix(0u64)] = v_Tahfa0;
+              a_TaS[ix(1u64)] = v_Tahfa1;
+              a_TaS[ix(2u64)] = v_Tahfa2;
+              a_TaS[ix(3u64)] = v_Tahfa3;
+              a_TaS[ix(4u64)] = v_Tahfa4;
+              a_TaS[ix(5u64)] = v_Tahfa5;
+              a_TaS[ix(6u64)] = v_Tahfa6;
+              a_TaS[ix(7u64)] = v_Tahfa7;
+              a_TaS[ix(8u64)] = v_Tahfa8;
+              a_TaS[ix(9u64)] = v_Tahfa9;
+              a_TaS[ix(10u64)] = v_Tahfa10;
+              a_TaS[ix(11u64)] = v_Tahfa11;
+              a_TaS[ix(12u64)] = v_Tahfa12;
+              a_TaS[ix(13u64)] = v_Tahfa13;
+              a_TaS[ix(14u64)] = v_Tahfa14;
+              a_TaS[ix(15u64)] = v_Tahfa15;
+              a_TaS[ix(16u64)] = v_Tahfa16;
+              a_TaS[ix(17u64)] = v_Tahfa17;
+              a_TaS[ix(18u64)] = v_Tahfa18;
+              a_TaS[ix(19u64)] = v_Tahfa19;
+              a_TaS[ix(20u64)] = v_Tahfa20;
+              a_TaS[ix(21u64)] = v_Tahfa21;
+              a_TaS[ix(22u64)] = v_Tahfa22;
+              a_TaS[ix(23u64)] = v_Tahfa23;
+              a_TaS[ix(24u64)] = v_Tahfa24;
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix(v_Tahj)] = vb(vb(v_Tahfa0 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
                 }
               }
               {
                 let lo_7: u64 = 0u64;
-                let hi_7: u64 = 168u64;
+                let hi_7: u64 = 8u64;
                 let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
                 for k_7 in 0..n_7 {
                   v_Tahj = lo_7.wrapping_add(k_7);
-                  v_Tahl = vb(a_TaS[ix((v_Tahj >> (3u64 & 63)))]);
-                  a_TaC[ix(v_Tahj)] = vb(vb(v_Tahl >> (((v_Tahj & 7u64) << (3u64 & 63)) & 63)) & 255u64);
+                  a_TaC[ix((8u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa1 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((16u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa2 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((24u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa3 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((32u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa4 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((40u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa5 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((48u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa6 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((56u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa7 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((64u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa8 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((72u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa9 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((80u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa10 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((88u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa11 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((96u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa12 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((104u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa13 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((112u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa14 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((120u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa15 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((128u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa16 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((136u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa17 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((144u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa18 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((152u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa19 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
+                }
+              }
+              {
+                let lo_7: u64 = 0u64;
+                let hi_7: u64 = 8u64;
+                let n_7: u64 = if hi_7 > lo_7 { hi_7 - lo_7 } else { 0 };
+                for k_7 in 0..n_7 {
+                  v_Tahj = lo_7.wrapping_add(k_7);
+                  a_TaC[ix((160u64.wrapping_add(v_Tahj)))] = vb(vb(v_Tahfa20 >> ((v_Tahj << (3u64 & 63)) & 63)) & 255u64);
                 }
               }
               {
@@ -980,9 +2054,7 @@ pub(crate) fn gen_matrix_1(a_rho: &[u64], a_A: &mut [u64]) {
   }
   wipe(&mut a_TaC);
   wipe(&mut a_TaS);
-  wipe(&mut a_TahfC);
   wipe(&mut a_TaW);
-  wipe(&mut a_TahfB);
   wipe(&mut a_TaB);
   wipe(&mut a_TahfK);
 }

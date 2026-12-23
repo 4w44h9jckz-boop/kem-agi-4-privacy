@@ -152,9 +152,10 @@ What the modes do not cover:
   stops it on M4; the note also says DIT stops it on M3 and not on M1. The sender chooses the
   message, and when a ciphertext is changed, whether those bytes come out intact depends on the
   private key, which is what GoFetch's attack on Kyber uses. This crate holds the message one byte
-  per word, but G (SHA3-512) absorbs it into the Keccak state in memory as 64-bit lanes, eight
-  bytes of the message to a lane, so we take the finding to apply here too. It has not been
-  tested on this crate, and no Apple hardware was used for this work.
+  per word, but G (SHA3-512) absorbs it into the Keccak state as 64-bit lanes, eight bytes of
+  the message to a lane, which rustc keeps in registers or spills to the stack, so we take the
+  finding to apply here too. It has not been tested on this crate, and no Apple hardware was used
+  for this work.
 - Speculation, such as a load that passes an earlier store, which notes 000003 and 000004 leave
   to the application (SSBD on Linux).
 - Power and frequency. The modes do not hide power consumption, which frequency scaling can turn
@@ -563,7 +564,7 @@ x86-64):
   - 226 are loads from an address that depends on a secret, at the last step of `decaps` and
     `decaps_prepared` for all four KEMs (8 statements). That step keeps the shared secret or puts
     the implicit-rejection key in its place, with a select written with masks
-    (`a_ss[i] = x ^ (m & (y ^ x))`, `src/gen/mlkem768.rs:6934`). rustc picks one of the two
+    (`a_ss[i] = x ^ (m & (y ^ x))`, `src/gen/mlkem768.rs:12556`). rustc picks one of the two
     arrays with a `cmove` on the comparison's result and then loads from the array it picked.
     Which array that is depends on whether the ciphertext re-encrypts, and implicit rejection is
     there to keep that from whoever sent the ciphertext.
@@ -742,10 +743,20 @@ cheapest change to the most expensive:
    code in both binaries, gives 0.99 to 1.01 (`bench/results/2026-12-22-kem-ct-printer-ab.json`).
    The temporaries now take stack space, which a caller's thread must have; the frame sizes are
    not in a record.
-3. Keccak on 25 scalar variables instead of an array, as X25519 keeps its limbs. This
-   targets SHAKE128 and G, H and J. Most families share `KemImpl/Keccak.lean`, so this means
-   a new program, new constant-time theorems for every program that uses it, new proofs that
-   it computes Keccak-f and the sponge (`KemImpl/Correct/`), and `check-keccak`'s vectors again.
+3. Keccak on 25 scalar variables instead of an array, as X25519 keeps its limbs. Done in
+   PLAN 16.6 for ML-KEM and X-Wing (`KemImpl/MLKEM/Hash.lean`), the programs printed here. G, H,
+   J and PRF keep the state in the lane variables from the first input block to the last output
+   block, and XOR input bytes into the lanes and read output bytes from them directly.
+   SampleNTT's XOF keeps the state in an array between blocks, since the candidate loop, the
+   compaction and the rare branch run between two blocks: each block loads the 25 lanes,
+   permutes them and stores them back. The round constants are read from a table that each
+   hash call, and each matrix `Â`, writes once. The permutation is the same 24 rounds on lane
+   variables (`KemImpl.Keccak.round`) for both, so four states in four arrays can still be
+   permuted together (`notes/vector-instructions.md`, stage 1). Each hash call prints its own
+   copy of the round, so `src/gen/` is longer than before. The proofs that the programs
+   compute Keccak-f and the sponge are `KemImpl/Correct/SpongeLanes.lean`, `Sponge.lean` and
+   `Xof.lean`, and `check-keccak` runs the new programs on its vectors. The other families
+   still use `KemImpl/Keccak.lean`, with the state in an array. Not yet in a record.
 4. A cheaper compaction. It is what the recipient-key property costs, so a replacement
    must keep the work and the memory accesses independent of `ρ`. Fewer squeezed blocks would
    shorten every round but make the rare branch, which publishes one bit, more likely. Packing

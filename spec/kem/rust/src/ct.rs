@@ -54,6 +54,7 @@ pub(crate) fn ct_div(a: u64, b: u64) -> u64 {
     }
 }
 
+#[allow(dead_code)]
 /// Remainder as Lean's `UInt64` defines it (`a % 0 = a`).
 #[inline(always)]
 pub(crate) fn ct_mod(a: u64, b: u64) -> u64 {

@@ -22,9 +22,8 @@ def capsD : List (Arr × Nat) :=
   [("dk", 1632), ("ek", 800), ("ct", 768), ("ss", 32), ("MDS", 512), ("MDU", 512), ("MDW", 256),
    ("MDX", 256), ("MEA", 1024), ("MEE", 768), ("MEM", 256), ("MET", 512), ("MEU", 512),
    ("MEW", 256), ("MEY", 512), ("MEaB", 34), ("MEaC", 168), ("MEaS", 25), ("MEaW", 560),
-   ("MEahfB", 25), ("MEahfC", 5), ("MEahfK", 24), ("MEqO", 128), ("MEqP", 33), ("MErO", 192),
-   ("MErP", 33), ("MG", 128), ("MHS", 25), ("MHfRC", 24), ("MZ", 128), ("Mc2", 768), ("Mgi", 64),
-   ("Mgo", 64), ("Mji", 800), ("Mkb", 32)]
+   ("MEahfK", 24), ("MEqO", 128), ("MEqP", 33), ("MErO", 192), ("MErP", 33), ("MG", 128),
+   ("MHS", 24), ("MZ", 128), ("Mc2", 768), ("Mgi", 64), ("Mgo", 64), ("Mji", 800), ("Mkb", 32)]
 
 /-- The analysis passes on decapsulation with `capsD`. -/
 theorem decaps_storesFit :

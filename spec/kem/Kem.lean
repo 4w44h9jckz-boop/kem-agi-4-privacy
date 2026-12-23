@@ -48,6 +48,7 @@ import KemImpl.Correct.PreparedScan
 import KemImpl.Correct.Refine
 import KemImpl.Correct.Sponge
 import KemImpl.Correct.SpongeBytes
+import KemImpl.Correct.SpongeLanes
 import KemImpl.Correct.SpongeSpec
 import KemImpl.Correct.Views
 import KemImpl.Correct.X25519Base

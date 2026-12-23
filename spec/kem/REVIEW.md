@@ -304,13 +304,13 @@ Printed by `check-mulvar --review`, one parameter set per family. "Public inputs
 | SHAKE256 (100 to 200 bytes) | none | none | none |
 | SHA-512 (200 bytes) | none | none | none |
 | ML-KEM-768 keygen | none | none | `MKaf`, `MKan`, `MKad1`, `MKad2` |
-| ML-KEM-768 encaps | `ek` | `MEA`, `MEaB`, `MEaC`, `MEaS`, `MEaW`, `MEahfC`, `MEahfB`, `MEahfK` | `MEaf`, `MEan`, `MEad1`, `MEad2` |
-| ML-KEM-768 decaps | `ek`, `ct` | `MEA`, `MEaB`, `MEaC`, `MEaS`, `MEaW`, `MEahfC`, `MEahfB`, `MEahfK` | `MEaf`, `MEan`, `MEad1`, `MEad2` |
+| ML-KEM-768 encaps | `ek` | `MEA`, `MEaB`, `MEaC`, `MEaS`, `MEaW`, `MEahfK` | `MEaf`, `MEan`, `MEad1`, `MEad2` |
+| ML-KEM-768 decaps | `ek`, `ct` | `MEA`, `MEaB`, `MEaC`, `MEaS`, `MEaW`, `MEahfK` | `MEaf`, `MEan`, `MEad1`, `MEad2` |
 | ML-KEM-768 ek check | `ek` | none | none |
 | ML-KEM-768 dk check | none | none | none |
 | X25519 | none | none | none |
 | X-Wing keygen | none | none | `MkKaf`, `MkKan`, `MkKad1`, `MkKad2` |
-| X-Wing encaps | `pk` | `WpkX`, `MeEA`, `MeEaB`, `MeEaC`, `MeEaS`, `MeEaW`, `MeEahfC`, `MeEahfB`, `MeEahfK` | `MeEaf`, `MeEan`, `MeEad1`, `MeEad2` |
+| X-Wing encaps | `pk` | `WpkX`, `MeEA`, `MeEaB`, `MeEaC`, `MeEaS`, `MeEaW`, `MeEahfK` | `MeEaf`, `MeEan`, `MeEad1`, `MeEad2` |
 | X-Wing decaps | `ct` | `WctM`, `WctX` | `MkKaf`, `MkKan`, `MkKad1`, `MkKad2`, `MdEaf`, `MdEan`, `MdEad1`, `MdEad2` |
 | NTRU-HPS-2048-509 keygen | none | none | none |
 | NTRU-HPS-2048-509 encaps | `pk` | none | none |

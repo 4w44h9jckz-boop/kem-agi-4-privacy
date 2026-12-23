@@ -20,7 +20,7 @@ open CT KemSpec.MLKEM
 /-- The capacities `emit-wasm` gives the arrays of preparation, in words. -/
 def capsP : List (Arr × Nat) :=
   [("ek", 1184), ("MEA", 2304), ("MEaB", 34), ("MEaC", 168), ("MEaS", 25), ("MEaW", 560),
-   ("MEahfB", 25), ("MEahfC", 5), ("MEahfK", 24)]
+   ("MEahfK", 24)]
 
 /-- The analysis passes on preparation with `capsP`. -/
 theorem prepare_storesFit :

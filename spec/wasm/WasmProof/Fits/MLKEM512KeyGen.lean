@@ -19,10 +19,9 @@ open CT KemSpec.MLKEM
 
 /-- The capacities `emit-wasm` gives the arrays of key generation, in words. -/
 def capsK : List (Arr × Nat) :=
-  [("d", 32), ("z", 32), ("ek", 800), ("dk", 1632), ("MG", 128), ("MHS", 25), ("MHfRC", 24),
-   ("MKA", 1024), ("MKT", 512), ("MKV", 1024), ("MKaB", 34), ("MKaC", 168), ("MKaS", 25),
-   ("MKaW", 560), ("MKahfB", 25), ("MKahfC", 5), ("MKahfK", 24), ("MKrO", 192), ("MKrP", 33),
-   ("MZ", 128), ("Mgi", 33), ("Mgo", 64)]
+  [("d", 32), ("z", 32), ("ek", 800), ("dk", 1632), ("MG", 128), ("MHS", 24), ("MKA", 1024),
+   ("MKT", 512), ("MKV", 1024), ("MKaB", 34), ("MKaC", 168), ("MKaS", 25), ("MKaW", 560),
+   ("MKahfK", 24), ("MKrO", 192), ("MKrP", 33), ("MZ", 128), ("Mgi", 33), ("Mgo", 64)]
 
 /-- The analysis passes on key generation with `capsK`. -/
 theorem keyGen_storesFit :

@@ -23,8 +23,8 @@ def capsDP : List (Arr × Nat) :=
   [("dk", 2400), ("ek", 1184), ("MEA", 2304), ("ct", 1088), ("ss", 32), ("MDS", 768), ("MDU", 768),
    ("MDW", 256), ("MDX", 256), ("MEE", 1024), ("MEM", 256), ("MET", 768), ("MEU", 768),
    ("MEW", 256), ("MEY", 768), ("MEqO", 128), ("MEqP", 33), ("MErO", 128), ("MErP", 33),
-   ("MG", 128), ("MHS", 25), ("MHfRC", 24), ("MZ", 128), ("Mc2", 1088), ("Mgi", 64), ("Mgo", 64),
-   ("Mji", 1120), ("Mkb", 32)]
+   ("MG", 128), ("MHS", 24), ("MZ", 128), ("Mc2", 1088), ("Mgi", 64), ("Mgo", 64), ("Mji", 1120),
+   ("Mkb", 32)]
 
 /-- The analysis passes on decapsulation with a prepared key with `capsDP`. -/
 theorem decapsPrepared_storesFit :
