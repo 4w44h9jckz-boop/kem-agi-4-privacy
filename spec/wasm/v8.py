@@ -28,9 +28,17 @@ spec/x86/stub.s's). The checks:
   NAME.init.bin, with NAME.expect.bin's variables and arrays (the interpreter's final state;
   hidden slots are not compared), with the block at address 0 and again at address 65,544,
   past the first page, so the code addresses the block from `base` only;
-- the store past a capacity in test_trap traps at `unreachable` (`RuntimeError: unreachable`).
+- the store past a capacity in test_trap traps at `unreachable` (`RuntimeError: unreachable`);
+- every decapsulation vector of ML-KEM and X-Wing gives its shared secret through the prepared key
+  (PLAN 16.5): NAME_prepare runs on the key (the encapsulation key inside dk for ML-KEM, the seed
+  for X-Wing), and NAME_decaps_prepared runs on a block that holds the vector's other inputs and,
+  in each array the preparation leaves (`preparedArrs`: `MEA` for ML-KEM, `WekM`, `WdkM`, `WskX`,
+  `WpkXs` and `MdEA` for X-Wing), the words of the preparation's block after its run over the
+  array's whole capacity, which is the same in the two layouts; this is the block the theorems
+  `decapsPair_wasm_total` of WasmProof/Prepared.lean take.
 
-For timing, it runs each vector program on its first vector, five times, each time in a new
+For timing, it runs each vector program (the prepared pairs too) on its first vector, five times,
+each time in a new
 Node process that first runs `--warmup` iterations (default 10, so that V8 has tiered the
 function up) and then N timed iterations (`--iters`, default 100), and takes the median time per
 call of the five.
@@ -208,6 +216,60 @@ for prog in programs:
     check(f"{prog}: every vector gives the expected outputs in V8",
           not bad, f"{good} of {len(mine)}" + (f"; failed: {bad[:5]}" if bad else ""))
 
+# ---- the prepared key (PLAN 16.5) ---------------------------------------------------------------
+
+PREPARED = [("mlkem1024", ["MEA"]), ("mlkem768", ["MEA"]), ("mlkem512", ["MEA"]),
+            ("xwing", ["WekM", "WdkM", "WskX", "WpkXs", "MdEA"])]
+
+
+def cap(lay, name):
+    return next(a["cap"] for a in lay["arrays"] if a["name"] == name)
+
+
+def words(lay, blk, name):
+    """All the words of array NAME in BLK, over its whole capacity."""
+    a = next(a for a in lay["arrays"] if a["name"] == name)
+    return list(struct.unpack_from(f"<{a['cap']}Q", blk, a["offset"]))
+
+
+prepared_init, prepared_programs = {}, []
+for fam, keep in PREPARED:
+    prep, dec = f"{fam}_prepare", f"{fam}_decaps_prepared"
+    mine = [c for c in cases if c[0] == f"{fam}_decaps"]
+    if not ((EMIT / f"{prep}.wasm").exists() and (EMIT / f"{dec}.wasm").exists()):
+        check(f"{prep}.wasm and {dec}.wasm were emitted", False)
+        continue
+    lp, ld = layout(prep), layout(dec)
+    if any(cap(lp, a) != cap(ld, a) for a in keep):
+        check(f"{fam}: each prepared array has the same capacity in both layouts", False,
+              {a: [cap(lp, a), cap(ld, a)] for a in keep})
+        continue
+    key = "sk" if fam == "xwing" else "ek"
+    pin = [block(lp, {key: list(c[1][key])}) for c in mine]
+    outs, err = run(prep, [(1, b) for b in pin])
+    results[prep] = {"pass": 0 if err else len(mine), "fail": [err] if err else []}
+    check(f"{prep}: returns in V8 on every decapsulation vector's key", err is None,
+          err or f"{len(mine)} of {len(mine)}")
+    if err:
+        continue
+    din = []
+    for k, c in enumerate(mine):
+        ins = {n: list(b) for n, b in c[1].items() if n != "sk"}
+        ins.update({a: words(lp, outs[k][0], a) for a in keep})
+        din.append(block(ld, ins))
+    outs, err = run(dec, [(1, b) for b in din])
+    good, bad = 0, []
+    for k, (_, _, want, label) in enumerate(mine):
+        if err is None and read(ld, outs[k][0], "ss", 32) == want["ss"]:
+            good += 1
+        else:
+            bad.append(label + (f": {err}" if err else ""))
+    results[dec] = {"pass": good, "fail": bad}
+    check(f"{dec}: every decapsulation vector gives its shared secret in V8 from {prep}'s arrays",
+          not bad, f"{good} of {len(mine)}" + (f"; failed: {bad[:5]}" if bad else ""))
+    prepared_init[prep], prepared_init[dec] = pin[0], din[0]
+    prepared_programs += [prep, dec]
+
 # ---- every emitted program against the interpreter --------------------------------------------
 
 def against_interpreter(name, base):
@@ -249,10 +311,12 @@ else:
 
 load = os.getloadavg()
 timing = {}
-for prog in programs:
-    lay = layout(prog)
-    ins = next(c[1] for c in cases if c[0] == prog)
-    init = block(lay, {n: list(b) for n, b in ins.items()})
+for prog in programs + prepared_programs:
+    if prog in prepared_init:
+        init = prepared_init[prog]
+    else:
+        ins = next(c[1] for c in cases if c[0] == prog)
+        init = block(layout(prog), {n: list(b) for n, b in ins.items()})
     per = []
     for _ in range(REPS):
         outs, err = run(prog, [(WARMUP, init), (ITERS, init)] if WARMUP > 0 else [(ITERS, init)])
@@ -260,7 +324,7 @@ for prog in programs:
             sys.exit(f"{prog}: {err}")
         per.append(outs[-1][1] / ITERS / 1000)
     timing[prog] = round(statistics.median(per), 1)
-    print(f"{prog:<24} {timing[prog]:>10.1f} us per call", flush=True)
+    print(f"{prog:<26} {timing[prog]:>10.1f} us per call", flush=True)
 
 ok = all(c["pass"] for c in checks)
 if DRY:
@@ -281,7 +345,8 @@ os.chdir(ROOT)
 path = write_snapshot("wasm-locals-v8" if LOCALS else "wasm-v8", {
     "what": ("the WebAssembly spec/wasm's second emitter (compileL, emit-wasm --locals, PLAN 14.8) emits"
              if LOCALS else "the WebAssembly spec/wasm emits") +
-            " for ML-KEM-1024, ML-KEM-768, ML-KEM-512 and X-Wing, run in "
+            " for ML-KEM-1024, ML-KEM-768, ML-KEM-512 and X-Wing, with the prepared key "
+            "(NAME_prepare, then NAME_decaps_prepared, PLAN 16.5), run in "
             "Node's V8 on liboqs 0.16.0's, NIST ACVP's and X-Wing draft-06's vectors, every "
             "emitted program against the interpreter's final state, and time per call",
     "emitter": "compileL" if LOCALS else "compile",
@@ -291,7 +356,7 @@ path = write_snapshot("wasm-locals-v8" if LOCALS else "wasm-v8", {
     "run_mjs_sha3_256": sha3(RUN),
     "versions": {"node": node_version},
     "machine": {"cpu": cpu, "nproc": os.cpu_count(), "load_before_timing": load},
-    "vectors_per_program": {p: results[p]["pass"] + len(results[p]["fail"]) for p in programs},
+    "vectors_per_program": {p: results[p]["pass"] + len(results[p]["fail"]) for p in programs + prepared_programs},
     "programs_against_interpreter": others,
     "us_per_call": timing, "iterations": ITERS, "warmup_iterations": WARMUP, "repetitions": REPS,
     "commands": commands[:50] + ([{"command": f"... {len(commands) - 50} more"}] if len(commands) > 50 else []),

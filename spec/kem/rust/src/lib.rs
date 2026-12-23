@@ -31,6 +31,31 @@
 //! `KemImpl/Correct/PreparedScan.lean`); the Rust is tested against `decaps`. `decaps_prepared`
 //! reads the key's buffers in place, as shared slices. A `PreparedKey` has no encoding; its
 //! buffers are overwritten when it is dropped.
+//!
+//! For an X-Wing receiver that decapsulates the ML-KEM-768 part with other code,
+//! `xwing::PreparedKey::with_mlkem768_dk` lends that code the ML-KEM-768 decapsulation key, and
+//! `xwing::combine_prepared` finishes with X25519 and the combiner. Lean proves the combine
+//! program constant time (`xwing_combine_ct`); that it agrees with `decaps_prepared` is tested.
+//!
+//! A sender who encapsulates to one recipient more than once can call `prepare_ek` once and then
+//! `encaps_prepared_derand`, which does not sample Â from ρ on each call. For X-Wing only the
+//! ML-KEM-768 part is prepared; X25519 runs as in `encaps_derand`. `prepare_ek` runs the
+//! encapsulation-key check once per key. Lean proves that the programs give the ciphertext and
+//! shared secret of the specification (`mlkem_encaps_prepared_refines`,
+//! `xwing_encaps_prepared_refines`), that the prepared encapsulation writes none of the prepared
+//! key's arrays, and so that encapsulating several times in turn with one prepared key gives the
+//! same (`mlkem_encaps_many_prepared_refines`, `xwing_encaps_many_prepared_refines`,
+//! `KemImpl/Correct/EncapsPrepared.lean`). The trace of `prepare_ek` depends on the recipient's
+//! key only through the bit per entry of Â that `encaps_derand` also publishes, and the trace of
+//! `encaps_prepared_derand` does not depend on it (`KemImpl/RecipientKey.lean`). The Rust is
+//! tested against `encaps_derand`. A `PreparedEk` has no encoding; its buffers are overwritten
+//! when it is dropped.
+//!
+//! Each function below that runs a program takes a guard (`ct::Modes`) for the whole call: on
+//! x86-64 MXCSR holds 0x1fbf, the value in Intel's guidance on MXCSR-dependent timing, and on
+//! AArch64 PSTATE.DIT is set where the processor has FEAT_DIT. The caller's values are put back
+//! before the function returns, on every path. Intel's DOITM is the operating system's to set.
+//! `README.md` ("Processor modes") says what the modes cover and what they do not.
 
 mod ct;
 mod gen;
@@ -122,6 +147,7 @@ macro_rules! mlkem {
 
             /// `ML-KEM.KeyGen_internal(d, z)` (Algorithm 16): `(ek, dk)`.
             pub fn keygen_derand(d: &[u8; 32], z: &[u8; 32]) -> ([u8; EK_LEN], [u8; DK_LEN]) {
+                let _modes = ct::Modes::set();
                 let d = Secret::from_bytes(d);
                 let z = Secret::from_bytes(z);
                 let mut ek = vec![0u64; EK_LEN];
@@ -135,6 +161,12 @@ macro_rules! mlkem {
             /// published on purpose (marked so for memcheck), so the check can run on a key
             /// that is not public, such as a stealth-address receiver's.
             pub fn check_encapsulation_key(ek: &[u8]) -> Result<(), Error> {
+                let _modes = ct::Modes::set();
+                ek_ok(ek)
+            }
+
+            /// `check_encapsulation_key` without the guard, for the functions that hold one.
+            pub(crate) fn ek_ok(ek: &[u8]) -> Result<(), Error> {
                 if ek.len() != EK_LEN {
                     return Err(Error::Length);
                 }
@@ -152,6 +184,12 @@ macro_rules! mlkem {
             /// holds the hash of its encapsulation key. The result depends on the secret key;
             /// it is published on purpose, as a key that fails the check is not used.
             pub fn check_decapsulation_key(dk: &[u8]) -> Result<(), Error> {
+                let _modes = ct::Modes::set();
+                dk_ok(dk)
+            }
+
+            /// `check_decapsulation_key` without the guard.
+            fn dk_ok(dk: &[u8]) -> Result<(), Error> {
                 if dk.len() != DK_LEN {
                     return Err(Error::Length);
                 }
@@ -171,7 +209,8 @@ macro_rules! mlkem {
                 ek: &[u8],
                 m: &[u8; 32],
             ) -> Result<([u8; CT_LEN], [u8; SS_LEN]), Error> {
-                check_encapsulation_key(ek)?;
+                let _modes = ct::Modes::set();
+                ek_ok(ek)?;
                 let ekw = words(ek);
                 let m = Secret::from_bytes(m);
                 let mut ct = vec![0u64; CT_LEN];
@@ -184,10 +223,11 @@ macro_rules! mlkem {
             /// ciphertext of the right length that does not decrypt to itself gives the
             /// implicit-rejection key.
             pub fn decaps(dk: &[u8], ct: &[u8]) -> Result<[u8; SS_LEN], Error> {
+                let _modes = ct::Modes::set();
                 if ct.len() != CT_LEN {
                     return Err(Error::Length);
                 }
-                check_decapsulation_key(dk)?;
+                dk_ok(dk)?;
                 let dkw = Secret::from_bytes(dk);
                 // the program reads the encapsulation key held in dk as a separate input
                 let ekw = Secret::from_bytes(&dk[384 * $k..768 * $k + 32]);
@@ -224,7 +264,8 @@ macro_rules! mlkem {
             /// decapsulating party, nor with every execution of ML-KEM.Decaps", while
             /// "Ciphertext checking shall be performed with every execution of ML-KEM.Decaps".
             pub fn prepare(dk: &[u8]) -> Result<PreparedKey, Error> {
-                check_decapsulation_key(dk)?;
+                let _modes = ct::Modes::set();
+                dk_ok(dk)?;
                 let dkw = Secret::from_bytes(dk);
                 let ekw = Secret::from_bytes(&dk[384 * $k..768 * $k + 32]);
                 let mut a = Secret::zeros(256 * $k * $k);
@@ -236,6 +277,7 @@ macro_rules! mlkem {
             /// read from the key. It checks the ciphertext's length on every call; the key was
             /// checked by `prepare`.
             pub fn decaps_prepared(key: &PreparedKey, ct: &[u8]) -> Result<[u8; SS_LEN], Error> {
+                let _modes = ct::Modes::set();
                 if ct.len() != CT_LEN {
                     return Err(Error::Length);
                 }
@@ -245,6 +287,53 @@ macro_rules! mlkem {
                 let mut ss = Secret::zeros(SS_LEN);
                 g::decaps_prepared(&key.dk.0, &key.ek.0, &key.a.0, &ctw, &mut ss.0);
                 Ok(to_bytes(&ss.0))
+            }
+
+            /// An encapsulation key prepared by `prepare_ek` for `encaps_prepared_derand`: the
+            /// key and the matrix Â in NTT form, which `encaps_derand` samples from ρ on every
+            /// call. It has no encoding and is not `Clone`; its buffers are overwritten when it
+            /// is dropped, since they say whom the sender pays.
+            pub struct PreparedEk {
+                ek: Secret,
+                a: Secret,
+            }
+
+            impl PreparedEk {
+                /// For memcheck: mark every byte of the prepared key undefined.
+                #[cfg(feature = "memcheck")]
+                pub fn make_undefined(&self) {
+                    self.ek.make_undefined();
+                    self.a.make_undefined();
+                }
+            }
+
+            /// Checks `ek` as `check_encapsulation_key` does (the length, and FIPS 203's
+            /// modulus check, §7.2), then samples Â from its ρ. The check runs here, once per
+            /// key; `encaps_prepared_derand` skips it. FIPS 203 §7.2 says "checking of the
+            /// encapsulation key need not be performed by the encapsulating party, nor with
+            /// every execution of ML-KEM.Encaps".
+            pub fn prepare_ek(ek: &[u8]) -> Result<PreparedEk, Error> {
+                let _modes = ct::Modes::set();
+                ek_ok(ek)?;
+                let ekw = Secret::from_bytes(ek);
+                let mut a = Secret::zeros(256 * $k * $k);
+                // the sender's preparation is the receiver's (`prepareEkProg_eq`,
+                // KemImpl/MLKEMEncapsPrepared.lean)
+                g::prepare(&ekw.0, &mut a.0);
+                Ok(PreparedEk { ek: ekw, a })
+            }
+
+            /// `encaps_derand` on a prepared key: `(ct, K)`, with Â read from the key. The key
+            /// was checked by `prepare_ek`.
+            pub fn encaps_prepared_derand(key: &PreparedEk, m: &[u8; 32]) -> ([u8; CT_LEN], [u8; SS_LEN]) {
+                let _modes = ct::Modes::set();
+                // the printed function takes the key's arrays as shared slices: its program
+                // writes none of them (`encapsPrepared_keeps`, KemImpl/Correct/EncapsPrepared.lean)
+                let m = Secret::from_bytes(m);
+                let mut ct = vec![0u64; CT_LEN];
+                let mut ss = Secret::zeros(SS_LEN);
+                g::encaps_prepared(&key.ek.0, &key.a.0, &m.0, &mut ct, &mut ss.0);
+                (to_bytes(&ct), to_bytes(&ss.0))
             }
         }
     };
@@ -256,7 +345,7 @@ macro_rules! xwing {
         /// combiner.
         pub mod xwing {
             use super::mlkem768;
-            use crate::{$root::xwing as g, to_bytes, words, Error, Secret};
+            use crate::{ct, $root::xwing as g, to_bytes, words, Error, Secret};
 
             /// Length of a decapsulation key: the 32-byte seed.
             pub const SK_LEN: usize = 32;
@@ -269,6 +358,7 @@ macro_rules! xwing {
 
             /// The encapsulation key of the decapsulation key `sk` (`GenerateKeyPairDerand`).
             pub fn public_key(sk: &[u8; SK_LEN]) -> [u8; PK_LEN] {
+                let _modes = ct::Modes::set();
                 let skw = Secret::from_bytes(sk);
                 let mut pk = vec![0u64; PK_LEN];
                 g::keygen(&skw.0, &mut pk);
@@ -278,10 +368,16 @@ macro_rules! xwing {
             /// FIPS 203's modulus check on the ML-KEM-768 part, and the length. Draft-06 §4 requires
             /// the check in ML-KEM-768's encapsulation; it states nothing about the X25519 part.
             pub fn check_encapsulation_key(pk: &[u8]) -> Result<(), Error> {
+                let _modes = ct::Modes::set();
+                pk_ok(pk)
+            }
+
+            /// `check_encapsulation_key` without the guard.
+            fn pk_ok(pk: &[u8]) -> Result<(), Error> {
                 if pk.len() != PK_LEN {
                     return Err(Error::Length);
                 }
-                mlkem768::check_encapsulation_key(&pk[..mlkem768::EK_LEN])
+                mlkem768::ek_ok(&pk[..mlkem768::EK_LEN])
             }
 
             /// `EncapsulateDerand(pk, eseed)` after `check_encapsulation_key`: `(ct, ss)`. `eseed` is
@@ -290,7 +386,8 @@ macro_rules! xwing {
                 pk: &[u8],
                 eseed: &[u8; 64],
             ) -> Result<([u8; CT_LEN], [u8; SS_LEN]), Error> {
-                check_encapsulation_key(pk)?;
+                let _modes = ct::Modes::set();
+                pk_ok(pk)?;
                 let pkw = words(pk);
                 let e = Secret::from_bytes(eseed);
                 let mut ct = vec![0u64; CT_LEN];
@@ -302,6 +399,7 @@ macro_rules! xwing {
             /// `Decapsulate(sk, ct)`. It re-derives the encapsulation key from the seed, so it needs
             /// no key check.
             pub fn decaps(sk: &[u8; SK_LEN], ct: &[u8]) -> Result<[u8; SS_LEN], Error> {
+                let _modes = ct::Modes::set();
                 if ct.len() != CT_LEN {
                     return Err(Error::Length);
                 }
@@ -333,10 +431,30 @@ macro_rules! xwing {
                         s.make_undefined();
                     }
                 }
+
+                /// Calls `f` with the ML-KEM-768 decapsulation key the prepared key holds, in
+                /// FIPS 203's encoding, for a caller that decapsulates the ML-KEM-768 part of
+                /// the ciphertexts with other code and finishes with `combine_prepared`. The
+                /// bytes are in a buffer that is overwritten when `f` returns; a copy `f` makes
+                /// is the caller's to overwrite. The copy into the buffer runs under the crate's
+                /// processor modes, and `f` under the caller's.
+                pub fn with_mlkem768_dk<R>(&self, f: impl FnOnce(&[u8; mlkem768::DK_LEN]) -> R) -> R {
+                    let mut dk = [0u8; mlkem768::DK_LEN];
+                    {
+                        let _modes = ct::Modes::set();
+                        for (o, &w) in dk.iter_mut().zip(&self.dk_m.0) {
+                            *o = w as u8;
+                        }
+                    }
+                    let r = f(&dk);
+                    ct::wipe_bytes(&mut dk);
+                    r
+                }
             }
 
             /// Expands the seed `sk` as `decaps` does, and samples ML-KEM-768's Â.
             pub fn prepare(sk: &[u8; SK_LEN]) -> PreparedKey {
+                let _modes = ct::Modes::set();
                 let skw = Secret::from_bytes(sk);
                 let mut k = PreparedKey {
                     ek_m: Secret::zeros(mlkem768::EK_LEN),
@@ -351,6 +469,7 @@ macro_rules! xwing {
 
             /// `decaps` on a prepared key: the same shared secret for every ciphertext.
             pub fn decaps_prepared(key: &PreparedKey, ct: &[u8]) -> Result<[u8; SS_LEN], Error> {
+                let _modes = ct::Modes::set();
                 if ct.len() != CT_LEN {
                     return Err(Error::Length);
                 }
@@ -362,6 +481,71 @@ macro_rules! xwing {
                 g::decaps_prepared(&key.ek_m.0, &key.dk_m.0, &key.sk_x.0, &key.pk_x.0, &key.a.0, &ctw, &mut ss.0);
                 Ok(to_bytes(&ss.0))
             }
+
+            /// `decaps_prepared` for a caller that decapsulates the ML-KEM-768 part of `ct`, its
+            /// first 1,088 bytes, with other code: `ss_m` is that part's ML-KEM-768 shared secret
+            /// under the key's ML-KEM-768 decapsulation key (`PreparedKey::with_mlkem768_dk`), and
+            /// this function computes the rest, X25519 of the key's X25519 secret and the
+            /// ciphertext's X25519 part, then the combiner. With that `ss_m` it returns what
+            /// `decaps_prepared` returns. Lean proves the program (`KemImpl.XWing.combineProg`)
+            /// constant time with `ss_m` and the key secret; that it returns `decaps_prepared`'s
+            /// secret is tested, not proved.
+            pub fn combine_prepared(key: &PreparedKey, ct: &[u8], ss_m: &[u8; SS_LEN]) -> Result<[u8; SS_LEN], Error> {
+                let _modes = ct::Modes::set();
+                if ct.len() != CT_LEN {
+                    return Err(Error::Length);
+                }
+                let ctw = words(ct);
+                let ssm = Secret::from_bytes(ss_m);
+                let mut ss = Secret::zeros(SS_LEN);
+                g::combine(&key.sk_x.0, &key.pk_x.0, &ssm.0, &ctw, &mut ss.0);
+                Ok(to_bytes(&ss.0))
+            }
+
+            /// An encapsulation key prepared by `prepare_ek` for `encaps_prepared_derand`: the
+            /// key and ML-KEM-768's matrix Â in NTT form, which `encaps_derand` samples from ρ on
+            /// every call. It has no encoding and is not `Clone`; its buffers are overwritten
+            /// when it is dropped, since they say whom the sender pays.
+            pub struct PreparedEk {
+                pk: Secret,
+                a: Secret,
+            }
+
+            impl PreparedEk {
+                /// For memcheck: mark every byte of the prepared key undefined.
+                #[cfg(feature = "memcheck")]
+                pub fn make_undefined(&self) {
+                    self.pk.make_undefined();
+                    self.a.make_undefined();
+                }
+            }
+
+            /// Checks `pk` as `check_encapsulation_key` does, then samples ML-KEM-768's Â from
+            /// the ρ of its ML-KEM-768 part. The check runs here, once per key;
+            /// `encaps_prepared_derand` skips it, as FIPS 203 §7.2 allows (see
+            /// `mlkem768::prepare_ek`).
+            pub fn prepare_ek(pk: &[u8]) -> Result<PreparedEk, Error> {
+                let _modes = ct::Modes::set();
+                pk_ok(pk)?;
+                let pkw = Secret::from_bytes(pk);
+                let mut a = Secret::zeros(256 * 9);
+                g::prepare_ek(&pkw.0, &mut a.0);
+                Ok(PreparedEk { pk: pkw, a })
+            }
+
+            /// `encaps_derand` on a prepared key: `(ct, ss)`, with ML-KEM-768's Â read from the
+            /// key. X25519 runs as in `encaps_derand`. The key was checked by `prepare_ek`.
+            pub fn encaps_prepared_derand(key: &PreparedEk, eseed: &[u8; 64]) -> ([u8; CT_LEN], [u8; SS_LEN]) {
+                let _modes = ct::Modes::set();
+                // the printed function takes the key's arrays as shared slices: its program
+                // writes none of them (`xwing_encaps_prepared_keeps`,
+                // KemImpl/Correct/EncapsPrepared.lean)
+                let e = Secret::from_bytes(eseed);
+                let mut ct = vec![0u64; CT_LEN];
+                let mut ss = Secret::zeros(SS_LEN);
+                g::encaps_prepared(&key.pk.0, &key.a.0, &e.0, &mut ct, &mut ss.0);
+                (to_bytes(&ct), to_bytes(&ss.0))
+            }
         }
     };
 }
@@ -371,14 +555,11 @@ mlkem!(mlkem768, gen, "ML-KEM-768 (FIPS 203, k = 3).", 3, 10, 4);
 mlkem!(mlkem1024, gen, "ML-KEM-1024 (FIPS 203, k = 4).", 4, 11, 5);
 xwing!(gen);
 
-/// The same API on the same programs compiled without value barriers (feature `plain`), to
-/// measure what the barriers cost and to see what the compiler does without them. Not for keys:
-/// without the barriers the compiler may turn a mask into a branch or a secret-dependent load,
-/// as clang does in the plain C printing (`spec/kem/README.md`, "C and memcheck").
-/// `rust/record.py` lists what memcheck reports on it.
 /// The six printed programs that `emit-c` also prints as C (ML-KEM-768 and X-Wing), called on
 /// words with no input checks, for `ctc/time.py` (PLAN 16.8), which times them beside the C.
 /// Not an API: `plain` picks the build without value barriers, which needs the feature `plain`.
+/// The functions it returns take no `ct::Modes` guard, as the C they are timed beside sets no
+/// mode.
 #[cfg(feature = "printed")]
 #[doc(hidden)]
 pub fn printed(plain: bool, prog: &str) -> Option<fn(&mut [Vec<u64>])> {
@@ -406,6 +587,12 @@ pub fn printed(plain: bool, prog: &str) -> Option<fn(&mut [Vec<u64>])> {
     table!(gen)
 }
 
+/// The same API on the same programs compiled without value barriers (feature `plain`), to
+/// measure what the barriers cost and to see what the compiler does without them. Not for keys:
+/// without the barriers the compiler may turn a mask into a branch or a secret-dependent load,
+/// as clang does in the plain C printing (`spec/kem/README.md`, "C and memcheck").
+/// `rust/record.py` lists what memcheck reports on it. Its functions take the same
+/// `ct::Modes` guard as the default build's, so that the two differ only in the barriers.
 #[cfg(feature = "plain")]
 pub mod plain {
     mlkem!(mlkem512, plain_gen, "ML-KEM-512 without value barriers.", 2, 10, 4);

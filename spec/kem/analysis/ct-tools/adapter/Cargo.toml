@@ -1,0 +1,24 @@
+[package]
+name = "kem-ct-adapter"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "kem-ct's operations as a ct.h adapter for the leak tests of crypto-notes' tools/ct (../ct.sh)"
+publish = false
+
+[lib]
+path = "adapter.rs"
+crate-type = ["staticlib"]
+
+[features]
+# kem_ct::plain, the programs without value barriers: ct_open("plain").
+plain = ["kem-ct/plain"]
+
+[dependencies]
+kem-ct = { path = "../../../rust" }
+
+# The crate's own release profile, so that kem-ct compiles as it does there.
+[profile.release]
+debug = 1
+
+[workspace]

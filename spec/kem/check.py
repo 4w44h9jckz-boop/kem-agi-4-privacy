@@ -120,10 +120,12 @@ theorems = [json.loads(l) for l in inv.stdout.splitlines()]
 pinned = {n for _, items in MODEL for _, n in items}
 ct = [t for t in theorems if t["kind"] in ("constant_time", "relaxed") and t["theorem"] not in pinned]
 recip = [t for t in theorems if t["module"] == "KemImpl.RecipientKey"
-         and re.search(r"(_encaps_trace|_ekcheck_trace|^.*\.trace_of_\w+)$", t["theorem"])]
+         and re.search(r"(_encaps_trace|_ekcheck_trace|_prepare_ek_trace|_encaps_prepared_trace"
+                       r"|^.*\.trace_of_\w+)$", t["theorem"])]
 # What a correct ML-KEM, X-Wing or FrodoKEM implementation computes, how a program is read as one,
-# the three refinement theorems, the two for decapsulation on a prepared key, and the two for
-# decapsulating many ciphertexts in turn with one prepared key.
+# the three refinement theorems, the two for decapsulation on a prepared key, the two for
+# decapsulating many ciphertexts in turn with one prepared key, and the same four for encapsulation
+# on a prepared recipient's key.
 CORRECT = [
     ("print", "KemSpec.DetKEM"), ("print", "KemSpec.KemSizes"), ("print", "KemSpec.Domain"),
     ("print", "KemSpec.RefinesOn"),
@@ -152,6 +154,19 @@ CORRECT = [
     ("print", "KemImpl.Correct.xwingPrepare"),
     ("check", "KemImpl.Correct.mlkem_scan_prepared_refines"),
     ("check", "KemImpl.Correct.xwing_scan_prepared_refines"),
+    ("print", "KemImpl.Correct.progMLKEMEncPrepared"), ("print", "KemImpl.Correct.progXWingEncPrepared"),
+    ("check", "KemImpl.Correct.mlkem_encaps_prepared_refines"),
+    ("check", "KemImpl.Correct.xwing_encaps_prepared_refines"),
+    ("print", "KemImpl.MLKEM.ekKeyArrs"), ("print", "KemImpl.XWing.preparedEkArrs"),
+    ("print", "KemImpl.XWing.ekKeyArrs"),
+    ("check", "KemImpl.MLKEM.mlkem512_encaps_prepared_keeps"),
+    ("check", "KemImpl.MLKEM.mlkem768_encaps_prepared_keeps"),
+    ("check", "KemImpl.MLKEM.mlkem1024_encaps_prepared_keeps"),
+    ("check", "KemImpl.XWing.xwing_encaps_prepared_keeps"),
+    ("eqn", "KemImpl.Correct.encapsManyPrepared"), ("print", "KemImpl.Correct.mlkemPrepareEk"),
+    ("print", "KemImpl.Correct.xwingPrepareEk"),
+    ("check", "KemImpl.Correct.mlkem_encaps_many_prepared_refines"),
+    ("check", "KemImpl.Correct.xwing_encaps_many_prepared_refines"),
 ]
 # FIPS 203's input checks, how a caller runs the check programs, and the three theorems.
 CHECKS = [
@@ -166,7 +181,8 @@ sections = MODEL + [
     ("The input check programs compute FIPS 203's checks (`KemImpl/Correct/MLKEMChecks.lean`)", CHECKS),
     ("Each program is constant time (one theorem per program and parameter set)",
      [("check", t["theorem"]) for t in sorted(ct, key=lambda t: (t["module"], t["theorem"]))]),
-    ("Encapsulation's trace, and the key check's, do not depend on the recipient's key (`KemImpl/RecipientKey.lean`)",
+    ("Encapsulation's trace, the key check's, and those of the sender's preparation and prepared "
+     "encapsulation do not depend on the recipient's key (`KemImpl/RecipientKey.lean`)",
      [("check", t["theorem"]) for t in sorted(recip, key=lambda t: t["theorem"])]),
 ]
 

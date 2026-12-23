@@ -55,6 +55,15 @@ import WasmProof.Fits.BIKEL1KeyGen
 import WasmProof.Fits.BIKEL1Encaps
 import WasmProof.Fits.BIKEL1Decaps
 import WasmProof.BIKE
+import WasmProof.Fits.MLKEM512Prepare
+import WasmProof.Fits.MLKEM512DecapsPrepared
+import WasmProof.Fits.MLKEM768Prepare
+import WasmProof.Fits.MLKEM768DecapsPrepared
+import WasmProof.Fits.MLKEM1024Prepare
+import WasmProof.Fits.MLKEM1024DecapsPrepared
+import WasmProof.Fits.XWingPrepare
+import WasmProof.Fits.XWingDecapsPrepared
+import WasmProof.Prepared
 import WasmProof.L.Frame
 import WasmProof.L.Defs
 import WasmProof.L.Sim
@@ -67,6 +76,7 @@ import WasmProof.L.Kem
 import WasmProof.L.MLKEM
 import WasmProof.L.XWing
 import WasmProof.L.Frodo
+import WasmProof.L.Prepared
 
 /-!
 # The Wasm emitter proved (PLAN 14.3)
@@ -88,6 +98,11 @@ import WasmProof.L.Frodo
   decapsulation, which return on every input and give FIPS 203's outputs when the matrix is
   sampled within the programs' bound.
 - `XWing.lean`: X-Wing's key generation, encapsulation and decapsulation, the same.
+- `Prepared.lean`: the receiver's two programs of PLAN 16.1 for ML-KEM and X-Wing, the
+  preparation of a key and decapsulation with the prepared key (PLAN 16.5). Both return on every
+  input, the two run one after the other give FIPS 203's or draft-06's shared secret when the
+  matrix is sampled within the programs' bound, and both are constant time for the prepared
+  policies.
 - `Frodo.lean`: FrodoKEM-640-SHAKE's key generation, encapsulation and decapsulation, which
   return on every input and give the specification's outputs on every input of the right sizes.
 - `X25519.lean`, `NTRU.lean`, `NTRUPrime.lean`, `Kopis.lean`, `CSIDH.lean`, `HQC.lean`,
@@ -97,6 +112,7 @@ import WasmProof.L.Frodo
 - `L/`: the same theorems for the second emitter, `WasmEmit.compileL`, which keeps the
   variables in Wasm locals (PLAN 14.8): `emitL_correct`, `emitL_trace`, `emitL_ct`
   (`L/Main.lean`), `decode_encodeL` (`L/Roundtrip.lean`), and the KEM theorems for its modules
-  in `L/MLKEM.lean`, `L/XWing.lean` and `L/Frodo.lean` (namespaces `WasmProof.L.MLKEM`,
-  `WasmProof.L.MLKEM1024`, `WasmProof.L.XWing`, `WasmProof.L.Frodo` and the others).
+  in `L/MLKEM.lean`, `L/XWing.lean`, `L/Frodo.lean` and `L/Prepared.lean` (namespaces
+  `WasmProof.L.MLKEM`, `WasmProof.L.MLKEM1024`, `WasmProof.L.XWing`, `WasmProof.L.Frodo` and the
+  others).
 -/

@@ -1,0 +1,8 @@
+# Functions of the Rust standard library, linked into the adapter, that the KEM operations do not
+# call: reading debug information for backtraces, the times of files, and clocks. Each line is a
+# regular expression searched in a function's name (cmov.py --accept). That no conditional move
+# from memory on the KEM paths has a secret condition is checked by steptaint, on the paths it runs.
+^<addr2line::function::Function<
+^<core::cell::once::OnceCell<core::result::Result<addr2line::
+^<std::fs::Metadata>::(accessed|modified)$
+^<std::time::(Instant|SystemTime)\b
