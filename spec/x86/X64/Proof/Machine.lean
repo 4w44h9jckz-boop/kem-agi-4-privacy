@@ -162,14 +162,17 @@ theorem e_div (h : s.ms = none) (r : GPR) {q m : Val}
       t.regs = (s.regs.set .rax q).set .rdx m ∧ t.mem = s.mem := by
   simp [step, h, Cpu.getReg, Cpu.setMdPair, Cpu.mdHi, hd]
 
+/-- What a shift by `n` leaves in a 64-bit register. -/
+def shiftRes : ShiftKind → Val → Nat → Val
+  | .shl, x, n => x <<< n
+  | .shr, x, n => x >>> n
+  | .sar, x, n => x.sshiftRight n
+
 theorem e_shift (h : s.ms = none) (k : ShiftKind) (d : GPR) :
     let t := step ⟨.shift k .q (.reg d) .cl, len⟩ s
     let n := (s.regs.get .rcx).toNat % 64
     t.ms = none ∧ t.rip = s.rip + BitVec.ofNat 64 len ∧
-      t.regs = s.regs.set d (match k with
-        | .shl => s.regs.get d <<< n
-        | .shr => s.regs.get d >>> n
-        | .sar => (s.regs.get d).sshiftRight n) ∧ t.mem = s.mem := by
+      t.regs = s.regs.set d (shiftRes k (s.regs.get d) n) ∧ t.mem = s.mem := by
   have hn : Flags.shiftCount .q (BitVec.setWidth 8 (Value.trunc .b (s.regs.get .rcx))) =
       (s.regs.get .rcx).toNat % 64 := by
     simp [Flags.shiftCount, Value.trunc, Size.mask]
@@ -179,7 +182,7 @@ theorem e_shift (h : s.ms = none) (k : ShiftKind) (d : GPR) :
     have : Value.signExt .q v = v := by simp [Value.signExt, Size.mask]
     simp [Value.sar, this]
   by_cases hz : (s.regs.get .rcx).toNat % 64 = 0 <;>
-    cases k <;> simp [step, h, Cpu.getReg, hn, hsar, hz]
+    cases k <;> simp [step, h, Cpu.getReg, hn, hsar, hz, shiftRes]
 
 theorem e_cmov (h : s.ms = none) (c : Cc) (d r : GPR) :
     let t := step ⟨.cmov c .q d (.reg r), len⟩ s
