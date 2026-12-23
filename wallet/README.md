@@ -490,10 +490,10 @@ What the library's SOUNDNESS.md states, not re-run here:
   models."
 - the claims about machine code "do not apply where a linker drops unused sections
   (`--gc-sections`, the default of rustc) or fills gaps with other bytes (gold, lld)". The
-  wallet's programs are linked with rustc's defaults, which drop unused sections and, with rustc
-  1.97 on x86-64 Linux, run LLD (the programs' `.comment` section names it). The claims about
-  machine code therefore do not cover the wallet's programs as linked. Those about the assembly
-  text and the C text do.
+  wallet's programs are linked with rustc's defaults, which drop unused sections, and those built
+  for this change name LLD as their linker in their `.comment` section. The claims about machine
+  code therefore do not cover the wallet's programs as linked. Those about the assembly text and
+  the C text do.
 
 The library states its caller's rules in `include/fastpq.h` and in its README ("Requirements",
 "Responsibilities of the caller"). The backend checks the lengths of keys and ciphertexts before

@@ -41,9 +41,9 @@
 //! takes `ek`, the ciphertext and `Â` as public (`mlkem1024_decaps_prepared_ct`). The claims about
 //! machine code "do not apply where a linker drops unused sections (`--gc-sections`, the default
 //! of rustc) or fills gaps with other bytes (gold, lld)", and the wallet's programs are linked
-//! with rustc's defaults, which drop unused sections and, with rustc 1.97 on x86-64 Linux, run
-//! LLD. That this module returns what `kem-ct` returns is tested here (`tests/fastpq.rs`,
-//! `tests/prepared.rs`), not proved.
+//! with rustc's defaults, which drop unused sections; those built for this change name LLD as
+//! their linker in their `.comment` section. That this module returns what `kem-ct` returns is
+//! tested here (`tests/fastpq.rs`, `tests/prepared.rs`), not proved.
 //!
 //! The caller's rules of the library (`include/fastpq.h`, and its README, "Requirements" and
 //! "Responsibilities of the caller"), and how this module keeps them:
@@ -59,8 +59,8 @@
 //! - binding: on ELF the wallet links with `-Wl,-z,now` (`build.rs`), which rustc also passes by
 //!   default, so that no call runs the dynamic loader. `tests/fastpq.rs` checks the test program's
 //!   dynamic section.
-//! - stack: fastpq.h asks to "Allow 40 KiB for ML-KEM". Rust's threads have 2 MiB unless set
-//!   otherwise.
+//! - stack: fastpq.h asks to "Allow 40 KiB for ML-KEM". The threads that `std::thread` starts
+//!   have 2 MiB by default (its documentation, "Stack size").
 //! - processor modes: each call writes 0x1fbf to MXCSR on x86-64, or sets PSTATE.DIT on AArch64
 //!   where `fastpq_cpu` reports it, and puts the caller's mode back at exit except that "The six
 //!   flags of MXCSR stay set" (its README, "Processor modes"). After a call from the default mode
