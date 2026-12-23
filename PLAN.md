@@ -1276,6 +1276,20 @@ proof walks the code's 3 + 32 x 11 + 2 steps one at a time, and it holds for the
 another clang version or flag gives other words and needs a new proof, where the emitter's
 proof covers every program and every later change to a program.
 
+### 13.7 The x86-64 emitter proved
+
+The open part of 13.5. For every program the x86-64 emitter accepts, a Lean theorem that the
+emitted instructions, run under `x86lean`'s model from a state that holds the program's arrays at
+the addresses the stub gives them, stop and leave the arrays as the IR's `run` leaves them, with
+memory outside the arrays unchanged. The structure follows 13.3's: a simulation per statement,
+then loops, then whole programs. The model has no leakage trace, so the theorem is about values
+only; constant time on x86-64 stays a claim about the IR, carried to the bytes by nothing here.
+The model is trusted as `spec/x86/README.md` says, including its encoded lengths, which come from
+XED and not from a decoder in Lean.
+
+Would show it wrong: a program the emitter accepts on which the model's run and the IR's differ,
+or a proof that needs the emitter to change in a way the native runs would notice.
+
 ## 14. Verified WebAssembly for the KEMs, ML-KEM-1024 first
 
 The owner asked (2026-12-19) for formally verified WebAssembly for the KEMs, with ML-KEM-1024 as
@@ -1849,10 +1863,42 @@ one decapsulation); for a scan, 16.9 uses the cores better.
 
 Would show it wrong: a latency gain smaller than the cost of starting the threads.
 
+### 16.11 Prepared arrays that decapsulation only reads
+
+16.1 left one thing unproved: that the prepared decapsulation leaves the prepared key's arrays
+as they were. So the Rust copies them on every call. In `spec/kem`: a function that computes the
+arrays a statement may write, a theorem that running a statement leaves every other array
+unchanged, and, from it, that `decapsPreparedProg` for ML-KEM-512, -768, -1024 and X-Wing never
+writes the prepared arrays. Then the printer takes such parameters as `&[u64]`, and
+`decaps_prepared` stops copying.
+
+Would show it wrong: a prepared program that writes one of those arrays, or a printed function
+that rustc rejects with the shared borrow.
+
+### 16.12 The select in the build without barriers
+
+Memcheck on the build without barriers reports 226 loads at decapsulation's final select, where
+rustc picks the shared secret or the rejection key with a `cmove` on a pointer and loads from it,
+so the address depends on whether the ciphertext re-encrypts (16.2's records). At `c722a44` there
+were none. Find the change between `c722a44` and `f1eb48f` after which rustc compiles the select
+this way, and print the select in the build without barriers so that it compiles to selects on
+values, as the default build does. The build without barriers is a point of comparison and has
+no barriers by design, so the claim is about this one select, not about that build being
+constant time.
+
+Would show it wrong: no printed form of the select that keeps the same program and compiles to
+selects on values.
+
 Order (the owner, 2026-12-22, "start the prepared keys", then "try to optimize may be also
 parallelize"): 16.1 now, and 16.2 beside it through the driver, its generated files printed again
 when it is merged after 16.1; 16.8 on an idle machine once 16.1 is merged; 16.3, 16.4, 16.5, 16.9
 and 16.10 after 16.1; 16.6 and 16.7 last.
+
+Then (the owner, 2026-12-23, "go ahead with 16.3 X25519 with fewer limbs, do also until 16.7 and
+solve open technical items as well"): 16.3, 16.11, 16.12, 13.7, the wallet's part of 16.4 and
+16.7's design note at once; 16.5 and 16.6 once 16.3 and 16.11 are merged, since both change the
+programs they emit; the SDK's part of 16.4 waits for 15.2; the records on an idle machine last.
+16.10 is not in this round.
 
 Status (2026-12-22): 16.1, 16.2 and 16.8 done, and 16.9 in `kem-ct`, merged at 24934bc with the
 records and docs. Next by expected gain: 16.3,
