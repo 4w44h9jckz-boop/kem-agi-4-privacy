@@ -17,7 +17,12 @@ the 48 bytes below `sp`, where the code pushes the callee-saved registers it use
 provides that the block does not wrap the address space (`Frame.WF`), that the 56 bytes from
 `sp - 48` are outside the block, and that `ret` is canonical and has no instruction in `p`.
 
-`emit_correct_layout` is the same for a frame whose layout is `layout s caps`.
+`emit_correct_layout` is the same for a frame whose layout is `layout s caps`, and
+`emit_correct_stub` for that layout at the addresses `X64/Run.lean` uses (`blockBase`,
+`stackTop`, `retAddr`), when the block ends 48 bytes below `stackTop`.
+
+Not proved here: that the callee-saved registers come back (the model runs check it with
+`abiCheck`), and that `place` and `start` satisfy `CodeAt` and `Enc`.
 -/
 
 namespace X64.Proof
