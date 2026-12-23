@@ -21,8 +21,9 @@ LAKE is the lake of spec/kem's toolchain; VECTORS the vector root `rust/record.p
    fails `check` with every parameter secret.
 4. `check.py LAKE --no-records`, never `--write`: Kem.lean, the pinned statements, the policy
    lists of the recipient-key theorems, REVIEW.md's table, the generated files, no kernel escape.
-5. `cargo test --release`: the printed functions against the Lean interpreter (47 cases), the
-   vectors, and 1000 random rounds against libcrux for each scheme, with prepared keys too.
+5. `cargo test --release`: the printed functions against the Lean interpreter (a case for each
+   line of its test data), the vectors, and 1000 random rounds against libcrux for each scheme,
+   with prepared keys too.
 6. memcheck: no report with the secrets, the receiver's key and the prepared keys undefined;
    both controls reported.
 7. Score: callgrind's instructions per call for the nine operations of the default build
@@ -54,6 +55,8 @@ SURFACE = {"spec/kem/CT/EmitRust.lean", "spec/kem/KemCheck/EmitRust.lean"}
 GENERATED = {f"spec/kem/rust/src/gen/{f}" for f in
              ("mlkem512.rs", "mlkem768.rs", "mlkem1024.rs", "xwing.rs", "sample.rs", "mod.rs")}
 TEST_DATA = "spec/kem/rust/tests/data/interpreter.txt"
+# the frozen programs' cases: a candidate leaves the test data as it is (step 3)
+CASES = sum(1 for l in (ROOT / TEST_DATA).read_text().splitlines() if l and not l.startswith("#"))
 OPS = [(k, o) for k in ("mlkem768", "mlkem1024", "xwing") for o in ("keygen", "encaps", "decaps")]
 N_LO, N_HI = 1, 11
 DIFF = {"KEM_DIFF_N": "1000", "KEM_DIFF_SEED": "20261211"}
@@ -187,7 +190,7 @@ def tests_ok(rc, out):
     rounds = [p for p in passes if re.fullmatch(r"\w+ against libcrux\S*: 1000 rounds.*", p)]
     prepared = [p for p in passes if re.fullmatch(r"\w+ (decaps_prepared against decaps|encaps_prepared_derand against "
                                                   r"encaps_derand).*: 1000 rounds", p)]
-    return rc == 0 and "FAILED" not in out and interp == 47 and len(rounds) == 4 and len(prepared) == 8 and \
+    return rc == 0 and "FAILED" not in out and interp == CASES and len(rounds) == 4 and len(prepared) == 8 and \
         "ACVP ML-KEM-768: 80 tests" in passes and "X-Wing draft-06 Appendix C: 3 vectors" in passes
 
 

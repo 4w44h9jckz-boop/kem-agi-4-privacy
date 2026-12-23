@@ -76,7 +76,10 @@ rc, out = run(["cargo", "test", "--release", "--", "--include-ignored", "--nocap
 # follows it on the same line
 passes = re.findall(r"(?:^|\.\.\. )PASS (.+)$", out, re.M)
 check("cargo test: every test passes", rc == 0 and "FAILED" not in out)
-check("interpreter agreement: 47 cases", sum(1 for p in passes if re.fullmatch(r"(ML-KEM-512|ML-KEM-768|ML-KEM-1024|X-Wing|SampleNTT) \w+", p)) == 47)
+# one case for each line of the interpreter's test data that is not a comment
+cases = sum(1 for l in (CRATE / "tests/data/interpreter.txt").read_text().splitlines() if l and not l.startswith("#"))
+check(f"interpreter agreement: {cases} cases",
+      sum(1 for p in passes if re.fullmatch(r"(ML-KEM-512|ML-KEM-768|ML-KEM-1024|X-Wing|SampleNTT) \w+", p)) == cases)
 for want in [*(f"liboqs {s}: 3 vectors" for s in ("ML-KEM-512", "ML-KEM-768", "ML-KEM-1024")),
              *(f"liboqs {s} decaps_prepared: 3 vectors" for s in ("ML-KEM-512", "ML-KEM-768", "ML-KEM-1024")),
              *(f"liboqs {s} encaps_prepared_derand: 3 vectors" for s in ("ML-KEM-512", "ML-KEM-768", "ML-KEM-1024")),
