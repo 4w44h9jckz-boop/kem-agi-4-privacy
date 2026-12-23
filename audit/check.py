@@ -22,7 +22,7 @@ TOP = ("spec/", "wallet/", "erc/", "bench/", "audit/", "chain/", "railgun/", "ba
 
 # the correctness proofs: no program, printer or script imports or reads them
 PROOFS = [":(exclude)spec/kem/KemImpl/Correct", ":(exclude)spec/kem/KemSpec/Refine.lean",
-          ":(exclude)spec/kem/KemSpec/FrodoRefine.lean", ":(exclude)spec/kem/CT/Logic.lean"]
+          ":(exclude)spec/kem/KemSpec/FrodoRefine.lean", ":(exclude)spec/kem/CT/Frame.lean"]
 
 # the experiment binaries' profile reading (PLAN 12.3): only the scenarios, erc_behaviours and e2e
 # binaries compile it, and only railgun/scenarios.js, baseline.js and e2e-leg.mjs load profiles.js

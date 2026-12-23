@@ -2,10 +2,10 @@
 #![allow(unused_assignments, unused_variables, unused_mut, unused_parens, unused_imports)]
 #![allow(non_snake_case)]
 #![allow(clippy::all)]
-use crate::ct::{ct_div, ct_mod, declassified, ix, vb, wipe};
+use crate::ct::{ct_div, ct_mod, declassified, ix, vb, vread, wipe};
 
 
-pub(crate) fn keygen(a_d: &mut [u64], a_z: &mut [u64], a_ek: &mut [u64], a_dk: &mut [u64]) {
+pub(crate) fn keygen(a_d: &[u64], a_z: &[u64], a_ek: &mut [u64], a_dk: &mut [u64]) {
   assert_eq!(a_d.len(), 32);
   assert_eq!(a_z.len(), 32);
   assert_eq!(a_ek.len(), 1184);
@@ -1846,7 +1846,7 @@ pub(crate) fn keygen(a_d: &mut [u64], a_z: &mut [u64], a_ek: &mut [u64], a_dk: &
   wipe(&mut a_MKaB);
 }
 
-pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: &mut [u64]) {
+pub(crate) fn encaps(a_ek: &[u64], a_m: &[u64], a_ct: &mut [u64], a_ss: &mut [u64]) {
   assert_eq!(a_ek.len(), 1184);
   assert_eq!(a_m.len(), 32);
   assert_eq!(a_ct.len(), 1088);
@@ -4212,7 +4212,7 @@ pub(crate) fn encaps(a_ek: &mut [u64], a_m: &mut [u64], a_ct: &mut [u64], a_ss: 
   wipe(&mut a_MET);
 }
 
-pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss: &mut [u64]) {
+pub(crate) fn decaps(a_dk: &[u64], a_ek: &[u64], a_ct: &[u64], a_ss: &mut [u64]) {
   assert_eq!(a_dk.len(), 2400);
   assert_eq!(a_ek.len(), 1184);
   assert_eq!(a_ct.len(), 1088);
@@ -6929,8 +6929,8 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_Mvi = lo_1.wrapping_add(k_1);
-      v_Mvx = vb(a_ss[ix(v_Mvi)]);
-      v_Mvy = vb(a_Mkb[ix(v_Mvi)]);
+      v_Mvx = vb(vread(&a_ss[ix(v_Mvi)]));
+      v_Mvy = vb(vread(&a_Mkb[ix(v_Mvi)]));
       a_ss[ix(v_Mvi)] = vb(v_Mvx ^ vb(v_Mvm & vb(v_Mvy ^ v_Mvx)));
     }
   }
@@ -6967,7 +6967,7 @@ pub(crate) fn decaps(a_dk: &mut [u64], a_ek: &mut [u64], a_ct: &mut [u64], a_ss:
   wipe(&mut a_MET);
 }
 
-pub(crate) fn ek_check(a_ek: &mut [u64]) -> u64 {
+pub(crate) fn ek_check(a_ek: &[u64]) -> u64 {
   assert_eq!(a_ek.len(), 1184);
   let mut v_Mi: u64 = 0;
   let mut v_Mdg: u64 = 0;
@@ -7090,7 +7090,7 @@ pub(crate) fn ek_check(a_ek: &mut [u64]) -> u64 {
   v_Mok
 }
 
-pub(crate) fn dk_check(a_dk: &mut [u64]) -> u64 {
+pub(crate) fn dk_check(a_dk: &[u64]) -> u64 {
   assert_eq!(a_dk.len(), 2400);
   let mut v_MHz: u64 = 0;
   let mut v_MHb: u64 = 0;
@@ -7444,7 +7444,7 @@ pub(crate) fn dk_check(a_dk: &mut [u64]) -> u64 {
   v_Mok
 }
 
-pub(crate) fn prepare(a_ek: &mut [u64], a_MEA: &mut [u64]) {
+pub(crate) fn prepare(a_ek: &[u64], a_MEA: &mut [u64]) {
   assert_eq!(a_ek.len(), 1184);
   assert_eq!(a_MEA.len(), 2304);
   let mut v_MEapi: u64 = 0;
@@ -7935,7 +7935,7 @@ pub(crate) fn prepare(a_ek: &mut [u64], a_MEA: &mut [u64]) {
   wipe(&mut a_MEahfK);
 }
 
-pub(crate) fn decaps_prepared(a_dk: &mut [u64], a_ek: &mut [u64], a_MEA: &mut [u64], a_ct: &mut [u64], a_ss: &mut [u64]) {
+pub(crate) fn decaps_prepared(a_dk: &[u64], a_ek: &[u64], a_MEA: &[u64], a_ct: &[u64], a_ss: &mut [u64]) {
   assert_eq!(a_dk.len(), 2400);
   assert_eq!(a_ek.len(), 1184);
   assert_eq!(a_MEA.len(), 2304);
@@ -10173,8 +10173,8 @@ pub(crate) fn decaps_prepared(a_dk: &mut [u64], a_ek: &mut [u64], a_MEA: &mut [u
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_Mvi = lo_1.wrapping_add(k_1);
-      v_Mvx = vb(a_ss[ix(v_Mvi)]);
-      v_Mvy = vb(a_Mkb[ix(v_Mvi)]);
+      v_Mvx = vb(vread(&a_ss[ix(v_Mvi)]));
+      v_Mvy = vb(vread(&a_Mkb[ix(v_Mvi)]));
       a_ss[ix(v_Mvi)] = vb(v_Mvx ^ vb(v_Mvm & vb(v_Mvy ^ v_Mvx)));
     }
   }

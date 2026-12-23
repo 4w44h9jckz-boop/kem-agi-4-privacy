@@ -2,10 +2,10 @@
 #![allow(unused_assignments, unused_variables, unused_mut, unused_parens, unused_imports)]
 #![allow(non_snake_case)]
 #![allow(clippy::all)]
-use crate::ct::{ct_div, ct_mod, declassified, ix, vb, wipe};
+use crate::ct::{ct_div, ct_mod, declassified, ix, vb, vread, wipe};
 
 
-pub(crate) fn keygen(a_sk: &mut [u64], a_pk: &mut [u64]) {
+pub(crate) fn keygen(a_sk: &[u64], a_pk: &mut [u64]) {
   assert_eq!(a_sk.len(), 32);
   assert_eq!(a_pk.len(), 1216);
   let mut v_WHz: u64 = 0;
@@ -3884,7 +3884,7 @@ pub(crate) fn keygen(a_sk: &mut [u64], a_pk: &mut [u64]) {
   wipe(&mut a_MkKrP);
 }
 
-pub(crate) fn encaps(a_pk: &mut [u64], a_eseed: &mut [u64], a_ct: &mut [u64], a_ss: &mut [u64]) {
+pub(crate) fn encaps(a_pk: &[u64], a_eseed: &[u64], a_ct: &mut [u64], a_ss: &mut [u64]) {
   assert_eq!(a_pk.len(), 1216);
   assert_eq!(a_eseed.len(), 64);
   assert_eq!(a_ct.len(), 1120);
@@ -10010,7 +10010,7 @@ pub(crate) fn encaps(a_pk: &mut [u64], a_eseed: &mut [u64], a_ct: &mut [u64], a_
   wipe(&mut a_MeEahfB);
 }
 
-pub(crate) fn decaps(a_sk: &mut [u64], a_ct: &mut [u64], a_ss: &mut [u64]) {
+pub(crate) fn decaps(a_sk: &[u64], a_ct: &[u64], a_ss: &mut [u64]) {
   assert_eq!(a_sk.len(), 32);
   assert_eq!(a_ct.len(), 1120);
   assert_eq!(a_ss.len(), 32);
@@ -16750,8 +16750,8 @@ pub(crate) fn decaps(a_sk: &mut [u64], a_ct: &mut [u64], a_ss: &mut [u64]) {
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_Mdvi = lo_1.wrapping_add(k_1);
-      v_Mdvx = vb(a_WssM[ix(v_Mdvi)]);
-      v_Mdvy = vb(a_Mdkb[ix(v_Mdvi)]);
+      v_Mdvx = vb(vread(&a_WssM[ix(v_Mdvi)]));
+      v_Mdvy = vb(vread(&a_Mdkb[ix(v_Mdvi)]));
       a_WssM[ix(v_Mdvi)] = vb(v_Mdvx ^ vb(v_Mdvm & vb(v_Mdvy ^ v_Mdvx)));
     }
   }
@@ -18610,7 +18610,7 @@ pub(crate) fn decaps(a_sk: &mut [u64], a_ct: &mut [u64], a_ss: &mut [u64]) {
   wipe(&mut a_MdEahfB);
 }
 
-pub(crate) fn prepare(a_sk: &mut [u64], a_WekM: &mut [u64], a_WdkM: &mut [u64], a_WskX: &mut [u64], a_WpkXs: &mut [u64], a_MdEA: &mut [u64]) {
+pub(crate) fn prepare(a_sk: &[u64], a_WekM: &mut [u64], a_WdkM: &mut [u64], a_WskX: &mut [u64], a_WpkXs: &mut [u64], a_MdEA: &mut [u64]) {
   assert_eq!(a_sk.len(), 32);
   assert_eq!(a_WekM.len(), 1184);
   assert_eq!(a_WdkM.len(), 2400);
@@ -22951,7 +22951,7 @@ pub(crate) fn prepare(a_sk: &mut [u64], a_WekM: &mut [u64], a_WdkM: &mut [u64], 
   wipe(&mut a_MdEahfB);
 }
 
-pub(crate) fn decaps_prepared(a_WekM: &mut [u64], a_WdkM: &mut [u64], a_WskX: &mut [u64], a_WpkXs: &mut [u64], a_MdEA: &mut [u64], a_ct: &mut [u64], a_ss: &mut [u64]) {
+pub(crate) fn decaps_prepared(a_WekM: &[u64], a_WdkM: &[u64], a_WskX: &[u64], a_WpkXs: &[u64], a_MdEA: &[u64], a_ct: &[u64], a_ss: &mut [u64]) {
   assert_eq!(a_WekM.len(), 1184);
   assert_eq!(a_WdkM.len(), 2400);
   assert_eq!(a_WskX.len(), 32);
@@ -25459,8 +25459,8 @@ pub(crate) fn decaps_prepared(a_WekM: &mut [u64], a_WdkM: &mut [u64], a_WskX: &m
     let n_1: u64 = if hi_1 > lo_1 { hi_1 - lo_1 } else { 0 };
     for k_1 in 0..n_1 {
       v_Mdvi = lo_1.wrapping_add(k_1);
-      v_Mdvx = vb(a_WssM[ix(v_Mdvi)]);
-      v_Mdvy = vb(a_Mdkb[ix(v_Mdvi)]);
+      v_Mdvx = vb(vread(&a_WssM[ix(v_Mdvi)]));
+      v_Mdvy = vb(vread(&a_Mdkb[ix(v_Mdvi)]));
       a_WssM[ix(v_Mdvi)] = vb(v_Mdvx ^ vb(v_Mdvm & vb(v_Mdvy ^ v_Mdvx)));
     }
   }

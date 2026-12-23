@@ -12,8 +12,11 @@
 //! check that `kem-ct` gives the same bytes as both, and `kemdiff` checks it against BoringSSL
 //! and noble-post-quantum.
 //!
-//! The secret key is X-Wing's 32-byte seed (draft-06 section 5.2), expanded at each
-//! decapsulation, as all three implementations do.
+//! The secret key is X-Wing's 32-byte seed (draft-06 section 5.2), which `decaps` expands at each
+//! decapsulation, as all three implementations do. The wallet's receiver prepares it once instead
+//! (`kem_ct::xwing::prepare`, through [`Prepare`]): the ML-KEM-768 and X25519 keys and
+//! ML-KEM-768's matrix Â, which its scan reads on every announcement
+//! ([`decaps_prepared_checked`]).
 //!
 //! Around the KEM, the suite checks its inputs:
 //! - a public key must pass FIPS 203's modulus check on its ML-KEM part, which draft-06 section 4
@@ -27,7 +30,7 @@
 //!   result); Jazzline's code has no such check, nor has draft-06's `Decapsulate`, and would
 //!   return the combiner's output on an all-zero X25519 secret.
 
-use crate::kem::{expand, sub_seed, Kem, KemBytes};
+use crate::kem::{expand, sub_seed, Kem, KemBytes, Prepare};
 use crate::suite::Named;
 use crate::suites::jazzline;
 
@@ -103,6 +106,21 @@ pub mod by_libcrux {
         let ct = Ct::decode(Algorithm::XWingKemDraft06, ct).ok()?;
         ct.decapsulate(&sk).ok()?.encode().try_into().ok()
     }
+    /// libcrux-kem's expanded decapsulation key of the seed: ML-KEM-768's 2,400-byte key and the
+    /// X25519 secret key, which `XWing::decaps` takes in place of the seed. It saves the seed's
+    /// expansion; each decapsulation still samples ML-KEM-768's matrix and computes the X25519
+    /// public key.
+    pub fn expanded_key(seed: &[u8; SK]) -> [u8; 2432] {
+        let (mut pk, mut dk) = ([0u8; PK], [0u8; 2432]);
+        libcrux_kem::XWing::keygen(&mut pk, &mut dk, seed).expect("libcrux's X-Wing keygen does not fail");
+        dk
+    }
+    /// `dec` on the expanded key. `None` where libcrux returns an error.
+    pub fn dec_expanded(dk: &[u8; 2432], ct: &[u8; CT]) -> Option<[u8; 32]> {
+        let mut ss = [0u8; 32];
+        libcrux_kem::XWing::decaps(&mut ss, ct, dk).ok()?;
+        Some(ss)
+    }
 }
 
 /// `GenerateKeyPairDerand(seed)`'s public key; the secret key is `seed`.
@@ -133,6 +151,16 @@ pub fn decaps_checked(sk: &[u8], ct: &[u8]) -> Option<[u8; 32]> {
         return None;
     }
     kem_ct::xwing::decaps(sk, ct).ok()
+}
+
+/// `decaps_checked` on a key that `kem_ct::xwing::prepare` prepared from the seed: the same result
+/// for every ciphertext, with the same low-order check.
+pub fn decaps_prepared_checked(key: &kem_ct::xwing::PreparedKey, ct: &[u8]) -> Option<[u8; 32]> {
+    let ct: &[u8; CT] = ct.try_into().ok()?;
+    if x25519_low_order(&ct[MLKEM_CT..]) {
+        return None;
+    }
+    kem_ct::xwing::decaps_prepared(key, ct).ok()
 }
 
 pub struct XWingKem;
@@ -193,6 +221,18 @@ impl Named for XWingKem {
     const NAME: &'static str = "X-Wing";
 }
 
+/// The seed expanded once (`kem_ct::xwing::prepare`). Decapsulation on it returns what `decaps`
+/// returns, the all-zero secret on a low-order X25519 ciphertext included.
+impl Prepare for XWingKem {
+    type Prepared = kem_ct::xwing::PreparedKey;
+    fn prepare(sk: &Vec<u8>) -> Option<kem_ct::xwing::PreparedKey> {
+        Some(kem_ct::xwing::prepare(sk.as_slice().try_into().ok()?))
+    }
+    fn decaps_prepared(key: &kem_ct::xwing::PreparedKey, ct: &Vec<u8>) -> [u8; 32] {
+        decaps_prepared_checked(key, ct).unwrap_or([0u8; 32])
+    }
+}
+
 pub type XWing = crate::kem::Bound<XWingKem, 0x01>;
 
 #[cfg(test)]
@@ -207,7 +247,7 @@ mod tests {
 
     /// `kem-ct`, which the suite runs, gives the same public key, ciphertext and secret as
     /// libcrux's X-Wing and, where it runs, Jazzline's, and decapsulates tampered ciphertexts
-    /// alike, on 2,000 random cases.
+    /// alike, on 2,000 random cases. libcrux-kem's expanded key decapsulates as its seed does.
     #[test]
     fn kem_ct_agrees_with_libcrux_and_jazzline() {
         for i in 0..2_000 {
@@ -223,6 +263,9 @@ mod tests {
             if !x25519_low_order(&t[MLKEM_CT..]) {
                 assert_eq!(decaps_checked(&seed, &t), by_libcrux::dec(&seed, &t), "tampered at {}", (i * 97) % CT);
             }
+            let dk = by_libcrux::expanded_key(&seed);
+            assert_eq!(by_libcrux::dec_expanded(&dk, &ct), Some(ss));
+            assert_eq!(by_libcrux::dec_expanded(&dk, &t), by_libcrux::dec(&seed, &t));
             if jazzline::available() {
                 assert_eq!(jazzline::keypair_derand(&seed).unwrap().0, pk);
                 assert_eq!(jazzline::enc_derand(&pk, &eseed), Some((ct, ss)));

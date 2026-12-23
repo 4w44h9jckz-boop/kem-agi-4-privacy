@@ -7,7 +7,7 @@
 //! (sections 1 to 9) and an ERC-5564 profile (section 10).
 
 use crate::spend::{one_time_address, scalar_from_seed, Address, RESERVED_SPEND, SPEND_EOA, SPEND_PK_LEN, SPEND_SCHEMES};
-use crate::suite::{spend_pub, DynSuite, Envelope, Note};
+use crate::suite::{spend_pub, DynSuite, Envelope, Note, PreparedSk, Received};
 use crate::suites::{by_id, SUITES};
 use k256::elliptic_curve::sec1::{FromEncodedPoint, ToEncodedPoint};
 use k256::{AffinePoint, EncodedPoint, ProjectivePoint, Scalar};
@@ -289,17 +289,48 @@ impl MetaAddress {
     }
 }
 
-/// A viewing key pair for one suite.
+/// A viewing key pair for one suite, and the secret key prepared for scanning when the suite's
+/// KEM has a prepared form (`kem::Prepare`; suites `0x01` and `0x03`, on `kem-ct`). The prepared
+/// key is derived once, when the key pair is made or loaded, and lives in memory only, with no
+/// encoding. Clones share it, and `kem-ct` overwrites it when the last clone is dropped, which is
+/// when the receiver holding it is dropped unless a clone of the receiver or of this key pair
+/// outlives it. The encoded `sk` is not overwritten when dropped.
 #[derive(Clone)]
 pub struct SuiteKeys {
     pub id: u8,
     pub pk: Vec<u8>,
-    pub sk: Vec<u8>,
+    sk: Vec<u8>,
+    prepared: Option<PreparedSk>,
+}
+
+impl SuiteKeys {
+    /// The key pair `(pk, sk)` of suite `id`, with `sk` prepared if the suite has a prepared form
+    /// and `sk` parses.
+    pub fn new(id: u8, pk: Vec<u8>, sk: Vec<u8>) -> Self {
+        let prepared = by_id(id).and_then(|s| s.prepare(&sk));
+        Self { id, pk, sk, prepared }
+    }
+    /// The secret key, encoded.
+    pub fn sk(&self) -> &[u8] {
+        &self.sk
+    }
+    /// Whether the scan decapsulates on a prepared key.
+    pub fn is_prepared(&self) -> bool {
+        self.prepared.is_some()
+    }
+    /// `s.scan_under` with this key, on its prepared form if it has one: the same result.
+    fn scan_under(&self, s: &dyn DynSuite, spends: &[(u8, ProjectivePoint)], stealth: &Address, env: &Envelope) -> Option<(usize, Received)> {
+        match &self.prepared {
+            Some(p) => s.scan_under_prepared(p, spends, stealth, env),
+            None => s.scan_under(&self.sk, spends, stealth, env),
+        }
+    }
 }
 
 /// A receiver: every spending key and viewing key it has listed (kept for scanning
 /// old payments; for a suite with several viewing keys, the first is the newest and
 /// the one advertised), and the spending schemes and suites it lists now, in order.
+/// Each viewing key of a suite with a prepared form is held prepared too (`SuiteKeys`).
 #[derive(Clone)]
 pub struct Receiver {
     /// `(spend_id, spending_sk)` for every spending scheme it has listed (section 10.7).
@@ -321,7 +352,7 @@ impl Receiver {
             .map(|&id| {
                 let s = by_id(id).expect("known suite");
                 let (pk, sk) = s.keygen(&crate::kem::sub_seed(seed, &[b"wallet/view/".as_slice(), &[id]].concat()));
-                SuiteKeys { id, pk, sk }
+                SuiteKeys::new(id, pk, sk)
             })
             .collect();
         Self { spends: vec![(SPEND_EOA, spend_sk)], spend_advertised: vec![SPEND_EOA], keys, advertised: suite_ids.to_vec() }
@@ -337,6 +368,15 @@ impl Receiver {
             }
         }
         self.spend_advertised = ids.to_vec();
+        self
+    }
+    /// The same receiver with no prepared keys: its scan decapsulates each announcement with the
+    /// suite's `decaps` on the encoded viewing key, as the wallet did before it kept prepared keys.
+    /// For comparison with the prepared scan, which finds the same payments.
+    pub fn without_prepared_keys(mut self) -> Self {
+        for k in &mut self.keys {
+            k.prepared = None;
+        }
         self
     }
     /// The spending key of its first spending scheme.
@@ -539,8 +579,9 @@ impl Wallet {
         let s = by_id(env.suite)?;
         // One address per spending scheme the receiver has listed, each with its key.
         let spends: Vec<(u8, ProjectivePoint)> = r.spends.iter().map(|(id, sk)| (*id, spend_pub(sk))).collect();
-        // Every viewing key the receiver holds for this suite (newest first).
-        let (i, got) = r.keys.iter().filter(|k| k.id == env.suite).find_map(|k| s.scan_under(&k.sk, &spends, stealth, &env))?;
+        // Every viewing key the receiver holds for this suite (newest first), prepared where
+        // the suite has a prepared form.
+        let (i, got) = r.keys.iter().filter(|k| k.id == env.suite).find_map(|k| k.scan_under(s, &spends, stealth, &env))?;
         // The recipient's key, checked against the matched address under the matched
         // spending scheme (section 10.7).
         let (spend, spend_sk) = r.spends[i];

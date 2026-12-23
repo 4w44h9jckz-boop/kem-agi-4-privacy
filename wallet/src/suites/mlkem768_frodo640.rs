@@ -134,6 +134,17 @@ impl Named for MlKem768Frodo640Kem {
     const NAME: &'static str = "ML-KEM-768 + FrodoKEM-640";
 }
 
+/// No prepared form here: the receiver decapsulates with `decaps`.
+impl crate::kem::Prepare for MlKem768Frodo640Kem {
+    type Prepared = core::convert::Infallible;
+    fn prepare(_: &<Self as Kem>::Sk) -> Option<Self::Prepared> {
+        None
+    }
+    fn decaps_prepared(key: &Self::Prepared, _: &<Self as Kem>::Ct) -> [u8; 32] {
+        match *key {}
+    }
+}
+
 pub type MlKem768Frodo640 = Bound<MlKem768Frodo640Kem, 0x02>;
 
 #[cfg(test)]

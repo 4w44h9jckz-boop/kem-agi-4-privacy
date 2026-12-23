@@ -2,10 +2,10 @@
 #![allow(unused_assignments, unused_variables, unused_mut, unused_parens, unused_imports)]
 #![allow(non_snake_case)]
 #![allow(clippy::all)]
-use crate::ct::{ct_div, ct_mod, declassified, ix, vb, wipe};
+use crate::ct::{ct_div, ct_mod, declassified, ix, vb, vread, wipe};
 
 
-pub(crate) fn gen_matrix_5(a_rho: &mut [u64], a_A: &mut [u64]) {
+pub(crate) fn gen_matrix_5(a_rho: &[u64], a_A: &mut [u64]) {
   assert_eq!(a_rho.len(), 32);
   assert_eq!(a_A.len(), 2304);
   let mut v_Tapi: u64 = 0;
@@ -496,7 +496,7 @@ pub(crate) fn gen_matrix_5(a_rho: &mut [u64], a_A: &mut [u64]) {
   wipe(&mut a_TahfK);
 }
 
-pub(crate) fn gen_matrix_1(a_rho: &mut [u64], a_A: &mut [u64]) {
+pub(crate) fn gen_matrix_1(a_rho: &[u64], a_A: &mut [u64]) {
   assert_eq!(a_rho.len(), 32);
   assert_eq!(a_A.len(), 2304);
   let mut v_Tapi: u64 = 0;

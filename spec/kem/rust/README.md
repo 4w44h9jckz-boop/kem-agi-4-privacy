@@ -90,8 +90,9 @@ payments, can do part of the work once per key. `prepare` returns a `PreparedKey
 
 A `PreparedKey` has no encoding and is not `Clone`, and its buffers are overwritten when it is
 dropped. `decaps_prepared` takes the key by shared reference, so one key can serve several
-threads. The printed function takes every array mutably, though it writes only the shared
-secret, so each call copies the key's buffers and overwrites the copies before it returns.
+threads. Each call reads the key's buffers in place. The printer prints a parameter array that
+the program never writes as `&[u64]`, so the printed `decaps_prepared` takes the key's arrays as
+shared slices and rustc checks that it does not write them.
 
 FIPS 203's hash check on the decapsulation key runs once per key, in `prepare`;
 `decaps_prepared` does not repeat it. Section 7.3 allows this: "checking of the decapsulation key
@@ -120,9 +121,15 @@ The Lean programs are `KemImpl.MLKEM.prepareProg` and `decapsPreparedProg`
   refines `progMLKEM p` or `progXWing`) and `mlkem_refines` or `xwing_refines`. They rest on
   Lean's three standard axioms.
 
-The theorems are about one call. The crate runs `prepare` once and gives each call a copy of
-the same buffers, which is the computation of the theorem on every call. The printer and the
-Rust are tested, as for the other functions. The interpreter cases include `prepare` and
+Lean also proves that no store of the prepared decapsulation writes an array of the prepared key
+(`mlkem512_decaps_prepared_keeps`, `mlkem768_decaps_prepared_keeps`,
+`mlkem1024_decaps_prepared_keeps` and `xwing_decaps_prepared_keeps`,
+`KemImpl/Correct/PreparedScan.lean`, by evaluating the write set `Stmt.wa`). From it, Lean proves
+that decapsulating a list of ciphertexts in turn with one prepared key returns, for each, the
+specification's shared secret on the domain above (`mlkem_scan_prepared_refines`,
+`xwing_scan_prepared_refines`). In those theorems each call starts from the key's arrays as the
+call before left them, with every other array empty and every variable 0, as the crate's calls
+start with fresh temporaries. The printer and the Rust are tested, as for the other functions. The interpreter cases include `prepare` and
 `decaps_prepared` for each KEM, every decapsulation of the vector tests and of the
 rounds against libcrux also runs on a prepared key (random and changed ciphertexts and wrong
 lengths included; for X-Wing against the crate's `decaps`, which the round compares with
@@ -143,8 +150,8 @@ The "without barriers" column is the same ratio for the build without barriers. 
 ciphertext, `prepare` and `decaps_prepared` together take 1.005 to 1.019 times the instructions
 of `decaps`, so a prepared key saves from the second ciphertext on. What is left of ML-KEM-768's
 decapsulation is mostly the NTTs (0.30 million) and G, H and J (0.20 million). X-Wing's is mostly
-its X25519 call (2.52 million). The copies of the key show in the C library (copies and
-allocation), which runs 107,186 instructions of ML-KEM-768's `decaps_prepared` against 83,136 of
+its X25519 call (2.52 million). At `8ac068f` each call still copied the key's buffers (PLAN 16.11
+removed the copy), and the copies show in the C library (copies and allocation), which runs 107,186 instructions of ML-KEM-768's `decaps_prepared` against 83,136 of
 `decaps`. `decaps_prepared` still takes 3.6 times the instructions of libcrux's `decaps` for
 ML-KEM-768, and 2.2 times for X-Wing. A scan can also use several cores ("A scan on several
 cores").
@@ -241,8 +248,17 @@ x86-64):
     there to keep that from whoever sent the ciphertext.
 
   The record at `c722a44` (`bench/results/2026-12-15-kem-ct-rust.json`) had the compaction's
-  jumps only (28 contexts). Why rustc compiles the select this way since then has not been looked
-  into. Memcheck saw no other branch or address on a secret: none in the noise sampler, the NTT,
+  jumps only (28 contexts). PLAN 16.12 found why the loads came. At `c722a44` rustc vectorized
+  the select into selects on 128-bit values. `9795456` put the temporaries on the stack, rustc
+  then splits the rejection key's array into 32 stack slots, and each word's select has two
+  loaded words as operands, which instruction selection turns into a `cmove` on the two addresses
+  and one load. The printer now reads both operands of such a store with `vread`, a volatile read
+  (`src/ct.rs`), so rustc must load both words, and each word compiles to a load, a `cmovne` from
+  the other word's slot and a store. `vread` hides nothing about the value it reads, so this build
+  still has no barrier, and the default build's machine code does not change. Memcheck does not
+  report a conditional move, only a later branch or address that uses its result, so that the
+  `cmov` is on values is read from the machine code. The record is re-run after the other PLAN 16
+  changes. Memcheck saw no other branch or address on a secret: none in the noise sampler, the NTT,
   decapsulation's comparison, or X25519. That holds for this compiler, target and profile only.
   Another rustc or other flags can branch elsewhere, and that is why the default build keeps the
   barrier on every operation on a secret value, not only at these statements.
