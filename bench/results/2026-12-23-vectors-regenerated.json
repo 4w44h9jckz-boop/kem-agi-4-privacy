@@ -1,0 +1,36 @@
+{
+  "retrieved": "2026-12-23T11:21:07Z",
+  "commit": "4e716823bc961fb66b0604e5c327efb6785b58e5",
+  "command": "cd wallet && ./target/release/vectors",
+  "what": "regenerate the ERC's conformance vectors in erc/assets/vectors from the wallet at this commit and compare them with the committed files",
+  "inputs": {
+    "wallet": "wallet/src at the commit, built with cargo build --release",
+    "vectors": "erc/assets/vectors at the commit"
+  },
+  "machine": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "nproc": 4,
+    "os": "Linux 6.18.44-fc-v5705",
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)"
+  },
+  "worktree_dirty": false,
+  "finished_utc": "11:21:07",
+  "exit_code": 0,
+  "files_changed": [
+    "commitment.json",
+    "derivations.json",
+    "meta_address.json",
+    "range_check.json",
+    "scan_rows.json",
+    "sender_choice.json"
+  ],
+  "diff_stat": "erc/assets/vectors/commitment.json    | 2 +-\n erc/assets/vectors/derivations.json   | 2 +-\n erc/assets/vectors/meta_address.json  | 2 +-\n erc/assets/vectors/range_check.json   | 2 +-\n erc/assets/vectors/scan_rows.json     | 2 +-\n erc/assets/vectors/sender_choice.json | 2 +-\n 6 files changed, 6 insertions(+), 6 deletions(-)",
+  "changed_lines": {
+    "added": 6,
+    "removed": 6,
+    "only_the_commit_field": true
+  },
+  "kept": "the change was reverted with git checkout, so the committed files stay as they were",
+  "status_after_revert_clean": true,
+  "pass": true
+}
