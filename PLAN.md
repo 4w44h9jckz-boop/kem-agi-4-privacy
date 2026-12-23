@@ -1329,7 +1329,9 @@ instruction's bytes except `ud2` and `sar` by `cl`, and the three theorems rest 
 standard axioms. Neither falsifier was hit. Not proved: that `x86lean` and the note's model agree,
 the callee-saved registers, and the runner's starting state; the theorem says nothing under the
 note's `shiftCount` and `highHalves` rules, which would show the shifts by `cl` and the factors of
-`mul`. Open: the emit and native records, from before the emitter change, to be re-run.
+`mul`. Records at e49eff1: `2026-12-23-x64-emit.json` passes its 7 checks, note 000015's decoder
+among them, and `2026-12-23-x64-native.json` runs every emitted program natively with the
+interpreter's results and the nine KEM programs on their vectors.
 
 ## 14. Verified WebAssembly for the KEMs, ML-KEM-1024 first
 
@@ -1611,6 +1613,9 @@ note counts it, agrees with our bound at `56 nb` iterations (`bounded_eq_some`,
 the NTT, the codecs and K-PKE, and the build fails if a declaration rests on an axiom beyond
 Lean's three standard ones. The README lists where the two readings differ in form (types,
 representatives, the counter, Compress with rationals, the FIPS 202 functions as a parameter).
+Record (`2026-12-23-fips203x.json`, 12df313): the note's 41 files match the lock, `lake build`
+passes (129 jobs) with no warning in `Fips203x/` or `Checks/`, `Fips203x` has 588 declarations,
+and the 15 theorems `Checks/Axioms.lean` names rest on Lean's three standard axioms at most.
 Open: the outer algorithms of section 7 and the input checks, whose interfaces differ; inputs on
 which SampleNTT never ends; and a Lean statement joining `mlkem_refines` with `agrees_*`, which
 meet at `det p` on the same domain.
@@ -1923,8 +1928,20 @@ Fits files, 16.5's prepared ones among them, are computed again. On the merged t
 `check-keccak`, the Rust tests, the build without barriers, memcheck, `ct.sh check` (nothing on
 the default build beyond the accepted reports; on the build without barriers the reports are at
 the same statements as before), `spec/wasm` with `emit-wasm` and its checks, `spec/x86` with the
-full emit and its checks, and the `spec/a64` and `spec/fips203x` builds pass. Open: whether it is
-faster, which the profile and the other timed records answer once re-run on an idle machine.
+full emit and its checks, and the `spec/a64` and `spec/fips203x` builds pass.
+
+Records (2026-12-23, on an idle machine). Callgrind (`2026-12-23-kem-ct-profile.json` at e49eff1,
+against `2026-12-22-kem-ct-profile-3.json` at 8ac068f, which predates 16.3 to 16.6): in ML-KEM-768's
+key generation the SHAKE128 section of `Â` fell from 628,307 to 467,377 instructions per call and
+the SHA3 and SHAKE256 section from 185,060 to 160,377, and ML-KEM-768 and ML-KEM-1024 take 7 to 8
+percent fewer instructions per call (2,381,111 to 2,196,628 for ML-KEM-768's key generation).
+X-Wing's counts fell by 42 to 53 percent, most of it 16.3's X25519 (2,522,430 to 620,949
+instructions in key generation). In time (`2026-12-23-kem-ct-rust.json` at 12df313, against
+`2026-12-22-kem-ct-rust-2.json`), libcrux itself ran 8 to 14 percent slower than on 2026-12-22 on a
+machine that reports the same processor, so the ratio to libcrux is the comparison: for ML-KEM-768
+and ML-KEM-1024 it moved by -3 to +4 percent (now 5.08 to 7.50 times libcrux), which one run per
+record does not tell apart from noise, and for X-Wing it fell from 5.6 to 5.9 times to 2.3 to 2.9
+times. Open: whether 16.6's fewer instructions show in time, which needs repeated runs.
 
 ### 16.8 C against Rust, timed
 
@@ -2041,8 +2058,10 @@ since no store writes the prepared arrays (`*_encaps_prepared_keeps`). In Rust, 
 checks the key once and `encaps_prepared_derand` encapsulates from the prepared key, both under
 16.14's guard. The tests compare them with `encaps_derand` and libcrux on the vectors and random
 rounds, `prepare_ek` refuses the ACVP keys that the key check refuses, and memcheck reports
-nothing with the prepared key and the randomness undefined. Open: the saving, which
-`scripts/profile.py` now counts (`encaps_prepared_over_encaps`) and the next profile record gives.
+nothing with the prepared key and the randomness undefined. Record (`2026-12-23-kem-ct-profile.json`,
+e49eff1): encapsulation from the prepared key takes 0.336, 0.233 and 0.184 of `encaps`'s
+instructions per call for ML-KEM-512, -768 and -1024 and 0.505 for X-Wing with barriers (0.298,
+0.208, 0.164 and 0.492 without).
 
 ### 16.14 Processor modes, and the caller's rules
 
@@ -2101,8 +2120,12 @@ merged tree the wallet's tests pass with the library: 300 random rounds per KEM 
 and liboqs's, ACVP's and draft-06's vectors on its prepared keys. The library's SOUNDNESS.md says
 its claims about machine code do not hold where the linker drops unused sections, which rustc
 does by default, so for the wallet's programs its proofs cover the assembly and C text only.
-Open: the scan record with `--fastpq` on an idle machine, which is the falsifier's second half;
-`kemdiff` with the backend, and any run on AArch64, not done.
+Record (`2026-12-23-kem-ct-scan.json`, 12df313, a batch of 512, the median of 11 scans, on an idle
+machine): on one thread the library decapsulates 269,407 ML-KEM-768 and 215,806 ML-KEM-1024
+ciphertexts per second against `kem-ct`'s 19,327 and 14,579 on prepared keys, and a wallet scan of
+suite 0x03 runs at 88,682 ciphertexts per second against 13,398; for suite 0x01, whose X25519 half
+stays in `kem-ct`, 16,904 against 9,319. Neither half of the falsifier was hit. Open: `kemdiff`
+with the backend, and any run on AArch64.
 
 ### 16.16 Timing and taint tests with the receiver's key secret
 
@@ -2127,8 +2150,12 @@ finds no conditional move from memory in the crate's code. On the build without 
 show the compaction's branches and the implicit-rejection select's loads that memcheck and 16.12
 found. Before 16.14's guard steptaint also reported that build's vector multiplications on
 secrets under the process's MXCSR; with the guard it reports none. Nothing here is proved, and
-the runs cover the paths the inputs took. Open: a record of these runs, and the timing test on an
-idle machine (it needs numpy and scipy).
+the runs cover the paths the inputs took. Record (`2026-12-23-kem-ct-taint.json`, 12df313):
+`ct.sh selftest` and `ct.sh check` pass; steptaint runs the 24 operations of the default build with
+no report beyond the accepted branches, and cmov finds no conditional move from memory in it beyond
+8 accepted ones outside the crate's code (the standard library's time and file metadata, and the
+debug-information reader). On the build without barriers cmov finds 256, in the 8 decapsulation
+functions. Open: the timing test on an idle machine (it needs scipy, not installed here).
 
 Order (the owner, 2026-12-22, "start the prepared keys", then "try to optimize may be also
 parallelize"): 16.1 now, and 16.2 beside it through the driver, its generated files printed again
@@ -2146,11 +2173,13 @@ Then (the owner, 2026-12-23, "go ahead", after notes 000003 and 000004 of anthro
 16.14 and 16.16 do not change the programs and can start at once; 16.13 with 16.5 and 16.6 once
 16.3 is merged; 16.15 after 16.14's rules are in the docs.
 
-Status (2026-12-23): merged and pushed, records not yet re-run: the wallet's part of 16.4 (8190d99),
+Status (2026-12-23): merged and pushed: the wallet's part of 16.4 (8190d99),
 16.7's design note (c07738b), 16.11 (38c0603), 13.7 (849cf82), 16.12 (6670a5f), 16.3 (20e01f6),
 16.14 (e170e08), 16.13 (9806c08), 16.5 (5d246ee), 16.16 (7183d52), 14.10 (0e2f41b) and 16.15
-(a00580b), 13.8 (ff0d192) and 16.6 (e49eff1). Next: the records on an idle machine, then the
-docs' numbers from them.
+(a00580b), 13.8 (ff0d192) and 16.6 (e49eff1). The records were re-run on an idle machine at e49eff1
+and 12df313 and committed at 7433694; their first runs at e49eff1 found four record scripts out of
+date (fixed in dfc0ec0, c8fd621, 050ad48 and 12df313), and the cold Lean build of `spec/wasm` fit in
+this machine's memory with one Lean thread only. Next: the docs' numbers from the records.
 
 Status (2026-12-22): 16.1, 16.2 and 16.8 done, and 16.9 in `kem-ct`, merged at 24934bc with the
 records and docs. Next by expected gain: 16.3,
