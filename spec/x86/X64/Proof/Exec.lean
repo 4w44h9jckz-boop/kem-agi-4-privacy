@@ -240,6 +240,10 @@ theorem addr_blockAt (off : Nat) (s : Cpu) (nr : BitVec 64) :
     (blockAt off).addr s nr = s.regs.get .rdi + BitVec.ofNat 64 off := by
   simp [Ea.addr, Ea.offset, blockAt]
 
+theorem addr_loadAt (off : Nat) (s : Cpu) (nr : BitVec 64) :
+    (loadAt (blockAt off)).addr s nr = s.regs.get .rdi + BitVec.ofNat 64 off := by
+  simp [Ea.addr, Ea.offset, loadAt, blockAt, Scale.toVal]
+
 theorem addr_arrayAt (o : Nat) (r : GPR) (s : Cpu) (nr : BitVec 64) :
     (arrayAt o r).addr s nr = s.regs.get .rdi + s.regs.get r * 8 + BitVec.ofNat 64 o := by
   simp [Ea.addr, Ea.offset, arrayAt, Scale.toVal]

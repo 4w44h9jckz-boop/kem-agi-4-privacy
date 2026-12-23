@@ -12,13 +12,18 @@ with the System V calling convention and no stack frame:
   besides the stack slots of the registers it saves. The block holds one 8-byte slot per
   variable, then three hidden slots per loop nesting depth, then each array at a fixed offset
   with a fixed capacity (`Layout`, the same as `spec/a64`'s). The caller zeroes the slots and
-  the arrays and copies in the inputs.
+  the arrays and copies in the inputs. A slot is stored to as `[rdi + off]` and loaded from as
+  `[rdi*1 + off]` (`loadAt`), with `rdi` as an index and no base, so that no load of the code
+  is a plain load in the sense of note 000015's reload rule.
 - `rsi`, `r8` to `r11`, `rbx`, `rbp` and `r12` to `r15` hold the stack of intermediate values
   while an expression is evaluated: depth `d` uses the `d`-th of these 11 (`stkRegs`). `rax`,
   `rcx` and `rdx` are scratch: `rcx` holds a shift's amount (`cl`), `rax` and `rdx` the operands
   and results of `mul` and `div`, and `rax` a zero for `cmov`. `rdi` is never written.
 - the function pushes the callee-saved registers its code uses (`rbx`, `rbp`, `r12` to `r15`;
-  only expressions that need more than 5 registers use them) and pops them before `ret`.
+  only expressions that need more than 5 registers use them). Before `ret` it copies `rsp` to
+  `rax`, loads each register back from `[rax*1 + 8 k]`, with `rax` as an index and no base, and
+  adds the pushes' bytes to `rsp` (`epilogue`). A `pop` would be a plain load under the reload
+  rule, and show the caller's word it loads.
 - branches are relative and computed from the encoded lengths of the pieces, so the code is
   position independent and `compile` needs no labels.
 
@@ -129,6 +134,15 @@ def reg (r : GPR) : Operand := .reg r
 /-- `[rdi + off]` -/
 def blockAt (off : Nat) : Ea := { base := some .rdi, disp := BitVec.ofNat 64 off }
 
+/-- `[rdi*1 + off]` for `ea = [rdi + off]`: the same address, with the register as an index and
+no base. Every load from a slot takes this form. Under the reload rule of note 000015's
+standard observer, a `mov` of 64 bits from a base register plus a constant shows the word it
+loads, and a load with an index does not; the note bases the rule on measurements on Ice Lake. -/
+def loadAt (ea : Ea) : Ea := { index := ea.base, disp := ea.disp }
+
+/-- `[rax + 8 k]`: after `mov rax, rsp`, the `k`-th word above the pushed registers' top. -/
+def savedAt (k : Nat) : Ea := { base := some .rax, disp := BitVec.ofNat 64 (8 * k) }
+
 /-- `[rdi + 8 i + off]` -/
 def arrayAt (off : Nat) (i : GPR) : Ea :=
   { base := some .rdi, index := some i, scale := .s8, disp := BitVec.ofNat 64 off }
@@ -186,7 +200,7 @@ def unOp (op : UnOp) (rd : GPR) : M Instr :=
 /-- Evaluate `e` into the register of depth `d`, using the registers of depths `d` and up. -/
 def compileE (L : Layout) (d : Nat) : Exp → M (Array Instr)
   | .const w => return #[← ins (movImm (← stk d) w.toNat)]
-  | .var v => return #[← ins (.mov .q (reg (← stk d)) (.mem (← varAddr L v)))]
+  | .var v => return #[← ins (.mov .q (reg (← stk d)) (.mem (loadAt (← varAddr L v))))]
   | .bin op a b => do
     let ca ← compileE L d a
     let cb ← compileE L (d + 1) b
@@ -255,11 +269,11 @@ def compileS (L : Layout) (depth : Nat) : Stmt → M (Array Instr)
       .bin .sub .q (reg r1) (reg r0), .cmov .b .q r1 (reg .rax),
       .mov .q (.mem aLo) (reg r0), .mov .q (.mem aN) (reg r1), .mov .q (.mem aK) (reg .rax)])
     -- top: load k and the count, exit when k ≥ count, then i := lo + k
-    let top1 ← inss [.mov .q (reg r0) (.mem aK), .mov .q (reg r1) (.mem aN),
+    let top1 ← inss [.mov .q (reg r0) (.mem (loadAt aK)), .mov .q (reg r1) (.mem (loadAt aN)),
       .bin .cmp .q (reg r0) (reg r1)]
-    let top2 ← inss [.mov .q (reg r1) (.mem aLo), .bin .add .q (reg r1) (reg r0),
+    let top2 ← inss [.mov .q (reg r1) (.mem (loadAt aLo)), .bin .add .q (reg r1) (reg r0),
       .mov .q (.mem (← varAddr L i)) (reg r1)]
-    let next1 ← inss [.mov .q (reg r0) (.mem aK), .bin .add .q (reg r0) (.imm 1),
+    let next1 ← inss [.mov .q (reg r0) (.mem (loadAt aK)), .bin .add .q (reg r0) (.imm 1),
       .mov .q (.mem aK) (reg r0)]
     -- the back branch has a fixed length, so its length is known before its displacement
     let backLen := (← ins (.jmp (.rel 0))).len
@@ -274,7 +288,7 @@ def compileS (L : Layout) (depth : Nat) : Stmt → M (Array Instr)
     let cc ← compileE L 0 c
     let cb ← compileS L (depth + 1) body
     let init ← inss [movImm r0 fuel, .mov .q (.mem aF) (reg r0)]
-    let fuel1 ← inss [.mov .q (reg r0) (.mem aF), .bin .test .q (reg r0) (reg r0)]
+    let fuel1 ← inss [.mov .q (reg r0) (.mem (loadAt aF)), .bin .test .q (reg r0) (reg r0)]
     let fuel2 ← inss [.bin .sub .q (reg r0) (.imm 1), .mov .q (.mem aF) (reg r0)]
     let testC ← ins (.bin .test .q (reg r0) (reg r0))
     let backLen := (← ins (.jmp (.rel 0))).len
@@ -304,14 +318,27 @@ def savedRegs (code : Array Instr) : List GPR :=
     (fun s r => s.insert (rnum r)) s) {}
   calleeSaved.filter (used.contains <| rnum ·)
 
-/-- The function: push the callee-saved registers the code names, the statement's code, pop
-them, `ret`. -/
+/-- Load `rs` back, the `k`-th from `[rax*1 + 8 k]`, then add `8 n` to `rsp`. -/
+def restoreOps (n : Nat) : Nat → List GPR → List Op
+  | _, [] => [.bin .add .q (reg .rsp) (.imm (BitVec.ofNat 64 (8 * n)))]
+  | k, r :: rs => .mov .q (reg r) (.mem (loadAt (savedAt k))) :: restoreOps n (k + 1) rs
+
+/-- The epilogue for the pushed registers `saved`: `rax := rsp`, then each register loaded back
+from its word with `rax` as an index, the last pushed first, then `rsp += 8 n`. Nothing when
+nothing was pushed. -/
+def epilogue : List GPR → List Op
+  | [] => []
+  | r :: rs => .mov .q (reg .rax) (reg .rsp) ::
+      restoreOps (r :: rs).length 0 (r :: rs).reverse
+
+/-- The function: push the callee-saved registers the code names, the statement's code, load
+them back, `ret`. -/
 def compile (L : Layout) (s : Stmt) : M (Array Instr) := do
   if L.size ≥ 2 ^ 31 then throw s!"a block of {L.size} bytes does not fit a 32-bit displacement"
   let body ← compileS L 0 s
   let saved := savedRegs body
   let pro ← inss (saved.map fun r => .push .q (reg r))
-  let epi ← inss (saved.reverse.map fun r => .pop .q (reg r))
+  let epi ← inss (epilogue saved)
   return pro ++ body ++ epi ++ #[← ins .ret]
 
 /-! ## Measures for the record -/
@@ -359,10 +386,9 @@ def isDoitData : Op → Bool
   | _ => false
 
 /-- Control flow, on public values only: the branches of `if`, `for`, `while`, the guard of a
-division and the capacity check of a store; `push` and `pop` of the callee-saved registers; and
-`ret`. -/
+division and the capacity check of a store; `push` of the callee-saved registers; and `ret`. -/
 def isControl : Op → Bool
-  | .jcc _ _ | .jmp (.rel _) | .push .q (.reg _ _) | .pop .q (.reg _ _) | .ret => true
+  | .jcc _ _ | .jmp (.rel _) | .push .q (.reg _ _) | .ret => true
   | _ => false
 
 def isDiv : Op → Bool

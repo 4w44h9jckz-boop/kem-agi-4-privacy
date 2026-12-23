@@ -492,6 +492,7 @@ not call. On the build without barriers the reports are listed for comparison, a
 ```bash
 spec/kem/analysis/ct-tools/ct.sh check      # build both adapters, then cmov and steptaint on both
 spec/kem/analysis/ct-tools/ct.sh selftest   # the planted leaks of steptaint and cmov
+python3 spec/kem/analysis/ct-tools/record.py   # both, recorded in bench/results/<date>-kem-ct-taint.json
 # the timing test, on an idle machine
 spec/kem/analysis/ct-tools/ct.sh time DIR --calls N --classes REGEX
 ```
@@ -500,8 +501,10 @@ spec/kem/analysis/ct-tools/ct.sh time DIR --calls N --classes REGEX
 decoder crate (iced-x86); steptaint's self-test needs AVX-512. `ct.sh time` passes its options
 to `run.py`: `--calls` is the number of calls wanted per class, history and process, `--classes`
 a regular expression on the classes (`fixed` for a fixed key against random keys), and `--only`
-one on the operations. It needs numpy and scipy. The results of these tests go in a record in
-`bench/results` once they are run; there is none yet.
+one on the operations. It needs numpy and scipy. `record.py` runs the self-tests and `ct.sh
+check` and records each operation's verdict, what steptaint reported by kind and cmov's counts,
+for both builds; it fails if the default build has a report beyond the accepted ones. There is no
+record of these tests yet, and the timing test has no record script.
 
 ## Where the barriers go
 

@@ -87,10 +87,9 @@ theorem zipWith_map_mk {f : GPR → Op} : ∀ (rs : List GPR) (ls : List Nat),
 
 theorem compile_ok {L : Layout} {s : Stmt} {code : Array Instr} (h : compile L s = .ok code) :
     ∃ body lp le lr, compileS L 0 s = .ok body ∧ lp.length = (savedRegs body).length ∧
-      le.length = (savedRegs body).length ∧
+      le.length = (epilogue (savedRegs body)).length ∧
       code.toList = List.zipWith (fun r l => (⟨.push .q (.reg r), l⟩ : Instr)) (savedRegs body) lp ++
-        body.toList ++
-        List.zipWith (fun r l => (⟨.pop .q (.reg r), l⟩ : Instr)) (savedRegs body).reverse le ++
+        body.toList ++ List.zipWith Instr.mk (epilogue (savedRegs body)) le ++
         [⟨.ret, lr⟩] := by
   unfold compile at h
   split at h
@@ -100,7 +99,7 @@ theorem compile_ok {L : Layout} {s : Stmt} {code : Array Instr} (h : compile L s
   obtain ⟨lp, hlp, hp⟩ := inss_ok hpro
   obtain ⟨le, hle, he⟩ := inss_ok hepi
   obtain ⟨lr, rfl⟩ := ins1 hr
-  refine ⟨body, lp, le, lr, hb, by simpa using hlp, by simpa using hle, ?_⟩
+  refine ⟨body, lp, le, lr, hb, by simpa using hlp, hle, ?_⟩
   simp only [Array.toList_append, hp, he, zipWith_map_mk, reg, List.append_assoc]
 
 theorem savedRegs_sub (body : Array Instr) : (savedRegs body).Sublist calleeSaved :=
@@ -110,10 +109,10 @@ theorem savedRegs_len (body : Array Instr) : (savedRegs body).length ≤ 6 :=
   (savedRegs_sub body).length_le
 
 theorem savedRegs_ne {body : Array Instr} {r : GPR} (h : r ∈ savedRegs body) :
-    r ≠ .rsp ∧ r ≠ .rdi := by
+    r ≠ .rsp ∧ r ≠ .rdi ∧ r ≠ .rax := by
   have := (savedRegs_sub body).subset h
   simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at this
-  rcases this with rfl | rfl | rfl | rfl | rfl | rfl <;> exact ⟨by decide, by decide⟩
+  rcases this with rfl | rfl | rfl | rfl | rfl | rfl <;> exact ⟨by decide, by decide, by decide⟩
 
 /-! ## The prologue and the epilogue -/
 
@@ -155,38 +154,63 @@ theorem run_pushes (sp : BitVec 64) (rs : List GPR) : ∀ (ls : List Nat) (j : N
     rw [hsp]
     bv_omega
 
-theorem run_pops (sp : BitVec 64) (rs : List GPR) : ∀ (ls : List Nat) (j : Nat)
-    {a : BitVec 64} {s : Cpu} {rest : List Instr}, ls.length = rs.length →
-    (∀ r ∈ rs, r ≠ .rsp) → rs.length ≤ j → j ≤ 6 →
-    CodeAt p a (List.zipWith (fun r l => (⟨.pop .q (.reg r), l⟩ : Instr)) rs ls ++ rest) →
-    s.rip = a → s.ms = none → s.regs.get .rsp = sp - BitVec.ofNat 64 (8 * j) →
+/-- The loads of the saved registers from `[rax*1 + 8 k]`, then `rsp += 8 n`. -/
+theorem run_restore (sp : BitVec 64) (n : Nat) (rs : List GPR) : ∀ (ls : List Nat) (k : Nat)
+    {a : BitVec 64} {s : Cpu} {rest : List Instr}, (∀ r ∈ rs, r ≠ .rsp) →
+    ls.length = (restoreOps n k rs).length →
+    CodeAt p a (List.zipWith Instr.mk (restoreOps n k rs) ls ++ rest) →
+    s.rip = a → s.ms = none → s.regs.get .rsp = sp - BitVec.ofNat 64 (8 * n) →
     ∃ t, Steps p s t ∧ t.ms = none ∧
-      t.rip = a + BitVec.ofNat 64 (lenL (List.zipWith
-        (fun r l => (⟨.pop .q (.reg r), l⟩ : Instr)) rs ls)) ∧
-      t.regs.get .rsp = sp - BitVec.ofNat 64 (8 * (j - rs.length)) ∧ t.mem = s.mem := by
+      t.rip = a + BitVec.ofNat 64 (lenL (List.zipWith Instr.mk (restoreOps n k rs) ls)) ∧
+      t.regs.get .rsp = sp ∧ t.mem = s.mem := by
   induction rs with
   | nil =>
-    intro ls j a s rest _ _ _ _ _ hpc hl hsp
-    exact ⟨s, Steps.refl p s, hl, by rw [hpc]; simp, by simpa using hsp, rfl⟩
-  | cons r rs ih =>
-    intro ls j a s rest hlen hne hj hj6 hc hpc hl hsp
-    obtain _ | ⟨l, ls⟩ := ls
-    · simp at hlen
-    simp only [List.length_cons, Nat.add_right_cancel_iff] at hlen
-    simp only [List.zipWith_cons_cons, List.cons_append] at hc
-    have hr := hne r List.mem_cons_self
-    obtain ⟨h1, h2, h3, h4⟩ := e_pop (len := l) hl r hr
-    have s1 := Steps.one hc hpc hl
-    simp only [List.length_cons] at hj
-    have hsp' : (step ⟨.pop .q (.reg r), l⟩ s).regs.get .rsp =
-        sp - BitVec.ofNat 64 (8 * (j - 1)) := by
-      rw [h3, Regs.get_set_ne _ _ _ _ hr, Regs.get_set_same, hsp]
+    intro ls k a s rest _ hlen hc hpc hl hsp
+    obtain _ | ⟨l, _ | ⟨l', ls⟩⟩ := ls
+    · simp [restoreOps] at hlen
+    · simp only [restoreOps, reg, List.zipWith_cons_cons, List.zipWith_nil_right, List.cons_append,
+        List.nil_append] at hc ⊢
+      obtain ⟨h1, h2, h3, h4⟩ := e_addI (len := l) hl .rsp (BitVec.ofNat 64 (8 * n))
+      refine ⟨_, Steps.one hc hpc hl, h1, by rw [h2, hpc]; simp, ?_, h4⟩
+      rw [h3, Regs.get_set_same, hsp]
       bv_omega
-    obtain ⟨t, st, mt, pt, rt, et⟩ := ih ls (j - 1) hlen
-      (fun r' h' => hne r' (List.mem_cons_of_mem _ h')) (by omega) (by omega) hc.tail
-      (by rw [h2, hpc]) h1 hsp'
-    have e : j - 1 - rs.length = j - (rs.length + 1) := by omega
-    refine ⟨t, s1.trans st, mt, by rw [pt]; addr, by rw [rt, e, List.length_cons], by rw [et, h4]⟩
+    · simp [restoreOps] at hlen
+  | cons r rs ih =>
+    intro ls k a s rest hrs hlen hc hpc hl hsp
+    obtain _ | ⟨l, ls⟩ := ls
+    · simp [restoreOps] at hlen
+    simp only [restoreOps, List.length_cons, Nat.add_right_cancel_iff] at hlen
+    simp only [restoreOps, reg, List.zipWith_cons_cons, List.cons_append] at hc ⊢
+    have hr := hrs r List.mem_cons_self
+    obtain ⟨h1, h2, h3, h4, -⟩ := e_movRM (len := l) hl r (loadAt (savedAt k)) rfl
+    have s1 := Steps.one hc hpc hl
+    obtain ⟨t, st, mt, pt, rt, et⟩ := ih ls (k + 1) (fun r' h' => hrs r' (List.mem_cons_of_mem _ h'))
+      hlen hc.tail (by rw [h2, hpc]) h1 (by rw [h3, Regs.get_set_ne _ _ _ _ hr, hsp])
+    exact ⟨t, s1.trans st, mt, by rw [pt]; addr, rt, by rw [et, h4]⟩
+
+/-- The epilogue, from `rsp = sp - 8 n` after `n` pushes: it ends with `rsp = sp`. -/
+theorem run_epilogue (sp : BitVec 64) (rs : List GPR) (ls : List Nat) {a : BitVec 64} {s : Cpu}
+    {rest : List Instr} (hrs : ∀ r ∈ rs, r ≠ .rsp) (hlen : ls.length = (epilogue rs).length)
+    (hc : CodeAt p a (List.zipWith Instr.mk (epilogue rs) ls ++ rest))
+    (hpc : s.rip = a) (hl : s.ms = none)
+    (hsp : s.regs.get .rsp = sp - BitVec.ofNat 64 (8 * rs.length)) :
+    ∃ t, Steps p s t ∧ t.ms = none ∧
+      t.rip = a + BitVec.ofNat 64 (lenL (List.zipWith Instr.mk (epilogue rs) ls)) ∧
+      t.regs.get .rsp = sp ∧ t.mem = s.mem := by
+  cases rs with
+  | nil =>
+    exact ⟨s, Steps.refl p s, hl, by rw [hpc]; simp [epilogue], by simpa using hsp, rfl⟩
+  | cons r rs =>
+    obtain _ | ⟨l, ls⟩ := ls
+    · simp [epilogue] at hlen
+    simp only [epilogue, List.length_cons, Nat.add_right_cancel_iff] at hlen
+    simp only [epilogue, reg, List.zipWith_cons_cons, List.cons_append] at hc ⊢
+    obtain ⟨h1, h2, h3, h4, -⟩ := e_movRR (len := l) hl .rax .rsp
+    have s1 := Steps.one hc hpc hl
+    obtain ⟨t, st, mt, pt, rt, et⟩ := run_restore sp (rs.length + 1) (r :: rs).reverse ls 0
+      (fun r' h' => hrs r' (List.mem_reverse.1 h')) hlen hc.tail (by rw [h2, hpc]) h1
+      (by rw [h3, Regs.get_set_ne _ _ _ _ (by decide), hsp, List.length_cons])
+    exact ⟨t, s1.trans st, mt, by rw [pt]; addr, rt, by rw [et, h4]⟩
 
 /-! ## Runs that stop -/
 
@@ -241,10 +265,8 @@ theorem emit_correct (hF : F.WF) {s : Stmt} {code : Array Instr}
   have hc3 := CodeAt.right (CodeAt.right hcode)
   have hsp2 : t2.regs.get .rsp = sp - BitVec.ofNat 64 (8 * (savedRegs body).length) := by
     rw [k2 _ not_clob_rsp, r1, Nat.zero_add]
-  obtain ⟨t3, s3, m3, p3, r3, e3⟩ := run_pops sp (savedRegs body).reverse le
-    (savedRegs body).length (by simpa using hle)
-    (fun r h' => (savedRegs_ne (List.mem_reverse.1 h')).1) (by simp) hn6 hc3 p2 m2 hsp2
-  have hsp3 : t3.regs.get .rsp = sp := by rw [r3]; simp
+  obtain ⟨t3, s3, m3, p3, hsp3, e3⟩ := run_epilogue sp (savedRegs body) le
+    (fun r h' => (savedRegs_ne h').1) hle hc3 p2 m2 hsp2
   -- the return
   have hc4 := CodeAt.right hc3
   have hra3 : rd64 t3.mem (t3.regs.get .rsp) = ret := by

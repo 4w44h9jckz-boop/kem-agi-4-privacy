@@ -36,6 +36,10 @@ python3 -I fetch.py      # the note's files into .deps/, checked against crypto-
 lake build               # the note's modules, the three of spec/kem it needs, Fips203x, Checks
 ```
 
+From the repository root, `python3 spec/fips203x/record.py` runs both, then `#print axioms` on
+the theorems `Checks/Axioms.lean` names, and writes `bench/results/<date>-fips203x.json`. There is
+no record yet.
+
 `lake build` fails if a proof fails, if a declaration under `Fips203x/` depends on another axiom
 (the `sorryAx` of `sorry`, for instance), if a theorem named below is missing, or if the kernel's
 type checking is turned off. It also builds the modules of `spec/kem` it imports
@@ -188,6 +192,7 @@ applies a patch only if `PATCH` names a file, and none does.
   note's `lean/` package as path requirements
 - `Fips203x.lean` and `Fips203x/`: the proof, one file per layer as in the table above
 - `Checks/Axioms.lean`: the axiom scan
+- `record.py`: the record
 
 ## Attribution
 

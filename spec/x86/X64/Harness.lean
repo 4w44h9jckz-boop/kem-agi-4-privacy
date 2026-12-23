@@ -1,4 +1,5 @@
 import X64.Run
+import X64.Isa
 import Lean.Data.Json
 
 /-!
@@ -19,7 +20,8 @@ instructions it uses, and writes:
 
 The instruction check: every instruction is a data instruction in Intel's DOIT list
 (`isDoitData`), control flow (`isControl`), a `div` (one for each `/` and `%` in the program),
-or a `ud2` (one for each store).
+or a `ud2` (one for each store). The decoder check: note 000015's decoder reads every
+instruction's bytes as the instruction `isaOf` gives (`decodeOk`).
 
 With `fuel > 0` it also runs the code under the model (`runCount`, which is `X86.runP`) for at
 most `fuel` steps from a block holding the inputs, and compares the final block with the
@@ -50,6 +52,8 @@ structure Result where
   stores : Nat := 0
   /-- Every instruction encodes, with the length the model's instruction carries. -/
   encodeOk : Bool := false
+  /-- Note 000015's decoder reads every instruction's bytes as `isaOf` gives it. -/
+  decodeOk : Bool := false
   /-- `"same"`, `"not run"`, or what went wrong. -/
   model : String := "not run"
   steps : Nat := 0
@@ -57,18 +61,18 @@ structure Result where
   modelMs : Nat := 0
 
 def Result.ok (r : Result) : Bool :=
-  r.error.isEmpty && r.encodeOk &&
+  r.error.isEmpty && r.encodeOk && r.decodeOk &&
     ["same", "not run", "refused, as it should be", "stopped at ud2"].contains r.model
 
 def Result.line (r : Result) : String :=
   "\t".intercalate [r.name, toString r.instrs, toString r.bytes, toString r.regs,
     toString r.saved, toString r.maxBranch, toString r.slots, toString r.blockBytes,
     toString r.divs, toString r.divMods, toString r.ud2s, toString r.stores,
-    toString r.encodeOk, r.model, toString r.steps, toString r.interpMs, toString r.modelMs,
+    toString r.encodeOk, toString r.decodeOk, r.model, toString r.steps, toString r.interpMs, toString r.modelMs,
     if r.error.isEmpty then "-" else r.error]
 
 def header : String :=
-  "name\tinstructions\tbytes\tregisters\tsaved\tmax_branch\tslots\tblock_bytes\tdiv\tdiv_mod\tud2\tstores\tencode\tmodel\tsteps\tinterp_ms\tmodel_ms\terror"
+  "name\tinstructions\tbytes\tregisters\tsaved\tmax_branch\tslots\tblock_bytes\tdiv\tdiv_mod\tud2\tstores\tencode\tdecode\tmodel\tsteps\tinterp_ms\tmodel_ms\terror"
 
 /-- Capacities: the size given for each input and output, raised to the size the run reached.
 (The same as `spec/a64/A64/Harness.lean`.) -/
@@ -128,6 +132,7 @@ def emitWith (dir : System.FilePath) (name : String) (prog : Stmt) (L : Layout) 
       let r := match bad with
         | some (i, _) => { r with error := s!"length of {reprStr i.op} is not its encoding's" }
         | none => { r with encodeOk := true }
+      let r := { r with decodeOk := code.all (decodeOk ·.op) }
       match listing code with
       | none => return ({ r with error := "no listing" }, code)
       | some text =>

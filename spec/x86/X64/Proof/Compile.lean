@@ -227,7 +227,8 @@ theorem compileE_const {L : Layout} {d : Nat} {w : Word} {code : Array Instr}
 
 theorem compileE_var {L : Layout} {d : Nat} {v : Var} {code : Array Instr}
     (h : compileE L d (.var v) = .ok code) : ∃ r k l, stkRegs[d]? = some r ∧
-      L.slots[v]? = some k ∧ code.toList = [⟨.mov .q (.reg r) (.mem (blockAt (8 * k))), l⟩] := by
+      L.slots[v]? = some k ∧
+      code.toList = [⟨.mov .q (.reg r) (.mem (loadAt (blockAt (8 * k)))), l⟩] := by
   simp only [compileE, bind_ok, pure_ok, stk_ok, varAddr_ok] at h
   obtain ⟨r, hr, ea, ⟨k, hk, rfl⟩, i, hi, rfl⟩ := h
   obtain ⟨l, rfl⟩ := ins1 hi
