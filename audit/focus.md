@@ -16,13 +16,12 @@ it belongs to.
 - [ ] `spec/kem/rust/src/lib.rs`: the two calls to `ct::declassified`, both on the result of a
   key check, and that nothing else secret reaches a branch outside the generated code
 - [ ] constant time in the Rust rests on the barriers. Compiled without them, it gets conditional
-  jumps on the receiver's key in SampleNTT's compaction, and loads from an address that depends
-  on whether decapsulation's ciphertext re-encrypts (`2026-12-22-kem-ct-rust-2.json`,
+  jumps on the receiver's key in SampleNTT's compaction (`2026-12-23-kem-ct-rust.json`,
   `memcheck_without_barriers`). Memcheck ran one input per operation, on the crate's own harness,
   on x86-64 with rustc 1.97.0. The wallet's binary, AArch64 and other compilers were not checked
 - [ ] the published bit: SampleNTT publishes whether an entry's five SHAKE128 blocks fell short,
   with probability 2^-261.24 per entry (`spec/kem/KemImpl/MLKEM/Sample.lean`,
-  `2026-12-22-kem-loop-bounds.json`, which takes the XOF output as uniform)
+  `2026-12-23-kem-loop-bounds.json`, which takes the XOF output as uniform)
 
 ## 2. The wallet code around the KEM (C10, C12, C13, S7)
 
