@@ -94,6 +94,7 @@ fn run(c: &Case) -> (Vec<Vec<u64>>, Option<u64>) {
         ("ML-KEM-512", "dk_check") => call!(gen::mlkem512::dk_check, 1),
         ("ML-KEM-512", "prepare") => call!(gen::mlkem512::prepare, 2),
         ("ML-KEM-512", "decaps_prepared") => call!(gen::mlkem512::decaps_prepared, 5),
+        ("ML-KEM-512", "encaps_prepared") => call!(gen::mlkem512::encaps_prepared, 5),
         ("ML-KEM-768", "keygen") => call!(gen::mlkem768::keygen, 4),
         ("ML-KEM-768", "encaps") => call!(gen::mlkem768::encaps, 4),
         ("ML-KEM-768", "decaps") => call!(gen::mlkem768::decaps, 4),
@@ -101,6 +102,7 @@ fn run(c: &Case) -> (Vec<Vec<u64>>, Option<u64>) {
         ("ML-KEM-768", "dk_check") => call!(gen::mlkem768::dk_check, 1),
         ("ML-KEM-768", "prepare") => call!(gen::mlkem768::prepare, 2),
         ("ML-KEM-768", "decaps_prepared") => call!(gen::mlkem768::decaps_prepared, 5),
+        ("ML-KEM-768", "encaps_prepared") => call!(gen::mlkem768::encaps_prepared, 5),
         ("ML-KEM-1024", "keygen") => call!(gen::mlkem1024::keygen, 4),
         ("ML-KEM-1024", "encaps") => call!(gen::mlkem1024::encaps, 4),
         ("ML-KEM-1024", "decaps") => call!(gen::mlkem1024::decaps, 4),
@@ -108,11 +110,14 @@ fn run(c: &Case) -> (Vec<Vec<u64>>, Option<u64>) {
         ("ML-KEM-1024", "dk_check") => call!(gen::mlkem1024::dk_check, 1),
         ("ML-KEM-1024", "prepare") => call!(gen::mlkem1024::prepare, 2),
         ("ML-KEM-1024", "decaps_prepared") => call!(gen::mlkem1024::decaps_prepared, 5),
+        ("ML-KEM-1024", "encaps_prepared") => call!(gen::mlkem1024::encaps_prepared, 5),
         ("X-Wing", "keygen") => call!(gen::xwing::keygen, 2),
         ("X-Wing", "encaps") => call!(gen::xwing::encaps, 4),
         ("X-Wing", "decaps") => call!(gen::xwing::decaps, 3),
         ("X-Wing", "prepare") => call!(gen::xwing::prepare, 6),
         ("X-Wing", "decaps_prepared") => call!(gen::xwing::decaps_prepared, 7),
+        ("X-Wing", "prepare_ek") => call!(gen::xwing::prepare_ek, 2),
+        ("X-Wing", "encaps_prepared") => call!(gen::xwing::encaps_prepared, 5),
         ("SampleNTT", "gen_matrix_5") => call!(gen::sample::gen_matrix_5, 2),
         ("SampleNTT", "gen_matrix_1") => call!(gen::sample::gen_matrix_1, 2),
         (s, f) => panic!("no function for {s} {f}"),
@@ -123,7 +128,7 @@ fn run(c: &Case) -> (Vec<Vec<u64>>, Option<u64>) {
 #[test]
 fn interpreter_agreement() {
     let cs = cases();
-    assert_eq!(cs.len(), 42);
+    assert_eq!(cs.len(), 47);
     for c in &cs {
         let (outs, ret) = run(c);
         for ((name, want), got) in c.outs.iter().zip(&outs) {
@@ -251,6 +256,11 @@ fn entry_points_take_one_guard() {
             let key = key.unwrap();
             once("decaps_prepared", &mut || { let _ = m::decaps_prepared(&key, &ct).unwrap(); });
             once("decaps_prepared, a short ciphertext", &mut || assert!(m::decaps_prepared(&key, &ct[1..]).is_err()));
+            let mut pek = None;
+            once("prepare_ek", &mut || pek = Some(m::prepare_ek(&ek).unwrap()));
+            once("prepare_ek, a short key", &mut || assert!(m::prepare_ek(&ek[1..]).is_err()));
+            let pek = pek.unwrap();
+            once("encaps_prepared_derand", &mut || { let _ = m::encaps_prepared_derand(&pek, &[3; 32]); });
         }};
     }
     mlkem!(mlkem512);
@@ -267,6 +277,11 @@ fn entry_points_take_one_guard() {
     once("prepare", &mut || key = Some(x::prepare(&[4; 32])));
     let key = key.unwrap();
     once("decaps_prepared", &mut || { let _ = x::decaps_prepared(&key, &ct).unwrap(); });
+    let mut pek = None;
+    once("prepare_ek", &mut || pek = Some(x::prepare_ek(&pk).unwrap()));
+    once("prepare_ek, a short key", &mut || assert!(x::prepare_ek(&pk[1..]).is_err()));
+    let pek = pek.unwrap();
+    once("encaps_prepared_derand", &mut || { let _ = x::encaps_prepared_derand(&pek, &[5; 64]); });
     drop(once);
     println!("PASS modes: each of {n} calls to the API took one guard");
 }

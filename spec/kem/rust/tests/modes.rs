@@ -111,6 +111,7 @@ macro_rules! mlkem {
             let mut dk_bad = dk;
             dk_bad[m::DK_LEN - 40] ^= 1; // a byte of H(ek)
             let key = m::prepare(&dk).unwrap();
+            let pek = m::prepare_ek(&ek).unwrap();
             let mut n = 0;
             let mut calls = 0;
             let mut run = |name: &str, f: &mut dyn FnMut()| {
@@ -132,6 +133,9 @@ macro_rules! mlkem {
             run("prepare, a wrong hash", &mut || assert!(m::prepare(&dk_bad).is_err()));
             run("decaps_prepared", &mut || assert_eq!(m::decaps_prepared(&key, &ct).unwrap(), ss));
             run("decaps_prepared, a short ciphertext", &mut || assert!(m::decaps_prepared(&key, &ct[1..]).is_err()));
+            run("prepare_ek", &mut || drop(m::prepare_ek(&ek).unwrap()));
+            run("prepare_ek, a key with q", &mut || assert!(m::prepare_ek(&ek_bad).is_err()));
+            run("encaps_prepared_derand", &mut || assert_eq!(m::encaps_prepared_derand(&pek, &[3; 32]), (ct, ss)));
             drop(run);
             println!("PASS modes: {} keeps {}: {calls} calls, {n} checks", stringify!($m), mode::NAME);
         }
@@ -149,6 +153,7 @@ fn xwing_keeps_modes() {
     let pk = x::public_key(&sk);
     let (ct, ss) = x::encaps_derand(&pk, &[5; 64]).unwrap();
     let key = x::prepare(&sk);
+    let pek = x::prepare_ek(&pk).unwrap();
     let mut n = 0;
     let mut calls = 0;
     let mut run = |name: &str, f: &mut dyn FnMut()| {
@@ -166,6 +171,10 @@ fn xwing_keeps_modes() {
     run("prepare", &mut || drop(x::prepare(&sk)));
     run("decaps_prepared", &mut || assert_eq!(x::decaps_prepared(&key, &ct).unwrap(), ss));
     run("decaps_prepared, a short ciphertext", &mut || assert!(x::decaps_prepared(&key, &ct[1..]).is_err()));
+    run("prepare_ek", &mut || drop(x::prepare_ek(&pk).unwrap()));
+    run("prepare_ek, a key with q", &mut || assert!(x::prepare_ek(&bad_coeff(&pk)).is_err()));
+    run("prepare_ek, a short key", &mut || assert!(x::prepare_ek(&pk[1..]).is_err()));
+    run("encaps_prepared_derand", &mut || assert_eq!(x::encaps_prepared_derand(&pek, &[5; 64]), (ct, ss)));
     drop(run);
     println!("PASS modes: xwing keeps {}: {calls} calls, {n} checks", mode::NAME);
 }

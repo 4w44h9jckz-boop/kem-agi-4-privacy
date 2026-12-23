@@ -11,6 +11,7 @@ import KemImpl.BIKE.Decode
 import KemImpl.BIKE.Proofs
 import KemImpl.BIKE.Ring
 import KemImpl.Correct.Codec
+import KemImpl.Correct.EncapsPrepared
 import KemImpl.Correct.FrodoBits
 import KemImpl.Correct.FrodoCodec
 import KemImpl.Correct.FrodoKem
@@ -31,6 +32,7 @@ import KemImpl.Correct.KpkeSpec
 import KemImpl.Correct.MLKEMChecks
 import KemImpl.Correct.MLKEMDecaps
 import KemImpl.Correct.MLKEMEncaps
+import KemImpl.Correct.MLKEMEncapsPrepared
 import KemImpl.Correct.MLKEMKeyGen
 import KemImpl.Correct.MLKEMPrepared
 import KemImpl.Correct.MLKEMRefine
@@ -82,6 +84,7 @@ import KemImpl.MLKEM.Hash
 import KemImpl.MLKEM.KPKE
 import KemImpl.MLKEM.Poly
 import KemImpl.MLKEM.Sample
+import KemImpl.MLKEMEncapsPrepared
 import KemImpl.MLKEMPrepared
 import KemImpl.McEliece
 import KemImpl.McEliece.ControlBits
@@ -101,6 +104,7 @@ import KemImpl.X25519.MulProof
 import KemImpl.X25519.Proofs
 import KemImpl.X25519.SqProof
 import KemImpl.XWing
+import KemImpl.XWingEncapsPrepared
 import KemImpl.XWingPrepared
 import KemSpec.BIKE
 import KemSpec.Bytes
