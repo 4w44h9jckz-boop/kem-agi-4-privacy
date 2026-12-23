@@ -1290,6 +1290,30 @@ XED and not from a decoder in Lean.
 Would show it wrong: a program the emitter accepts on which the model's run and the IR's differ,
 or a proof that needs the emitter to change in a way the native runs would notice.
 
+Result (2026-12-23): `emit_correct` in `spec/x86/X64/Proof/`, merged at 849cf82, on Lean's three
+standard axioms, with no change to the emitter. Memory outside the context block and the 48 bytes
+below `rsp` is unchanged; that the callee-saved registers come back, and that `place` and `start`
+give the state the theorem assumes, are checked by the model runs and not proved.
+
+### 13.8 Leakage on x86-64
+
+13.7 is about values only, since `x86lean` has no trace. Note 000015 of anthropics/crypto-notes at `a9d52cd` (MIT or CC0) is a Lean model of
+x86-64 and AArch64 whose steps yield events: the instruction's address, the address, size and
+direction of its access, and the words that named rules say time may depend on. That note proves
+its decoders' patterns against sail-x86 and sail-arm and tests the model on processors (its
+claims, not re-run here). Move `spec/x86`'s proof onto that model, or bridge to it with one lemma
+per instruction the emitter uses, and prove `emit_trace` as 13.3 does for ARM64: two runs from
+states that agree on the public names give the same events. The model needs Lean 4.34.1 against
+our 4.36.0, so the first step is building it with our toolchain, as 13.1 did for the ARM64 model.
+One rule matters at once: under the model's standard observer a plain `mov` of 32 or 64 bits from
+a register plus a constant shows the word it loads (the rule for reloads, which that note bases
+on measurements on Ice Lake), and the emitter keeps every variable in the block and loads it that
+way. So the theorem is either stated for an observer without that rule, which the README then
+says, or the emitter loads secret words another way.
+
+Would show it wrong: an emitted instruction whose events depend on a secret under the observer
+the theorem names, or a model that needs its proofs changed to build with Lean 4.36.0.
+
 ## 14. Verified WebAssembly for the KEMs, ML-KEM-1024 first
 
 The owner asked (2026-12-19) for formally verified WebAssembly for the KEMs, with ML-KEM-1024 as
@@ -1543,6 +1567,20 @@ Order: 14.1 and 14.2 in parallel, 14.3 after both, 14.4 on an idle machine, then
 14.6 once 14.1 and 14.2 are merged (the owner asked for it on 2026-12-19). Then (the owner,
 2026-12-19, "go ahead and all the way"): 14.7 and 14.9 in parallel, 14.5 after 14.7, 14.8 last,
 with its timing on an idle machine.
+
+### 14.10 FIPS 203 as note 000014 transcribes it
+
+14.6 runs `KemSpec.MLKEM` against Axiom's FIPS 203 and finds no difference, which is a test.
+Note 000014 of anthropics/crypto-notes at `a9d52cd` (MIT or CC0) transcribes FIPS 203, among other standards, clause by clause in Lean, with a
+table of where each clause's Lean departs from the words, and proves its specifications equal to
+those of other projects on stated inputs (its claims, not re-run here). Prove in Lean that
+`KemSpec.MLKEM`'s `KeyGen_internal`, `Encaps_internal` and `Decaps_internal` equal note 000014's on
+every input of the right lengths, for the three parameter sets, up to SampleNTT's bound, which
+`KemSpec` fixes and FIPS 203 does not. The left side of every theorem above `KemSpec.MLKEM` is
+then proved equal to a second reading written apart from ours. The package needs Lean 4.34.1
+against our 4.36.0, and it comes as a second requirement beside `spec/kem`.
+
+Would show it wrong: an input within the bound on which the two differ.
 
 ## 15. A wallet SDK and a default profile
 
@@ -1804,6 +1842,17 @@ return on every input (14.7) and their vectors in V8.
 Both as `spec/kem/rust/README.md` describes them. 16.7 starts with a design note: vector types in
 the language, the checker, the printers, the emitters and the soundness proof.
 
+16.7's note is `spec/kem/notes/vector-instructions.md` (merged at c07738b). It proposes batching:
+n copies of one checked program in lockstep, one per lane, with a new theorem `batch_sound` and no
+change to the language, `ct_sound` or the leakage model; stage 1 is Keccak-f on four states for
+Rust and C, stage 2 four entries of `Â` at once. Added from note 000003 of anthropics/crypto-notes at `a9d52cd` (MIT or CC0): the long serial
+hashes (H(ek), and in decapsulation J(z || c)) take one state of the sampler's multi-state calls,
+whose other states carry the matrix's streams, so that a call is rarely run with states unused.
+For ML-KEM-768's encapsulation that note fits the 27 permutations of the matrix into the three
+spare states of the nine four-state calls H(ek) needs, and measures 22 to 37 percent of the
+encapsulation's time from this alone on x86-64 (its numbers, not re-run here). The schedule is
+fixed in advance, so it is a program like any other here, and its trace does not depend on data.
+
 ### 16.8 C against Rust, timed
 
 `spec/kem` prints the same programs as C (`emit-c`, ML-KEM-768 and X-Wing among them), in a plain
@@ -1889,6 +1938,68 @@ constant time.
 Would show it wrong: no printed form of the select that keeps the same program and compiles to
 selects on values.
 
+### 16.13 Prepared keys for the sender
+
+A sender who pays one recipient more than once can sample that recipient's `Â` once. New
+programs: `prepareEkProg p`, which samples `Â` with `ρ` secret as encapsulation does now, and
+`encapsPreparedProg p`, which runs encapsulation's steps with `Â` read from the prepared key.
+Both keep the recipient-key property of `KemImpl/RecipientKey.lean`: the trace is the same for any
+two recipients' keys, apart from the bit per entry that encapsulation publishes today, which
+`prepareEkProg` publishes once. Correctness as 16.1: the KEM whose encapsulation runs the two in
+turn refines `MLKEM.det p`. For X-Wing only the ML-KEM-768 part is prepared. By arithmetic on
+`bench/results/2026-12-22-kem-ct-profile-3.json`, `Â` is 1.84 of ML-KEM-768 encapsulation's 2.48
+million instructions. Note 000003 of anthropics/crypto-notes at `a9d52cd` (MIT or CC0) reports encapsulation on a precomputed key 2.5 to 3.4
+times faster than from the encoded key (its numbers, not re-run here); its precomputation is
+allowed to show `ek` in its trace, which this item must not. The use is repeat payments to one
+meta-address; a stealth payment to a new recipient gains nothing.
+
+Would show it wrong: a trace of either program that differs between two recipients' keys beyond
+the published bits, or a prepared encapsulation that saves less than `Â`'s share.
+
+### 16.14 Processor modes, and the caller's rules
+
+Constant time on real processors needs modes the crate does not set today. On AArch64 the crate
+sets DIT around each call where the processor has it, and restores the caller's value; on x86-64
+it sets MXCSR to the value in Intel's guidance on MXCSR-dependent timing around each call, for the
+vector multiplications rustc may emit, and restores it. Both are hand-written in `src/ct.rs`, as
+`vb` is. DOITM is the operating system's to set, and the README says so. The docs gain the
+caller's rules that notes 000003 and 000004 of anthropics/crypto-notes at `a9d52cd` (MIT or CC0) state for their code and that apply here:
+stored keys must be authenticated (note 000004 recovers a FrodoKEM secret matrix from whether
+altered stored keys load; whether the same holds for an ML-KEM decapsulation key, whose hash
+check covers `ek` and not the secret vector, is checked here before the docs say it), a public
+key's checks and what a degenerate key allows, and that on Apple M2 the data memory-dependent
+prefetcher acts on the decrypted ML-KEM message even under DIT (note 000003's finding, not re-run
+here). The wallet's and the kit's guidance on viewing keys follows.
+
+Would show it wrong: a call that returns with DIT or MXCSR changed from the caller's value.
+
+### 16.15 A faster library for scanning only
+
+Note 000003's library (anthropics/crypto-notes at `a9d52cd` (MIT or CC0), `notes/000003-fast-mlkem-mldsa/code`), pinned and fetched, as a wallet
+backend that only decapsulates while scanning: suite 0x03 (ML-KEM-1024) and the ML-KEM-768 part
+of 0x01, with X25519 from `kem-ct`. Its listed leakage for decapsulation on a precomputed key is
+the ciphertext alone, less than our prepared decapsulation's policy (`ek`, the ciphertext and
+`Â` public); its encapsulation may depend on the recipient's key, so the wallet never sends with
+it. Its proofs are its own and are not re-run here unless a record says so. The wallet's
+differential test runs it against `kem-ct` on the vectors and random rounds, and the scan record
+gives both backends on the same machine.
+
+Would show it wrong: an output that differs from `kem-ct`'s, or a scan no faster than `kem-ct`'s
+prepared scan on the same machine.
+
+### 16.16 Timing and taint tests with the receiver's key secret
+
+Notes 000003 and 000004 of anthropics/crypto-notes at `a9d52cd` (MIT or CC0) come with tools for statistical timing tests, for tracking secret
+bytes through compiled code one step at a time, and for finding conditional moves from memory.
+Their own runs treat the public key as public. Run them on `kem-ct`'s encapsulation with the
+receiver's public key marked secret, and on decapsulation and the prepared forms as memcheck
+does, on both builds. Memcheck reports branches and addresses on the path it runs; a tracer that
+compares runs under different secrets, and timing tests on an idle machine, add what memcheck
+misses, such as a conditional move on an address (16.12) and time.
+
+Would show it wrong: a branch, an address or a timing difference that follows the receiver's key
+in encapsulation, or the secret key in decapsulation.
+
 Order (the owner, 2026-12-22, "start the prepared keys", then "try to optimize may be also
 parallelize"): 16.1 now, and 16.2 beside it through the driver, its generated files printed again
 when it is merged after 16.1; 16.8 on an idle machine once 16.1 is merged; 16.3, 16.4, 16.5, 16.9
@@ -1899,6 +2010,14 @@ solve open technical items as well"): 16.3, 16.11, 16.12, 13.7, the wallet's par
 16.7's design note at once; 16.5 and 16.6 once 16.3 and 16.11 are merged, since both change the
 programs they emit; the SDK's part of 16.4 waits for 15.2; the records on an idle machine last.
 16.10 is not in this round.
+
+Then (the owner, 2026-12-23, "go ahead", after notes 000003 and 000004 of anthropics/crypto-notes):
+13.8, 14.10, 16.13, 16.14, 16.15 and 16.16 added, with the shared calls in 16.7's note. 13.8, 14.10,
+16.14 and 16.16 do not change the programs and can start at once; 16.13 with 16.5 and 16.6 once
+16.3 is merged; 16.15 after 16.14's rules are in the docs.
+
+Status (2026-12-23): merged and pushed, records not yet re-run: the wallet's part of 16.4 (8190d99),
+16.7's design note (c07738b), 16.11 (38c0603), 13.7 (849cf82) and 16.12 (6670a5f). 16.3 is running.
 
 Status (2026-12-22): 16.1, 16.2 and 16.8 done, and 16.9 in `kem-ct`, merged at 24934bc with the
 records and docs. Next by expected gain: 16.3,
