@@ -1,13 +1,16 @@
 //! The scan on prepared viewing keys (`kem::Prepare`, `DynSuite::prepare`, `SuiteKeys`) against
 //! the scan on the encoded keys, which decapsulates with the suite's `decaps` each time: the same
 //! shared secrets, the same scan results and the same payments, on random announcements to the
-//! receiver, to another receiver, and with changed or random ciphertexts. In a test binary of its
-//! own, since `tests/wallet.rs` counts decapsulations across the process.
+//! receiver, to another receiver, and with changed or random ciphertexts. Each test runs on both
+//! backends of suites 0x01 and 0x03, `kem-ct` and, in a build that has it, note 000003's library
+//! (`suite::Backend::FastPq`, src/suites/fastpq.rs). In a test binary of its own, since
+//! `tests/wallet.rs` counts decapsulations across the process.
 
 use k256::Scalar;
-use pqsap_wallet::kem::{correct_at, KemBytes, Prepare, PreparedKem};
+use pqsap_wallet::kem::{correct_at, KemBytes, Own, PreparedDecaps, PreparedKem};
 use pqsap_wallet::spend::{scalar_from_seed, Address, SPEND_ACCOUNT, SPEND_EOA};
-use pqsap_wallet::suite::{random_seed, spend_pub, Envelope, Note};
+use pqsap_wallet::suite::{random_seed, spend_pub, Backend, Envelope, Note};
+use pqsap_wallet::suites::fastpq::{self, FastPq};
 use pqsap_wallet::suites::mlkem1024::MlKem1024;
 use pqsap_wallet::suites::xwing::XWingKem;
 use pqsap_wallet::suites::{by_id, SUITES};
@@ -20,16 +23,26 @@ fn random_bytes(n: usize) -> Vec<u8> {
     (0..n).map(|_| rand::random()).collect()
 }
 
-/// `decaps_prepared(prepare(sk), ct) == decaps(sk, ct)` on `n` random keys of `K`, each with the
-/// honest ciphertext, the same with one bit flipped, another receiver's ciphertext and random
+/// The backends whose keys the tests prepare: `kem-ct`, and the library where this build has it.
+fn backends() -> Vec<Backend> {
+    if fastpq::available() {
+        vec![Backend::KemCt, Backend::FastPq]
+    } else {
+        eprintln!("this build has no fastpq library: the tests run on kem-ct's prepared keys only");
+        vec![Backend::KemCt]
+    }
+}
+
+/// `B::decaps_prepared(B::prepare(sk), ct) == decaps(sk, ct)` on `n` random keys of `K`, each with
+/// the honest ciphertext, the same with one bit flipped, another receiver's ciphertext and random
 /// bytes, and, given the offset of X-Wing's X25519 part, a ciphertext whose X25519 part is the
-/// all-zero point. `PreparedKem<K>` is correct on `n` other random cases.
-fn kem_agrees<K: KemBytes<Coins = [u8; 32], Ct = Vec<u8>, Ss = [u8; 32]> + Prepare>(n: usize, x25519_at: Option<usize>) {
+/// all-zero point. `PreparedKem<K, B>` is correct on `n` other random cases.
+fn kem_agrees<K: KemBytes<Coins = [u8; 32], Ct = Vec<u8>, Ss = [u8; 32]>, B: PreparedDecaps<K>>(n: usize, x25519_at: Option<usize>) {
     for i in 0..n {
         let (pk, sk) = K::keygen(&random_seed());
-        let key = K::prepare(&sk).expect("a prepared form");
+        let key = B::prepare(&sk).expect("a prepared form");
         let (ss, ct) = K::encaps(&pk, &random_seed());
-        assert_eq!(K::decaps_prepared(&key, &ct), ss);
+        assert_eq!(B::decaps_prepared(&key, &ct), ss);
         let mut flipped = ct.clone();
         flipped[(i * 97) % K::CT_LEN] ^= 1 << (i % 8);
         let other = K::encaps(&K::keygen(&random_seed()).0, &random_seed()).1;
@@ -41,44 +54,51 @@ fn kem_agrees<K: KemBytes<Coins = [u8; 32], Ct = Vec<u8>, Ss = [u8; 32]> + Prepa
             cts.push(low);
         }
         for c in &cts {
-            assert_eq!(K::decaps_prepared(&key, c), K::decaps(&sk, c), "case {i}");
+            assert_eq!(B::decaps_prepared(&key, c), K::decaps(&sk, c), "case {i}");
         }
-        assert!(correct_at::<PreparedKem<K>>(&random_seed(), &random_seed()));
+        assert!(correct_at::<PreparedKem<K, B>>(&random_seed(), &random_seed()));
     }
 }
 
 #[test]
 fn prepared_decapsulation_returns_what_decaps_returns() {
-    kem_agrees::<XWingKem>(300, Some(1088));
-    kem_agrees::<MlKem1024>(300, None);
+    kem_agrees::<XWingKem, Own>(300, Some(1088));
+    kem_agrees::<MlKem1024, Own>(300, None);
+    if backends().contains(&Backend::FastPq) {
+        kem_agrees::<XWingKem, FastPq>(300, Some(1088));
+        kem_agrees::<MlKem1024, FastPq>(300, None);
+    }
 }
 
-/// The suites on `kem-ct` prepare their own keys and no other: a key that does not parse is not
-/// prepared, and a key another suite prepared does not decapsulate under this one.
+/// The suites on `kem-ct` prepare their own keys and no other, on each backend: a key that does
+/// not parse is not prepared, a key another suite prepared does not decapsulate under this one,
+/// and the backends' keys give the same secrets. Without the library no suite prepares a key on
+/// `Backend::FastPq`.
 #[test]
 fn each_suite_prepares_its_own_keys() {
-    for s in SUITES {
+    for (s, backend) in SUITES.iter().flat_map(|s| [(s, Backend::KemCt), (s, Backend::FastPq)]) {
         let (pk, sk) = s.keygen(&random_seed());
-        let Some(key) = s.prepare(&sk) else {
-            assert!(![XWING, SECOND].contains(&s.id()), "{} runs on kem-ct, which prepares keys", s.name());
+        let Some(key) = s.prepare_on(&sk, backend) else {
+            assert!(![XWING, SECOND].contains(&s.id()) || (backend == Backend::FastPq && !fastpq::available()), "{} prepares keys on {backend:?}", s.name());
             continue;
         };
+        assert_eq!(key.backend(), backend);
         let spend = spend_pub(&scalar_from_seed(&random_seed()));
         let (_, env) = s.send(&pk, &spend, b"note", &random_seed()).unwrap();
         assert!(s.decaps_prepared_only(&key, &env.ct).is_some());
         assert_eq!(s.decaps_prepared_only(&key, &env.ct), s.decaps_only(&sk, &env.ct));
         assert!(s.decaps_prepared_only(&key, &env.ct[1..]).is_none(), "a ciphertext of the wrong length");
-        assert!(s.prepare(&sk[1..]).is_none() && s.prepare(&[sk.clone(), vec![0]].concat()).is_none());
+        assert!(s.prepare_on(&sk[1..], backend).is_none() && s.prepare_on(&[sk.clone(), vec![0]].concat(), backend).is_none());
         if s.id() == SECOND {
             // The suite's key is the public key's digest (32 bytes), then FIPS 203's dk, whose
             // H(ek) starts at 768k + 32: changed, the hash check refuses it.
             let mut bad = sk.clone();
             bad[32 + 768 * 4 + 32 + 5] ^= 1;
-            assert!(s.prepare(&bad).is_none() && s.decaps_only(&bad, &env.ct).is_none());
+            assert!(s.prepare_on(&bad, backend).is_none() && s.decaps_only(&bad, &env.ct).is_none());
         }
-        for o in SUITES.iter().filter(|o| o.id() != s.id()) {
+        for (o, ob) in SUITES.iter().filter(|o| o.id() != s.id()).flat_map(|o| [(o, Backend::KemCt), (o, Backend::FastPq)]) {
             let (_, osk) = o.keygen(&random_seed());
-            if let Some(okey) = o.prepare(&osk) {
+            if let Some(okey) = o.prepare_on(&osk, ob) {
                 assert!(s.decaps_prepared_only(&okey, &env.ct).is_none());
             }
         }
@@ -105,17 +125,25 @@ const KINDS: [&str; 9] = [
 
 /// The receiver's scan on its prepared viewing keys (`Wallet::scan`) finds what the scan on the
 /// encoded keys finds (`Receiver::without_prepared_keys`), with the same spending scheme, note
-/// and stealth key, on 450 random announcements per suite, 50 of each kind in `KINDS`. The first
-/// five kinds are payments to the receiver and both scans report all of them; neither reports
-/// any of the other four.
+/// and stealth key, on 450 random announcements per suite and backend, 50 of each kind in
+/// `KINDS`. The first five kinds are payments to the receiver and both scans report all of them;
+/// neither reports any of the other four.
 #[test]
 fn prepared_scan_finds_the_same_payments() {
+    for backend in backends() {
+        scan_on(backend);
+    }
+}
+
+fn scan_on(backend: Backend) {
     let mut r = Receiver::from_seed(&random_seed(), &[XWING, SECOND]).listing_spends(&[SPEND_EOA, SPEND_ACCOUNT]);
     let j = r.spends.iter().position(|x| x.0 == SPEND_ACCOUNT).unwrap();
     r.spends[j].1 = scalar_from_seed(&random_seed());
     let old = Receiver::from_seed(&random_seed(), &[XWING, SECOND]);
     r.keys.extend(old.keys.iter().cloned());
-    assert!(r.keys.iter().all(|k| k.is_prepared()), "suites 0x01 and 0x03 run on kem-ct, which prepares keys");
+    assert!(r.keys.iter().all(|k| k.backend() == Some(Backend::KemCt)), "suites 0x01 and 0x03 run on kem-ct, which prepares keys");
+    let r = r.with_backend(backend);
+    assert!(r.keys.iter().all(|k| k.backend() == Some(backend)));
     let prepared = Wallet { receiver: Some(r.clone()), ..Default::default() };
     let plain_receiver = r.clone().without_prepared_keys();
     assert!(plain_receiver.keys.iter().all(|k| !k.is_prepared()));
@@ -147,7 +175,7 @@ fn prepared_scan_finds_the_same_payments() {
             }
             let (eph, meta) = (env.ephemeral_pub_key(), env.metadata());
             let got = prepared.scan(&stealth, &eph, &meta);
-            assert_eq!(view(&got), view(&plain.scan(&stealth, &eph, &meta)), "suite {id:#04x}, {}", KINDS[kind]);
+            assert_eq!(view(&got), view(&plain.scan(&stealth, &eph, &meta)), "suite {id:#04x} on {backend:?}, {}", KINDS[kind]);
             if let Some(p) = &got {
                 let want = match kind {
                     3 => Note::Absent,
@@ -158,6 +186,6 @@ fn prepared_scan_finds_the_same_payments() {
             }
             found[kind] += got.is_some() as usize;
         }
-        assert_eq!(found, [50, 50, 50, 50, 50, 0, 0, 0, 0], "suite {id:#04x}");
+        assert_eq!(found, [50, 50, 50, 50, 50, 0, 0, 0, 0], "suite {id:#04x} on {backend:?}");
     }
 }

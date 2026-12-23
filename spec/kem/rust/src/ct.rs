@@ -82,6 +82,15 @@ pub(crate) fn wipe(a: &mut [u64]) {
     core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst);
 }
 
+/// `wipe` for a buffer of bytes.
+pub(crate) fn wipe_bytes(a: &mut [u8]) {
+    for b in a.iter_mut() {
+        // SAFETY: `b` is a valid, aligned, exclusive reference.
+        unsafe { core::ptr::write_volatile(b, 0) };
+    }
+    core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst);
+}
+
 /// The value of MXCSR in Intel's guidance on MXCSR Configuration Dependent Timing: the default
 /// value, 0x1f80 (every exception masked, rounding to nearest, no flush to zero and no
 /// denormals-are-zero), with the six exception flags set. On the processors that Intel lists, a

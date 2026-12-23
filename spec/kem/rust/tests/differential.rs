@@ -178,8 +178,23 @@ fn xwing_libcrux() {
             Ok(k) => assert_eq!(&ours[..], &k.encode()[..]),
             Err(_) => refused += 1,
         }
+        // combine_prepared with ML-KEM-768's secret from libcrux-ml-kem, on the decapsulation key
+        // the prepared key holds, which is libcrux-kem's expanded key without the X25519 secret
+        let dk = psk.with_mlkem768_dk(|dk| *dk);
+        assert_eq!(&dk[..], &ldk[..mlkem768::DK_LEN]);
+        let lk = libcrux_ml_kem::mlkem768::MlKem768PrivateKey::from(dk);
+        for c in [&ct, &bad, &rand_ct] {
+            let lc = libcrux_ml_kem::mlkem768::MlKem768Ciphertext::from(<[u8; mlkem768::CT_LEN]>::try_from(&c[..mlkem768::CT_LEN]).unwrap());
+            let ss_m = libcrux_ml_kem::mlkem768::decapsulate(&lk, &lc);
+            assert_eq!(ss_m, mlkem768::decaps(&dk, &c[..mlkem768::CT_LEN]).unwrap());
+            assert_eq!(xwing::combine_prepared(&psk, c, &ss_m).unwrap(), xwing::decaps_prepared(&psk, c).unwrap());
+        }
+        for c in [&ct[..xwing::CT_LEN - 1], &long[..]] {
+            assert_eq!(xwing::combine_prepared(&psk, c, &[0; 32]).unwrap_err(), Error::Length);
+        }
     }
     println!("PASS xwing against libcrux-kem: {n} rounds ({refused} changed ciphertexts refused by libcrux)");
     println!("PASS xwing decaps_prepared against decaps: {n} rounds");
+    println!("PASS xwing combine_prepared, with libcrux-ml-kem's ML-KEM-768 secret, against decaps_prepared: {n} rounds");
     println!("PASS xwing encaps_prepared_derand against encaps_derand and libcrux-kem: {n} rounds");
 }

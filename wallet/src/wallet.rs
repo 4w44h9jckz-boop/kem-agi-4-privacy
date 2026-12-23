@@ -7,7 +7,7 @@
 //! (sections 1 to 9) and an ERC-5564 profile (section 10).
 
 use crate::spend::{one_time_address, scalar_from_seed, Address, RESERVED_SPEND, SPEND_EOA, SPEND_PK_LEN, SPEND_SCHEMES};
-use crate::suite::{spend_pub, DynSuite, Envelope, Note, PreparedSk, Received};
+use crate::suite::{spend_pub, Backend, DynSuite, Envelope, Note, PreparedSk, Received};
 use crate::suites::{by_id, SUITES};
 use k256::elliptic_curve::sec1::{FromEncodedPoint, ToEncodedPoint};
 use k256::{AffinePoint, EncodedPoint, ProjectivePoint, Scalar};
@@ -290,11 +290,12 @@ impl MetaAddress {
 }
 
 /// A viewing key pair for one suite, and the secret key prepared for scanning when the suite's
-/// KEM has a prepared form (`kem::Prepare`; suites `0x01` and `0x03`, on `kem-ct`). The prepared
-/// key is derived once, when the key pair is made or loaded, and lives in memory only, with no
-/// encoding. Clones share it, and `kem-ct` overwrites it when the last clone is dropped, which is
-/// when the receiver holding it is dropped unless a clone of the receiver or of this key pair
-/// outlives it. The encoded `sk` is not overwritten when dropped.
+/// KEM has a prepared form (`kem::Prepare`; suites `0x01` and `0x03`, on `kem-ct`, or on note
+/// 000003's library after `Receiver::with_backend`). The prepared key is derived once, when the
+/// key pair is made or loaded, and lives in memory only, with no encoding. Clones share it, and its
+/// backend overwrites its secrets when the last clone is dropped, which is when the receiver
+/// holding it is dropped unless a clone of the receiver or of this key pair outlives it. The
+/// encoded `sk` is not overwritten when dropped.
 #[derive(Clone)]
 pub struct SuiteKeys {
     pub id: u8,
@@ -317,6 +318,10 @@ impl SuiteKeys {
     /// Whether the scan decapsulates on a prepared key.
     pub fn is_prepared(&self) -> bool {
         self.prepared.is_some()
+    }
+    /// The backend that decapsulates on the prepared key, if there is one.
+    pub fn backend(&self) -> Option<Backend> {
+        self.prepared.as_ref().map(|p| p.backend())
     }
     /// `s.scan_under` with this key, on its prepared form if it has one: the same result.
     fn scan_under(&self, s: &dyn DynSuite, spends: &[(u8, ProjectivePoint)], stealth: &Address, env: &Envelope) -> Option<(usize, Received)> {
@@ -376,6 +381,19 @@ impl Receiver {
     pub fn without_prepared_keys(mut self) -> Self {
         for k in &mut self.keys {
             k.prepared = None;
+        }
+        self
+    }
+    /// The same receiver with each viewing key that `backend` can prepare prepared by it, for
+    /// suites 0x01 and 0x03 with `Backend::FastPq` in a build that has note 000003's library
+    /// (`suites::fastpq::available`). Other keys keep their prepared form. The scan finds the same
+    /// payments on either backend (`tests/prepared.rs`); only decapsulation changes, and sending
+    /// is the suite's own whatever the receiver's backend.
+    pub fn with_backend(mut self, backend: Backend) -> Self {
+        for k in &mut self.keys {
+            if let Some(p) = by_id(k.id).and_then(|s| s.prepare_on(&k.sk, backend)) {
+                k.prepared = Some(p);
+            }
         }
         self
     }

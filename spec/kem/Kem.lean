@@ -104,6 +104,7 @@ import KemImpl.X25519.MulProof
 import KemImpl.X25519.Proofs
 import KemImpl.X25519.SqProof
 import KemImpl.XWing
+import KemImpl.XWingCombine
 import KemImpl.XWingEncapsPrepared
 import KemImpl.XWingPrepared
 import KemSpec.BIKE

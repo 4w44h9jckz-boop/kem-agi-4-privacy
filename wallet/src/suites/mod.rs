@@ -13,6 +13,8 @@
 use crate::suite::{DynSuite, SuiteImpl};
 
 pub mod mlkem1024;
+/// Note 000003's library, a backend that only decapsulates for suites 0x01 and 0x03.
+pub mod fastpq;
 pub mod jazzline;
 pub mod symcrypt;
 pub mod xwing;
@@ -21,10 +23,11 @@ pub mod mlkem768_frodo640;
 #[cfg(feature = "drill")]
 pub mod drill_secp256k1;
 
-/// The suites this wallet knows, in this order.
+/// The suites this wallet knows, in this order. Suites 0x01 and 0x03 can also decapsulate on keys
+/// prepared by note 000003's library (`suite::Backend::FastPq`, src/suites/fastpq.rs).
 pub static SUITES: &[&dyn DynSuite] = &[
-    &SuiteImpl::<xwing::XWing>::NEW,
-    &SuiteImpl::<mlkem1024::MlKem1024Suite>::NEW,
+    &SuiteImpl::<xwing::XWing, fastpq::FastPq>::WITH_FAST,
+    &SuiteImpl::<mlkem1024::MlKem1024Suite, fastpq::FastPq>::WITH_FAST,
     #[cfg(feature = "candidate")]
     &SuiteImpl::<mlkem768_frodo640::MlKem768Frodo640>::NEW,
     #[cfg(feature = "drill")]

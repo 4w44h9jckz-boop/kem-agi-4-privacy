@@ -123,7 +123,10 @@ they stay as generated at `1f12ffc`.
 chain/setup.sh                                          # the execution specs, in a venv
 SOLC=/path/to/solc-0.8.30 wallet/contracts/build.sh     # only if the contracts change; contracts/build/ is committed
 wallet/scripts/fetch-jazzline.sh                        # Jazzline's jkem.s, outside the repository; every x86-64 build needs it
+wallet/scripts/fetch-fastpq.sh                          # note 000003's library, outside the repository; optional (Scanning on note 000003's library)
 cd wallet && cargo test --release
+cd wallet && KEM_VECTORS=<vector root> KEM_DIFF_N=1000 cargo test --release --test fastpq   # the library against kem-ct
+python3 spec/kem/rust/scripts/scan_record.py --fastpq   # both backends' scans on one machine, after fetch-fastpq.sh
 cd wallet && cargo run --release --bin measure          # bench/results/<date>-wallet-suites.json
 cd wallet && cargo run --release --bin scenarios        # bench/results/<date>-wallet-scenarios.json
 cd wallet && cargo run --release --bin erc_behaviours   # bench/results/<date>-erc-behaviour-tests.json; test letters as arguments run alone
@@ -436,7 +439,9 @@ too, about a fifth of the time (ML-KEM-768's key generation takes 127.5 us in
 `2026-12-15-kem-ct-rust.json`, on a 2.3 GHz machine). The crate offers that since `0b1a27d`:
 with `prepare` and `decaps_prepared` X-Wing's decapsulation takes 3.35 million instructions
 instead of 10.08 million (`2026-12-22-kem-ct-profile-3.json`, `spec/kem/rust/README.md`,
-"Prepared keys"). The wallet does not use them yet.
+"Prepared keys"). The wallet's receiver holds its viewing keys of suites `0x01` and `0x03`
+prepared (`wallet::SuiteKeys`, `tests/prepared.rs`), on `kem-ct` unless it asks for note
+000003's library ("Scanning on note 000003's library", below).
 
 On ML-KEM-1024, `kem-ct` decapsulates in 256 us, SymCrypt in 66.3 us and libcrux in 31.6 us
 (`mlkem1024_decaps_by_implementation`; the SymCrypt call imports the key each time, and the libcrux
@@ -447,6 +452,94 @@ On SymCrypt, ML-KEM-1024 imported the viewing key twice per entry: once when the
 (33 us), and again in `decaps`. Each import checks the key as FIPS 203 asks, recomputes its hash
 and expands its 4x4 matrix. With libcrux's ML-KEM-1024 the same scan took 38 us and 138 us
 (`2026-11-30-wallet-suites-6.json`).
+
+### Scanning on note 000003's library
+
+The receiver can decapsulate suites `0x01` and `0x03` with a second backend while it scans:
+the C and assembly library of note 000003 of anthropics/crypto-notes
+(`notes/000003-fast-mlkem-mldsa/code` at commit `a9d52cd`, MIT or CC0 by that repository's
+README), on its precomputed keys, which its interface calls prepared. `src/suites/fastpq.rs` is
+the backend. It runs ML-KEM-1024 for `0x03`, and for `0x01` the ML-KEM-768 part of X-Wing, whose
+X25519 part and combiner run on `kem-ct` (`kem_ct::xwing::combine_prepared`). A receiver asks for
+it with `Receiver::with_backend(Backend::FastPq)`, and its keys are on `kem-ct` otherwise. The
+scan is the same SAP code on either backend.
+
+The backend only decapsulates. `src/suites/fastpq.rs` declares none of the library's key generation
+or encapsulation functions, and its type `FastPq` implements `kem::PreparedDecaps` and has no
+`kem::Kem` impl, so `sap::send` and a suite's `send` cannot be instantiated with it; a doc test
+checks that `sap::send::<FastPq, _, _>` does not compile. A scan on its keys runs the SAP with
+`PreparedKem<K, FastPq>`, whose encapsulation is `K`'s own, on `kem-ct`. The library's encapsulation
+functions are linked in, as they share object files with its decapsulation, and nothing in the
+wallet calls them. Its SOUNDNESS.md lists "ek" as the leakage of "encapsulation, precomputation of
+ek", and `kem-ct`'s encapsulation is proved independent of the recipient's key up to a bit set with
+probability below 2^-257, so the wallet sends with `kem-ct` alone.
+
+What the library's SOUNDNESS.md states, not re-run here:
+- "Lean's kernel and two independent kernels accept all 57 claims from Lean's three standard
+  axioms." The theorems are about the assembly, as text and as machine code under models of
+  x86-64 and AArch64, and about the C text under a model of C. "The machine code compiled from the
+  C, including what it leaves on the stack, is tested but not proved, as are the processor
+  detection in `cpu.c` and the Rust crate."
+- the permitted leakage of "decapsulation, precomputed key" is "the ciphertext", and that of
+  "decapsulation, precomputation of dk" is "the ciphertext; ek and its hash as stored in dk".
+  `kem-ct`'s prepared decapsulation takes `ek`, the ciphertext and `Â` as public
+  (`mlkem1024_decaps_prepared_ct`), and its combine program the ciphertext (`xwing_combine_ct`).
+- among its assumptions, "instructions that the leakage model does not take to be variable-time
+  run in constant time", which it says Intel guarantees for listed instructions under DOITM and
+  Arm under DIT. "Speculation, data-dependent prefetching and power consumption lie outside the
+  models."
+- the claims about machine code "do not apply where a linker drops unused sections
+  (`--gc-sections`, the default of rustc) or fills gaps with other bytes (gold, lld)". The
+  wallet's programs are linked with rustc's defaults, which drop unused sections, and those built
+  for this change name LLD as their linker in their `.comment` section. The claims about machine
+  code therefore do not cover the wallet's programs as linked. Those about the assembly text and
+  the C text do.
+
+The library states its caller's rules in `include/fastpq.h` and in its README ("Requirements",
+"Responsibilities of the caller"). The backend checks the lengths of keys and ciphertexts before
+each call and uses no output of a call that returns 0. It keeps each prepared key 64-byte aligned in
+a heap block of its own with 64 unused bytes before and after it, since glibc's allocator "may
+speculatively follow the first 32 and the last 8 bytes of a live block as links". A prepared key has
+no encoding and is not `Clone`, and the backend overwrites it when the last clone of the receiver's
+key is dropped. `kem-ct` overwrites the buffer in which it lends X-Wing's ML-KEM-768 decapsulation
+key to the library (`PreparedKey::with_mlkem768_dk`), and the backend overwrites the ML-KEM-768
+secret after the combiner. It calls `fastpq_cpu` once per process. On ELF the wallet links with
+`-Wl,-z,now`, which rustc also passes, so that no call runs the dynamic loader, and
+`tests/fastpq.rs` reads the test program's dynamic section. A call writes 0x1fbf to MXCSR on x86-64,
+or sets PSTATE.DIT on AArch64 where `fastpq_cpu` reports it, and puts the caller's mode back at exit
+except that "The six flags of MXCSR stay set"; `kem-ct`'s guard then finds 0x1fbf after a call from
+the default mode and leaves it. fastpq.h asks to "Allow 40 KiB for ML-KEM" of stack. The library
+"does not set SSBD", and advises applications on some cores to set it for the whole process; the
+wallet does not set it.
+
+`build.rs` builds the library when `scripts/fetch-fastpq.sh` has fetched it. The script makes an
+anonymous, shallow, sparse clone of that one directory at the commit, checked by its full id,
+into `$FASTPQ_DIR` (default `/dev/shm/kemagi-ext-fastscan/crypto-notes`), outside the repository,
+and nothing of it is copied in. `build.rs` checks that the checkout is at the commit with the
+files it builds unchanged, checks the prepared key's size formula and the parameter sets in
+`fastpq.h`, runs the library's Makefile (`-fwrapv`, `-fno-lto`, stack clash protection, and on
+x86-64 the rewriting of loads by `tools/loads.awk`), links `libfastpq.a` statically, and sets
+`cfg(fastpq)`. Without the checkout, or when cross-compiling, the wallet builds without it and
+`suites::fastpq::available()` is false. A build made without it looks again when `$FASTPQ_DIR`
+or `build.rs` changes, or something in the directory above `$FASTPQ_DIR` if that exists.
+
+That the backend returns what `kem-ct` returns is tested, not proved. `tests/fastpq.rs` runs
+`KEM_DIFF_N` random rounds (default 200) of ML-KEM-768, ML-KEM-1024 and X-Wing against `kem-ct`,
+with flipped, random and other receivers' ciphertexts, whose secrets are implicit rejection's, keys
+with a changed `z`, keys whose hash of `ek` the check refuses, wrong lengths, and for X-Wing changed
+and low-order X25519 parts. With `KEM_VECTORS` it runs liboqs 0.16.0's ML-KEM vectors, NIST's ACVP
+decapsulation and key-check tests and X-Wing draft-06's vectors on the library's prepared keys. It
+also checks MXCSR around a call on x86-64 and that the test program binds at load time.
+`tests/prepared.rs` runs its tests, the scan's among them, on both backends, and `kemdiff` adds the
+backend to its in-process implementations. The tests run on the target that `fastpq_cpu` picks on
+the machine at hand.
+
+`spec/kem/rust/scripts/scan_record.py --fastpq` runs `examples/scan_backends.rs` after the
+crate's scan example on the same machine: the same inputs and harness, with both backends for
+ML-KEM-768, ML-KEM-1024, X-Wing as the suite decapsulates it, and the suites' scan of
+announcements to another receiver. No record of it exists yet. It would show the backend wrong if
+an output differed from `kem-ct`'s, or if its scan were no faster than `kem-ct`'s prepared scan
+on the same machine.
 
 ### Scenarios
 

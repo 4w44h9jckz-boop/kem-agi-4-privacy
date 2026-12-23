@@ -198,11 +198,15 @@ fn xwing_draft06() {
         assert_eq!(ct.to_vec(), hex(&v["ct"]));
         assert_eq!(ss.to_vec(), hex(&v["ss"]));
         assert_eq!(xwing::decaps(&sk, &ct).unwrap(), ss);
-        assert_eq!(xwing::decaps_prepared(&xwing::prepare(&sk), &ct).unwrap(), ss);
+        let key = xwing::prepare(&sk);
+        assert_eq!(xwing::decaps_prepared(&key, &ct).unwrap(), ss);
+        let ss_m = key.with_mlkem768_dk(|dk| mlkem768::decaps(dk, &ct[..mlkem768::CT_LEN]).unwrap());
+        assert_eq!(xwing::combine_prepared(&key, &ct, &ss_m).unwrap(), ss);
         let pe = xwing::prepare_ek(&pk).unwrap();
         assert_eq!(xwing::encaps_prepared_derand(&pe, &arr(&v["eseed"])), (ct, ss));
     }
     println!("PASS X-Wing draft-06 Appendix C: {} vectors", vs.len());
     println!("PASS X-Wing draft-06 Appendix C decaps_prepared: {} vectors", vs.len());
+    println!("PASS X-Wing draft-06 Appendix C combine_prepared: {} vectors", vs.len());
     println!("PASS X-Wing draft-06 Appendix C encaps_prepared_derand: {} vectors", vs.len());
 }

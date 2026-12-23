@@ -32,6 +32,11 @@
 //! reads the key's buffers in place, as shared slices. A `PreparedKey` has no encoding; its
 //! buffers are overwritten when it is dropped.
 //!
+//! For an X-Wing receiver that decapsulates the ML-KEM-768 part with other code,
+//! `xwing::PreparedKey::with_mlkem768_dk` lends that code the ML-KEM-768 decapsulation key, and
+//! `xwing::combine_prepared` finishes with X25519 and the combiner. Lean proves the combine
+//! program constant time (`xwing_combine_ct`); that it agrees with `decaps_prepared` is tested.
+//!
 //! A sender who encapsulates to one recipient more than once can call `prepare_ek` once and then
 //! `encaps_prepared_derand`, which does not sample Â from ρ on each call. For X-Wing only the
 //! ML-KEM-768 part is prepared; X25519 runs as in `encaps_derand`. `prepare_ek` runs the
@@ -426,6 +431,25 @@ macro_rules! xwing {
                         s.make_undefined();
                     }
                 }
+
+                /// Calls `f` with the ML-KEM-768 decapsulation key the prepared key holds, in
+                /// FIPS 203's encoding, for a caller that decapsulates the ML-KEM-768 part of
+                /// the ciphertexts with other code and finishes with `combine_prepared`. The
+                /// bytes are in a buffer that is overwritten when `f` returns; a copy `f` makes
+                /// is the caller's to overwrite. The copy into the buffer runs under the crate's
+                /// processor modes, and `f` under the caller's.
+                pub fn with_mlkem768_dk<R>(&self, f: impl FnOnce(&[u8; mlkem768::DK_LEN]) -> R) -> R {
+                    let mut dk = [0u8; mlkem768::DK_LEN];
+                    {
+                        let _modes = ct::Modes::set();
+                        for (o, &w) in dk.iter_mut().zip(&self.dk_m.0) {
+                            *o = w as u8;
+                        }
+                    }
+                    let r = f(&dk);
+                    ct::wipe_bytes(&mut dk);
+                    r
+                }
             }
 
             /// Expands the seed `sk` as `decaps` does, and samples ML-KEM-768's Â.
@@ -455,6 +479,26 @@ macro_rules! xwing {
                 let ctw = words(ct);
                 let mut ss = Secret::zeros(SS_LEN);
                 g::decaps_prepared(&key.ek_m.0, &key.dk_m.0, &key.sk_x.0, &key.pk_x.0, &key.a.0, &ctw, &mut ss.0);
+                Ok(to_bytes(&ss.0))
+            }
+
+            /// `decaps_prepared` for a caller that decapsulates the ML-KEM-768 part of `ct`, its
+            /// first 1,088 bytes, with other code: `ss_m` is that part's ML-KEM-768 shared secret
+            /// under the key's ML-KEM-768 decapsulation key (`PreparedKey::with_mlkem768_dk`), and
+            /// this function computes the rest, X25519 of the key's X25519 secret and the
+            /// ciphertext's X25519 part, then the combiner. With that `ss_m` it returns what
+            /// `decaps_prepared` returns. Lean proves the program (`KemImpl.XWing.combineProg`)
+            /// constant time with `ss_m` and the key secret; that it returns `decaps_prepared`'s
+            /// secret is tested, not proved.
+            pub fn combine_prepared(key: &PreparedKey, ct: &[u8], ss_m: &[u8; SS_LEN]) -> Result<[u8; SS_LEN], Error> {
+                let _modes = ct::Modes::set();
+                if ct.len() != CT_LEN {
+                    return Err(Error::Length);
+                }
+                let ctw = words(ct);
+                let ssm = Secret::from_bytes(ss_m);
+                let mut ss = Secret::zeros(SS_LEN);
+                g::combine(&key.sk_x.0, &key.pk_x.0, &ssm.0, &ctw, &mut ss.0);
                 Ok(to_bytes(&ss.0))
             }
 
