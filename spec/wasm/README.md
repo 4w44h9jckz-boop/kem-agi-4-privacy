@@ -21,15 +21,17 @@ We TL;DR:
   that `wasm-tools smith` generates from fixed seeds: no difference on 28,612 calls
 - emit every program `spec/kem` prints as C, and ML-KEM-512's and ML-KEM-1024's three each, as
   Wasm modules (`WasmEmit/`), check them with `wasm-tools`, and run them in Node's V8 on liboqs's,
-  NIST ACVP's and X-Wing draft-06's vectors, every vector passing
+  NIST ACVP's and X-Wing draft-06's vectors, every vector passing; and emit the receiver's two
+  programs of the prepared key for ML-KEM and X-Wing (PLAN 16.5)
 - prove the emitter once (`WasmProof/`): for every program it accepts, the module computes what
   the IR computes, its trace is fixed by the IR's, it is constant time when the IR program is,
   and its bytes decode back to it
 - join that proof with `spec/kem`'s theorems for ML-KEM-512, -768 and -1024, X-Wing and
   FrodoKEM-640: the modules return on every input of the right sizes, their outputs are the
   specifications' (for ML-KEM and X-Wing, when each matrix entry samples within 1,029 SHAKE128
-  blocks), and two runs that agree on the public inputs leak the same trace; and carry the other
-  families' constant-time theorems to their modules
+  blocks), and two runs that agree on the public inputs leak the same trace; do the same for
+  decapsulation with a prepared key; and carry the other families' constant-time theorems to
+  their modules
 - write a second emitter that keeps the variables in Wasm locals (`WasmEmit/EmitL.lean`), prove
   it as the first (`WasmProof/L/`) and join it with the same five KEMs: timed in one session in
   V8, its ML-KEM-1024 modules take 0.66 to 0.75 times the first emitter's time, 0.96 to 1.11
@@ -139,17 +141,47 @@ The other KEMs (PLAN 14.5) use the same join:
   and the return on every input where the analysis below passes. Of these programs, `spec/kem`
   proves the outputs of X25519's only (`x25519Prog_correct`), which is not joined here yet
 
+`WasmProof/Prepared.lean` (PLAN 16.5) joins the receiver's two programs of PLAN 16.1, for each
+ML-KEM parameter set and for X-Wing: `prepareProg` runs once per key and leaves the matrix `Â`
+(for X-Wing also the expanded ML-KEM-768 and X25519 key pairs) in the arrays of `preparedArrs`,
+and `decapsPreparedProg` decapsulates from those arrays. `emit-wasm` writes them as
+`NAME_prepare` and `NAME_decaps_prepared`. In the namespaces `MLKEM512`, `MLKEM768`, `MLKEM1024`
+and `XWing`:
+- `prepare_wasm_total`: the bytes decode to the module, and on every input `run(base)` returns
+  with memory outside the block unchanged and the IR's final state in the block
+- `decapsPrepared_wasm_total`: the same for decapsulation with a prepared key, on a block that
+  holds the state from which `progMLKEMPrepared` or `progXWingPrepared` starts the second program
+  (`decapsPreparedInputs`: the inputs, and the arrays of `preparedArrs` as the preparation left
+  them). When the matrix is sampled within the bound, the block then holds FIPS 203's or
+  draft-06's shared secret, through `mlkem_prepared_refines` and `xwing_prepared_refines`
+- `decapsPair_wasm_total`: the two calls in sequence. The preparation module returns, and the
+  decapsulation module, on a block that holds the other inputs and, in each array of
+  `preparedArrs`, the words the first block holds after its run, returns with that shared secret.
+  `enc_carryArrs` shows that such a block holds `decapsPreparedInputs`, and `prepared_caps` that
+  each of those arrays has the same capacity in the two layouts `emit-wasm` writes
+- `prepare_wasm_ct`, `decapsPrepared_wasm_ct`: two runs whose blocks agree on the public part of
+  the prepared policies (`preparePolicy`, `decapsPreparedPolicy`) give the same result and trace;
+  for X-Wing's preparation, unless the IR's traces differ at a `declassify`, as `xwing_prepare_ct`
+  allows
+- `prepare_wasm`, `decapsPrepared_wasm` and their `_of_fits` forms, for any capacities, in
+  `WasmProof.MLKEM` for every parameter set and in `WasmProof.XWing`
+
+Decapsulation with a prepared key returns from every state, so its module returns whatever the
+prepared arrays hold; its output is proved for the arrays the preparation computes from the same
+key.
+
 The return rests on `WasmProof/Bound.lean` (PLAN 14.7), an interval analysis `storesFit` that
 `decide +kernel` runs on one program and its capacities, with `fits_of_storesFit`: when it
 passes, every store of every run of the program lands below its array's capacity. It follows
 the variables that reach a store index, a loop bound or a condition, narrows them under guards
 such as `ltBit (v n) 256`, and unrolls, iterates to a fixed point or forgets across loops.
-`WasmProof/Fits/` runs it on 25 programs with the capacities `emit-wasm` writes to each
-`NAME.layout.json`, which `check.py` compares with the lists in those files: the three programs
+`WasmProof/Fits/` runs it with the capacities `emit-wasm` writes to each `NAME.layout.json`,
+which `check.py` compares with the lists in those files, on these programs: the three programs
 of each of ML-KEM-512, -768 and -1024, X-Wing, FrodoKEM-640, HQC-1 and BIKE-L1, X25519, the
-decapsulation of NTRU-HPS-2048-509 and of sntrup761, and Classic McEliece's encapsulation.
-X-Wing's are checked in pieces (`WasmProof/BoundSplit.lean`), because in one piece its
-decapsulation needed more memory than the machine has. The analysis does not pass on the
+decapsulation of NTRU-HPS-2048-509 and of sntrup761, Classic McEliece's encapsulation, and the
+two prepared programs of each ML-KEM parameter set and of X-Wing. X-Wing's are checked in
+pieces (`WasmProof/BoundSplit.lean`), because in one piece its decapsulation needed more memory
+than the machine has. The analysis does not pass on the
 sorting networks of NTRU's and sntrup761's key generation and encapsulation, whose indices
 relate two variables, on Kopis, where it does not narrow a guard in TurboSHAKE's squeeze, or on
 Classic McEliece's key generation and decapsulation, whose networks it does not bound. On CSIDH-512 it passes when
@@ -159,9 +191,10 @@ The second emitter has the same statements in `WasmProof/L/` (PLAN 14.8): `emitL
 `emitL_trace` and `emitL_ct` in `L/Main.lean`, whose trace `STL` is the prologue's loads of the
 variables' slots, then the run's branches and array accesses, then the epilogue's stores when
 the run returns; `decode_encodeL` in `L/Roundtrip.lean`; the join in `L/Kem.lean` (`wasmL_run`,
-`wasmL_run_total`, `wasmL_ct_related`); and the theorems of `MLKEM.lean`, `XWing.lean` and
-`Frodo.lean` under the same names in `L/MLKEM.lean`, `L/XWing.lean` and `L/Frodo.lean`, with the
-same hypotheses. What depends on the program only comes from the first emitter's files: the
+`wasmL_run_total`, `wasmL_ct_related`); and the theorems of `MLKEM.lean`, `XWing.lean`,
+`Frodo.lean` and `Prepared.lean` under the same names in `L/MLKEM.lean`, `L/XWing.lean`,
+`L/Frodo.lean` and `L/Prepared.lean`, with the same hypotheses. What depends on the program only
+comes from the first emitter's files: the
 capacities that `Fits/` proves, the programs' sizes and the IR theorems. The other families'
 modules from the second emitter have the general theorems and no statement per family.
 
@@ -186,6 +219,8 @@ the capacities in `WasmProof/Fits/` are the ones `emit-wasm` wrote, and the spec
 tests. The earlier records are `2026-12-19-wasm.json` (the pilot, a43af1a: 393 theorems, built in
 36 s), `2026-12-19-wasm-2.json` (PLAN 14.5 and 14.7, fe10418: 588 theorems) and
 `2026-12-21-wasm.json` (d9fac84: the same 751 theorems and the same modules, byte for byte).
+The prepared programs of PLAN 16.5 came after these records, and no record covers their build,
+their modules or their runs in V8 yet.
 
 The first emitter's modules of the KEMs whose outputs are proved, in bytes (each one's sha256 is
 in the record; ML-KEM-1024's are the pilot's, byte for byte):
@@ -282,8 +317,9 @@ above, with each emitter's modules in its own directory.
   and `Entries`, `Tests`, `Harness` for `emit-wasm`
 - `WasmProof/`: the proof, `Main.lean` for the statements, `Kem.lean` for the join with
   `spec/kem`, `MLKEM.lean`, `XWing.lean`, `Frodo.lean` and one file per other family for the
-  KEMs, `Roundtrip.lean` and `Decode*.lean` for the bytes, `Bound.lean`, `BoundSplit.lean` and
-  `Fits/` for the stores that fit, and `L/` for the second emitter
+  KEMs, `Prepared.lean` for the prepared key, `Roundtrip.lean` and `Decode*.lean` for the
+  bytes, `Bound.lean`, `BoundSplit.lean` and `Fits/` for the stores that fit, and `L/` for the
+  second emitter
 - `WasmSpectest.lean`, `spectest.py`, `spectest.lock.json`: the specification's tests
 - `EmitWasm.lean`, `check.py`, `run.mjs`, `v8.py`, `record.py`: emitting, checking, running and
   recording
@@ -306,6 +342,11 @@ above, with each emitter's modules in its own directory.
   when the IR's run leaves each array within its capacity
 - the outputs of the other families' modules, which `spec/kem` does not prove for their programs
   (X25519's excepted)
+- the host's part of the prepared key: copying the arrays of `preparedArrs` from the
+  preparation's block to the decapsulation's and keeping them with the key they came from.
+  `decapsPair_wasm_total` states the block the second call needs, and `v8.py` builds it that way;
+  with arrays prepared from another key the module returns, and its output is not proved. The
+  sender's side of the prepared key (PLAN 16.13) is not emitted as Wasm
 - speed. The second emitter's ML-KEM-1024 modules take 7.6 to 9.6 times libcrux's time. Each
   array element is still a 64-bit word, each array load is clamped by two `select`s and each
   store checked by a branch to `unreachable`; PLAN 14.8 lists the next steps

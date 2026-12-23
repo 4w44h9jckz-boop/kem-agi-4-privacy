@@ -43,5 +43,7 @@ rand = "0.8"
 libcrux-ml-kem = { version = "0.0.12", default-features = false, features = ["mlkem512", "mlkem768", "mlkem1024", "std"] }
 libcrux-kem = "0.0.11"
 libcrux-traits = "0.0.10"
+# SHA3-256 for X-Wing's combiner in tests/caller.rs (the version libcrux-ml-kem 0.0.12 uses).
+libcrux-sha3 = "0.0.12"
 
 [workspace]

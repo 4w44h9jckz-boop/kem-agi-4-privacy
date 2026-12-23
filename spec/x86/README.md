@@ -225,7 +225,9 @@ note's byte-addressed memory. These theorems rest on the same three axioms.
   by the model runs, not proved
 - the DOIT list. `isDoitData` is written from Intel's list and not checked against it by a
   tool. The code does not set `DOITM`, the bit that some cores need before the DOIT timing
-  applies; the caller sets it, on a core that has it
+  applies. It is bit 0 of the model-specific register IA32_UARCH_MISC_CTL, which only privilege
+  level 0 can write, so the operating system sets it, on a core that has it
+  (`spec/kem/rust/README.md`, "Processor modes")
 - other observers. `emit_trace` is for the note's standard observer. The note's `shiftCount` and
   `highHalves` rules, which the standard observer leaves out, would show the counts of the
   shifts by `cl` and the factors of `mul` and `imul`, and the theorem says nothing under them

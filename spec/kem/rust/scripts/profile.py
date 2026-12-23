@@ -6,8 +6,8 @@ Usage, from the repository root: python3 spec/kem/rust/scripts/profile.py
 It builds `examples/profile.rs` (feature `plain`) and, for each of the twelve operations
 (ML-KEM-512, ML-KEM-768, ML-KEM-1024 and X-Wing; key generation, encapsulation, decapsulation) and
 each build (`barriers`, this crate; `plain`, the same programs without value barriers; `libcrux`),
-and for the eight operations on prepared keys (`prepare` and `decaps_prepared` of each KEM) with
-`barriers` and `plain`, runs it under valgrind's callgrind with n = 1 and n = 11 calls. The
+and for the sixteen operations on prepared keys (`prepare` and `decaps_prepared`, `prepare_ek` and
+`encaps_prepared` of each KEM) with `barriers` and `plain`, runs it under valgrind's callgrind with n = 1 and n = 11 calls. The
 difference, divided by 10, is the count for one call, with the set-up before the loop cancelled
 out.
 
@@ -41,7 +41,7 @@ from _snapshot import write_snapshot  # noqa: E402
 
 KEMS, OPS, BUILDS = ["mlkem512", "mlkem768", "mlkem1024", "xwing"], ["keygen", "encaps", "decaps"], ["barriers", "plain", "libcrux"]
 # operations on prepared keys: libcrux has none
-PREP_OPS, PREP_BUILDS = ["prepare", "decaps_prepared"], ["barriers", "plain"]
+PREP_OPS, PREP_BUILDS = ["prepare", "decaps_prepared", "prepare_ek", "encaps_prepared"], ["barriers", "plain"]
 N_LO, N_HI = 1, 11
 BIN = CRATE / "target" / "release" / "examples" / "profile"
 BIN_REAL = os.path.realpath(BIN)
@@ -147,6 +147,8 @@ def part(kem, op, ident):
         return None
     if op == "prepare" and ident.startswith("Md"):
         return "ML-KEM-768's matrix for decapsulation"
+    if op == "prepare_ek" and ident.startswith("Me"):
+        return "ML-KEM-768's matrix for encapsulation"
     return {"Mk": "ML-KEM-768 key generation", "Me": "ML-KEM-768 encapsulation",
             "Md": "ML-KEM-768 decapsulation", "Xk": "X25519 (public key)", "Xd": "X25519 (shared secret)",
             "Xe": "X25519 (ephemeral key)", "Xs": "X25519 (shared secret)"}.get(ident[:2], "X-Wing's own steps")
@@ -194,7 +196,15 @@ GEN_FN = re.compile(r"kem_ct::(?:plain_)?gen::(mlkem512|mlkem768|mlkem1024|xwing
 
 
 MAIN_FN = {"keygen": "keygen", "encaps": "encaps", "decaps": "decaps", "prepare": "prepare",
-           "decaps_prepared": "decaps_prepared"}
+           "decaps_prepared": "decaps_prepared", "prepare_ek": "prepare_ek",
+           "encaps_prepared": "encaps_prepared"}
+
+
+def main_fn(kem, op):
+    """The printed function an operation runs: ML-KEM's `prepare_ek` calls the printed `prepare`
+    (`prepareEkProg_eq`), X-Wing's its own `prepare_ek`."""
+    return "prepare" if op == "prepare_ek" and kem != "xwing" else MAIN_FN[op]
+
 
 runs, all_addrs, deltas = {}, set(), {}
 with tempfile.TemporaryDirectory() as tmp:
@@ -251,14 +261,14 @@ for (kem, op, build), run in runs.items():
                 gf = next((GEN_FN.search(f) for f, _, _ in reversed(frames) if GEN_FN.search(f)), None)
                 if gf is None:
                     by_section["outside the generated code: src/lib.rs, allocation"] += ir
-                elif gf.group(2) != MAIN_FN[op] or gf.group(1) != kem:
+                elif gf.group(2) != main_fn(kem, op) or gf.group(1) != kem:
                     by_section[f"{gf.group(1)}::{gf.group(2)}"] += ir
                 else:
                     by_section["generated code, no line number"] += ir
                 continue
             fn, ident = line_owner(g[0], g[1])
             stem = GEN.search(g[0]).group(1)
-            if fn != MAIN_FN[op] or stem != kem:
+            if fn != main_fn(kem, op) or stem != kem:
                 by_section[f"{stem}::{fn}"] += ir
                 continue
             by_section[section(kem, ident)] += ir
@@ -276,9 +286,10 @@ ratios = {f"{kem} {op}": {"barriers_over_plain": round(results[kem][op]["barrier
                           "barriers_over_libcrux": round(results[kem][op]["barriers"]["instructions_per_call"]
                                                          / results[kem][op]["libcrux"]["instructions_per_call"], 1)}
           for kem in KEMS for op in OPS}
-# what decapsulation on a prepared key costs, against decapsulation
-prepared_ratios = {kem: {f"decaps_prepared_over_decaps_{b}": round(results[kem]["decaps_prepared"][b]["instructions_per_call"]
-                                                                  / results[kem]["decaps"][b]["instructions_per_call"], 3)
+# what decapsulation and encapsulation on a prepared key cost, against decapsulation and encapsulation
+prepared_ratios = {kem: {f"{p}_over_{o}_{b}": round(results[kem][p][b]["instructions_per_call"]
+                                                    / results[kem][o][b]["instructions_per_call"], 3)
+                         for p, o in [("decaps_prepared", "decaps"), ("encaps_prepared", "encaps")]
                          for b in PREP_BUILDS} for kem in KEMS}
 
 cpu = next((l.split(":", 1)[1].strip() for l in open("/proc/cpuinfo") if l.startswith("model name")), "")
@@ -289,8 +300,8 @@ path = write_snapshot("kem-ct-profile", {
     "what": "instructions per call of kem-ct (default build, value barriers), the same programs without "
             "barriers (feature plain) and libcrux, counted with callgrind as the difference between 11 "
             "calls and 1; for kem-ct, where they go, by source and by section of the generated programs; "
-            "and kem-ct's prepare and decaps_prepared (decapsulation on a prepared key), which libcrux "
-            "does not have",
+            "and kem-ct's prepare and decaps_prepared (decapsulation on a prepared key) and prepare_ek and "
+            "encaps_prepared (encapsulation on a prepared key), which libcrux does not have",
     "versions": {"rustc": first(["rustc", "--version"]), "valgrind": first(["valgrind", "--version"]),
                  "libcrux-ml-kem": "0.0.12", "libcrux-kem": "0.0.11"},
     "cpu": cpu, "cpu_flags": {f: f in flags for f in ("avx2", "bmi2", "adx", "avx512f")},
