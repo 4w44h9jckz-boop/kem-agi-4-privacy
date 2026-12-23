@@ -501,8 +501,9 @@ bits for the compaction (a slot word fits in 32 bits: value in bits 0–11, disp
 16–25, acceptance in 31), in a note of its own, since narrower lanes need lemmas about narrower
 words.
 
-Not planned: an AVX2 emitter under x86lean before its scalar proof and leakage trace exist;
-AVX-512; and batching X25519, until PLAN 16.3 has chosen the field representation.
+Not planned: an AVX2 emitter under x86lean before its scalar proof and leakage trace exist; and
+AVX-512. Batching X25519 waited on PLAN 16.3's choice of field representation, which is now five
+limbs; it is not scheduled.
 
 ## Risks and open questions
 
