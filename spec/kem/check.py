@@ -122,7 +122,8 @@ ct = [t for t in theorems if t["kind"] in ("constant_time", "relaxed") and t["th
 recip = [t for t in theorems if t["module"] == "KemImpl.RecipientKey"
          and re.search(r"(_encaps_trace|_ekcheck_trace|^.*\.trace_of_\w+)$", t["theorem"])]
 # What a correct ML-KEM, X-Wing or FrodoKEM implementation computes, how a program is read as one,
-# the three refinement theorems, and the two for decapsulation on a prepared key.
+# the three refinement theorems, the two for decapsulation on a prepared key, and the two for
+# decapsulating many ciphertexts in turn with one prepared key.
 CORRECT = [
     ("print", "KemSpec.DetKEM"), ("print", "KemSpec.KemSizes"), ("print", "KemSpec.Domain"),
     ("print", "KemSpec.RefinesOn"),
@@ -141,6 +142,16 @@ CORRECT = [
     ("print", "KemImpl.Correct.carryArrs"), ("print", "KemImpl.Correct.progMLKEMPrepared"),
     ("print", "KemImpl.Correct.progXWingPrepared"),
     ("check", "KemImpl.Correct.mlkem_prepared_refines"), ("check", "KemImpl.Correct.xwing_prepared_refines"),
+    ("eqn", "CT.Stmt.wa"), ("print", "KemImpl.MLKEM.keyArrs"), ("print", "KemImpl.XWing.preparedArrs"),
+    ("check", "KemImpl.MLKEM.mlkem512_decaps_prepared_keeps"),
+    ("check", "KemImpl.MLKEM.mlkem768_decaps_prepared_keeps"),
+    ("check", "KemImpl.MLKEM.mlkem1024_decaps_prepared_keeps"),
+    ("check", "KemImpl.XWing.xwing_decaps_prepared_keeps"), ("check", "CT.run_arr_of_not_mem"),
+    ("check", "CT.exec_arr_of_not_mem"),
+    ("eqn", "KemImpl.Correct.scanPrepared"), ("print", "KemImpl.Correct.mlkemPrepare"),
+    ("print", "KemImpl.Correct.xwingPrepare"),
+    ("check", "KemImpl.Correct.mlkem_scan_prepared_refines"),
+    ("check", "KemImpl.Correct.xwing_scan_prepared_refines"),
 ]
 # FIPS 203's input checks, how a caller runs the check programs, and the three theorems.
 CHECKS = [
@@ -257,8 +268,9 @@ report(not bad, f"no Lean source turns off the kernel or gives compiled code to 
 
 results = here.parent.parent / "bench" / "results"
 # the correctness proofs: only Kem.lean imports them, and no program, printer or script reads them
+# (CT/Logic.lean is not one: the Rust printer reads its write sets, `Stmt.wa`)
 PROOFS = [":(exclude)KemImpl/Correct", ":(exclude)KemSpec/Refine.lean", ":(exclude)KemSpec/FrodoRefine.lean",
-          ":(exclude)CT/Logic.lean"]
+          ":(exclude)CT/Frame.lean"]
 RECORDS = {  # record kind: what it ran on, relative to spec/kem
     # (rust/wasm_record.py writes the kem-ct-wasm record and is not read by record.py or the crate,
     # and record.py is not read by wasm_record.py)
