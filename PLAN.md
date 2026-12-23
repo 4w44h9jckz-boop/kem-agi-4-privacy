@@ -1314,6 +1314,23 @@ says, or the emitter loads secret words another way.
 Would show it wrong: an emitted instruction whose events depend on a secret under the observer
 the theorem names, or a model that needs its proofs changed to build with Lean 4.36.0.
 
+Result (2026-12-23, merged at ff0d192): the proof moved onto the note's model, which
+`spec/x86/fetch_isa.py` fetches at `a9d52cd` against a lock and which builds unchanged with Lean
+4.36.0. The emitter took the second way out of the reload rule: slots and the saved registers are
+loaded with an index register and no base, and the epilogue no longer pops, so no emitted
+instruction is a plain load and only `div` shows its operands, which the IR trace records.
+`emit_trace` (`X64/Leak/`) says that for every program the emitter accepts, two runs from blocks
+whose IR traces are equal give the same events under the note's standard observer, and either both
+return with the IR's final state in the block or both stop at `ud2`; no other register or memory
+has to agree. `emit_ct` gives the same from `spec/kem`'s constant-time theorems. `emit_correct` on
+`x86lean` keeps its proof after the emitter change. On the merged tree X64 and `emit-x64` build, the
+full emit passes (45 of 45), `check.py` passes, now with the note's decoder reading every
+instruction's bytes except `ud2` and `sar` by `cl`, and the three theorems rest on Lean's three
+standard axioms. Neither falsifier was hit. Not proved: that `x86lean` and the note's model agree,
+the callee-saved registers, and the runner's starting state; the theorem says nothing under the
+note's `shiftCount` and `highHalves` rules, which would show the shifts by `cl` and the factors of
+`mul`. Open: the emit and native records, from before the emitter change, to be re-run.
+
 ## 14. Verified WebAssembly for the KEMs, ML-KEM-1024 first
 
 The owner asked (2026-12-19) for formally verified WebAssembly for the KEMs, with ML-KEM-1024 as
@@ -2117,8 +2134,8 @@ Then (the owner, 2026-12-23, "go ahead", after notes 000003 and 000004 of anthro
 Status (2026-12-23): merged and pushed, records not yet re-run: the wallet's part of 16.4 (8190d99),
 16.7's design note (c07738b), 16.11 (38c0603), 13.7 (849cf82), 16.12 (6670a5f), 16.3 (20e01f6),
 16.14 (e170e08), 16.13 (9806c08), 16.5 (5d246ee), 16.16 (7183d52), 14.10 (0e2f41b) and 16.15
-(a00580b). Running (the owner, 2026-12-23, "go ahead all the way", then "start 16.6"): 13.8; 16.6
-done in its worktree, to be merged.
+(a00580b) and 13.8 (ff0d192). Running (the owner, 2026-12-23, "go ahead all the way", then "start
+16.6"): 16.6, done in its worktree and being merged with main.
 
 Status (2026-12-22): 16.1, 16.2 and 16.8 done, and 16.9 in `kem-ct`, merged at 24934bc with the
 records and docs. Next by expected gain: 16.3,
