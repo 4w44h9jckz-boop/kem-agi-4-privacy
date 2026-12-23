@@ -2054,6 +2054,19 @@ misses, such as a conditional move on an address (16.12) and time.
 Would show it wrong: a branch, an address or a timing difference that follows the receiver's key
 in encapsulation, or the secret key in decapsulation.
 
+Result (2026-12-23, merged at 7183d52): `spec/kem/analysis/ct-tools/` fetches the tools at
+`a9d52cd` and checks them against a lock, and an adapter crate gives six operations per KEM
+(encapsulation with the receiver's key secret, decapsulation with the key secret, and the
+receiver's and the sender's prepared forms), for the default build and the build without
+barriers. On the merged tree `ct.sh check` passes: on the default build steptaint reports nothing
+beyond the accepted branches (the key checks' results and SampleNTT's published bit), and cmov
+finds no conditional move from memory in the crate's code. On the build without barriers both
+show the compaction's branches and the implicit-rejection select's loads that memcheck and 16.12
+found. Before 16.14's guard steptaint also reported that build's vector multiplications on
+secrets under the process's MXCSR; with the guard it reports none. Nothing here is proved, and
+the runs cover the paths the inputs took. Open: a record of these runs, and the timing test on an
+idle machine (it needs numpy and scipy).
+
 Order (the owner, 2026-12-22, "start the prepared keys", then "try to optimize may be also
 parallelize"): 16.1 now, and 16.2 beside it through the driver, its generated files printed again
 when it is merged after 16.1; 16.8 on an idle machine once 16.1 is merged; 16.3, 16.4, 16.5, 16.9
@@ -2072,8 +2085,8 @@ Then (the owner, 2026-12-23, "go ahead", after notes 000003 and 000004 of anthro
 
 Status (2026-12-23): merged and pushed, records not yet re-run: the wallet's part of 16.4 (8190d99),
 16.7's design note (c07738b), 16.11 (38c0603), 13.7 (849cf82), 16.12 (6670a5f), 16.3 (20e01f6),
-16.14 (e170e08), 16.13 (9806c08) and 16.5 (5d246ee). Running (the owner, 2026-12-23, "go ahead
-all the way", then "start 16.6"): 13.8, 14.10, 16.6 and 16.15; 16.16 is being merged.
+16.14 (e170e08), 16.13 (9806c08), 16.5 (5d246ee) and 16.16 (7183d52). Running (the owner,
+2026-12-23, "go ahead all the way", then "start 16.6"): 13.8, 14.10, 16.6 and 16.15.
 
 Status (2026-12-22): 16.1, 16.2 and 16.8 done, and 16.9 in `kem-ct`, merged at 24934bc with the
 records and docs. Next by expected gain: 16.3,
