@@ -14,7 +14,8 @@ bytes the emitter's encoder wrote. It then disassembles the object with `llvm-ob
 compares each instruction with the listing's: the same mnemonic and the same operands (registers,
 immediates mod 2^64, memory operands, and each branch's target offset). It also reads
 OUT/manifest.tsv (the emitter's own checks: each instruction's length in the model's syntax is
-its encoding's, every instruction is a data instruction in Intel's DOIT list or control flow,
+its encoding's, note 000015's decoder reads each instruction's bytes as the instruction the
+leakage theorem is about, except `ud2` and `sar` by `cl`, which it has no row for, every instruction is a data instruction in Intel's DOIT list or control flow,
 except a `div` for each `/` and `%` and a `ud2` for each store, and the small programs run under
 the model) and checks that the KEM programs are the ones spec/kem/KemCheck/EmitC.lean emits as
 C, with ML-KEM-1024's three after ML-KEM-768's, as spec/a64 has them (with --no-families, the
@@ -161,6 +162,10 @@ checks = [
     {"check": "every instruction's length in the model's syntax is its encoding's",
      "pass": all(r["encode"] == "true" for r in rows),
      "detail": [r["name"] for r in rows if r["encode"] != "true"]},
+    {"check": "note 000015's decoder reads every instruction's bytes as the instruction the "
+              "leakage theorem is about, except ud2 and sar by cl, which it reads as nothing",
+     "pass": all(r["decode"] == "true" for r in rows),
+     "detail": [r["name"] for r in rows if r["decode"] != "true"]},
     {"check": "every instruction is a data instruction in Intel's DOIT list or control flow, except "
               "a div for each / and % in the program and a ud2 for each store",
      "pass": all(not r["error"].startswith("not a DOIT") and r["div"] == r["div_mod"]
@@ -188,6 +193,7 @@ for c in checks:
 if json_out:
     git = lambda *a: subprocess.run(["git", *a], cwd=root, capture_output=True, text=True).stdout.strip()  # noqa: E731
     lock = json.loads((root / "spec/x86/model.lock.json").read_text())
+    isa_lock = json.loads((root / "spec/x86/isa.lock.json").read_text())
     record = {
         "what": "x86-64 code emit-x64 writes for spec/kem's programs, checked against llvm-mc and "
                 "llvm-objdump, with emit-x64's own checks (PLAN 13.5)",
@@ -198,6 +204,8 @@ if json_out:
                     "python3 -I spec/x86/check.py OUT --json " + json_out.name],
         "inputs": {"model_repository": lock["repository"], "model_commit": lock["commit"],
                    "model_patch_sha256": hashlib.sha256((root / "spec/x86/v4.36.patch").read_bytes()).hexdigest(),
+                   "isa_model_repository": isa_lock["repository"],
+                   "isa_model_commit": isa_lock["commit"],
                    "lean_toolchain": (root / "spec/x86/lean-toolchain").read_text().strip(),
                    "llvm_mc": version},
         "pass": all(c["pass"] for c in checks),

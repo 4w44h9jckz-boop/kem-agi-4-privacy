@@ -100,6 +100,9 @@ theorem compileS_ite {L : Layout} {depth : Nat} {c : Exp} {s t : Stmt} {code : A
 /-- The `j`-th hidden slot of depth `depth`. -/
 abbrev hid (L : Layout) (depth j : Nat) : Ea := blockAt (8 * (L.hidden + 3 * depth + j))
 
+/-- The same slot, as the code loads it. -/
+abbrev hidL (L : Layout) (depth j : Nat) : Ea := loadAt (hid L depth j)
+
 theorem compileS_loop {L : Layout} {depth : Nat} {i : Var} {lo hi : Exp} {b : Stmt}
     {code : Array Instr} (h : compileS L depth (.loop i lo hi b) = .ok code) :
     ∃ clo chi cb k, compileE L 0 lo = .ok clo ∧ compileE L 1 hi = .ok chi ∧
@@ -110,14 +113,14 @@ theorem compileS_loop {L : Layout} {depth : Nat} {i : Var} {lo hi : Exp} {b : St
           ⟨.cmov .b .q .r8 (.reg .rax), l3⟩, ⟨.mov .q (.mem (hid L depth 0)) (.reg .rsi), l4⟩,
           ⟨.mov .q (.mem (hid L depth 1)) (.reg .r8), l5⟩,
           ⟨.mov .q (.mem (hid L depth 2)) (.reg .rax), l6⟩] ++
-        [⟨.mov .q (.reg .rsi) (.mem (hid L depth 2)), m1⟩,
-          ⟨.mov .q (.reg .r8) (.mem (hid L depth 1)), m2⟩,
+        [⟨.mov .q (.reg .rsi) (.mem (hidL L depth 2)), m1⟩,
+          ⟨.mov .q (.reg .r8) (.mem (hidL L depth 1)), m2⟩,
           ⟨.bin .cmp .q (.reg .rsi) (.reg .r8), m3⟩] ++
         [⟨.jcc .ae (BitVec.ofNat 64 (n1 + n2 + n3 + lenL cb.toList + q1 + q2 + q3 + lb)), le⟩] ++
-        [⟨.mov .q (.reg .r8) (.mem (hid L depth 0)), n1⟩,
+        [⟨.mov .q (.reg .r8) (.mem (hidL L depth 0)), n1⟩,
           ⟨.bin .add .q (.reg .r8) (.reg .rsi), n2⟩,
           ⟨.mov .q (.mem (blockAt (8 * k))) (.reg .r8), n3⟩] ++ cb.toList ++
-        [⟨.mov .q (.reg .rsi) (.mem (hid L depth 2)), q1⟩,
+        [⟨.mov .q (.reg .rsi) (.mem (hidL L depth 2)), q1⟩,
           ⟨.bin .add .q (.reg .rsi) (.imm 1), q2⟩,
           ⟨.mov .q (.mem (hid L depth 2)) (.reg .rsi), q3⟩] ++
         [⟨.jmp (.rel (rel (-((m1 + m2 + m3 + le + n1 + n2 + n3 + lenL cb.toList + q1 + q2 + q3 +
@@ -154,7 +157,7 @@ theorem compileS_whl {L : Layout} {depth : Nat} {c : Exp} {fuel : Nat} {b : Stmt
       code.toList =
         [⟨.mov .q (.reg .rsi) (.imm (BitVec.ofNat 64 fuel)), l1⟩,
           ⟨.mov .q (.mem (hid L depth 0)) (.reg .rsi), l2⟩] ++
-        [⟨.mov .q (.reg .rsi) (.mem (hid L depth 0)), m1⟩,
+        [⟨.mov .q (.reg .rsi) (.mem (hidL L depth 0)), m1⟩,
           ⟨.bin .test .q (.reg .rsi) (.reg .rsi), m2⟩] ++
         [⟨.jcc .e (BitVec.ofNat 64 (n1 + n2 + lenL cc.toList + lt + lc + lenL cb.toList + lb)),
           le⟩] ++

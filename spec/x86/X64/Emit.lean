@@ -12,7 +12,9 @@ with the System V calling convention and no stack frame:
   besides the stack slots of the registers it saves. The block holds one 8-byte slot per
   variable, then three hidden slots per loop nesting depth, then each array at a fixed offset
   with a fixed capacity (`Layout`, the same as `spec/a64`'s). The caller zeroes the slots and
-  the arrays and copies in the inputs.
+  the arrays and copies in the inputs. A slot is stored to as `[rdi + off]` and loaded from as
+  `[rdi*1 + off]` (`loadAt`), with `rdi` as an index and no base, so that no load of the code
+  is a plain load in the sense of note 000015's reload rule.
 - `rsi`, `r8` to `r11`, `rbx`, `rbp` and `r12` to `r15` hold the stack of intermediate values
   while an expression is evaluated: depth `d` uses the `d`-th of these 11 (`stkRegs`). `rax`,
   `rcx` and `rdx` are scratch: `rcx` holds a shift's amount (`cl`), `rax` and `rdx` the operands
@@ -129,6 +131,12 @@ def reg (r : GPR) : Operand := .reg r
 /-- `[rdi + off]` -/
 def blockAt (off : Nat) : Ea := { base := some .rdi, disp := BitVec.ofNat 64 off }
 
+/-- `[rdi*1 + off]` for `ea = [rdi + off]`: the same address, with the register as an index and
+no base. Every load from a slot takes this form. Under the reload rule of note 000015's
+standard observer, a `mov` of 64 bits from a base register plus a constant shows the word it
+loads, and a load with an index does not; the note bases the rule on measurements on Ice Lake. -/
+def loadAt (ea : Ea) : Ea := { index := ea.base, disp := ea.disp }
+
 /-- `[rdi + 8 i + off]` -/
 def arrayAt (off : Nat) (i : GPR) : Ea :=
   { base := some .rdi, index := some i, scale := .s8, disp := BitVec.ofNat 64 off }
@@ -186,7 +194,7 @@ def unOp (op : UnOp) (rd : GPR) : M Instr :=
 /-- Evaluate `e` into the register of depth `d`, using the registers of depths `d` and up. -/
 def compileE (L : Layout) (d : Nat) : Exp → M (Array Instr)
   | .const w => return #[← ins (movImm (← stk d) w.toNat)]
-  | .var v => return #[← ins (.mov .q (reg (← stk d)) (.mem (← varAddr L v)))]
+  | .var v => return #[← ins (.mov .q (reg (← stk d)) (.mem (loadAt (← varAddr L v))))]
   | .bin op a b => do
     let ca ← compileE L d a
     let cb ← compileE L (d + 1) b
@@ -255,11 +263,11 @@ def compileS (L : Layout) (depth : Nat) : Stmt → M (Array Instr)
       .bin .sub .q (reg r1) (reg r0), .cmov .b .q r1 (reg .rax),
       .mov .q (.mem aLo) (reg r0), .mov .q (.mem aN) (reg r1), .mov .q (.mem aK) (reg .rax)])
     -- top: load k and the count, exit when k ≥ count, then i := lo + k
-    let top1 ← inss [.mov .q (reg r0) (.mem aK), .mov .q (reg r1) (.mem aN),
+    let top1 ← inss [.mov .q (reg r0) (.mem (loadAt aK)), .mov .q (reg r1) (.mem (loadAt aN)),
       .bin .cmp .q (reg r0) (reg r1)]
-    let top2 ← inss [.mov .q (reg r1) (.mem aLo), .bin .add .q (reg r1) (reg r0),
+    let top2 ← inss [.mov .q (reg r1) (.mem (loadAt aLo)), .bin .add .q (reg r1) (reg r0),
       .mov .q (.mem (← varAddr L i)) (reg r1)]
-    let next1 ← inss [.mov .q (reg r0) (.mem aK), .bin .add .q (reg r0) (.imm 1),
+    let next1 ← inss [.mov .q (reg r0) (.mem (loadAt aK)), .bin .add .q (reg r0) (.imm 1),
       .mov .q (.mem aK) (reg r0)]
     -- the back branch has a fixed length, so its length is known before its displacement
     let backLen := (← ins (.jmp (.rel 0))).len
@@ -274,7 +282,7 @@ def compileS (L : Layout) (depth : Nat) : Stmt → M (Array Instr)
     let cc ← compileE L 0 c
     let cb ← compileS L (depth + 1) body
     let init ← inss [movImm r0 fuel, .mov .q (.mem aF) (reg r0)]
-    let fuel1 ← inss [.mov .q (reg r0) (.mem aF), .bin .test .q (reg r0) (reg r0)]
+    let fuel1 ← inss [.mov .q (reg r0) (.mem (loadAt aF)), .bin .test .q (reg r0) (reg r0)]
     let fuel2 ← inss [.bin .sub .q (reg r0) (.imm 1), .mov .q (.mem aF) (reg r0)]
     let testC ← ins (.bin .test .q (reg r0) (reg r0))
     let backLen := (← ins (.jmp (.rel 0))).len
