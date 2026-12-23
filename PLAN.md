@@ -1865,5 +1865,9 @@ passes), `kem-ct-wasm`, the wallet's differential test, suites, cargo test and v
 hidden-suite measurement. All pass, and the emitted code is unchanged. The emitted code's ratio to
 the crate went up (qemu 3.1 to 6.4, native 2.7 to 4.9) because the crate got faster. X-Wing's Wasm
 times moved by up to 2 times between runs (6,600.2 and 3,328.9 us for the crate's keygen), so no
-X-Wing ratio is given. Not re-run: the mainnet monitor (Blockscout answers 403 with a bot challenge)
-and `2026-12-15-kem-ct-anneal.json` (its toolchain needs about 3.7 GB, 2.4 GB is free).
+X-Wing ratio is given. The Anneal record was re-run at 1f2091e (cac1a20,
+`2026-12-23-kem-ct-anneal.json`), with the toolchain in RAM since the disk is nearly full: the
+helpers' proof checks as before, and with the buffers in fixed-size arrays capture now refuses
+`ek_check` at the `into_iter` of a `for` loop over a range, where before it refused the `Vec`. Not
+re-run: the mainnet monitor. Blockscout still answers 403 with a bot challenge (2026-12-23), and
+publicnode refuses log queries over old blocks without a personal token.
