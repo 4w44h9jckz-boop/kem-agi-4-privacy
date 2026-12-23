@@ -12,8 +12,11 @@
 //! check that `kem-ct` gives the same bytes as both, and `kemdiff` checks it against BoringSSL
 //! and noble-post-quantum.
 //!
-//! The secret key is X-Wing's 32-byte seed (draft-06 section 5.2), expanded at each
-//! decapsulation, as all three implementations do.
+//! The secret key is X-Wing's 32-byte seed (draft-06 section 5.2), which `decaps` expands at each
+//! decapsulation, as all three implementations do. The wallet's receiver prepares it once instead
+//! (`kem_ct::xwing::prepare`, through [`Prepare`]): the ML-KEM-768 and X25519 keys and
+//! ML-KEM-768's matrix Â, which its scan reads on every announcement
+//! ([`decaps_prepared_checked`]).
 //!
 //! Around the KEM, the suite checks its inputs:
 //! - a public key must pass FIPS 203's modulus check on its ML-KEM part, which draft-06 section 4
@@ -27,7 +30,7 @@
 //!   result); Jazzline's code has no such check, nor has draft-06's `Decapsulate`, and would
 //!   return the combiner's output on an all-zero X25519 secret.
 
-use crate::kem::{expand, sub_seed, Kem, KemBytes};
+use crate::kem::{expand, sub_seed, Kem, KemBytes, Prepare};
 use crate::suite::Named;
 use crate::suites::jazzline;
 
@@ -135,6 +138,16 @@ pub fn decaps_checked(sk: &[u8], ct: &[u8]) -> Option<[u8; 32]> {
     kem_ct::xwing::decaps(sk, ct).ok()
 }
 
+/// `decaps_checked` on a key that `kem_ct::xwing::prepare` prepared from the seed: the same result
+/// for every ciphertext, with the same low-order check.
+pub fn decaps_prepared_checked(key: &kem_ct::xwing::PreparedKey, ct: &[u8]) -> Option<[u8; 32]> {
+    let ct: &[u8; CT] = ct.try_into().ok()?;
+    if x25519_low_order(&ct[MLKEM_CT..]) {
+        return None;
+    }
+    kem_ct::xwing::decaps_prepared(key, ct).ok()
+}
+
 pub struct XWingKem;
 
 impl Kem for XWingKem {
@@ -191,6 +204,18 @@ impl KemBytes for XWingKem {
 
 impl Named for XWingKem {
     const NAME: &'static str = "X-Wing";
+}
+
+/// The seed expanded once (`kem_ct::xwing::prepare`). Decapsulation on it returns what `decaps`
+/// returns, the all-zero secret on a low-order X25519 ciphertext included.
+impl Prepare for XWingKem {
+    type Prepared = kem_ct::xwing::PreparedKey;
+    fn prepare(sk: &Vec<u8>) -> Option<kem_ct::xwing::PreparedKey> {
+        Some(kem_ct::xwing::prepare(sk.as_slice().try_into().ok()?))
+    }
+    fn decaps_prepared(key: &kem_ct::xwing::PreparedKey, ct: &Vec<u8>) -> [u8; 32] {
+        decaps_prepared_checked(key, ct).unwrap_or([0u8; 32])
+    }
 }
 
 pub type XWing = crate::kem::Bound<XWingKem, 0x01>;

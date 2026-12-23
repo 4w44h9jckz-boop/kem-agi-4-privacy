@@ -206,7 +206,7 @@ fn scan_rows() {
         .unwrap()
         .iter()
         .filter(|v| ["0x01"].contains(&v["suite_id"].as_str().unwrap()))
-        .map(|v| SuiteKeys { id: id_of(v), pk: h(&v["receiver"]["view_pk"]), sk: rebuild_keys(id_of(v), &v["receiver"]) })
+        .map(|v| SuiteKeys::new(id_of(v), h(&v["receiver"]["view_pk"]), rebuild_keys(id_of(v), &v["receiver"])))
         .collect();
     let wallet_of = |name: &str| {
         let rc = &rows["receivers"][name];

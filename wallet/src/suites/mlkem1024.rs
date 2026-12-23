@@ -5,8 +5,12 @@
 //! ML-KEM-1024 is tested, not proved. The tests below check that it gives the same keys,
 //! ciphertexts and secrets as SymCrypt's Rust ML-KEM (symcrypt.rs), which SymCrypt proves in Lean
 //! against FIPS 203 and which the suite ran before, and as libcrux's.
+//!
+//! The wallet's receiver prepares its decapsulation key once (`kem_ct::mlkem1024::prepare`,
+//! through [`Prepare`]): FIPS 203's hash check and the matrix Â, which its scan then reads on every
+//! announcement instead of sampling it from ρ.
 
-use crate::kem::{expand, sub_seed, Bound, Kem, KemBytes};
+use crate::kem::{expand, sub_seed, Bound, Kem, KemBytes, Prepare};
 use crate::suite::Named;
 use kem_ct::mlkem1024 as k;
 
@@ -65,6 +69,17 @@ impl KemBytes for MlKem1024 {
 
 impl Named for MlKem1024 {
     const NAME: &'static str = "ML-KEM-1024";
+}
+
+/// The decapsulation key checked and Â sampled once (`kem_ct::mlkem1024::prepare`).
+impl Prepare for MlKem1024 {
+    type Prepared = k::PreparedKey;
+    fn prepare(sk: &Vec<u8>) -> Option<k::PreparedKey> {
+        k::prepare(sk).ok()
+    }
+    fn decaps_prepared(key: &k::PreparedKey, ct: &Vec<u8>) -> [u8; 32] {
+        k::decaps_prepared(key, ct).expect("a ciphertext of the right length")
+    }
 }
 
 pub type MlKem1024Suite = Bound<MlKem1024, 0x03>;

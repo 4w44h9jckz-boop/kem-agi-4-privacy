@@ -2,7 +2,10 @@
 //! cases, scan time per announcement entry, the decapsulation and viewing-key parse it
 //! starts with, envelope bytes, and decapsulation of suites 0x01 and 0x03 on each X-Wing and
 //! ML-KEM-1024 implementation the wallet has (`kem-ct`, which the suites run, and the ones they
-//! ran before).
+//! ran before). For a suite with a prepared form (`kem::Prepare`: 0x01 and 0x03, on `kem-ct`),
+//! it also times preparing the viewing key, and decapsulation and the scan on the prepared key,
+//! which is how the wallet's receiver scans (`wallet::SuiteKeys`); the rows on the encoded key
+//! stay as they were.
 //! Writes bench/results/<date>-wallet-suites.json.
 //!
 //! Usage: cargo run --release --bin measure [cases] [seconds-per-timing]
@@ -75,6 +78,39 @@ fn main() {
             found_mine += s.scan(&sk, &spend, st, e).is_some() as usize;
             i += 1;
         });
+        // The same on the prepared viewing key, for a suite with a prepared form.
+        let prepared = s.prepare(&sk).map(|key| {
+            eprintln!("{}: timing on the prepared key", s.name());
+            let prepare = time(budget, 200, || {
+                std::hint::black_box(s.prepare(&sk));
+            });
+            let mut i = 0;
+            let decaps = time(budget, 200, || {
+                let (_, e) = &others[i % 64];
+                std::hint::black_box(s.decaps_prepared_only(&key, &e.ct));
+                i += 1;
+            });
+            let mut i = 0;
+            let mut found_other = 0usize;
+            let scan_other = time(budget, 200, || {
+                let (st, e) = &others[i % 64];
+                found_other += s.scan_prepared(&key, &spend, st, e).is_some() as usize;
+                i += 1;
+            });
+            let mut i = 0;
+            let mut found_mine = 0usize;
+            let scan_mine = time(budget, 200, || {
+                let (st, e) = &mine[i % 64];
+                found_mine += s.scan_prepared(&key, &spend, st, e).is_some() as usize;
+                i += 1;
+            });
+            json!({
+                "prepare": record::stats(prepare),
+                "decaps_only": record::stats(decaps),
+                "scan_entry_not_mine": record::stats(scan_other), "scan_entry_not_mine_found": found_other,
+                "scan_entry_mine": record::stats(scan_mine), "scan_entry_mine_found_all": found_mine > 0,
+            })
+        });
         let env = &mine[0].1;
         rows.push(json!({
             "suite_id": s.id(), "suite": s.name(),
@@ -87,6 +123,7 @@ fn main() {
             "view_sk_parse": record::stats(parse),
             "scan_entry_not_mine": record::stats(scan_other), "scan_entry_not_mine_found": found_other,
             "scan_entry_mine": record::stats(scan_mine), "scan_entry_mine_found_all": found_mine > 0,
+            "prepared_view_sk": prepared,
         }));
     }
     // Decapsulation on each X-Wing implementation, with the same keys and ciphertexts.
@@ -118,11 +155,22 @@ fn main() {
                 i += 1;
             })
         });
+        let kem_ct_prepare = time(budget, 200, || {
+            std::hint::black_box(kem_ct::xwing::prepare(&seed));
+        });
+        let key = kem_ct::xwing::prepare(&seed);
+        let mut i = 0;
+        let by_kem_ct_prepared = time(budget, 200, || {
+            std::hint::black_box(kem_ct::xwing::decaps_prepared(&key, &cts[i % 64]).unwrap());
+            i += 1;
+        });
         json!({
-            "statement": "Decapsulate(sk, ct) with sk the 32-byte seed, so each call derives the ML-KEM-768 and X25519 keys again; the same 64 ciphertexts for each",
+            "statement": "Decapsulate(sk, ct) with sk the 32-byte seed, so each call derives the ML-KEM-768 and X25519 keys again; the same 64 ciphertexts for each. kem-ct_prepare is kem_ct::xwing::prepare(seed) (the seed expanded and ML-KEM-768's matrix sampled, the key then dropped and overwritten), and kem-ct_prepared is decaps_prepared on that key, on the same ciphertexts",
             "kem-ct": record::stats(by_kem_ct),
             "libcrux-kem": record::stats(by_libcrux),
             "jazzline": by_jazzline.map(record::stats),
+            "kem-ct_prepare": record::stats(kem_ct_prepare),
+            "kem-ct_prepared": record::stats(by_kem_ct_prepared),
         })
     };
     // Decapsulation on each ML-KEM-1024 implementation, with the same keys and ciphertexts.
@@ -150,11 +198,22 @@ fn main() {
             std::hint::black_box(lx::decapsulate(&lsk, &lcts[i % 64]));
             i += 1;
         });
+        let kem_ct_prepare = time(budget, 200, || {
+            std::hint::black_box(kem_ct::mlkem1024::prepare(&dk).unwrap());
+        });
+        let key = kem_ct::mlkem1024::prepare(&dk).unwrap();
+        let mut i = 0;
+        let by_kem_ct_prepared = time(budget, 200, || {
+            std::hint::black_box(kem_ct::mlkem1024::decaps_prepared(&key, &cts[i % 64]).unwrap());
+            i += 1;
+        });
         json!({
-            "statement": "ML-KEM.Decaps(dk, c) with the 3,168-byte dk, the same 64 ciphertexts for each; kem-ct and the SymCrypt wrapper (src/suites/symcrypt.rs, which imports dk each call) check dk's hash (FIPS 203 section 7.3) in the timed call; libcrux's decapsulate is timed without its separate validate_private_key",
+            "statement": "ML-KEM.Decaps(dk, c) with the 3,168-byte dk, the same 64 ciphertexts for each; kem-ct and the SymCrypt wrapper (src/suites/symcrypt.rs, which imports dk each call) check dk's hash (FIPS 203 section 7.3) in the timed call; libcrux's decapsulate is timed without its separate validate_private_key. kem-ct_prepare is kem_ct::mlkem1024::prepare(dk) (the hash check and the matrix sampled, the key then dropped and overwritten), and kem-ct_prepared is decaps_prepared on that key, on the same ciphertexts, without the hash check",
             "kem-ct": record::stats(by_kem_ct),
             "symcrypt": record::stats(by_symcrypt),
             "libcrux-ml-kem": record::stats(by_libcrux),
+            "kem-ct_prepare": record::stats(kem_ct_prepare),
+            "kem-ct_prepared": record::stats(by_kem_ct_prepared),
         })
     };
     let r = Receiver::from_seed(&random_seed(), &SUITES.iter().map(|s| s.id()).collect::<Vec<_>>());
@@ -171,6 +230,7 @@ fn main() {
                                                "libcrux": "libcrux-ml-kem 0.0.12" },
                        "liboqs": pqsap_wallet::oqs::version(), "liboqs_frodo": pqsap_wallet::oqs::frodo640().name() },
         "scan_entry_definition": "one ERC-5564 announcement entry: parse the envelope, decapsulate, KDF-bind, derive the view tag and, if it matches, the stealth address and open the sealed note",
+        "prepared_view_sk_definition": "for a suite with a prepared form (kem::Prepare; null otherwise), on the same keys and envelopes as the row: prepare is DynSuite::prepare(view_sk), which parses the key as view_sk_parse does and then runs kem-ct's prepare (for ML-KEM-1024 FIPS 203's hash check runs in both), the prepared key then dropped and overwritten; decaps_only and scan_entry_* are the row's on that prepared key, which is how the wallet's receiver scans (wallet::SuiteKeys). The row's own decaps_only and scan_entry_* parse the encoded key and decapsulate from it each time",
         "registry_entry_bytes_all_suites": meta.len(),
         "rows": rows,
         "xwing_decaps_by_implementation": xwing_decaps,

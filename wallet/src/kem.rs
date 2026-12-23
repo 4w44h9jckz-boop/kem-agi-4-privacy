@@ -209,6 +209,62 @@ impl<K: KemBytes, const ID: u8> KemBytes for Bound<K, ID> {
     }
 }
 
+/// A KEM whose receiver can derive from its secret key, once, an in-memory key on which
+/// decapsulation returns what `decaps` returns for that secret key, with less work per
+/// ciphertext: `prepare` and `decaps_prepared` of `kem-ct` (spec/kem/rust). A KEM without such a
+/// form sets `Prepared` to `core::convert::Infallible` and returns `None` from `prepare`, and its
+/// receiver decapsulates with `decaps`.
+pub trait Prepare: Kem {
+    /// The prepared key: in memory only, with no encoding.
+    type Prepared: Send + Sync + 'static;
+    /// `None` if the KEM has no prepared form, or if `sk` fails a check that preparing makes.
+    fn prepare(sk: &Self::Sk) -> Option<Self::Prepared>;
+    /// `decaps(sk, ct)`, for `key` = `prepare(sk)`.
+    fn decaps_prepared(key: &Self::Prepared, ct: &Self::Ct) -> Self::Ss;
+}
+
+/// The binding on a prepared key: `K`'s prepared key, and the digest of the public key as in
+/// `BoundSk`, so `decaps_prepared` binds the same secret that `decaps` binds.
+impl<K: KemBytes + Prepare, const ID: u8> Prepare for Bound<K, ID> {
+    type Prepared = BoundSk<K::Prepared>;
+    fn prepare(sk: &Self::Sk) -> Option<Self::Prepared> {
+        Some(BoundSk { inner: K::prepare(&sk.inner)?, pk_digest: sk.pk_digest })
+    }
+    fn decaps_prepared(key: &Self::Prepared, ct: &Self::Ct) -> Self::Ss {
+        let ss = K::decaps_prepared(&key.inner, ct);
+        bind(ID, &key.pk_digest, &K::ct_to_bytes(ct), &K::ss_to_bytes(&ss))
+    }
+}
+
+/// `K` with its secret key prepared (`Prepare`): the same public keys, ciphertexts and shared
+/// secrets, and a secret key that is `K`'s prepared key, shared by its clones. It is correct
+/// whenever `K` is and `decaps_prepared(prepare(sk), ct) == decaps(sk, ct)` for every key and
+/// ciphertext. For spec/kem's programs, Lean proves that `prepare` then `decaps_prepared`
+/// returns the specification's secret wherever `decaps` is proved to (`mlkem_prepared_refines`,
+/// `xwing_prepared_refines`); for the Rust printed from them, the equality is tested. The scan
+/// runs the SAP's own code with this KEM, so the SAP and its proof apply unchanged.
+///
+/// `keygen` panics for a `K` without a prepared form.
+pub struct PreparedKem<K>(core::marker::PhantomData<K>);
+
+impl<K: Prepare> Kem for PreparedKem<K> {
+    type Pk = K::Pk;
+    type Sk = std::sync::Arc<K::Prepared>;
+    type Ct = K::Ct;
+    type Ss = K::Ss;
+    type Coins = K::Coins;
+    fn keygen(c: &Self::Coins) -> (Self::Pk, Self::Sk) {
+        let (pk, sk) = K::keygen(c);
+        (pk, std::sync::Arc::new(K::prepare(&sk).expect("a KEM with a prepared form, and its own key")))
+    }
+    fn encaps(pk: &Self::Pk, c: &Self::Coins) -> (Self::Ss, Self::Ct) {
+        K::encaps(pk, c)
+    }
+    fn decaps(sk: &Self::Sk, ct: &Self::Ct) -> Self::Ss {
+        K::decaps_prepared(sk, ct)
+    }
+}
+
 /// A 32-byte sub-seed for one use of a seed, by a SHAKE256 expansion with a label.
 pub fn sub_seed(seed: &[u8; 32], label: &[u8]) -> [u8; 32] {
     let mut out = [0u8; 32];

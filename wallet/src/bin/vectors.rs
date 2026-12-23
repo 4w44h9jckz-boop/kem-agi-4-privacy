@@ -187,7 +187,7 @@ fn derivation(k: &Keys, spend_sk: &Scalar, label: &str) -> (Value, Announcement,
 /// A receiver holding viewing keys `ks` and listing the spending schemes `spends`,
 /// each with its key.
 fn receiver(spends: &[(u8, Scalar)], ks: &[&Keys]) -> Wallet {
-    let keys = ks.iter().map(|k| SuiteKeys { id: k.id, pk: k.view_pk.clone(), sk: k.crate_sk.clone() }).collect();
+    let keys = ks.iter().map(|k| SuiteKeys::new(k.id, k.view_pk.clone(), k.crate_sk.clone())).collect();
     Wallet {
         receiver: Some(Receiver { spends: spends.to_vec(), spend_advertised: spends.iter().map(|x| x.0).collect(), keys, advertised: ks.iter().map(|k| k.id).collect() }),
         ..Default::default()
