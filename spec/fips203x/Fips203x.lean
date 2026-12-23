@@ -4,6 +4,9 @@ import Fips203x.Basic
 import Fips203x.Keccak
 import Fips203x.Sponge
 import Fips203x.Hash
+import Fips203x.Sample
+import Fips203x.Poly
+import Fips203x.Ntt
 
 /-!
 # `KemSpec.MLKEM` and note 000014's FIPS 203 (PLAN 14.10)
