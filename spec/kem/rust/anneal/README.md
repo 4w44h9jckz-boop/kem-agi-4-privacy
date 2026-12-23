@@ -13,8 +13,9 @@ names each body by its capture identity. `Proof.lean` proves it: each body is ru
 symbolic `u64` arguments, and the two branches (`b != 0`, `i > usize::MAX`) are split by case.
 `cargo anneal verify` checks the proof in its sandbox, replays it in a second kernel and binds
 the result to hashes of the request, the capture and the specification. The latest run,
-`bench/results/2026-12-15-kem-ct-anneal.json` at `c722a44`, verified the three bodies, with the
-axioms `propext` and `Quot.sound` only.
+`bench/results/2026-12-23-kem-ct-anneal.json` at `1f2091e`, verified the three bodies, with the
+axioms `propext` and `Quot.sound` only, as the run at `c722a44` did
+(`bench/results/2026-12-15-kem-ct-anneal.json`).
 
 IMPORTANT: Anneal is at 0.2.0-alpha.18, which its documentation calls stage 0 and experimental.
 
@@ -29,16 +30,21 @@ What this does not show:
 
 `probe/` asks whether Anneal would take the generated code itself. It runs capture on
 `gen::mlkem768::ek_check` (FIPS 203's modulus check on an encapsulation key) and on the other
-helpers, with a trivial contract and a proof that does not check. On 2026-12-15, capture refused
-(`bench/results/2026-12-15-kem-ct-anneal.json`):
-- `ek_check` as the crate is built: the unwind cleanup block that drops its two `Vec` buffers
-- `ek_check` with panic=abort: `alloc::vec::from_elem`, i.e. the `vec!` that allocates them
+helpers, with a trivial contract and a proof that does not check. On 2026-12-23, capture refused
+(`bench/results/2026-12-23-kem-ct-anneal.json`):
+- `ek_check`, with panic=unwind and with panic=abort: the call to `IntoIterator::into_iter` with
+  which a `for` loop over a range starts
 - `vb`: the inline `asm!` of the value barrier
 - `wipe`: the type `slice::IterMut<u64>` of its loop
 
-It admitted `declassified`. Thus before a proof could start, the generated functions would need
-fixed-size arrays in place of `Vec`, a barrier that Anneal can model, and an indexed loop in
-`wipe`. Note that the barrier is there to stop the compiler from using what it knows about a
+It admitted `declassified`. Capture names one refusal per body, so these are the first ones, not
+necessarily the only ones. On 2026-12-15 (`bench/results/2026-12-15-kem-ct-anneal.json`), when the
+generated functions still kept their buffers in `Vec`, capture stopped earlier in `ek_check`: at
+the unwind cleanup block that drops the two `Vec` buffers, and with panic=abort at
+`alloc::vec::from_elem`, i.e. the `vec!` that allocates them. PLAN 16.2 put the buffers in
+fixed-size arrays. Thus before a proof could start, the generated functions would need loops that
+Anneal can model in place of `for` over a range, a barrier that Anneal can model, and an indexed
+loop in `wipe`. Note that the barrier is there to stop the compiler from using what it knows about a
 value, which is the part an Anneal proof says nothing about.
 
 ## Running it
