@@ -7,7 +7,8 @@ import KemImpl.Correct.Prepared
 `mlkem_prepared_refines` and `xwing_prepared_refines` (`KemImpl/Correct/Prepared.lean`) are
 about one call: prepare the key, then decapsulate one ciphertext. A receiver scanning for its
 payments prepares once and decapsulates many ciphertexts with the same prepared arrays, as the
-crate's `decaps_prepared` does. This module proves that this returns the same.
+crate's `decaps_prepared` does. This module proves that each call returns what a call on a
+freshly prepared key returns, and so what the specification returns.
 
 - No store of the prepared decapsulation writes an array of the prepared key: `dk`, the `ek` it
   holds and `Â` for ML-KEM (`MLKEM.keyArrs`), and the five arrays of `XWing.preparedArrs` for
@@ -24,7 +25,7 @@ crate's `decaps_prepared` does. This module proves that this returns the same.
 - `scanPrepared_eq`: if `prog` writes none of `keep`, each run returns what one run from `σ`
   returns. `mlkem_scan_prepared` and `xwing_scan_prepared` apply it to the prepared key that
   `prepareProg` leaves (`mlkemPrepare`, `xwingPrepare`): decapsulating each ciphertext in turn
-  returns, for each, what `progMLKEMPrepared p` or `progXWingPrepared` returns, with no condition.
+  returns, for each, what `progMLKEMPrepared p` or `progXWingPrepared` returns, on every input.
   `mlkem_scan_prepared_refines_prog` and `xwing_scan_prepared_refines_prog` give what the current
   decapsulation returns, and `mlkem_scan_prepared_refines` and `xwing_scan_prepared_refines`
   what the specification returns, on the current domain.
