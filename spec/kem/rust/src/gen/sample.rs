@@ -2,7 +2,7 @@
 #![allow(unused_assignments, unused_variables, unused_mut, unused_parens, unused_imports)]
 #![allow(non_snake_case)]
 #![allow(clippy::all)]
-use crate::ct::{ct_div, ct_mod, declassified, ix, vb, wipe};
+use crate::ct::{ct_div, ct_mod, declassified, ix, vb, vread, wipe};
 
 
 pub(crate) fn gen_matrix_5(a_rho: &mut [u64], a_A: &mut [u64]) {

@@ -4,7 +4,7 @@
 
 pub(crate) mod rt {
     #[allow(unused_imports)]
-    pub(crate) use crate::ct::{ct_div, ct_mod, declassified, ix, wipe};
+    pub(crate) use crate::ct::{ct_div, ct_mod, declassified, ix, vread, wipe};
 
     /// No barrier: the compiler may use whatever it can infer about `x`, such as that a mask
     /// is 0 or all ones.
