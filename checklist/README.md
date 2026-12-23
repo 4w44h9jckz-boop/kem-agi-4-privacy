@@ -369,8 +369,8 @@ claim, and so does a proved-here claim that names no Lean declaration. `check.py
 (expectation `lean_claims_hold`) both run it.
 
 The 30 claims of ten KEM descriptors and two profiles name 66 declarations, and the records
-`2026-12-22-lean-spec-check.json` (at `aabf96e`, for `spec/lean` and `spec/vcvio`) and
-`2026-12-17-kem-ct-families.json` (at `6e82634`, for `spec/kem`) show all 66 on Lean's standard
+`2026-12-23-lean-spec-check.json` (at `e49eff1`, for `spec/lean` and `spec/vcvio`) and
+`2026-12-23-kem-ct-families.json` (at `e49eff1`, for `spec/kem`) show all 66 on Lean's standard
 axioms, including the three `spec/kem` declarations (`mlkem_refines`, `xwing_refines`,
 `mlkem_inputChecks`). The kit's own record (`2026-12-22-checklist.json`) reports all 66
 recorded. The SAP unlinkability claims sit on `wallet.json`, since they are about the protocol
