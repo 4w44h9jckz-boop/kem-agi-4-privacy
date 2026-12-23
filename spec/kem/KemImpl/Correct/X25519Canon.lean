@@ -7,466 +7,193 @@ import KemImpl.Correct.X25519Finv
 namespace KemImpl.Correct.X25519Proof
 open CT KemImpl.X25519 KemImpl.X25519.Proofs
 
-theorem sv_inj {x y : Word} (h : sv x = sv y) : x = y := by
-  unfold sv at h; exact UInt64.toBitVec_inj.1 (BitVec.toInt_inj.1 h)
-
-/-- The borrow: `sar(x, 16) & 1` is 1 exactly when `x < 0`, for `x ∈ [-2^16, 2^16)`. -/
-theorem sv_borrow (x : Word) (h1 : -65536 ≤ sv x) (h2 : sv x < 65536) :
-    sv (sarW x 16 &&& 1) = -(sv x / 65536) := by
-  have hs := sv_sar16 x
-  by_cases hneg : sv x < 0
-  · have e : sv (sarW x 16) = -1 := by rw [hs]; omega
-    have e2 : sarW x 16 = 0xFFFFFFFFFFFFFFFF := sv_inj (by rw [e]; decide)
-    rw [e2, show sv x / 65536 = -1 by omega]; decide
-  · have e : sv (sarW x 16) = 0 := by rw [hs]; omega
-    have e2 : sarW x 16 = 0 := sv_inj (by rw [e]; decide)
-    rw [e2, show sv x / 65536 = 0 by omega]; decide
-
-/-- `run_limbwise` with scalar reads allowed. -/
-theorem run_limbwise' (pfx dst : String) (hd : ND dst) (E : Nat → Exp) (σ : State)
-    (hE : ∀ k < 16, ∀ y ∈ (E k).vars, (∃ g, ND g ∧ y = L pfx g k) ∨ (∃ x, ND x ∧ y = V pfx x)) :
-    ∀ j < 16, (run (block (limbs.map fun i => L pfx dst i ::= E i)) σ).get (L pfx dst j) =
-      eval σ (E j) := by
-  have h := run_assigns (L pfx dst) E 16 (assignsOK_of _ _ _
-    (fun i hi j hj hij => L_ne pfx dst i j hi hj hij)
-    (fun k hk j hj y hy => by
-      rcases hE k hk y hy with ⟨g, hg, rfl⟩ | ⟨x, hx, rfl⟩
-      · exact L_ne_L' hd hg pfx (by omega) hk (Or.inr (by omega))
-      · exact L_ne_V hx pfx dst j)) σ
-  exact h.1
-
-/-! ## Conditional subtraction of `p` -/
-
-/-- Step `i` of the borrow chain of `condSubP`. -/
-def csStep (pfx r : String) (i : Nat) : List Stmt :=
-  if i = 0 then [L pfx "q" 0 ::= v (L pfx r 0) - .const (pLimb 0)]
-  else [L pfx "q" i ::= v (L pfx r i) - .const (pLimb i) - (sar (v (L pfx "q" (i - 1))) 16 &&& 1),
-        L pfx "q" (i - 1) ::= v (L pfx "q" (i - 1)) &&& 0xffff]
-
-theorem condSubP_eq (pfx r : String) : condSubP pfx r = block [
-    block ((List.range 16).flatMap (csStep pfx r)),
-    V pfx "c" ::= sar (v (L pfx "q" 15)) 16 &&& 1,
-    L pfx "q" 15 ::= v (L pfx "q" 15) &&& 0xffff,
-    V pfx "c" ::= v (V pfx "c") - 1,
-    block (limbs.map fun i => L pfx r i ::= select (v (V pfx "c")) (v (L pfx "q" i)) (v (L pfx r i)))] :=
-  rfl
-
-/-- Limb `i` of `p`, as an integer. -/
-def pv (i : Nat) : Int := ((pLimb i).toNat : Int)
-
-theorem sv_pLimb (i : Nat) : sv (pLimb i) = pv i := sv_of_lt _ (by unfold pLimb; split <;> (try split) <;> decide)
-
-theorem pv_bounds (i : Nat) : 0 ≤ pv i ∧ pv i < 65536 := by
-  unfold pv pLimb; split <;> (try split) <;> decide
-
-theorem wsum_pv : wsum pv 16 = pInt := by decide
-
-def csUpTo (pfx r : String) (k : Nat) (σ : State) : State :=
-  run (block ((List.range k).flatMap (csStep pfx r))) σ
-
-theorem cs_alg (W a b rk pk P : Int) (hb : a % 65536 = a + 65536 * b) :
-    W + a % 65536 * P + (rk - pk - b) * (65536 * P) = (W + a * P) + (rk - pk) * (65536 * P) := by
-  rw [hb]; grind
-
-theorem csUpTo_spec (pfx r : String) (hr : ND r) (hrq : r ≠ "q") (σ : State)
-    (h : ∀ j < 16, 0 ≤ sv (σ.get (L pfx r j)) ∧ sv (σ.get (L pfx r j)) < 65536) :
-    ∀ k, 1 ≤ k → k ≤ 16 →
-      (∀ j < 16, (csUpTo pfx r k σ).get (L pfx r j) = σ.get (L pfx r j)) ∧
-      (∀ j, j + 1 < k → 0 ≤ sv ((csUpTo pfx r k σ).get (L pfx "q" j)) ∧
-        sv ((csUpTo pfx r k σ).get (L pfx "q" j)) < 65536) ∧
-      -65536 ≤ sv ((csUpTo pfx r k σ).get (L pfx "q" (k - 1))) ∧
-      sv ((csUpTo pfx r k σ).get (L pfx "q" (k - 1))) < 65536 ∧
-      wsum (fun j => sv ((csUpTo pfx r k σ).get (L pfx "q" j))) k =
-        wsum (fun j => sv (σ.get (L pfx r j)) - pv j) k := by
-  have hq : ND "q" := by decide
-  have hrq' : ∀ i j, L pfx "q" i ≠ L pfx r j := fun i j => L_ne_L hq hr (Ne.symm hrq) pfx i j
-  intro k hk1 hk2
-  induction k with
-  | zero => omega
-  | succ k ih =>
-    by_cases hk0 : k = 0
-    · subst hk0
-      have e : csUpTo pfx r 1 σ = σ.set (L pfx "q" 0) (σ.get (L pfx r 0) - pLimb 0) := rfl
-      rw [e]
-      have h0 := h 0 (by omega)
-      have hp := pv_bounds 0
-      have hs : sv (σ.get (L pfx r 0) - pLimb 0) = sv (σ.get (L pfx r 0)) - pv 0 := by
-        rw [sv_sub _ _ (by rw [sv_pLimb]; omega) (by rw [sv_pLimb]; omega), sv_pLimb]
-      refine ⟨fun j _ => State.get_set_ne _ _ _ _ (hrq' 0 j), fun j hj => absurd hj (by omega),
-        ?_, ?_, ?_⟩
-      · rw [State.get_set_self, hs]; omega
-      · rw [State.get_set_self, hs]; omega
-      · simp only [wsum, State.get_set_self, hs]
-    · obtain ⟨i1, i2, i3, i4, i5⟩ := ih (by omega) (by omega)
-      have hstep : csUpTo pfx r (k + 1) σ = run (block (csStep pfx r k)) (csUpTo pfx r k σ) :=
-        run_flatMap_succ ..
-      rw [hstep]
-      generalize csUpTo pfx r k σ = τ at i1 i2 i3 i4 i5
-      obtain ⟨k', rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
-      simp only [Nat.add_sub_cancel] at i3 i4 ⊢
-      have hne : L pfx "q" (k' + 1) ≠ L pfx "q" k' := L_ne pfx "q" _ _ (by omega) (by omega) (by omega)
-      have e : run (block (csStep pfx r (k' + 1))) τ =
-          (τ.set (L pfx "q" (k' + 1)) (τ.get (L pfx r (k' + 1)) - pLimb (k' + 1) -
-            (sarW (τ.get (L pfx "q" k')) 16 &&& 1))).set (L pfx "q" k')
-            (τ.get (L pfx "q" k') &&& 0xffff) := by
-        simp only [csStep, show k' + 1 ≠ 0 by omega, ite_false, Nat.add_sub_cancel]
-        rw [CT.run_block_cons, run_block_single, run_assign, run_assign]
-        congr 1
-        show (τ.set _ _).get (L pfx "q" k') &&& 65535 = _
-        rw [State.get_set_ne _ _ _ _ hne]
-      rw [e]
-      generalize ha : τ.get (L pfx "q" k') = a at i3 i4
-      generalize hrk : τ.get (L pfx r (k' + 1)) = rk
-      have hrk' : rk = σ.get (L pfx r (k' + 1)) := by rw [← hrk, i1 _ (by omega)]
-      have hb := sv_borrow a i3 i4
-      generalize sarW a 16 &&& 1 = b at hb
-      have hrb := h (k' + 1) (by omega)
-      rw [← hrk'] at hrb
-      have hp := pv_bounds (k' + 1)
-      have hin : sv (rk - pLimb (k' + 1)) = sv rk - pv (k' + 1) := by
-        rw [sv_sub _ _ (by rw [sv_pLimb]; omega) (by rw [sv_pLimb]; omega), sv_pLimb]
-      have hnew : sv (rk - pLimb (k' + 1) - b) = sv rk - pv (k' + 1) - sv b := by
-        rw [sv_sub _ _ (by rw [hin]; omega) (by rw [hin]; omega), hin]
-      have hmask := sv_and_ffff a
-      have get_new : ∀ j < 16,
-          ((τ.set (L pfx "q" (k' + 1)) (rk - pLimb (k' + 1) - b)).set (L pfx "q" k')
-            (a &&& 0xffff)).get (L pfx "q" j) =
-          if j = k' then a &&& 0xffff else if j = k' + 1 then rk - pLimb (k' + 1) - b
-          else τ.get (L pfx "q" j) := by
-        intro j hj
-        simp only [State.get_set]
-        by_cases hjk : j = k'
-        · subst hjk; simp
-        · have n1 : L pfx "q" k' ≠ L pfx "q" j := L_ne pfx "q" _ _ (by omega) hj (Ne.symm hjk)
-          by_cases hjk1 : j = k' + 1
-          · subst hjk1; simp [n1]
-          · have n2 : L pfx "q" (k' + 1) ≠ L pfx "q" j :=
-              L_ne pfx "q" _ _ (by omega) hj (Ne.symm hjk1)
-            simp [n1, n2, hjk, hjk1]
-      refine ⟨fun j _ => ?_, fun j hj => ?_, ?_, ?_, ?_⟩
-      · rw [State.get_set_ne _ _ _ _ (hrq' _ j), State.get_set_ne _ _ _ _ (hrq' _ j)]
-        exact i1 j (by omega)
-      · rw [get_new j (by omega)]
-        by_cases hjk : j = k'
-        · simp only [hjk, ite_true, hmask]; omega
-        · simp only [hjk, show j ≠ k' + 1 by omega, ite_false]
-          exact i2 j (by omega)
-      · rw [get_new _ (by omega), ite_eq_right (by omega), ite_eq_left rfl, hnew]; omega
-      · rw [get_new _ (by omega), ite_eq_right (by omega), ite_eq_left rfl, hnew]; omega
-      · -- the sum
-        show wsum _ (k' + 1) + _ * 2 ^ (16 * (k' + 1)) = wsum _ (k' + 1) + _
-        dsimp only
-        rw [get_new _ (by omega), ite_eq_right (by omega), ite_eq_left rfl, hnew]
-        have hlow : wsum (fun j => sv (((τ.set (L pfx "q" (k' + 1)) (rk - pLimb (k' + 1) - b)).set
-            (L pfx "q" k') (a &&& 0xffff)).get (L pfx "q" j))) (k' + 1) =
-            wsum (fun j => sv (τ.get (L pfx "q" j))) k' + sv (a &&& 0xffff) * 2 ^ (16 * k') := by
-          show wsum _ k' + _ = _
-          dsimp only
-          rw [get_new _ (by omega), ite_eq_left rfl]
-          congr 1
-          exact wsum_congr _ _ k' (fun j hj => by
-            rw [get_new j (by omega), ite_eq_right (by omega), ite_eq_right (by omega)])
-        have hold : wsum (fun j => sv (τ.get (L pfx "q" j))) (k' + 1) =
-            wsum (fun j => sv (τ.get (L pfx "q" j))) k' + sv a * 2 ^ (16 * k') := by
-          show wsum _ k' + _ = _
-          dsimp only
-          rw [ha]
-        rw [hlow, hmask, ← i5, hold]
-        have hP : (2 : Int) ^ (16 * (k' + 1)) = 65536 * 2 ^ (16 * k') := by
-          rw [Nat.mul_succ, Int.pow_add, Int.mul_comm]; rfl
-        rw [hP]
-        rw [← hrk']
-        exact cs_alg _ (sv a) (sv b) (sv rk) (pv (k' + 1)) _ (by omega)
-
-/-- `condSubP` on limbs in `[0, 2^16)`: subtracts `p` when the value is at least `p`. -/
-theorem condSubP_ok (pfx r : String) (hr : ND r) (hrq : r ≠ "q") (σ : State)
-    (h : ∀ j < 16, 0 ≤ sv (σ.get (L pfx r j)) ∧ sv (σ.get (L pfx r j)) < 65536) :
-    (∀ j < 16, 0 ≤ sv ((run (condSubP pfx r) σ).get (L pfx r j)) ∧
-      sv ((run (condSubP pfx r) σ).get (L pfx r j)) < 65536) ∧
-    fval (run (condSubP pfx r) σ) pfx r =
-      if pInt ≤ fval σ pfx r then fval σ pfx r - pInt else fval σ pfx r := by
-  have hq : ND "q" := by decide
-  have hc : ND "c" := by decide
-  obtain ⟨i1, i2, i3, i4, i5⟩ := csUpTo_spec pfx r hr hrq σ h 16 (by omega) (by omega)
-  rw [condSubP_eq, CT.run_block_cons]
-  have e1 : run (block ((List.range 16).flatMap (csStep pfx r))) σ = csUpTo pfx r 16 σ := rfl
-  rw [e1]
-  generalize csUpTo pfx r 16 σ = σ1 at i1 i2 i3 i4 i5
-  simp only [show 16 - 1 = 15 from rfl] at i3 i4
-  -- c := borrow
-  rw [CT.run_block_cons, run_assign]
-  have hb := sv_borrow (σ1.get (L pfx "q" 15)) i3 i4
-  have ec : eval σ1 (sar (v (L pfx "q" 15)) 16 &&& 1) = sarW (σ1.get (L pfx "q" 15)) 16 &&& 1 := rfl
-  rw [ec]
-  generalize hB : sarW (σ1.get (L pfx "q" 15)) 16 &&& 1 = b at hb
-  -- q15 := q15 & 0xffff
-  rw [CT.run_block_cons, run_assign]
-  have eq15 : eval (σ1.set (V pfx "c") b) (v (L pfx "q" 15) &&& 0xffff) =
-      σ1.get (L pfx "q" 15) &&& 0xffff := by
-    show (σ1.set (V pfx "c") b).get (L pfx "q" 15) &&& 65535 = _
-    rw [State.get_set_ne _ _ _ _ (fun e => L_ne_V hc pfx "q" 15 e.symm)]
-  rw [eq15]
-  -- c := c - 1
-  rw [CT.run_block_cons, run_assign]
-  have ec2 : eval ((σ1.set (V pfx "c") b).set (L pfx "q" 15) (σ1.get (L pfx "q" 15) &&& 0xffff))
-      (v (V pfx "c") - 1) = b - 1 := by
-    show ((σ1.set (V pfx "c") b).set (L pfx "q" 15) _).get (V pfx "c") - 1 = _
-    rw [State.get_set_ne _ _ _ _ (L_ne_V hc pfx "q" 15), State.get_set_self]
-  rw [ec2]
-  generalize hσ4 : ((σ1.set (V pfx "c") b).set (L pfx "q" 15) (σ1.get (L pfx "q" 15) &&& 0xffff)).set
-    (V pfx "c") (b - 1) = σ4
-  have g4c : σ4.get (V pfx "c") = b - 1 := by rw [← hσ4, State.get_set_self]
-  have g4r : ∀ j, σ4.get (L pfx r j) = σ.get (L pfx r j) ∨ j ≥ 16 := by
-    intro j
-    by_cases hj : j < 16
-    · left
-      rw [← hσ4, State.get_set_ne _ _ _ _ (fun e => L_ne_V hc pfx r j e.symm),
-        State.get_set_ne _ _ _ _ (L_ne_L hq hr (Ne.symm hrq) pfx 15 j),
-        State.get_set_ne _ _ _ _ (fun e => L_ne_V hc pfx r j e.symm), i1 j hj]
-    · right; omega
-  have g4q : ∀ j < 16, σ4.get (L pfx "q" j) =
-      if j = 15 then σ1.get (L pfx "q" 15) &&& 0xffff else σ1.get (L pfx "q" j) := by
-    intro j hj
-    rw [← hσ4, State.get_set_ne _ _ _ _ (fun e => L_ne_V hc pfx "q" j e.symm)]
-    by_cases hj15 : j = 15
-    · subst hj15; rw [State.get_set_self, ite_eq_left rfl]
-    · rw [State.get_set_ne _ _ _ _ (L_ne pfx "q" 15 j (by omega) hj (Ne.symm hj15)),
-        State.get_set_ne _ _ _ _ (fun e => L_ne_V hc pfx "q" j e.symm), ite_eq_right hj15]
-  -- the selection
-  have hsel := run_limbwise' pfx r hr
-    (fun i => select (v (V pfx "c")) (v (L pfx "q" i)) (v (L pfx r i))) σ4 (by
-      intro k _ y hy
-      simp only [select, Exp.xor_def, Exp.and_def, v_def, Exp.vars, List.mem_append,
-        List.mem_singleton] at hy
-      rcases hy with rfl | rfl | rfl | rfl
-      · exact Or.inl ⟨r, hr, rfl⟩
-      · exact Or.inr ⟨"c", hc, rfl⟩
-      · exact Or.inl ⟨"q", hq, rfl⟩
-      · exact Or.inl ⟨r, hr, rfl⟩)
-  rw [run_block_single]
-  generalize run (block (limbs.map fun i => L pfx r i ::= select (v (V pfx "c")) (v (L pfx "q" i))
-    (v (L pfx r i)))) σ4 = σ5 at hsel
-  -- the borrow is a bit
-  have hb01 : b = 0 ∨ b = 1 := by
-    by_cases hn : sv (σ1.get (L pfx "q" 15)) < 0
-    · right; apply sv_inj; rw [hb, show sv (σ1.get (L pfx "q" 15)) / 65536 = -1 by omega]; decide
-    · left; apply sv_inj; rw [hb, show sv (σ1.get (L pfx "q" 15)) / 65536 = 0 by omega]; decide
-  have hsel' : ∀ j < 16, σ5.get (L pfx r j) =
-      if b = 1 then σ.get (L pfx r j) else σ4.get (L pfx "q" j) := by
-    intro j hj
-    rw [hsel j hj]
-    show σ4.get (L pfx r j) ^^^ (σ4.get (V pfx "c") &&& (σ4.get (L pfx "q" j) ^^^ σ4.get (L pfx r j))) = _
-    have hm : σ4.get (V pfx "c") = 0 ∨ σ4.get (V pfx "c") = 0xFFFFFFFFFFFFFFFF := by
-      rw [g4c]; rcases hb01 with rfl | rfl <;> decide
-    rw [(cswap_word _ _ _ hm).2, g4c]
-    rcases (g4r j) with e | e
-    · rw [e]
-      rcases hb01 with rfl | rfl
-      · simp only [show (0 : Word) - 1 ≠ 0 by decide, ite_false]; rfl
-      · simp only [show (1 : Word) - 1 = 0 by decide, ite_true]
-    · omega
-  -- values
-  have hR := wsum_range (fun j => sv (σ.get (L pfx r j))) 16 h
-  have hmask := sv_and_ffff (σ1.get (L pfx "q" 15))
-  have hQ' : wsum (fun j => sv (σ4.get (L pfx "q" j))) 16 =
-      wsum (fun j => sv (σ1.get (L pfx "q" j))) 15 +
-        (sv (σ1.get (L pfx "q" 15)) % 65536) * 2 ^ 240 := by
-    show wsum _ 15 + _ * 2 ^ (16 * 15) = _
-    dsimp only
-    rw [g4q 15 (by omega), ite_eq_left rfl, hmask]
-    congr 1
-    exact wsum_congr _ _ 15 (fun j hj => by rw [g4q j (by omega), ite_eq_right (by omega)])
-  have hQ1 : wsum (fun j => sv (σ1.get (L pfx "q" j))) 16 =
-      wsum (fun j => sv (σ1.get (L pfx "q" j))) 15 + sv (σ1.get (L pfx "q" 15)) * 2 ^ 240 := rfl
-  have hRP : wsum (fun j => sv (σ.get (L pfx r j)) - pv j) 16 = fval σ pfx r - pInt := by
-    rw [wsum_sub, wsum_pv]; rfl
-  have hQr := wsum_range (fun j => sv (σ4.get (L pfx "q" j))) 16 (by
-    intro j hj
-    rw [g4q j hj]
-    by_cases hj15 : j = 15
-    · rw [ite_eq_left hj15, hmask]; omega
-    · rw [ite_eq_right hj15]; exact i2 j (by omega))
-  have hfR : fval σ pfx r = wsum (fun j => sv (σ.get (L pfx r j))) 16 := rfl
-  rw [i5, hRP] at hQ1
-  refine ⟨fun j hj => ?_, ?_⟩
-  · rw [hsel' j hj]
-    split
-    · exact h j hj
-    · have := hQr; rw [g4q j hj]
-      by_cases hj15 : j = 15
-      · rw [ite_eq_left hj15, hmask]; omega
-      · rw [ite_eq_right hj15]; exact i2 j (by omega)
-  · have hf5 : fval σ5 pfx r =
-        if b = 1 then fval σ pfx r else wsum (fun j => sv (σ4.get (L pfx "q" j))) 16 := by
-      unfold fval
-      split
-      · exact wsum_congr _ _ 16 (fun j hj => by rw [hsel' j hj, ite_eq_left (by assumption)])
-      · exact wsum_congr _ _ 16 (fun j hj => by rw [hsel' j hj, ite_eq_right (by assumption)])
-    rw [hf5, hQ']
-    simp only [Nat.reduceMul] at hQr hR
-    rw [← hfR] at hR
-    rcases hb01 with rfl | rfl
-    · have hb0 : sv (σ1.get (L pfx "q" 15)) / 65536 = 0 := by
-        have : sv (0 : Word) = 0 := by decide
-        omega
-      simp only [show (0 : Word) ≠ 1 by decide, ite_false]
-      rw [hQ'] at hQr
-      by_cases hc : pInt ≤ fval σ pfx r
-      · rw [ite_eq_left hc]; simp only [pInt] at *; omega
-      · rw [ite_eq_right hc]; simp only [pInt] at *; omega
-    · have hb1 : sv (σ1.get (L pfx "q" 15)) / 65536 = -1 := by
-        have : sv (1 : Word) = 1 := by decide
-        omega
-      simp only [ite_true]
-      rw [hQ'] at hQr
-      by_cases hc : pInt ≤ fval σ pfx r
-      · rw [ite_eq_left hc]; simp only [pInt] at *; omega
-      · rw [ite_eq_right hc]
-
-/-! ## Write sets -/
-
-theorem wr_condSubP (pfx r : String) : Wr (condSubP pfx r) pfx ["q", r] ["c"] := by
-  rw [condSubP_eq]
+theorem wr_canon (pfx r : String) : Wr (canon pfx r) pfx [r] ["c"] := by
   apply Wr.blk
   intro s hs
   simp only [List.mem_cons, List.mem_nil_iff, or_false] at hs
-  rcases hs with rfl | rfl | rfl | rfl | rfl
-  · apply Wr.blk
-    intro s hs
-    simp only [List.mem_flatMap] at hs
-    obtain ⟨i, _, hs⟩ := hs
-    unfold csStep at hs
-    split at hs
-    · simp only [List.mem_cons, List.mem_nil_iff, or_false] at hs
-      subst hs; exact (Wr.assignL pfx "q" _ _).mono (by simp) (by simp)
-    · simp only [List.mem_cons, List.mem_nil_iff, or_false] at hs
-      rcases hs with rfl | rfl <;> exact (Wr.assignL pfx "q" _ _).mono (by simp) (by simp)
+  rcases hs with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact (wr_carry pfx r).mono (by simp) (by simp)
   · exact (Wr.assign pfx "c" _).mono (by simp) (by simp)
-  · exact (Wr.assignL pfx "q" _ _).mono (by simp) (by simp)
   · exact (Wr.assign pfx "c" _).mono (by simp) (by simp)
-  · exact (Wr.limbsW pfx r _).mono (by simp) (by simp)
+  · exact (Wr.assign pfx "c" _).mono (by simp) (by simp)
+  · exact (Wr.assign pfx "c" _).mono (by simp) (by simp)
+  · exact (Wr.assign pfx "c" _).mono (by simp) (by simp)
+  · exact (Wr.assign pfx "c" _).mono (by simp) (by simp)
+  · exact (Wr.assignL pfx r 0 _).mono (by simp) (by simp)
+  · exact (wr_carryChain pfx r).mono (by simp) (by simp)
+  · exact (Wr.assignL pfx r 4 _).mono (by simp) (by simp)
 
-theorem wr_canon (pfx r : String) : Wr (canon pfx r) pfx ["q", r] ["c"] := by
-  apply Wr.blk
-  intro s hs
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hs
-  rcases hs with rfl | rfl | rfl | rfl | rfl
-  · exact (wr_carry pfx r).mono (by simp) (by simp)
-  · exact (wr_carry pfx r).mono (by simp) (by simp)
-  · exact (wr_carry pfx r).mono (by simp) (by simp)
-  · exact wr_condSubP pfx r
-  · exact wr_condSubP pfx r
-
-theorem wa_block_nil (l : List Stmt) (h : ∀ s ∈ l, s.wa = []) : (block l).wa = [] := by
-  rw [Stmt.wa_block, List.flatMap_eq_nil_iff]; exact h
-
-theorem wa_condSubP (pfx r : String) : (condSubP pfx r).wa = [] := by
-  rw [condSubP_eq]
-  apply wa_block_nil
-  intro s hs
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hs
-  rcases hs with rfl | rfl | rfl | rfl | rfl
-  · apply wa_block_nil
-    intro s hs
-    simp only [List.mem_flatMap] at hs
-    obtain ⟨i, _, hs⟩ := hs
-    unfold csStep at hs
-    split at hs
-    · simp only [List.mem_cons, List.mem_nil_iff, or_false] at hs; subst hs; rfl
-    · simp only [List.mem_cons, List.mem_nil_iff, or_false] at hs; rcases hs with rfl | rfl <;> rfl
-  · rfl
-  · rfl
-  · rfl
-  · exact wa_limbs _ _ _
+theorem wa_carryChain (pfx f : String) : (carryChain pfx f).wa = [] := by
+  simp [carryChain, carryStep, Stmt.wa_block, List.flatMap_eq_nil_iff]
+  intro x i _ h
+  rcases h with rfl | rfl <;> rfl
 
 @[simp] theorem wa_canon (pfx r : String) : (canon pfx r).wa = [] := by
-  simp [canon, Stmt.wa_block, wa_carry, wa_condSubP]
+  simp [canon, wa_carry, wa_carryChain, Stmt.wa_block, Stmt.wa]
 
-/-! ## `canon` -/
+/-- One step of the scalar chain: `c := e` leaves every limb. -/
+theorem get_set_c {pfx r : String} (σ : State) (w : Word) (j : Nat) :
+    (σ.set (V pfx "c") w).get (L pfx r j) = σ.get (L pfx r j) :=
+  State.get_set_ne _ _ _ _ (fun e => L_ne_V (by decide : ND "c") pfx r j e.symm)
 
-theorem wsum_split0 (g : Nat → Int) : ∀ n, 1 ≤ n →
-    wsum g n = g 0 + wsum (fun j => if j = 0 then 0 else g j) n := by
-  intro n hn
-  induction n with
-  | zero => omega
-  | succ n ih =>
-    by_cases h0 : n = 0
-    · subst h0; simp [wsum]
-    · simp only [wsum, ih (by omega), h0, ite_false]; omega
+theorem toNat_chain (σ : State) (pfx r : String) (k : Nat)
+    (h : lv σ pfx r k + (σ.get (V pfx "c")).toNat / 2 ^ 51 < 2 ^ 64) :
+    (eval σ (v (L pfx r k) + (v (V pfx "c") >>> 51))).toNat =
+      lv σ pfx r k + (σ.get (V pfx "c")).toNat / 2 ^ 51 := by
+  show (σ.get (L pfx r k) + (σ.get (V pfx "c") >>> (51 : Word))).toNat = _
+  have e := toNat_shr (σ.get (V pfx "c")) 51 (by decide)
+  rw [show (51 : Word).toNat = 51 from rfl] at e
+  rw [toNat_add_of_lt _ _ (by rw [e]; exact h), e]; rfl
 
-theorem fval_red_bounds {σ : State} {pfx f : String} (h : Red σ pfx f) :
-    -38 ≤ fval σ pfx f ∧ fval σ pfx f < 2 ^ 256 + 65536 + 38 := by
-  unfold fval
-  rw [wsum_split0 _ 16 (by omega)]
-  have hr := wsum_range (fun j => if j = 0 then 0 else sv (σ.get (L pfx f j))) 16 (by
+/-- `canon` leaves the canonical limbs of a reduced element: limbs below `2^51` that stand for
+its value in `[0, p)`. -/
+theorem canon_ok (pfx r : String) {σ : State} {x : Nat} (h : EV σ pfx r x) :
+    (∀ j < 5, lv (run (canon pfx r) σ) pfx r j < 2 ^ 51) ∧ fval (run (canon pfx r) σ) pfx r = x := by
+  have b0 := h.1.lt 0 (by omega); have b1 := h.1.lt 1 (by omega); have b2 := h.1.lt 2 (by omega)
+  have b3 := h.1.lt 3 (by omega); have b4 := h.1.lt 4 (by omega)
+  have hx := h.2
+  unfold val at hx
+  -- 1. one carry pass
+  rw [canon, CT.run_block_cons]
+  obtain ⟨c1, _, hv1, hr1, hr10⟩ := carry_correct pfx r σ (fun j hj => by
+    have := h.1.lt j hj; omega)
+  have hc1 : c1 ≤ 1 := by unfold fval at hv1; rw [p_eq] at hv1; omega
+  generalize run (carry pfx r) σ = σ1 at hv1 hr1 hr10
+  have x1 := hr1 1 (by omega) (by omega); have x2 := hr1 2 (by omega) (by omega)
+  have x3 := hr1 3 (by omega) (by omega); have x4 := hr1 4 (by omega) (by omega)
+  -- 2. the carries of `r + 19`
+  rw [CT.run_block_cons, run_assign]
+  have g : (eval σ1 (v (L pfx r 0) + 19)).toNat = lv σ1 pfx r 0 + 19 := by
+    have e0 : (eval σ1 (v (L pfx r 0))).toNat = lv σ1 pfx r 0 := rfl
+    have e1 : (eval σ1 (19 : Exp)).toNat = 19 := rfl
+    rw [show eval σ1 (v (L pfx r 0) + 19) = eval σ1 (v (L pfx r 0)) + eval σ1 (19 : Exp) from rfl,
+      toNat_add_of_lt _ _ (by rw [e0, e1]; omega), e0, e1]
+  have g1 : ((σ1.set (V pfx "c") (eval σ1 (v (L pfx r 0) + 19))).get (V pfx "c")).toNat =
+      lv σ1 pfx r 0 + 19 := by rw [State.get_set_self, g]
+  have l1 : ∀ j, lv (σ1.set (V pfx "c") (eval σ1 (v (L pfx r 0) + 19))) pfx r j = lv σ1 pfx r j :=
+    fun j => by unfold lv; rw [get_set_c]
+  generalize σ1.set (V pfx "c") (eval σ1 (v (L pfx r 0) + 19)) = σ2 at g1 l1
+  rw [CT.run_block_cons, run_assign]
+  have g2 : ((σ2.set (V pfx "c") (eval σ2 (v (L pfx r 1) + (v (V pfx "c") >>> 51)))).get
+      (V pfx "c")).toNat = lv σ1 pfx r 1 + (lv σ1 pfx r 0 + 19) / 2 ^ 51 := by
+    rw [State.get_set_self, toNat_chain σ2 pfx r 1 (by rw [l1, g1]; omega), l1, g1]
+  have l2 : ∀ j, lv (σ2.set (V pfx "c") (eval σ2 (v (L pfx r 1) + (v (V pfx "c") >>> 51)))) pfx r j =
+      lv σ1 pfx r j := fun j => by unfold lv at *; rw [get_set_c, l1]
+  generalize σ2.set (V pfx "c") (eval σ2 (v (L pfx r 1) + (v (V pfx "c") >>> 51))) = σ3 at g2 l2
+  rw [CT.run_block_cons, run_assign]
+  have g3 : ((σ3.set (V pfx "c") (eval σ3 (v (L pfx r 2) + (v (V pfx "c") >>> 51)))).get
+      (V pfx "c")).toNat =
+      lv σ1 pfx r 2 + (lv σ1 pfx r 1 + (lv σ1 pfx r 0 + 19) / 2 ^ 51) / 2 ^ 51 := by
+    rw [State.get_set_self, toNat_chain σ3 pfx r 2 (by rw [l2, g2]; omega), l2, g2]
+  have l3 : ∀ j, lv (σ3.set (V pfx "c") (eval σ3 (v (L pfx r 2) + (v (V pfx "c") >>> 51)))) pfx r j =
+      lv σ1 pfx r j := fun j => by unfold lv at *; rw [get_set_c, l2]
+  generalize σ3.set (V pfx "c") (eval σ3 (v (L pfx r 2) + (v (V pfx "c") >>> 51))) = σ4 at g3 l3
+  rw [CT.run_block_cons, run_assign]
+  have g4 : ((σ4.set (V pfx "c") (eval σ4 (v (L pfx r 3) + (v (V pfx "c") >>> 51)))).get
+      (V pfx "c")).toNat = lv σ1 pfx r 3 +
+        (lv σ1 pfx r 2 + (lv σ1 pfx r 1 + (lv σ1 pfx r 0 + 19) / 2 ^ 51) / 2 ^ 51) / 2 ^ 51 := by
+    rw [State.get_set_self, toNat_chain σ4 pfx r 3 (by rw [l3, g3]; omega), l3, g3]
+  have l4 : ∀ j, lv (σ4.set (V pfx "c") (eval σ4 (v (L pfx r 3) + (v (V pfx "c") >>> 51)))) pfx r j =
+      lv σ1 pfx r j := fun j => by unfold lv at *; rw [get_set_c, l3]
+  generalize σ4.set (V pfx "c") (eval σ4 (v (L pfx r 3) + (v (V pfx "c") >>> 51))) = σ5 at g4 l4
+  rw [CT.run_block_cons, run_assign]
+  have g5 : ((σ5.set (V pfx "c") (eval σ5 (v (L pfx r 4) + (v (V pfx "c") >>> 51)))).get
+      (V pfx "c")).toNat = lv σ1 pfx r 4 + (lv σ1 pfx r 3 +
+        (lv σ1 pfx r 2 + (lv σ1 pfx r 1 + (lv σ1 pfx r 0 + 19) / 2 ^ 51) / 2 ^ 51) / 2 ^ 51) /
+          2 ^ 51 := by
+    rw [State.get_set_self, toNat_chain σ5 pfx r 4 (by rw [l4, g4]; omega), l4, g4]
+  have l5 : ∀ j, lv (σ5.set (V pfx "c") (eval σ5 (v (L pfx r 4) + (v (V pfx "c") >>> 51)))) pfx r j =
+      lv σ1 pfx r j := fun j => by unfold lv at *; rw [get_set_c, l4]
+  generalize σ5.set (V pfx "c") (eval σ5 (v (L pfx r 4) + (v (V pfx "c") >>> 51))) = σ6 at g5 l5
+  rw [CT.run_block_cons, run_assign]
+  have g6 : ((σ6.set (V pfx "c") (eval σ6 (v (V pfx "c") >>> 51))).get (V pfx "c")).toNat =
+      (fval σ1 pfx r + 19) / 2 ^ 255 := by
+    rw [State.get_set_self]
+    show (σ6.get (V pfx "c") >>> (51 : Word)).toNat = _
+    rw [toNat_shr _ _ (by decide), show (51 : Word).toNat = 51 from rfl, g5]
+    unfold fval
+    omega
+  have l6 : ∀ j, lv (σ6.set (V pfx "c") (eval σ6 (v (V pfx "c") >>> 51))) pfx r j =
+      lv σ1 pfx r j := fun j => by unfold lv at *; rw [get_set_c, l5]
+  generalize σ6.set (V pfx "c") (eval σ6 (v (V pfx "c") >>> 51)) = σ7 at g6 l6
+  have hF : fval σ1 pfx r < 2 ^ 255 + 19 := by unfold fval; omega
+  generalize hcv : (fval σ1 pfx r + 19) / 2 ^ 255 = cv at g6
+  have hcv1 : cv ≤ 1 := by omega
+  -- 3. r_0 += 19 c
+  rw [CT.run_block_cons, run_assign]
+  have e19 : (eval σ7 (19 * v (V pfx "c"))).toNat = 19 * cv := by
+    show ((19 : Word) * σ7.get (V pfx "c")).toNat = _
+    rw [toNat_mul_of_lt _ _ (by rw [g6, show (19 : Word).toNat = 19 from rfl]; omega), g6]; rfl
+  have m0 : lv (σ7.set (L pfx r 0) (eval σ7 (v (L pfx r 0) + 19 * v (V pfx "c")))) pfx r 0 =
+      lv σ1 pfx r 0 + 19 * cv := by
+    unfold lv
+    rw [State.get_set_self]
+    show (σ7.get (L pfx r 0) + eval σ7 (19 * v (V pfx "c"))).toNat = _
+    have e0 : (σ7.get (L pfx r 0)).toNat = lv σ1 pfx r 0 := l6 0
+    rw [toNat_add_of_lt _ _ (by rw [e0, e19]; omega), e0, e19]; rfl
+  have mj : ∀ j, j ≠ 0 → lv (σ7.set (L pfx r 0) (eval σ7 (v (L pfx r 0) + 19 * v (V pfx "c"))))
+      pfx r j = lv σ1 pfx r j := by
     intro j hj
-    by_cases h0 : j = 0
-    · simp [h0]
-    · simp only [h0, ite_false]; exact h.1 j (by omega) hj)
-  have h0 := h.2
-  simp only [Nat.reduceMul] at hr
-  omega
-
-theorem canon_ok (pfx r : String) (hr : ND r) (hrq : r ≠ "q") {σ : State} {x : Nat}
-    (h : EV σ pfx r x) :
-    (∀ j < 16, 0 ≤ sv ((run (canon pfx r) σ).get (L pfx r j)) ∧
-      sv ((run (canon pfx r) σ).get (L pfx r j)) < 65536) ∧
-    fval (run (canon pfx r) σ) pfx r = x := by
-  have hV := fval_red_bounds h.1
-  have hx : (x : Int) = fval σ pfx r % pInt := by rw [← h.2]; exact toNat_emod _
-  rw [canon, CT.run_block_cons, CT.run_block_cons, CT.run_block_cons, CT.run_block_cons,
-    run_block_single]
-  -- pass 1
-  obtain ⟨a1, a2, a3, a4, a5, a6⟩ := carry_correct pfx r σ (fun j hj => by
-    have := h.1.small j hj; omega)
-  generalize run (carry pfx r r) σ = σ1 at a1 a4 a5 a6
-  have hc1 : -1 ≤ fval σ pfx r / 2 ^ 256 ∧ fval σ pfx r / 2 ^ 256 ≤ 1 := by omega
-  have hV1 : 0 ≤ fval σ1 pfx r ∧ fval σ1 pfx r < 2 ^ 256 := by
-    rw [a1]
-    rcases (show fval σ pfx r / 2 ^ 256 = -1 ∨ fval σ pfx r / 2 ^ 256 = 0 ∨
-      fval σ pfx r / 2 ^ 256 = 1 by omega) with e | e | e <;> rw [e] <;> omega
-  -- pass 2
-  obtain ⟨b1, _, _, b4, b5, b6⟩ := carry_correct pfx r σ1 (fun j hj => by
-    by_cases h0 : j = 0
-    · subst h0; omega
-    · have := a4 j (by omega) hj; omega)
-  generalize run (carry pfx r r) σ1 = σ2 at b1 b4 b5 b6
-  have hq2 : fval σ1 pfx r / 2 ^ 256 = 0 := by omega
-  rw [hq2] at b1 b5 b6
-  -- pass 3
-  obtain ⟨c1, _, _, c4, c5, c6⟩ := carry_correct pfx r σ2 (fun j hj => by
-    by_cases h0 : j = 0
-    · subst h0; omega
-    · have := b4 j (by omega) hj; omega)
-  generalize run (carry pfx r r) σ2 = σ3 at c1 c4 c5 c6
-  have hq3 : fval σ2 pfx r / 2 ^ 256 = 0 := by omega
-  rw [hq3] at c1 c5 c6
-  have hl3 : ∀ j < 16, 0 ≤ sv (σ3.get (L pfx r j)) ∧ sv (σ3.get (L pfx r j)) < 65536 := by
+    unfold lv at *
+    rw [State.get_set_ne _ _ _ _ (fun e => hj ((L_inj ..).1 e).symm), l6]
+  generalize σ7.set (L pfx r 0) (eval σ7 (v (L pfx r 0) + 19 * v (V pfx "c"))) = σ8 at m0 mj
+  clear g g1 g2 g3 g4 g5 g6 l1 l2 l3 l4 l5 l6 e19
+  -- 4. the carry chain
+  rw [CT.run_block_cons]
+  obtain ⟨k0, k1, k2, k3, k4⟩ := carryChain_lv pfx r σ8 (fun j hj => by
+    rcases (by omega : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4) with rfl | rfl | rfl | rfl | rfl
+    · rw [m0]; omega
+    · rw [mj 1 (by omega)]; omega
+    · rw [mj 2 (by omega)]; omega
+    · rw [mj 3 (by omega)]; omega
+    · rw [mj 4 (by omega)]; omega)
+  have mj1 := mj 1 (by omega); have mj2 := mj 2 (by omega); have mj3 := mj 3 (by omega)
+  have mj4 := mj 4 (by omega)
+  simp only [m0, mj1, mj2, mj3, mj4] at k0 k1 k2 k3 k4
+  generalize run (carryChain pfx r) σ8 = σ9 at k0 k1 k2 k3 k4
+  -- 5. drop bit 255
+  rw [run_block_single, run_assign]
+  have t4 : lv (σ9.set (L pfx r 4) (eval σ9 (v (L pfx r 4) &&& .const mask))) pfx r 4 =
+      lv σ9 pfx r 4 % 2 ^ 51 := by
+    unfold lv; rw [State.get_set_self]; exact toNat_and_mask _
+  have tj : ∀ j, j ≠ 4 → lv (σ9.set (L pfx r 4) (eval σ9 (v (L pfx r 4) &&& .const mask))) pfx r j =
+      lv σ9 pfx r j := by
     intro j hj
-    by_cases h0 : j = 0
-    · subst h0; omega
-    · exact c4 j (by omega) hj
-  -- two conditional subtractions
-  obtain ⟨d1, d2⟩ := condSubP_ok pfx r hr hrq σ3 hl3
-  generalize run (condSubP pfx r) σ3 = σ4 at d1 d2
-  obtain ⟨e1, e2⟩ := condSubP_ok pfx r hr hrq σ4 d1
-  generalize run (condSubP pfx r) σ4 = σ5 at e1 e2
-  refine ⟨e1, ?_⟩
-  have h3 : fval σ3 pfx r = fval σ1 pfx r := by rw [c1, b1]; omega
-  rw [h3] at d2
-  have hpp : (2 : Int) ^ 256 - 38 = 2 * pInt := by decide
-  rw [hpp] at a1
-  rw [e2, hx]
-  generalize fval σ1 pfx r = V1 at *
-  generalize fval σ4 pfx r = V4 at *
-  by_cases g1 : pInt ≤ V1
-  · rw [ite_eq_left g1] at d2
-    subst d2
-    by_cases g2 : pInt ≤ V1 - pInt
-    · rw [ite_eq_left g2]; simp only [pInt] at *; omega
-    · rw [ite_eq_right g2]; simp only [pInt] at *; omega
-  · rw [ite_eq_right g1] at d2
-    subst d2
-    rw [ite_eq_right g1]; simp only [pInt] at *; omega
+    unfold lv
+    rw [State.get_set_ne _ _ _ _ (fun e => hj ((L_inj ..).1 e).symm)]
+  have hfin : fval (σ9.set (L pfx r 4) (eval σ9 (v (L pfx r 4) &&& .const mask))) pfx r =
+      lv σ9 pfx r 0 + 2 ^ 51 * lv σ9 pfx r 1 + 2 ^ 102 * lv σ9 pfx r 2 + 2 ^ 153 * lv σ9 pfx r 3 +
+        2 ^ 204 * (lv σ9 pfx r 4 % 2 ^ 51) := by
+    unfold fval; rw [t4, tj 0 (by omega), tj 1 (by omega), tj 2 (by omega), tj 3 (by omega)]
+  refine ⟨fun j hj => ?_, ?_⟩
+  · match j, hj with
+    | 0, _ => rw [tj 0 (by omega), k0]; exact Nat.mod_lt _ (by decide)
+    | 1, _ => rw [tj 1 (by omega), k1]; exact Nat.mod_lt _ (by decide)
+    | 2, _ => rw [tj 2 (by omega), k2]; exact Nat.mod_lt _ (by decide)
+    | 3, _ => rw [tj 3 (by omega), k3]; exact Nat.mod_lt _ (by decide)
+    | 4, _ => rw [t4]; exact Nat.mod_lt _ (by decide)
+  · rw [hfin, ← hx, ← hv1]
+    have hS : lv σ9 pfx r 0 + 2 ^ 51 * lv σ9 pfx r 1 + 2 ^ 102 * lv σ9 pfx r 2 +
+        2 ^ 153 * lv σ9 pfx r 3 + 2 ^ 204 * lv σ9 pfx r 4 = fval σ1 pfx r + 19 * cv := by
+      rw [k0, k1, k2, k3, k4]; unfold fval; omega
+    have d0 : lv σ9 pfx r 0 < 2 ^ 51 := by rw [k0]; exact Nat.mod_lt _ (by decide)
+    have d1 : lv σ9 pfx r 1 < 2 ^ 51 := by rw [k1]; exact Nat.mod_lt _ (by decide)
+    have d2 : lv σ9 pfx r 2 < 2 ^ 51 := by rw [k2]; exact Nat.mod_lt _ (by decide)
+    have d3 : lv σ9 pfx r 3 < 2 ^ 51 := by rw [k3]; exact Nat.mod_lt _ (by decide)
+    clear k0 k1 k2 k3 k4 hfin tj t4
+    generalize fval σ1 pfx r = F at hS hcv hF ⊢
+    generalize lv σ9 pfx r 0 = e0 at hS d0 ⊢
+    generalize lv σ9 pfx r 1 = e1 at hS d1 ⊢
+    generalize lv σ9 pfx r 2 = e2 at hS d2 ⊢
+    generalize lv σ9 pfx r 3 = e3 at hS d3 ⊢
+    generalize lv σ9 pfx r 4 = e4 at hS ⊢
+    rw [p_eq]
+    rcases (by omega : cv = 0 ∨ cv = 1) with rfl | rfl
+    · have hFp : F < 2 ^ 255 - 19 := by omega
+      have : e4 < 2 ^ 51 := by omega
+      rw [Nat.mod_eq_of_lt this]
+      omega
+    · have hFp : 2 ^ 255 - 19 ≤ F := by omega
+      omega
 
 end KemImpl.Correct.X25519Proof

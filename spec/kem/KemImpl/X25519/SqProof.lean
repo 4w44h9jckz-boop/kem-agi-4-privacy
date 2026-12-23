@@ -4,284 +4,276 @@ import KemImpl.X25519.MulProof
 # Field squaring against the specification
 
 `fsq_correct`: run with `CT.run`, the fragment `fsq pfx dst a` maps an element whose limbs are
-below `2^18` in magnitude to an element whose value is the square of its value modulo `p`,
-with the limb bounds of `fmul_correct`. `fsq` computes each cross product `a_i a_j` (`i < j`)
-once and doubles the sum with a left shift; the proof follows `fmul_correct`, with the
-identity `sq_identity` in place of `mul_identity`.
+below `2^53` to an element with reduced limbs whose value differs from the square of its value
+by a multiple of `p`. `fsq` takes each cross product `a_i a_j` (`i < j`) once, with the doubled
+operand `y_i = 2 a_i · 2^7`; the proof follows `fmul_correct`, with `sq_identity` in place of
+`mul_identity`.
 -/
 
 namespace KemImpl.X25519.Proofs
 open CT KemImpl.X25519
 
-theorem shl1_eq_add (x : Word) : x <<< 1 = x + x := by
-  apply UInt64.toNat_inj.1
-  simp only [UInt64.toNat_shiftLeft, UInt64.toNat_add, Nat.shiftLeft_eq]
-  have : (1 : UInt64).toNat % 64 = 1 := rfl
-  rw [this]
-  omega
+theorem pr_shift2 (σ : State) (x y : Exp) (X Y c d : Nat) (hx : (eval σ x).toNat = c * X * 2 ^ 7)
+    (hy : (eval σ y).toNat = d * Y * 2 ^ 6) :
+    pr σ (x, y) = c * d * (X * Y) ∧ 2 ^ 13 ∣ (eval σ x).toNat * (eval σ y).toNat := by
+  obtain ⟨h1, h2⟩ := pr_shift σ x y (c * X) (d * Y) hx hy
+  exact ⟨by rw [h1, Nat.mul_mul_mul_comm], h2⟩
 
-theorem sv_shl1 (x : Word) (h1 : -2^62 ≤ sv x) (h2 : sv x < 2^62) : sv (x <<< 1) = 2 * sv x := by
-  rw [shl1_eq_add, sv_add _ _ (by omega) (by omega)]
-  omega
+/-- The operand pairs of each `S_k` of a square. -/
+theorem sqPairs_eq (pfx : String) :
+    sqPairs pfx 0 = [(v (L pfx "u" 0), v (L pfx "w" 0)), (v (L pfx "y" 1), v (L pfx "z" 4)),
+      (v (L pfx "y" 2), v (L pfx "z" 3))] ∧
+    sqPairs pfx 1 = [(v (L pfx "y" 0), v (L pfx "w" 1)), (v (L pfx "y" 2), v (L pfx "z" 4)),
+      (v (L pfx "u" 3), v (L pfx "z" 3))] ∧
+    sqPairs pfx 2 = [(v (L pfx "y" 0), v (L pfx "w" 2)), (v (L pfx "u" 1), v (L pfx "w" 1)),
+      (v (L pfx "y" 3), v (L pfx "z" 4))] ∧
+    sqPairs pfx 3 = [(v (L pfx "y" 0), v (L pfx "w" 3)), (v (L pfx "y" 1), v (L pfx "w" 2)),
+      (v (L pfx "u" 4), v (L pfx "z" 4))] ∧
+    sqPairs pfx 4 = [(v (L pfx "y" 0), v (L pfx "w" 4)), (v (L pfx "y" 1), v (L pfx "w" 3)),
+      (v (L pfx "u" 2), v (L pfx "w" 2))] :=
+  ⟨rfl, rfl, rfl, rfl, rfl⟩
 
-theorem eval_shl (σ : State) (a b : Exp) : eval σ (a <<< b) = eval σ a <<< eval σ b := rfl
+theorem yblock_eq (pfx a : String) :
+    block ([0, 1, 2, 3].map fun i => L pfx "y" i ::= v (L pfx a i) <<< 8) =
+      assigns (L pfx "y") (fun i => v (L pfx a i) <<< 8) 4 := rfl
 
-/-! ## The terms of a square -/
+theorem z34block_eq (pfx : String) :
+    block ([3, 4].map fun j => L pfx "z" j ::= 19 * v (L pfx "w" j)) =
+      assigns (fun j => L pfx "z" (j + 3)) (fun j => 19 * v (L pfx "w" (j + 3))) 2 := rfl
 
-/-- The cross products `a_i a_{k-i}` with `i < k - i`, as `sqTerms` lists them. -/
-def crossList (pfx a : String) (k : Nat) : List Exp :=
-  limbs.filterMap fun i =>
-    if i < k - i ∧ k - i < nLimbs then some (v (L pfx a i) * v (L pfx a (k - i))) else none
-
-/-- The square `a_{k/2}²`, when `k` is even. -/
-def diagList (pfx a : String) (k : Nat) : List Exp :=
-  if k % 2 = 0 ∧ k / 2 < nLimbs then [v (L pfx a (k / 2)) * v (L pfx a (k / 2))] else []
-
-theorem sqTerms_eq (pfx a : String) (k : Nat) :
-    sqTerms pfx a k = match crossList pfx a k with
-      | [] => sumE (diagList pfx a k)
-      | _ => sumE ((sumE (crossList pfx a k) <<< 1) :: diagList pfx a k) := rfl
-
-def crossI (A : Nat → Int) (k : Nat) : Int :=
-  (limbs.filterMap fun i => if i < k - i ∧ k - i < nLimbs then some (A i * A (k - i)) else none).sum
-
-def diagI (A : Nat → Int) (k : Nat) : Int :=
-  if k % 2 = 0 ∧ k / 2 < nLimbs then A (k / 2) * A (k / 2) else 0
-
-/-- `Σ_{i+j=k} A i · A j`, as `sqTerms` computes it. -/
-def sqTI (A : Nat → Int) (k : Nat) : Int := 2 * crossI A k + diagI A k
-
-/-- Limb `k` of the folded square, as `sqLimb` computes it. -/
-def sqI (A : Nat → Int) (k : Nat) : Int :=
-  if k + 1 < nLimbs then sqTI A k + 38 * sqTI A (k + nLimbs) else sqTI A k
-
-theorem mem_cross (pfx a : String) (k : Nat) (e : Exp) (h : e ∈ crossList pfx a k) :
-    ∃ i < 16, ∃ j < 16, e = v (L pfx a i) * v (L pfx a j) := by
-  simp only [crossList, List.mem_filterMap, limbs, List.mem_range] at h
-  obtain ⟨i, hi, he⟩ := h
-  by_cases hc : i < k - i ∧ k - i < nLimbs
-  · rw [ite_eq_left hc] at he
-    exact ⟨i, hi, k - i, hc.2, (Option.some.inj he).symm⟩
-  · rw [ite_eq_right hc] at he
-    exact absurd he (by simp)
-
-theorem mem_diag (pfx a : String) (k : Nat) (e : Exp) (h : e ∈ diagList pfx a k) :
-    ∃ i < 16, e = v (L pfx a i) * v (L pfx a i) := by
-  unfold diagList at h
-  split at h
-  · rename_i hc
-    exact ⟨k / 2, hc.2, List.mem_singleton.1 h⟩
-  · exact absurd h (List.not_mem_nil)
-
-theorem sv_cross (σ : State) (pfx a : String) (k : Nat)
-    (ha : ∀ j < 16, -2^18 < limbsI σ pfx a j ∧ limbsI σ pfx a j < 2^18) :
-    sv (eval σ (sumE (crossList pfx a k))) = crossI (limbsI σ pfx a) k ∧
-      -2^40 ≤ sv (eval σ (sumE (crossList pfx a k))) ∧
-      sv (eval σ (sumE (crossList pfx a k))) ≤ 2^40 := by
-  have hterm : ∀ e ∈ crossList pfx a k, -2^36 < sv (eval σ e) ∧ sv (eval σ e) < 2^36 := by
-    intro e he
-    obtain ⟨i, hi, j, hj, rfl⟩ := mem_cross pfx a k e he
-    rw [eval_mul, eval_v, eval_v, sv_mul18 _ _ (ha i hi) (ha j hj)]
-    exact mul_bound _ _ (ha i hi) (ha j hj)
-  have hlen : (crossList pfx a k).length ≤ 16 := by
-    have := List.length_filterMap_le (fun i => if i < k - i ∧ k - i < nLimbs then
-      some (v (L pfx a i) * v (L pfx a (k - i))) else none) limbs
-    simp only [limbs, nLimbs, List.length_range] at this
-    exact this
-  obtain ⟨r1, r2, r3⟩ := sv_sumE σ _ hlen hterm
-  refine ⟨?_, r2, r3⟩
-  rw [r1, crossI, crossList, List.map_filterMap]
-  congr 1
-  apply filterMap_congr'
-  intro i hi
-  simp only [limbs, nLimbs, List.mem_range] at hi
-  split
-  · rename_i hc
-    have hc' : k - i < 16 := hc.2
-    simp only [Option.map_some, eval_mul]
-    show some (sv (σ.get (L pfx a i) * σ.get (L pfx a (k - i)))) = _
-    rw [sv_mul18 _ _ (ha i hi) (ha (k - i) hc')]
+/-- What `prepSq` computes. -/
+theorem prepSq_get (pfx a : String) (ha : ND a) (hau : a ≠ "u") (hay : a ≠ "y") (haw : a ≠ "w")
+    (σ : State) :
+    (∀ i < 5, (run (prepSq pfx a) σ).get (L pfx "u" i) = σ.get (L pfx a i) <<< 7) ∧
+    (∀ i < 4, (run (prepSq pfx a) σ).get (L pfx "y" i) = σ.get (L pfx a i) <<< 8) ∧
+    (∀ j < 5, (run (prepSq pfx a) σ).get (L pfx "w" j) = σ.get (L pfx a j) <<< 6) ∧
+    (∀ j < 2, (run (prepSq pfx a) σ).get (L pfx "z" (j + 3)) =
+      (19 : Word) * (σ.get (L pfx a (j + 3)) <<< 6)) := by
+  have nu : ND "u" := by decide
+  have ny : ND "y" := by decide
+  have nw : ND "w" := by decide
+  have nz : ND "z" := by decide
+  rw [prepSq, CT.run_block_cons, CT.run_block_cons, CT.run_block_cons, run_block_single,
+    limbs_assigns, yblock_eq, limbs_assigns, z34block_eq]
+  have hU := run_assigns (L pfx "u") (fun i => v (L pfx a i) <<< 7) 5
+    ⟨fun i _ j _ hij e => hij ((L_inj ..).1 e), fun k _ j _ hm => by
+      simp only [v_def, Exp.shl_def, Exp.ofNat_def, Exp.vars, List.append_nil,
+        List.mem_singleton] at hm
+      exact ne_tmp nu ha (Ne.symm hau) pfx j k hm⟩ σ
+  generalize run (assigns (L pfx "u") (fun i => v (L pfx a i) <<< 7) 5) σ = σ1 at hU
+  have hY := run_assigns (L pfx "y") (fun i => v (L pfx a i) <<< 8) 4
+    ⟨fun i _ j _ hij e => hij ((L_inj ..).1 e), fun k _ j _ hm => by
+      simp only [v_def, Exp.shl_def, Exp.ofNat_def, Exp.vars, List.append_nil,
+        List.mem_singleton] at hm
+      exact ne_tmp ny ha (Ne.symm hay) pfx j k hm⟩ σ1
+  generalize run (assigns (L pfx "y") (fun i => v (L pfx a i) <<< 8) 4) σ1 = σ2 at hY
+  have hW := run_assigns (L pfx "w") (fun i => v (L pfx a i) <<< 6) 5
+    ⟨fun i _ j _ hij e => hij ((L_inj ..).1 e), fun k _ j _ hm => by
+      simp only [v_def, Exp.shl_def, Exp.ofNat_def, Exp.vars, List.append_nil,
+        List.mem_singleton] at hm
+      exact ne_tmp nw ha (Ne.symm haw) pfx j k hm⟩ σ2
+  generalize run (assigns (L pfx "w") (fun i => v (L pfx a i) <<< 6) 5) σ2 = σ3 at hW
+  have hZ := run_assigns (fun j => L pfx "z" (j + 3)) (fun j => 19 * v (L pfx "w" (j + 3))) 2
+    ⟨fun i _ j _ hij e => hij (by have := (L_inj ..).1 e; omega), fun k _ j _ hm => by
+      simp only [v_def, Exp.vars, List.nil_append, List.mem_singleton] at hm
+      exact ne_tmp nz nw (by decide) pfx _ _ hm⟩ σ3
+  generalize run (assigns (fun j => L pfx "z" (j + 3)) (fun j => 19 * v (L pfx "w" (j + 3))) 2)
+    σ3 = σ4 at hZ
+  have a1 : ∀ j, σ1.get (L pfx a j) = σ.get (L pfx a j) := fun j =>
+    hU.2.1 _ (fun i _ => ne_tmp nu ha (Ne.symm hau) pfx i j)
+  have a2 : ∀ j, σ2.get (L pfx a j) = σ.get (L pfx a j) := fun j => by
+    rw [hY.2.1 _ (fun i _ => ne_tmp ny ha (Ne.symm hay) pfx i j), a1]
+  have a3 : ∀ j, σ3.get (L pfx a j) = σ.get (L pfx a j) := fun j => by
+    rw [hW.2.1 _ (fun i _ => ne_tmp nw ha (Ne.symm haw) pfx i j), a2]
+  refine ⟨fun i hi => ?_, fun i hi => ?_, fun j hj => ?_, fun j hj => ?_⟩
+  · rw [hZ.2.1 _ (fun i _ => ne_tmp nz nu (by decide) pfx _ _),
+      hW.2.1 _ (fun i _ => ne_tmp nw nu (by decide) pfx _ _),
+      hY.2.1 _ (fun i _ => ne_tmp ny nu (by decide) pfx _ _), hU.1 i hi]
     rfl
-  · rfl
+  · rw [hZ.2.1 _ (fun i _ => ne_tmp nz ny (by decide) pfx _ _),
+      hW.2.1 _ (fun i _ => ne_tmp nw ny (by decide) pfx _ _), hY.1 i hi]
+    show σ1.get (L pfx a i) <<< 8 = _
+    rw [a1]
+  · rw [hZ.2.1 _ (fun i _ => ne_tmp nz nw (by decide) pfx _ _), hW.1 j hj]
+    show σ2.get (L pfx a j) <<< 6 = _
+    rw [a2]
+  · rw [hZ.1 j hj]
+    show (19 : Word) * σ3.get (L pfx "w" (j + 3)) = _
+    rw [hW.1 (j + 3) (by omega)]
+    show (19 : Word) * (σ2.get (L pfx a (j + 3)) <<< 6) = _
+    rw [a2]
 
-theorem sv_diag (σ : State) (pfx a : String) (k : Nat)
-    (ha : ∀ j < 16, -2^18 < limbsI σ pfx a j ∧ limbsI σ pfx a j < 2^18) :
-    sv (eval σ (sumE (diagList pfx a k))) = diagI (limbsI σ pfx a) k ∧
-      -2^36 < sv (eval σ (sumE (diagList pfx a k))) ∧
-      sv (eval σ (sumE (diagList pfx a k))) < 2^36 := by
-  unfold diagList diagI
-  split
-  · rename_i hc
-    have hi : k / 2 < 16 := hc.2
-    have e : eval σ (sumE [v (L pfx a (k / 2)) * v (L pfx a (k / 2))]) =
-        σ.get (L pfx a (k / 2)) * σ.get (L pfx a (k / 2)) := rfl
-    rw [e, sv_mul18 _ _ (ha _ hi) (ha _ hi)]
-    exact ⟨rfl, mul_bound _ _ (ha _ hi) (ha _ hi)⟩
-  · show sv 0 = 0 ∧ -2^36 < sv 0 ∧ sv 0 < 2^36
-    decide
-
-theorem sv_sqTerms (σ : State) (pfx a : String) (k : Nat)
-    (ha : ∀ j < 16, -2^18 < limbsI σ pfx a j ∧ limbsI σ pfx a j < 2^18) :
-    sv (eval σ (sqTerms pfx a k)) = sqTI (limbsI σ pfx a) k ∧
-      -2^42 < sv (eval σ (sqTerms pfx a k)) ∧ sv (eval σ (sqTerms pfx a k)) < 2^42 := by
-  obtain ⟨c1, c2, c3⟩ := sv_cross σ pfx a k ha
-  obtain ⟨d1, d2, d3⟩ := sv_diag σ pfx a k ha
-  rw [sqTerms_eq]
-  unfold sqTI
-  generalize hcl : crossList pfx a k = cl at c1 c2 c3
-  generalize hdl : diagList pfx a k = dl at d1 d2 d3
-  cases cl with
-  | nil =>
-    have h0 : crossI (limbsI σ pfx a) k = 0 := by
-      rw [← c1]; show sv 0 = 0; decide
-    simp only []
-    rw [d1, h0]
-    refine ⟨by omega, by omega, by omega⟩
-  | cons c cs =>
-    simp only []
-    have hs : sv (eval σ (sumE (c :: cs) <<< 1)) = 2 * crossI (limbsI σ pfx a) k := by
-      rw [eval_shl, show eval σ (1 : Exp) = 1 from rfl, sv_shl1 _ (by omega) (by omega), c1]
-    -- `diagList` has at most one element
-    have hd : dl = [] ∨ ∃ d, dl = [d] := by
-      rw [← hdl]; unfold diagList; split
-      · exact Or.inr ⟨_, rfl⟩
-      · exact Or.inl rfl
-    rcases hd with rfl | ⟨d, rfl⟩
-    · have hd0 : diagI (limbsI σ pfx a) k = 0 := by rw [← d1]; show sv 0 = 0; decide
-      have e : eval σ (sumE [sumE (c :: cs) <<< 1]) = eval σ (sumE (c :: cs) <<< 1) := rfl
-      rw [e, hs, hd0]
-      refine ⟨by omega, by omega, by omega⟩
-    · have hd' : sv (eval σ d) = diagI (limbsI σ pfx a) k := d1
-      have e : eval σ (sumE [sumE (c :: cs) <<< 1, d]) =
-          eval σ (sumE (c :: cs) <<< 1) + eval σ d := rfl
-      rw [e, sv_add _ _ (by omega) (by omega), hs, hd']
-      refine ⟨rfl, by omega, by omega⟩
-
-theorem sv_sqLimb (σ : State) (pfx a : String) (k : Nat)
-    (ha : ∀ j < 16, -2^18 < limbsI σ pfx a j ∧ limbsI σ pfx a j < 2^18) :
-    sv (eval σ (sqLimb pfx a k)) = sqI (limbsI σ pfx a) k ∧
-      -2^48 < sv (eval σ (sqLimb pfx a k)) ∧ sv (eval σ (sqLimb pfx a k)) < 2^48 := by
-  obtain ⟨p1, p2, p3⟩ := sv_sqTerms σ pfx a k ha
-  obtain ⟨q1, q2, q3⟩ := sv_sqTerms σ pfx a (k + nLimbs) ha
-  unfold sqLimb sqI
-  split
-  · have h38 : sv (eval σ (38 * sqTerms pfx a (k + nLimbs))) =
-        38 * sv (eval σ (sqTerms pfx a (k + nLimbs))) := by
-      rw [eval_mul]; exact sv_mul38 _ (by omega) (by omega)
-    rw [eval_add, sv_add _ _ (by omega) (by omega), h38, p1, q1]
-    refine ⟨rfl, ?_, ?_⟩ <;> omega
-  · rw [p1]; exact ⟨rfl, by omega, by omega⟩
-
-/-- `eval` of a limb of the square reads only limbs of `a`. -/
-theorem eval_sqTerms_congr (σ σ' : State) (pfx a : String) (k : Nat)
-    (h : ∀ i < 16, σ'.get (L pfx a i) = σ.get (L pfx a i)) :
-    eval σ' (sqTerms pfx a k) = eval σ (sqTerms pfx a k) := by
-  have hc : ∀ e ∈ crossList pfx a k, eval σ' e = eval σ e := by
-    intro e he
-    obtain ⟨i, hi, j, hj, rfl⟩ := mem_cross pfx a k e he
-    show σ'.get (L pfx a i) * σ'.get (L pfx a j) = σ.get (L pfx a i) * σ.get (L pfx a j)
-    rw [h i hi, h j hj]
-  have hd : ∀ e ∈ diagList pfx a k, eval σ' e = eval σ e := by
-    intro e he
-    obtain ⟨i, hi, rfl⟩ := mem_diag pfx a k e he
-    show σ'.get (L pfx a i) * σ'.get (L pfx a i) = σ.get (L pfx a i) * σ.get (L pfx a i)
-    rw [h i hi]
-  rw [sqTerms_eq]
-  split
-  · exact eval_sumE_congr σ σ' _ hd
-  · apply eval_sumE_congr σ σ'
-    intro e he
-    rcases List.mem_cons.1 he with rfl | he
-    · rw [eval_shl, eval_shl, eval_sumE_congr σ σ' _ hc]; rfl
-    · exact hd e he
-
-/-! ## The algebra -/
-
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 4000000 in
-/-- The folded square is the square minus a multiple of `2^256 - 38`. -/
-theorem sq_identity (A : Nat → Int) :
-    wsum (sqI A) 16 = wsum A 16 * wsum A 16 -
-      (2 ^ 256 - 38) * wsum (fun k => sqTI A (k + 16)) 15 := by
-  simp [wsum, sqI, sqTI, crossI, diagI, limbs, nLimbs, range16]
+/-- `A² = Σ S_k 2^(51 k) + p Q` for the sums `S_k` of `sqPairs`. -/
+theorem sq_identity (a0 a1 a2 a3 a4 : Nat) :
+    (a0 + 2^51*a1 + 2^102*a2 + 2^153*a3 + 2^204*a4) * (a0 + 2^51*a1 + 2^102*a2 + 2^153*a3 + 2^204*a4) =
+    (a0*a0 + 38*(a1*a4) + 38*(a2*a3)) +
+    2^51 * (2*(a0*a1) + 38*(a2*a4) + 19*(a3*a3)) +
+    2^102 * (2*(a0*a2) + a1*a1 + 38*(a3*a4)) +
+    2^153 * (2*(a0*a3) + 2*(a1*a2) + 19*(a4*a4)) +
+    2^204 * (2*(a0*a4) + 2*(a1*a3) + a2*a2) +
+    (2^255 - 19) * ((2*(a1*a4) + 2*(a2*a3)) + 2^51 * (2*(a2*a4) + a3*a3) +
+      2^102 * (2*(a3*a4)) + 2^153 * (a4*a4)) := by
   grind
 
-/-! ## `fsq` -/
-
-/-- The names `fsq pfx dst a` needs apart. -/
-structure SqNames (dst a : String) : Prop where
-  ta : ∀ i < 16, ∀ j < 16, "t" ++ toString i ≠ a ++ toString j
-  dt : ∀ i < 16, ∀ j < 16, dst ++ toString i ≠ "t" ++ toString j
-
-theorem fsq_correct (pfx dst a : String) (hn : SqNames dst a) (σ : State)
-    (ha : ∀ j < 16, -2^18 < sv (σ.get (L pfx a j)) ∧ sv (σ.get (L pfx a j)) < 2^18) :
-    (fval (run (fsq pfx dst a) σ) pfx dst - fval σ pfx a * fval σ pfx a) % pInt = 0 ∧
-    (∀ j, 1 ≤ j → j < 16 → 0 ≤ sv ((run (fsq pfx dst a) σ).get (L pfx dst j)) ∧
-      sv ((run (fsq pfx dst a) σ).get (L pfx dst j)) < 65536) ∧
-    -38 ≤ sv ((run (fsq pfx dst a) σ).get (L pfx dst 0)) ∧
-    sv ((run (fsq pfx dst a) σ).get (L pfx dst 0)) < 65536 + 38 := by
-  have hprod := run_assigns (L pfx "t") (sqLimb pfx a) σ
-    (fun i hi j hj hij => L_ne pfx "t" i j hi hj hij)
-    (by
-      intro k _ σ' hσ'
-      have hr : ∀ i < 16, σ'.get (L pfx a i) = σ.get (L pfx a i) := fun i hi =>
-        hσ' (L pfx a i) (fun j' hj' h => hn.ta j' hj' i hi ((L_eq_L ..).1 h.symm))
-      unfold sqLimb
-      split
-      · rw [eval_add, eval_add, eval_mul, eval_mul, eval_sqTerms_congr σ σ' pfx a k hr,
-          eval_sqTerms_congr σ σ' pfx a (k + nLimbs) hr]
-        rfl
-      · exact eval_sqTerms_congr σ σ' pfx a k hr)
-    16 (Nat.le_refl _)
-  have hrun : run (fsq pfx dst a) σ =
-      run (fcopy pfx dst "t") (run (carry pfx "t" "t") (run (carry pfx "t" "t")
-        (run (block (limbs.map fun k => L pfx "t" k ::= sqLimb pfx a k)) σ))) := by
-    rw [fsq, run_block_cons, run_block_cons, run_block_cons, run_block_single]
+/-- Run with `CT.run`, `fsq pfx dst a` squares modulo `p`: from limbs below `2^53` it leaves
+reduced limbs whose value differs from the square by a multiple of `p`. -/
+theorem fsq_correct (pfx dst a : String) (hn : ND dst ∧ ND a ∧ a ∉ tmps ∧ dst ∉ tmps)
+    (σ : State) (ha : ∀ j < 5, lv σ pfx a j < 2 ^ 53) :
+    ∃ Q, fval (run (fsq pfx dst a) σ) pfx dst + KemSpec.X25519.p * Q =
+      fval σ pfx a * fval σ pfx a ∧
+    (∀ j, 1 ≤ j → j < 5 → lv (run (fsq pfx dst a) σ) pfx dst j < 2 ^ 51) ∧
+    lv (run (fsq pfx dst a) σ) pfx dst 0 < 2 ^ 51 + 2 ^ 17 := by
+  obtain ⟨hd, ha', hat, hdt⟩ := hn
+  simp only [tmps, List.mem_cons, List.not_mem_nil, or_false, not_or] at hat hdt
+  have nt : ND "t" := by decide
+  have nu : ND "u" := by decide
+  have ny : ND "y" := by decide
+  have nw : ND "w" := by decide
+  have nz : ND "z" := by decide
+  have hrun : run (fsq pfx dst a) σ = run (fcopy pfx dst "t")
+      (run (prodCarry pfx (sqPairs pfx)) (run (prepSq pfx a) σ)) := by
+    rw [fsq, CT.run_block_cons, CT.run_block_cons, run_block_single]
   rw [hrun]
-  have hσ1 : run (block (limbs.map fun k => L pfx "t" k ::= sqLimb pfx a k)) σ =
-      run (block ((List.range 16).map fun k => L pfx "t" k ::= sqLimb pfx a k)) σ := rfl
-  rw [hσ1]
-  generalize run (block ((List.range 16).map fun k => L pfx "t" k ::= sqLimb pfx a k)) σ = σ1
-    at hprod
-  obtain ⟨_, ht⟩ := hprod
-  have hlimb : ∀ k < 16, sv (σ1.get (L pfx "t" k)) = sqI (limbsI σ pfx a) k ∧
-      -2^48 < sv (σ1.get (L pfx "t" k)) ∧ sv (σ1.get (L pfx "t" k)) < 2^48 := by
-    intro k hk
-    rw [ht k hk]
-    exact sv_sqLimb σ pfx a k ha
-  have hv1 : fval σ1 pfx "t" = fval σ pfx a * fval σ pfx a -
-      (2 ^ 256 - 38) * wsum (fun k => sqTI (limbsI σ pfx a) (k + 16)) 15 := by
-    unfold fval
-    rw [wsum_congr _ (sqI (limbsI σ pfx a)) 16 (fun k hk => (hlimb k hk).1)]
-    exact sq_identity _
-  obtain ⟨c1, c2, c3, c4⟩ := carry2_correct pfx "t" σ1
-    (fun j hj => by have := hlimb j hj; omega)
-  generalize run (carry pfx "t" "t") (run (carry pfx "t" "t") σ1) = σ3 at c1 c2 c3 c4
-  obtain ⟨_, hcopy⟩ := run_assigns (L pfx dst) (fun i => v (L pfx "t" i)) σ3
-    (fun i hi j hj hij => L_ne pfx dst i j hi hj hij)
-    (fun k hk σ' hσ' => hσ' (L pfx "t" k)
-      (fun j hj h => hn.dt j hj k hk ((L_eq_L ..).1 h.symm)))
-    16 (Nat.le_refl _)
-  have hσ4 : run (fcopy pfx dst "t") σ3 =
-      run (block ((List.range 16).map fun k => L pfx dst k ::= v (L pfx "t" k))) σ3 := rfl
-  rw [hσ4]
-  generalize run (block ((List.range 16).map fun k => L pfx dst k ::= v (L pfx "t" k))) σ3 = σ4
-    at hcopy
-  have hget : ∀ k < 16, σ4.get (L pfx dst k) = σ3.get (L pfx "t" k) := fun k hk => hcopy k hk
-  have hv4 : fval σ4 pfx dst = fval σ3 pfx "t" := by
-    unfold fval
-    exact wsum_congr _ _ 16 (fun k hk => by rw [hget k hk])
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rw [hv4]
-    generalize wsum (fun k => sqTI (limbsI σ pfx a) (k + 16)) 15 = D at hv1
-    generalize fval σ pfx a * fval σ pfx a = P at hv1
-    simp only [pInt] at c1 ⊢
+  obtain ⟨hu, hy, hw, hz⟩ := prepSq_get pfx a ha' hat.2.1 hat.2.2.2.2 hat.2.2.1 σ
+  generalize run (prepSq pfx a) σ = σ1 at hu hy hw hz
+  -- the operands as numbers
+  have hu' : ∀ i < 5, (eval σ1 (v (L pfx "u" i))).toNat = 1 * lv σ pfx a i * 2 ^ 7 := by
+    intro i hi; rw [eval_v, hu i hi, Nat.one_mul]
+    exact toNat_shl_const _ _ 7 rfl (by decide) (lv σ pfx a i) rfl (by have := ha i hi; omega)
+  have hy' : ∀ i < 4, (eval σ1 (v (L pfx "y" i))).toNat = 2 * lv σ pfx a i * 2 ^ 7 := by
+    intro i hi; rw [eval_v, hy i hi]
+    rw [toNat_shl_const _ _ 8 rfl (by decide) (lv σ pfx a i) rfl
+      (by have := ha i (by omega); omega)]
     omega
-  · intro j hj1 hj; rw [hget j hj]; exact c2 j hj1 hj
-  · rw [hget 0 (by omega)]; exact c3
-  · rw [hget 0 (by omega)]; exact c4
-
-/-- The ladder's `AA = A²` satisfies the name conditions. -/
-example : SqNames "AA" "A" := ⟨by decide, by decide⟩
+  have hw' : ∀ j < 5, (eval σ1 (v (L pfx "w" j))).toNat = 1 * lv σ pfx a j * 2 ^ 6 := by
+    intro j hj; rw [eval_v, hw j hj, Nat.one_mul]
+    exact toNat_shl_const _ _ 6 rfl (by decide) (lv σ pfx a j) rfl (by have := ha j hj; omega)
+  have hz' : ∀ j < 2, (eval σ1 (v (L pfx "z" (j + 3)))).toNat =
+      19 * lv σ pfx a (j + 3) * 2 ^ 6 := by
+    intro j hj; rw [eval_v, hz j hj]
+    have hb1 := ha (j + 3) (by omega)
+    have e := toNat_shl_const (σ.get (L pfx a (j + 3))) 6 6 rfl (by decide) (lv σ pfx a (j + 3))
+      rfl (by omega)
+    rw [toNat_mul_of_lt _ _ (by rw [e]; show 19 * _ < _; omega), e]
+    show 19 * (lv σ pfx a (j + 3) * 2 ^ 6) = _
+    rw [Nat.mul_assoc]
+  have hz3 := hz' 0 (by omega)
+  have hz4 := hz' 1 (by omega)
+  simp only [Nat.zero_add, show 1 + 3 = 4 from rfl] at hz3 hz4
+  obtain ⟨q0, q1, q2, q3, q4⟩ := sqPairs_eq pfx
+  -- the sums
+  have p00 := pr_shift2 σ1 _ _ _ _ _ _ (hu' 0 (by omega)) (hw' 0 (by omega))
+  have p14 := pr_shift2 σ1 _ _ _ _ _ _ (hy' 1 (by omega)) hz4
+  have p23 := pr_shift2 σ1 _ _ _ _ _ _ (hy' 2 (by omega)) hz3
+  have p01 := pr_shift2 σ1 _ _ _ _ _ _ (hy' 0 (by omega)) (hw' 1 (by omega))
+  have p24 := pr_shift2 σ1 _ _ _ _ _ _ (hy' 2 (by omega)) hz4
+  have p33 := pr_shift2 σ1 _ _ _ _ _ _ (hu' 3 (by omega)) hz3
+  have p02 := pr_shift2 σ1 _ _ _ _ _ _ (hy' 0 (by omega)) (hw' 2 (by omega))
+  have p11 := pr_shift2 σ1 _ _ _ _ _ _ (hu' 1 (by omega)) (hw' 1 (by omega))
+  have p34 := pr_shift2 σ1 _ _ _ _ _ _ (hy' 3 (by omega)) hz4
+  have p03 := pr_shift2 σ1 _ _ _ _ _ _ (hy' 0 (by omega)) (hw' 3 (by omega))
+  have p12 := pr_shift2 σ1 _ _ _ _ _ _ (hy' 1 (by omega)) (hw' 2 (by omega))
+  have p44 := pr_shift2 σ1 _ _ _ _ _ _ (hu' 4 (by omega)) hz4
+  have p04 := pr_shift2 σ1 _ _ _ _ _ _ (hy' 0 (by omega)) (hw' 4 (by omega))
+  have p13 := pr_shift2 σ1 _ _ _ _ _ _ (hy' 1 (by omega)) (hw' 3 (by omega))
+  have p22 := pr_shift2 σ1 _ _ _ _ _ _ (hu' 2 (by omega)) (hw' 2 (by omega))
+  have s0 : SN σ1 (sqPairs pfx) 0 = 1 * 1 * (lv σ pfx a 0 * lv σ pfx a 0) +
+      (2 * 19 * (lv σ pfx a 1 * lv σ pfx a 4) + 2 * 19 * (lv σ pfx a 2 * lv σ pfx a 3)) := by
+    rw [SN, q0]; simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]
+    rw [p00.1, p14.1, p23.1, Nat.add_zero]
+  have s1 : SN σ1 (sqPairs pfx) 1 = 2 * 1 * (lv σ pfx a 0 * lv σ pfx a 1) +
+      (2 * 19 * (lv σ pfx a 2 * lv σ pfx a 4) + 1 * 19 * (lv σ pfx a 3 * lv σ pfx a 3)) := by
+    rw [SN, q1]; simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]
+    rw [p01.1, p24.1, p33.1, Nat.add_zero]
+  have s2 : SN σ1 (sqPairs pfx) 2 = 2 * 1 * (lv σ pfx a 0 * lv σ pfx a 2) +
+      (1 * 1 * (lv σ pfx a 1 * lv σ pfx a 1) + 2 * 19 * (lv σ pfx a 3 * lv σ pfx a 4)) := by
+    rw [SN, q2]; simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]
+    rw [p02.1, p11.1, p34.1, Nat.add_zero]
+  have s3 : SN σ1 (sqPairs pfx) 3 = 2 * 1 * (lv σ pfx a 0 * lv σ pfx a 3) +
+      (2 * 1 * (lv σ pfx a 1 * lv σ pfx a 2) + 1 * 19 * (lv σ pfx a 4 * lv σ pfx a 4)) := by
+    rw [SN, q3]; simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]
+    rw [p03.1, p12.1, p44.1, Nat.add_zero]
+  have s4 : SN σ1 (sqPairs pfx) 4 = 2 * 1 * (lv σ pfx a 0 * lv σ pfx a 4) +
+      (2 * 1 * (lv σ pfx a 1 * lv σ pfx a 3) + 1 * 1 * (lv σ pfx a 2 * lv σ pfx a 2)) := by
+    rw [SN, q4]; simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]
+    rw [p04.1, p13.1, p22.1, Nat.add_zero]
+  have hp : ∀ i < 5, ∀ j < 5, lv σ pfx a i * lv σ pfx a j < 2 ^ 106 :=
+    fun i hi j hj => prod_lt _ _ (ha i hi) (ha j hj)
+  have b00 := hp 0 (by omega) 0 (by omega); have b14 := hp 1 (by omega) 4 (by omega)
+  have b23 := hp 2 (by omega) 3 (by omega); have b01 := hp 0 (by omega) 1 (by omega)
+  have b24 := hp 2 (by omega) 4 (by omega); have b33 := hp 3 (by omega) 3 (by omega)
+  have b02 := hp 0 (by omega) 2 (by omega); have b11 := hp 1 (by omega) 1 (by omega)
+  have b34 := hp 3 (by omega) 4 (by omega); have b03 := hp 0 (by omega) 3 (by omega)
+  have b12 := hp 1 (by omega) 2 (by omega); have b44 := hp 4 (by omega) 4 (by omega)
+  have b04 := hp 0 (by omega) 4 (by omega); have b13 := hp 1 (by omega) 3 (by omega)
+  have b22 := hp 2 (by omega) 2 (by omega)
+  have hok : ProdOK pfx σ1 (sqPairs pfx) := by
+    refine ⟨fun k hk => ?_, fun k hk t ht => ?_, fun k hk => ?_, by rw [s4]; omega,
+      fun k hk t ht y hy j => ?_⟩
+    · rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4) with rfl | rfl | rfl | rfl | rfl <;>
+        simp [q0, q1, q2, q3, q4]
+    · rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4) with rfl | rfl | rfl | rfl | rfl
+      · rw [q0] at ht; simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
+        rcases ht with rfl | rfl | rfl
+        · exact p00.2
+        · exact p14.2
+        · exact p23.2
+      · rw [q1] at ht; simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
+        rcases ht with rfl | rfl | rfl
+        · exact p01.2
+        · exact p24.2
+        · exact p33.2
+      · rw [q2] at ht; simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
+        rcases ht with rfl | rfl | rfl
+        · exact p02.2
+        · exact p11.2
+        · exact p34.2
+      · rw [q3] at ht; simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
+        rcases ht with rfl | rfl | rfl
+        · exact p03.2
+        · exact p12.2
+        · exact p44.2
+      · rw [q4] at ht; simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
+        rcases ht with rfl | rfl | rfl
+        · exact p04.2
+        · exact p13.2
+        · exact p22.2
+    · rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl
+      · rw [s0]; omega
+      · rw [s1]; omega
+      · rw [s2]; omega
+      · rw [s3]; omega
+    · have key : ∀ g ∈ ["u", "y", "w", "z"], ∀ i, y = L pfx g i → y ≠ L pfx "t" j := by
+        intro g hg i e
+        rw [e]
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hg
+        rcases hg with rfl | rfl | rfl | rfl
+        · exact ne_tmp nu nt (by decide) pfx _ _
+        · exact ne_tmp ny nt (by decide) pfx _ _
+        · exact ne_tmp nw nt (by decide) pfx _ _
+        · exact ne_tmp nz nt (by decide) pfx _ _
+      rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4) with rfl | rfl | rfl | rfl | rfl <;>
+      · simp only [q0, q1, q2, q3, q4, List.mem_cons, List.not_mem_nil, or_false] at ht
+        rcases ht with rfl | rfl | rfl <;>
+        · simp only [List.mem_append, v_def, Exp.vars, List.mem_singleton] at hy
+          rcases hy with hy | hy <;> exact key _ (by simp) _ hy
+  obtain ⟨Q, hQ, hr, hr0⟩ := prodCarry_correct pfx (sqPairs pfx) σ1 hok
+  generalize run (prodCarry pfx (sqPairs pfx)) σ1 = σ2 at hQ hr hr0
+  have hc := fcopy_get pfx dst "t" hd nt σ2
+  have hv : fval (run (fcopy pfx dst "t") σ2) pfx dst = fval σ2 pfx "t" :=
+    fval_congr σ2 _ pfx "t" dst hc
+  have hid := sq_identity (lv σ pfx a 0) (lv σ pfx a 1) (lv σ pfx a 2) (lv σ pfx a 3)
+    (lv σ pfx a 4)
+  change fval σ pfx a * fval σ pfx a = _ at hid
+  rw [s0, s1, s2, s3, s4] at hQ
+  refine ⟨Q + ((2 * (lv σ pfx a 1 * lv σ pfx a 4) + 2 * (lv σ pfx a 2 * lv σ pfx a 3)) +
+      2 ^ 51 * (2 * (lv σ pfx a 2 * lv σ pfx a 4) + lv σ pfx a 3 * lv σ pfx a 3) +
+      2 ^ 102 * (2 * (lv σ pfx a 3 * lv σ pfx a 4)) + 2 ^ 153 * (lv σ pfx a 4 * lv σ pfx a 4)),
+      ?_, fun j h1 h2 => ?_, ?_⟩
+  · rw [hv, hid, p_eq, Nat.mul_add]
+    rw [p_eq] at hQ
+    omega
+  · unfold lv; rw [hc j h2]; exact hr j h1 h2
+  · unfold lv; rw [hc 0 (by omega)]; exact hr0
 
 end KemImpl.X25519.Proofs

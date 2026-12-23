@@ -79,14 +79,14 @@ theorem fpow_eq (x e : Nat) (he : e < 2 ^ 256) : KemSpec.X25519.fpow x e = pw x 
 
 /-! ## Squaring runs -/
 
-theorem wr_fsqN (pfx a : String) (n : Nat) : Wr (fsqN pfx a n) pfx ["t", a] ["j"] :=
-  Wr.loop ((wr_fsq pfx a a).mono (W' := ["t", a]) (Sc' := ["j"]) (by simp) (by simp)) "j" rfl
+theorem wr_fsqN (pfx a : String) (n : Nat) : Wr (fsqN pfx a n) pfx (mulW a) ["j"] :=
+  Wr.loop ((wr_fsq pfx a a).mono (W' := mulW a) (Sc' := ["j"]) (by simp) (by simp)) "j" rfl
     (by simp)
 
 @[simp] theorem wa_fsqN (pfx a : String) (n : Nat) : (fsqN pfx a n).wa = [] := by
   simp [fsqN, forR, Stmt.wa]
 
-theorem fsqN_ok {pfx a : String} (ha : ND a ∧ a ≠ "t") (n : Nat) (hn : n < 2 ^ 64) {σ : State}
+theorem fsqN_ok {pfx a : String} (ha : ND a ∧ a ∉ tmps) (n : Nat) (hn : n < 2 ^ 64) {σ : State}
     {z e : Nat} (h : EV σ pfx a (pw z e)) : EV (run (fsqN pfx a n) σ) pfx a (pw z (e * 2 ^ n)) := by
   rw [fsqN, forR, run_loop]
   show EV (runLoop (run (fsq pfx a a)) (V pfx "j") 0 (iters 0 n.toUInt64) 0 σ) pfx a _
@@ -103,7 +103,7 @@ theorem fsqN_ok {pfx a : String} (ha : ND a ∧ a ≠ "t") (n : Nat) (hn : n < 2
 /-! ## The addition chain -/
 
 theorem wr_finv (pfx : String) :
-    Wr (finv pfx "zi" "zb") pfx ["ia", "ib", "ic", "id", "t", "zi"] ["j"] := by
+    Wr (finv pfx "zi" "zb") pfx ["ia", "ib", "ic", "id", "t", "u", "w", "z", "y", "zi"] ["j"] := by
   apply Wr.blk
   intro s hs
   simp only [List.mem_cons, List.mem_nil_iff, or_false] at hs

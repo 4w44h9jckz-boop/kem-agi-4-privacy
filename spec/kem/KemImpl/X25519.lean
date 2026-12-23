@@ -1,5 +1,6 @@
 import KemImpl.X25519.Field
 import KemSpec.X25519
+import CT.Logic
 
 /-!
 # X25519 in the constant-time language (RFC 7748 section 5)
@@ -10,8 +11,9 @@ start with `pfx`, and it uses one more array, `pfx ++ "ks"`.
 
 - The scalar is clamped into array `pfx ++ "ks"` (`decodeScalar25519`); the ladder reads bit
   `t` as `(ks[t >> 3] >> (t & 7)) & 1`, at an index that depends only on the loop counter.
-- The u-coordinate is decoded into limbs with the top bit of byte 31 masked; non-canonical
-  values need no special case, as every limb representation is taken modulo `p`.
+- The u-coordinate is decoded into limbs (`KemImpl.X25519.Field`: 5 limbs of radix `2^51`)
+  with the top bit of byte 31 masked; non-canonical values need no special case, as every limb
+  representation is taken modulo `p`.
 - The ladder runs over all 255 bits, `t = 254` down to `0`, with the formulas of section 5
   and its masked `cswap`.
 - `z_2^(p-2)` uses a fixed addition chain (254 squarings, 11 multiplications); its squaring
@@ -27,12 +29,19 @@ open CT
 section
 variable (pfx : String)
 
-/-- Limb `i` of `dst` := `src[2i] | src[2i+1] << 8`, masking the top bit of byte 31. -/
-def decodeU (dst : String) (src : Arr) : Stmt := block (limbs.flatMap fun i => [
-  ld (V pfx "c") src (.const (2 * i).toUInt64),
-  ld (V pfx "kb") src (.const (2 * i + 1).toUInt64),
-  L pfx dst i ::= v (V pfx "c") |||
-    ((if i = 15 then v (V pfx "kb") &&& 127 else v (V pfx "kb")) <<< 8)])
+/-- The bytes `src[0 .. 32)` into the limbs of `dst`: each byte into a limb of `b` (the top
+bit of byte 31 masked), the four little-endian words `q_k = Σ_j b_{8k+j} 2^(8j)`, then limb `i`
+from bits `51 i` to `51 i + 50` of `Σ_k q_k 2^(64 k)`. -/
+def decodeU (dst : String) (src : Arr) : Stmt := block [
+  loads (L pfx "b") src (fun i => .const i.toUInt64) 32,
+  L pfx "b" 31 ::= v (L pfx "b" 31) &&& 127,
+  block ((List.range 4).map fun k => L pfx "q" k ::=
+    sumE ((List.range 8).map fun j => v (L pfx "b" (8 * k + j)) <<< .const (8 * j).toUInt64)),
+  L pfx dst 0 ::= v (L pfx "q" 0) &&& .const mask,
+  L pfx dst 1 ::= ((v (L pfx "q" 0) >>> 51) + (v (L pfx "q" 1) <<< 13)) &&& .const mask,
+  L pfx dst 2 ::= ((v (L pfx "q" 1) >>> 38) + (v (L pfx "q" 2) <<< 26)) &&& .const mask,
+  L pfx dst 3 ::= ((v (L pfx "q" 2) >>> 25) + (v (L pfx "q" 3) <<< 39)) &&& .const mask,
+  L pfx dst 4 ::= v (L pfx "q" 3) >>> 12]
 
 /-- `decodeScalar25519`: `ks := k` with byte 0 `&= 248`, byte 31 `&= 127` then `|= 64`. -/
 def decodeScalar (k : Arr) : Stmt := block [
@@ -99,10 +108,15 @@ def finv (dst z : String) : Stmt := block [
   fsqN pfx "ib" 5,                        -- z^(2^255 - 2^5)
   fmul pfx dst "ib" "ia"]                 -- z^(2^255 - 21)
 
-/-- Write the canonical limbs of `r` to `out`, little-endian. -/
-def encode (r : String) (out : Arr) : Stmt := block (limbs.flatMap fun i => [
-  st out (.const (2 * i).toUInt64) (v (L pfx r i) &&& 0xff),
-  st out (.const (2 * i + 1).toUInt64) (v (L pfx r i) >>> 8)])
+/-- Write the canonical limbs of `r` to `out`, little-endian: the four words `q_k` (bits `64 k`
+to `64 k + 63` of the value), then byte `8 k + j` as `(q_k >> 8 j) & 0xff`. -/
+def encode (r : String) (out : Arr) : Stmt := block [
+  L pfx "q" 0 ::= v (L pfx r 0) + (v (L pfx r 1) <<< 51),
+  L pfx "q" 1 ::= (v (L pfx r 1) >>> 13) + (v (L pfx r 2) <<< 38),
+  L pfx "q" 2 ::= (v (L pfx r 2) >>> 26) + (v (L pfx r 3) <<< 25),
+  L pfx "q" 3 ::= (v (L pfx r 3) >>> 39) + (v (L pfx r 4) <<< 12),
+  stores out (fun i => .const i.toUInt64)
+    (fun i => (v (L pfx "q" (i / 8)) >>> .const (8 * (i % 8)).toUInt64) &&& 0xff) 32]
 
 /-- `out := X25519(k, u)` -/
 def x25519 (k u out : Arr) : Stmt := block [
