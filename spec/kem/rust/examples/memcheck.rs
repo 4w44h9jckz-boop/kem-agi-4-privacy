@@ -1,8 +1,10 @@
 //! Runs each function under valgrind's memcheck with its secret inputs marked undefined, and
-//! the receiver's public key too, so that memcheck reports any branch, conditional move or
-//! memory address computed from them. Each function runs first on defined inputs; the outputs
-//! of the second run are then marked defined and must be equal. `prepare` runs on an undefined
-//! decapsulation key, and `decaps_prepared` on a prepared key with every byte marked undefined.
+//! the receiver's public key too, so that memcheck reports any branch or memory address computed
+//! from them. It does not report a conditional move (`cmov`) whose condition is computed from
+//! them: it marks the result undefined, and reports a later branch or address that uses it. Each
+//! function runs first on defined inputs; the outputs of the second run are then marked defined
+//! and must be equal. `prepare` runs on an undefined decapsulation key, and `decaps_prepared` on a
+//! prepared key with every byte marked undefined.
 //!
 //! `cargo build --release --features memcheck --example memcheck`, then
 //! `valgrind --error-exitcode=1 target/release/examples/memcheck [all|control-branch|control-index]`.
