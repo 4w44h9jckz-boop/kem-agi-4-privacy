@@ -8,7 +8,9 @@ The note's SampleNTT is a `partial_fixpoint`: it returns `none` when its loop ne
 unbounded `while`, and `KemSpec.Refine.SampleWithin nb B` says that it accepts 256 coefficients within
 the first `nb` blocks of SHAKE128 output. Here the note's SampleNTT returns our result whenever
 `SampleWithin nb B` holds for some `nb` (`SampleNTT_eq`), and returns `none` when it holds for none
-(`SampleNTT_eq_none`). The same holds for the whole matrix (`expand_eq`, `expand_eq_none`).
+(`SampleNTT_eq_none`). The same holds for the whole matrix (`expand_eq`, `expand_eq_none`). The note's
+version of Algorithm 7 with the iteration limit of Appendix B, `bounded`, agrees with `SampleWithin`
+when the limit is `56 nb` (`bounded_eq_some`, `bounded_eq_none`).
 -/
 
 namespace Fips203x
@@ -156,6 +158,23 @@ theorem sampleWithin_mono (B : ByteArray) {nb nb' : Nat} (h : nb ≤ nb') (hw : 
   rw [sampleWithin_iff] at hw ⊢
   have := accF_mono (strm (KemSpec.Keccak.absorb 168 0x1F B)) (show 112 * nb ≤ 112 * nb' by omega)
   omega
+
+/-- Appendix B: an iteration of Algorithm 7 reads three bytes, so `nb` blocks of 168 bytes are `56 nb`
+iterations. -/
+theorem sampleWithin_iff_accepted (B : ByteArray) (hB : B.size = 34) (nb : Nat) :
+    SampleWithin nb B ↔ 256 ≤ (accepted (bv B hB).toList (56 * nb)).length := by
+  rw [sampleWithin_iff, toList_bv, accepted_eq_accL, length_accL, show 2 * (56 * nb) = 112 * nb by omega]
+
+/-- The note's Algorithm 7 with the limit `56 nb` of Appendix B returns our result when `SampleWithin nb B`
+holds. -/
+theorem bounded_eq_some (B : ByteArray) (hB : B.size = 34) (nb : Nat) (hw : SampleWithin nb B) :
+    bounded (56 * nb) (bv B hB) = some (pq (sampleNTT B)) := by
+  rw [bounded_eq, ite_no (by have := (sampleWithin_iff_accepted B hB nb).1 hw; omega), SampleNTT_eq B hB nb hw]
+
+/-- The note's Algorithm 7 with the limit `56 nb` returns `none` when `SampleWithin nb B` fails. -/
+theorem bounded_eq_none (B : ByteArray) (hB : B.size = 34) (nb : Nat) (hw : ¬ SampleWithin nb B) :
+    bounded (56 * nb) (bv B hB) = none := by
+  rw [bounded_eq, ite_yes (by rw [sampleWithin_iff_accepted B hB nb] at hw; omega)]
 
 theorem exists_bound (Q : Nat → Nat → Prop) (mono : ∀ n n' x, n ≤ n' → Q n x → Q n' x) (m : Nat)
     (h : ∀ x < m, ∃ n, Q n x) : ∃ n, ∀ x < m, Q n x := by
